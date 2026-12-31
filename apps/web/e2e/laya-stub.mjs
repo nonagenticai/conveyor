@@ -23,6 +23,9 @@ const CHOICE_BY_QUESTION = {
   "Does the draft pass the gate pre-check?": "pass",
 };
 
+// An idea with these words gets an unsure answer, below every seeded threshold (conveyor#4714).
+const UNSURE_WORDS = "or something like that, I am not sure";
+
 /** Pick an authored option key for one choice question from the wire document. */
 function chooseKey(request) {
   const decision = request?.questions?.decision ?? {};
@@ -77,7 +80,8 @@ const server = createServer((req, res) => {
         res.end(JSON.stringify({ error: "the choice question carries no criteria" }));
         return;
       }
-      answer = { choice, confidence: 0.95, probabilities: { [choice]: 0.95 } };
+      const confidence = body.includes(UNSURE_WORDS) ? 0.2 : 0.95;
+      answer = { choice, confidence, probabilities: { [choice]: confidence } };
     } else {
       answer = { score: 0.95 };
     }

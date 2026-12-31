@@ -19,13 +19,14 @@ use uuid::Uuid;
 
 use crate::board::events::{RawEvent, append_raw_event};
 use crate::board::projects::{START_CARD_TYPE_CODE, record_pending_start};
+use crate::control::views::ApprovalQuestionOut;
 use crate::invoke::{ActionError, HandlerCtx};
 
 /// The pending-start reason of a project that waits for its type.
 pub(crate) const TYPE_REQUIRED: &str = "project_type_required";
 /// What a project without a type says when no start was ever tried for it.
 pub(crate) const NO_TYPE: &str =
-    "This project has no type yet. Choose its type on the project page before it is started.";
+    "This project has no type yet. Choose its type before it is started.";
 /// The most choices one question shows.
 const MAX_CHOICES: usize = 4;
 /// How much of the idea the question repeats; the project or request keeps all of it.
@@ -80,12 +81,12 @@ fn waiting(open: bool, active: bool) -> &'static str {
              Approvals, then activate the project to start it."
         }
         (false, true) => {
-            "This project has no type yet. Choose its type on the project page and the project \
-             continues by itself."
+            "This project has no type yet. Choose its type and the project continues by \
+             itself."
         }
         (false, false) => {
-            "This project has no type yet. Choose its type on the project page, then activate \
-             the project to start it."
+            "This project has no type yet. Choose its type, then activate the project to \
+             start it."
         }
     }
 }
@@ -213,12 +214,14 @@ async fn ask_tx(
         .map_err(|error| failed(&error))?
         .filter(|principal| principal.kind != "human")
         .map(|_| ctx.actor_id);
+    let parts = parts(subject, words);
     let approval_id = store::type_question::open_tx(
         &mut *tx,
         ctx.tenant,
         subject,
         requester,
-        &text(subject, words, &choices),
+        &text(&parts, &choices),
+        &parts,
         &json!(choices),
     )
     .await
@@ -594,22 +597,37 @@ fn pick(offered: Vec<Choice>, always: &str, odds: &Value) -> Vec<Choice> {
     ranked.into_iter().map(|(_, choice)| choice).collect()
 }
 
-/// The question as a person reads it.
-fn text(subject: Subject, words: &str, choices: &[Choice]) -> String {
-    let (kind, later) = match subject {
+/// The parts of a question besides its choices, as a screen shows them.
+fn parts(subject: Subject, words: &str) -> Value {
+    let (kind, after, if_none) = match subject {
         Subject::Project(_) => (
             &WORDING.project_type,
-            "your project stays saved and you can choose its type yourself later",
+            "After your answer an active project continues by itself. A draft starts when somebody \
+             activates it.",
+            "Your project stays saved, but it does not start until it has a type. You can choose \
+             one yourself later.",
         ),
         Subject::Request(_) => (
             &WORDING.request_type,
-            "your request stays saved and can still be handled",
+            "After your answer the request waits until somebody approves it.",
+            "Your request stays saved without a kind and can still be handled.",
         ),
     };
+    json!({
+        "question": kind.question,
+        "words": one_line(words),
+        "after": after,
+        "if_none": if_none,
+    })
+}
+
+/// The question as one text, for a channel that shows no buttons.
+fn text(parts: &Value, choices: &[Choice]) -> String {
+    let part = |name: &str| parts[name].as_str().unwrap_or_default().to_owned();
     let mut lines = vec![
-        kind.question.clone(),
+        part("question"),
         String::new(),
-        format!("Your words: “{}”", one_line(words)),
+        format!("Your words: “{}”", part("words")),
         String::new(),
     ];
     for (index, choice) in choices.iter().enumerate() {
@@ -622,17 +640,22 @@ fn text(subject: Subject, words: &str, choices: &[Choice]) -> String {
     }
     lines.push(String::new());
     lines.push(format!(
-        "Type the number or the name of your choice as the answer and approve. If none fits, \
-         say so and reject this question: {later}."
+        "Type the number or the name of your choice as the answer and approve. {}",
+        part("after")
     ));
-    if matches!(subject, Subject::Project(_)) {
-        lines.push(
-            "After your answer an active project continues by itself. A draft starts when somebody \
-             activates it."
-                .to_owned(),
-        );
-    }
+    lines.push(format!(
+        "If none fits, say so and reject this question. {}",
+        part("if_none")
+    ));
     lines.join("\n")
+}
+
+/// The parts of a stored type question with its choices, or `None` for any other approval.
+pub(crate) fn shown(kind: &str, meta: &Value) -> Option<ApprovalQuestionOut> {
+    Subject::of(kind, meta)?;
+    let mut shown = meta.get("shown")?.as_object()?.clone();
+    shown.insert("choices".to_owned(), meta.get("choices")?.clone());
+    serde_json::from_value(Value::Object(shown)).ok()
 }
 
 /// Text on one line, cut at [`QUOTED_CHARS`].
@@ -830,11 +853,8 @@ mod tests {
 
     #[test]
     fn the_question_repeats_the_idea_and_shows_no_code() {
-        let shown = text(
-            Subject::Project(Uuid::nil()),
-            "A shared\nshopping list",
-            &usual_choices(),
-        );
+        let parts = parts(Subject::Project(Uuid::nil()), "A shared\nshopping list");
+        let shown = text(&parts, &usual_choices());
         assert!(shown.contains("“A shared shopping list”"), "{shown}");
         assert!(shown.contains("1. Build something new – "), "{shown}");
         assert!(

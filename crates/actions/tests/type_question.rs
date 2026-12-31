@@ -326,6 +326,26 @@ async fn an_unsure_request_is_kept_and_asked_about_once() {
         "A small web page where a household can keep one shared shopping list",
     );
 
+    // A screen gets the same question in parts: the idea and the choices, without a code.
+    let (status, page) = trial
+        .call("approvals.list", ALICE, json!({"status": "pending"}))
+        .await;
+    assert_eq!(status, 200, "{page}");
+    let listed = page["items"]
+        .as_array()
+        .expect("the approvals")
+        .iter()
+        .find(|approval| approval["id"] == question.id.to_string())
+        .expect("the question is listed");
+    let shown = &listed["question"];
+    assert_eq!(shown["question"], "What kind of request is this?");
+    assert_eq!(shown["words"], IDEA.replace('\n', " "));
+    assert_eq!(shown["choices"][0]["title"], "Something new", "{shown}");
+    assert!(shown["choices"][0]["key"].is_null(), "{shown}");
+    for part in ["after", "if_none"] {
+        assert!(shown[part].as_str().is_some_and(|text| !text.is_empty()));
+    }
+
     // The same request sent again keeps the one question.
     trial.request("ask-1", IDEA).await;
     assert_eq!(trial.only_question(&request_id).await.id, question.id);
@@ -499,10 +519,7 @@ async fn an_unanswered_question_is_never_a_dead_end() {
     assert_eq!(status, 200, "{declined}");
     let meta = trial.project(&project).await["meta"].clone();
     let told = meta["start_detail"].as_str().expect("a reason");
-    assert!(
-        told.contains("Choose its type on the project page"),
-        "{told}"
-    );
+    assert!(told.contains("Choose its type"), "{told}");
     assert!(!told.contains("Answer the question"), "{told}");
     let (status, typed) = trial.set_type(&project, "delivery").await;
     assert_eq!(status, 200, "{typed}");

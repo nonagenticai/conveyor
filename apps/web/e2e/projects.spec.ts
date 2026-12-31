@@ -384,6 +384,7 @@ test("@verify=ASKTYPE.17 a project without a type gets one on its own page", asy
 
   const draft = page.getByTestId("project-draft");
   await expect(draft).toContainText("It starts when somebody activates it");
+  await expect(page.getByText("draft · Build something new")).toBeVisible();
   await draft.getByTestId("project-activate").click();
   await expect(draft).toHaveCount(0, { timeout: 30_000 });
 });

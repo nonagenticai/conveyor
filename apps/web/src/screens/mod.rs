@@ -72,6 +72,7 @@ pub mod studio;
 pub mod system_architecture;
 pub mod today;
 pub mod tools;
+pub mod type_question;
 pub mod usage;
 pub mod v2;
 pub mod v2_data;

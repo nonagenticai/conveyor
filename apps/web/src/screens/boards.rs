@@ -22,6 +22,7 @@ use crate::approvals::run_destructive;
 use crate::components::{Empty, ErrorPanel, age};
 use crate::evidence::{EvidenceDialog, GateEvidence};
 use crate::models::{BoardView, CardOut, CardView, LabelOut, ListOut, ProjectView};
+use crate::screens::type_question::type_title;
 use crate::sse;
 use crate::state::AppCtx;
 
@@ -181,7 +182,7 @@ async fn load_project_types(client: Client) -> Result<Vec<CatalogueEntry>, ApiEr
     Ok(page.items)
 }
 
-/// The tenant's project types by name: the list of the New-project form and of the page of a
+/// The tenant's project types in the words of the type question: the list of the New-project form and of the page of a
 /// project without a type. Without a `placeholder` the first type is chosen.
 #[component]
 pub(crate) fn ProjectTypeSelect(
@@ -232,11 +233,13 @@ pub(crate) fn ProjectTypeSelect(
                         .map(|entry| {
                             let code = entry.code.clone();
                             let selected_code = code.clone();
-                            let label = if entry.label.is_empty() {
-                                entry.code.clone()
-                            } else {
-                                entry.label.clone()
-                            };
+                            let label = type_title(&entry.code).unwrap_or_else(|| {
+                                if entry.label.is_empty() {
+                                    entry.code.clone()
+                                } else {
+                                    entry.label.clone()
+                                }
+                            });
                             view! {
                                 <option
                                     value=code

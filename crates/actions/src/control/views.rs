@@ -632,6 +632,30 @@ pub struct ApprovalListIn {
     pub page: PageIn,
 }
 
+/// A question about the kind of a project or request, in the parts a screen shows (conveyor#4714).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ApprovalQuestionOut {
+    /// The question itself.
+    pub question: String,
+    /// The idea, in the words of whoever had it.
+    pub words: String,
+    /// What happens after an answer.
+    pub after: String,
+    /// What it means that none of the choices fits, which is a `reject`.
+    pub if_none: String,
+    /// The choices. An `approve` whose note is a choice's `title` picks it.
+    pub choices: Vec<ApprovalChoiceOut>,
+}
+
+/// One answer a person can pick.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ApprovalChoiceOut {
+    /// Its name.
+    pub title: String,
+    /// What it means.
+    pub explain: String,
+}
+
 /// One approval gate as `approvals.decide` and `.list` return it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ApprovalOut {
@@ -674,6 +698,9 @@ pub struct ApprovalOut {
     /// The decisions a responder may give (`meta.allowed_decisions`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allowed_decisions: Option<Value>,
+    /// The parts of a question about the kind of a project or request; absent on any other gate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<ApprovalQuestionOut>,
     /// The input the approved call will run with (`meta.proposed_input`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proposed_input: Option<Value>,
