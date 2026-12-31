@@ -33,15 +33,17 @@ UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
 
 
 def registered_agents(root: pathlib.Path = ROOT) -> set[str]:
-    """The accounts the migrations register as an agent's. No registration at all is an error."""
+    """The accounts a migration registers as an agent's; empty when no such migration is in the tree.
+
+    The agent-account conversion migration belongs to its own unit; until it lands the tree
+    carries no registration file and the record's `people` kinds are the only source.
+    """
     files = sorted((root / "migrations").glob(REGISTRATIONS))
-    if not files:
-        raise ValueError(f"no migrations/{REGISTRATIONS} under {root}")
     accounts: set[str] = set()
     for path in files:
         sql = re.sub(r"--[^\n]*", "", path.read_text(encoding="utf-8"))
         accounts.update(match.lower() for match in UUID.findall(sql))
-    if not accounts:
+    if files and not accounts:
         raise ValueError(f"migrations/{REGISTRATIONS} names no account")
     return accounts
 

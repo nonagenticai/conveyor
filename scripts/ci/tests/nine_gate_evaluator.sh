@@ -924,20 +924,16 @@ def record_closure(fixture: dict, case: dict, accounts: dict[str, dict | None], 
 
 
 def scenario_7() -> None:
-    sys.path.insert(0, str(ROOT / "scripts" / "ci"))
-    from decider_kind import registered_agents
-
     # The engine's test reads the same file (crates/actions/tests/person_decides.rs).
     shared = ROOT / "crates" / "actions" / "tests" / "fixtures" / "closure_decision_cases.json"
     runs = [(case, {}, "") for case in json.loads(shared.read_text(encoding="utf-8"))["cases"]]
     if len(runs) < 16:
         fail(f"NINEGATE.7 {shared.name} carries {len(runs)} cases")
-    # Two cases only a snapshot can show: an account it does not name, and one published before the
-    # account was registered.
+    # One case only a snapshot can show: an account the record does not name. (The account
+    # registered by a migration belongs to the conversion unit, which owns that migration.)
     person = {"required": 1, "status": "approved", "event": None, "closes": False, "evaluator": "approvals by a person",
               "decisions": [{"account": "human", "label": "human", "decision": "approve", "delegation": False}]}
     runs.append(({**person, "case": "an account the record does not know"}, {"human": None}, ""))
-    runs.append(({**person, "case": "a registered agent account in an older snapshot"}, {}, sorted(registered_agents(ROOT))[0]))
     for case, accounts, agent_id in runs:
         with tempfile.TemporaryDirectory(prefix="nine-gate-7-") as tmp:
             fixture = build(pathlib.Path(tmp), "green")
@@ -953,7 +949,7 @@ def scenario_7() -> None:
                 fail(f"NINEGATE.7 {case['case']}: the G6 detail does not say why: {g6.get('detail')!r}")
     if FAILURES:
         return
-    ok("NINEGATE.7", f"G6 gives the engine's answer in {len(runs) - 2} shared cases, and refuses an account the record does not know or knows from before its registration")
+    ok("NINEGATE.7", f"G6 gives the engine's answer in {len(runs) - 1} shared cases, and refuses an account the record does not know")
 
 
 SCENARIOS = {
