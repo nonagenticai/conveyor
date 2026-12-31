@@ -563,11 +563,12 @@ pub(crate) async fn admits_pull_tx(
     if changed.is_empty() {
         return Ok(());
     }
-    // Another pull may have started the card since; its yes is then used up, not out of date.
-    store::card::lock_card_tx(&mut *tx, tenant, card.card.id)
-        .await
-        .map_err(|error| store_failure("coach: lock the card", error))?;
-    let Some(record) = queued_ask_tx(&mut *tx, tenant, card.card.id).await? else {
+    // Another pull may have taken the card since; its yes is then used up, not out of date.
+    let taken = locked_card_tx(&mut *tx, tenant, card.card.id)
+        .await?
+        .is_none_or(|now| now.card.list_id != card.card.list_id);
+    let queued = queued_ask_tx(&mut *tx, tenant, card.card.id).await?;
+    let (false, Some(record)) = (taken, queued) else {
         return Err(ActionError::new(
             409,
             "coach.card_busy",

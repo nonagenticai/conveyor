@@ -1005,7 +1005,7 @@ pub async fn settle_queued_asks_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
-    outcome: &Value,
+    outcome: &serde_json::Value,
 ) -> Result<(), CoachStoreError> {
     sqlx::query(
         "UPDATE approval
