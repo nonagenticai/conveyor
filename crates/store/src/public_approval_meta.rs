@@ -136,7 +136,7 @@ pub(crate) fn publish_reviewed_dod(rows: &mut Value, scenarios: &Value) {
             .find(|scenario| scenario.get("key") == Some(&key))
             .and_then(|scenario| scenario.get("verify"));
         let known = |value: &Value| value.is_string() && (*value == key || Some(value) == verify);
-        let public = |item: &Value| proof(item, &known).unwrap_or_else(|| json!(WITHHELD));
+        let public = |item: &Value| proof(item, known).unwrap_or_else(|| json!(WITHHELD));
         let items: Vec<Value> = match row.get("evidence") {
             None | Some(Value::Null) => Vec::new(),
             Some(Value::Array(items)) => items.iter().map(public).collect(),
