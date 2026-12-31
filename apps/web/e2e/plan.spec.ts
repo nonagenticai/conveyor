@@ -318,6 +318,7 @@ test("a change is decided on its gate's own question", async ({ page, request })
   await expect
     .poll(async () => (await shown.innerText()).split("\n"))
     .toEqual(question.split("\n"));
+  await expect(page.getByTestId("plan-change-withheld")).toHaveCount(0);
   const text = await panel.innerText();
   expect(text.indexOf("covers these ids")).toBeLessThan(text.indexOf("Approve request"));
 
@@ -326,6 +327,14 @@ test("a change is decided on its gate's own question", async ({ page, request })
   await open();
   await expect(page.getByTestId("plan-change-approve")).toHaveCount(0);
   await expect(page.getByTestId("plan-change-return")).toHaveCount(0);
+  // Its question is what ties it to a change, so the panel names the gate and says why.
+  const withheld = page.getByTestId("plan-change-withheld");
+  await expect(withheld).toHaveCount(1);
+  await expect(withheld).toContainText("00000000-0000-4000-8000-000000004726");
+  await expect(withheld).toContainText(
+    "The question of this gate is missing, so it cannot be decided here. " +
+      "Request a new gate for the same change with a description.",
+  );
 });
 
 // #848 — the empty project list before the populated path, and the read's error panel.

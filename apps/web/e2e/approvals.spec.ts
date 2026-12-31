@@ -122,6 +122,35 @@ const QUESTION = [
   '- 00000000-0000-4000-8000-000000000002: deliverable "Second"',
 ].join("\n");
 
+const MISSING = "The question of this gate is missing, so it cannot be decided here.";
+const NEXT = "Request a new gate for the same change with a description.";
+
+test("the missing question names a new gate only where one helps", async ({ page }) => {
+  // A new gate does not resume a waiting run.
+  const change = { ...GATE, gate: "change", kind: "pm" };
+  const run = "00000000-0000-4000-8000-000000004727";
+  await page.route("**/api/actions/approvals.list/invocations", (route: any) =>
+    json(route, {
+      items: [
+        { ...change, run_id: null },
+        { ...change, id: run, run_id: run },
+      ],
+      next_cursor: null,
+    }),
+  );
+  await page.route("**/api/actions/approval_policies.get/invocations", (route: any) =>
+    json(route, POLICY),
+  );
+
+  await page.goto("/approvals");
+  await expect(
+    page.locator(`.approval-row[data-approval="${change.id}"]`).getByText(`${MISSING} ${NEXT}`, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator(`.approval-row[data-approval="${run}"]`).getByText(MISSING, { exact: true }),
+  ).toBeVisible();
+});
+
 test("a gate's question keeps its line breaks", async ({ page }) => {
   await page.route("**/api/actions/approvals.list/invocations", (route: any) =>
     json(route, { items: [{ ...GATE, description: QUESTION }], next_cursor: null }),

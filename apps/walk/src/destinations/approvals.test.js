@@ -66,6 +66,20 @@ test("a change gate without its question is not offered for a decision", async (
   }
 });
 
+test("the missing question names a new gate only where one helps", async () => {
+  const missing = "The question of this gate is missing, so it cannot be decided here.";
+  const next = `${missing} Request a new gate for the same change with a description.`;
+  // A new gate does not resume a waiting run, and a decided gate needs none.
+  for (const [approval, shown] of [
+    [{ run_id: null }, next],
+    [{ run_id: "run-1" }, missing],
+    [{ run_id: null, status: "approved" }, missing],
+  ]) {
+    const { element } = await render(listing({ gate: "change", description: null, ...approval }));
+    assert.ok(texts(element).includes(shown), JSON.stringify(approval));
+  }
+});
+
 test("another gate without a question keeps its decision", async () => {
   const { element } = await render(listing({ gate: "procedures.publish" }));
   assert.ok(findButton(element, "Approve"));

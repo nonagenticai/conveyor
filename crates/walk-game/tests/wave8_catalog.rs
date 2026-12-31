@@ -316,6 +316,20 @@ fn the_wave8_approval_surfaces_parse_in_parity_order() {
         &gate("change", serde_json::Value::Null)
     ));
 
+    // The Question column of a gate that is not offered says why, in the words of every screen.
+    let missing = "The question of this gate is missing, so it cannot be decided here.";
+    let next = format!("{missing} Request a new gate for the same change with a description.");
+    let row = |status: &str, run_id: serde_json::Value| serde_json::json!({"gate": "change", "description": " ", "status": status, "run_id": run_id});
+    for (row, shown) in [
+        (row("pending", serde_json::Value::Null), next.as_str()),
+        // A new gate does not resume a waiting run, and a decided gate needs none.
+        (row("pending", serde_json::json!("run-1")), missing),
+        (row("approved", serde_json::Value::Null), missing),
+        (gate("charter", serde_json::Value::Null), "—"),
+    ] {
+        assert_eq!(screens::cell(&row, "description"), shown, "{row}");
+    }
+
     // Approve and Reject are the same action with a fixed decision, keyed by the row's id.
     assert_eq!(
         row_action_order(&reads[0]),

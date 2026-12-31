@@ -1819,6 +1819,11 @@ async fn a_shown_title_stays_quoted_visible_and_readable() {
             "👨\u{200d}👩\u{200d}👧 ❤\u{fe0f}\u{200d}🔥 👍🏽",
             "\"👨\u{200d}👩\u{200d}👧 ❤\u{fe0f}\u{200d}🔥 👍🏽\"",
         ),
+        // A keycap needs the selector between its ASCII character and the keycap mark.
+        (
+            "Step 1\u{fe0f}\u{20e3} 2\u{fe0f} #\u{fe0f}\u{20e3} a\u{fe0f}\u{20e3}",
+            "\"Step 1\u{fe0f}\u{20e3} 2 #\u{fe0f}\u{20e3} a\u{20e3}\"",
+        ),
     ];
     let mut covers = Vec::new();
     for (title, _) in titles {
