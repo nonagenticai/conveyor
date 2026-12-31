@@ -226,7 +226,10 @@ pub async fn read_outputs_inputs(
     tenant: TenantId,
 ) -> Result<OutputsInputs, PublishOutputsError> {
     let mut tx = store::begin_scoped_read_only(pool, tenant).await?;
-    let records = store::document::list_published_outputs_tx(&mut tx, tenant).await?;
+    let mut records = store::document::list_published_outputs_tx(&mut tx, tenant).await?;
+    // The list is body-free (conveyor#4715 P2); a builder that renders every page reads the
+    // bodies back in ONE batched query, never one query per document.
+    store::document::hydrate_published_output_bodies_tx(&mut tx, tenant, &mut records).await?;
     let projects = store::project::list_projects_tx(&mut tx, tenant, None, 1000).await?;
     let attachments = store::document::list_published_attachments_tx(&mut tx, tenant).await?;
     let names = author_names(&mut tx, &records).await?;
@@ -285,9 +288,8 @@ pub(crate) fn write_rendered_with_files(
 
 /// Render the published set from rows the caller already read.
 ///
-/// The caller owns the transaction: [`write_outputs`] opens one for the CLI, and
-/// [`crate::live::site_view`] reads the same rows inside the transaction it already holds. One
-/// renderer keeps the two byte-identical.
+/// The caller owns the transaction: [`write_outputs`] opens one for the CLI, and the CLI snapshot
+/// builder reads the same rows in its own read. One renderer keeps the two byte-identical.
 pub fn render_outputs(
     records: &[DocumentRecord],
     projects: &[Project],
@@ -296,128 +298,221 @@ pub fn render_outputs(
     generated_at: &str,
     commit: Option<&str>,
 ) -> Result<(String, HashMap<Uuid, String>), PublishOutputsError> {
-    // The programme boundary, by the same predicate `live::site_view` publishes: a record or
-    // attachment whose project is outside the programme is a session fixture and is not public
-    // (no page, no index row). A row with no project is a tenant-level note and stays.
-    let bound: HashSet<Uuid> = projects
-        .iter()
-        .filter(|project| project.programme_id.is_some())
-        .map(|project| project.id)
-        .collect();
-    let projects: HashMap<Uuid, (String, String)> = projects
-        .iter()
-        .filter(|project| bound.contains(&project.id))
-        .map(|project| {
-            (
-                project.id,
-                (redact_text(&project.key), redact_text(&project.name)),
-            )
-        })
-        .collect();
-    let mut by_parent: HashMap<Uuid, Vec<&DocumentRecord>> = HashMap::new();
-    for attachment in attachments {
-        if attachment.project_id.is_some_and(|id| !bound.contains(&id)) {
-            continue;
-        }
-        if let Some(parent) = attachment.parent_document_id {
-            by_parent.entry(parent).or_default().push(attachment);
-        }
-    }
-
+    let context = RenderContext::new(projects, attachments, names);
     let mut entries = Vec::with_capacity(records.len());
     let mut pages = HashMap::with_capacity(records.len());
     for record in records {
-        // ⛔ A published row outside the programme is not public: no page, no index row.
-        if record.project_id.is_some_and(|id| !bound.contains(&id)) {
+        let Some(entry) = entry_of(record, &context, commit) else {
             continue;
-        }
-        let body = redact_text(record.body.as_deref().unwrap_or_default());
-        let (project_key, project_name) = record
-            .project_id
-            .and_then(|id| projects.get(&id).cloned())
-            .map_or((None, None), |(key, name)| (Some(key), Some(name)));
-        let project_label = project_name.as_deref().or(project_key.as_deref());
-        // The author display name is free text (an email is a common choice) and leaves the tenant
-        // with the page, so it is redacted exactly like the title and the body.
-        let author = record
-            .created_by
-            .and_then(|id| names.get(&id))
-            .map(|name| redact_text(name));
-        let attachment_entries: Vec<AttachmentEntry> = {
-            let mut rows: Vec<AttachmentEntry> = by_parent
-                .get(&record.id)
-                .map(|rows| {
-                    rows.iter()
-                        .map(|row| AttachmentEntry {
-                            id: row.id.to_string(),
-                            filename: redact_text(&row.title),
-                            content_type: row
-                                .meta
-                                .get("content_type")
-                                .and_then(serde_json::Value::as_str)
-                                .unwrap_or("application/octet-stream")
-                                .to_owned(),
-                            size_bytes: row
-                                .meta
-                                .get("size_bytes")
-                                .and_then(serde_json::Value::as_i64)
-                                .unwrap_or(0),
-                            path: format!("docs/attachment-{}", row.id),
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            // A published byte-backed output is its own attachment: the page presents the render
-            // the record stores, and `attachments_html` embeds image types / links the rest.
-            if record.body.is_none() && record.object_key.is_some() {
-                rows.push(AttachmentEntry {
-                    id: record.id.to_string(),
-                    filename: redact_text(&record.title),
-                    content_type: record
-                        .meta
-                        .get("content_type")
-                        .and_then(serde_json::Value::as_str)
-                        .unwrap_or("application/octet-stream")
-                        .to_owned(),
-                    size_bytes: record
-                        .meta
-                        .get("size_bytes")
-                        .and_then(serde_json::Value::as_i64)
-                        .unwrap_or(0),
-                    path: format!("docs/attachment-{}", record.id),
-                });
-            }
-            rows
         };
-        let provenance = Provenance::of(record, author.as_deref(), commit);
-        let title = redact_text(&record.title);
-        let page = output_page(
-            &title,
-            &render_markdown(&body),
-            generated_at,
-            project_label,
-            author.as_deref(),
-            &attachment_entries,
-            &provenance,
-        );
+        let page = page_of(record, &entry, generated_at);
         pages.insert(record.id, page);
-        entries.push(OutputEntry {
-            id: record.id.to_string(),
-            title,
-            project_id: record.project_id.map(|id| id.to_string()),
-            project_key,
-            project_name,
-            category: record.category.as_deref().map(redact_text),
-            unit: record.unit.as_deref().map(redact_text),
-            author,
-            attachments: attachment_entries,
-            path: format!("docs/output-{}.html", record.id),
-            published_at: record.published_at.map(|at| at.to_rfc3339()),
-            updated_at: record.updated_at.to_rfc3339(),
-            provenance,
-        });
+        entries.push(entry);
     }
     Ok((outputs_js(&entries, generated_at)?, pages))
+}
+
+/// The `outputs.js` index alone, from a body-free published list (conveyor#4715 P2).
+///
+/// [`crate::live::site_view`] builds the live design view from the body-free published list: the
+/// index carries metadata and provenance only, so serialising it reads no body. A page is rendered
+/// by [`render_output_page`] with the body read for that one document.
+pub fn render_output_index(
+    records: &[DocumentRecord],
+    projects: &[Project],
+    attachments: &[DocumentRecord],
+    names: &HashMap<Uuid, String>,
+    generated_at: &str,
+    commit: Option<&str>,
+) -> Result<String, PublishOutputsError> {
+    let context = RenderContext::new(projects, attachments, names);
+    let mut entries = Vec::with_capacity(records.len());
+    for record in records {
+        if let Some(entry) = entry_of(record, &context, commit) {
+            entries.push(entry);
+        }
+    }
+    Ok(outputs_js(&entries, generated_at)?)
+}
+
+/// Render ONE published output page (conveyor#4715 P2).
+///
+/// `record` carries the body read for that document
+/// ([`store::document::get_published_output_body_tx`]); the page is rendered by the same code
+/// [`render_outputs`] uses, so the bytes are identical. `None` when the row is outside the
+/// programme and therefore not public.
+pub fn render_output_page(
+    record: &DocumentRecord,
+    projects: &[Project],
+    attachments: &[DocumentRecord],
+    names: &HashMap<Uuid, String>,
+    generated_at: &str,
+    commit: Option<&str>,
+) -> Result<Option<String>, PublishOutputsError> {
+    let context = RenderContext::new(projects, attachments, names);
+    let Some(entry) = entry_of(record, &context, commit) else {
+        return Ok(None);
+    };
+    Ok(Some(page_of(record, &entry, generated_at)))
+}
+
+/// The programme boundary and lookup tables one render needs.
+struct RenderContext<'a> {
+    bound: HashSet<Uuid>,
+    projects: HashMap<Uuid, (String, String)>,
+    by_parent: HashMap<Uuid, Vec<&'a DocumentRecord>>,
+    names: &'a HashMap<Uuid, String>,
+}
+
+impl<'a> RenderContext<'a> {
+    fn new(
+        projects: &[Project],
+        attachments: &'a [DocumentRecord],
+        names: &'a HashMap<Uuid, String>,
+    ) -> Self {
+        // The programme boundary, by the same predicate `live::site_view` publishes: a record or
+        // attachment whose project is outside the programme is a session fixture and is not public
+        // (no page, no index row). A row with no project is a tenant-level note and stays.
+        let bound: HashSet<Uuid> = projects
+            .iter()
+            .filter(|project| project.programme_id.is_some())
+            .map(|project| project.id)
+            .collect();
+        let projects: HashMap<Uuid, (String, String)> = projects
+            .iter()
+            .filter(|project| bound.contains(&project.id))
+            .map(|project| {
+                (
+                    project.id,
+                    (redact_text(&project.key), redact_text(&project.name)),
+                )
+            })
+            .collect();
+        let mut by_parent: HashMap<Uuid, Vec<&DocumentRecord>> = HashMap::new();
+        for attachment in attachments {
+            if attachment.project_id.is_some_and(|id| !bound.contains(&id)) {
+                continue;
+            }
+            if let Some(parent) = attachment.parent_document_id {
+                by_parent.entry(parent).or_default().push(attachment);
+            }
+        }
+        Self {
+            bound,
+            projects,
+            by_parent,
+            names,
+        }
+    }
+}
+
+/// The index entry one published row produces, or `None` when it is outside the programme.
+fn entry_of(
+    record: &DocumentRecord,
+    context: &RenderContext<'_>,
+    commit: Option<&str>,
+) -> Option<OutputEntry> {
+    // ⛔ A published row outside the programme is not public: no page, no index row.
+    if record
+        .project_id
+        .is_some_and(|id| !context.bound.contains(&id))
+    {
+        return None;
+    }
+    let (project_key, project_name) = record
+        .project_id
+        .and_then(|id| context.projects.get(&id).cloned())
+        .map_or((None, None), |(key, name)| (Some(key), Some(name)));
+    // The author display name is free text (an email is a common choice) and leaves the tenant
+    // with the page, so it is redacted exactly like the title and the body.
+    let author = record
+        .created_by
+        .and_then(|id| context.names.get(&id))
+        .map(|name| redact_text(name));
+    let attachment_entries: Vec<AttachmentEntry> = {
+        let mut rows: Vec<AttachmentEntry> = context
+            .by_parent
+            .get(&record.id)
+            .map(|rows| {
+                rows.iter()
+                    .map(|row| AttachmentEntry {
+                        id: row.id.to_string(),
+                        filename: redact_text(&row.title),
+                        content_type: row
+                            .meta
+                            .get("content_type")
+                            .and_then(serde_json::Value::as_str)
+                            .unwrap_or("application/octet-stream")
+                            .to_owned(),
+                        size_bytes: row
+                            .meta
+                            .get("size_bytes")
+                            .and_then(serde_json::Value::as_i64)
+                            .unwrap_or(0),
+                        path: format!("docs/attachment-{}", row.id),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        // A published byte-backed output is its own attachment: the page presents the render
+        // the record stores, and `attachments_html` embeds image types / links the rest.
+        // The schema forbids a body beside an object key (migration 0039), so a body-free list
+        // row with an object key is the same byte-backed output a full row named.
+        if record.body.is_none() && record.object_key.is_some() {
+            rows.push(AttachmentEntry {
+                id: record.id.to_string(),
+                filename: redact_text(&record.title),
+                content_type: record
+                    .meta
+                    .get("content_type")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("application/octet-stream")
+                    .to_owned(),
+                size_bytes: record
+                    .meta
+                    .get("size_bytes")
+                    .and_then(serde_json::Value::as_i64)
+                    .unwrap_or(0),
+                path: format!("docs/attachment-{}", record.id),
+            });
+        }
+        rows
+    };
+    let provenance = Provenance::of(record, author.as_deref(), commit);
+    let title = redact_text(&record.title);
+    Some(OutputEntry {
+        id: record.id.to_string(),
+        title,
+        project_id: record.project_id.map(|id| id.to_string()),
+        project_key,
+        project_name,
+        category: record.category.as_deref().map(redact_text),
+        unit: record.unit.as_deref().map(redact_text),
+        author,
+        attachments: attachment_entries,
+        path: format!("docs/output-{}.html", record.id),
+        published_at: record.published_at.map(|at| at.to_rfc3339()),
+        updated_at: record.updated_at.to_rfc3339(),
+        provenance,
+    })
+}
+
+/// One rendered page for an entry [`entry_of`] produced.
+fn page_of(record: &DocumentRecord, entry: &OutputEntry, generated_at: &str) -> String {
+    let body = redact_text(record.body.as_deref().unwrap_or_default());
+    let project_label = entry
+        .project_name
+        .as_deref()
+        .or(entry.project_key.as_deref());
+    output_page(
+        &entry.title,
+        &render_markdown(&body),
+        generated_at,
+        project_label,
+        entry.author.as_deref(),
+        &entry.attachments,
+        &entry.provenance,
+    )
 }
 
 /// The author display names for the records' `created_by` ids, in one read.
@@ -838,5 +933,193 @@ mod tests {
             "{js}"
         );
         assert!(js.contains("A note"), "{js}");
+    }
+
+    /// conveyor#4715 P2: the body-free live index and the single-document page render are
+    /// byte-identical to the eager `render_outputs` over the same rows with their bodies.
+    #[test]
+    fn the_body_free_index_and_single_page_match_the_eager_render() {
+        use chrono::{TimeZone, Utc};
+
+        let now = Utc.timestamp_opt(1_700_000_100, 0).unwrap();
+        let programme = Uuid::now_v7();
+        let project_id = Uuid::now_v7();
+        let fixture_project = Uuid::now_v7();
+        let projects = vec![
+            Project {
+                id: project_id,
+                key: "S02".to_owned(),
+                name: "Skeleton".to_owned(),
+                description: String::new(),
+                status: "active".to_owned(),
+                programme_id: Some(programme),
+                portfolio_id: Uuid::now_v7(),
+                project_type_code: None,
+                phase_code: None,
+                owner_user_id: None,
+                repo_url: None,
+                meta: serde_json::json!({"tranche": 2}),
+                parent_project_id: None,
+                version: conveyor_domain::Version::new(1).expect("version"),
+            },
+            Project {
+                id: fixture_project,
+                key: "FIX".to_owned(),
+                name: "Fixture".to_owned(),
+                description: String::new(),
+                status: "active".to_owned(),
+                programme_id: None,
+                portfolio_id: Uuid::now_v7(),
+                project_type_code: None,
+                phase_code: None,
+                owner_user_id: None,
+                repo_url: None,
+                meta: serde_json::json!({}),
+                parent_project_id: None,
+                version: conveyor_domain::Version::new(1).expect("version"),
+            },
+        ];
+        let author = Uuid::now_v7();
+        let mut names = HashMap::new();
+        names.insert(author, "Alice <alice@example.com>".to_owned());
+
+        let record = |id: Uuid,
+                      project_id: Option<Uuid>,
+                      title: &str,
+                      body: Option<&str>,
+                      object_key: Option<&str>| DocumentRecord {
+            id,
+            project_id,
+            card_id: None,
+            parent_document_id: None,
+            kind: "document".to_owned(),
+            title: title.to_owned(),
+            status: "active".to_owned(),
+            object_key: object_key.map(str::to_owned),
+            content_hash: object_key.map(|_| "a".repeat(64)),
+            body: body.map(str::to_owned),
+            external_ref: None,
+            meta: serde_json::json!({
+                "gate": "pm.charter",
+                "content_type": "image/png",
+                "size_bytes": 8
+            }),
+            publishable: true,
+            category: Some("evidence".to_owned()),
+            unit: Some("S02".to_owned()),
+            created_by: Some(author),
+            updated_by: None,
+            published_at: Some(now),
+            published_by: None,
+            publish_requested_at: None,
+            version: conveyor_domain::Version::new(3).expect("version"),
+            created_at: now,
+            updated_at: now,
+        };
+
+        let text_id = Uuid::now_v7();
+        let fixture_id = Uuid::now_v7();
+        let bytes_id = Uuid::now_v7();
+        let unbound_note_id = Uuid::now_v7();
+        let attachment_id = Uuid::now_v7();
+        let token = format!("ghp_{}", "A".repeat(30));
+        let body = format!("# Note\n\nA body with {token} and alice@example.com.\n");
+        let eager = vec![
+            record(
+                text_id,
+                Some(project_id),
+                &format!("Design {token}"),
+                Some(body.as_str()),
+                None,
+            ),
+            record(
+                fixture_id,
+                Some(fixture_project),
+                "Fixture output",
+                Some("# Hidden\n"),
+                None,
+            ),
+            record(
+                bytes_id,
+                Some(project_id),
+                "Rendered diagram",
+                None,
+                Some("documents/diagram"),
+            ),
+            record(unbound_note_id, None, "Tenant note", Some("# Note\n"), None),
+        ];
+        let attachments = vec![DocumentRecord {
+            parent_document_id: Some(text_id),
+            title: "diagram.png".to_owned(),
+            kind: "attachment".to_owned(),
+            body: None,
+            ..record(
+                attachment_id,
+                Some(project_id),
+                "diagram.png",
+                None,
+                Some("documents/attachment"),
+            )
+        }];
+        let generated_at = "2026-12-31T00:00:00Z";
+        let commit = Some("0123456789abcdef");
+        let (eager_index, eager_pages) = render_outputs(
+            &eager,
+            &projects,
+            &attachments,
+            &names,
+            generated_at,
+            commit,
+        )
+        .expect("the eager render");
+        let body_free: Vec<DocumentRecord> = eager
+            .iter()
+            .map(|record| {
+                let mut row = record.clone();
+                row.body = None;
+                row
+            })
+            .collect();
+        let index = render_output_index(
+            &body_free,
+            &projects,
+            &attachments,
+            &names,
+            generated_at,
+            commit,
+        )
+        .expect("the live index");
+        assert_eq!(
+            index, eager_index,
+            "the body-free index is byte-identical to the eager index"
+        );
+        assert!(
+            !index.contains(&fixture_id.to_string()),
+            "a fixture's output is not public: {index}"
+        );
+        assert_eq!(eager_pages.len(), 3, "three public outputs");
+        for (full, page_record) in eager.iter().zip(&body_free) {
+            // The live route reads the one body for the requested document before rendering.
+            let mut hydrated = page_record.clone();
+            hydrated.body = full.body.clone();
+            let page = render_output_page(
+                &hydrated,
+                &projects,
+                &attachments,
+                &names,
+                generated_at,
+                commit,
+            )
+            .expect("one page render");
+            if full.id == fixture_id {
+                assert!(page.is_none(), "a row outside the programme has no page");
+            } else {
+                assert_eq!(
+                    page.as_deref(),
+                    Some(eager_pages[&full.id].as_str()),
+                    "the single body-free page render is byte-identical to the eager page"
+                );
+            }
+        }
     }
 }

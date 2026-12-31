@@ -25,16 +25,19 @@
 //! static 404 for four hours on 2026-11-14. Every miss is `Cache-Control: no-store`; a hit
 //! carries a content `ETag` and `max-age=0, must-revalidate`, so a publish is visible on the
 //! next request. The built view is held for [`TTL`] in-process with a single-flight lock; a
-//! database failure serves the last good view with `Warning: 110` when one exists, and a
-//! `503` when none does.
+//! database failure on the data paths serves the last good view with `Warning: 110` when one
+//! exists, and a `503` when none does. The `Page(id)` route is fail-closed: its live existence
+//! check runs before any build or cache, and a database failure there answers `503` (`problem`,
+//! `Cache-Control: no-store`, `Retry-After: 5`) with no stale page.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use axum::body::Body;
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
-use conveyor_pack::live::{SiteArgs, SiteView, site_view};
+use conveyor_pack::live::{SiteArgs, SiteView, site_view, site_view_page};
 use conveyor_pack::snapshot::DEFAULT_FEEDBACK_URL;
 use conveyor_store as store;
 use serde_json::{Value, json};
@@ -357,6 +360,24 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         };
     }
 
+    // An output page id that is not a published public output answers 404 before the live view
+    // is built (conveyor#4715 follow-up): the view rebuild is the expensive part of the route.
+    if let LivePath::Page(id) = &live {
+        match published_output_exists(state, slug, *id).await {
+            Ok(true) => {}
+            Ok(false) => return miss(StatusCode::NOT_FOUND, "no such output"),
+            Err(Reason::UnknownTenant) => {
+                return miss(StatusCode::NOT_FOUND, "no public tenant is configured");
+            }
+            Err(Reason::Database) => {
+                return problem(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "the public view is unavailable",
+                );
+            }
+        }
+    }
+
     let (view, stale) = match build_or_cached(state, slug).await {
         Ok(value) => value,
         Err(Reason::UnknownTenant) => {
@@ -370,23 +391,34 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         }
     };
 
-    let (bytes, content_type) = match &live {
+    let (bytes, content_type): (Cow<'_, [u8]>, &str) = match &live {
         LivePath::Snapshot => (
-            view.snapshot_js.as_bytes(),
+            Cow::Borrowed(view.snapshot_js.as_bytes()),
             "application/javascript; charset=utf-8",
         ),
         LivePath::Programme => (
-            view.programme_json.as_bytes(),
+            Cow::Borrowed(view.programme_json.as_bytes()),
             "application/json; charset=utf-8",
         ),
-        LivePath::ProgrammeCsv => (view.programme_csv.as_bytes(), "text/csv; charset=utf-8"),
+        LivePath::ProgrammeCsv => (
+            Cow::Borrowed(view.programme_csv.as_bytes()),
+            "text/csv; charset=utf-8",
+        ),
         LivePath::Outputs => (
-            view.outputs_js.as_bytes(),
+            Cow::Borrowed(view.outputs_js.as_bytes()),
             "application/javascript; charset=utf-8",
         ),
-        LivePath::Page(id) => match view.pages.get(id) {
-            Some(page) => (page.as_bytes(), "text/html; charset=utf-8"),
-            None => return miss(StatusCode::NOT_FOUND, "no such output"),
+        // The view is body-free (conveyor#4715 P2): one page reads only its own document's body.
+        LivePath::Page(id) => match site_view_page(&state.pool, &view, *id).await {
+            Ok(Some(page)) => (Cow::Owned(page.into_bytes()), "text/html; charset=utf-8"),
+            Ok(None) => return miss(StatusCode::NOT_FOUND, "no such output"),
+            Err(error) => {
+                tracing::error!(%error, "the live output page could not be read");
+                return problem(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "the public view is unavailable",
+                );
+            }
         },
         LivePath::Attachment(_) | LivePath::Malformed | LivePath::Issues => {
             unreachable!("attachment, malformed and issues paths answer before the build")
@@ -399,11 +431,11 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         }
     };
 
-    let etag = format!("\"{}\"", sha256_hex(bytes));
+    let etag = format!("\"{}\"", sha256_hex(&bytes));
     if let Some(response) = not_modified(headers, &etag) {
         return response;
     }
-    hit(bytes, content_type, &etag, head, stale)
+    hit(&bytes, content_type, &etag, head, stale)
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -462,6 +494,23 @@ async fn build_or_cached(state: &AppState, slug: &str) -> Result<(Arc<SiteView>,
             }
         }
     }
+}
+
+/// Whether `id` is a published output the public live view serves, read in one scoped read-only
+/// transaction before building the view (conveyor#4715 follow-up).
+async fn published_output_exists(state: &AppState, slug: &str, id: Uuid) -> Result<bool, Reason> {
+    let tenant = store::tenants::id_by_slug(&state.pool, slug)
+        .await
+        .map_err(|_| Reason::Database)?
+        .ok_or(Reason::UnknownTenant)?;
+    let mut tx = store::begin_scoped_read_only(&state.pool, tenant)
+        .await
+        .map_err(|_| Reason::Database)?;
+    let exists = store::document::published_output_exists_tx(&mut tx, tenant, id)
+        .await
+        .map_err(|_| Reason::Database)?;
+    tx.rollback().await.map_err(|_| Reason::Database)?;
+    Ok(exists)
 }
 
 /// The embedded issue registry for `/design/data/snapshot.js`.

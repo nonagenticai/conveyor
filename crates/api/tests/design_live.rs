@@ -892,6 +892,110 @@ async fn an_unknown_public_tenant_is_a_closed_window() {
     );
 }
 
+/// conveyor#4715 follow-up: an output page id that is not a public output answers 404 before the
+/// live view is built. With a table the snapshot read needs renamed, the page is still 404 while
+/// the snapshot route (which does build the view) is 503.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unknown_output_id_is_404_before_the_live_view_is_built() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+
+    // Break a table `snapshot_tx` reads: building the live view now fails.
+    sqlx::query("ALTER TABLE procedure RENAME TO procedure_hidden")
+        .execute(&pg.super_pool)
+        .await
+        .expect("hide a table the snapshot read needs");
+
+    let miss = get(
+        &running,
+        "/design/docs/output-00000000-0000-0000-0000-000000000000.html",
+    )
+    .await;
+    assert_eq!(
+        miss.status(),
+        404,
+        "an unknown output id is a 404 before the view is built"
+    );
+    assert_eq!(
+        miss.headers()
+            .get("cache-control")
+            .and_then(|value| value.to_str().ok()),
+        Some("no-store")
+    );
+
+    let snapshot = get(&running, "/design/data/snapshot.js").await;
+    assert_eq!(
+        snapshot.status(),
+        503,
+        "the snapshot route still builds the view and fails while the table is hidden"
+    );
+}
+
+/// conveyor#4715 follow-up: a withdrawn output answers 404 no-store on the next page request
+/// even while the cached live view still holds the page (warm cache, no rebuild). Withdrawal is
+/// `documents.update` with `publishable: false`, which clears `published_at`; the old route would
+/// have served the cached page until the 5 s TTL expired.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_withdrawn_output_is_404_before_any_rebuild() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+
+    let id = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Withdrawn note",
+        "# Withdrawn note\n\nPublished, then withdrawn.",
+        true,
+    )
+    .await;
+
+    // Warm the live view: the page is rendered and the cached view holds it.
+    let page = get(&running, &format!("/design/docs/output-{id}.html")).await;
+    assert_eq!(page.status(), 200, "a published output has a live page");
+    let warm = get(&running, "/design/data/programme.json").await;
+    assert_eq!(warm.status(), 200, "the cached live view answers");
+
+    // Withdraw through the admin update path while the 5 s cache is still fresh.
+    let (status, withdrawn) = running
+        .invoke(
+            "documents.update",
+            "dev:alice",
+            json!({"id": id, "publishable": false}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{withdrawn}");
+    assert_eq!(
+        withdrawn["output"]["publishable"], false,
+        "the withdrawal cleared the publication bit: {withdrawn}"
+    );
+
+    // The next page request reads the live row and answers 404 no-store without rebuilding:
+    // the warm cached view is still there for the other live paths.
+    let miss = get(&running, &format!("/design/docs/output-{id}.html")).await;
+    assert_eq!(miss.status(), 404, "a withdrawn output is not public");
+    assert_eq!(
+        miss.headers()
+            .get("cache-control")
+            .and_then(|value| value.to_str().ok()),
+        Some("no-store")
+    );
+    let cached = get(&running, "/design/data/programme.json").await;
+    assert_eq!(
+        cached.status(),
+        200,
+        "the warm cached view was neither dropped nor rebuilt by the 404"
+    );
+}
+
 /// @verify=DPATH.2 — one way of reading paths for both routes: a published page answers with the same
 /// bytes and ETag, and an unpublished page or attachment is a 404.
 #[tokio::test(flavor = "multi_thread")]
