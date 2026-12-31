@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Red-before / green-after harness for the Phase C sequencing enforcement (2026-12-25
 # remediation R2): the claim gate refuses an out-of-sequence unit and accepts an in-sequence
-# one, a Phase R gate-repair unit is exempt, the PR contract refuses a linked work package
+# one, a listed gate-repair unit may be of another tranche, the PR contract refuses a linked work package
 # outside the authorised active tranche's accepted scope baseline, the conformance audit's
 # drift detectors fire red and pass green, the harness is wired into CI and the early gate, the
 # gate stays not-in-force until an active tranche is set, and no mass freeze/triage is applied.
@@ -12,14 +12,14 @@
 #
 # @verify=SEQ.1 an out-of-sequence claim is refused
 # @verify=SEQ.2 an in-sequence claim is accepted
-# @verify=SEQ.3 a Phase R gate-repair unit is exempt
+# @verify=SEQ.3 a listed gate-repair unit is exempt from the active-tranche condition
 # @verify=SEQ.4 an unsequenced PR is refused
 # @verify=SEQ.5 an in-sequence PR is accepted
 # @verify=SEQ.6 the sequencing drift rules are declared in the conformance standard and its coverage register
 # @verify=SEQ.7 the harness is wired into CI and no freeze is applied
 # @verify=SEQ.8 the gate fails closed (unprovable gap) when no unique authorised active tranche is set
 # @verify=B6A.3 fail-closed sequencing: the claim contract reports an unprovable tranche state and the Phase R allowlist exempts #4290
-# @verify=SEQEX.1 for a listed unit (#4593, #4628, #4630 and #4633 among them) only the active-tranche condition lapses; every other refusal stays
+# @verify=SEQEX.1 for a listed unit (#4593, #4628, #4630 and #4633 among them) the readiness and PR checks drop only the active-tranche condition; every other refusal stays
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 # Hermetic fixture: the PR checker reads the Actions event payload (GITHUB_EVENT_PATH) in CI for
@@ -346,7 +346,7 @@ if runs SEQ.3; then
   write_claim_body 2 "$body"
   labels_file "$tmp/labels.json" unit T0 wp:wp-other
   ok3=1
-  # The allowlisted Phase R gate-repair unit issue is exempt even when out-of-sequence.
+  # The allowlisted Phase R gate-repair unit issue may be of another tranche.
   rc=0
   out=$($B --contract-body "$body" --tranche-table "$SEQ_JSON" \
     --sequencing-table "$SEQ_JSON" --labels "$tmp/labels.json" \
@@ -368,7 +368,7 @@ if runs SEQ.3; then
     bad "SEQ.3 a non-allowlisted brief mentioning the remediation plan bypassed sequencing (rc=$rc): $out"
   fi
   if [ "$ok3" -eq 1 ]; then
-    ok "SEQ.3 only the allowlisted Phase R gate-repair unit is exempt; a brief merely mentioning the remediation plan does not bypass"
+    ok "SEQ.3 only the allowlisted Phase R gate-repair unit is exempt from the active-tranche condition; a brief merely mentioning the remediation plan does not bypass"
   fi
 fi
 

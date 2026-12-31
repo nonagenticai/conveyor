@@ -1606,10 +1606,11 @@ UUID_IN_RE = re.compile(
 # issues (2026-12-25 remediation U3.1-U3.5 and R2) — never a text match: a brief that merely cites
 # the remediation plan or says "remediation A4" does not bypass the gate.
 # The 2026-12-31 owner-direction entry for 4675 (Telegram channel connector security hardening,
-# stop-the-bleed) is added to the allowlist pending a tranche-0 work package.
-# An entry lifts one condition: that the brief's Tranche and the work package's project are the
-# active tranche. The work package must still be in its own project's accepted scope baseline with
-# accepted `needs` prerequisites. Without a unique active tranche an entry is exempt (#4290).
+# stop-the-bleed) was added to the allowlist without a work package; its change is merged.
+# In the readiness and PR checks (`sequencing_gaps`) an entry lifts one condition: that the brief's
+# Tranche and the work package's project are the active tranche. The work package must still be in
+# its own project's accepted scope baseline with accepted `needs` prerequisites. Without a unique active tranche an entry is exempt (#4290).
+# The online claim order (`board.py --claim-check`, `claim_order_gaps`) does not read this list.
 PHASE_R_GATE_REPAIR_UNITS = frozenset(
     {
         3733,  # U3.1 verify-project behavioural checks
@@ -1619,8 +1620,9 @@ PHASE_R_GATE_REPAIR_UNITS = frozenset(
         3737,  # U3.3 claims proof
         3788,  # R2 sequencing enforcement mechanics
         4290,  # B6a gate repairs (Python) — scope_coverage alignment, fail-closed sequencing, G9
-        4675,  # owner direction 2026-12-31: Telegram channel connector security hardening (stop-the-bleed), exempt pending a tranche-0 work package
-        # owner direction 2026-12-31 (14:36Z): one-time exception straight to main for these units
+        4675,  # owner direction 2026-12-31: Telegram channel connector security hardening (stop-the-bleed)
+        # owner direction 2026-12-31 (14:36Z): one-time exception straight to main for these units;
+        # it covers the route only. Remove each entry once its unit is merged.
         4593,
         4628,
         4630,
