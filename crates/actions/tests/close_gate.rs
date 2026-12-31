@@ -809,6 +809,7 @@ async fn a_closure_request_after_a_reopening_opens_one_new_gate() {
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "{body}");
     reopen(&pg, &running, &seeded, &project).await;
+    publish_closure_review(&pg, seeded.tenant, &running, &project, "None.").await;
 
     let requested = close_request(&running, &project, &delegation).await;
     let (gate, asset) = latest_closure_gate(&pg, &seeded, &project).await;
