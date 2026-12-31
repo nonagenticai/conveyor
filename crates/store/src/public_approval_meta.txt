@@ -11,7 +11,9 @@
 #   scenario    the scenario key or `@verify` id of the definition-of-done row it stands in
 #
 # A `meta` or `via` value with another form is published as the word `withheld`: the checks that read
-# the field must not find it absent. Everywhere else the value is dropped.
+# the field must not find it absent. An evidence item of a definition-of-done row is published as
+# `withheld` when a `dod` field in it has another form, or when nothing of it may be public.
+# Everywhere else the value is dropped.
 
 # approval.meta. The closure checks compare the target; an absent target would pass them.
 meta target target
@@ -76,5 +78,9 @@ via delegation_ref uuid
 
 # A definition-of-done row on a card.
 dod source word executed asserted
+# What an evidence item in the row proves. The checks judge an item on these fields together.
 dod scenario scenario
 dod scenario_id scenario
+dod run_id uuid
+dod step_id uuid
+dod proof_id uuid

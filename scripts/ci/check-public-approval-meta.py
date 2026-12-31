@@ -152,6 +152,8 @@ class Rule:
         return PLACEHOLDER if mark and names_placeholder(value) else MISSING
 
     def meta(self, value: Any) -> Any:
+        if value is not None and not isinstance(value, dict):
+            return {"target": WITHHELD}
         return self.fields("meta", value)
 
     def via(self, value: Any) -> Any:
@@ -173,24 +175,29 @@ class Rule:
             None,
         )
         evidence = row.get("evidence")
-        items = []
-        for item in evidence if isinstance(evidence, list) else []:
-            kept = self.references(item)
-            if kept is MISSING:
-                continue
-            if isinstance(item, dict):
-                for name, value in item.items():
-                    if (
-                        self.form("dod", name) == "scenario"
-                        and isinstance(value, str)
-                        and value in (key, verify)
-                    ):
-                        kept[name] = value
-            items.append(kept)
-        public = {**row, "evidence": items}
+        items = evidence if isinstance(evidence, list) else [] if evidence is None else [evidence]
+        public = {**row, "evidence": [self.proof(item, (key, verify)) for item in items]}
         if "source" in public and self.field("dod", "source", public["source"]) is MISSING:
             del public["source"]
         return public
+
+    def proof(self, item: Any, known: tuple[Any, Any]) -> Any:
+        """One evidence item, or WITHHELD: without a field that says what it proves, the item
+        could prove something else."""
+        kept = self.references(item)
+        if not isinstance(item, dict):
+            return WITHHELD if kept is MISSING else kept
+        kept = {} if kept is MISSING else kept
+        for name, value in item.items():
+            form = self.form("dod", name)
+            absent = value is None or (form == "uuid" and value == "")
+            if absent or form not in ("scenario", "uuid"):
+                continue
+            if form == "scenario" and isinstance(value, str) and value in known:
+                kept[name] = value
+            elif form == "scenario" or self.field("dod", name, value) is MISSING:
+                return WITHHELD
+        return kept or WITHHELD
 
 
 def is_reference(text: str) -> bool:

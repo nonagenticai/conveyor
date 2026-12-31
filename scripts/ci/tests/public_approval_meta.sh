@@ -37,6 +37,8 @@ PROJECT = "11111111-1111-4111-8111-111111111111"
 ROW = "22222222-2222-4222-8222-222222222222"
 REQUESTER = "33333333-3333-4333-8333-333333333333"
 APPROVER = "44444444-4444-4444-8444-444444444444"
+CARD = "55555555-5555-4555-8555-555555555555"
+STEP = "66666666-6666-4666-8666-666666666666"
 
 
 def load(path, name):
@@ -66,30 +68,115 @@ def mutated(name, value):
         setattr(check, name, before)
 
 
+SCENARIO = {"key": "the-list-decides", "verify": "FIXTURE.1"}
+
+
+def done(evidence):
+    """The published evidence of one definition-of-done row."""
+    row = {"scenario": SCENARIO["key"], "verified": True, "evidence": evidence}
+    return RULE.dod(row, [SCENARIO])["evidence"]
+
+
 def shared_cases():
     """The cases the Rust filter answers in its own unit test: one rule, two readers."""
     cases = json.loads((ROOT / "crates/store/tests/public_approval_meta_cases.json").read_text())
     assert cases, "no shared cases"
     for case in cases:
-        publish = {"meta": RULE.meta, "via": RULE.via, "demo": RULE.demo}[case["door"]]
+        publish = {"meta": RULE.meta, "via": RULE.via, "demo": RULE.demo, "dod": done}[case["door"]]
         got = publish(case["in"])
         assert got == case["out"], f"{case['name']}: {got}"
         assert publish(got) == got, f"{case['name']}: a second pass changes the answer"
 
 
-def closure(meta):
+def closure(meta, requester=REQUESTER):
     """The verdict of the shared closure check on one published closure gate."""
-    truth = load(ROOT / "scripts/ci/claim_truth.py", "claim_truth")
+    truth = sys.modules.get("claim_truth") or load(
+        ROOT / "scripts/ci/claim_truth.py", "claim_truth"
+    )
     gate = {
         "id": ROW, "project_id": PROJECT, "gate": "closure", "status": "approved",
-        "requested_by": REQUESTER, "created_at": "2026-01-01T00:00:00Z", "meta": meta,
+        "requested_by": requester, "created_at": "2026-01-01T00:00:00Z", "meta": meta,
     }
     decision = {"approval_id": ROW, "decision": "approve", "approver_id": APPROVER}
     return truth.closure_gate_result(PROJECT, [gate], [decision]).ok
 
 
+def done_row(evidence, verified):
+    """What the three readers of a definition-of-done row make of it: a card that proves its
+    scenario by a recorded run, or by a step of that run, and by nothing else."""
+    nine = sys.modules.get("nine_gate") or load(
+        ROOT / "scripts/ci/nine_gate_evaluator.py", "nine_gate"
+    )
+    progress = sys.modules.get("progress") or load(
+        ROOT / "scripts/build-programme-progress.py", "progress"
+    )
+    standards = sys.modules.get("standards") or load(
+        ROOT / "scripts/generate-standards.py", "standards"
+    )
+    dod = [{"scenario": SCENARIO["key"], "verified": verified, "evidence": evidence}]
+    spec = {"version": 1, "scenarios": [SCENARIO], "dod": dod}
+    card = {"id": CARD, "board_id": "b", "spec": spec}
+    ran = {"status": "succeeded", "scenario_keys": [SCENARIO["key"]]}
+    work = {
+        "cards": [card],
+        "boards": [{"id": "b", "project_id": PROJECT}],
+        "runs": [{"id": ROW, "card_id": CARD, "work_package_spec_version": 1, **ran}],
+        "run_steps": [{"id": STEP, "run_id": ROW, "action": "example.run", **ran}],
+    }
+    node = {
+        "id": "n", "project_id": PROJECT, "card_id": CARD, "kind": "work_package",
+        "status": "accepted",
+    }
+    failures, unknowns = nine._verification_problems(node, work, frozenset({"example.run"}))
+    # Without its runs, so the definition-of-done row alone decides.
+    completion = progress.compute_completion(
+        [{"id": PROJECT, "key": "EXAMPLE"}], {"wbs_nodes": [node]}, {**work, "runs": []}, [], {}, ""
+    )
+    record = standards.work_package_spec_rows({"spec": spec}, {"part": "dod"})
+    return {
+        "nine": 0 if failures else 1 if unknowns else 2,
+        "progress": completion,
+        "record": [(row["verified"], bool(row["evidence"])) for row in record],
+    }
+
+
+def never_milder():
+    """Each reader of the public rows gives the same verdict after the rule, or a stricter one."""
+    good = {"scenario": SCENARIO["key"], "run_id": ROW}
+    step = {"scenario_id": SCENARIO["verify"], "run_id": ROW, "step_id": STEP}
+    braced = "{" + APPROVER + "}"
+    wrong = [
+        SENTENCE, None, {}, {"note": SENTENCE}, {"scenario": SCENARIO["key"], "run_id": APPROVER},
+        {**good, "scenario": "another"}, {**good, "scenario": "another", "scenario_id": "FIXTURE.1"},
+        {**good, "scenario": "", "scenario_id": "FIXTURE.1"}, {**good, "proof_id": APPROVER},
+        {**good, "proof_id": braced}, {**good, "step_id": braced}, {"scenario": SCENARIO["key"]},
+    ]
+    rows = [[], [good], [step], [{**good, "note": SENTENCE}], [{**good, "step_id": ""}], SENTENCE]
+    rows += [[item] for item in wrong] + [[good, item] for item in wrong]
+    rows += [[item, step] for item in wrong] + [[SENTENCE, item] for item in wrong]
+    passed = 0
+    for evidence in rows:
+        for verified in (True, False):
+            before, after = done_row(evidence, verified), done_row(done(evidence), verified)
+            assert after == before, f"a reader changes its verdict: {evidence}: {before} {after}"
+            passed += before["nine"] == 2
+            if isinstance(evidence, list):
+                assert len(done(evidence)) == len(evidence), f"an item is gone: {evidence}"
+    assert passed > 20, "rows with a real run pass"
+    # The closure check over every pair of a target and a requester.
+    targets = [None, "", 0, [], {}, 5, SENTENCE, PROJECT, f"project/{PROJECT}/close",
+               f"project/{ROW}/close", f"project/{PROJECT}/close "]
+    requesters = [None, "", SENTENCE, APPROVER, REQUESTER, 5, [APPROVER]]
+    metas = [{"target": t, "taken_by": r} for t in targets for r in requesters]
+    for meta in metas:
+        for requester in (None, REQUESTER, APPROVER):
+            if not closure(meta, requester):
+                assert not closure(RULE.meta(meta), requester), f"a refused gate passes: {meta}"
+
+
 def appmeta_6():
     shared_cases()
+    never_milder()
     right = {"target": f"project/{PROJECT}/close"}
     assert closure(RULE.meta(right)), "the project's own target closes it"
     wrong = [f"project/{ROW}/close", SENTENCE, "host/example/unit/example/restart", 7, {"note": SENTENCE}]
@@ -237,7 +324,9 @@ def appmeta_8():
             assert code == 1, f"{section} {path} {field}: {output}"
             assert f"FAIL {section}.json: 1 withheld" in output, output
             assert "FAIL snapshot.js: 1 withheld" in output, output
-            assert field in output, f"the field is named: {output}"
+            # A marked item is named by the field that holds it.
+            named = "evidence" if field == "scenario" else field
+            assert named in output, f"the field is named: {output}"
 
         write(tmp / "record", pack(), {"rows": [{"proposed_input": SENTENCE}]})
         code, output = run("--pack", tmp / "record")

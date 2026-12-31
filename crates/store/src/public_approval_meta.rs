@@ -63,11 +63,15 @@ static REVIEWED: LazyLock<HashMap<(&str, &str), Vec<&str>>> = LazyLock::new(|| {
     reviewed
 });
 
-/// Keep the reviewed fields of each row's `meta`.
+/// Keep the reviewed fields of each row's `meta`. A check fails on metadata that is no object, so
+/// that is published with a target no check accepts.
 pub(crate) fn publish_reviewed_meta(rows: &mut Value) {
     each_row(rows, |row| {
         if let Some(meta) = row.get_mut("meta") {
-            *meta = reviewed_fields("meta", meta);
+            *meta = match &*meta {
+                Value::Null | Value::Object(_) => reviewed_fields("meta", meta),
+                _ => json!({ "target": WITHHELD }),
+            };
         }
     });
 }
@@ -91,7 +95,8 @@ pub(crate) fn publish_reviewed_evidence(rows: &mut Value) {
 }
 
 /// Keep the references of each definition-of-done row, with the scenario it verifies. The caller
-/// has verified the rows, so `verified` stays as it is.
+/// has verified the rows, so `verified` stays as it is. Every evidence item keeps its place, so a
+/// check that refuses one still finds something to refuse.
 pub(crate) fn publish_reviewed_dod(rows: &mut Value, scenarios: &Value) {
     each_row(rows, |row| {
         let key = row.get("scenario").cloned().unwrap_or(Value::Null);
@@ -102,23 +107,12 @@ pub(crate) fn publish_reviewed_dod(rows: &mut Value, scenarios: &Value) {
             .find(|scenario| scenario.get("key") == Some(&key))
             .and_then(|scenario| scenario.get("verify"));
         let known = |value: &Value| value.is_string() && (*value == key || Some(value) == verify);
-        let items: Vec<Value> = row
-            .get("evidence")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|item| {
-                let mut kept = references(item, false)?;
-                if let (Some(kept), Some(item)) = (kept.as_object_mut(), item.as_object()) {
-                    for (field, value) in item {
-                        if form("dod", field) == Some("scenario") && known(value) {
-                            kept.insert(field.clone(), value.clone());
-                        }
-                    }
-                }
-                Some(kept)
-            })
-            .collect();
+        let public = |item: &Value| proof(item, &known).unwrap_or_else(|| json!(WITHHELD));
+        let items: Vec<Value> = match row.get("evidence") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(items)) => items.iter().map(public).collect(),
+            Some(item) => vec![public(item)],
+        };
         row.insert("evidence".to_owned(), Value::Array(items));
         if let Some(source) = row.remove("source")
             && let Some(source) = reviewed("dod", "source", &source)
@@ -126,6 +120,34 @@ pub(crate) fn publish_reviewed_dod(rows: &mut Value, scenarios: &Value) {
             row.insert("source".to_owned(), source);
         }
     });
+}
+
+/// The references of one definition-of-done evidence item; `None` when there are none, or when a
+/// field that says what the item proves has another form. Without that field the item could prove
+/// something else.
+fn proof(item: &Value, known: impl Fn(&Value) -> bool) -> Option<Value> {
+    let references = references(item, false);
+    let Some(fields) = item.as_object() else {
+        return references;
+    };
+    let mut kept = match references {
+        Some(Value::Object(kept)) => kept,
+        _ => Map::new(),
+    };
+    for (field, value) in fields {
+        match form("dod", field) {
+            _ if value.is_null() => {}
+            Some("scenario") if known(value) => {
+                kept.insert(field.clone(), value.clone());
+            }
+            Some("scenario") => return None,
+            Some("uuid") if value.as_str() != Some("") => {
+                reviewed("dod", field, value)?;
+            }
+            _ => {}
+        }
+    }
+    (!kept.is_empty()).then_some(Value::Object(kept))
 }
 
 /// Run `publish` on every row. Anything that is not an array of objects is withheld.
@@ -317,6 +339,11 @@ fn is_path(text: &str) -> bool {
 mod tests {
     use super::*;
 
+    fn publish_example_dod(rows: &mut Value) {
+        let scenarios = json!([{"key": "the-list-decides", "verify": "FIXTURE.1"}]);
+        publish_reviewed_dod(rows, &scenarios);
+    }
+
     /// The cases the stored-pack check answers too (`scripts/ci/tests/public_approval_meta.sh`).
     #[test]
     fn every_shared_case_has_its_answer() {
@@ -330,9 +357,10 @@ mod tests {
                 Some("meta") => ("meta", publish_reviewed_meta),
                 Some("via") => ("via", publish_reviewed_via),
                 Some("demo") => ("evidence", publish_reviewed_evidence),
+                Some("dod") => ("evidence", publish_example_dod),
                 other => panic!("no such door: {other:?}"),
             };
-            let mut rows = json!([{ field: case["in"].clone() }]);
+            let mut rows = json!([{ "scenario": "the-list-decides", field: case["in"].clone() }]);
             publish(&mut rows);
             assert_eq!(rows[0][field], case["out"], "{}", case["name"]);
             let once = rows.clone();
@@ -354,7 +382,10 @@ mod tests {
         }
         let mut rows = json!(["text", {"meta": "text"}, {"meta": ["text"]}]);
         publish_reviewed_meta(&mut rows);
-        assert_eq!(rows, json!([{"meta": {}}, {"meta": {}}]));
+        assert_eq!(
+            rows,
+            json!([{"meta": {"target": "withheld"}}, {"meta": {"target": "withheld"}}])
+        );
     }
 
     #[test]
