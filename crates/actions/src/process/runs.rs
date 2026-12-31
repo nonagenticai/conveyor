@@ -331,7 +331,7 @@ async fn ask_pending(
 /// [`ensure_coach_admits_tx`] for a new root run, which also knows who starts it.
 ///
 /// A person's own start lifts an earlier no, because the no holds the card for a person; a model
-/// that works for that person does not ([`crate::coach::answer::is_person`]). An open question is
+/// that works for that person does not ([`crate::coach::answer::is_persons_start`]). An open question is
 /// answered, never started past. The engine carrying out a yes
 /// ([`crate::coach::answer::ACTION`]) has made its own check of the card's questions.
 pub(crate) async fn ensure_coach_admits_start_tx(
@@ -346,7 +346,7 @@ pub(crate) async fn ensure_coach_admits_start_tx(
     };
     match refused.code {
         "coach_ask_pending" if ctx.action == crate::coach::answer::ACTION => Ok(()),
-        "coach_answered_no" if crate::coach::answer::is_person(ctx) => {
+        "coach_answered_no" if crate::coach::answer::is_persons_start(ctx) => {
             let failed = |error: String| {
                 tracing::error!(error, action, "coach remedy: lift the no");
                 ActionError::internal()
@@ -404,15 +404,22 @@ async fn is_engines_child_tx(
     let Some(parent) = input.parent_run_id else {
         return Ok(false);
     };
-    if ctx.actor_kind != "service" || ctx.channel.is_some() {
+    let engine = ctx.actor_kind == "service"
+        && ctx.channel.is_none()
+        && !crate::coach::answer::is_by_model(ctx);
+    if !engine {
         return Ok(false);
     }
-    match input.step_id {
-        Some(step) => store::process::step_calls_tx(&mut *tx, ctx.tenant, parent, step, process_id)
-            .await
-            .map_err(|error| process_error(error, ACTION)),
-        None => Ok(true),
-    }
+    store::process::running_step_calls_tx(
+        &mut *tx,
+        ctx.tenant,
+        parent,
+        input.step_id,
+        input.workflow_step_id,
+        process_id,
+    )
+    .await
+    .map_err(|error| process_error(error, ACTION))
 }
 
 /// Start a run of a published process on a card.

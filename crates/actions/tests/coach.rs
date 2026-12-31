@@ -4096,8 +4096,8 @@ async fn a_named_parent_does_not_lift_the_hold() {
     let card = create_card(&running, &board, &active, "feature", "still running").await;
     let interruption = interrupted_by(&pg, &seeded, &running, &card, PUBLISHING_KEY).await;
     let live = start(&running, &card, HOLD_KEY, json!({})).await;
-    let step: Uuid = sqlx::query_scalar(
-        "SELECT process_step_id FROM run_step WHERE tenant_id = $1 AND run_id = $2",
+    let (step, row): (Uuid, Uuid) = sqlx::query_as(
+        "SELECT process_step_id, id FROM run_step WHERE tenant_id = $1 AND run_id = $2",
     )
     .bind(seeded.tenant_id)
     .bind(Uuid::parse_str(&live).expect("run id"))
@@ -4111,31 +4111,82 @@ async fn a_named_parent_does_not_lift_the_hold() {
 
     let agent = agent_principal(&pg, &seeded, "coach-test.starter").await;
     for (kind, id, role) in [
-        ("agent", agent, conveyor_auth::Role::Admin),
         ("service", Uuid::nil(), conveyor_auth::Role::KataExecutor),
+        ("agent", agent, conveyor_auth::Role::Admin),
     ] {
-        let refused = invoke_as(
-            &pg,
-            &seeded,
-            (kind, id, role),
-            "process_runs.start",
-            json!({
+        for (edge, named) in [("workflow_step_id", row), ("step_id", step)] {
+            let mut input = json!({
                 "card_id": card,
                 "process_key": FAILING_KEY,
                 "parent_run_id": live,
-                "step_id": step,
                 "inputs": {},
-            }),
-        )
-        .await
-        .err()
-        .unwrap_or_else(|| panic!("{kind}: the held card started"));
-        assert_eq!(
-            refused.code, "coach_answered_no",
-            "{kind}: {}",
-            refused.detail
-        );
+            });
+            input[edge] = json!(named);
+            let refused = invoke_as(&pg, &seeded, (kind, id, role), "process_runs.start", input)
+                .await
+                .err()
+                .unwrap_or_else(|| panic!("{kind}, {edge}: the held card started"));
+            assert_eq!(
+                refused.code, "coach_answered_no",
+                "{kind}, {edge}: {}",
+                refused.detail
+            );
+        }
     }
+}
+
+/// `@verify=COACHHO.47` — a run that was going before the no goes on: the engine still starts the
+/// process its step calls.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_running_process_goes_on_while_the_card_is_held() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let sop = publish_sop(&running, "coach.test.caller").await;
+    let key = "coach-test.caller";
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            TOKEN,
+            json!({
+                "key": key,
+                "title": "Calls another process",
+                "steps": [{
+                    "kind": "call",
+                    "child_process_key": HOLD_KEY,
+                    "procedure_id": sop,
+                    "input_template": {"id": "{{card.id}}"},
+                }],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    act(
+        &running,
+        "processes.publish",
+        json!({"process_id": text(output(&body), "id")}),
+    )
+    .await;
+    let card = create_card(&running, &board, &active, "feature", "still going").await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, PUBLISHING_KEY).await;
+    let parent = start(&running, &card, key, json!({})).await;
+    ask(&pg, &seeded, &running, interruption).await;
+    let question = pending_gates(&pg, &seeded, &card).await[0].0;
+    let (status, body) = answers(&running, question, "reject").await;
+    assert_eq!(status, 200, "{body}");
+
+    execute_step(&pg, &seeded, &parent, false).await;
+    let children: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND parent_run_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&parent).expect("run id"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the child runs");
+    assert_eq!(children, 1, "the running process called its child");
 }
 
 /// `@verify=COACHHO.42` — two questions about one card in intake that were both answered yes are

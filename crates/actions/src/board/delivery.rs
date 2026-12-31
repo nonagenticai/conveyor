@@ -213,7 +213,13 @@ pub(crate) async fn handoff_delivery(
         .map_err(|error| run_error(error, action))?
     {
         record_started_tx(&mut tx, tenant, &record, live.id, action).await?;
-        crate::coach::answer::settle_pull_tx(&mut tx, tenant, card_id, live.id).await?;
+        crate::coach::answer::settle_pull_tx(
+            &mut tx,
+            tenant,
+            card_id,
+            &json!({ "state": "started", "run_id": live.id }),
+        )
+        .await?;
         tx.commit().await.map_err(|error| {
             tracing::error!(%error, "wip.pull: commit the live-run delivery handoff");
             ActionError::internal()
@@ -223,7 +229,13 @@ pub(crate) async fn handoff_delivery(
     match admit_run_tx(&mut tx, &ctx, &record, action).await {
         Ok(run_id) => {
             record_started_tx(&mut tx, tenant, &record, run_id, action).await?;
-            crate::coach::answer::settle_pull_tx(&mut tx, tenant, card_id, run_id).await?;
+            crate::coach::answer::settle_pull_tx(
+                &mut tx,
+                tenant,
+                card_id,
+                &json!({ "state": "started", "run_id": run_id }),
+            )
+            .await?;
             tx.commit().await.map_err(|error| {
                 tracing::error!(%error, "wip.pull: commit the started delivery handoff");
                 ActionError::internal()
@@ -400,7 +412,13 @@ async fn record_pending_delivery(
         .map_err(|error| run_error(error, action))?
     {
         record_started_tx(&mut tx, tenant, &record, live.id, action).await?;
-        crate::coach::answer::settle_pull_tx(&mut tx, tenant, card_id, live.id).await?;
+        crate::coach::answer::settle_pull_tx(
+            &mut tx,
+            tenant,
+            card_id,
+            &json!({ "state": "started", "run_id": live.id }),
+        )
+        .await?;
         tx.commit().await.map_err(|error| {
             tracing::error!(%error, "wip.pull: commit the concurrent delivery run");
             ActionError::internal()
@@ -417,6 +435,13 @@ async fn record_pending_delivery(
             "detail": detail,
         }),
         action,
+    )
+    .await?;
+    crate::coach::answer::settle_pull_tx(
+        &mut tx,
+        tenant,
+        card_id,
+        &json!({ "state": DELIVERY_STATE_PENDING, "reason": reason, "detail": detail }),
     )
     .await?;
     tx.commit().await.map_err(|error| {

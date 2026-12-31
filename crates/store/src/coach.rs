@@ -1000,17 +1000,16 @@ pub async fn queued_ask_tx(
     Ok(queued)
 }
 
-/// Record on every queued ask of a card that this run used its yes.
+/// Record on every queued ask of a card what its pull came to.
 pub async fn settle_queued_asks_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
-    run_id: Uuid,
+    outcome: &Value,
 ) -> Result<(), CoachStoreError> {
     sqlx::query(
         "UPDATE approval
-            SET meta = meta || jsonb_build_object('outcome',
-                    jsonb_build_object('state', 'started', 'run_id', $5::uuid)),
+            SET meta = meta || jsonb_build_object('outcome', $5::jsonb),
                 version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND card_id = $2 AND status = 'approved'
             AND gate IN ($3, $4) AND meta->'outcome'->>'state' = 'queued'",
@@ -1019,7 +1018,7 @@ pub async fn settle_queued_asks_tx(
     .bind(card_id)
     .bind(ASK_GATE)
     .bind(ASK_OWNER_GATE)
-    .bind(run_id)
+    .bind(outcome)
     .execute(&mut *conn)
     .await?;
     Ok(())

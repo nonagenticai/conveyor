@@ -46,9 +46,25 @@ pub(crate) fn is_by_model(ctx: &HandlerCtx) -> bool {
     })
 }
 
-/// Whether a person makes this call in their own session.
-pub(crate) fn is_person(ctx: &HandlerCtx) -> bool {
-    ctx.actor_kind == "user" && ctx.channel.is_none() && !is_by_model(ctx)
+/// The actions by which a person starts a card's work. A start that follows from any other action
+/// (a project that resumes, a postmortem, a definition handed over) leaves the card held.
+const STARTS: [&str; 8] = [
+    "blog.start",
+    "cards.assign",
+    "cards.move",
+    "process_runs.start",
+    "projects.execute",
+    "runs.create",
+    "runs.regenerate",
+    "workflow_runs.start",
+];
+
+/// Whether a person starts the card's work with this call, in their own session.
+pub(crate) fn is_persons_start(ctx: &HandlerCtx) -> bool {
+    ctx.actor_kind == "user"
+        && ctx.channel.is_none()
+        && !is_by_model(ctx)
+        && STARTS.contains(&ctx.action)
 }
 
 /// The one piece of work a question is about, and the facts a yes to it rests on.
@@ -285,7 +301,7 @@ pub(super) fn question(
         Some(PULL) => {
             "Yes pulls this card out of intake and starts its work, once there is room.".to_owned()
         }
-        _ => "Yes only frees the card for its next run; nothing starts by itself.".to_owned(),
+        _ => "Yes starts nothing itself; it frees the card for its next run.".to_owned(),
     };
     format!(
         "The card \"{card_name}\" was interrupted ({}). The coach reads it as {}: {} It asks \
@@ -547,6 +563,17 @@ pub(crate) async fn admits_pull_tx(
     if changed.is_empty() {
         return Ok(());
     }
+    // Another pull may have started the card since; its yes is then used up, not out of date.
+    store::card::lock_card_tx(&mut *tx, tenant, card.card.id)
+        .await
+        .map_err(|error| store_failure("coach: lock the card", error))?;
+    let Some(record) = queued_ask_tx(&mut *tx, tenant, card.card.id).await? else {
+        return Err(ActionError::new(
+            409,
+            "coach.card_busy",
+            "another pull has taken this card",
+        ));
+    };
     let detail = format!(
         "the card changed after the yes ({}); a person is asked again",
         changed.join(", ")
@@ -560,9 +587,9 @@ pub(crate) async fn settle_pull_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
-    run_id: Uuid,
+    outcome: &Value,
 ) -> Result<(), ActionError> {
-    store::coach::settle_queued_asks_tx(tx, tenant, card_id, run_id)
+    store::coach::settle_queued_asks_tx(tx, tenant, card_id, outcome)
         .await
         .map_err(|error| store_failure("coach: record the pull", error))
 }
