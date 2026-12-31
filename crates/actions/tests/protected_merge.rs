@@ -763,25 +763,41 @@ async fn an_unreadable_answer_refuses_the_merge() {
     };
 
     type Break = fn(&mut GithubState);
-    let breaks: [(&str, u16, Break); 8] = [
-        ("the pull request is unknown", 409, |s| s.pull_status = 404),
-        ("the pull request read fails", 503, |s| s.pull_status = 500),
-        ("the file list fails", 503, |s| s.files_status = 500),
-        ("the file list is short", 409, |s| s.changed_files = Some(2)),
-        ("the change is as long as the longest list", 409, |s| {
-            s.files = (0..3000).map(|n| file(&format!("src/{n}.rs"))).collect();
+    let breaks: [(&str, u16, &str, Break); 8] = [
+        (
+            "the pull request is unknown",
+            409,
+            "repositories.update",
+            |s| s.pull_status = 404,
+        ),
+        ("the pull request read fails", 503, "try again", |s| {
+            s.pull_status = 500
         }),
-        ("the file list is no list of files", 503, |s| {
+        ("the file list fails", 503, "try again", |s| {
+            s.files_status = 500
+        }),
+        ("the file list is short", 409, "try again", |s| {
+            s.changed_files = Some(2)
+        }),
+        (
+            "the change is as long as the longest list",
+            409,
+            "split it",
+            |s| {
+                s.files = (0..3000).map(|n| file(&format!("src/{n}.rs"))).collect();
+            },
+        ),
+        ("the file list is no list of files", 503, "try again", |s| {
             s.files = vec![json!({"path": "README.md"})];
         }),
-        ("a rename hides its old name", 503, |s| {
+        ("a rename hides its old name", 503, "try again", |s| {
             s.files = vec![json!({"filename": "a.md", "status": "renamed"})];
         }),
-        ("the head moves during the read", 409, |s| {
+        ("the head moves during the read", 409, "try again", |s| {
             s.moves_to = Some(NEXT_HEAD.to_owned());
         }),
     ];
-    for (what, expected, break_it) in breaks {
+    for (what, expected, correction, break_it) in breaks {
         f.stub.set(healthy);
         f.stub.set(break_it);
         let (status, refused) = f.merge_as(ALICE, Some(HEAD)).await;
@@ -791,6 +807,8 @@ async fn an_unreadable_answer_refuses_the_merge() {
             json!("dev_gate_unreadable"),
             "{what}: {refused}"
         );
+        let detail = refused["detail"].as_str().unwrap_or_default();
+        assert!(detail.contains(correction), "{what}: {refused}");
         assert_eq!(f.stub.take_writes(), vec![], "{what}: nothing was merged");
     }
 

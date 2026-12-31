@@ -2034,7 +2034,14 @@ mod tests {
             vec![wrote("force_push", &[], None)]
         );
         // The object can come first, or after a preposition.
-        for tool in ["file_write", "file_update", "write_to_file", "apply_diff"] {
+        for tool in [
+            "file_write",
+            "file_update",
+            "write_to_file",
+            "replace_in_file",
+            "append_to_file",
+            "apply_diff",
+        ] {
             let found = in_tool("", tool, &site);
             assert_eq!(found, vec![wrote(tool, &[], None)], "{tool}");
         }
@@ -2114,7 +2121,11 @@ mod tests {
             ),
             (
                 push(json!({"branch": "lane", "remote_branch": "release/1"})),
-                &["lane", "release/1"],
+                &["release/1"],
+            ),
+            (
+                push(json!({"branch": "main", "remote_branch": "lane"})),
+                &["lane"],
             ),
         ] {
             let kind = Kind::Branch {
@@ -2129,6 +2140,18 @@ mod tests {
                 assert_eq!(found[0].kind, kind, "{input}");
             }
         }
+        // Only a push has a local branch: a tool that writes `branch` ignores the other name.
+        let file = json!({"repo": "a/b", "branch": "main", "remote_branch": "lane", "path": "a"});
+        let found = in_tool("", "update_file", &file);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            matches!(&found[0].kind, Kind::Branch { branches, .. }
+                if branches.contains(&"main".to_owned())),
+            "{found:?}"
+        );
+        // A commit in a workspace reaches no repository.
+        let commit = json!({"workspace_id": "w", "branch": "main", "message": "m"});
+        assert_eq!(in_tool("", "coding_action_git_commit", &commit), vec![]);
         let new = json!({"repo": "a/b", "new_branch": "lane", "base_branch": "main", "path": "a"});
         let found = in_tool("", "commit_files", &new);
         assert_eq!(found.len(), 1, "{found:?}");
@@ -2138,6 +2161,45 @@ mod tests {
         );
         let image = json!({"repository": "registry.test/app", "tag": "1"});
         assert_eq!(in_tool("", "docker_push", &image), vec![]);
+    }
+
+    /// @verify=PROTMERGE.25 — a delivery job writes the branch that its output names.
+    #[test]
+    fn a_delivery_is_judged_by_the_branch_it_writes() {
+        let inline =
+            json!({"kind": "inline", "files": [{"path": "migrations/9.sql", "text": "x"}]});
+        let upload = json!({"kind": "upload", "sha256": "x"});
+        let output = json!({"repo": "acme/site", "title": "t", "branch_prefix": "release",
+            "branch": "release/1"});
+        let mut moved = output.clone();
+        moved["root"] = json!("site");
+        let wrote = |paths: Option<&str>| Found {
+            name: "delivery".to_owned(),
+            repo: Some("acme/site".to_owned()),
+            kind: Kind::Branch {
+                branches: vec!["release/1".to_owned()],
+                paths: paths.map(|path| vec![path.to_owned()]),
+            },
+        };
+        let known = wrote(Some("migrations/9.sql"));
+        for (input, want) in [
+            (json!({"source": inline, "output": output}), &known),
+            (json!({"source": inline, "outputs": [output]}), &known),
+            (json!({"source": upload, "output": output}), &wrote(None)),
+            (json!({"source": inline, "output": moved}), &wrote(None)),
+        ] {
+            let job = json!({"kind": "github_op", "input": input});
+            let want = vec![want.clone()];
+            let found = request("POST", "https://coding.test/api/jobs", job.clone());
+            assert_eq!(found, want, "{job}");
+            assert_eq!(in_tool("", "coding_jobs_create", &job), want, "{job}");
+        }
+        assert_eq!(in_tool("", "deliver", &output), vec![wrote(None)]);
+        // Without a branch the job makes a new one.
+        let new = json!({"repo": "acme/site", "title": "t", "branch_prefix": "release"});
+        let job = json!({"kind": "github_op", "input": {"source": inline, "output": new}});
+        assert_eq!(request("POST", "https://coding.test/api/jobs", job), vec![]);
+        assert_eq!(in_tool("", "deliver", &new), vec![]);
     }
 
     /// @verify=PROTMERGE.18 — a name with several steps merges when one of them does.
@@ -2267,7 +2329,7 @@ mod tests {
         assert_eq!(found.len(), 1, "{found:?}");
     }
 
-    /// @verify=PROTMERGE.15 — making another branch the default one is not a way around the check.
+    /// @verify=PROTMERGE.15 — a change of the default branch is judged like a merge.
     #[test]
     fn a_change_of_the_default_branch_is_recognised() {
         let base = "https://api.github.com/repos/acme/site";
