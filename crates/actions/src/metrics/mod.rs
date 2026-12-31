@@ -263,8 +263,9 @@ pub struct MaturityOut {
     pub level: Option<String>,
     /// The threshold version the reported level used.
     pub threshold_version: Option<i64>,
-    /// Every measured evidence figure, so a caller can see why a level did or did not move. A
-    /// figure with nothing behind it is absent, not zero.
+    // A figure with nothing behind it is absent, not zero. The line below is served in the
+    // OpenAPI document and pinned by `served-spec.lock.json`.
+    /// Every named evidence figure, so a caller can see why a level did or did not move.
     pub evidence: BTreeMap<String, f64>,
     /// Every configured level, in order.
     pub levels: Vec<LevelOut>,
