@@ -25,6 +25,10 @@ const AGENT_TOOLS: [&str; 6] = [
     "coding_workspace_tree",
 ];
 
+const ONE_TEST: &str = "#[test]\nfn one() { assert_eq!(scratch::one(), 1); }\n";
+/// What the service says when it can refuse a commit on a moved head.
+const GUARDED_PUSH: &str = "commits_create_file_changes.expected_head_sha";
+
 #[derive(Clone)]
 struct Commit {
     sha: String,
@@ -51,23 +55,58 @@ struct World {
     workspaces: Vec<Workspace>,
     /// The next terminal (or moving) statuses of this phase's jobs by kind; `succeeded` when empty.
     verdicts: BTreeMap<String, VecDeque<String>>,
-    /// The tests a passing test job reports.
+    /// The files the lane holds.
+    base: BTreeMap<String, String>,
+    /// The tests a test job reports, and how many it skipped: over the lane, and over the change.
+    base_tests: u64,
     tests: u64,
+    skipped: u64,
+    /// Members that replace this phase's job results, by kind.
+    reports: BTreeMap<String, Value>,
     executable: bool,
     /// Push the commit, then answer 502 once: the caller never learns it landed.
     lose_push_answer: bool,
     /// Somebody else pushes to the lane while the jobs run.
     foreign_push: bool,
+    /// Somebody else pushes between this run's last look at the lane and its commit.
+    race_push: bool,
+    /// The service commits without looking at the head it was told to expect.
+    unguarded: bool,
+    /// The service does not say it can guard a push.
+    old_service: bool,
+    /// The call the stub holds: it signals `reached` and answers after `release`.
+    hold: Option<&'static str>,
+    /// The tokens every model answer reports, and the model that served it.
+    completion_tokens: i64,
+    served: Option<String>,
 }
 
 struct Stub {
     world: Mutex<World>,
     parent: Arc<StubState>,
+    reached: tokio::sync::Notify,
+    release: tokio::sync::Notify,
 }
 
 impl Stub {
     fn world(&self) -> std::sync::MutexGuard<'_, World> {
         self.world.lock().expect("world")
+    }
+
+    /// Wait for the test when it asked for this call to be held.
+    async fn hold(&self, call: &str) {
+        let held = {
+            let mut world = self.world();
+            let held = world.hold == Some(call);
+            if held {
+                world.hold = None;
+            }
+            held
+        };
+        if held {
+            self.reached.notify_one();
+            self.release.notified().await;
+        }
     }
 }
 
@@ -82,6 +121,11 @@ fn files_at_base() -> BTreeMap<String, String> {
             "pub fn one() -> u8 { 1 }\n".to_owned(),
         ),
         ("README.md".to_owned(), "# scratch\n".to_owned()),
+        (
+            "Cargo.toml".to_owned(),
+            "[package]\nname = \"scratch\"\n".to_owned(),
+        ),
+        ("tests/one.rs".to_owned(), ONE_TEST.to_owned()),
     ])
 }
 
@@ -91,11 +135,12 @@ async fn create_workspace(
 ) -> Answer {
     let mut world = stub.world();
     let base = world.lane.last().expect("the lane").sha.clone();
+    let files = world.base.clone();
     let id = format!("ws-{}", world.workspaces.len());
     world.workspaces.push(Workspace {
         name: body["name"].as_str().unwrap_or_default().to_owned(),
         base: base.clone(),
-        files: files_at_base(),
+        files,
         revision: 1,
         open: true,
     });
@@ -111,6 +156,7 @@ async fn workspace(
     let mut world = stub.world();
     world.calls.push((verb.clone(), body.clone()));
     let executable = world.executable;
+    let base = world.base.clone();
     let id = body["id"].as_str().unwrap_or_default().to_owned();
     let index = id
         .strip_prefix("ws-")
@@ -149,7 +195,11 @@ async fn workspace(
                 if op["op"] == json!("delete") {
                     space.files.remove(&path);
                 } else {
-                    let text = op["text"].as_str().unwrap_or_default().to_owned();
+                    // A formatted file comes back compressed; the stub only marks that it did.
+                    let text = match op["encoding"].as_str() {
+                        Some("gzip+base64") => format!("formatted {}\n", op["base64"]),
+                        _ => op["text"].as_str().unwrap_or_default().to_owned(),
+                    };
                     space.files.insert(path, text);
                 }
             }
@@ -157,7 +207,16 @@ async fn workspace(
             ok(json!({"id": id, "revision": space.revision, "results": []}))
         }
         "diff" => {
-            let base = files_at_base();
+            let mut diff = String::new();
+            let before = base.iter().map(|(path, text)| (path, text, '-'));
+            let after = space.files.iter().map(|(path, text)| (path, text, '+'));
+            for (path, text, mark) in before.chain(after) {
+                if base.get(path) != space.files.get(path) {
+                    for line in text.lines() {
+                        diff.push_str(&format!("{mark}{line}\n"));
+                    }
+                }
+            }
             let (added, modified): (Vec<&String>, Vec<&String>) = space
                 .files
                 .iter()
@@ -172,7 +231,7 @@ async fn workspace(
                 "files_changed": added.len() + modified.len() + removed.len(),
                 "insertions": 1, "deletions": 0,
                 "added": added, "modified": modified, "removed": removed,
-                "diff": "", "truncated": false,
+                "diff": diff, "truncated": false,
             }))
         }
         "blob" => {
@@ -202,6 +261,12 @@ async fn workspace(
     }
 }
 
+async fn capabilities(State(stub): State<Arc<Stub>>) -> Answer {
+    let old = stub.world().old_service;
+    let features: &[&str] = if old { &[] } else { &[GUARDED_PUSH] };
+    ok(json!({"service": "coding", "github_gateway_features": features}))
+}
+
 async fn create_job(State(stub): State<Arc<Stub>>, axum::Json(body): axum::Json<Value>) -> Answer {
     let key = body["idempotency_key"].as_str().unwrap_or_default();
     if !key.contains(":author:") {
@@ -210,8 +275,14 @@ async fn create_job(State(stub): State<Arc<Stub>>, axum::Json(body): axum::Json<
             jobs(State(Arc::clone(&stub.parent)), axum::Json(body)).await,
         );
     }
-    let id = format!("author-{}", body["kind"].as_str().unwrap_or_default());
+    let kind = body["kind"].as_str().unwrap_or_default().to_owned();
+    let id = if key.contains(":author:base:") {
+        "author-base".to_owned()
+    } else {
+        format!("author-{kind}")
+    };
     stub.world().calls.push(("job".to_owned(), body));
+    stub.hold(&format!("job:{kind}")).await;
     ok(json!({"id": id, "status": "queued"}))
 }
 
@@ -247,7 +318,15 @@ async fn get_job(State(stub): State<Arc<Stub>>, axum::Json(body): axum::Json<Val
         }],
     });
     if kind == "test" {
-        result["tests"] = json!([{"total": world.tests, "skipped": 0}]);
+        result["tests"] = json!([{"total": world.tests, "failed": 0, "skipped": world.skipped}]);
+    }
+    if kind == "base" {
+        result["tests"] = json!([{"total": world.base_tests, "failed": 0, "skipped": 0}]);
+    }
+    if let Some(report) = world.reports.get(kind).and_then(Value::as_object) {
+        for (key, value) in report {
+            result[key] = value.clone();
+        }
     }
     ok(json!({"id": id, "kind": kind, "status": status, "result": result}))
 }
@@ -257,8 +336,9 @@ async fn gateway(State(stub): State<Arc<Stub>>, axum::Json(body): axum::Json<Val
     if op.starts_with("pulls_") {
         return github(State(Arc::clone(&stub.parent)), axum::Json(body)).await;
     }
+    stub.world().calls.push((op.clone(), body.clone()));
+    stub.hold(&op).await;
     let mut world = stub.world();
-    world.calls.push((op.clone(), body.clone()));
     let document = |commit: &Commit| {
         json!({
             "sha": commit.sha,
@@ -276,6 +356,22 @@ async fn gateway(State(stub): State<Arc<Stub>>, axum::Json(body): axum::Json<Val
             None => (StatusCode::NOT_FOUND, axum::Json(json!({}))),
         },
         "commits_create_file_changes" => {
+            if std::mem::take(&mut world.race_push) {
+                world.lane.push(Commit {
+                    sha: OTHER_SHA.to_owned(),
+                    parent: BASE_SHA.to_owned(),
+                    message: "somebody else".to_owned(),
+                });
+            }
+            let head = world.lane.last().expect("the lane").sha.clone();
+            if !world.unguarded && body["expected_head_sha"] != json!(head) {
+                return (
+                    StatusCode::CONFLICT,
+                    axum::Json(json!({
+                        "error": {"code": "head_moved", "message": "moved", "head_sha": head},
+                    })),
+                );
+            }
             let commit = Commit {
                 sha: HEAD_SHA.to_owned(),
                 parent: world.lane.last().expect("the lane").sha.clone(),
@@ -289,7 +385,14 @@ async fn gateway(State(stub): State<Arc<Stub>>, axum::Json(body): axum::Json<Val
                     axum::Json(json!({"error": "lost"})),
                 );
             }
-            ok(json!({"repo": body["repo"], "branch": body["branch"], "commit": answer}))
+            let mut done =
+                json!({"repo": body["repo"], "branch": body["branch"], "commit": answer});
+            if !world.unguarded {
+                done["expected_head_sha"] = body["expected_head_sha"].clone();
+            }
+            drop(world);
+            stub.hold("commit landed").await;
+            ok(done)
         }
         other => (
             StatusCode::BAD_REQUEST,
@@ -310,11 +413,19 @@ async fn model(State(stub): State<Arc<Stub>>, axum::Json(body): axum::Json<Value
     } else {
         "stop"
     };
-    ok(json!({
+    let mut answer = json!({
         "id": "chatcmpl-author",
         "choices": [{"index": 0, "message": message, "finish_reason": reason}],
-        "usage": {"total_tokens": 9},
-    }))
+        "usage": {
+            "prompt_tokens": 100,
+            "completion_tokens": world.completion_tokens,
+            "total_tokens": 100 + world.completion_tokens,
+        },
+    });
+    if let Some(served) = &world.served {
+        answer["model"] = json!(served);
+    }
+    ok(answer)
 }
 
 /// One tool call by its wire name.
@@ -397,10 +508,15 @@ async fn author() -> Author {
                 parent: OTHER_SHA.to_owned(),
                 message: "lane: start".to_owned(),
             }],
+            base: files_at_base(),
+            base_tests: 3,
             tests: 4,
+            completion_tokens: 20,
             ..World::default()
         }),
         parent: Arc::clone(&h.stub.state),
+        reached: tokio::sync::Notify::new(),
+        release: tokio::sync::Notify::new(),
     });
     let rest = axum::Router::new()
         .route(
@@ -411,6 +527,7 @@ async fn author() -> Author {
     let app = axum::Router::new()
         .route("/api/workspaces", axum::routing::post(create_workspace))
         .route("/api/workspaces/{verb}", axum::routing::post(workspace))
+        .route("/api/capabilities", axum::routing::get(capabilities))
         .route("/api/jobs", axum::routing::post(create_job))
         .route("/api/jobs/status", axum::routing::post(get_job))
         .route("/api/github", axum::routing::post(gateway))
@@ -491,12 +608,14 @@ async fn author() -> Author {
             .await
             .expect("the agent's principal");
     tx.commit().await.expect("commit");
-    Author {
+    let a = Author {
         h,
         stub,
         principal,
         task,
-    }
+    };
+    a.price("1", "2").await;
+    a
 }
 
 impl Author {
@@ -516,9 +635,98 @@ impl Author {
     }
 
     async fn start_with(&self, grants: Value) -> Uuid {
+        self.start_limited(grants, 100).await
+    }
+
+    async fn start_limited(&self, grants: Value, limit_usd: u32) -> Uuid {
         let mut definition = delivery_definition(Some(grants));
-        definition["limits"] = json!({"cost_budget_usd": 100});
+        definition["limits"] = json!({"cost_budget_usd": limit_usd});
         self.h.start_run(definition).await
+    }
+
+    /// What the agent's model costs per million tokens.
+    async fn price(&self, input: &str, output: &str) {
+        sqlx::query(
+            "INSERT INTO commercial_price
+                 (model, equivalent, input_usd_per_1m, output_usd_per_1m, source)
+             VALUES ('router/medium', 'test', $1::text::numeric, $2::text::numeric, 'test')
+             ON CONFLICT (model) DO UPDATE
+                SET input_usd_per_1m = excluded.input_usd_per_1m,
+                    output_usd_per_1m = excluded.output_usd_per_1m",
+        )
+        .bind(input)
+        .bind(output)
+        .execute(&self.h.pg.super_pool)
+        .await
+        .expect("price the model");
+    }
+
+    /// Replace what the package says the user wants.
+    async fn package_says(&self, text: &str) {
+        let changed =
+            sqlx::query("UPDATE work_package_spec SET story_action = $2 WHERE tenant_id = $1")
+                .bind(self.h.seeded.tenant_id)
+                .bind(text)
+                .execute(&self.h.pg.super_pool)
+                .await
+                .expect("change the package");
+        assert_eq!(changed.rows_affected(), 1);
+    }
+
+    /// The body of the pull request the chain opened last.
+    fn pull_request_body(&self) -> String {
+        let calls = self.h.stub.calls_to("/api/github");
+        let opened = calls
+            .iter()
+            .rfind(|call| call["op"] == json!("pulls_create"))
+            .expect("the pull request");
+        opened["body"].as_str().expect("its body").to_owned()
+    }
+
+    /// End a run that waits for its review, so the next one may open its own gate.
+    async fn reject_review(&self, run: Uuid) {
+        let (id, _) = self
+            .h
+            .gate_approval(run, "development_projects.review")
+            .await
+            .expect("the review gate");
+        self.h
+            .decide(self.h.reviewer, &id, "reject")
+            .await
+            .expect("reject");
+    }
+
+    /// The run ended with `class`, and the lane holds only what somebody else put there.
+    async fn assert_not_overwritten(&self, run: Uuid) {
+        let (status, class) = self.h.run_row(run).await;
+        let message = self.h.run_message(run).await;
+        assert_eq!(
+            (status.as_str(), class.as_deref()),
+            ("failed", Some("delivery_head_moved")),
+            "{message:?}"
+        );
+        let pushed = self.pushed();
+        assert_eq!(pushed.len(), 1);
+        assert_eq!(pushed[0].message, "somebody else");
+        assert_eq!(self.h.stub.github_ops("pulls_create"), 0);
+        self.closed_workspaces();
+    }
+
+    /// Decide a gate as an agent, the way a checking agent's run does.
+    async fn decide_as_agent(
+        &self,
+        actor: Uuid,
+        id: &str,
+    ) -> Result<Value, conveyor_actions::ActionError> {
+        let mut request = work_package::request(
+            actor,
+            "approvals.decide",
+            json!({"approval_id": id, "decision": "approve", "note": "checked"}),
+        );
+        request.actor_kind = "agent".to_owned();
+        work_package::call(&self.h.pg, &self.h.seeded, request)
+            .await
+            .map(|outcome| outcome.body)
     }
 
     fn calls(&self, name: &str) -> Vec<Value> {
@@ -634,26 +842,33 @@ async fn the_agent_writes_one_change_and_the_chain_takes_over() {
 
     // Lint, test and analysis judged the revision the agent left, before the push.
     let jobs = a.calls("job");
-    let kinds: Vec<&Value> = jobs.iter().map(|job| &job["kind"]).collect();
-    assert_eq!(kinds, [&json!("lint"), &json!("test"), &json!("analyze")]);
-    for job in &jobs {
+    let kinds: Vec<&str> = jobs.iter().filter_map(|job| job["kind"].as_str()).collect();
+    assert_eq!(kinds, ["test", "format", "lint", "test", "analyze"]);
+    assert_eq!(
+        jobs[0]["input"]["source"]["revision"],
+        json!(1),
+        "the tests are counted before the agent writes"
+    );
+    for job in &jobs[1..] {
         assert_eq!(job["input"]["source"]["revision"], json!(2), "{job}");
     }
     assert_eq!(
-        jobs[2]["input"]["analyze"]["scope"]["include"],
+        jobs[4]["input"]["analyze"]["scope"]["include"],
         json!(["src/two.rs"])
     );
 
     // The chain ran its own check and test over the pushed commit, and a person decides next.
     assert_eq!(a.h.stub.calls_to("/api/jobs").len(), 2);
     assert_eq!(a.h.stub.github_ops("pulls_create"), 1);
-    let github = a.h.stub.calls_to("/api/github");
-    let opened = github
-        .iter()
-        .find(|call| call["op"] == json!("pulls_create"))
-        .expect("the pull request");
-    let body = opened["body"].as_str().expect("the pull request body");
-    assert!(body.contains("4 tests ran and passed"), "{body}");
+    let body = a.pull_request_body();
+    for said in [
+        "Tests before the change: 3 ran, 0 skipped",
+        "Tests after it: 4 ran, 0 skipped",
+        "The independent proof is this repository's own CI",
+    ] {
+        assert!(body.contains(said), "{said:?} is not in {body}");
+    }
+    assert!(!body.contains("Build files"), "{body}");
     assert_eq!(a.closed_workspaces(), 1);
 
     a.h.approve(run, "development_projects.review").await;
@@ -680,7 +895,11 @@ async fn failing_tests_never_reach_the_written_state() {
     let run = a.start().await;
     a.h.execute(run).await.expect("run.execute");
     a.assert_stopped(run, "delivery_authoring_exhausted").await;
-    assert_eq!(a.calls("job").len(), 9, "three rounds of three jobs");
+    assert_eq!(
+        a.calls("job").len(),
+        13,
+        "the count before the change, then three rounds of four jobs"
+    );
     let prompts = a.stub.world().prompts.clone();
     assert_eq!(prompts.len(), 6, "the budget is three rounds");
     assert!(
@@ -749,7 +968,7 @@ async fn the_push_is_limited_to_the_package_branch_and_paths() {
     let run = a.start().await;
     a.h.execute(run).await.expect("run.execute");
     a.assert_stopped(run, "delivery_change_refused").await;
-    assert!(a.calls("job").is_empty(), "it is not even tested");
+    assert_eq!(a.calls("job").len(), 1, "it is not even tested");
 
     // A file the gateway cannot push faithfully.
     a.stub.world().executable = true;
@@ -840,7 +1059,7 @@ async fn an_unclear_package_asks_a_person_and_uses_the_answer() {
     a.h.execute(run).await.expect("run.execute");
     assert_eq!(a.h.run_row(run).await.0, "waiting_approval");
     assert!(a.pushed().is_empty(), "a guess is not pushed");
-    assert!(a.calls("job").is_empty());
+    assert_eq!(a.calls("job").len(), 1, "nor checked");
     assert_eq!(
         a.closed_workspaces(),
         1,
@@ -953,7 +1172,7 @@ async fn a_lost_push_answer_does_not_push_twice() {
         2,
         "the agent is not run again"
     );
-    assert_eq!(a.calls("job").len(), 3, "nor the checks");
+    assert_eq!(a.calls("job").len(), 5, "nor the checks");
     assert_eq!(a.closed_workspaces(), 1);
 }
 
@@ -993,4 +1212,416 @@ async fn every_authoring_workspace_is_closed() {
     // Closing twice is harmless.
     a.h.execute(run).await.expect("run.execute");
     assert_eq!(a.calls("delete").len(), 2);
+}
+
+/// @verify=AUTHOR.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_push_in_the_last_moment_is_not_overwritten() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    a.stub.world().race_push = true;
+    a.script([write("src/two.rs", "two\n"), done()]);
+    let run = a.start().await;
+    a.h.execute(run).await.expect("run.execute");
+    a.assert_not_overwritten(run).await;
+    let calls = a.calls("commits_create_file_changes");
+    assert_eq!(calls.len(), 1, "it is not tried again");
+    assert_eq!(calls[0]["expected_head_sha"], json!(BASE_SHA));
+}
+
+/// @verify=AUTHOR.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_service_that_cannot_guard_the_push_is_not_used() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    a.stub.world().old_service = true;
+    let run = a.start().await;
+    a.h.execute(run).await.expect("run.execute");
+    a.assert_stopped(run, "delivery_push_unguarded").await;
+    assert!(a.stub.world().calls.is_empty(), "no workspace, no job");
+    assert!(a.stub.world().prompts.is_empty(), "no model call");
+
+    // It says it can, but its answer does not repeat the head it compared.
+    {
+        let mut world = a.stub.world();
+        world.old_service = false;
+        world.unguarded = true;
+    }
+    a.script([write("src/two.rs", "two\n"), done()]);
+    let run = a.start().await;
+    a.h.execute(run).await.expect("run.execute");
+    let (_, class) = a.h.run_row(run).await;
+    assert_eq!(class.as_deref(), Some("delivery_push_unguarded"));
+    assert_eq!(a.h.stub.github_ops("pulls_create"), 0);
+    a.closed_workspaces();
+}
+
+/// @verify=AUTHOR.11
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn files_that_decide_the_verdict_are_guarded() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    // Naming them does not help: they decide how the change is checked.
+    a.package_says("a change to .cargo/config.toml, scripts/ci/gate.sh and tests")
+        .await;
+    for path in [
+        ".cargo/config.toml",
+        ".config/nextest.toml",
+        "scripts/ci/gate.sh",
+        // Not named by the package.
+        "build.rs",
+        "Cargo.toml",
+        "web/package.json",
+        "tests/conftest.py",
+        "Makefile",
+    ] {
+        a.script([write(path, "changed\n"), done()]);
+        let run = a.start().await;
+        a.h.execute(run).await.expect("run.execute");
+        a.assert_stopped(run, "delivery_change_refused").await;
+        let message = a.h.run_message(run).await.unwrap_or_default();
+        assert!(message.contains(path), "{path}: {message}");
+    }
+
+    // A named build file is allowed, and the reviewer is told.
+    a.package_says("a new dependency in Cargo.toml.").await;
+    a.script([
+        write("Cargo.toml", "[package]\nname = \"changed\"\n"),
+        done(),
+    ]);
+    let run = a.start().await;
+    a.h.execute(run).await.expect("run.execute");
+    let message = a.h.run_message(run).await;
+    assert_eq!(a.h.run_row(run).await.0, "waiting_approval", "{message:?}");
+    let body = a.pull_request_body();
+    assert!(body.contains("Build files changed"), "{body}");
+    assert!(body.contains("`Cargo.toml`"), "{body}");
+}
+
+/// @verify=AUTHOR.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_change_that_weakens_the_tests_is_refused() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    let ignored = format!("#[ignore]\n{ONE_TEST}");
+    let delete = call(
+        "coding_workspace_apply",
+        json!({"ops": [{"op": "delete", "path": "tests/one.rs"}]}),
+    );
+    for edit in [
+        delete.clone(),
+        write("tests/one.rs", "// nothing left\n"),
+        write("tests/one.rs", &ignored),
+    ] {
+        a.script([edit, done()]);
+        let run = a.start().await;
+        a.h.execute(run).await.expect("run.execute");
+        a.assert_stopped(run, "delivery_tests_weakened").await;
+    }
+
+    // Nothing in the text shows it, but fewer tests ran, or more were skipped.
+    for (tests, skipped) in [(2, 0), (5, 1)] {
+        {
+            let mut world = a.stub.world();
+            world.tests = tests;
+            world.skipped = skipped;
+        }
+        a.script([write("src/two.rs", "two\n"), done()]);
+        let run = a.start().await;
+        a.h.execute(run).await.expect("run.execute");
+        a.assert_stopped(run, "delivery_tests_weakened").await;
+    }
+
+    // The package asks for it, and the pull request shows the counts.
+    {
+        let mut world = a.stub.world();
+        world.tests = 2;
+        world.skipped = 0;
+    }
+    a.package_says("the old test removed @removes-tests").await;
+    a.script([delete, done()]);
+    let run = a.start().await;
+    a.h.execute(run).await.expect("run.execute");
+    let message = a.h.run_message(run).await;
+    assert_eq!(a.h.run_row(run).await.0, "waiting_approval", "{message:?}");
+    let body = a.pull_request_body();
+    for said in [
+        "before the change: 3 ran",
+        "after it: 2 ran",
+        "@removes-tests",
+    ] {
+        assert!(body.contains(said), "{said:?} is not in {body}");
+    }
+}
+
+/// @verify=AUTHOR.13
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_restart_during_the_push_pushes_once() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+
+    // The process dies after the commit landed and before its answer arrived.
+    a.stub.world().hold = Some("commit landed");
+    a.script([write("src/two.rs", "two\n"), done()]);
+    let run = a.start().await;
+    tokio::select! {
+        ended = a.h.execute(run) => panic!("the push was not held: {ended:?}"),
+        () = a.stub.reached.notified() => {}
+    }
+    a.h.execute(run).await.expect("run.execute");
+    let message = a.h.run_message(run).await;
+    assert_eq!(a.h.run_row(run).await.0, "waiting_approval", "{message:?}");
+    assert_eq!(a.pushed().len(), 1);
+    assert_eq!(a.calls("commits_create_file_changes").len(), 1);
+    a.closed_workspaces();
+}
+
+/// @verify=AUTHOR.13
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_call_that_is_still_running_is_waited_for() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    for held in ["job:lint", "commits_create_file_changes"] {
+        let before = a.calls(held).len();
+        a.stub.world().hold = Some(held);
+        a.stub.world().lane.truncate(1);
+        a.script([write("src/two.rs", "two\n"), done()]);
+        let run = a.start().await;
+        // A second dispatch meets the first one's call while it is still running.
+        let second = async {
+            a.stub.reached.notified().await;
+            let failure =
+                a.h.execute(run)
+                    .await
+                    .expect_err("the call is still running");
+            assert!(failure.deferred, "{held}: {}", failure.detail);
+            assert_eq!(a.h.run_row(run).await.0, "running", "{held}");
+            a.stub.release.notify_one();
+        };
+        let (first, ()) = tokio::join!(a.h.execute(run), second);
+        first.unwrap_or_else(|failure| panic!("{held}: {}", failure.detail));
+        let message = a.h.run_message(run).await;
+        assert_eq!(
+            a.h.run_row(run).await.0,
+            "waiting_approval",
+            "{held}: {message:?}"
+        );
+        assert_eq!(a.pushed().len(), 1, "{held}");
+        if held.starts_with("commits") {
+            assert_eq!(a.calls(held).len(), before + 1, "one commit call");
+        }
+        a.closed_workspaces();
+        a.reject_review(run).await;
+    }
+}
+
+/// @verify=AUTHOR.14
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_job_whose_report_disagrees_with_its_status_is_not_a_pass() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    for (kind, report) in [
+        (
+            "test",
+            json!({"tests": [{"total": 9, "failed": 1, "skipped": 0}]}),
+        ),
+        (
+            "test",
+            json!({"checks": [{"name": "nextest", "status": "passed", "exit_code": 101}]}),
+        ),
+        (
+            "lint",
+            json!({"checks": [{"name": "clippy", "status": "failed", "exit_code": 0}]}),
+        ),
+        ("lint", json!({"checks": []})),
+    ] {
+        a.stub.world().reports = BTreeMap::from([(kind.to_owned(), report.clone())]);
+        for _ in 0..3 {
+            a.script([write("src/two.rs", "two\n"), done()]);
+        }
+        let run = a.start().await;
+        a.h.execute(run).await.expect("run.execute");
+        a.assert_stopped(run, "delivery_authoring_exhausted").await;
+        let message = a.h.run_message(run).await.unwrap_or_default();
+        assert!(
+            message.contains("the job says succeeded"),
+            "{report}: {message}"
+        );
+    }
+}
+
+/// @verify=AUTHOR.15
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_repositorys_own_toolchain_is_used_and_formatting_costs_no_round() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    {
+        let mut world = a.stub.world();
+        world.base.remove("Cargo.toml");
+        world
+            .base
+            .insert("pyproject.toml".to_owned(), "[project]\n".to_owned());
+        world.reports.insert(
+            "format".to_owned(),
+            json!({"files": [
+                {"path": "src/two.py", "encoding": "gzip+base64", "data": "dHdv"},
+                // Not part of the change, so not taken over.
+                {"path": "README.md", "encoding": "gzip+base64", "data": "bm8="},
+            ]}),
+        );
+        world.reports.insert(
+            "analyze".to_owned(),
+            json!({"checks": [
+                {"name": "analysis:structure", "status": "unavailable"},
+                {"name": "analysis:complexity", "status": "passed"},
+                {"name": "analysis:duplication", "status": "unavailable"},
+            ]}),
+        );
+    }
+    a.verdicts("analyze", &["unsupported"]);
+    a.script([write("src/two.py", "two\n"), done()]);
+    let run = a.start().await;
+    a.h.execute(run).await.expect("run.execute");
+    let message = a.h.run_message(run).await;
+    assert_eq!(a.h.run_row(run).await.0, "waiting_approval", "{message:?}");
+    assert_eq!(a.stub.world().prompts.len(), 2, "one round");
+
+    let jobs = a.calls("job");
+    for job in jobs.iter().chain(&a.h.stub.calls_to("/api/jobs")) {
+        assert_eq!(job["input"]["profile"], json!("python"), "{job}");
+    }
+    let order: Vec<(&str, i64)> = jobs
+        .iter()
+        .map(|job| {
+            (
+                job["kind"].as_str().unwrap_or_default(),
+                job["input"]["source"]["revision"].as_i64().unwrap_or(0),
+            )
+        })
+        .collect();
+    assert_eq!(
+        order,
+        [
+            ("test", 1),
+            ("format", 2),
+            ("lint", 3),
+            ("test", 3),
+            ("analyze", 3)
+        ],
+        "the checks judge the formatted files"
+    );
+    let pushed = &a.calls("commits_create_file_changes")[0]["changes"];
+    assert_eq!(pushed.as_array().map(Vec::len), Some(1), "{pushed}");
+    assert_eq!(
+        pushed[0]["content"],
+        json!(base64::engine::general_purpose::STANDARD.encode("formatted \"dHdv\"\n"))
+    );
+    let body = a.pull_request_body();
+    assert!(
+        body.contains("Not supported here, so not analysed: structure, duplication"),
+        "{body}"
+    );
+}
+
+/// @verify=AUTHOR.16
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_spending_limit_cannot_be_passed() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    // One answer may cost 8.192 USD. The first costs 1 of the 9; the next might pass the limit.
+    a.price("0", "1000").await;
+    a.stub.world().completion_tokens = 1000;
+    a.script([write("src/two.rs", "two\n"), done()]);
+    let run = a.start_limited(authoring_grants(), 9).await;
+    a.h.execute(run).await.expect("run.execute");
+    a.assert_stopped(run, "delivery_budget_reached").await;
+    let prompts = a.stub.world().prompts.clone();
+    assert_eq!(prompts.len(), 1);
+    assert_eq!(prompts[0]["max_tokens"], json!(8192));
+
+    // The model that answered is not the one that was asked, and has no price.
+    a.stub.world().replies.clear();
+    a.stub.world().served = Some("somebody/else".to_owned());
+    a.script([write("src/two.rs", "two\n"), done()]);
+    let run = a.start().await;
+    a.h.execute(run).await.expect("run.execute");
+    a.assert_stopped(run, "delivery_model_unpriced").await;
+    assert_eq!(a.stub.world().prompts.len(), 2, "one call showed it");
+
+    // The model that is asked has no price.
+    sqlx::query("DELETE FROM commercial_price WHERE model = 'router/medium'")
+        .execute(&a.h.pg.super_pool)
+        .await
+        .expect("no price");
+    let run = a.start().await;
+    a.h.execute(run).await.expect("run.execute");
+    a.assert_stopped(run, "delivery_model_unpriced").await;
+    assert_eq!(a.stub.world().prompts.len(), 2, "no call");
+}
+
+/// @verify=AUTHOR.17
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn another_agent_may_approve_when_the_tenant_says_so() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    let mut tx = store::begin_scoped(&a.h.pg.owner, a.h.seeded.tenant)
+        .await
+        .expect("scope");
+    let checker = store::identity::ensure_agent_principal_tx(&mut tx, a.h.seeded.tenant, "checker")
+        .await
+        .expect("the checking agent's principal");
+    for gate in [
+        "development_projects.review",
+        "development_projects.merge_gate",
+    ] {
+        sqlx::query(
+            "INSERT INTO approval_policy
+                 (tenant_id, action, approval, self_approval, approver_kind)
+             VALUES ($1, $2, 'required', 'forbidden', 'agent')
+             ON CONFLICT (tenant_id, action) DO UPDATE SET approver_kind = 'agent'",
+        )
+        .bind(a.h.seeded.tenant_id)
+        .bind(gate)
+        .execute(&mut *tx)
+        .await
+        .expect("the tenant's setting");
+    }
+    tx.commit().await.expect("commit");
+
+    a.script([write("src/two.rs", "two\n"), done()]);
+    let run = a.start().await;
+    for gate in [
+        "development_projects.review",
+        "development_projects.merge_gate",
+    ] {
+        a.h.execute(run).await.expect("run.execute");
+        let (id, status) = a.h.gate_approval(run, gate).await.expect("the gate");
+        assert_eq!(status, "pending", "{gate}");
+        let refusal = a
+            .decide_as_agent(a.principal, &id)
+            .await
+            .expect_err("the writer decides nothing about its own work");
+        assert!(
+            refusal
+                .detail
+                .contains("the requester cannot decide their own gate"),
+            "{gate}: {}",
+            refusal.detail
+        );
+        a.decide_as_agent(checker, &id)
+            .await
+            .unwrap_or_else(|error| panic!("{gate}: {}: {}", error.code, error.detail));
+    }
+    a.h.execute(run).await.expect("run.execute");
+    assert_eq!(a.h.run_row(run).await.0, "succeeded");
 }
