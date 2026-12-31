@@ -1398,6 +1398,148 @@ async fn qualified_count_uses_latest_lead_qualification_row() {
     );
 }
 
+/// The project and programme that `campaign.get` says a new campaign belongs to.
+async fn created_campaign_anchors(
+    running: &support::Running,
+    seeded: &support::Seeded,
+    board: &(String, String),
+    anchors: &CampaignAnchors,
+    name: &str,
+) -> (Uuid, Uuid) {
+    let input = campaign_create_input(seeded, &board.0, &board.1, anchors, name);
+    let (status, created) = running
+        .invoke("campaign.create", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 201, "campaign.create: {created}");
+    let id = text(output(&created), "campaign_id");
+    let (status, fetched) = running
+        .invoke(
+            "campaign.get",
+            TOKEN,
+            json!({"campaign_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "campaign.get: {fetched}");
+    let campaign = output(&fetched);
+    let anchor = |field: &str| Uuid::parse_str(&text(&campaign[field], "id")).expect("anchor id");
+    (anchor("project"), anchor("programme"))
+}
+
+/// One priced model call (1 USD per million tokens) made by a new run of `project`.
+async fn campaign_model_call(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    project: Uuid,
+    tokens: i32,
+) {
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'succeeded') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("run");
+    sqlx::query(
+        "INSERT INTO inference_call
+            (tenant_id, caller_kind, model, prompt_tokens, completion_tokens, run_id)
+         VALUES ($1, 'agent_run', 'campaign-cost-test', $2, 0, $3)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tokens)
+    .bind(run)
+    .execute(&pg.super_pool)
+    .await
+    .expect("inference call");
+}
+
+/// One `metrics.usage` row: calls, tokens, and cost in millionths of a dollar.
+type Usage = (i64, i64, i64);
+
+/// Every `metrics.usage` row at one level, by key.
+async fn usage_at(
+    running: &support::Running,
+    level: &str,
+) -> std::collections::BTreeMap<String, Usage> {
+    let (status, body) = running
+        .invoke(
+            "metrics.usage",
+            TOKEN,
+            json!({"level": level}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "metrics.usage {level}: {body}");
+    output(&body)["rows"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .map(|row| {
+            let cost = row["cost_usd"].as_f64().expect("cost_usd");
+            let usage = (
+                row["calls"].as_i64().expect("calls"),
+                row["tokens"].as_i64().expect("tokens"),
+                (cost * 1_000_000.0).round() as i64,
+            );
+            (text(row, "key"), usage)
+        })
+        .collect()
+}
+
+/// RQ-13 — a campaign has no meter of its own: what its runs spend is metered on its project and
+/// its programme. Two campaigns share a programme and a third has another one, so a cost booked
+/// under the wrong project, or added to the wrong programme, changes a row this test pins.
+// @verify=T11-RQ13.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn campaign_model_cost_rolls_up_to_its_project_and_programme_and_nowhere_else() {
+    let (pg, running, seeded) = fixture().await;
+    let board = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    sqlx::query(
+        "INSERT INTO commercial_price
+            (model, equivalent, input_usd_per_1m, output_usd_per_1m, source)
+         VALUES ('campaign-cost-test', 'campaign-cost-test equivalent', 1.0, 1.0, 'test')",
+    )
+    .execute(&pg.super_pool)
+    .await
+    .expect("price");
+
+    let mut anchors = campaign_anchors(&pg, &running, &seeded).await;
+    let (first, programme) =
+        created_campaign_anchors(&running, &seeded, &board, &anchors, "First campaign").await;
+    anchors.project_id = tenant_project(&pg, &seeded, Some(programme)).await;
+    let (second, same_programme) =
+        created_campaign_anchors(&running, &seeded, &board, &anchors, "Second campaign").await;
+    let elsewhere = campaign_anchors(&pg, &running, &seeded).await;
+    let (third, other_programme) =
+        created_campaign_anchors(&running, &seeded, &board, &elsewhere, "Third campaign").await;
+    assert_eq!(same_programme, programme, "two campaigns in one programme");
+    assert_ne!(other_programme, programme, "a third in another programme");
+
+    campaign_model_call(&pg, &seeded, first, 1000).await;
+    campaign_model_call(&pg, &seeded, first, 200).await;
+    campaign_model_call(&pg, &seeded, second, 30).await;
+    campaign_model_call(&pg, &seeded, third, 4).await;
+
+    // The whole level is compared, so a call that also lands anywhere else fails.
+    let projects = std::collections::BTreeMap::from([
+        (first.to_string(), (2, 1200, 1200)),
+        (second.to_string(), (1, 30, 30)),
+        (third.to_string(), (1, 4, 4)),
+    ]);
+    assert_eq!(usage_at(&running, "project").await, projects);
+    let programmes = std::collections::BTreeMap::from([
+        (programme.to_string(), (3, 1230, 1230)),
+        (other_programme.to_string(), (1, 4, 4)),
+    ]);
+    assert_eq!(usage_at(&running, "programme").await, programmes);
+}
+
 // ── CADR (#3340): campaign.create anchor-relation validation ──────────────────────────────
 
 async fn campaign_anchor_counts(pg: &support::Pg, tenant: Uuid) -> (i64, i64) {
