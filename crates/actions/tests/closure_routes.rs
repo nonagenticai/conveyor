@@ -15,6 +15,20 @@ use serde_json::{Value, json};
 use support::close::*;
 use uuid::Uuid;
 
+/// Grant the tenant's agents these actions through the `mcp` channel: an account registered as an
+/// agent or service acts through that grant set, over HTTP too, and none of these is in the
+/// compiled default. An action not named falls back to its compiled default.
+async fn grant_agents(pg: &support::Pg, seeded: &support::Seeded, actions: &[&str]) {
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the grant");
+    let entries: Vec<(&str, bool)> = actions.iter().map(|action| (*action, true)).collect();
+    conveyor_store::rbac::set_channel_policy_tx(&mut tx, seeded.tenant, "mcp", &entries)
+        .await
+        .expect("grant the actions");
+    tx.commit().await.expect("commit the grant");
+}
+
 async fn call(running: &support::Running, action: &str, input: Value) -> (u16, Value) {
     running.invoke(action, TOKEN, input, None, None, None).await
 }
@@ -124,6 +138,9 @@ async fn a_review_outcome_is_not_a_closure_decision() {
     let (pg, running, seeded) = fixture().await;
     let project = closable_project(&pg, &running, &seeded).await;
     let before = closure_gates(&pg, &seeded).await;
+    // An agent acts through the tenant's `mcp` grant set; neither review action is in the
+    // compiled default.
+    grant_agents(&pg, &seeded, &["review.reject", "review.waive"]).await;
 
     for kind in ["agent", "human"] {
         register(&pg, TOKEN, kind).await;
@@ -159,6 +176,16 @@ async fn a_closure_asset_is_approved_by_a_person() {
     let (pg, running, seeded) = fixture().await;
     let project = programme_project(&pg, &running, &seeded).await;
     register(&pg, TOKEN, "agent").await;
+    grant_agents(
+        &pg,
+        &seeded,
+        &[
+            "governed_assets.compose",
+            "governed_assets.submit",
+            "governed_assets.approve",
+        ],
+    )
+    .await;
     let (status, body) = call(
         &running,
         "governed_assets.compose",
@@ -209,6 +236,7 @@ async fn a_closure_asset_is_approved_by_a_person() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_programme_is_not_created_closed() {
     let (pg, running, seeded) = fixture().await;
+    grant_agents(&pg, &seeded, &["programmes.create"]).await;
     for kind in ["agent", "human"] {
         register(&pg, TOKEN, kind).await;
         for closed in ["closed", " closed ", "Closed"] {
@@ -247,7 +275,8 @@ async fn a_programme_is_not_created_closed() {
 /// @verify=CLOSUREROUTE.6
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_programme_is_closed_by_a_person() {
-    let (pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
+    grant_agents(&pg, &seeded, &["programmes.update"]).await;
     let (status, body) = call(&running, "programmes.create", json!({"name": "Open"})).await;
     assert_eq!(status, 201, "{body}");
     let programme = text(output(&body), "id");
@@ -362,6 +391,7 @@ async fn an_agent_prepares_requests_and_carries_out_a_closure() {
     satisfy_closure_completeness(&pg, &seeded, &project).await;
 
     register(&pg, TOKEN, "agent").await;
+    grant_agents(&pg, &seeded, &["projects.close_request"]).await;
     let gate = close_request(&running, &project, &delegation).await;
     approve(&running, &gate).await;
     let approval = close_approval(&pg, &running, &seeded, &project).await;
@@ -394,6 +424,7 @@ async fn an_agent_prepares_requests_and_carries_out_a_closure() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_undecided_or_rejected_closure_keeps_a_standalone_project() {
     let (pg, running, seeded) = fixture().await;
+    grant_agents(&pg, &seeded, &["projects.archive"]).await;
     let (status, body) = call(
         &running,
         "projects.create",
@@ -448,7 +479,8 @@ async fn an_undecided_or_rejected_closure_keeps_a_standalone_project() {
 /// @verify=CLOSUREROUTE.13
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_person_archives_an_active_or_paused_project() {
-    let (pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
+    grant_agents(&pg, &seeded, &["projects.archive"]).await;
     for (open, agent_may) in [("draft", true), ("active", false), ("paused", false)] {
         let (status, body) = call(
             &running,

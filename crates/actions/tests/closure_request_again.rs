@@ -10,6 +10,20 @@ use serde_json::{Value, json};
 use support::close::*;
 use uuid::Uuid;
 
+/// Grant the tenant's agents these actions through the `mcp` channel: an account registered as an
+/// agent or service acts through that grant set, over HTTP too, and none of these is in the
+/// compiled default. An action not named falls back to its compiled default.
+async fn grant_agents(pg: &support::Pg, seeded: &support::Seeded, actions: &[&str]) {
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the grant");
+    let entries: Vec<(&str, bool)> = actions.iter().map(|action| (*action, true)).collect();
+    conveyor_store::rbac::set_channel_policy_tx(&mut tx, seeded.tenant, "mcp", &entries)
+        .await
+        .expect("grant the actions");
+    tx.commit().await.expect("commit the grant");
+}
+
 /// A programme project ready to request its closure, with the delegation its request cites.
 async fn requestable(
     pg: &support::Pg,
@@ -108,6 +122,7 @@ async fn a_rejected_closure_is_requested_again() {
     let (project, delegation) = requestable(&pg, &running, &seeded).await;
     // An agent may ask again; it decides nothing.
     register(&pg, TOKEN, "agent").await;
+    grant_agents(&pg, &seeded, &["projects.close_request"]).await;
     let first = requested(&running, &project, &delegation).await;
     refused(&running, &project, &delegation).await;
     reject(&running, &first).await;
