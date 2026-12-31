@@ -132,7 +132,7 @@
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run"
   ],
   "gate": "M2 is accepted when one live architecture contract and its typed artefacts exist for the whole merqi capability; every capability screen reuses an existing destination; the four input repositories stay read-only; a fresh agent has validated the design before the owner's implementation decision",
-  "generated_at": "2026-12-28T06:49:35.842879+00:00",
+  "generated_at": "2026-12-28T18:52:26.223824+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M2.toml",
   "name": "Full capability design \u2014 content workspace and fabric orchestration",

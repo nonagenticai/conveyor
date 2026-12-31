@@ -196,7 +196,7 @@ fn web_schema_normaliser_handles_schemars_shapes() {
 fn web_schema_no_scalar_field_falls_back_to_json() {
     let fixture = fixture();
     let actions = fixture["actions"].as_object().expect("actions map");
-    assert_eq!(actions.len(), 1545);
+    assert_eq!(actions.len(), 1549);
     let mut json_scalars = Vec::new();
     let mut checked = 0_usize;
     for (name, input) in actions {
@@ -892,7 +892,7 @@ fn web_state_action_index_matches_manifest_names() {
         .collect();
     let index = action_index(names.clone());
     assert_eq!(index.len(), names.len());
-    assert_eq!(index.len(), 1545);
+    assert_eq!(index.len(), 1549);
     for name in &names {
         assert!(has_action(&index, name), "{name} is in the index");
     }

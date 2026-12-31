@@ -124,7 +124,7 @@
     {
       "check": "scope_coverage",
       "description": "every T0 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source 9daa7f2309df421e4ab7d7b1cd0cfdfd492f5677 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4",
+      "detail": "1 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4",
       "id": "T0-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -169,7 +169,7 @@
           "crates/actions/tests/named_verbs.rs": "sha256:a250a077ca34e84ffa3d6accdab252620fd0d174afd080ba5e9b827989131df5",
           "crates/actions/tests/step_judge_decisions.rs": "sha256:ce8d93f20f070fcd7ea67a1ed747b53b7ec9802db669ffdfb20120efb740fd98",
           "crates/domain/src/executor.rs": "sha256:ae2ecd5315a685550f31a0045eec6757e04f4f02a725a053a9d6077ab8c95b02",
-          "crates/store/tests/organisation.rs": "sha256:1de6462110cfec1e997679e3332b69a4de24a5e0dfd4e9436b9a9bb613ef1bdb"
+          "crates/store/tests/organisation.rs": "sha256:e8b6b369afdc0dc1ff3a945b19e0d876d4501086c50939cf88c35acbebae5e9e"
         },
         "tests_passed": [
           "crates/store/tests/organisation.rs::release_hash_is_deterministic_and_publish_is_idempotent",
@@ -215,7 +215,7 @@
     "gate (P0): the gate check 'T0-wsjf' did not pass; the gate check 'T0-artefact-standard' did not pass; the gate check 'T0-rework' did not pass"
   ],
   "gate": "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path",
-  "generated_at": "2026-12-28T11:24:17.348844+00:00",
+  "generated_at": "2026-12-28T18:53:43.615861+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T0.toml",
   "name": "Model and contracts",

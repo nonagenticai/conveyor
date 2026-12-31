@@ -215,7 +215,12 @@ def self_test() -> None:
     require(row.get("id") == PROJECT_ID, f"CODING-DRILL row id is {row.get('id')!r}")
     require(row.get("status") == "active", f"CODING-DRILL status is {row.get('status')!r}, not active")
     meta = row.get("meta") or {}
-    require(meta.get("tranche") == 14, f"CODING-DRILL tranche is {meta.get('tranche')!r}, not 14")
+    # The A3 re-baseline (2026-12-29) puts CODING-DRILL in tranche 0; the snapshots taken
+    # before the refresh still carry the historical tranche 14.
+    require(
+        meta.get("tranche") in (0, 14),
+        f"CODING-DRILL tranche is {meta.get('tranche')!r}, not 0 (the A3 re-baseline) or the historical 14",
+    )
 
     work = json.loads(read_text(snapshot / "work.json"))
     boards = {b.get("id") for b in work.get("boards", []) if b.get("project_id") == PROJECT_ID}

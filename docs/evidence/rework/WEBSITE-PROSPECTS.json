@@ -37,18 +37,18 @@
       "stdout": ""
     },
     {
-      "check": null,
-      "description": "a behavioural gate carries a scope_coverage check",
-      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-      "id": "scope-coverage-missing",
-      "kind": "manifest",
+      "check": "scope_coverage",
+      "description": "every WEBSITE-PROSPECTS baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "no approved, frozen scope baseline exists for project WEBSITE-PROSPECTS (an approved baseline is required to measure scope coverage)",
+      "id": "WEBSITE-PROSPECTS-scope-coverage",
+      "kind": "snapshot",
       "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'WEBSITE-PROSPECTS-capability-gate' did not pass",
+      "detail": "the gate check 'WEBSITE-PROSPECTS-capability-gate' did not pass; the gate check 'WEBSITE-PROSPECTS-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -57,11 +57,11 @@
   ],
   "failures": [
     "WEBSITE-PROSPECTS-capability-gate (P0): exit 1: website-prospects-gate: WEBSITE-PROSPECTS tranche is 0, not 14",
-    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'WEBSITE-PROSPECTS-capability-gate' did not pass"
+    "WEBSITE-PROSPECTS-scope-coverage (P0): no approved, frozen scope baseline exists for project WEBSITE-PROSPECTS (an approved baseline is required to measure scope coverage)",
+    "gate (P0): the gate check 'WEBSITE-PROSPECTS-capability-gate' did not pass; the gate check 'WEBSITE-PROSPECTS-scope-coverage' did not pass"
   ],
   "gate": "The website-prospects CRM project holds its intake cards on its board; it publishes its prospect-pipeline epic; it carries its tranche-14 accepted decision record",
-  "generated_at": "2026-12-28T06:55:35.277987+00:00",
+  "generated_at": "2026-12-28T18:56:17.492568+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/WEBSITE-PROSPECTS.toml",
   "name": "Website prospects",

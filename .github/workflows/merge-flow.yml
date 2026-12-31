@@ -12,7 +12,7 @@
 #     for a tranche roll-up or a legacy issue PR), posts ONE comment per conflicted head naming
 #     the conflicted paths, and records a non-required `merge-conflict` check run (failure naming
 #     the conflict; success once the head is clean).
-#  2. A PR whose nine required contexts are green sits unarmed when no session runs
+#  2. A PR whose eight required contexts are green sits unarmed when no session runs
 #     `gh pr merge --auto` (#3525 head f8d8b8a5b6: `pr_state.py` verdict ready, autoMergeRequest
 #     null, mergeQueueEntry null). The same sweep reads `pr_state.py --json` per open PR and, for
 #     a PR whose base is `main`, verdict is `ready` and mergeable is `MERGEABLE`, calls
@@ -30,10 +30,16 @@
 # WHY PUSH IS A TRIGGER, NOT ONLY THE CRON
 # ----------------------------------------
 # GitHub's `schedule` event is best-effort and this repository drops most of its fires (measured
-# 2026-11-17: no scheduled run on any workflow after 19:00Z; see delivery.yml). A merge to main
-# (or to a project/tranche branch, which moves the base of its open PRs) is also exactly when the
-# queue and open PRs change, so `push` is the backstop that makes the sweep actually run; the
-# cron stays as the second net.
+# 2026-11-17: no scheduled run on any workflow after 19:00Z). A merge to main (or to a
+# project/tranche branch, which moves the base of its open PRs) is also exactly when the queue
+# and open PRs change, so `push` is the backstop that makes the sweep actually run; the cron
+# stays as the second net.
+
+# The second job, walk-live-overdue, is not about pull requests. It stands here because this is the
+# frequent schedule the repository keeps, and because push covers a dropped fire: a deployed version
+# that has had no live-corpus verdict for 1 hour, or for 6 while a run is still under way, turns the
+# one `walk-live-red` issue red (walk-live.yml, #4335). Then it keeps the one list of issues that are
+# closed while their work is not proven live. It holds none of the sweep's writes.
 
 # The default workflow token is read-only on this repo, so every write is granted per job, never
 # at workflow level.
@@ -67,7 +73,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       # contents: write — the merge-queue enqueue call (`enqueuePullRequest` in
-      # scripts/ci/merge_flow.py), same requirement queue-alarm.yml records for the same call.
+      # scripts/ci/merge_flow.py), same requirement the queue-alarm job records for the same call.
       contents: write
       # checks: write — the non-required `merge-conflict` check run on the PR head.
       checks: write
@@ -95,3 +101,43 @@ jobs:
             args+=(--apply)
           fi
           python3 scripts/ci/merge_flow.py "${args[@]}"
+
+  walk-live-overdue:
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # When did ci build the image of a deployed commit?
+      actions: read
+      # The walk-live-red issue, the list of unproven closures, and their labels.
+      issues: write
+      # Which pull request closed an issue, and which roll-up brought it to main?
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: every deployed version has a live-corpus verdict in time
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_URL: ${{ vars.WALK_API_BASE }}/version
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--repo "$GITHUB_REPOSITORY" --version-url "$VERSION_URL"
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python3 scripts/ci/walk_live.py overdue "${args[@]}"
+      - name: closed issues whose work is not proven live are on one list
+        # Also when the step above found an overdue version: that is when this list matters.
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--repo "$GITHUB_REPOSITORY")
+          if [ "$DRY_RUN" != "true" ]; then args+=(--apply); fi
+          python3 scripts/ci/issue_integrity.py --unproven-closures "${args[@]}"

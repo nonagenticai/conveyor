@@ -10,7 +10,8 @@ use uuid::Uuid;
 
 use super::{
     Cached, IssuesCache, REFRESH_TIMEOUT, REFRESH_WAIT, ScopeKey, TTL, fetch_with_timeout,
-    settle_refresh, snapshot_for_scope, snapshot_for_scope_with_wait,
+    settle_refresh, snapshot_for_scope, snapshot_for_scope_with_fallback,
+    snapshot_for_scope_with_wait,
 };
 
 fn scope_key() -> ScopeKey {
@@ -31,6 +32,7 @@ fn sample_cached(rows: Vec<Value>, last_attempt: Instant, stale: bool) -> Cached
         tenant: "tenant".to_owned(),
         repo: "owner/name".to_owned(),
         warning: None,
+        missing: Vec::new(),
         last_attempt,
         built: last_attempt,
         file_mtime: None,
@@ -49,6 +51,7 @@ fn a_failed_retry_backs_off_without_resetting_the_snapshot_age() {
         tenant: "tenant".to_owned(),
         repo: "owner/name".to_owned(),
         warning: None,
+        missing: Vec::new(),
         last_attempt: Instant::now(),
         built,
         file_mtime: None,
@@ -75,6 +78,17 @@ fn the_refresh_timeout_leaves_headroom_over_the_measured_sweep() {
     assert!(
         REFRESH_WAIT < REFRESH_TIMEOUT,
         "a warm reader falls back to the previous snapshot before the hard sweep ceiling"
+    );
+}
+
+/// The walk's `/issues` page draws nothing until this read answers and has 20 s in all, so a
+/// reader holding a snapshot must get it with most of that budget left.
+// @verify=WISSUES.1 — a reader with an older snapshot is answered within five seconds.
+#[test]
+fn a_warm_reader_is_served_well_inside_the_page_budget() {
+    assert!(
+        REFRESH_WAIT <= Duration::from_secs(5),
+        "a warm reader waits {REFRESH_WAIT:?} for a sweep that takes 31-32 s"
     );
 }
 
@@ -162,20 +176,26 @@ async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
     assert_eq!(stored.rows[0]["number"], 2);
 }
 
-/// A refresh future dropped mid-flight (a cancelled request) releases the slot so the next
-/// caller can refresh instead of waiting forever.
+/// A cancelled reader does not leak the refresh slot: the background refresh task keeps the
+/// slot, finishes, stores its snapshot and releases the slot for the next refresh.
 #[tokio::test]
-async fn a_cancelled_refresh_releases_the_refresh_slot() {
+async fn a_cancelled_reader_leaves_the_background_refresh_to_finish_and_release_the_slot() {
     let cache = Arc::new(IssuesCache::default());
     let key = scope_key();
     let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+    let (release_tx, release_rx) = tokio::sync::oneshot::channel::<()>();
     let task = {
         let cache = Arc::clone(&cache);
         let key = key.clone();
         tokio::spawn(async move {
             snapshot_for_scope(&cache, &key, |_previous| async move {
                 let _ = started_tx.send(());
-                std::future::pending::<Result<Cached, String>>().await
+                let _ = release_rx.await;
+                Ok(sample_cached(
+                    vec![json!({"number": 3})],
+                    Instant::now(),
+                    false,
+                ))
             })
             .await
         })
@@ -184,20 +204,170 @@ async fn a_cancelled_refresh_releases_the_refresh_slot() {
     task.abort();
     let _ = task.await;
 
+    // The refresh task outlived its reader and still owns the slot: no second sweep starts.
+    let refused =
+        snapshot_for_scope_with_wait(&cache, &key, Duration::from_millis(10), |_| async {
+            Err::<Cached, String>("a second refresh must not start".to_owned())
+        })
+        .await;
+    let refused = match refused {
+        Ok(_) => panic!("the in-flight refresh still owns the slot"),
+        Err(error) => error,
+    };
+    assert!(
+        refused.contains("already in progress"),
+        "the in-flight refresh still owns the slot: {refused}"
+    );
+
+    let _ = release_tx.send(());
+    let stored = tokio::time::timeout(Duration::from_secs(1), async {
+        loop {
+            if let Some(stored) = cache.inner.lock().await.get(&key).cloned() {
+                break stored;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the background refresh stores its snapshot");
+    assert_eq!(stored.rows[0]["number"], 3);
+
     let refreshed = tokio::time::timeout(
         Duration::from_secs(1),
         snapshot_for_scope(&cache, &key, |_previous| async {
-            Ok(sample_cached(
-                vec![json!({"number": 3})],
-                Instant::now(),
-                false,
-            ))
+            Err::<Cached, String>("a fresh snapshot must be served from the cache".to_owned())
         }),
     )
     .await
-    .expect("the cancelled refresh released its slot")
-    .expect("the next refresh succeeds");
+    .expect("the snapshot is served without waiting")
+    .expect("the stored snapshot is fresh");
     assert_eq!(refreshed.rows[0]["number"], 3);
+}
+
+/// A cold cache with a committed-file fallback answers immediately from the file marked stale
+/// while the GitHub refresh continues in the background and warms the cache.
+// @verify=IRSWEEP.4 — a cold cache is served the committed file while the refresh runs in the background.
+#[tokio::test]
+async fn a_cold_reader_is_served_the_committed_file_while_the_refresh_runs_in_the_background() {
+    let cache = Arc::new(IssuesCache::default());
+    let key = scope_key();
+    let fallback = Cached {
+        rows: Arc::new(vec![json!({"number": 7})]),
+        etag: None,
+        generated_at: Utc::now(),
+        source: "file",
+        stale: true,
+        tenant: "tenant".to_owned(),
+        repo: String::new(),
+        warning: None,
+        missing: Vec::new(),
+        last_attempt: Instant::now(),
+        built: Instant::now(),
+        file_mtime: None,
+    };
+    let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+    let (release_tx, release_rx) = tokio::sync::oneshot::channel::<()>();
+    let served = tokio::time::timeout(
+        Duration::from_secs(1),
+        snapshot_for_scope_with_fallback(
+            &cache,
+            &key,
+            Duration::from_millis(10),
+            Duration::from_secs(1),
+            || Some(fallback.clone()),
+            move |_| async move {
+                let _ = started_tx.send(());
+                let _ = release_rx.await;
+                Ok(sample_cached(
+                    vec![json!({"number": 8})],
+                    Instant::now(),
+                    false,
+                ))
+            },
+        ),
+    )
+    .await
+    .expect("the cold reader is served immediately without waiting on the refresh")
+    .expect("the committed-file fallback is served");
+    assert_eq!(served.source, "file");
+    assert!(served.stale, "the file fallback is marked stale");
+    assert_eq!(served.rows[0]["number"], 7);
+    started_rx
+        .await
+        .expect("the refresh is running in the background");
+
+    let _ = release_tx.send(());
+    let stored = tokio::time::timeout(Duration::from_secs(1), async {
+        loop {
+            let stored = cache.inner.lock().await.get(&key).cloned();
+            if let Some(stored) = stored
+                && stored.rows[0]["number"] == 8
+            {
+                break stored;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the background refresh stores the fresh snapshot");
+    assert!(!stored.stale, "the background snapshot is fresh");
+    assert_eq!(stored.source, "github");
+}
+
+/// With no cached snapshot and no committed-file rows, a cold reader waits only the bounded
+/// cold wait, then gets a clear error while the refresh keeps running in the background.
+#[tokio::test]
+async fn a_cold_reader_with_no_data_fails_quickly_while_the_refresh_keeps_running() {
+    let cache = Arc::new(IssuesCache::default());
+    let key = scope_key();
+    let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+    let (release_tx, release_rx) = tokio::sync::oneshot::channel::<()>();
+    let refused = tokio::time::timeout(
+        Duration::from_secs(1),
+        snapshot_for_scope_with_fallback(
+            &cache,
+            &key,
+            Duration::from_millis(10),
+            Duration::from_millis(30),
+            || None,
+            move |_| async move {
+                let _ = started_tx.send(());
+                let _ = release_rx.await;
+                Ok(sample_cached(
+                    vec![json!({"number": 9})],
+                    Instant::now(),
+                    false,
+                ))
+            },
+        ),
+    )
+    .await
+    .expect("the cold wait is bounded");
+    let refused = match refused {
+        Ok(_) => panic!("no data yields a clear error, not a long hang"),
+        Err(error) => error,
+    };
+    assert!(
+        refused.contains("still running"),
+        "the error explains the refresh is still running: {refused}"
+    );
+    started_rx
+        .await
+        .expect("the refresh keeps running in the background");
+
+    let _ = release_tx.send(());
+    let stored = tokio::time::timeout(Duration::from_secs(1), async {
+        loop {
+            let stored = cache.inner.lock().await.get(&key).cloned();
+            if let Some(stored) = stored {
+                break stored;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the background refresh warms the cache for the next reader");
+    assert_eq!(stored.rows[0]["number"], 9);
 }
 
 /// A warm reader (a previous snapshot exists) is served that snapshot marked stale when the

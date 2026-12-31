@@ -228,7 +228,7 @@
     "gate (P0): the gate check 'S10-wsjf' did not pass; the gate check 'S10-artefact-standard' did not pass; the gate check 'S10-rework' did not pass"
   ],
   "gate": "S10 is accepted when a scripted agent session passes \u2014 the tool list is the projection of the ActionSpecs the caller's scopes admit, a destructive tool call becomes an S06 approval, and the conversation is two tables plus an SSE stream, not a second action system.",
-  "generated_at": "2026-12-28T06:51:23.541470+00:00",
+  "generated_at": "2026-12-28T18:53:16.373357+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S10.toml",
   "name": "Copilot / AG-UI \u2014 one action surface, proposals, conversations",

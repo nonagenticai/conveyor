@@ -3,8 +3,8 @@
 
 The live publish (`conveyor snapshot`) writes `docs/design/data/manifest.json` as an index of
 every snapshot file with its sha256, byte length and record count. The automated registry
-refresh regenerates some of those files (`issues.json`, `coverage.*`, `standards.*`) without a
-database, so it cannot rewrite the index the way the live publish does. Without this step the
+refresh regenerates some of those files (`coverage.*`, `standards.*`) without a database, so it
+cannot rewrite the index the way the live publish does. Without this step the
 committed index describes the previous bytes and `design-pack`'s `check-data.cjs` fails
 (measured on the generated PR #907 after #846 expanded the index to every file).
 

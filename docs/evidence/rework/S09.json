@@ -172,11 +172,11 @@
           "apps/server/tests/documents_purge.rs": "sha256:1afc69ef919a025c75062455c2dadf0227bd2ba2e5fed459ed12a459e7ac44fa",
           "apps/web/e2e/admin.spec.ts": "sha256:13f800f1ff1972994d94b8054d386f83bebc734e67fa57c3939da101486326b9",
           "crates/actions/tests/external_actions.rs": "sha256:7307bc92600c49e02f5535711fdb682d5bf59eb271b892c7fc0da70d800cf040",
-          "crates/actions/tests/registry.rs": "sha256:ec59fc7ff4056d192c0f825e9138ba52f0ed416913e0a7b26af2af1c6b3da095",
+          "crates/actions/tests/registry.rs": "sha256:39e297cfccccb2af5c1bc2a1c23fedceed0642e7b51117b743871a44aab22326",
           "crates/actions/tests/tool_destinations.rs": "sha256:bc812438644a8e43016b92b4e2c07f24cecddf488ed4eb7fb327edd1eef917d6",
           "crates/api/tests/documents_limits.rs": "sha256:555af3c4f57ae6bc3a127fec4957567e80d692d0a915d48529a64a95d224ad61",
           "crates/api/tests/documents_roundtrip.rs": "sha256:8c8410c30ac13366dd806d3892fcacc4672bb563f0b8b2ec2824c5ee9be0022b",
-          "crates/api/tests/externals_declared.rs": "sha256:1bb233720e367383dbe0aebf5d783a09d5f24343a7d65871f3334db90fa2b2fb",
+          "crates/api/tests/externals_declared.rs": "sha256:d1f85c2d1db3663b11e1200cec1b6ea264177e85b463df98d58a313222017306",
           "crates/api/tests/reports_match_sql.rs": "sha256:732fea407d68a449c9e32c1fcdc0ff95f73ea8b2037fa75aa4fd956f08cfbe48",
           "crates/api/tests/secrets_never_revealed.rs": "sha256:92baf844731d12a172afdabc789866d374fed0907b9fb74572238591e41cb7e1"
         },
@@ -209,7 +209,7 @@
     {
       "check": "scope_coverage",
       "description": "every S09 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 19a48592e5cc9694c649dc035a0ab4d2255c2cd3 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-36.1, svc-36.2, svc-36.3, svc-36.4",
+      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-36.1, svc-36.2, svc-36.3, svc-36.4",
       "id": "S09-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -284,7 +284,7 @@
     "gate (P0): the gate check 'S09-wsjf' did not pass; the gate check 'S09-artefact-standard' did not pass; the gate check 'S09-rework' did not pass"
   ],
   "gate": "the feature-list items are green \u2014 a 1 MiB round-trip whose sha256 equals `content_hash` with the object key gone after delete, a 10 MiB upload refused `413`, secrets never returning plaintext, the workers page rendering live rows, every report number equal to its SQL count, `timeout_ms` on every external, and billing with no write action and no metering event",
-  "generated_at": "2026-12-28T09:39:35.610614+00:00",
+  "generated_at": "2026-12-28T18:53:14.379349+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S09.toml",
   "name": "Documents, repositories, secrets, workers UI, reports/metrics, billing display",

@@ -212,7 +212,7 @@ SCRIPT_RE = re.compile(
 PRODUCED_RE = re.compile(r"^(?:live\s*:|produced\s*:)", re.IGNORECASE)
 
 # The public readiness summary's schema (SPEC_V2 §5.8, D69): fixed vocabulary counts, never body
-# text. `scripts/fetch-issues.sh` writes one per `unit` row; the design view renders it.
+# text. The live issue registry carries one per `unit` row; the design view renders it.
 READINESS_SCHEMA = "unit-readiness/v1"
 # A DoD evidence cell the author has not filled yet, at any case and however trimmed.
 UNDONE_DOD_CELLS = frozenset({"to fill", "—", "-"})
@@ -1440,7 +1440,6 @@ NON_SCOPE_ROOTS = ("docs/", ".claude/", ".github/", ".githooks/", ".ci/")
 SHARED_GATE_ENTRYPOINTS = frozenset({
     "scripts/ci/gate.sh",
     "scripts/ci/gate-affected.sh",
-    "scripts/ci/gate-remote-runner.sh",
     "scripts/ci/preflight-affected-tests.sh",
 })
 REFERENCES_HEADING_RE = re.compile(r"^##\s+References\b", re.IGNORECASE)
@@ -1605,6 +1604,8 @@ UUID_IN_RE = re.compile(
 # The plan exempts only Phase R gate-repair units. The exemption is an explicit allowlist of
 # the existing unit issues (2026-12-25 remediation U3.1-U3.5 and R2) — never a text match: a
 # brief that merely cites the remediation plan or says "remediation A4" does not bypass the gate.
+# The 2026-12-31 owner-direction entry for 4675 (Telegram channel connector security hardening,
+# stop-the-bleed) is added to the allowlist pending a tranche-0 work package.
 PHASE_R_GATE_REPAIR_UNITS = frozenset(
     {
         3733,  # U3.1 verify-project behavioural checks
@@ -1614,6 +1615,7 @@ PHASE_R_GATE_REPAIR_UNITS = frozenset(
         3737,  # U3.3 claims proof
         3788,  # R2 sequencing enforcement mechanics
         4290,  # B6a gate repairs (Python) — scope_coverage alignment, fail-closed sequencing, G9
+        4675,  # owner direction 2026-12-31: Telegram channel connector security hardening (stop-the-bleed), exempt pending a tranche-0 work package
     }
 )
 

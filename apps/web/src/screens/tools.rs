@@ -24,7 +24,7 @@ use crate::components::{Empty, ErrorPanel, Planned, StatusPill, fmt_int, short_i
 use crate::screens::v2_data::{int, read_all_rows, rows, text};
 use crate::state::AppCtx;
 
-/// The studio's eight tools tabs, in the order the design shows (`docs/design/v2.js` toolkits).
+/// The eight tools tabs.
 const TOOLS_TABS: [(&str, &str); 8] = [
     ("toolkits", "Toolkits"),
     ("bindings", "Bindings & grants"),

@@ -504,11 +504,14 @@ pub async fn defer(
     Ok(rows == 1)
 }
 
-/// Hand a re-claimed job back to the attempt whose pod is still working.
+/// Hand a re-claimed job back to an earlier attempt that is still working or holds a result.
 ///
 /// A claim after an expired lease counts a new attempt, which also fences the running pod out of
 /// its byte routes. A caller that must not start a second pod undoes that count and defers.
 /// Fenced on the lease like every other finish.
+///
+/// This needs a claim to happen: a job whose lease expires on its LAST allowed attempt is
+/// dead-lettered by [`reap_exhausted`] before any claim, and never reaches this.
 pub async fn resume_attempt(
     pool: &PgPool,
     tenant: TenantId,

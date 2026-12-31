@@ -487,7 +487,15 @@ async fn approvals_decide(
                 }
                 _ => {}
             }
-        } else {
+        } else if approval.kind != "escalation" {
+            // Every other gate kind resolves the run it names. An escalation approval is the
+            // exception: it mirrors its source's parents (run/card/project) so it lists beside
+            // it, but it is a SEPARATE gate — the source approval is never decided or mutated by
+            // escalating it (`approvals.escalate`). Deciding the escalation therefore must not
+            // settle or cancel the run either: the source gate's own decision resolves the run.
+            // Without this guard the generic settle below moved a delivery run out of
+            // `waiting_approval` on an escalation decision, bypassing the source gate (and a
+            // rejection cancelled the run).
             match approval.status {
                 ApprovalStatus::Approved => {
                     settle_run(&mut *tx, ctx.tenant, run_id, RunStatus::Running).await?;

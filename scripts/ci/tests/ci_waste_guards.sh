@@ -9,14 +9,13 @@
 #   4. walk.yml narrows crates/actions/** to crates/actions/src/** (test-only edits no longer
 #      pay the 50-minute Playwright suite) while keeping the manifest/Dockerfile build triggers;
 #   5. proof.yml keeps its required Cargo.toml/Cargo.lock triggers and one pinned rust-cache;
-#   6. issue-registry.yml drops label churn and wires the 30-minute burst throttle;
 #   7. the automated issue-registry refresh PR is exempt from the four closure carrier checks;
 #   8. the ci nextest profile inherits default and checks-shard runs the runtime-balanced shard plan.
 #
 # @verify=GATEFIX.12.1 preflight.yml is lint/compile only (no test_after_lint, test_command or service images)
 # @verify=GATEFIX.12.2 runner-disk reclaim skips when free space is high or paths are absent, runs paths in parallel, never walks with du and never deletes the cargo cache
 # @verify=GATEFIX.12.3 superseded pull_request runs are guarded: head-freshness skip and concurrency keeping the main/merge_group protections
-# @verify=GATEFIX.12.4 walk/proof filters, issue-registry throttle and registry-PR exemption, and the runtime-balanced shard plan
+# @verify=GATEFIX.12.4 walk/proof filters, registry-PR exemption and the runtime-balanced shard plan
 #
 # Reads workflows/scripts; no network, no compile, seconds.
 set -euo pipefail
@@ -235,39 +234,13 @@ check(G4, proof_active.count("Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b
 check(G4, "Cargo.toml', 'Cargo.lock'" in proof,
       "proof.yml lost Cargo.toml/Cargo.lock triggers although its cargo builds depend on them")
 
-# ── 6. issue-registry debounce ───────────────────────────────────────────────────────────────
-issue_registry = read(".github/workflows/issue-registry.yml")
-types = re.search(r"(?m)^    types:\s*\[([^\]]*)\]", issue_registry)
-check(G4, types is not None, "issue-registry.yml has no issues.types filter")
-if types:
-    names = [name.strip() for name in types.group(1).split(",")]
-    # #3332 drops label churn; #3344 adds `edited` (body edits change registry rows) — state +
-    # edit only, never labeled/unlabeled.
-    check(G4, names == ["opened", "edited", "closed", "reopened"],
-          f"issue-registry.yml issues.types is {names}, want state+edit [opened, edited, closed, reopened]")
-check(G4, "id: throttle" in issue_registry and "registry-throttle.sh" in issue_registry
-      and "1800" in issue_registry,
-      "issue-registry.yml does not wire the 30-minute registry-throttle burst guard")
-check(G4, issue_registry.count("steps.throttle.outputs.decision != 'skip'") >= 2,
-      "issue-registry refresh steps are not gated on the throttle decision")
-check(G4, "pull-requests: read" in job_block(issue_registry, "refresh", G4),
-      "issue-registry refresh lacks pull-requests: read for the throttle lookup")
-check(G4, "cancel-in-progress: false" in issue_registry, "issue-registry concurrency must not cancel mid-run")
-# @verify=ciflow.refresh.3 — the hard-age supersede input stays wired and the token scope is untouched
-check(G4, "$created_epoch" in issue_registry and "7200" in issue_registry
-      and "gh pr close" in issue_registry,
-      "issue-registry.yml lost the hard-age throttle input or the stale-red refresh PR supersede")
-
 # ── 7. registry PR exemption ─────────────────────────────────────────────────────────────────
 for script in (
     "scripts/ci/tests/closure_reviews.sh",
     "scripts/ci/tests/closure_item_owner.sh",
     "scripts/ci/tests/t17_gate.sh",
-    "scripts/ci/tests/standing_gates.sh",
 ):
     check(G4, "registry-pr-exempt.sh" in read(script), f"{script} does not call registry-pr-exempt.sh")
-check(G4, "GH_TOKEN: ${{ github.token }}" in ci and "MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}" in ci,
-      "design-data step does not export the merge_group head ref/token for the exemption lookup")
 
 # ── 8. ci nextest profile and runtime-balanced shard plan ────────────────────────────────────
 config = tomllib.loads(read(".config/nextest.toml"))

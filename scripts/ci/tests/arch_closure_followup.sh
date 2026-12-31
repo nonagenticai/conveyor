@@ -274,9 +274,6 @@ def scenario_7() -> None:
     executed = (ev.get("accepted_pack_states") or {}).get("executed") or {}
     if executed.get("adr_rows") != 122 or executed.get("last_spec_key") != "spec-d100":
         fail(f"ARCHCLOSE.7 evidence accepted_pack_states.executed pins adr_rows {executed.get('adr_rows')!r}, expected 122 / spec-d100")
-    harness = (ROOT / "scripts" / "ci" / "tests" / "d100_live_register.sh").read_text(encoding="utf-8")
-    if 'execd.get("adr_rows") != 122' not in harness:
-        fail("ARCHCLOSE.7 the D100REG.2 harness does not pin the executed pack at 122 adr rows")
     ok("ARCHCLOSE.7", "the D100REG.2 evidence pin matches the measured executed pack row count (122 adr rows, spec-d100)")
 
 

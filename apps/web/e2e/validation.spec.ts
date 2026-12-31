@@ -62,20 +62,20 @@ test("@verify=VAL1.1 the validation coverage tabs render the gap list", async ({
         key: "validation",
         title: "Validation",
         status: "live",
-        evidence: ["docs/design/v2.js"],
+        evidence: ["docs/evidence/claims.json"],
         gap: "",
       },
       {
         key: "standards",
         title: "Standards",
         status: "mixed",
-        evidence: ["docs/design/v2.js"],
+        evidence: ["docs/evidence/claims.json"],
         gap: "public registers absent",
       },
     ],
     actions_invoked: [
-      { name: "programmes.list", line: 327 },
-      { name: "projects.close", line: 3814 },
+      { name: "programmes.list", file: "apps/web/src/app.rs", line: 327 },
+      { name: "projects.close", file: "apps/web/src/app.rs", line: 3814 },
     ],
   };
 
@@ -107,7 +107,7 @@ test("@verify=VAL1.1 the validation coverage tabs render the gap list", async ({
   await expect(screens).toBeVisible();
   await expect(screens).toContainText("Validation");
   await expect(screens).toContainText("live");
-  await expect(screens).toContainText("docs/design/v2.js");
+  await expect(screens).toContainText("docs/evidence/claims.json");
   await expect(screens).toContainText("Standards");
   await expect(screens).toContainText("public registers absent");
 
@@ -116,9 +116,9 @@ test("@verify=VAL1.1 the validation coverage tabs render the gap list", async ({
   const actions = page.getByTestId("validation-coverage-actions");
   await expect(actions).toBeVisible();
   await expect(actions).toContainText("programmes.list");
-  await expect(actions).toContainText("v2.js:327");
+  await expect(actions).toContainText("apps/web/src/app.rs:327");
   await expect(actions).toContainText("projects.close");
-  await expect(actions).toContainText("v2.js:3814");
+  await expect(actions).toContainText("apps/web/src/app.rs:3814");
 
   await page.getByTestId("validation-tab-programme").click();
   await expect(page).toHaveURL(/[?&]tab=programme(&|$)/);

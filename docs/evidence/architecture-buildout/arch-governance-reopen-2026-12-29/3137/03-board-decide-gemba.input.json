@@ -1,0 +1,12 @@
+{
+  "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+  "decision": "approved",
+  "evidence": {
+    "subject": "GEMBA-WALK — Principles Catalog (version 4)",
+    "artefact_id": "01a22b56-82b9-7308-b65d-551a81b87b8c",
+    "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072"
+  },
+  "subject_kind": "artifact",
+  "subject_id": "01a22b56-82b9-7308-b65d-551a81b87b8c",
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+}

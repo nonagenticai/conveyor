@@ -2,12 +2,12 @@
 # registry-pr-exempt.sh — is this run the automated issue-registry refresh PR? (#3332)
 #
 # Exit 0 when the pull_request head ref starts with `automation/issue-registry-`; exit 1
-# otherwise. The issue-registry workflow's refresh PR rewrites docs/design/data/issues.json from
-# GitHub's live issue state and touches no closure evidence, ledger or gate code. The four
-# closure checks in `design-data (3)` resolve `issue:<n>` carriers against that registry, so a
+# otherwise. The retired issue-registry workflow's refresh PR rewrote the issue registry from
+# GitHub's live issue state and touched no closure evidence, ledger or gate code. The four
+# closure checks in `design-data (3)` resolve `issue:<n>` carriers against the registry, so a
 # unit issue closed since the last snapshot legitimately flips a carrier from OPEN to CLOSED and
 # reds those checks on the refresh PR itself (measured 2026-12-23 on automation/issue-registry-
-# 20261223T134907Z: closure_reviews.sh, closure_item_owner.sh, t17_gate.sh, standing_gates.sh).
+# 20261223T134907Z: closure_reviews.sh, closure_item_owner.sh, t17_gate.sh).
 # Those checks exempt exactly this automation prefix and run unchanged everywhere else.
 #
 # Head-ref resolution:

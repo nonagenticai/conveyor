@@ -7,7 +7,7 @@
 #      queue already proved the four shards on the merged tree), and selects workflow_dispatch
 #      and `merge_group` (#2575: the queue runs the same package-partitioned four shards); it
 #      must NOT wait on `pr-contract` (#1910: a red contract once skipped the shards, so a DoD
-#      citing CI-produced evidence deadlocked — PR #1909); checks-fast, policy, design-pack and
+#      citing CI-produced evidence deadlocked — PR #1909); checks-fast, policy and
 #      image still select a push (#2635), and service-image selects a push only when the publish
 #      matrix is empty or the push is generated-only (#2938);
 #   2. the `checks-merge` job condition selects a `merge_group` on a public repository and
@@ -61,6 +61,9 @@
 # @verify=ci-flow.service-image-push.4 merge_group skips service-image at job level
 # @verify=ci-followup.classify.2 — an owned diff emits the full eight-shard plan (no affected selection)
 # @verify=ci-followup.classify.3 — classify emits the full eight-shard defaults even when the diff metadata is unusable
+# @verify=MQLAT-RES.3 — the shard contract passes, the eight-leg matrix is unchanged, the per-shard
+#                        setup runs in parallel and the merge_group peak concurrency stays within the
+#                        Free org's 20-job cap (checks-build starts at classify; #4509)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -136,10 +139,9 @@ build_cache_condition, _ = job_condition("checks-build-cache")
 doc_condition, doc_end = job_condition("checks-doc")
 merge_condition, _merge_end = job_condition("checks-merge")
 checks_fast_condition, _ = job_condition("checks-fast")
+checks_lint_condition, _ = job_condition("checks-lint")
 checks_early_condition, _ = job_condition("checks-early")
 policy_condition, _ = job_condition("policy")
-design_precheck_condition, _ = job_condition("design-precheck")
-design_pack_condition, _ = job_condition("design-pack")
 secret_scan_condition, _ = job_condition("secret-scan")
 no_private_refs_condition, _ = job_condition("no-private-refs")
 lean_model_condition, _ = job_condition("lean-model")
@@ -191,18 +193,18 @@ if "matrix: ${{ fromJSON(needs.classify.outputs.shard_matrix) }}" not in shard_t
     fail("checks-shard does not take its matrix from classify's shard plan")
 if re.search(r"^\s+shard:\s*\[[0-9,]+\]\s*$", shard_text, re.M):
     fail("checks-shard still hard-codes the matrix shards")
-# #2657: the shards wait on the fast precheck, never on the full design pack. #1893: the archive
-# build. #1893 shard8.2: the doc job never depends on checks-build.
-if "needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build]" not in shard_text:
-    fail("checks-shard does not need design-precheck, checks-early, shard-plan and checks-build")
+# #1893: the shards wait on the archive build. #1893 shard8.2: the doc job never depends on
+# checks-build. #4578: the design data gates are no longer a shard need.
+if "needs: [classify, policy, no-private-refs, checks-early, shard-plan, checks-build]" not in shard_text:
+    fail("checks-shard does not need checks-early, shard-plan and checks-build")
 if "(needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped')" not in shard_condition:
     fail("checks-shard does not gate on checks-early success/skipped")
 if "needs.shard-plan.result == 'success'" not in (shard_condition or ""):
     fail("checks-shard does not require the shard-plan marker job to succeed")
 if "needs.checks-build.result == 'success'" not in (shard_condition or ""):
     fail("checks-shard does not gate on checks-build success")
-if "needs.design-pack.result" in shard_condition:
-    fail("checks-shard still waits on the full design-pack")
+if "needs.design-" in shard_condition:
+    fail("checks-shard still waits on a removed design gate (#4578)")
 exemptions = [
     f"line {shard_start + 1 + offset}: {line.strip()}"
     for offset, line in enumerate(lines[shard_start:shard_end])
@@ -270,10 +272,9 @@ if not block:
             "checks-build-cache": build_cache_condition,
             "checks-merge": merge_condition,
             "checks-fast": checks_fast_condition,
+            "checks-lint": checks_lint_condition,
             "checks-early": checks_early_condition,
             "policy": policy_condition,
-            "design-precheck": design_precheck_condition,
-            "design-pack": design_pack_condition,
             "secret-scan": secret_scan_condition,
             "no-private-refs": no_private_refs_condition,
             "lean-model": lean_model_condition,
@@ -470,29 +471,33 @@ CASES = [
         "success",
         "success",
         "success",
-        "success",
-        "success",
         "failure",
     ),
+    # #4509: checks-build no longer waits on each cheap gate; it starts at classify's verdict,
+    # and the gates still skip `checks-shard` (cases above) and red `checks-merge`/`checks`.
     (
         "checks-build",
-        "a failed checks-early skips checks-build",
+        "a failed checks-early still selects checks-build (the shards gate on it)",
         False,
         "false",
         "false",
         "pull_request",
-        False,
-        "success",
-        "success",
+        True,
         "success",
         "failure",
     ),
-    # The push-main jobs that still run: checks-fast, policy, design-pack, image and the
+    # The push-main jobs that still run: checks-fast, policy, image and the
     # service-image publish; service-image skips when that publish matrix is non-empty (#2938).
     # CI-COST.3.
     ("checks-fast", "a push still selects checks-fast", False, "false", "false", "push", True),
+    ("checks-lint", "a code pull request selects checks-lint", False, "false", "false", "pull_request", True),
+    ("checks-lint", "a merge_group selects checks-lint", False, "false", "false", "merge_group", True),
+    ("checks-lint", "a workflow_dispatch selects checks-lint", False, "false", "false", "workflow_dispatch", True),
+    ("checks-lint", "an unproven push selects checks-lint", False, "false", "false", "push", True),
+    ("checks-lint", "a docs-only pull request skips checks-lint", False, "true", "false", "pull_request", False),
+    ("checks-lint", "a generated-only merge_group skips checks-lint", False, "false", "true", "merge_group", False),
+    ("checks-lint", "a generated-only push selects checks-lint", False, "false", "true", "push", True),
     ("policy", "a push still selects policy", False, "false", "false", "push", True),
-    ("design-pack", "a push to main still selects design-pack", False, "false", "false", "push", True),
     ("image", "a push still selects image", False, "false", "false", "push", True),
     ("service-image", "a push with a non-empty publish matrix skips service-image (#2938)", False, "false", "false", "push", False),
     ("service-image", "a generated-only push keeps service-image (#2938)", False, "false", "true", "push", True),
@@ -552,8 +557,6 @@ CASES = [
         "pull_request",
         False,
         "success",
-        "success",
-        "success",
         "failure",
     ),
     (
@@ -564,8 +567,6 @@ CASES = [
         "false",
         "merge_group",
         False,
-        "success",
-        "success",
         "success",
         "failure",
     ),
@@ -578,8 +579,6 @@ CASES = [
         "pull_request",
         True,
         "success",
-        "success",
-        "success",
         "skipped",
     ),
     (
@@ -591,35 +590,7 @@ CASES = [
         "merge_group",
         False,
         "skipped",
-        "success",
-        "success",
         "skipped",
-    ),
-    # #2101/#2657: a red design precheck skips the shards — `checks` is already red for that PR
-    # through the skipped-shard branch. A red full design-pack after the precheck passed leaves
-    # the shards selected: the pack is no longer a shard need.
-    (
-        "checks-shard",
-        "a red design-precheck skips the shards",
-        False,
-        "false",
-        "false",
-        "pull_request",
-        False,
-        "success",
-        "failure",
-    ),
-    (
-        "checks-shard",
-        "a red design-pack does not skip the shards once the precheck passed",
-        False,
-        "false",
-        "false",
-        "pull_request",
-        True,
-        "success",
-        "success",
-        "failure",
     ),
     # #2805: a red shard-plan marker job skips the shards before any compile is paid.
     (
@@ -630,8 +601,6 @@ CASES = [
         "false",
         "pull_request",
         False,
-        "success",
-        "success",
         "success",
         "success",
         "failure",
@@ -668,10 +637,9 @@ conditions = {
     "checks-doc": doc_condition,
     "checks-merge": merge_condition,
     "checks-fast": checks_fast_condition,
+    "checks-lint": checks_lint_condition,
     "checks-early": checks_early_condition,
     "policy": policy_condition,
-    "design-precheck": design_precheck_condition,
-    "design-pack": design_pack_condition,
     "secret-scan": secret_scan_condition,
     "no-private-refs": no_private_refs_condition,
     "lean-model": lean_model_condition,
@@ -689,7 +657,6 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         "github.event_name": event,
         "github.event.action": "opened",
         "github.ref": "refs/heads/main",
-        "needs.classify.outputs.design_needed": "false",
         "needs.classify.outputs.merge_proven": "false",
         "needs.classify.outputs.image_needed": "false",
         "needs.classify.outputs.service_image_needed": "false",
@@ -700,14 +667,10 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         # contract must leave the shard's selection alone. The value is still modelled, with the
         # per-event default, so the matrix would fail if the clause were ever re-added.
         "needs.pr-contract.result": contract[0] if contract else ("success" if event == "pull_request" else "skipped"),
-        # `design-precheck` has been the shard need since #2657: a red precheck skips the shards
-        # (#2101's admission control), while the full `design-pack` runs in parallel. contract[1]
-        # is the precheck result, contract[2] the design-pack result (default success).
-        "needs.design-precheck.result": contract[1] if len(contract) > 1 else "success",
-        "needs.design-pack.result": contract[2] if len(contract) > 2 else "success",
-        "needs.checks-early.result": contract[3] if len(contract) > 3 else "success",
-        "needs.shard-plan.result": contract[4] if len(contract) > 4 else "success",
-        "needs.checks-build.result": contract[5] if len(contract) > 5 else "success",
+        # contract[1] is checks-early, contract[2] shard-plan, contract[3] checks-build.
+        "needs.checks-early.result": contract[1] if len(contract) > 1 else "success",
+        "needs.shard-plan.result": contract[2] if len(contract) > 2 else "success",
+        "needs.checks-build.result": contract[3] if len(contract) > 3 else "success",
         "needs.policy.result": "success",
         "needs.no-private-refs.result": "success",
     }
@@ -734,15 +697,12 @@ def base_case(event: str = "push", **overrides):
         "github.event_name": event,
         "github.event.action": "opened",
         "github.ref": "refs/heads/main",
-        "needs.classify.outputs.design_needed": "false",
         "needs.classify.outputs.lean_needed": "false",
         "needs.classify.outputs.merge_proven": "false",
         "needs.classify.outputs.image_needed": "false",
         "needs.classify.outputs.service_image_needed": "false",
         "needs.classify.outputs.service_matrix": '{"include":[{"image":"conveyor-licences"}]}',
         "needs.pr-contract.result": "skipped",
-        "needs.design-precheck.result": "success",
-        "needs.design-pack.result": "success",
         "needs.checks-early.result": "success",
         "needs.shard-plan.result": "success",
         "needs.checks-build.result": "success",
@@ -776,9 +736,9 @@ elif evaluate(mutated_shard, base_case(**{
 else:
     print("ok: mutation control: removing checks-shard's shard-plan clause is refused")
 
-# #2684 P2: a push main with merge_proven=true skips the six proven gate jobs; an unproven
+# #2684 P2: a push main with merge_proven=true skips the five proven gate jobs; an unproven
 # push (merge_proven false) keeps them; lean-model is never gated on merge_proven.
-for job in ("checks-early", "checks-fast", "policy", "design-pack", "secret-scan", "no-private-refs"):
+for job in ("checks-early", "checks-fast", "checks-lint", "policy", "secret-scan", "no-private-refs"):
     proven = evaluate(conditions[job], base_case(**{"needs.classify.outputs.merge_proven": "true"}))
     unproven = evaluate(conditions[job], base_case())
     if proven is not False or unproven is not True:
@@ -786,16 +746,6 @@ for job in ("checks-early", "checks-fast", "policy", "design-pack", "secret-scan
         problems += 1
     else:
         print(f"ok: a proven push skips {job}; an unproven push runs it")
-pre_proven = evaluate(conditions["design-precheck"],
-                      base_case(**{"needs.classify.outputs.merge_proven": "true",
-                                   "needs.classify.outputs.design_needed": "true"}))
-pre_unproven = evaluate(conditions["design-precheck"],
-                        base_case(**{"needs.classify.outputs.design_needed": "true"}))
-if pre_proven is not False or pre_unproven is not True:
-    print(f"FAIL: proven push design-precheck: proven={pre_proven} unproven={pre_unproven}")
-    problems += 1
-else:
-    print("ok: a proven push skips design-precheck; an unproven design push runs it")
 lean_proven = evaluate(conditions["lean-model"],
                        base_case(**{"needs.classify.outputs.merge_proven": "true"}))
 if lean_proven is not True:
@@ -963,7 +913,7 @@ run_case() {
 BASE=(
   EARLY_RESULT=success
   FAST_RESULT=success
-  VERIFY_KEY_RESULT=skipped
+  LINT_RESULT=success
   BUILD_RESULT=success
   BUILD_CACHE_RESULT=skipped
   SHARD_RESULT=skipped
@@ -979,21 +929,29 @@ BASE=(
   MERGE_PROVEN=false
   EVENT_NAME=pull_request
   NO_PRIVATE_REFS_RESULT=success
-  DESIGN_PRECHECK_RESULT=success
-  DESIGN_PACK_RESULT=success
+  SECRET_SCAN_RESULT=success
+  IMAGE_RESULT=skipped
+  SERVICE_IMAGE_RESULT=skipped
   SHARD_PLAN_RESULT=success
   SHARD_PLAN=full
   SHARD_OF=8
 )
 
-run_case 1 "a failed verify-key gap job reds checks and names itself" "verify-key" "${BASE[@]}" VERIFY_KEY_RESULT=failure
-run_case 0 "a skipped verify-key gap job is legitimate on a docs-only PR" "" "${BASE[@]}" DOCS_ONLY=true VERIFY_KEY_RESULT=skipped
 run_case 1 "a PR whose shards were skipped is red" "checks-shard" "${BASE[@]}"
 # The shard now waits on the fast gates (#B3), so a skip must name the upstream cause.
 # @verify=ci-throughput.3
 run_case 1 "a skipped shard names the failed fast gate" "policy failed and its report could not be read" \
   "${BASE[@]}" POLICY_RESULT=failure
 run_case 0 "a PR whose shards passed is green" "" "${BASE[@]}" SHARD_RESULT=success
+# #4353: a later `edited` run posts `skipped` over these required contexts, so `checks` reads them.
+for required in SECRET_SCAN:secret-scan IMAGE:image SERVICE_IMAGE:service-image; do
+  for result in failure cancelled; do
+    run_case 1 "a PR whose ${required#*:} job is ${result} is red" "${required#*:} finished '${result}'" \
+      "${BASE[@]}" SHARD_RESULT=success "${required%%:*}_RESULT=${result}"
+  done
+done
+run_case 1 "a docs-only PR still fails a red secret-scan" "secret-scan" \
+  "${BASE[@]}" DOCS_ONLY=true SECRET_SCAN_RESULT=failure
 # #3374: checks-build-cache is skipped on a PR and must be green when it is the seed job; a
 # failed seed is red and named instead of silently leaving the merge queue cold.
 run_case 0 "a skipped checks-build-cache is legitimate on a PR" "" "${BASE[@]}" SHARD_RESULT=success
@@ -1032,12 +990,6 @@ run_case 1 "a merge_group whose shards ran and failed is red" "checks-shard" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success SHARD_RESULT=failure PR_CONTRACT_RESULT=skipped
 run_case 0 "a merge_group with the attestation skipped is green" "merge queue" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped
-# `design-pack` is path-gated, so a skip is legitimate on any event; a failure is not,
-# including on merge_group where the shards skip by design (#789/#2101).
-run_case 0 "a merge_group with design-pack skipped is green" "merge queue" \
-  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped DESIGN_PACK_RESULT=skipped
-run_case 1 "a merge_group whose design-pack failed is red" "design-pack" \
-  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped DESIGN_PACK_RESULT=failure
 # #2684: the fast static gate now runs on the queue and must pass there; only the generated-only
 # short-circuit may skip it.
 run_case 1 "a merge_group whose checks-fast was skipped is red" "checks-fast" \
@@ -1046,13 +998,6 @@ run_case 1 "a merge_group whose checks-fast failed is red" "checks-fast" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped FAST_RESULT=failure
 run_case 0 "a generated-only merge_group with checks-fast skipped is green" "generated-only" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped GENERATED_ONLY=true FAST_RESULT=skipped SHARD_RESULT=skipped
-run_case 1 "a pull request whose design-pack failed is red" "design-pack" \
-  "${BASE[@]}" SHARD_RESULT=success DESIGN_PACK_RESULT=failure
-# #2657: a red precheck reds `checks` and names itself even when the shards were skipped.
-run_case 1 "a red design-precheck is red and named" "design-precheck" \
-  "${BASE[@]}" DESIGN_PRECHECK_RESULT=failure
-run_case 0 "a skipped design-precheck is legitimate on a non-design change" "" \
-  "${BASE[@]}" SHARD_RESULT=success DESIGN_PRECHECK_RESULT=skipped
 run_case 1 "a merge_group whose attestation ran and failed is red" "scenario-attest" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=failure
 # #2635 CI-COST.3: a push to main skips checks-shard; checks is green when the other gates pass
@@ -1079,17 +1024,18 @@ run_case 1 "a push whose checks-fast failed is red" "checks-fast" \
   "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped FAST_RESULT=failure
 run_case 1 "a push whose policy failed is red" "policy" \
   "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped POLICY_RESULT=failure
-run_case 1 "a push whose design-pack failed is red" "design-pack" \
-  "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped DESIGN_PACK_RESULT=failure
 # #2684 P2: a merge-proven push accepts the skipped gate jobs and names merge-verdict; a red
 # policy still reds; an unproven push with a skipped policy is red.
 run_case 0 "a proven push with the gate jobs skipped is green and names the proof" "merge_proven=true" \
   "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=true PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped \
-  EARLY_RESULT=skipped FAST_RESULT=skipped POLICY_RESULT=skipped DESIGN_PACK_RESULT=skipped DESIGN_PRECHECK_RESULT=skipped SHARD_RESULT=skipped
+  EARLY_RESULT=skipped FAST_RESULT=skipped POLICY_RESULT=skipped SHARD_RESULT=skipped
 run_case 1 "a proven push whose policy failed is still red" "policy" \
   "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=true PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped POLICY_RESULT=failure
 run_case 1 "an unproven push with a skipped policy is red" "policy" \
   "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=false PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped POLICY_RESULT=skipped
+# #4584: the full checks-lint matrix and its mutation control are checks_lint_split.sh CLINT.2.
+run_case 1 "a failed lint job is red and named" "checks-lint finished 'failure'" \
+  "${BASE[@]}" SHARD_RESULT=success LINT_RESULT=failure
 run_case 1 "a failed fast gate is red" "checks-fast" \
   "${BASE[@]}" FAST_RESULT=failure
 # #2804: checks names a failed checks-early, before the classify short-circuit; a skipped
@@ -1106,8 +1052,7 @@ run_case 0 "a generated-only PR with checks-early skipped is green" "" \
   "${BASE[@]}" GENERATED_ONLY=true FAST_RESULT=skipped SHARD_RESULT=skipped EARLY_RESULT=skipped
 run_case 0 "a proven push with checks-early skipped is green" "merge_proven=true" \
   "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=true PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped \
-  EARLY_RESULT=skipped FAST_RESULT=skipped POLICY_RESULT=skipped DESIGN_PACK_RESULT=skipped \
-  DESIGN_PRECHECK_RESULT=skipped SHARD_RESULT=skipped
+  EARLY_RESULT=skipped FAST_RESULT=skipped POLICY_RESULT=skipped SHARD_RESULT=skipped
 run_case 1 "a skipped shard names checks-early in the upstream gate list" "checks-early=skipped" \
   "${BASE[@]}" EARLY_RESULT=skipped
 run_case 1 "a failed lean-model aggregate is red" "lean-model" \
@@ -1259,6 +1204,26 @@ def active(block: list[str]) -> str:
 
 
 build = job_block("checks-build")
+# #4509: the compile starts at classify's verdict, not after the cheap gates. Measured
+# 2026-12-29 on runs 52543024166 / 52549267396: policy 94–250 s + checks-early 45–50 s +
+# no-private-refs 42–67 s + design-precheck 75 s pushed checks-build start out by 94–257 s.
+build_needs = next(
+    (line.strip() for line in build if line.strip().startswith("needs:")), ""
+)
+if build_needs != "needs: [classify]":
+    fail(f"checks-build must need classify only (#4509), found {build_needs!r}")
+build_condition_text = next(
+    (line.strip() for line in build if line.strip().startswith("if:")), ""
+)
+for clause in (
+    "needs.policy.result",
+    "needs.no-private-refs.result",
+    "needs.design-precheck.result",
+    "needs.checks-early.result",
+    "needs.shard-plan.result",
+):
+    if clause in build_condition_text:
+        fail(f"checks-build condition still waits on {clause} (#4509)")
 shard = job_block("checks-shard")
 doc = job_block("checks-doc")
 merge = job_block("checks-merge")
@@ -1309,16 +1274,27 @@ for needle in (
     "--tests \"$RUNNER_TEMP/nextest-list.json\"",
     "--weights scripts/ci/shard_runtimes.json",
     "--of 8 --out shard-plan.json",
-    "--archive-file nextest-archive.tar.zst --message-format json",
+    # #4509: the shard list comes from the binaries just built in this job (a cargo
+    # fingerprint check), not from extracting the 1.47 GB archive a second time.
+    "nextest list --locked --workspace --profile ci",
+    "--message-format json > \"$RUNNER_TEMP/nextest-list.json\"",
     "name: shard-plan",
 ):
     if needle not in build_code:
         fail(f"checks-build lacks {needle!r}")
+if "nextest list \\\n            --archive-file" in build_code:
+    fail("checks-build still extracts the archive to list tests (#4509)")
 upload_start = next((i for i, line in enumerate(build) if "upload the nextest archive" in line), None)
 if upload_start is None:
     fail("checks-build has no archive upload step")
 upload_text = active(build[upload_start : upload_start + 12])
-for needle in ("name: nextest-archive", "path: nextest-archive.tar.zst", "retention-days: 1"):
+for needle in (
+    "name: nextest-archive",
+    "path: nextest-archive.tar.zst",
+    "retention-days: 1",
+    # #4509: the archive is already Zstandard-compressed; store it (no Zlib) for faster upload.
+    "compression-level: 0",
+):
     if needle not in upload_text:
         fail(f"archive upload step lacks {needle!r}")
 if build_code.count("name: nextest-archive") != 1:
@@ -1373,6 +1349,51 @@ if "nextest run" not in shard_code:
     fail("checks-shard does not run nextest against the archive")
 if 'matrix: ${{ fromJSON(needs.classify.outputs.shard_matrix) }}' not in shard_code:
     fail("checks-shard matrix is not from classify")
+
+# #4509: the per-shard fixed setup runs in the background/parallel instead of four serial
+# steps (media 17.6 s + Postgres/Redis 15.6 s + RustFS 11.2 s + archive download 39 s,
+# measured run 52543024166). The service setup script is written and launched in the start
+# step, overlaps the toolchain and downloads, and is awaited before `disk account (before
+# the suite)`; the old serial media/RustFS steps are gone. The matrix stays eight legs.
+if "start-shard-services.sh" not in shard_code or "nohup" not in shard_code:
+    fail("checks-shard does not launch the shard services setup in the background (#4509)")
+if "wait for shard services and media prerequisites" not in shard_code:
+    fail("checks-shard does not wait for the background services setup (#4509)")
+if "- name: install media test prerequisites" in shard_code:
+    fail("checks-shard still runs the media install as a serial step (#4509)")
+if "- name: start RustFS" in shard_code:
+    fail("checks-shard still runs RustFS as a separate serial step (#4509)")
+for needle in (
+    "apt-get install -y --no-install-recommends ffmpeg",
+    "RUSTFS_SSE_S3_MASTER_KEY",
+    "docker-pull-retry.sh \"$PG_IMAGE\" \"$REDIS_IMAGE\"",
+    "docker-pull-retry.sh \"$RUSTFS_IMAGE\"",
+    "docker run -d --rm --name ci-rustfs",
+):
+    if needle not in shard_code:
+        fail(f"checks-shard parallel setup lacks {needle!r} (#4509)")
+shard_step_names = [
+    line.strip()
+    for line in shard
+    if line.lstrip().startswith("- name:")
+]
+wait_at = next(
+    (i for i, name in enumerate(shard_step_names) if "wait for shard services" in name), None
+)
+run_at = next(
+    (i for i, name in enumerate(shard_step_names) if name.startswith("- name: nextest run")),
+    None,
+)
+if wait_at is None or run_at is None or wait_at > run_at:
+    fail("checks-shard does not await the shard services before the suite runs (#4509)")
+# A leg-count or setup change must stay within the Free org's 20 concurrent-job cap: the
+# eight archive legs are the only matrix; the setup changes add no job and no leg (measured
+# peak concurrent jobs in run 52543024166 = 10, run 52549267396 = 9; the 26-min shard-3 wait
+# in 52549267396 came from other org workflows filling the shared cap, not from this job).
+if matrix.get("shard") != [1, 2, 3, 4, 5, 6, 7, 8]:
+    fail("checks-shard leg count changed away from the eight-leg matrix (#4509)")
+if "matrix:" in shard_code and shard_code.count("  matrix:") > 1:
+    fail("checks-shard added a second matrix (#4509)")
 # shard8.2: no doctest step in checks-shard.
 if "--doc" in shard_code or "doctest" in shard_code.lower():
     fail("checks-shard still carries a doctest step")
@@ -1436,10 +1457,12 @@ for needle in (
 checks_needs = re.search(r"(?m)^    needs:\s*\[([^\]]*)\]", "\n".join(checks))
 if checks_needs is None:
     fail("checks has no needs line")
-for need in ("checks-build", "checks-build-cache", "checks-shard", "checks-doc"):
+for need in ("checks-lint", "checks-build", "checks-build-cache", "checks-shard", "checks-doc"):
     if need not in checks_needs.group(1):
         fail(f"checks aggregate does not need {need}")
 for needle in (
+    "LINT_RESULT: ${{ needs.checks-lint.result }}",
+    "checks-lint finished",
     "BUILD_RESULT: ${{ needs.checks-build.result }}",
     "BUILD_CACHE_RESULT: ${{ needs.checks-build-cache.result }}",
     "SHARD_RESULT: ${{ needs.checks-shard.result }}",
@@ -1671,15 +1694,9 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 echo "ok: CI-COST.2 checks-shard consumes the archive with its balanced shard filter list and never compiles or selects package args"
-echo "ok: CI-COST.3 a push to main skips checks-shard; checks-fast, policy, design-pack and image still run, service-image runs when no publish row is selected, and checks is green"
+echo "ok: CI-COST.3 a push to main skips checks-shard; checks-fast, policy and image still run, service-image runs when no publish row is selected, and checks is green"
 echo "ok: CI-COST.4 a merge_group runs the eight checks-shard legs plus checks-build and checks-doc, and checks-merge is red unless all succeed"
-# #2657 @verify=ci-flow.precheck.1 — a design change selects the precheck; checks-shard needs it
-# and not design-pack; design-pack still selects in parallel.
-# @verify=ci-flow.precheck.2 — a red precheck skips the shards and names itself; a red pack
-# after the precheck passed still reds checks and leaves the shards selected.
 if [ "$fail" -eq 0 ]; then
-  echo "ok: ci-flow.precheck.1 a design change selects design-precheck and checks-shard needs it, not design-pack"
-  echo "ok: ci-flow.precheck.2 a red design-precheck skips the shards; a red pack after shard start still reds checks"
   echo "ok: ci-flow.push-proof.3 a proven push skips the gate jobs and checks names merge-verdict"
   echo "ok: ci-flow.push-proof.4 an unproven push keeps every gate and lean-model is never skipped"
   echo "ok: ci-flow.push-proof.6 a generated-only merge queue skips checks-fast; otherwise checks-fast is required"
@@ -1689,5 +1706,6 @@ if [ "$fail" -eq 0 ]; then
   echo "ok: ci-flow.early-format.5 checks names a failed checks-early and tolerates its legitimate skip"
   echo "ok: CI-LATENCY.5 doctests run in checks-doc with Postgres/Redis; checks-shard has no doctest step; checks-merge and checks require it"
   echo "ok: CI-LATENCY.1 docs-only merge_group skips shards and doctests with the valid docs-only marker while every required context reports"
+  echo "ok: MQLAT-RES.3 the shard contract passes, the eight-leg matrix is unchanged, the per-shard setup runs in parallel and the merge_group peak concurrency stays within the Free org's 20-job cap"
 fi
 echo "ci_shard_contract: passed"

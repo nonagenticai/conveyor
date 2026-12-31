@@ -4,7 +4,7 @@ use crate::{
     building::scene::SeatOffer,
     model::{
         building::{LEVELS, Room},
-        population::{RecordReads, is_dynamic_room, project_ids, reconcile},
+        population::{RecordReads, is_dynamic_room, keep_selection, project_ids, reconcile},
         portfolio_tree::PortfolioTree,
         seating::PlayerSeat,
         staffing::Staffing,
@@ -227,7 +227,6 @@ fn apply(
     rooms: &[Room],
     building: &mut BuildingData,
     stale: &mut FloorStale,
-    selection: &mut Selection,
     seat: &mut PlayerSeat,
     offer: &SeatOffer,
 ) {
@@ -257,9 +256,6 @@ fn apply(
     if changed {
         building.0.rooms.retain(|r| !is_dynamic_room(r));
         building.0.rooms.extend_from_slice(rooms);
-        if let Some(id) = selection.room.clone() {
-            selection.room = building.0.rooms.iter().any(|r| r.id == id).then_some(id);
-        }
     }
 }
 
@@ -315,14 +311,11 @@ pub(crate) fn sync(
                 .filter(|r| is_dynamic_room(r))
                 .ne(n.rooms.iter())
             {
-                apply(
-                    &n.rooms,
-                    &mut building,
-                    &mut stale,
-                    &mut selection,
-                    &mut seat,
-                    &offer,
-                );
+                apply(&n.rooms, &mut building, &mut stale, &mut seat, &offer);
+            }
+            let settled = n.session.is_some() && !n.fetching && !n.requested;
+            if let Some(id) = selection.room.clone() {
+                selection.room = keep_selection(&building.0.rooms, &id, settled).then_some(id);
             }
             n.dirty = false;
         }

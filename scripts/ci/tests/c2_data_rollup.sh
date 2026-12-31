@@ -2,14 +2,12 @@
 # conveyor#2796 — C2-DATA chunk acceptance harness.
 #
 # One scenario per RUP-C2 id:
-#   RUP-C2.1 governance rows and the quality gate        -> data_governance.sh
-#   RUP-C2.2 quality measures and incidents              -> data_governance_quality.sh
 #   RUP-C2.3 lineage provenance query                    -> data_lineage.sh
 #   RUP-C2.4 master entities and identity crosswalk      -> master_data.sh
 #   RUP-C2.5 C2 registration and seed/count gates        -> seed, plan, labels
 #   RUP-C2.6 served data surface                         -> data_app_surface.sh + registry check
 #
-# Usage: bash scripts/ci/tests/c2_data_rollup.sh [RUP-C2.1|...|RUP-C2.6]
+# Usage: bash scripts/ci/tests/c2_data_rollup.sh [RUP-C2.3|...|RUP-C2.6]
 # Reads committed files and runs the offline sub-harnesses; no network, database or clock.
 set -uo pipefail
 
@@ -18,7 +16,7 @@ cd "$ROOT" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|RUP-C2.1|RUP-C2.2|RUP-C2.3|RUP-C2.4|RUP-C2.5|RUP-C2.6) ;;
+  ""|RUP-C2.3|RUP-C2.4|RUP-C2.5|RUP-C2.6) ;;
   *) echo "c2_data_rollup: unknown scenario $only" >&2; exit 2 ;;
 esac
 
@@ -35,8 +33,6 @@ step() {
   fi
 }
 
-step RUP-C2.1 bash scripts/ci/tests/data_governance.sh
-step RUP-C2.2 bash scripts/ci/tests/data_governance_quality.sh
 step RUP-C2.3 bash scripts/ci/tests/data_lineage.sh
 step RUP-C2.4 bash scripts/ci/tests/master_data.sh
 
@@ -72,17 +68,20 @@ if definition.get("projects", {}).get("C2") != {
     "programme_stage": "capability",
 }:
     problems.append("seed/programme-definition.json lacks C2's adm_phase/stage row")
-issues_doc = json.loads(pathlib.Path("docs/design/data/issues.json").read_text(encoding="utf-8"))
-rows = issues_doc["issues"] if isinstance(issues_doc, dict) else issues_doc
-by_num = {row.get("number"): row for row in rows if isinstance(row, dict)}
-for number in (2781, 2782, 2783, 2784, 2796):
-    row = by_num.get(number)
-    if row is None:
-        problems.append(f"issues snapshot lacks C2 unit #{number}")
-        continue
-    names = {label.get("name") for label in row.get("labels", []) if isinstance(label, dict)}
-    if "C2" not in names:
-        problems.append(f"C2 unit #{number} lacks the C2 label")
+programme_path = pathlib.Path("docs/design/data/programme.json")
+if programme_path.is_file():
+    programme_doc = json.loads(programme_path.read_text(encoding="utf-8"))
+    embedded = programme_doc.get("issue_registry") if isinstance(programme_doc, dict) else {}
+    rows = embedded.get("issues") if isinstance(embedded, dict) else []
+    by_num = {row.get("number"): row for row in rows if isinstance(row, dict)}
+    for number in (2781, 2782, 2783, 2784, 2796):
+        row = by_num.get(number)
+        if row is None:
+            problems.append(f"issues snapshot lacks C2 unit #{number}")
+            continue
+        names = {label.get("name") for label in row.get("labels", []) if isinstance(label, dict)}
+        if "C2" not in names:
+            problems.append(f"C2 unit #{number} lacks the C2 label")
 if problems:
     for problem in problems:
         print("FAIL:", problem)

@@ -366,15 +366,19 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertEqual(by_id["SPEC-V2-acceptance-gate"].get("result"), "pass")
 
         # The three SPEC-V2 work packages are declared by the A3 plan with their requirement,
-        # their declared output and the scenarios this module tags — the delivery identity of
+        # their declared output and the project is declared `no behavioural scenario yet` (its scenario rows are administrative audit rows), so its work packages carry no behavioural scenario trace — the delivery identity of
         # the project board (ADR 0043).
         nodes = spec_v2_work_packages()
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        project = next(p for p in plan["projects"] if p["key"] == "SPEC-V2")
+        self.assertEqual(project.get("scenario_status"), "no behavioural scenario yet")
+        self.assertEqual(project.get("scenario_ids"), [])
         self.assertEqual(set(nodes), set(SPEC_V2_WORK_PACKAGES))
         for wp_id, expected in SPEC_V2_WORK_PACKAGES.items():
             node = nodes[wp_id]
             self.assertEqual(node.get("outputs"), [expected["output"]], wp_id)
             self.assertEqual(node.get("requirements"), [expected["requirement"]], wp_id)
-            self.assertEqual(node.get("scenarios"), list(SPEC_V2_SCENARIOS), wp_id)
+            self.assertEqual(node.get("scenarios"), [], wp_id)
             self.assertIn(node.get("status"), ("open", "accepted"), wp_id)
 
 

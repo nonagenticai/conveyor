@@ -1,0 +1,9 @@
+SET
+board rows
+01a1f2c0-b22a-7e27-a6cc-1a8e48db327e|architecture_board|Conveyor Architecture Board|active
+01a210c8-579b-7808-bc32-aef8899b0b7a|architecture_board|T19F live-gate board|active
+approvals recent
+ERROR:  column "subject_id" does not exist
+LINE 1: ...LECT 'approvals recent'; SELECT id, gate, status, subject_id...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "approval.project_id".

@@ -1,0 +1,18 @@
+-- live read-back 2026-12-29 (tenant nonagentic; approval, approval_decision, architecture_contract, architecture_compliance_review, architecture_waiver, architecture_review_calendar, model_validation_run, document)
+SET
+approval|01a2757d-f10c-78ad-8f1e-9844331f94cd|documents.publish|gate|approved|01a1cf1e-09dd-7580-99cc-de395f3e86cc|01a1e8a7-8b23-76a9-9114-aafb95f7a545|approve|human|{"channel": "web"}
+approval|01a2c1cb-4350-773f-b223-89b50c097eff|architecture_board|architecture_board|approved|01a1e8a7-8b23-76a9-9114-aafb95f7a545|01a1e8a7-8b23-76a9-9114-aafb95f7a545|approve|rule|{"channel": "internal", "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"}
+approval|01a2c1cc-9aa6-7f1b-bc33-c363ab22e7f1|architecture_board|architecture_board|approved|01a1cf1e-09dd-7580-99cc-de395f3e86cc|01a1cf1e-09dd-7580-99cc-de395f3e86cc|approve|rule|{"channel": "internal", "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"}
+approval|01a2c1cc-b137-7d8f-b328-eed8a548ae64|architecture_board|architecture_board|approved|01a1cf1e-09dd-7580-99cc-de395f3e86cc|01a1cf1e-09dd-7580-99cc-de395f3e86cc|approve|rule|{"channel": "internal", "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"}
+approval|01a2c1cc-f73b-7d38-b9e5-a58c51cb812c|architecture.assessments_remove|action|approved|01a1cf1e-09dd-7580-99cc-de395f3e86cc|01a1e8a7-8b23-76a9-9114-aafb95f7a545|approve|rule|{"channel": "internal", "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"}
+approval|01a2c1d3-5330-7088-b654-dd660e51e942|architecture_board|architecture_board|approved|01a1cf1e-09dd-7580-99cc-de395f3e86cc|01a1cf1e-09dd-7580-99cc-de395f3e86cc|approve|rule|{"channel": "internal", "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"}
+contract|01a26100-44bd-70f7-bd43-3d1701600ed8|01a1cf1e-09dd-7580-99cc-de395f3e86cc|01a1e8a7-8b23-76a9-9114-aafb95f7a545|2026-12-10 18:29:03.342818+01
+review|01a2c1cb-8cbe-7880-bc06-7a7a6025ac60|01a1e8a7-8b23-76a9-9114-aafb95f7a545|governance-baseline live waiver cycle exercise
+waiver|01a2c1cb-9f0e-74bb-8364-75ab8fa9caad|01a1cf1e-09dd-7580-99cc-de395f3e86cc|01a1cf1e-09dd-7580-99cc-de395f3e86cc|2026-12-29 13:34:45.587058+01
+calendar|01a2c1cb-9f46-7610-80d2-ddb4c49a081a|01a1cf1e-09dd-7580-99cc-de395f3e86cc|01a1e8a7-8b23-76a9-9114-aafb95f7a545|completed|4
+validation|01a2c1d3-44d5-780f-b3c9-a054e94890e1|conveyor-archimate-3.2-v1|2|ok
+document|01a2757d-d272-74c5-ba5e-0c063c799f5b|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+document|01a2757e-5905-778d-bf46-25155d50a106|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+user|01a1cf1e-09dd-7580-99cc-de395f3e86cc|fr-test@nonagentic.ai|FR Test|human
+user|01a1e8a7-8b23-76a9-9114-aafb95f7a545|conveyor-approver@nonagentic.ai|conveyor-approver|human
+user|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e|georgiedekker@gmail.com|georgiedekker|human

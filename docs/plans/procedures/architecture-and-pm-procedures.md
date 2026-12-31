@@ -18,19 +18,24 @@ Fourteen procedure drafts for the architecture and programme/project-management 
 (the architecture and PM procedure set), the two RCDA procedure drafts `PR-ARCH-09` (RCDA decision
 cycle) and `PR-ARCH-10` (architecture runway) from the adopted RCDA map in
 [`../architecture/preliminary/rcda-practice.md`](../architecture/preliminary/rcda-practice.md), and
-the four governance procedure drafts `PR-ARCH-11…PR-ARCH-14` (compliance review, waiver and PDCA
-review calendar, phase advance, Board lifecycle). Each is an ordinary procedure: an ordered step
-list, gates, declared outputs and failure branches, with a Gherkin acceptance. None is published
-by this document.
+the four governance procedure documents `PR-ARCH-11…PR-ARCH-14` (compliance review, waiver and
+PDCA review calendar, phase advance, Board lifecycle). Each is an ordinary procedure: an ordered
+step list, gates, declared outputs and failure branches, with a Gherkin acceptance.
+**Live read-back 2026-12-29:** PR-ARCH-09…PR-ARCH-14 were published in the tenant on 2026-12-26
+(`procedures.get`: status `published`, version 1, lock_version 2; ids in §5); PR-ARCH-01…PR-ARCH-08
+remain drafts not published. Nothing in this document publishes itself.
 
 ## 1. Purpose and boundary
 
-**These are drafts, not procedure rows.** Every procedure here is authored into the tenant through
-the governed route of `docs/SPEC_V2.md` §5.6–§5.7: the T16 conversion
+**These are the authored procedure documents; six are published procedure rows (live read-back
+2026-12-29).** Every procedure here is authored into the tenant through the governed route of
+`docs/SPEC_V2.md` §5.6–§5.7: the T16 conversion
 (`procedures.ingest_sop|ingest_process|ingest_rdf|convert_source`) or the T17 authoring route
 (`authoring.intake|draft|review|publish`). The route ends at a human review gate and a
-`procedures.publish` release; **nothing in this document publishes itself, and no row is written by
-this lane**.
+`procedures.publish` release. PR-ARCH-09…PR-ARCH-14 were published on 2026-12-26
+(`procedures.get`: status `published`, version 1, lock_version 2); PR-ARCH-01…PR-ARCH-08 remain
+drafts not published in the tenant. **Nothing in this document publishes itself, and no row is
+written by this lane.**
 
 **Each is an ordinary procedure.** It has numbered steps, an action or a gate per step, declared
 outputs, failure branches and evidence. It runs on the `procedure` executor through the one run
@@ -38,7 +43,7 @@ path (`docs/SPEC_V2.md` §4.5, §5.6; `seed/processes/README.md`). It is not a h
 not a second engine.
 
 **Action names are real.** Every action named below resolves in
-[`../../design/data/actions.json`](../../design/data/actions.json) (1545 actions, version 1), except a
+[`../../design/data/actions.json`](../../design/data/actions.json) (1549 actions, version 1), except a
 step explicitly marked **`to create`** where the registry serves no action. A step marked
 `to create` is a design target, not a callable claim. Tables are named only where
 `docs/SPEC_V2.md` §10.3 or §11.8 names them; this document adds none.
@@ -1026,11 +1031,15 @@ waiver (`WaiverCloserNotDistinct`).
 
 **Outputs and evidence.** One `architecture_waiver` row, one `architecture_review_calendar` row
 carrying the reassessment date and the stored PDCA stages (`plan` → `do` → `check` → `act`),
-the Board decision where required, the renewal or closure receipt, the card. No live waiver
-receipt exists yet:
-`architecture.waivers_renew` and `architecture.waivers_close` are UNPROVEN in
-`docs/evidence/claims.json` (the live cycle proof is prepared and pending in
-`docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md`).
+the Board decision where required, the renewal or closure receipt, the card. The live cycle was
+executed on 2026-12-29: compliance review `01a2c1cb-8cbe-7880-bc06-7a7a6025ac60`
+(`non_conformant`), waiver `01a2c1cb-9f0e-74bb-8364-75ab8fa9caad` (active v1 → renewed v2 →
+closed v3) and calendar row `01a2c1cb-9f46-7610-80d2-ddb4c49a081a` (stages `plan` → `do` →
+`check` → `act`, status `completed`, version 4), read back on `governance.dashboard`
+(waivers `{total: 1, closed: 1}`); recorded in
+`docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md` (live read-back
+2026-12-29). `docs/evidence/claims.json` marks `architecture.waivers_renew` and
+`architecture.waivers_close` PROVEN with write-run receipts.
 
 **Knowledge packs.** `to pin` via `capabilities.bind_knowledge`; read via `knowledge.query` /
 `retrieval.query`. Sources: `docs/plans/architecture/preliminary/governance-baseline.md` §4;
@@ -1244,8 +1253,11 @@ row and its typed decision row, one decision row per qualifying seat of a sittin
   through `architecture.board_decide` instead.
 - A delegated decision carries `delegation_ref` only inside `evidence`: refused
   `409 delegation_ref_not_input`; pass it as the action input.
-- A Design Board charter, authority or membership is claimed when no row is recorded: refused;
-  prepare the charter and report the live-pending gap (`design-board-charter.md`).
+- A Design Board charter, authority or membership is claimed for a body that is not active:
+  refused. The Design Board row is live `active` v2
+  (`01a2c1cb-3132-7949-aac4-8533df2058cc`, 2026-12-29); the residual gap is the sitting — no
+  `meeting_type` row exists and `quorum` / `sitting_rules` are not set by the adopted §2
+  hand-off (`design-board-charter.md`).
 
 ```gherkin
 Feature: PR-ARCH-14 Board lifecycle
@@ -1339,27 +1351,34 @@ with a recorded reason, counted in the override metric, and never edits a scenar
 
 ## 5. What this does not claim
 
-- **No procedure row is published by this lane.** Every procedure here is a draft; the T16/T17
-  route's review and `procedures.publish` are what create a row.
+- **This document publishes no row itself.** Every procedure here is authored source; the
+  T16/T17 route's review and `procedures.publish` are what created the published rows. **Live
+  read-back 2026-12-29:** PR-ARCH-09…PR-ARCH-14 are published procedure rows (published
+  2026-12-26; `procedures.get`: status `published`, version 1, lock_version 2); PR-ARCH-01…
+  PR-ARCH-08 remain drafts not published in the tenant.
 - **The first unit per procedure authors it.** One delivery issue per procedure (PR-ARCH-01 …
   PR-ARCH-10 and the governance procedures PR-ARCH-11 … PR-ARCH-14) carries its story, the
   Gherkin below, the INVEST rows and the per-scenario DoD; it publishes the procedure and records
   the compile/test verdict for its `crates/actions/tests/pr-arch-NN.rs` acceptance tests (authored
-  at HEAD, preflight-pending). PR-ARCH-09 and PR-ARCH-10 are the RCDA procedure drafts from the
+  at HEAD, preflight-pending). PR-ARCH-09 and PR-ARCH-10 are the RCDA procedure documents from the
   RCDA procedure map (`docs/plans/architecture/preliminary/rcda-practice.md`).
-- **The RCDA procedures are drafted, not published.** PR-ARCH-09 and PR-ARCH-10 are drafts; their
-  publication route and human review gate are prepared in
-  `docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md` (status
-  pending), and no procedure row exists.
-- **The governance procedures are drafted, not published.** PR-ARCH-11 … PR-ARCH-14 are drafts;
-  their publication route and human review gate are prepared in
-  `docs/evidence/governance-baseline/procedures-publication-prepared.md` (status pending), and no
-  procedure row exists.
+- **The RCDA procedures are published (2026-12-26).** PR-ARCH-09
+  `01a2b152-84a1-7759-917e-26ec5586cc5a` and PR-ARCH-10
+  `01a2b152-9999-719e-8a9a-492a60d45341` (read back with `procedures.get`: status `published`,
+  version 1, lock_version 2); the live read-back is recorded in
+  `docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md`.
+- **The governance procedures are published (2026-12-26).** PR-ARCH-11
+  `01a2b152-adcf-7900-b821-e2dde0eebdb2`, PR-ARCH-12
+  `01a2b152-c2a0-7566-892d-aa4fb630e690`, PR-ARCH-13
+  `01a2b152-d687-7a9e-b332-edcddda0795c` and PR-ARCH-14
+  `01a2b152-eab0-7ba8-843e-ba4e7f17a2ca` (read back with `procedures.get`: status `published`,
+  version 1, lock_version 2); the live read-back is recorded in
+  `docs/evidence/governance-baseline/procedures-publication-prepared.md`.
 - **The run path and the action families are targets.** A step marked `to create` has no served
   action today; it is a design target, not a callable claim. No procedure step is left unserved:
   the coverage census/read/diff in PR-ARCH-03 and PR-ARCH-05 are served by `coverage.census`,
   `coverage.read` and `coverage.diff`, and every action name in this document resolves in
-  `docs/design/data/actions.json` (1545 actions).
+  `docs/design/data/actions.json` (1549 actions).
 - **No new table, no second engine.** The procedures write only rows the spec names (`procedure`,
   `procedure_step`, `architecture_artifact*`, `approval`, `proof`, `card`, `document`); no second
   store and no second procedure engine are introduced (`docs/SPEC_V2.md` §3, AP-11/AP-09).

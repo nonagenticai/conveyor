@@ -16,7 +16,11 @@
 # @verify=B4.1 scripts/ci/ci_evidence_pin.py turns a successful run document at the merge SHA
 #               into a gate-evidence/v1 ci-evidence.json that verify-project
 #               ci_evidence_pin_problems accepts, and verify-project --ci-evidence-pin
-#               passes with --merge-sha and refuses the pin against another SHA.
+#               passes with --merge-sha and refuses the pin against another SHA. Its live-log
+#               matcher maps a `.rs` file filter and a directory filter to nextest module paths
+#               (`studio_media.rs` → `studio_media::…`), keeps a `::` node filter exact, and
+#               never accepts an unrelated `ok:` line or a nested module. A log longer than
+#               the recorded limit keeps the line that proves each filter.
 # @verify=B4.2 a run at another commit, a failed conclusion, a missing passed filter, a
 #               non-zero exit, a missing tree target or missing source file is refused
 #               (exit 1) and writes no pin.
@@ -374,10 +378,86 @@ def scenario_b41() -> None:
                 "B4.1 --ci-evidence-pin without --merge-sha did not refuse the snapshot "
                 f"comparison: {cli_env.returncode} {cli_env.stderr.strip()}"
             )
+        # The live-log filter matcher: a `.rs` file filter and a directory filter match nextest
+        # module paths (`studio_media::…`, `manifest::…`), a `::` node filter stays exact, and
+        # an unrelated `ok:` line or a nested module never proves a filter.
+        pin_mod = load_module("ci_evidence_pin_ep", CI_PIN)
+        produce_tree = base / "crates" / "produce" / "tests"
+        produce_tree.mkdir(parents=True, exist_ok=True)
+        (produce_tree / "manifest.rs").write_text("// fixture\n", encoding="utf-8")
+        log = "\n".join([
+            "checks-shard (4)\tUNKNOWN STEP\t2026-12-28T03:26:29Z         PASS [   4.167s] ( 462/1228) conveyor-actions::integration studio_media::a_second_timeline_on_the_same_project_is_refused",
+            "checks-shard (4)\tUNKNOWN STEP\t2026-12-28T03:27:32Z         PASS [   0.062s] ( 400/1228) conveyor-actions::integration registry::analyse_content_schema_requires_at_least_one_page",
+            "checks-shard (4)\tUNKNOWN STEP\t2026-12-28T03:20:24Z         PASS [   0.013s] (  24/1228) conveyor-actions integrations::registry::tests::an_exact_body_is_accepted_after_trimming",
+            "checks-shard (4)\tUNKNOWN STEP\t2026-12-28T03:26:29Z         PASS [   4.167s] ( 462/1228) conveyor-actions::integration strategy_capability::strategy_set_carries_elements",
+            "checks-shard (6)\tUNKNOWN STEP\t2026-12-28T03:32:11Z         PASS [   0.074s] ( 894/1227) conveyor-produce::integration manifest::unknown_action_is_refused",
+            "policy\tUNKNOWN STEP\t2026-12-28T03:03:10Z ok: the write reproduces crates/actions/tests/absent.rs",
+        ])
+        matched = pin_mod.passed_filters(
+            log,
+            [
+                "crates/actions/tests/studio_media.rs",
+                "crates/actions/tests/registry.rs",
+                "crates/actions/tests/absent.rs",
+                "crates/produce/tests/",
+                "crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements",
+            ],
+            base,
+        )
+        expected = [
+            "crates/actions/tests/studio_media.rs",
+            "crates/actions/tests/registry.rs",
+            "crates/produce/tests/",
+            "crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements",
+        ]
+        if matched != expected:
+            fail(f"B4.1 the nextest matcher matched {matched!r}, expected {expected!r}")
+        # Only a nested module passed and only an `ok:` policy line names the file: no match.
+        log_nested = "\n".join([
+            "checks-shard (4)\tUNKNOWN STEP\t2026-12-28T03:20:24Z         PASS [   0.013s] (  24/1228) conveyor-actions integrations::registry::tests::an_exact_body_is_accepted_after_trimming",
+            "checks-shard (4)\tUNKNOWN STEP\t2026-12-28T03:26:29Z         PASS [   4.167s] ( 462/1228) conveyor-actions::integration strategy_capability::strategy_set_carries_elements_v2",
+            "policy\tUNKNOWN STEP\t2026-12-28T03:03:10Z ok: the write reproduces crates/actions/tests/registry.rs",
+            "checks-shard (4)\tUNKNOWN STEP\t2026-12-28T03:26:29Z         FAIL [   4.167s] ( 462/1228) conveyor-actions::integration studio_media::a_failed_test",
+        ])
+        refused = pin_mod.passed_filters(
+            log_nested,
+            [
+                "crates/actions/tests/registry.rs",
+                "crates/actions/tests/studio_media.rs",
+                "crates/produce/tests/",
+                "crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements",
+            ],
+            base,
+        )
+        if refused:
+            fail(f"B4.1 the nextest matcher accepted unproven filters: {refused!r}")
+        # A log longer than the recorded limit still records the line that proves each filter.
+        proof = (
+            "checks-shard (1)\tnextest\t2026-12-28T03:26:29Z         PASS [   0.1s] ( 1/2) "
+            "conveyor-actions::integration b4_fixture::fixture_test_passes"
+        )
+        long_log = proof + "\n" + "teardown line\n" * 20_000
+        long_pin, long_problems = pin_mod.build_pin(
+            project=KEY, check_id="", merge_sha=MERGE_SHA, filters=[FILTER],
+            run=run_document(stdout=long_log), tree_root=base, source_files=[SOURCE_REL],
+            ran_at="",
+        )
+        if long_problems or long_pin is None:
+            fail(f"B4.1 a long log was refused: {long_problems!r}")
+        if len(long_pin["stdout"]) > pin_mod.MAX_STDOUT_CHARS:
+            fail(f"B4.1 the recorded output is {len(long_pin['stdout'])} characters long")
+        if pin_mod.passed_filters(long_pin["stdout"], [FILTER], base) != [FILTER]:
+            fail("B4.1 the recorded output of a long log does not prove its filter")
+        if "are not recorded here" not in long_pin["stdout"]:
+            fail("B4.1 the recorded output does not say that it is an excerpt")
+        # A directory filter with no tree root cannot enumerate its test files: no match.
+        if pin_mod.passed_filters(log, ["crates/produce/tests/"], None):
+            fail("B4.1 a directory filter matched without a tree root")
     ok(
         "B4.1",
         "ci_evidence_pin.py wrote a gate-evidence/v1 pin at the merge SHA accepted by "
-        "ci_evidence_pin_problems and by --ci-evidence-pin --merge-sha; another SHA is refused",
+        "ci_evidence_pin_problems and by --ci-evidence-pin --merge-sha; another SHA is refused; "
+        "the live-log matcher maps .rs/directory filters to nextest module paths and keeps :: exact",
     )
 
 

@@ -193,8 +193,8 @@
           "crates/actions/tests/external_actions.rs": "sha256:7307bc92600c49e02f5535711fdb682d5bf59eb271b892c7fc0da70d800cf040",
           "crates/actions/tests/idempotency.rs": "sha256:5fbac39c04f9b57cb6ad4ca65fb47d5b20e5d36cd8243097946b97504806c683",
           "crates/actions/tests/ingest_diff.rs": "sha256:6c00d626c9ba0860fbea508c670287d93f7b7fe16b03b95ef8fc5b9af6b64ebd",
-          "crates/actions/tests/parity_http_mcp.rs": "sha256:fbf7b1ad18ea00524a01494ca2af46aed4555eef2c2e48f2944ae40a54b915a2",
-          "crates/actions/tests/registry.rs": "sha256:4c7cc89410fa4f5f03eede24ef2c89f9b301fd0ca204dbe60ba16cea2b5f5c41",
+          "crates/actions/tests/parity_http_mcp.rs": "sha256:e03f321650554a334b2753b368de0948b1a9f6065c215c6d239e1361d0f0edbe",
+          "crates/actions/tests/registry.rs": "sha256:39e297cfccccb2af5c1bc2a1c23fedceed0642e7b51117b743871a44aab22326",
           "crates/actions/tests/schema_contract.rs": "sha256:e040e2252564b23d7d251241115e55754d972aa79cf744769c8531e45b576662"
         },
         "tests_passed": [
@@ -251,7 +251,7 @@
     "gate (P0): the gate check 'S04-wsjf' did not pass; the gate check 'S04-artefact-standard' did not pass; the gate check 'S04-rework' did not pass"
   ],
   "gate": "20 actions identical over HTTP and MCP \u2014 one value in three projections, duplicates fail closed, schema-invalid input returns RFC 9457 with populated `errors[]` and never a 500, an idempotent replay yields one `action_invocation`, and the lock catches drift while breaking ingest is refused",
-  "generated_at": "2026-12-28T06:50:45.641940+00:00",
+  "generated_at": "2026-12-28T18:52:53.980586+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S04.toml",
   "name": "Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest",

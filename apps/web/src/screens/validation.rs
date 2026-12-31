@@ -2,9 +2,9 @@
 //! from the tenant's own rows, alongside the served coverage record (`docs/design/data/coverage.json`,
 //! served at `/design/data/coverage.json`).
 //!
-//! The coverage record reaches the studio's coverage model (`docs/design/v2.js` validationPage):
-//! Programme, Screens and Actions tabs; project coverage gaps and `blocked_by`; screenshot
-//! evidence; and the audit of actions invoked by the design pack. An absent coverage record names
+//! The coverage record reaches the Validation screen's coverage model: Programme, Screens and
+//! Actions tabs; project coverage gaps and `blocked_by`; evidence; and the audit of actions the
+//! app shell invokes. An absent coverage record names
 //! itself rather than rendering an empty page, and the tenant's own project table stays live.
 
 use leptos::prelude::*;
@@ -20,8 +20,8 @@ use crate::state::AppCtx;
 const COVERAGE_PATH: &str = "/design/data/coverage.json";
 const COVERAGE_SOURCE: &str = "docs/design/data/coverage.json";
 
-/// The studio's three validation tabs (`docs/design/v2.js` validationPage), plus the published
-/// build-control snapshot tab.
+/// The three validation tabs (Programme, Screens, Actions), plus the published build-control
+/// snapshot tab.
 const VALIDATION_TABS: [(&str, &str); 4] = [
     ("programme", "Programme"),
     ("screens", "Screens"),
@@ -647,7 +647,13 @@ fn CoverageActions(coverage: Option<Value>) -> impl IntoView {
                                         let line = row
                                             .get("line")
                                             .and_then(Value::as_i64)
-                                            .map(|line| format!("v2.js:{line}"))
+                                            .map(|line| {
+                                                let file = row
+                                                    .get("file")
+                                                    .and_then(Value::as_str)
+                                                    .unwrap_or("apps/web/src/app.rs");
+                                                format!("{file}:{line}")
+                                            })
                                             .unwrap_or_else(|| "—".to_owned());
                                         view! {
                                             <tr>

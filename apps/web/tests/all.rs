@@ -6,6 +6,9 @@ mod decks_client;
 mod jobs_start;
 #[path = "services_ui.rs"]
 mod services_ui;
+
+#[path = "surface_action_caps.rs"]
+mod surface_action_caps;
 #[path = "web_schema.rs"]
 mod web_schema;
 #[path = "wire_models.rs"]

@@ -393,7 +393,7 @@ pub(super) fn drive(
 }
 
 #[derive(Component)]
-pub(super) struct Pedestrian {
+pub(crate) struct Pedestrian {
     pub(super) speed: f32,
     pub(super) phase: f32,
     lane: usize,

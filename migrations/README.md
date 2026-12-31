@@ -77,6 +77,13 @@ migration file, and records the block's files here.
 | Lane branch | Reserved block | Migration files |
 |---|---|---|
 | `issue/3835-work-package-lineage-record` | `0332`–`0332` | `0332_wbs_dependency.sql` (`wbs_dependency`, the typed WBS-to-WBS dependency edge table for the work-package `needs` graph, conveyor#3835) |
+| `issue/3766-agent-plan-round` | `0333`–`0333` | `0333_surface_action_nonce.sql` (`surface_action_nonce` replay-containment table, composite unique key and RLS, conveyor#3766; renumbered from 0332 over the carrier's 0332_wbs_dependency at the 2026-12-28 Batch A fold) |
+| `issue/3770-portfolio-truthful` | `0334`–`0334` | `0334_portfolio_recommendation_truth.sql` (portfolio recommendation evidence fingerprint, computed time and acceptance attribution, conveyor#3770; renumbered from 0333) |
+| `issue/3771-media-promotion` | `0335`–`0335` | `0335_authoring_promote_provenance.sql` (queued-media promotion claim/lease and provenance columns, conveyor#3771; renumbered from 0334) |
+| `issue/3772-slot-sync-replay` | `0336`–`0336` | `0336_slot_sync_replay.sql` (operator replay history, attribution and failed partial index for `slot_sync_outbox`, conveyor#3772; renumbered from 0335) |
+| `issue/3769-router-judge` | `0337`–`0337` | `0337_capability_agent_timeout_bound_1560.sql` (`capability_agent.timeout_secs` bound raised 1,500 s → 1,560 s, conveyor#3769 P6; renumbered from 0336) |
+| `lane/c1-delivery-charter-workspace` | `0338`–`0338` | `0338_run_started_by.sql` (`run.started_by`, the run's starter so a run-scoped delivery gate refuses their decision, conveyor#4371 Batch B finding 3; reserved above Batch A's `0333`–`0337`) |
+| `issue/4675-telegram-channel-hardening` | `0339`–`0339` | `0339_telegram_bot_identity.sql` (partial unique index enforcing one active Telegram binding per bot identity across tenants, conveyor#4675) |
 
-Merged through `0331_tranche_reopen.sql`. The latest migration is `0332_wbs_dependency.sql`;
-the next free number is `0333`.
+Merged through `0331_tranche_reopen.sql`. The latest migration is `0339_telegram_bot_identity.sql`;
+the next free number is `0340`.

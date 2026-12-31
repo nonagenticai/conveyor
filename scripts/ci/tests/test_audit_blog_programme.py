@@ -269,8 +269,8 @@ class PinRegistryTests(unittest.TestCase):
 PLAN = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
 PROOF = "scripts/ci/tests/blog_content_projects_acceptance_proof.sh"
 # The tranche-0 work packages of the two projects: each names its declared output and its
-# anchor issue. The project's 7 (BLOG-PROGRAMME) / 13 (CONTENT) behavioural scenarios are the
-# acceptance rows of its manifest, proved by the shared offline proof harness.
+# anchor issue. The 13 CONTENT rows are behavioural; for BLOG-PROGRAMME only svc-32.1-4 are
+# behavioural plan scenarios (BLOG-PROGRAMME.1-3 are administrative audit rows).
 PROJECT_ACCEPTANCE = {
     "BLOG-PROGRAMME": {
         "project_id": PROJECT_ID,
@@ -283,6 +283,9 @@ PROJECT_ACCEPTANCE = {
             "svc-32.3",
             "svc-32.4",
         ),
+        # BLOG-PROGRAMME.1-3 are administrative audit rows (test_audit_blog_programme.py); the
+        # plan counts only the manifest's behavioural product scenarios.
+        "plan_scenarios": ("svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"),
         "work_packages": {
             "14dd8deb-0164-57fe-9386-81ba4cd792a3": {
                 "output": "BLOG-PROGRAMME:architecture-design",
@@ -375,7 +378,9 @@ class PlanAcceptanceTests(unittest.TestCase):
                 node = nodes[wp_id]
                 self.assertEqual(node.get("status"), "accepted", wp_id)
                 self.assertEqual(node.get("outputs"), [wp["output"]], wp_id)
-                self.assertEqual(set(node.get("scenarios") or []), set(declared), wp_id)
+                self.assertEqual(
+                set(node.get("scenarios") or []), set(expected.get("plan_scenarios", declared)), wp_id
+            )
                 acceptance = node.get("acceptance")
                 self.assertIsInstance(acceptance, list, wp_id)
                 self.assertEqual(len(acceptance), 1, wp_id)

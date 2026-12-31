@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """control_snapshot.py — measure the build's live queue, WIP, claims, holds and check states.
 
-The mock's Build Control page (`docs/design/control.js`) reads `docs/design/docs/control.json`,
-served beside the pack. The design-pack publish writes that file on every main push, so the page
-shows the queue as it was measured at publish time and never a hand-typed number.
+The app's Validation screen reads `docs/design/docs/control.json`, served beside the pack. The
+design-pack publish writes that file on every main push, so the page shows the queue as it was
+measured at publish time and never a hand-typed number.
 
 What is measured:
 
@@ -16,7 +16,7 @@ What is measured:
   * claimed branches (`refs/heads/issue/<n>-*`) and their heads;
   * active lanes against the WIP cap (`wip.py`'s `LANE_CAP`), so the page shows a breach;
   * the declared standards categories, and whether any in-scope category lost its population
-    (`standards_coverage.py`; exempt zeros are reported with their reason and owning issue);
+    (exempt zeros are reported with their reason and owning issue);
   * whether the canonical record route leads or trails its static export
     (`check-record-agreement.sh --json`), with both counts, the lag and the id deltas;
   * merge-queue entries with their wait at measurement time, and merge latency (opened → merged)

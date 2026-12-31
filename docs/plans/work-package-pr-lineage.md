@@ -1,12 +1,22 @@
 # Work-package PR lineage — programme → tranche → project (GitHub Project) → work package (PR) → task (issue/commit)
 
-**Status:** proposed design supporting ADR `0043-work-package-pr-lineage.md` · Date: 2026-12-26 ·
-Issue: #3800 · Owner direction: 2026-12-26 (programme remediation).
+**Status:** superseded design supporting ADR `0043-work-package-pr-lineage.md` · Date: 2026-12-26 ·
+Issue: #3800 · Owner direction: 2026-12-26 (programme remediation) · Superseded 2026-12-29 by
+ADR `0044-hierarchical-branch-merge-ci.md` and the 2026-12-28 owner direction "project = one PR".
 
 This document is the design evidence for ADR 0043. It measures the current mechanics, defines the
 target mapping, lists the gap between the current gates/contracts and the target, records the
 migration/compatibility rule for in-flight work, and names what is implemented in this unit and
 what is deferred to the contested R2 sequencing unit (#3788) or to an owner decision.
+
+**Superseded in part (2026-12-28, accepted 2026-12-29).** The delivery unit is the **project**:
+one non-draft PR `project/<KEY>` → `tranche/<n>-<slug>` carries its work packages as commits (or
+nested `task` issues); a work package never gets its own PR; a
+`wp/<project-key>-<wp8>-<slug>` branch may be merged locally into `project/<KEY>` with no PR of
+its own. ADR 0043's `wp/...` per-work-package PR and its per-work-package lineage rules are
+superseded where they conflict. The work-package identity, anchor issue, task rules, BDD
+artefacts and `work_package_acceptance/v1` receipts remain; the sections below are kept as
+history.
 
 ## Where to see the programme
 
@@ -112,7 +122,7 @@ object: `grep -rn 'projectV2\|GitHub Project'` over `*.py`/`*.rs` returns nothin
   = exactly one PR `Closes #<n>`; slices are commits; hooks `block-unready-claim.py`
   (`issue/<n>-*` branch creation needs `board.py --contract N` ready), `block-unissued-pr.py`
   (head `issue/<n>-<slug>`, a `Closes` line, the four delivery headings), `block-ungated-pr.py`
-  (`gate-affected.sh` stamp), `block-over-cap-lane.py` (WIP cap 50), `block-unmerged-close.py`
+  (`gate-affected.sh` stamp), `block-over-cap-lane.py` (WIP cap one hundred), `block-unmerged-close.py`
   (unit closure needs a merged PR).
 - **Contracts:** `scripts/ci/issue_contract.py` (issue body: story, Gherkin `@verify`, INVEST,
   per-scenario DoD, `Package:` queue guard, Programme tranche resolution, hierarchy binding) and

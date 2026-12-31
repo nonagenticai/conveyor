@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-28",
-    "git_sha": "42b90472eede4a5f18344fdb8b444dd255d162db",
+    "date": "2026-12-31",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 96,
-    "actions": 1545,
-    "attrs": 1429,
+    "actions": 1549,
+    "attrs": 1433,
     "manual": 116
   },
   "provenance": {
-    "app_sha256": "43859db42cbe2676507d52fffa89fe597ab1c9dc38d77147bd7fa8b8e7115223",
-    "actions_sha256": "6f33a54d720a5b1eec51ed5e4518d2bc3b2a4d601d5adae4a241a423e1278903",
-    "actions_json_sha256": "d14fed7d82715a79b4def2eb41cd70e5795273f1f38d6bb69f7e5faf265f18fe",
+    "app_sha256": "e399e8daf009ab0d4fc11e1c1b80899236b5e12ce6f47898cde3084610846a38",
+    "actions_sha256": "08a570efc58ed170343e168655a65af40d0c46841c8b8f35b0ef5437e059d240",
+    "actions_json_sha256": "5210c1e3a40bf26d0f29406acce3ba61ce1eeff7107cba87deac555228421ed9",
     "scope_map_entries": 87
   },
   "routes": [
@@ -2366,6 +2366,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authoring.promote_source",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "organisation:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -5402,6 +5417,21 @@
       "status": "absent"
     },
     {
+      "name": "channels.webhook_repair",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 45000,
+      "scopes": [
+        "channels:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "coach.escalate",
       "source": "attr",
       "kind": "internal",
@@ -8229,7 +8259,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 120000,
+      "timeout_ms": 600000,
       "scopes": [
         "projects:write"
       ],
@@ -22314,6 +22344,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "tenant_services.slot_sync_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "tenants:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "tenant_services.slot_sync_replay",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "tenants:write"
       ],
       "metadata_complete": true,
       "status": "absent"

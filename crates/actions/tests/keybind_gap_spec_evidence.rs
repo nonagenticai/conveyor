@@ -1067,49 +1067,6 @@ fn t12e_2_sound_deltas_b8_b7_recorded() {
     }
 }
 
-/// @verify=T12E.3
-#[test]
-fn t12e_3_build_docs_index_pin_and_check() {
-    let script = r#"
-import hashlib
-import importlib.util
-import json
-import tempfile
-from pathlib import Path
-
-spec = importlib.util.spec_from_file_location("build_docs", "docs/design/scripts/build-docs.py")
-bd = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(bd)
-source = "docs/plans/T12/evidence.md"
-published = {source: bd.output_rel(source)}
-with tempfile.TemporaryDirectory() as td:
-    root = Path(td)
-    bd.PACK = root
-    bd.OUT = root / "docs"
-    bd.OUT.mkdir(parents=True)
-    payload = bd.index([source], published)
-    doc = payload["documents"][0]
-    actual = hashlib.sha256((bd.ROOT / source).read_bytes()).hexdigest()
-    assert doc["sha256"] == actual, "index pin does not carry the source sha"
-    assert doc["path"] == "docs/plans/T12/evidence.html", doc["path"]
-    bd.write_index(payload, bd.OUT)
-    target = bd.PACK / doc["path"]
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text("<html>ok</html>", encoding="utf-8")
-    assert bd.check([source], published) == 0, "check passes after regenerate"
-    payload["documents"][0]["sha256"] = "0" * 64
-    (bd.OUT / "documents.json").write_text(json.dumps(payload), encoding="utf-8")
-    assert bd.check([source], published) == 1, "check fails on a stale pin"
-print("T12E.3 ok")
-"#;
-    let stdout = run_python_ok(&["-I", "-c", script]);
-    assert!(
-        stdout.contains("check-docs: 1 sources, 0 failure(s)"),
-        "the build-docs check passes the regenerated index: {stdout}"
-    );
-    assert!(stdout.contains("T12E.3 ok"), "{stdout}");
-}
-
 /// @verify=seed-def-adm-phase-optional
 #[test]
 fn seed_def_adm_phase_optional() {

@@ -198,14 +198,14 @@ fn delivery_github_grants_are_coherent_with_the_toolkit_and_tenant_binding() {
         toolkit["status"], "published",
         "the github toolkit is published"
     );
-    let toolkit_action_names: BTreeSet<String> = toolkit["tools"]
+    let toolkit_actions: BTreeSet<String> = toolkit["tools"]
         .as_array()
         .expect("github toolkit tools is an array")
         .iter()
         .filter_map(|tool| tool["action"].as_str().map(str::to_owned))
         .collect();
     assert!(
-        !toolkit_action_names.is_empty(),
+        !toolkit_actions.is_empty(),
         "the github toolkit declares tools"
     );
 
@@ -252,7 +252,7 @@ fn delivery_github_grants_are_coherent_with_the_toolkit_and_tenant_binding() {
     );
     for op in github_ops {
         assert!(
-            toolkit_action_names.contains(op),
+            toolkit_actions.contains(op),
             "{op} is a tool of the published github toolkit"
         );
         assert!(

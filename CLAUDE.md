@@ -5,7 +5,7 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
 
 **Work is claimed by a GitHub issue, never by conversation or by a branch you create first.**
 
-**Project PR lineage — owner direction 2026-12-28 (supersedes ADR 0043's work-package PR rule).**
+**Project PR lineage — owner direction 2026-12-28 (supersedes ADR 0043's work-package PR rule, introduced under owner direction 2026-12-27; ADR 0044, accepted 2026-12-29, supersedes ADR 0043 where they conflict).**
 New work is a **project = one PR** — one project is delivered by exactly one non-draft PR; its
 work packages are commits (or nested issues) inside that PR, never their own PR. Read
 `docs/decisions/0043-work-package-pr-lineage.md`, `docs/plans/work-package-pr-lineage.md` and
@@ -65,7 +65,7 @@ work packages are commits (or nested issues) inside that PR, never their own PR.
   (hierarchy targets: `issue/<n>-*`→`main`, `wp/...`→`project/<KEY>`, `project/<KEY>`→`tranche/...`
   with `Rolls-up: project <KEY>`, `tranche/...`→`main` with `Rolls-up: tranche <n>`; refuses
   wrong bases, `task/...` and a claim commit for an issue the body does not close),
-  `block-over-cap-lane.py` (WIP cap fifty, `WIP_OVERRIDE`; roll-up branches excluded),
+  `block-over-cap-lane.py` (WIP cap one hundred, `WIP_OVERRIDE`; roll-up branches excluded),
   `block-unready-claim.py` (DoR gate, `DOR_OVERRIDE`; roll-up branches admitted by the record),
   `block-unsigned-commit.py` (no unsigned commit; DCO is step `id: dco` in `policy`, required
   through `checks`), `block-unfinished-push.py` (no `wip`/`fixup!`/unmerged index push,

@@ -329,6 +329,176 @@ impl Balance {
     }
 }
 
+/// Extra motion between conversations. Each colleague scans one side of the
+/// room, shifts weight and briefly checks their wrist or loosens a shoulder.
+/// The head leads the torso, and the hand drops before the eyes return.
+#[derive(Default)]
+pub struct IdlePose {
+    pub yaw: f32,
+    pub twist: f32,
+    pub shift: f32,
+    pub check: f32,
+    pub glance_down: f32,
+    pub shrug: f32,
+}
+
+impl IdlePose {
+    pub fn sample(time: f32, seed: usize, weight: f32) -> Self {
+        let pace = 0.87 + ((seed >> 5) % 29) as f32 * 0.01;
+        let t = (time * pace + (seed % 181) as f32 * 0.1) % 18.5;
+        let side = if seed & 4 == 0 { 1.0 } else { -1.0 };
+        let scan = |t| side * (pulse(t, 0.2, 4.1) - 0.72 * pulse(t, 8.6, 11.6));
+        let watch = if seed.is_multiple_of(2) { weight } else { 0.0 };
+        let check = watch * pulse(t, 4.5, 7.7);
+        let glance_down = watch * pulse(t, 4.85, 8.0);
+        Self {
+            yaw: 0.53 * weight * scan(t) + 0.34 * glance_down,
+            twist: 0.22 * weight * scan(t - 0.32),
+            shift: weight * side * (pulse(t, 1.0, 9.0) - pulse(t, 10.1, 18.3)),
+            check,
+            glance_down,
+            shrug: (weight - watch) * pulse(t, 5.2, 7.2) + weight * pulse(t, 13.2, 14.5),
+        }
+    }
+}
+
+/// Upper-body motion measured from the left ankle's forward passing beat.
+/// Angles are in radians. A positive reach carries the elbow forward.
+#[derive(Clone, Copy, Default)]
+pub struct ArmSwing {
+    pub reach: f32,
+    pub bend: f32,
+    pub chest_yaw: f32,
+    pub chest_roll: f32,
+    pub curl: f32,
+}
+
+impl ArmSwing {
+    pub fn sample(beat: f32, side: usize, jog: f32) -> Self {
+        let mirror = if side == 0 { 1.0 } else { -1.0 };
+        let forward = -mirror * (beat - 0.10).sin();
+        // The elbow bends on recovery and opens on the backswing. The
+        // forearm trails the upper arm instead of swinging as a rigid unit.
+        let recovery = -mirror * (beat - 0.38).sin();
+        Self {
+            reach: -0.15 - 0.34 * jog + (0.32 + 0.22 * jog) * forward,
+            bend: 0.35 + 0.99 * jog + (0.12 + 0.08 * jog) * recovery,
+            // Cancel the pelvis' 0.10 rad yaw, then let the opposite
+            // shoulder lead. Stabilize the gaze separately at the neck.
+            chest_yaw: (0.19 + 0.04 * jog) * beat.sin(),
+            chest_roll: (0.032 + 0.017 * jog) * beat.cos(),
+            curl: 0.18 + 0.46 * jog + 0.045 * recovery,
+        }
+    }
+}
+
+/// Chest proportions and breathing for both rigs. Animate only the upper
+/// spine so neither the seated pelvis nor the walking stride changes scale.
+#[derive(Default)]
+pub struct Breathing {
+    phase: f32,
+    effort: f32,
+}
+
+impl Breathing {
+    pub fn advance(&mut self, seed: usize, speed: f32, dt: f32) -> bevy_math::Vec3 {
+        let target = (speed / super::locomotion::JOG_SPEED).clamp(0., 1.);
+        let rate = if target > self.effort { 1.5 } else { 0.45 };
+        self.effort += (target - self.effort) * (1. - (-rate * dt).exp());
+        let cadence = 0.215 + 0.01 * (seed % 8) as f32 + 0.23 * self.effort;
+        self.phase = (self.phase + cadence * dt).fract();
+        let inhale = ((self.phase + (seed % 23) as f32 / 23.) * std::f32::consts::TAU).sin();
+        let breath = inhale * (0.008 + 0.012 * self.effort);
+        // Seed zero is the walker, keeping the authored base proportions.
+        let build = if seed == 0 {
+            0.
+        } else {
+            ((seed >> 7) % 9) as f32 - 4.
+        };
+        bevy_math::Vec3::new(
+            1. + 0.019 * build + 0.45 * breath,
+            1. + 0.32 * breath,
+            1. + 0.024 * build + breath,
+        )
+    }
+}
+
+/// Seated office routine. The same envelope fades the eyes, torso and hands
+/// away from the screen as the walker gets the colleague's attention.
+#[derive(Default, Debug, PartialEq)]
+pub struct DeskPose {
+    pub typing: [f32; 2],
+    pub reach: f32,
+    pub scan: f32,
+    pub lean: f32,
+    pub down: f32,
+}
+
+impl DeskPose {
+    pub fn sample(time: f32, seed: usize, weight: f32) -> Self {
+        if weight <= 0. {
+            return Self::default();
+        }
+        let tempo = 0.91 + (seed % 19) as f32 * 0.01;
+        let t = (time * tempo + (seed % 79) as f32 * 0.1) % 8.;
+        let burst = weight * (pulse(t, 0., 2.8) + pulse(t, 5.7, 8.));
+        let read = weight * pulse(t, 2.4, 5.8);
+        // Follow a row of text, reach for the mouse, then glance down
+        // to find the keys before resuming the second phrase.
+        Self {
+            typing: [burst * (t * 15.).sin(), burst * (t * 17. + 2.2).sin()],
+            reach: weight * pulse(t, 3.8, 5.6),
+            scan: 0.17 * read * ((t - 4.1) * 1.9).sin(),
+            lean: 0.075 * read,
+            down: 0.20 * weight * pulse(t, 5.3, 6.4) - 0.13 * read,
+        }
+    }
+}
+
+/// One short response to a visitor, timed from the start of the approach.
+/// The floor routine owns proximity, line of sight and rearming.
+#[derive(Default)]
+pub struct Welcome {
+    elapsed: f32,
+    pub nod: f32,
+    pub turn: f32,
+    pub lean: f32,
+    pub wrist: f32,
+}
+
+impl Welcome {
+    pub fn advance(&mut self, active: bool, seed: usize, dt: f32) {
+        if !active
+            && self.elapsed == 0.
+            && self.nod.abs() + self.turn.abs() + self.lean.abs() + self.wrist.abs() < 0.0001
+        {
+            *self = Self::default();
+            return;
+        }
+        self.elapsed = if active {
+            self.elapsed + dt.min(0.1)
+        } else {
+            0.
+        };
+        let t = (self.elapsed - (seed % 5) as f32 * 0.035).max(0.);
+        let side = if seed & 8 == 0 { 1. } else { -1. };
+        // Lift the chin in recognition, dip it once, then let the upper
+        // body settle back. Break eye contact as the visitor lingers.
+        let nod = -0.07 * pulse(t, 0., 0.32) + 0.19 * pulse(t, 0.22, 0.84);
+        let lean = 0.067 * pulse(t, 0.12, 1.16);
+        let turn = side * 0.26 * pulse(t, 1.62, 2.64);
+        // Two wrist beats with a smaller return stroke, aligned to the
+        // raised-hand window rather than a global oscillation.
+        let wrist =
+            0.31 * pulse(t, 0.34, 0.74) - 0.28 * pulse(t, 0.66, 1.02) + 0.18 * pulse(t, 0.94, 1.31);
+        let ease = 1. - (-20. * dt).exp();
+        self.nod += (nod - self.nod) * ease;
+        self.lean += (lean - self.lean) * ease;
+        self.turn += (turn - self.turn) * ease;
+        self.wrist += (wrist - self.wrist) * ease;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -554,40 +724,6 @@ mod tests {
         }
     }
 }
-
-/// Extra motion between conversations. Each colleague scans one side of the
-/// room, shifts weight and briefly checks their wrist or loosens a shoulder.
-/// The head leads the torso, and the hand drops before the eyes return.
-#[derive(Default)]
-pub struct IdlePose {
-    pub yaw: f32,
-    pub twist: f32,
-    pub shift: f32,
-    pub check: f32,
-    pub glance_down: f32,
-    pub shrug: f32,
-}
-
-impl IdlePose {
-    pub fn sample(time: f32, seed: usize, weight: f32) -> Self {
-        let pace = 0.87 + ((seed >> 5) % 29) as f32 * 0.01;
-        let t = (time * pace + (seed % 181) as f32 * 0.1) % 18.5;
-        let side = if seed & 4 == 0 { 1.0 } else { -1.0 };
-        let scan = |t| side * (pulse(t, 0.2, 4.1) - 0.72 * pulse(t, 8.6, 11.6));
-        let watch = if seed.is_multiple_of(2) { weight } else { 0.0 };
-        let check = watch * pulse(t, 4.5, 7.7);
-        let glance_down = watch * pulse(t, 4.85, 8.0);
-        Self {
-            yaw: 0.53 * weight * scan(t) + 0.34 * glance_down,
-            twist: 0.22 * weight * scan(t - 0.32),
-            shift: weight * side * (pulse(t, 1.0, 9.0) - pulse(t, 10.1, 18.3)),
-            check,
-            glance_down,
-            shrug: (weight - watch) * pulse(t, 5.2, 7.2) + weight * pulse(t, 13.2, 14.5),
-        }
-    }
-}
-
 #[cfg(test)]
 mod performance_tests {
     use super::*;
@@ -618,37 +754,6 @@ mod performance_tests {
         assert!(checks > 0);
     }
 }
-
-/// Upper-body motion measured from the left ankle's forward passing beat.
-/// Angles are in radians. A positive reach carries the elbow forward.
-#[derive(Clone, Copy, Default)]
-pub struct ArmSwing {
-    pub reach: f32,
-    pub bend: f32,
-    pub chest_yaw: f32,
-    pub chest_roll: f32,
-    pub curl: f32,
-}
-
-impl ArmSwing {
-    pub fn sample(beat: f32, side: usize, jog: f32) -> Self {
-        let mirror = if side == 0 { 1.0 } else { -1.0 };
-        let forward = -mirror * (beat - 0.10).sin();
-        // The elbow bends on recovery and opens on the backswing. The
-        // forearm trails the upper arm instead of swinging as a rigid unit.
-        let recovery = -mirror * (beat - 0.38).sin();
-        Self {
-            reach: -0.15 - 0.34 * jog + (0.32 + 0.22 * jog) * forward,
-            bend: 0.35 + 0.99 * jog + (0.12 + 0.08 * jog) * recovery,
-            // Cancel the pelvis' 0.10 rad yaw, then let the opposite
-            // shoulder lead. Stabilize the gaze separately at the neck.
-            chest_yaw: (0.19 + 0.04 * jog) * beat.sin(),
-            chest_roll: (0.032 + 0.017 * jog) * beat.cos(),
-            curl: 0.18 + 0.46 * jog + 0.045 * recovery,
-        }
-    }
-}
-
 #[cfg(test)]
 mod swing_tests {
     use super::*;
@@ -682,38 +787,6 @@ mod swing_tests {
         }
     }
 }
-
-/// Chest proportions and breathing for both rigs. Animate only the upper
-/// spine so neither the seated pelvis nor the walking stride changes scale.
-#[derive(Default)]
-pub struct Breathing {
-    phase: f32,
-    effort: f32,
-}
-
-impl Breathing {
-    pub fn advance(&mut self, seed: usize, speed: f32, dt: f32) -> bevy_math::Vec3 {
-        let target = (speed / super::locomotion::JOG_SPEED).clamp(0., 1.);
-        let rate = if target > self.effort { 1.5 } else { 0.45 };
-        self.effort += (target - self.effort) * (1. - (-rate * dt).exp());
-        let cadence = 0.215 + 0.01 * (seed % 8) as f32 + 0.23 * self.effort;
-        self.phase = (self.phase + cadence * dt).fract();
-        let inhale = ((self.phase + (seed % 23) as f32 / 23.) * std::f32::consts::TAU).sin();
-        let breath = inhale * (0.008 + 0.012 * self.effort);
-        // Seed zero is the walker, keeping the authored base proportions.
-        let build = if seed == 0 {
-            0.
-        } else {
-            ((seed >> 7) % 9) as f32 - 4.
-        };
-        bevy_math::Vec3::new(
-            1. + 0.019 * build + 0.45 * breath,
-            1. + 0.32 * breath,
-            1. + 0.024 * build + breath,
-        )
-    }
-}
-
 #[cfg(test)]
 mod breathing_tests {
     use super::*;
@@ -733,39 +806,6 @@ mod breathing_tests {
         }
     }
 }
-
-/// Seated office routine. The same envelope fades the eyes, torso and hands
-/// away from the screen as the walker gets the colleague's attention.
-#[derive(Default, Debug, PartialEq)]
-pub struct DeskPose {
-    pub typing: [f32; 2],
-    pub reach: f32,
-    pub scan: f32,
-    pub lean: f32,
-    pub down: f32,
-}
-
-impl DeskPose {
-    pub fn sample(time: f32, seed: usize, weight: f32) -> Self {
-        if weight <= 0. {
-            return Self::default();
-        }
-        let tempo = 0.91 + (seed % 19) as f32 * 0.01;
-        let t = (time * tempo + (seed % 79) as f32 * 0.1) % 8.;
-        let burst = weight * (pulse(t, 0., 2.8) + pulse(t, 5.7, 8.));
-        let read = weight * pulse(t, 2.4, 5.8);
-        // Follow a row of text, reach for the mouse, then glance down
-        // to find the keys before resuming the second phrase.
-        Self {
-            typing: [burst * (t * 15.).sin(), burst * (t * 17. + 2.2).sin()],
-            reach: weight * pulse(t, 3.8, 5.6),
-            scan: 0.17 * read * ((t - 4.1) * 1.9).sin(),
-            lean: 0.075 * read,
-            down: 0.20 * weight * pulse(t, 5.3, 6.4) - 0.13 * read,
-        }
-    }
-}
-
 #[cfg(test)]
 mod desk_tests {
     use super::*;
@@ -794,51 +834,6 @@ mod desk_tests {
         }
     }
 }
-
-/// One short response to a visitor, timed from the start of the approach.
-/// The floor routine owns proximity, line of sight and rearming.
-#[derive(Default)]
-pub struct Welcome {
-    elapsed: f32,
-    pub nod: f32,
-    pub turn: f32,
-    pub lean: f32,
-    pub wrist: f32,
-}
-
-impl Welcome {
-    pub fn advance(&mut self, active: bool, seed: usize, dt: f32) {
-        if !active
-            && self.elapsed == 0.
-            && self.nod.abs() + self.turn.abs() + self.lean.abs() + self.wrist.abs() < 0.0001
-        {
-            *self = Self::default();
-            return;
-        }
-        self.elapsed = if active {
-            self.elapsed + dt.min(0.1)
-        } else {
-            0.
-        };
-        let t = (self.elapsed - (seed % 5) as f32 * 0.035).max(0.);
-        let side = if seed & 8 == 0 { 1. } else { -1. };
-        // Lift the chin in recognition, dip it once, then let the upper
-        // body settle back. Break eye contact as the visitor lingers.
-        let nod = -0.07 * pulse(t, 0., 0.32) + 0.19 * pulse(t, 0.22, 0.84);
-        let lean = 0.067 * pulse(t, 0.12, 1.16);
-        let turn = side * 0.26 * pulse(t, 1.62, 2.64);
-        // Two wrist beats with a smaller return stroke, aligned to the
-        // raised-hand window rather than a global oscillation.
-        let wrist =
-            0.31 * pulse(t, 0.34, 0.74) - 0.28 * pulse(t, 0.66, 1.02) + 0.18 * pulse(t, 0.94, 1.31);
-        let ease = 1. - (-20. * dt).exp();
-        self.nod += (nod - self.nod) * ease;
-        self.lean += (lean - self.lean) * ease;
-        self.turn += (turn - self.turn) * ease;
-        self.wrist += (wrist - self.wrist) * ease;
-    }
-}
-
 #[cfg(test)]
 mod welcome_tests {
     use super::*;

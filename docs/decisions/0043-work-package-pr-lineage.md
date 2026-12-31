@@ -1,8 +1,17 @@
 # 0043 — Delivery lineage: a project is a GitHub Project, a work package is a PR, a task is an issue or commit
 
-**Status:** Accepted · Date: 2026-12-26 · Issue: #3800 · Adoption: #3834 (2026-12-26)
+**Status:** Superseded · Date: 2026-12-26 · Issue: #3800 · Adoption: #3834 (2026-12-26)
+Superseded by ADR 0044 (2026-12-29): the delivery unit is the project (one PR per project); its work packages are commits or nested `task` issues inside the project's one PR. ADR 0043's per-work-package PR rule and its per-work-package lineage rules are superseded where they conflict with the 2026-12-28 "project = one PR" owner direction; the record below is kept as history.
 - **Adoption:** owner direction 2026-12-26 (programme remediation), adopted 2026-12-26 by #3834:
   all five open decisions resolved using the recommended options (§ Adoption record below).
+- **Superseded by:** ADR 0044 `docs/decisions/0044-hierarchical-branch-merge-ci.md` (accepted
+  2026-12-29) and the 2026-12-28 owner direction: a project is ONE PR
+  (`project/<KEY>` → `tranche/<n>-<slug>`, `Rolls-up: project <KEY>`); its work packages are
+  commits (or nested `task` issues) inside that PR and never get their own PR; a
+  `wp/<project-key>-<wp8>-<slug>` branch may be merged locally into `project/<KEY>` with no PR of
+  its own. The work-package identity below (anchor issue `work-package` + `wp:<uuid>`, task =
+  issue or commit, BDD artefacts, `work_package_acceptance/v1`) remains; only the per-work-package
+  PR and per-work-package lineage rules conflict and are superseded.
 - **Scope:** the delivery lineage model in `docs/plans/work-package-pr-lineage.md`, the pure
   resolver `scripts/ci/work_package_lineage.py` and its offline harness
   `scripts/ci/tests/work_package_lineage.sh`.

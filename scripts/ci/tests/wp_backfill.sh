@@ -100,7 +100,7 @@ PY
 }
 
 fixture_registry() { # DIR ISSUES_JSON
-  python3 - "$1/issues.json" "$2" <<'PY'
+  python3 - "$1/registry.json" "$2" <<'PY'
 import json, sys
 issues = json.loads(sys.argv[2])
 doc = {
@@ -160,7 +160,7 @@ s_wpb1() {
   reg="$(registry_issue 100 'T1 — anchor candidate' OPEN 'unit,T1')"
   fixture_registry "$d" "[$reg]"
   gh_issue 100 'T1 — anchor candidate' OPEN 'unit,T1' "covers $P_ONE work package" >"$d/gh-issues.json"
-  $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --report "$d/out.json" >/dev/null 2>"$d/err"
+  $M --plan "$d/plan.json" --issues "$d/registry.json" --gh-issues "$d/gh-issues.json" --report "$d/out.json" >/dev/null 2>"$d/err"
   local rc=$?
   if [ "$rc" -ne 0 ]; then
     bad "WPB.1 tool exited $rc: $(head -c 300 "$d/err")"
@@ -170,7 +170,7 @@ s_wpb1() {
   py_assert "$d/out.json" 'p["summary"]["work_packages_anchored"] == 1 and p["summary"]["work_packages_needing_anchor_issue"] == 3' "WPB.1 anchor counts" || return
   py_assert "$d/out.json" 'any(r["number"] == 100 and r.get("project") == "T1" and r.get("project_signal") == "project_label" and r.get("work_package") == "11111111-1111-4111-8111-111111111111" and r.get("work_package_signal") == "wp_uuid" for r in p["issues"]["matched"])' "WPB.1 exact mapping" || return
   py_assert "$d/out.json" 'next(w for w in p["work_packages"] if w["id"] == "11111111-1111-4111-8111-111111111111")["anchor_issues"] == [100] and next(w for w in p["work_packages"] if w["id"] == "11111111-1111-4111-8111-111111111111")["anchor_status"] == "anchored"' "WPB.1 anchored WP" || return
-  $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --json >"$d/out2.json" 2>/dev/null
+  $M --plan "$d/plan.json" --issues "$d/registry.json" --gh-issues "$d/gh-issues.json" --json >"$d/out2.json" 2>/dev/null
   if python3 - "$d/out.json" "$d/out2.json" <<'PY'
 import json, sys
 a = json.load(open(sys.argv[1])); b = json.load(open(sys.argv[2]))
@@ -193,7 +193,7 @@ s_wpb2() {
   topic="$(registry_issue 201 'T1 — ambiguous topic' OPEN 'unit,T1')"
   fixture_registry "$d" "[$multi,$topic]"
   gh_issue 201 'T1 — ambiguous topic' OPEN 'unit,T1' "mentions the shared delivery topic phrase in prose" >"$d/gh-issues.json"
-  $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --report "$d/out.json" >/dev/null 2>"$d/err"
+  $M --plan "$d/plan.json" --issues "$d/registry.json" --gh-issues "$d/gh-issues.json" --report "$d/out.json" >/dev/null 2>"$d/err"
   local rc=$?
   if [ "$rc" -ne 0 ]; then
     bad "WPB.2 tool exited $rc: $(head -c 300 "$d/err")"
@@ -222,7 +222,7 @@ s_wpb3() {
   printf ',' >>"$d/gh-all.json"
   cat "$d/gh-issues-tmp.json" >>"$d/gh-all.json"
   printf ']\n' >>"$d/gh-all.json"
-  $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-all.json" --report "$d/out.json" >/dev/null 2>"$d/err"
+  $M --plan "$d/plan.json" --issues "$d/registry.json" --gh-issues "$d/gh-all.json" --report "$d/out.json" >/dev/null 2>"$d/err"
   local rc=$?
   if [ "$rc" -ne 0 ]; then
     bad "WPB.3 tool exited $rc: $(head -c 300 "$d/err")"
@@ -257,7 +257,7 @@ s_wpb4() {
   {"number": 202, "title": "branch PR", "body": "", "headRefName": "wp/T1-22222222-shared-slug", "state": "OPEN", "mergedAt": null, "closingIssuesReferences": [], "labels": [], "createdAt": "2026-12-26T00:00:00Z", "url": "https://example.invalid/202"}
 ]
 JSON
-  $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-all.json" --gh-prs "$d/gh-prs.json" --report "$d/out.json" >/dev/null 2>"$d/err"
+  $M --plan "$d/plan.json" --issues "$d/registry.json" --gh-issues "$d/gh-all.json" --gh-prs "$d/gh-prs.json" --report "$d/out.json" >/dev/null 2>"$d/err"
   local rc=$?
   if [ "$rc" -ne 0 ]; then
     bad "WPB.4 tool exited $rc: $(head -c 300 "$d/err")"
@@ -278,9 +278,9 @@ s_wpb5() {
   reg="$(registry_issue 100 'T1 — anchor candidate' OPEN 'unit,T1')"
   fixture_registry "$d" "[$reg]"
   gh_issue 100 'T1 — anchor candidate' OPEN 'unit,T1' "work package $P_ONE" >"$d/gh-issues.json"
-  $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --report "$d/report.json" >/dev/null 2>"$d/err" || {
+  $M --plan "$d/plan.json" --issues "$d/registry.json" --gh-issues "$d/gh-issues.json" --report "$d/report.json" >/dev/null 2>"$d/err" || {
     bad "WPB.5 fixture report failed: $(head -c 300 "$d/err")"; return; }
-  if ! $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --report-check "$d/report.json" >/dev/null 2>"$d/check.err"; then
+  if ! $M --plan "$d/plan.json" --issues "$d/registry.json" --gh-issues "$d/gh-issues.json" --report-check "$d/report.json" >/dev/null 2>"$d/check.err"; then
     bad "WPB.5 fixture report-check refused an identical report: $(head -c 300 "$d/check.err")"
     return
   fi
@@ -290,7 +290,7 @@ r = json.load(open(sys.argv[1]))
 r["summary"]["work_packages_anchored"] = 99
 json.dump(r, open(sys.argv[2], "w"))
 PY
-  if $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --report-check "$d/bad.json" >/dev/null 2>&1; then
+  if $M --plan "$d/plan.json" --issues "$d/registry.json" --gh-issues "$d/gh-issues.json" --report-check "$d/bad.json" >/dev/null 2>&1; then
     bad "WPB.5 report-check accepted a tampered report"
     return
   fi
@@ -324,7 +324,7 @@ PY
     return
   fi
   local same_digest
-  same_digest="$(python3 - "$report" docs/plans/architecture/a3-remediation-plan.json docs/design/data/issues.json <<'PY'
+  same_digest="$(python3 - "$report" docs/plans/architecture/a3-remediation-plan.json docs/design/data/programme.json <<'PY'
 import hashlib, json, sys
 r = json.load(open(sys.argv[1], encoding="utf-8"))
 def digest(path):
@@ -339,7 +339,7 @@ print("yes" if ok else "no")
 PY
 )"
   if [ "$same_digest" = "yes" ]; then
-    if ! $M --plan docs/plans/architecture/a3-remediation-plan.json --issues docs/design/data/issues.json --report-check "$report" >"$d/real.out" 2>"$d/real.err"; then
+    if ! $M --plan docs/plans/architecture/a3-remediation-plan.json --issues docs/design/data/programme.json --report-check "$report" >"$d/real.out" 2>"$d/real.err"; then
       bad "WPB.5 committed report differs from a fresh dry-run: $(head -c 400 "$d/real.err")"
       return
     fi
@@ -374,7 +374,7 @@ PY
   : >"$log"
 
   # dry-run default: no gh write call, one planned change; the conflicting wp label skips 103
-  if ! $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --repo fixture/repo --report "$d/dry.json" >/dev/null 2>"$d/dry.err"; then
+  if ! $M --plan "$d/plan.json" --issues "$d/registry.json" --gh-issues "$d/gh-issues.json" --repo fixture/repo --report "$d/dry.json" >/dev/null 2>"$d/dry.err"; then
     bad "WPB.6 dry-run failed: $(head -c 300 "$d/dry.err")"
     return
   fi
@@ -386,7 +386,7 @@ PY
   py_assert "$d/dry.json" 'any(x["number"] == 103 and x["reason"] == "existing_wp_label" for x in p["apply"]["skipped_other"])' "WPB.6 conflicting wp label skipped whole candidate" || return
 
   # first apply: one gh issue edit with both labels, no body edit, no call for 103
-  if ! $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --repo fixture/repo --apply --report "$d/applied.json" >/dev/null 2>"$d/apply.err"; then
+  if ! $M --plan "$d/plan.json" --issues "$d/registry.json" --gh-issues "$d/gh-issues.json" --repo fixture/repo --apply --report "$d/applied.json" >/dev/null 2>"$d/apply.err"; then
     bad "WPB.6 apply failed: $(head -c 300 "$d/apply.err")"
     return
   fi
@@ -402,7 +402,7 @@ PY
 
   # second apply against the post-apply state: zero gh calls (idempotent)
   : >"$log"
-  if ! $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues-added.json" --repo fixture/repo --apply --report "$d/again.json" >/dev/null 2>"$d/again.err"; then
+  if ! $M --plan "$d/plan.json" --issues "$d/registry.json" --gh-issues "$d/gh-issues-added.json" --repo fixture/repo --apply --report "$d/again.json" >/dev/null 2>"$d/again.err"; then
     bad "WPB.6 second apply failed: $(head -c 300 "$d/again.err")"
     return
   fi
@@ -441,7 +441,7 @@ d = sys.argv[1]
 rows = [json.load(open(f"{d}/{x}.json")) for x in "abcdefg"]
 json.dump(rows, open(f"{d}/gh-issues.json", "w"))
 PY
-  $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --report "$d/out.json" >/dev/null 2>"$d/err"
+  $M --plan "$d/plan.json" --issues "$d/registry.json" --gh-issues "$d/gh-issues.json" --report "$d/out.json" >/dev/null 2>"$d/err"
   local rc=$?
   if [ "$rc" -ne 0 ]; then
     bad "WPB.7 tool exited $rc: $(head -c 300 "$d/err")"

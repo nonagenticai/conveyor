@@ -889,6 +889,9 @@ mod tests {
         tokio::fs::create_dir_all(root.join("design/assets"))
             .await
             .expect("the temp site");
+        tokio::fs::create_dir_all(root.join("design/data"))
+            .await
+            .expect("the design data directory");
         tokio::fs::create_dir_all(root.join("design/architecture/diagrams"))
             .await
             .expect("the design diagram directory");
@@ -900,16 +903,16 @@ mod tests {
             .expect("index");
         tokio::fs::write(
             root.join("design/index.html"),
-            "<!doctype html><title>studio</title>",
+            "<!doctype html><title>design index</title>",
         )
         .await
         .expect("the design index");
         tokio::fs::write(
-            root.join("design/studio.html"),
-            "<!doctype html><title>studio</title>",
+            root.join("design/data/snapshot.js"),
+            "window.CONVEYOR_SNAPSHOT = {};",
         )
         .await
-        .expect("the design entry");
+        .expect("the design data file");
         tokio::fs::write(root.join("design/assets/plex.css"), "body{}")
             .await
             .expect("the design asset");
@@ -964,17 +967,21 @@ mod tests {
         .await
         .expect("the design index");
         assert_eq!(response.status(), StatusCode::OK);
-        assert!(body_text(response).await.contains("<title>studio</title>"));
+        assert!(
+            body_text(response)
+                .await
+                .contains("<title>design index</title>")
+        );
 
         let response = serve(
             &config(),
             Some(&root),
             None,
             &Method::GET,
-            &Uri::from_static("/design/studio.html"),
+            &Uri::from_static("/design/data/snapshot.js"),
         )
         .await
-        .expect("the design entry");
+        .expect("the design data file");
         assert_eq!(response.status(), StatusCode::OK);
 
         let response = serve(
@@ -1576,7 +1583,7 @@ mod tests {
         tokio::fs::create_dir_all(live.join("design"))
             .await
             .expect("the live design directory");
-        tokio::fs::write(image.join("design/control.js"), "window.control = 'image';")
+        tokio::fs::write(image.join("design/docs.css"), "body{}")
             .await
             .expect("the image asset");
         tokio::fs::write(live.join("design/live-only.js"), "window.live = true;")
@@ -1590,14 +1597,14 @@ mod tests {
             Some(&image),
             Some(&live),
             &Method::GET,
-            &Uri::from_static("/design/control.js"),
+            &Uri::from_static("/design/docs.css"),
         )
         .await
         .expect("the image fallback");
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
             body_text(response).await,
-            tokio::fs::read_to_string(image.join("design/control.js"))
+            tokio::fs::read_to_string(image.join("design/docs.css"))
                 .await
                 .expect("the image file"),
             "the image bytes are served unchanged"

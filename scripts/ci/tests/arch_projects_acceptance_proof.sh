@@ -58,7 +58,7 @@ ROWS=(
   "ARCHBIZ.3|harness|arch_capability_catalogue.sh:CU1.1|the capability catalogue and domain vocabulary are served from the database"
   "ARCHBIZ.4|harness|adm_phase_coverage.sh:ADMC.1|ADM phase coverage: Phase D technology baseline/target and technology_standards catalogue"
   "ARCHDATA.1|harness|data_architecture_review.sh:DATA-REV.1|the full-scope data architecture review names the measured landscape"
-  "ARCHDATA.2|harness|data_governance.sh:DATA-GOV.1|every governed catalogued table carries owner, classification and retention; gaps are named"
+  "ARCHDATA.2|rust|crates/actions/tests/data_governance.rs::governance_rows_roundtrip_and_coverage_names_an_ungoverned_table|every governed catalogued table carries owner, classification and retention; gaps are named"
   "ARCHDATA.3|harness|arch_capability_catalogue.sh:CU1.2|the capability catalogue maps every legacy capability domain to its corrected new domain"
   "ARCHDATA.4|harness|tenant_rollup.sh:RUP-TENANT.4|an approved request provisions the tenant, the first user and the one-time licence token once"
   "ARCHDATA.5|harness|c1_baseline_model_decision.sh:C1BL.1|a new tenant table carries RLS ENABLE+FORCE and a tenant_isolation policy (structural tenant isolation)"

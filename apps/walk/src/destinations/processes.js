@@ -3,6 +3,10 @@
 // write refetches, and a draft edit carries its lock version as If-Match.
 
 import { el } from "../dom.js";
+import { detailUnavailable, notGranted } from "./unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/build/processes", text: "← All processes" };
 
 /** @param {any} value @returns {any[]} */
 function rows(value) {
@@ -61,14 +65,7 @@ async function detail(ctx, id) {
 
   // #1049: the detail read is gated like its list.
   if (!ctx.hasAction("processes.get")) {
-    section.append(
-      el("p", { class: "eyebrow" }, el("a", { href: "/build/processes", text: "← All processes" })),
-      el("div", { class: "panel" },
-        el("h2", { text: "Not yet live" }),
-        el("p", { class: "field-hint", text: "processes.get is not in this principal's manifest" }),
-      ),
-    );
-    return { element: section, title: "Process" };
+    return detailUnavailable(section, { back: BACK, title: "Process", reason: notGranted("processes.get") });
   }
   section.append(
     el("p", { class: "eyebrow" }, el("a", { href: "/build/processes", text: "← All processes" })),
@@ -120,8 +117,7 @@ async function detail(ctx, id) {
     section.append(el("h2", { text: "Outputs" }), el("pre", { class: "code", text: JSON.stringify(process.outputs ?? {}, null, 2) }));
     return { element: section, title: text(process, "title") };
   } catch (error) {
-    section.replaceChildren(el("p", { class: "eyebrow" }, el("a", { href: "/build/processes", text: "← All processes" })), ctx.shell.problemPanel(error));
-    return { element: section, title: "Process" };
+    return detailUnavailable(section, { back: BACK, title: "Process", reason: ctx.shell.problemPanel(error) });
   }
 }
 

@@ -277,7 +277,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-420 tables in 13 bounded contexts; 5271 columns; 28 core entities.
+422 tables in 13 bounded contexts; 5300 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -354,7 +354,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `pi_objective` | delivery | force | mutable | 13 | `0146_safe_cadence.sql` |
 | `pi_risk` | delivery | force | mutable | 13 | `0146_safe_cadence.sql` |
 | `portfolio` | delivery | force | mutable | 10 | `0123_portfolio_hierarchy.sql` |
-| `portfolio_recommendation` | delivery | force | mutable | 13 | `0242_portfolio_recommendations.sql` |
+| `portfolio_recommendation` | delivery | force | mutable | 17 | `0242_portfolio_recommendations.sql` |
 | `programme` | delivery | force | mutable | 12 | `0002_domain.sql` |
 | `programme_baseline` | delivery | force | mutable | 11 | `0044_plan_spine.sql` |
 | `programme_cadence` | delivery | force | mutable | 14 | `0044_plan_spine.sql` |
@@ -415,7 +415,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `prompt_section` | inference | force | append-only | 10 | `0030_prompt_catalogue.sql` |
 | `runner_artefact` | inference | force | append-only | 9 | `0041_runner.sql` |
 | `runner_run` | inference | force | append-only | 14 | `0041_runner.sql` |
-| `slot_sync_outbox` | inference | force | mutable | 8 | `0235_slot_sync_outbox.sql` |
+| `slot_sync_outbox` | inference | force | mutable | 12 | `0235_slot_sync_outbox.sql` |
+| `slot_sync_outbox_history` | inference | force | append-only | 9 | `0336_slot_sync_replay.sql` |
 | `slot_sync_state` | inference | force | mutable | 7 | `0235_slot_sync_outbox.sql` |
 | `tenant_service_endpoint` | inference | force | mutable | 10 | `0157_tenant_service_endpoint.sql` |
 | `tool` | inference | force | mutable | 22 | `0055_tool_platform.sql` |
@@ -437,7 +438,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `kata_revert` | kata | force | append-only | 10 | `0067_kata_gate.sql` |
 | `app_capture` | knowledge | force | mutable | 9 | `0165_app_review.sql` |
 | `asset_template` | knowledge | force | mutable | 11 | `0234_authoring_materialisation.sql` |
-| `authoring_artifact` | knowledge | force | mutable | 16 | `0239_authoring_sources.sql` |
+| `authoring_artifact` | knowledge | force | mutable | 20 | `0239_authoring_sources.sql` |
 | `authoring_asset` | knowledge | force | mutable | 19 | `0064_authoring.sql` |
 | `authoring_asset_secret` | knowledge | force | append-only | 4 | `0244_retire_in_use.sql` |
 | `authoring_intake` | knowledge | force | mutable | 10 | `0064_authoring.sql` |
@@ -675,7 +676,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `process_step` | work | force | mutable | 24 | `0015_s11_procedure.sql` |
 | `produce_qc_result` | work | force | append-only | 11 | `0289_produce_qc_result.sql` |
 | `review_item` | work | force | mutable | 11 | `0156_review_item.sql` |
-| `run` | work | force | mutable | 32 | `0002_domain.sql` |
+| `run` | work | force | mutable | 33 | `0002_domain.sql` |
 | `run_annotation` | work | force | mutable | 13 | `0159_run_annotation.sql` |
 | `run_context_call` | work | force | append-only | 21 | `0205_knowledge_read_models.sql` |
 | `run_context_manifest` | work | force | mutable | 8 | `0205_knowledge_read_models.sql` |
@@ -698,6 +699,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `sdr_handover` | work | force | append-only | 13 | `0248_sdr_conversation.sql` |
 | `sdr_policy` | work | force | mutable | 11 | `0248_sdr_conversation.sql` |
 | `sdr_qualification` | work | force | append-only | 15 | `0248_sdr_conversation.sql` |
+| `surface_action_nonce` | work | force | append-only | 7 | `0333_surface_action_nonce.sql` |
 | `task` | work | force | mutable | 12 | `0004_board.sql` |
 | `task_list` | work | force | mutable | 10 | `0004_board.sql` |
 | `workflow` | work | force | mutable | 10 | `0019_s13_workflow.sql` |

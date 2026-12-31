@@ -1,0 +1,21 @@
+SET
+model
+01a2ab48-538a-7352-9853-81191838d917|CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)|6|3|01a2c1d1-7d4e-77a0-9606-066c215a4bde
+revisions
+01a2b446-d9ff-7bfc-9eeb-dd134c967eab|1|published|superseded|349968|02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5
+01a2c1d0-a7f5-7b15-92af-46b6c11023ca|2|published|superseded|365703|8ccd9e7e13803f5108b157913a8c5cac7789fafb83ef1c8564c34acaa8918029
+01a2c1d1-7d4e-77a0-9606-066c215a4bde|3|published|published|365962|59a68da97672004e724950f89c2942575d2ac725cc332c81a5daea16ba16d527
+approval
+01a2c1d1-2a3e-711b-b583-2df72fa2e01d|architecture_board|approved|01a1cf1e-09dd-7580-99cc-de395f3e86cc
+01a2c1d1-a7d5-78c2-8cc6-2d845b32c26f|architecture_board|approved|01a1cf1e-09dd-7580-99cc-de395f3e86cc
+decision
+01a2c1d1-2a3e-711b-b583-2df72fa2e01d|01a1cf1e-09dd-7580-99cc-de395f3e86cc|approve|rule|{"channel": "internal", "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"}
+01a2c1d1-a7d5-78c2-8cc6-2d845b32c26f|01a1cf1e-09dd-7580-99cc-de395f3e86cc|approve|rule|{"channel": "internal", "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"}
+approval-meta
+01a2c1d1-a7d5-78c2-8cc6-2d845b32c26f|{"body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e", "evidence": {"note": "issue #3111 reopen: Business-layer model synced to the 2026-12-28 24-active-capability graph; published revision seq 3 carries the truthful 173/336/5 metadata and the validation content_hash; Architecture Board decision on the published revision", "model": "docs/architecture/conveyor-strategy/models/business_hld.archimate.json", "title": "CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)", "views": 5, "package": "docs/evidence/architecture-buildout/live-acts-prepared-2026-12-23/ADM-B-GAP-04-conveyor-strategy-board-decide-model.json", "project": "CONVEYOR-STRATEGY", "elements": 173, "model_id": "01a2ab48-538a-7352-9853-81191838d917", "revision_id": "01a2c1d1-7d4e-77a0-9606-066c215a4bde", "content_hash": "59a68da97672004e724950f89c2942575d2ac725cc332c81a5daea16ba16d527", "revision_seq": 3, "relationships": 336, "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"}, "subject_id": "01a2ab48-538a-7352-9853-81191838d917", "subject_kind": "model"}
+validation
+01a2c1d1-e006-717e-b8e3-a89140169fe2|ok|59a68da97672004e724950f89c2942575d2ac725cc332c81a5daea16ba16d527|[]
+01a2c1d1-251d-791a-bef0-0ba8eb6f3c38|ok|59a68da97672004e724950f89c2942575d2ac725cc332c81a5daea16ba16d527|[]
+01a2ab5a-a586-74c5-a5ed-955f2616061e|ok|02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5|[]
+job
+01a2c1d1-9dae-7d79-bed5-d93e8a1f4d18|succeeded|1|

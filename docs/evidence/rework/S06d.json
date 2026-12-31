@@ -175,7 +175,7 @@
         },
         "source_files": {},
         "test_files": {
-          "apps/server/tests/interaction_dispatch.rs": "sha256:8e1a09afdbd1116f260d2bba5127dc565dd780ed07669091b427cf268c9f2fdc",
+          "apps/server/tests/interaction_dispatch.rs": "sha256:5e452703a5ec9353a4f245dcd65234f2969c2c23611164b029c0c545f3d53f78",
           "crates/actions/src/channel/command.rs": "sha256:71c9d36db5424234468f72b8cbf8cdcc47d5d3b73f70fdac993bb10005380b00",
           "crates/actions/src/channel/mod.rs": "sha256:d0beb0546e7f6dbb1c285ba2f7f8b370ddecb46d1c6bf19585573254f13632c3",
           "crates/actions/src/control/channels.rs": "sha256:7cecb2f15689749cd3bbe2ebf15a0e7d8b61572d983d8eefcba857ed09344dcc",
@@ -242,7 +242,7 @@
     "gate (P0): the gate check 'S06d-wsjf' did not pass; the gate check 'S06d-artefact-standard' did not pass; the gate check 'S06d-rework' did not pass"
   ],
   "gate": "The connector standard \u2014 one registry entry per kind, one inbound route, one command grammar, one multicast dispatcher and a tenant-admin grant matrix \u2014 is accepted on the \u00a75 Gate result at `99ed39f` plus the five-failure fix: clippy/fmt clean, lock OK, and every affected binary re-run green.",
-  "generated_at": "2026-12-28T06:51:09.005030+00:00",
+  "generated_at": "2026-12-28T18:53:07.894245+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06d.toml",
   "name": "Interaction connector standard \u2014 web, Telegram, MCP first",

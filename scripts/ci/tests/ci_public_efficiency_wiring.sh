@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # #3332 — offline wiring checks for the CI cost changes:
-#   * the design pack is built once in design-pack-build and consumed by design-data /
-#     design-surfaces through the `design-pack` artifact + DESIGN_PACK_PREBUILT=1;
+#   * the PR-path design-pack jobs (design-precheck/design-pack-build/design-data/design-pack)
+#     are absent after conveyor#4578; the pack is still materialised by build_pack in the
+#     image/release path (scripts/ci/design-pack.sh);
 #   * the pinned cargo-nextest tarball is downloaded once by checks-build and downloaded by
 #     each shard as the `nextest-bin` artifact, with checksum verification kept on both sides;
 #   * proof.yml carries the pinned rust-cache before its first cargo step.
 #
-# @verify=GATEFIX.13.1 design pack built once and consumed via artifact, nextest downloaded once, proof rust-cache precedes cargo
+# @verify=GATEFIX.13.1 design-pack PR jobs absent, nextest downloaded once, proof rust-cache precedes cargo
 #
 # Reads the workflow files only; no network, no compilation, seconds.
 set -euo pipefail
@@ -60,34 +61,19 @@ def check(condition: bool, message: str) -> None:
         problems.append(message)
 
 
-build = job_block("design-pack-build")
-data = job_block("design-data")
-surfaces = job_block("design-surfaces")
 checks_build = job_block("checks-build")
 shard = job_block("checks-shard")
 
-# ── 1. design pack built once ─────────────────────────────────────────────────────────────────
-check("source scripts/ci/design-pack.sh; build_pack" in active(build),
-      "design-pack-build does not call design-pack.sh's build_pack")
-check("actions/upload-artifact@" in active(build) and "name: design-pack" in active(build),
-      "design-pack-build does not upload the design-pack artifact")
-check('PACK_DATA_PIN: "1"' in active(build),
-      "design-pack-build is not in pin mode (#3463)")
-check(
-    "needs.classify.outputs.design_needed" in build and "needs.classify.outputs.merge_proven" in build,
-    "design-pack-build lost the design_needed/merge_proven skip gate",
-)
-for name, block in (("design-data", data), ("design-surfaces", surfaces)):
-    check("needs: [classify, design-pack-build]" in block,
-          f"{name} does not depend on design-pack-build")
-    check("actions/download-artifact@" in active(block) and "name: design-pack" in active(block),
-          f"{name} does not download the design-pack artifact")
-    check('DESIGN_PACK_PREBUILT: "1"' in active(block),
-          f"{name} does not set DESIGN_PACK_PREBUILT=1")
-    check("install-tool.sh pandoc" not in active(block),
-          f"{name} still installs pandoc")
-    check("PACK_DATA_PIN" not in active(block) and "PACK_BASE_SHA" not in active(block),
-          f"{name} still carries pin-build environment")
+# ── 1. the PR-path design-pack jobs are gone; build_pack remains the one materialisation ──────
+for name in ("design-precheck", "design-pack-build", "design-data", "design-pack"):
+    try:
+        job_block(name)
+    except SystemExit:
+        continue
+    problems.append(f"ci-public.yml still defines the removed design job {name}")
+pack_script = Path("scripts/ci/design-pack.sh").read_text(encoding="utf-8")
+check("build_pack() {" in pack_script, "design-pack.sh lost build_pack()")
+check("CORE=(" in pack_script and "--core)" in pack_script, "design-pack.sh lacks the CORE list/--core mode")
 
 # ── 2. nextest tarball downloaded once, consumed by the shards ────────────────────────────────
 SHA = "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f"
@@ -116,6 +102,6 @@ if problems:
     for problem in problems:
         print("FAIL:", problem)
     raise SystemExit(1)
-print("ok: #3332 design-pack build-once, nextest artifact and proof rust-cache wiring")
-print("ok: GATEFIX.13.1 design pack built once and consumed via artifact, nextest downloaded once, proof rust-cache precedes cargo")
+print("ok: #3332 design jobs absent, nextest artifact and proof rust-cache wiring")
+print("ok: GATEFIX.13.1 design-pack PR jobs absent, nextest downloaded once, proof rust-cache precedes cargo")
 PY

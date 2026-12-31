@@ -12,12 +12,18 @@
 //! before the exchange.
 
 use std::cell::RefCell;
+use std::future::Future;
+use std::pin::Pin;
+use std::task::{Context, Poll, Waker};
 
 use serde_json::{Value, json};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 
+use super::session_flow::{
+    self, EXPIRED_NOTICE, REFRESH_KEY, RefreshOutcome, TENANT_KEY, TenantState,
+};
 use super::{manifest, pkce, problem, route, session, sse, tenant};
 
 /// The PKCE verifier's sessionStorage key (cleared when the callback is consumed).
@@ -42,6 +48,10 @@ pub enum Status {
     TenantRequired,
     /// `/api/me` answered; the manifest and the read model were loaded.
     SignedIn,
+    /// `/api/me` answered with zero memberships for an authenticated human: there is no
+    /// workspace to load, so nothing tenant-scoped is sent and the panel offers Sign out
+    /// (#4430). Never a signed-in state without a tenant and never a dead-end error.
+    NoWorkspace,
     /// The boot sequence failed; `error` says how.
     Error,
 }
@@ -54,6 +64,7 @@ impl Status {
             Status::SignedOut => "signed-out",
             Status::TenantRequired => "tenant-required",
             Status::SignedIn => "signed-in",
+            Status::NoWorkspace => "no-workspace",
             Status::Error => "error",
         }
     }
@@ -85,6 +96,9 @@ pub struct Runtime {
     pub client_id: String,
     /// The access token — memory only, never serialised to storage or a URL.
     pub token: Option<String>,
+    /// The refresh token — session-scoped, mirrored in sessionStorage under `REFRESH_KEY`.
+    /// Never the access token: that stays in `token` only.
+    refresh_token: Option<String>,
     /// The active tenant id (sent as `X-Active-Tenant`).
     pub tenant: Option<String>,
     /// The principal's display name and subject.
@@ -120,6 +134,11 @@ pub struct Runtime {
     pub sse_last_id: String,
     /// The unconsumed SSE tail.
     pub sse_buffer: String,
+    /// The access token the open stream was started with (401 recovery compares against it).
+    sse_sent_token: Option<String>,
+    /// The open stream's one-retry state (`session_flow::StreamAuth`): a fresh stream may
+    /// renew once; a reopened stream resets on its first chunk, so the next expiry renews.
+    sse_auth: session_flow::StreamAuth,
     /// The last refusal, verbatim.
     pub problem: Option<problem::Problem>,
     /// A boot-level failure (no session, not a server refusal).
@@ -171,8 +190,45 @@ pub fn session_key() -> Option<(String, String)> {
     })
 }
 
+/// The single-flight refresh state (see `REFRESH`).
+#[derive(Default)]
+struct RefreshFlight {
+    running: bool,
+    generation: u64,
+    outcome: Option<RefreshOutcome>,
+}
+
+/// A caller awaiting the in-flight refresh exchange.
+struct RefreshWait {
+    since: u64,
+}
+
+impl Future for RefreshWait {
+    type Output = RefreshOutcome;
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<RefreshOutcome> {
+        let ready = REFRESH.with(|state| {
+            let state = state.borrow();
+            if state.generation != self.since {
+                Some(state.outcome.clone().unwrap_or(RefreshOutcome::Refused))
+            } else {
+                None
+            }
+        });
+        if let Some(outcome) = ready {
+            return Poll::Ready(outcome);
+        }
+        REFRESH_WAKERS.with(|slot| slot.borrow_mut().push(cx.waker().clone()));
+        Poll::Pending
+    }
+}
+
 thread_local! {
     static RT: RefCell<Runtime> = RefCell::new(Runtime::default());
+    /// One token-endpoint exchange serves every concurrent 401 caller: a caller that arrives
+    /// while an exchange runs awaits its outcome instead of sending a second grant.
+    static REFRESH: RefCell<RefreshFlight> = RefCell::new(RefreshFlight::default());
+    /// Wakers of the callers awaiting the in-flight exchange.
+    static REFRESH_WAKERS: RefCell<Vec<Waker>> = const { RefCell::new(Vec::new()) };
     /// The live SSE callback. One stream at a time; replaced on re-subscribe.
     static SSE_CALLBACK: RefCell<Option<Closure<dyn FnMut(JsValue)>>> = const { RefCell::new(None) };
     /// The `popstate` callback, installed once at boot.
@@ -302,16 +358,168 @@ async fn request(
     })
 }
 
-fn session_headers() -> Vec<(String, String)> {
-    with(|rt| session::headers(rt.token.as_deref(), rt.tenant.as_deref()))
+/// The credential pair one request was sent with: a 401 retry reuses the SAME tenant header.
+#[derive(Clone)]
+struct SentSession {
+    token: Option<String>,
+    tenant: Option<String>,
 }
 
-fn json_headers(extra: &[(&str, &str)]) -> Vec<(String, String)> {
-    let mut headers = session_headers();
-    for (name, value) in extra {
-        headers.push((name.to_string(), value.to_string()));
-    }
+fn sent_session() -> SentSession {
+    with(|rt| SentSession {
+        token: rt.token.clone(),
+        tenant: rt.tenant.clone(),
+    })
+}
+
+fn build_headers(sent: &SentSession, extra: &[(String, String)]) -> Vec<(String, String)> {
+    let mut headers = session::headers(sent.token.as_deref(), sent.tenant.as_deref());
+    headers.extend(extra.iter().cloned());
     headers
+}
+
+fn store_refresh_token(value: &str) {
+    session_set(REFRESH_KEY, value);
+    with(|rt| rt.refresh_token = Some(value.to_string()));
+}
+
+fn clear_refresh_token() {
+    session_remove(REFRESH_KEY);
+    with(|rt| rt.refresh_token = None);
+}
+
+/// Exchanges the stored refresh token once. Updates the in-memory access token and the stored
+/// refresh token (when rotated); a refusal drops the refresh key. Never writes the access
+/// token to storage.
+async fn exchange_refresh_token() -> RefreshOutcome {
+    let refresh = with(|rt| rt.refresh_token.clone())
+        .filter(|value| !value.is_empty())
+        .or_else(|| {
+            let stored = session_get(REFRESH_KEY);
+            (!stored.is_empty()).then_some(stored)
+        });
+    let Some(refresh) = refresh else {
+        clear_refresh_token();
+        return RefreshOutcome::Refused;
+    };
+    let (issuer, client_id) = with(|rt| (rt.issuer.clone(), rt.client_id.clone()));
+    if issuer.is_empty() || client_id.is_empty() {
+        clear_refresh_token();
+        return RefreshOutcome::Refused;
+    }
+    let headers = vec![
+        (
+            "content-type".to_string(),
+            "application/x-www-form-urlencoded".to_string(),
+        ),
+        ("accept".to_string(), "application/json".to_string()),
+    ];
+    let body = pkce::refresh_body(&client_id, &refresh);
+    let reply = match request("POST", &pkce::token_url(&issuer), &headers, Some(body)).await {
+        Ok(reply) => reply,
+        Err(_) => return RefreshOutcome::Unavailable,
+    };
+    let outcome = session_flow::refresh_outcome(reply.status, &reply.body);
+    match &outcome {
+        RefreshOutcome::Renewed {
+            access_token,
+            refresh_token,
+        } => {
+            with(|rt| rt.token = Some(access_token.clone()));
+            if let Some(rotated) = refresh_token.as_deref().filter(|value| !value.is_empty()) {
+                store_refresh_token(rotated);
+            }
+        }
+        RefreshOutcome::Refused => clear_refresh_token(),
+        RefreshOutcome::Unavailable => {}
+    }
+    outcome
+}
+
+/// Runs the refresh grant, or awaits the one already in flight.
+async fn refresh_access_token() -> RefreshOutcome {
+    let lead = REFRESH.with(|state| {
+        let mut state = state.borrow_mut();
+        if state.running {
+            false
+        } else {
+            state.running = true;
+            true
+        }
+    });
+    if !lead {
+        let since = REFRESH.with(|state| state.borrow().generation);
+        return RefreshWait { since }.await;
+    }
+    let outcome = exchange_refresh_token().await;
+    REFRESH.with(|state| {
+        let mut state = state.borrow_mut();
+        state.running = false;
+        state.generation += 1;
+        state.outcome = Some(outcome.clone());
+    });
+    REFRESH_WAKERS.with(|slot| {
+        for waker in slot.borrow_mut().drain(..) {
+            waker.wake();
+        }
+    });
+    outcome
+}
+
+/// Recovers from a 401: if another caller already renewed the token since `sent` was built,
+/// reuse the new token; otherwise run the single-flight refresh. `Err(())` means no retry is
+/// possible — a refusal has already ended the session with the expiry notice, while an
+/// unreachable token endpoint leaves the session as it was.
+async fn recover_session(sent: &SentSession) -> Result<String, ()> {
+    if matches!(
+        with(|rt| rt.status),
+        Status::SignedOut | Status::NoWorkspace | Status::Error
+    ) {
+        return Err(());
+    }
+    if let Some(current) = with(|rt| rt.token.clone())
+        && Some(current.as_str()) != sent.token.as_deref()
+    {
+        return Ok(current);
+    }
+    match refresh_access_token().await {
+        RefreshOutcome::Renewed { access_token, .. } => Ok(access_token),
+        RefreshOutcome::Refused => {
+            end_session(Some(EXPIRED_NOTICE));
+            Err(())
+        }
+        RefreshOutcome::Unavailable => Err(()),
+    }
+}
+
+/// Sends one authenticated request; on 401 runs [`recover_session`] once and retries the
+/// original call once with the new bearer and the same active-tenant header. A refused renewal
+/// or a second 401 ends the session cleanly.
+async fn request_authenticated(
+    method: &str,
+    path: &str,
+    extra: &[(String, String)],
+    body: Option<String>,
+) -> Result<Reply, String> {
+    let sent = sent_session();
+    let headers = build_headers(&sent, extra);
+    let reply = request(method, path, &headers, body.clone()).await?;
+    if reply.status != 401 {
+        return Ok(reply);
+    }
+    let Ok(token) = recover_session(&sent).await else {
+        return Ok(reply);
+    };
+    let retry = SentSession {
+        token: Some(token),
+        tenant: sent.tenant,
+    };
+    let headers = build_headers(&retry, extra);
+    let reply = request(method, path, &headers, body).await?;
+    if reply.status == 401 {
+        end_session(Some(EXPIRED_NOTICE));
+    }
+    Ok(reply)
 }
 
 /// Invokes one action (`POST /api/actions/{name}/invocations`) and returns its `output`.
@@ -333,9 +541,9 @@ async fn invoke_with(
     idempotency_key: Option<&str>,
     approval_id: Option<&str>,
 ) -> Result<Value, problem::Problem> {
-    let headers = session::with_idempotency_key(
+    let extra = session::with_idempotency_key(
         session::with_if_match(
-            json_headers(&[("content-type", "application/json")]),
+            vec![("content-type".to_string(), "application/json".to_string())],
             if_match,
         ),
         idempotency_key,
@@ -346,7 +554,7 @@ async fn invoke_with(
     }
     .to_string();
     let path = format!("/api/actions/{name}/invocations");
-    match request("POST", &path, &headers, Some(body)).await {
+    match request_authenticated("POST", &path, &extra, Some(body)).await {
         Ok(reply) if (200..300).contains(&reply.status) => {
             let value: Value = serde_json::from_str(&reply.body).unwrap_or(Value::Null);
             Ok(value.get("output").cloned().unwrap_or(value))
@@ -415,8 +623,8 @@ pub async fn describe(name: &str) -> Result<Value, problem::Problem> {
 /// `/api/boards/<id>`), with the same session headers and the same verbatim refusal mapping
 /// as an action invocation.
 pub async fn get_json(path: &str) -> Result<Value, problem::Problem> {
-    let headers = json_headers(&[("accept", "application/json")]);
-    match request("GET", path, &headers, None).await {
+    let extra = vec![("accept".to_string(), "application/json".to_string())];
+    match request_authenticated("GET", path, &extra, None).await {
         Ok(reply) if (200..300).contains(&reply.status) => {
             Ok(serde_json::from_str(&reply.body).unwrap_or(Value::Null))
         }
@@ -434,7 +642,33 @@ pub async fn get_json(path: &str) -> Result<Value, problem::Problem> {
 /// the browser's saved file, and a refusal is the mapped problem, verbatim (a 503 unconfigured
 /// store included).
 pub async fn download_artefact(path: &str, name: &str) -> Result<(), problem::Problem> {
-    let headers = json_headers(&[("accept", "*/*")]);
+    let sent = sent_session();
+    let (status, value) = download_once(&sent, path, name)
+        .await
+        .map_err(bridge_problem)?;
+    if status != 401 {
+        return download_result(status, &value);
+    }
+    match recover_session(&sent).await {
+        Ok(token) => {
+            let retry = SentSession {
+                token: Some(token),
+                tenant: sent.tenant,
+            };
+            let (status, value) = download_once(&retry, path, name)
+                .await
+                .map_err(bridge_problem)?;
+            if status == 401 {
+                end_session(Some(EXPIRED_NOTICE));
+            }
+            download_result(status, &value)
+        }
+        Err(()) => download_result(status, &value),
+    }
+}
+
+async fn download_once(sent: &SentSession, path: &str, name: &str) -> Result<(u16, Value), String> {
+    let headers = build_headers(sent, &[("accept".to_string(), "*/*".to_string())]);
     let mut map = serde_json::Map::new();
     for (header, value) in &headers {
         map.insert(header.clone(), Value::String(value.clone()));
@@ -444,11 +678,13 @@ pub async fn download_artefact(path: &str, name: &str) -> Result<(), problem::Pr
         "headers": map,
         "name": name,
     });
-    let value = call_async("download", &[JsValue::from_str(&spec.to_string())])
-        .await
-        .map_err(bridge_problem)?;
-    let value = envelope(value).map_err(bridge_problem)?;
+    let value = call_async("download", &[JsValue::from_str(&spec.to_string())]).await?;
+    let value = envelope(value)?;
     let status = value.get("status").and_then(Value::as_u64).unwrap_or(0) as u16;
+    Ok((status, value))
+}
+
+fn download_result(status: u16, value: &Value) -> Result<(), problem::Problem> {
     if (200..300).contains(&status) && value.get("saved").and_then(Value::as_bool) == Some(true) {
         return Ok(());
     }
@@ -594,8 +830,36 @@ async fn boot_inner() -> Result<(), String> {
     });
 
     let callback = with(|rt| rt.pending_callback.take()).unwrap_or(Value::Null);
-    if callback.get("present").and_then(Value::as_bool) == Some(true) {
+    let has_callback = callback.get("present").and_then(Value::as_bool) == Some(true);
+    if has_callback {
         complete_callback(&callback).await?;
+    }
+
+    // Reload resume: a stored refresh token (sessionStorage) is exchanged for a fresh access
+    // token before `/api/me` is read. A refused refresh lands on the signed-out screen without
+    // a request; the access token is never persisted anywhere.
+    let (mode, has_token) = with(|rt| (rt.auth_mode, rt.token.is_some()));
+    let stored_refresh = session_get(REFRESH_KEY);
+    if session_flow::should_resume(mode, has_callback, has_token, &stored_refresh) {
+        store_refresh_token(&stored_refresh);
+        match refresh_access_token().await {
+            RefreshOutcome::Renewed { .. } => {}
+            RefreshOutcome::Refused => {
+                end_session(None);
+                return Ok(());
+            }
+            RefreshOutcome::Unavailable => {
+                return Err(
+                    "the token endpoint could not be reached to resume the session".to_string(),
+                );
+            }
+        }
+    }
+
+    // The chosen workspace is read before `/api/me` so the identity read carries its header.
+    let stored_tenant = session_get(TENANT_KEY);
+    if !stored_tenant.is_empty() {
+        with(|rt| rt.tenant = Some(stored_tenant));
     }
 
     refresh_me().await?;
@@ -604,7 +868,13 @@ async fn boot_inner() -> Result<(), String> {
     // (measured 400 `active_tenant_required`, #1546).
     let ready = with(|rt| rt.status == Status::SignedIn && rt.tenant.is_some());
     if ready {
-        load_manifest().await?;
+        if let Err(message) = load_manifest().await {
+            if with(|rt| rt.status) == Status::SignedOut {
+                touch();
+                return Ok(());
+            }
+            return Err(message);
+        }
         let _ = refresh_decisions().await;
     }
     touch();
@@ -660,16 +930,16 @@ async fn complete_callback(callback: &Value) -> Result<(), String> {
     if reply.status != 200 {
         return Err(format!("token exchange refused ({})", reply.status));
     }
-    let payload: Value = serde_json::from_str(&reply.body).map_err(|error| error.to_string())?;
-    let token = payload
-        .get("access_token")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_string();
-    if token.is_empty() {
-        return Err("token exchange returned no access token".to_string());
+    let pair = session_flow::parse_token_payload(&reply.body)?;
+    with(|rt| rt.token = Some(pair.access_token));
+    match pair
+        .refresh_token
+        .as_deref()
+        .filter(|value| !value.is_empty())
+    {
+        Some(refresh) => store_refresh_token(refresh),
+        None => clear_refresh_token(),
     }
-    with(|rt| rt.token = Some(token));
     if !return_hash.is_empty() {
         call("replaceHash", &[JsValue::from_str(&return_hash)])?;
     }
@@ -678,10 +948,19 @@ async fn complete_callback(callback: &Value) -> Result<(), String> {
 
 /// `GET /api/me`; one membership is named automatically so every later call carries a tenant.
 async fn refresh_me() -> Result<(), String> {
-    refresh_me_with(false).await
+    refresh_me_flow(MeRetry::default()).await
 }
 
-async fn refresh_me_with(retried: bool) -> Result<(), String> {
+/// The bounded retries `/api/me` may take: the single-membership pick, a 401 renewal and a
+/// stale stored workspace. Each runs at most once, so a server that never settles terminates.
+#[derive(Clone, Copy, Default)]
+struct MeRetry {
+    pick: bool,
+    unauthorized: bool,
+    stale_tenant: bool,
+}
+
+async fn refresh_me_flow(retry: MeRetry) -> Result<(), String> {
     // No credential can exist yet, so the request would only ever be a 401: in dev mode
     // without the dev cookie, and in every mode while the token is not in memory. Asking
     // anyway would paint a failed request the player did nothing to cause.
@@ -692,26 +971,90 @@ async fn refresh_me_with(retried: bool) -> Result<(), String> {
             rt.status = Status::SignedOut;
             rt.principal = None;
             rt.principal_id = None;
+            rt.memberships.clear();
             rt.tenant = None;
+            rt.tenant_slug.clear();
             rt.manifest.clear();
         });
         return Ok(());
     }
-    let reply = request("GET", "/api/me", &session_headers(), None).await?;
+    let sent = sent_session();
+    let reply = request("GET", "/api/me", &build_headers(&sent, &[]), None).await?;
     if reply.status == 401 {
-        // The credential-less boot returned above, so any 401 here had a credential to
-        // present — an in-memory token or the dev cookie. That is not "never signed in":
-        // it is a session the server rejected (unprovisioned, expired, rotated), and the
-        // player can only recover if the door says so.
+        let renewable = with(|rt| rt.token.is_some() || rt.refresh_token.is_some())
+            || !session_get(REFRESH_KEY).is_empty();
+        if renewable {
+            if retry.unauthorized {
+                // A second 401 after a successful renewal ends the session cleanly.
+                end_session(Some(EXPIRED_NOTICE));
+                return Ok(());
+            }
+            match recover_session(&sent).await {
+                Ok(_) => {
+                    return Box::pin(refresh_me_flow(MeRetry {
+                        unauthorized: true,
+                        ..retry
+                    }))
+                    .await;
+                }
+                Err(()) => {
+                    if with(|rt| rt.status) == Status::SignedOut {
+                        return Ok(());
+                    }
+                    return Err("/api/me answered 401".to_string());
+                }
+            }
+        }
+        // Dev cookie mode with no refresh token has no way to renew: the credential-less
+        // boot returned above, so a 401 here is a session the server rejected (GATE.6).
         with(|rt| {
             rt.principal = None;
             rt.principal_id = None;
+            rt.memberships.clear();
             rt.tenant = None;
+            rt.tenant_slug.clear();
             rt.manifest.clear();
             rt.status = Status::Error;
             rt.error = Some("Your session could not be verified; sign in again.".to_string());
         });
         return Ok(());
+    }
+    if reply.status == 400 || reply.status == 403 {
+        let problem = problem::Problem::from_body(reply.status, &reply.body);
+        if session_flow::stale_tenant(&problem) && !retry.stale_tenant {
+            // The stored workspace is stale or forged: drop it and re-read `/api/me` without
+            // the header, so the player gets the picker instead of a failed action.
+            session_remove(TENANT_KEY);
+            with(|rt| {
+                rt.tenant = None;
+                rt.tenant_slug.clear();
+            });
+            return Box::pin(refresh_me_flow(MeRetry {
+                stale_tenant: true,
+                ..retry
+            }))
+            .await;
+        }
+        if session_flow::tenant_required(&problem) {
+            if with(|rt| rt.tenant.is_some()) && !retry.stale_tenant {
+                // Re-read without the header to learn the memberships; the picker needs them.
+                session_remove(TENANT_KEY);
+                with(|rt| {
+                    rt.tenant = None;
+                    rt.tenant_slug.clear();
+                });
+                return Box::pin(refresh_me_flow(MeRetry {
+                    stale_tenant: true,
+                    ..retry
+                }))
+                .await;
+            }
+            with(|rt| {
+                rt.status = Status::TenantRequired;
+                rt.error = None;
+            });
+            return Ok(());
+        }
     }
     if reply.status != 200 {
         return Err(format!("/api/me answered {}", reply.status));
@@ -745,31 +1088,65 @@ async fn refresh_me_with(retried: bool) -> Result<(), String> {
     let picked = active.is_none() && memberships.len() == 1;
     // The server never guesses a tenant: several memberships and no active tenant is the one
     // answer this client must not act on until the player names one (#1546, measured 400 on
-    // /api/actions for a 2-membership sign-in).
-    let must_choose = tenant::needs_choice(active.as_deref(), &memberships);
-    let tenant = tenant::choose_active(active.as_deref(), &memberships)
-        .or_else(|| with(|rt| rt.tenant.clone()));
+    // /api/actions for a 2-membership sign-in). Zero memberships is the separate honest
+    // no-workspace state (#4430).
+    let state = session_flow::tenant_state(active.as_deref(), &memberships);
+    let must_choose = state == TenantState::TenantRequired;
+    let tenant = if must_choose || memberships.is_empty() {
+        None
+    } else {
+        tenant::choose_active(active.as_deref(), &memberships)
+            .or_else(|| with(|rt| rt.tenant.clone()))
+    };
+    let slug = if tenant.is_none() {
+        String::new()
+    } else if active.is_some() || memberships.len() == 1 {
+        active_slug
+    } else {
+        with(|rt| rt.tenant_slug.clone())
+    };
+    let status = match state {
+        TenantState::NoWorkspace => Status::NoWorkspace,
+        TenantState::TenantRequired => Status::TenantRequired,
+        TenantState::Ready => {
+            if tenant.is_some() {
+                Status::SignedIn
+            } else {
+                Status::TenantRequired
+            }
+        }
+    };
     with(|rt| {
         if rt.tenant != tenant || rt.principal_id != principal_id {
             rt.manifest.clear();
         }
-        rt.status = if must_choose && tenant.is_none() {
-            Status::TenantRequired
-        } else {
-            Status::SignedIn
-        };
+        rt.status = status;
         rt.principal = Some((display.clone(), subject.clone()));
         rt.principal_id = principal_id;
-        rt.tenant = tenant;
-        rt.tenant_slug = active_slug;
+        rt.tenant = tenant.clone();
+        rt.tenant_slug = slug;
         rt.memberships = memberships;
+        if status != Status::SignedIn {
+            rt.manifest.clear();
+        }
         rt.error = None;
     });
+    if status == Status::SignedIn {
+        if let Some(tenant) = tenant.as_deref() {
+            session_set(TENANT_KEY, tenant);
+        }
+    } else if status == Status::NoWorkspace || tenant.is_none() {
+        session_remove(TENANT_KEY);
+    }
     // The single-membership pick needs a second read so the server's answer names the tenant.
     // Only a pick that has not already been retried recurses: a server that never names the
     // tenant must terminate, not spin.
-    if picked && !retried {
-        let _ = Box::pin(refresh_me_with(true)).await;
+    if picked && !retry.pick {
+        let _ = Box::pin(refresh_me_flow(MeRetry {
+            pick: true,
+            ..retry
+        }))
+        .await;
     }
     Ok(())
 }
@@ -779,7 +1156,8 @@ async fn load_manifest() -> Result<(), String> {
     let Some(session) = session_key() else {
         return Ok(());
     };
-    let reply = request("GET", "/api/actions", &session_headers(), None).await?;
+    let extra = vec![("accept".to_string(), "application/json".to_string())];
+    let reply = request_authenticated("GET", "/api/actions", &extra, None).await?;
     if reply.status != 200 {
         return Err(format!("/api/actions answered {}", reply.status));
     }
@@ -950,6 +1328,83 @@ pub fn create_decision() {
     });
 }
 
+/// Ends the in-memory session: clears the access token, the stored refresh token, the chosen
+/// workspace, the identity, the manifest, the read model and the stream, and lands on
+/// `Status::SignedOut` with the optional notice. `session_key()` then returns `None`, so every
+/// tenant-scoped poller stops on its own.
+pub fn end_session(notice: Option<&str>) {
+    close_stream();
+    with(|rt| {
+        rt.token = None;
+        rt.refresh_token = None;
+        rt.principal = None;
+        rt.principal_id = None;
+        rt.memberships.clear();
+        rt.tenant = None;
+        rt.tenant_slug.clear();
+        rt.manifest.clear();
+        rt.decisions.clear();
+        rt.selected = None;
+        rt.listed = 0;
+        rt.sse_topic = None;
+        rt.sse_handle = None;
+        rt.sse_frames = 0;
+        rt.sse_last.clear();
+        rt.sse_last_id.clear();
+        rt.sse_buffer.clear();
+        rt.sse_sent_token = None;
+        rt.sse_auth = session_flow::StreamAuth::Live;
+        rt.problem = None;
+        rt.status = Status::SignedOut;
+        rt.error = notice.map(str::to_string);
+    });
+    session_remove(REFRESH_KEY);
+    session_remove(TENANT_KEY);
+    touch();
+}
+
+/// Signs out: clears the local session and storage keys first, then ends the credential — the
+/// dev cookie through `POST /__dev/logout` (followed by a reload of `/`), or the OIDC session
+/// through the issuer's end-session endpoint with this origin as the post-logout redirect.
+pub fn sign_out() {
+    let (mode, issuer, client_id) =
+        with(|rt| (rt.auth_mode, rt.issuer.clone(), rt.client_id.clone()));
+    session_remove(VERIFIER_KEY);
+    session_remove(STATE_KEY);
+    session_remove(RETURN_KEY);
+    end_session(None);
+    spawn_local(async move {
+        if mode == "dev" {
+            let reply = request(
+                "POST",
+                "/__dev/logout",
+                &[("accept".to_string(), "application/json".to_string())],
+                None,
+            )
+            .await;
+            if let Ok(reply) = reply
+                && (200..400).contains(&reply.status)
+            {
+                let _ = call("assign", &[JsValue::from_str("/")]);
+                return;
+            }
+            with(|rt| {
+                rt.error = Some("the dev sign-out was refused".to_string());
+                rt.status = Status::Error;
+            });
+            touch();
+            return;
+        }
+        if mode == "oidc" && !issuer.is_empty() && !client_id.is_empty() {
+            let origin = string_call("currentOrigin");
+            let url = pkce::logout_url(&issuer, &client_id, &pkce::redirect_uri(&origin));
+            let _ = call("assign", &[JsValue::from_str(&url)]);
+            return;
+        }
+        let _ = call("assign", &[JsValue::from_str("/")]);
+    });
+}
+
 /// The player's tenant choice (#1546): names one of their own memberships and then loads what
 /// the boot withheld. An id outside the caller's rows is ignored — the picker only draws real
 /// rows, and a forged id must never become a request header.
@@ -962,10 +1417,24 @@ pub fn choose_tenant(tenant_id: &str) {
     let Some(membership) = with(|rt| tenant::find(&rt.memberships, tenant_id).cloned()) else {
         return;
     };
+    session_set(TENANT_KEY, &membership.id);
+    close_stream();
     with(|rt| {
-        if rt.tenant.as_deref() != Some(membership.id.as_str()) {
-            rt.manifest.clear();
-        }
+        // Invalidate any in-flight `refresh_decisions` for the previous tenant so its answer
+        // cannot land in the newly cleared read model.
+        rt.read_generation += 1;
+        rt.manifest.clear();
+        rt.decisions.clear();
+        rt.selected = None;
+        rt.listed = 0;
+        rt.sse_topic = None;
+        rt.sse_handle = None;
+        rt.sse_frames = 0;
+        rt.sse_last.clear();
+        rt.sse_last_id.clear();
+        rt.sse_buffer.clear();
+        rt.sse_sent_token = None;
+        rt.sse_auth = session_flow::StreamAuth::Live;
         rt.tenant = Some(membership.id.clone());
         rt.tenant_slug = membership.slug.clone();
         rt.status = Status::SignedIn;
@@ -975,11 +1444,13 @@ pub fn choose_tenant(tenant_id: &str) {
     touch();
     spawn_local(async move {
         if let Err(message) = load_manifest().await {
-            with(|rt| {
-                rt.status = Status::Error;
-                rt.error = Some(message);
-                rt.manifest.clear();
-            });
+            if with(|rt| rt.status) != Status::SignedOut {
+                with(|rt| {
+                    rt.status = Status::Error;
+                    rt.error = Some(message);
+                    rt.manifest.clear();
+                });
+            }
         } else {
             with(|rt| {
                 rt.status = Status::SignedIn;
@@ -1063,9 +1534,32 @@ pub fn subscribe_topic(topic: &str) -> Result<(), String> {
     }
     close_stream();
     let topic = topic.to_string();
+    with(|rt| {
+        rt.sse_topic = Some(topic.clone());
+        rt.sse_handle = None;
+        rt.sse_frames = 0;
+        rt.sse_last.clear();
+        rt.sse_last_id.clear();
+        rt.sse_buffer.clear();
+        rt.sse_sent_token = None;
+        rt.sse_auth = session_flow::StreamAuth::Live;
+    });
+    open_stream(&topic, None)?;
+    touch();
+    Ok(())
+}
+
+/// Opens one SSE request with the current session headers, optionally resuming from a
+/// `Last-Event-ID` cursor. The stream callback is replaced on every open.
+fn open_stream(topic: &str, last_id: Option<&str>) -> Result<(), String> {
     let encoded = topic.replace(':', "%3A");
     let path = format!("/api/events?topics={encoded}");
-    let headers = json_headers(&[("accept", "text/event-stream")]);
+    let mut extra = vec![("accept".to_string(), "text/event-stream".to_string())];
+    if let Some(last_id) = last_id.filter(|value| !value.is_empty()) {
+        extra.push(("last-event-id".to_string(), last_id.to_string()));
+    }
+    let sent = sent_session();
+    let headers = build_headers(&sent, &extra);
     let callback =
         Closure::<dyn FnMut(JsValue)>::new(move |value: JsValue| on_stream_message(value));
     let function: js_sys::Function = callback
@@ -1081,14 +1575,9 @@ pub fn subscribe_topic(topic: &str) -> Result<(), String> {
     let handle = call("sse", &[JsValue::from_str(&spec), function.into()])?;
     let id = handle.as_f64().unwrap_or(0.0) as i32;
     with(|rt| {
-        rt.sse_topic = Some(topic);
         rt.sse_handle = Some(id);
-        rt.sse_frames = 0;
-        rt.sse_last.clear();
-        rt.sse_last_id.clear();
-        rt.sse_buffer.clear();
+        rt.sse_sent_token = sent.token;
     });
-    touch();
     Ok(())
 }
 
@@ -1096,6 +1585,7 @@ fn close_stream() {
     if let Some(id) = with(|rt| rt.sse_handle.take()) {
         let _ = call("sseClose", &[JsValue::from_f64(f64::from(id))]);
     }
+    with(|rt| rt.sse_sent_token = None);
     SSE_CALLBACK.with(|slot| {
         *slot.borrow_mut() = None;
     });
@@ -1112,6 +1602,7 @@ fn on_stream_message(value: JsValue) {
     if let Some(chunk) = message.get("chunk").and_then(Value::as_str) {
         let frames = with(|rt| {
             rt.sse_buffer.push_str(chunk);
+            rt.sse_auth = rt.sse_auth.on_chunk();
             let (frames, rest) = sse::parse_buffer(&rt.sse_buffer);
             rt.sse_buffer = rest;
             frames
@@ -1139,12 +1630,54 @@ fn on_stream_message(value: JsValue) {
             touch();
         }
     } else if let Some(error) = message.get("error").and_then(Value::as_str) {
+        let status = message.get("status").and_then(Value::as_u64).unwrap_or(0) as u16;
         with(|rt| {
             rt.sse_handle = None;
             rt.sse_last = format!("stream: {error}");
         });
+        if status == 401 {
+            recover_stream();
+        }
         touch();
     }
+}
+
+/// Handles a 401 on the stream: renews the token once through the same single-flight path and
+/// re-opens the topic with the new bearer and the `Last-Event-ID` cursor. A refusal (or a 401 on
+/// the reopened stream before its first chunk proves it live) ends the session cleanly; once a
+/// chunk arrives the stream is live again and a later expiry renews once more.
+fn recover_stream() {
+    let (topic, last_id, sent_token, auth) = with(|rt| {
+        (
+            rt.sse_topic.clone(),
+            rt.sse_last_id.clone(),
+            rt.sse_sent_token.clone(),
+            rt.sse_auth,
+        )
+    });
+    let Some(topic) = topic else {
+        return;
+    };
+    let (renew, next) = auth.on_unauthorized();
+    if !renew {
+        end_session(Some(EXPIRED_NOTICE));
+        return;
+    }
+    with(|rt| rt.sse_auth = next);
+    spawn_local(async move {
+        let sent = SentSession {
+            token: sent_token,
+            tenant: with(|rt| rt.tenant.clone()),
+        };
+        if recover_session(&sent).await.is_ok()
+            && with(|rt| {
+                rt.status == Status::SignedIn && rt.sse_topic.as_deref() == Some(topic.as_str())
+            })
+        {
+            let _ = open_stream(&topic, Some(&last_id));
+            touch();
+        }
+    });
 }
 
 // ── history ─────────────────────────────────────────────────────────────────────────────

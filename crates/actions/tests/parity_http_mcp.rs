@@ -4356,7 +4356,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let id = seed_gate(pg, ctx).await;
             ctx.push("approvals.escalate", id);
         }
-        "channels.get" | "channels.test" => {
+        "channels.get" | "channels.test" | "channels.webhook_repair" => {
             // A read/test needs a real binding; one fresh web route per round.
             let key = Uuid::now_v7();
             let mut prepared = None;
@@ -6031,6 +6031,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("teams.get", json!({}), None),
         plain("teams.list", json!({}), None),
         plain("teams.update", json!({}), None),
+        plain("tenant_services.slot_sync_list", json!({}), None),
+        plain("tenant_services.slot_sync_replay", json!({}), None),
         plain("tranche_teams.add", json!({}), None),
         plain("tranche_teams.list", json!({}), None),
         plain("tranche_teams.remove", json!({}), None),
@@ -7437,6 +7439,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         prepared_field("channels.get", "binding_id", None),
         prepared_field("channels.test", "binding_id", None),
+        // The prepared binding is a `web` route; webhook repair only applies to Telegram and
+        // answers 422 on both transports.
+        expecting(
+            prepared_field("channels.webhook_repair", "binding_id", None),
+            422,
+        ),
         // ── S07's governance surface ─────────────────────────────────────────────────────
         {
             // The key is derived from the title and unique per (tenant, kind), so it is minted
@@ -10767,6 +10775,16 @@ fn authoring_samples() -> Vec<Sample> {
             });
             expecting(sample, 201)
         },
+        // #3771: an unknown artifact is refused 404 on both transports; the promotion branches
+        // live in `authoring_assistant.rs`.
+        expecting(
+            plain(
+                "authoring.promote_source",
+                json!({"artifact_id": Uuid::now_v7()}),
+                None,
+            ),
+            404,
+        ),
     ]
 }
 

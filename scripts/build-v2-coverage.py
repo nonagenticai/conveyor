@@ -6,7 +6,7 @@ Reads the authoritative spec tables and the code, and writes:
   * `docs/evidence/v2-coverage.json` — one row per §10.3 table, §10.4 action family and
     §10.5 destination, with the verdict and the evidence the verdict rests on.
   * `docs/evidence/v2-coverage.md` — the same record as a rendered document (the design
-    site's Documents destination picks it up through `build-docs.py`).
+    record of the same measurement).
 
 Verdicts are mechanical where a mechanical answer is honest (a table exists or it does not)
 and curated where it is not (a table exists but the concept is only an extension). The
@@ -478,22 +478,6 @@ def action_verdict(cell: str, names: list[str]) -> tuple[str, list[str]]:
     return "new", evidence
 
 
-# The design pack's page id per destination, cited as a design reference only. It never
-# decides a verdict (SPEC_V2 D65).
-DESTINATION_PAGES = {
-    "Organisation": "organisation",
-    "Procedures": "procedures",
-    "Authoring": "authoring",
-    "Portfolio": "portfolio",
-    "Programme": "programme",
-    "Architecture": "adm",
-    "Plan": "plan",
-    "Improve": "improve",
-    "Operations": "operations",
-    "Tools": "toolkits",
-}
-
-
 def app_route_paths(text: str) -> set[str]:
     """The route patterns declared in `apps/web/src/app.rs`."""
     return set(ROUTE.findall(text))
@@ -603,9 +587,6 @@ def destination_verdict(
             "apps/web/src/app.rs: V1 ancestor "
             f"{', '.join(repr(path) for path in row['v1'])} {'found' if v1_found else 'absent'}"
         )
-    page = DESTINATION_PAGES.get(row["destination"])
-    if page:
-        evidence.append(f"docs/design/v2.js: page {page!r} — design reference, not implementation")
     v2_all = len(v2_found) == len(row["v2"])
     # A gate keeps a deep link honest, but it is not the destination. Even with its own spec it
     # cannot be `exists`: the spec asserts the gate, not the screen (SPEC_V2 §10.5.2/D65).

@@ -442,6 +442,11 @@ pub fn load_reads(generation: u64) {
         return;
     }
     let demo = is_demo();
+    if !demo && runtime::status() != crate::platform::runtime::Status::SignedIn {
+        // No live read without a signed-in tenant: Booting has no session yet, and
+        // TenantRequired / NoWorkspace / Error must not send tenant-scoped requests (#4430).
+        return;
+    }
     spawn_local(async move {
         let mut outputs: Vec<Option<Value>> = vec![None; specs.len()];
         for (index, spec) in specs.iter().enumerate() {

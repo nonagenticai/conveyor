@@ -20,7 +20,18 @@
 //!
 //! A refresh that cannot finish is an **error**: the sweep counts its pages, and a budget that
 //! runs out while the last page was full refuses (`issue-registry-unavailable`) rather than
-//! serving a silently short map (#1045).
+//! serving a silently short map (#1045). A single page that fails to fetch or decode is a
+//! different case: each page fetch is retried up to [`PAGE_RETRIES`] times with a short backoff
+//! (every attempt is charged to [`MAX_CALLS`] and bounded by [`REFRESH_TIMEOUT`]); a page that
+//! still fails is recorded in `missing` and the sweep stays **partial** (`partial: true`) with
+//! every page it did fetch, instead of throwing the whole sweep away. A partial snapshot drops
+//! its page-1 ETag so the next refresh re-walks the pages that were missing.
+//!
+//! `error decoding response body` from reqwest is the body-read/decode failure: `Response::json`
+//! wraps both a body read error and a JSON parse error in `Kind::Decode`. Under the 10 s per
+//! request client timeout or a reset/truncated transfer, or when a proxy/GitHub answers a 2xx
+//! with an HTML error page, that is a transient page fetch error, so it is retried and then
+//! recorded as a missing page rather than aborting the sweep.
 //!
 //! The signed-in body adds `queue`: every open pull request with its merge state, draft flag,
 //! auto-merge armed flag and check rollup, fetched in one GraphQL call on demand — the public
@@ -41,9 +52,13 @@
 //! refresh. A reader that already has a previous snapshot waits up to [`REFRESH_WAIT`] for the
 //! refresh; a slower sweep is served the previous snapshot marked stale while the refresh
 //! finishes in the background and stores the fresh snapshot for the next reader. A cold reader
-//! (no previous snapshot) waits for the whole sweep and reports failure explicitly. The whole
-//! GitHub sweep is bounded by [`REFRESH_TIMEOUT`]: a sweep that exceeds it is a failed refresh
-//! (the previous snapshot stays served marked stale and the [`TTL`] back-off applies).
+//! (no previous snapshot) with a usable committed issue-registry file (rows present)
+//! is answered immediately from that file (`source: "file"`, `stale: true`, `age_seconds` from
+//! the file mtime) and the GitHub sweep runs in the background; a cold reader with no data at
+//! all waits at most [`COLD_WAIT`] for the first refresh and then answers a clear error while
+//! the refresh keeps running in the background. The whole GitHub sweep is bounded by
+//! [`REFRESH_TIMEOUT`]: a sweep that exceeds it is a failed refresh (the previous snapshot stays
+//! served marked stale and the [`TTL`] back-off applies).
 
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
@@ -90,13 +105,30 @@ pub const MAX_CALLS: usize = 160;
 pub const REFRESH_TIMEOUT: Duration = Duration::from_secs(90);
 
 /// How long a reader that already has a cached snapshot waits for an in-flight refresh before
-/// it is served that snapshot marked stale (stale-while-revalidate). The refresh keeps running
-/// in the background and stores its result for the next reader. A cold reader (no previous
-/// snapshot) waits for the whole sweep and reports a failure explicitly.
-pub const REFRESH_WAIT: Duration = Duration::from_secs(15);
+/// it is served that snapshot marked stale (stale-while-revalidate). An unchanged registry
+/// answers in one conditional request, well inside this wait; a changed one needs the whole
+/// sweep, measured at 31-32 s, so a longer wait delays the reader and still ends stale. At 15 s
+/// the walk's `/issues` page took most of its 20 s budget before it could draw (2026-12-29). The
+/// refresh keeps running in the background and stores its result for the next reader. A cold
+/// reader with a usable committed registry is served the file immediately and never waits.
+pub const REFRESH_WAIT: Duration = Duration::from_secs(5);
+
+/// How long a cold reader with no usable data at all (no cached snapshot and no committed
+/// registry rows) waits for the first GitHub refresh before answering a clear error. The
+/// refresh keeps running in the background and warms the cache for the next reader; a request
+/// never hangs for the whole [`REFRESH_TIMEOUT`] sweep.
+pub const COLD_WAIT: Duration = Duration::from_secs(5);
 
 /// One page of GitHub's list endpoints.
 const PER_PAGE: usize = 100;
+
+/// How many times a failed page fetch is retried after its first attempt (so a page is tried
+/// `PAGE_RETRIES + 1` times). Every attempt is charged to [`MAX_CALLS`] and the whole sweep is
+/// bounded by [`REFRESH_TIMEOUT`].
+const PAGE_RETRIES: usize = 2;
+
+/// The first retry backoff; each further retry doubles it (250 ms, then 500 ms).
+const RETRY_BACKOFF: Duration = Duration::from_millis(250);
 
 /// `Closes|Fixes|Resolves #n`, case-insensitive (GitHub's own linking grammar).
 static CLOSES: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -178,6 +210,10 @@ struct Cached {
     /// An explicit diagnostic carried by the fallback (for example an ambiguous public binding),
     /// surfaced in the payload instead of silently swallowed.
     warning: Option<String>,
+    /// Pages that still failed after their retries during the last GitHub sweep. Empty for a
+    /// complete snapshot (and for the committed-file fallback); non-empty marks the payload
+    /// `partial: true` and lists the gaps instead of discarding the rest of the sweep.
+    missing: Vec<String>,
     /// When GitHub was last consulted. Gates the TTL independently of `built`: a failed refresh
     /// backs off for one TTL without resetting the snapshot's age.
     last_attempt: Instant,
@@ -214,7 +250,11 @@ impl Cached {
             "source": self.source,
             "stale": self.stale,
             "age_seconds": self.age_seconds(),
+            "partial": !self.missing.is_empty(),
         });
+        if !self.missing.is_empty() {
+            body["missing"] = json!(self.missing);
+        }
         if let Some(warning) = &self.warning {
             body["warning"] = Value::String(warning.clone());
         }
@@ -433,18 +473,29 @@ pub async fn registry(state: &AppState) -> (Value, bool, u64) {
 
 /// One repository's registry, its `stale` flag and its age in seconds.
 ///
-/// The snapshot is resolved through [`snapshot_for_scope`], whose single-flight gate refreshes
-/// at most once per scope while concurrent readers answer immediately from the previous snapshot
-/// or the committed-file fallback. The registry cache lock is never held across the GitHub
-/// sweep.
+/// The snapshot is resolved through [`snapshot_for_scope_with_fallback`], whose single-flight gate
+/// refreshes at most once per scope while concurrent readers answer immediately from the previous
+/// snapshot or the committed-file fallback. The committed registry file is read lazily, only
+/// when the cache is cold or another refresh is in flight, so a fresh snapshot never pays for
+/// the file read. The registry cache lock is never held across the GitHub sweep.
 async fn registry_for_scope(state: &AppState, scope: &Scope) -> Result<(Value, bool, u64), String> {
     let cache = Arc::clone(&state.issues);
     let key = scope.key.clone();
     let refresh_state = state.clone();
     let refresh_scope = scope.clone();
-    let cached = snapshot_for_scope(&cache, &key, move |previous| async move {
-        refresh(&refresh_state, &refresh_scope, previous).await
-    })
+    let cached = snapshot_for_scope_with_fallback(
+        &cache,
+        &key,
+        REFRESH_WAIT,
+        COLD_WAIT,
+        || {
+            let cached = file_cached(state, &scope.tenant_slug);
+            // Only rows make the committed file usable data; an absent or empty file is
+            // "truly no data" and takes the cold-wait/error path.
+            (!cached.rows.is_empty()).then_some(cached)
+        },
+        move |previous| async move { refresh(&refresh_state, &refresh_scope, previous).await },
+    )
     .await?;
     // The queue is read after the registry lock is released: the queue has its own cache and
     // its own GitHub call, and holding the registry lock across it would serialise both (#1110).
@@ -491,14 +542,21 @@ fn try_claim_refresh(cache: &Arc<IssuesCache>, key: &ScopeKey) -> Option<Refresh
 ///
 /// A snapshot whose `last_attempt` is within [`TTL`] is returned directly. Otherwise exactly one
 /// caller claims the scope's refresh slot and runs `refresh` with the cache lock released;
-/// every other caller returns immediately: the previous snapshot marked `stale: true`, or the
-/// error when no snapshot exists yet (the public route then falls back to the committed file).
-/// A reader with a previous snapshot waits at most [`REFRESH_WAIT`] for the refresh; if it has
-/// not finished by then the reader is served the previous snapshot marked stale and the refresh
-/// continues in the background, storing its result for the next reader. A cold reader (no
-/// previous snapshot) waits for the full sweep and fails closed on an error or timeout. The
-/// refresh slot is released on completion, failure, timeout and cancellation, so a slow GitHub
-/// sweep cannot wedge the scope.
+/// every other caller returns immediately: the previous snapshot marked `stale: true`, the
+/// committed-file fallback when there is no snapshot, or the error when neither exists.
+///
+/// A reader with a previous snapshot waits at most `wait` ([`REFRESH_WAIT`]) for the refresh; if
+/// it has not finished by then the reader is served the previous snapshot marked stale and the
+/// refresh continues in the background, storing its result for the next reader. A cold reader
+/// (no snapshot) with a usable `cold_fallback` (the committed registry file, non-empty rows) is
+/// served that fallback immediately marked stale and the refresh runs in the background. A cold
+/// reader with no usable data at all waits at most `cold_wait` ([`COLD_WAIT`]) for the first
+/// refresh and then answers a clear error while the refresh keeps running in the background.
+///
+/// The refresh task owns the [`RefreshSlot`] and releases it on completion, failure or timeout
+/// (and on unwind); a cancelled *reader* future does not cancel the refresh task, so one slow
+/// sweep warms the cache instead of being restarted by every retry.
+#[cfg(test)]
 async fn snapshot_for_scope<F, Fut>(
     cache: &Arc<IssuesCache>,
     key: &ScopeKey,
@@ -508,11 +566,12 @@ where
     F: FnOnce(Option<Cached>) -> Fut + Send + 'static,
     Fut: Future<Output = Result<Cached, String>> + Send + 'static,
 {
-    snapshot_for_scope_with_wait(cache, key, REFRESH_WAIT, refresh).await
+    snapshot_for_scope_with_fallback(cache, key, REFRESH_WAIT, COLD_WAIT, || None, refresh).await
 }
 
 /// [`snapshot_for_scope`] with an explicit stale-while-revalidate wait (unit-testable without
 /// waiting [`REFRESH_WAIT`]).
+#[cfg(test)]
 async fn snapshot_for_scope_with_wait<F, Fut>(
     cache: &Arc<IssuesCache>,
     key: &ScopeKey,
@@ -522,6 +581,24 @@ async fn snapshot_for_scope_with_wait<F, Fut>(
 where
     F: FnOnce(Option<Cached>) -> Fut + Send + 'static,
     Fut: Future<Output = Result<Cached, String>> + Send + 'static,
+{
+    snapshot_for_scope_with_fallback(cache, key, wait, COLD_WAIT, || None, refresh).await
+}
+
+/// [`snapshot_for_scope`] with an explicit stale-while-revalidate wait, a cold-wait budget and a
+/// lazy committed-file fallback built only when the cache is actually cold or refreshing.
+async fn snapshot_for_scope_with_fallback<F, Fut, B>(
+    cache: &Arc<IssuesCache>,
+    key: &ScopeKey,
+    wait: Duration,
+    cold_wait: Duration,
+    cold_fallback: B,
+    refresh: F,
+) -> Result<Cached, String>
+where
+    F: FnOnce(Option<Cached>) -> Fut + Send + 'static,
+    Fut: Future<Output = Result<Cached, String>> + Send + 'static,
+    B: FnOnce() -> Option<Cached>,
 {
     let fresh = {
         let guard = cache.inner.lock().await;
@@ -534,13 +611,18 @@ where
         return Ok(cached);
     }
 
+    let mut cold_fallback = Some(cold_fallback);
     let Some(slot) = try_claim_refresh(cache, key) else {
         // Another caller is refreshing this scope: never wait on GitHub and never fan out.
         let previous = cache.inner.lock().await.get(key).cloned();
-        return match previous {
-            Some(mut previous) => {
-                previous.stale = true;
-                Ok(previous)
+        let fallback = match previous {
+            Some(previous) => Some(previous),
+            None => cold_fallback.take().and_then(|build| build()),
+        };
+        return match fallback {
+            Some(mut cached) => {
+                cached.stale = true;
+                Ok(cached)
             }
             None => Err("the issue registry refresh is already in progress".to_owned()),
         };
@@ -559,68 +641,108 @@ where
         }
     };
 
-    match previous {
-        Some(previous) => {
-            // Stale-while-revalidate: run the refresh on its own task so a slow sweep outliving
-            // the reader's wait keeps going after the reader has been served the previous
-            // snapshot. The task owns the refresh slot and stores the fresh snapshot when done.
-            let task_cache = Arc::clone(cache);
-            let task_key = key.clone();
-            let task_previous = previous.clone();
-            let handle = tokio::spawn(async move {
-                let result = refresh(Some(task_previous)).await;
-                match result {
-                    Ok(refreshed) => {
-                        task_cache
-                            .inner
-                            .lock()
-                            .await
-                            .insert(task_key, refreshed.clone());
-                        drop(slot);
-                        Ok(refreshed)
-                    }
-                    Err(error) => {
-                        // `refresh` turns a failed refresh with a previous snapshot into
-                        // Ok(stale); an error here reaches a waiting reader, or is dropped
-                        // after the slot is released when the task outlived its reader.
-                        drop(slot);
-                        Err(error)
-                    }
-                }
-            });
-            match tokio::time::timeout(wait, handle).await {
-                Ok(joined) => joined
-                    .map_err(|error| format!("issue registry refresh task failed: {error}"))?,
-                Err(_) => {
-                    // Dropping the JoinHandle detaches the task; it keeps the refresh slot and
-                    // stores the fresh snapshot for the next reader.
-                    let mut stale = previous;
-                    stale.stale = true;
-                    Ok(stale)
-                }
-            }
-        }
-        None => {
-            // Cold cache: there is no snapshot to serve, so wait for the whole sweep and fail
-            // closed when it fails (the signed-in route answers 502; the public route falls back
-            // to the committed file).
-            let result = refresh(None).await;
+    if let Some(previous) = previous {
+        // Stale-while-revalidate: run the refresh on its own task so a slow sweep outliving
+        // the reader's wait keeps going after the reader has been served the previous
+        // snapshot. The task owns the refresh slot and stores the fresh snapshot when done.
+        let task_cache = Arc::clone(cache);
+        let task_key = key.clone();
+        let task_previous = previous.clone();
+        let handle = tokio::spawn(async move {
+            let result = refresh(Some(task_previous)).await;
             match result {
                 Ok(refreshed) => {
-                    cache
+                    task_cache
                         .inner
                         .lock()
                         .await
-                        .insert(key.clone(), refreshed.clone());
+                        .insert(task_key, refreshed.clone());
                     drop(slot);
                     Ok(refreshed)
                 }
                 Err(error) => {
+                    // `refresh` turns a failed refresh with a previous snapshot into
+                    // Ok(stale); an error here reaches a waiting reader, or is dropped
+                    // after the slot is released when the task outlived its reader.
                     drop(slot);
                     Err(error)
                 }
             }
+        });
+        return match tokio::time::timeout(wait, handle).await {
+            Ok(joined) => {
+                joined.map_err(|error| format!("issue registry refresh task failed: {error}"))?
+            }
+            Err(_) => {
+                // Dropping the JoinHandle detaches the task; it keeps the refresh slot and
+                // stores the fresh snapshot for the next reader.
+                let mut stale = previous;
+                stale.stale = true;
+                Ok(stale)
+            }
+        };
+    }
+
+    if let Some(fallback) = cold_fallback.take().and_then(|build| build()) {
+        // Cold cache with usable committed-file data: answer now from the file marked stale and
+        // refresh GitHub in the background. The task owns the refresh slot and stores either the
+        // fresh snapshot or the fallback with a reset `last_attempt` (the TTL back-off) when the
+        // sweep fails.
+        let task_cache = Arc::clone(cache);
+        let task_key = key.clone();
+        let task_fallback = fallback.clone();
+        tokio::spawn(async move {
+            let result = refresh(None).await;
+            match result {
+                Ok(refreshed) => {
+                    task_cache.inner.lock().await.insert(task_key, refreshed);
+                }
+                Err(error) => {
+                    tracing::warn!(%error, "the cold issue registry could not be refreshed");
+                    let mut backed_off = task_fallback;
+                    backed_off.stale = true;
+                    backed_off.last_attempt = Instant::now();
+                    task_cache.inner.lock().await.insert(task_key, backed_off);
+                }
+            }
+            drop(slot);
+        });
+        let mut stale = fallback;
+        stale.stale = true;
+        return Ok(stale);
+    }
+
+    // Cold cache and truly no data: wait only briefly for the first refresh. A sweep still
+    // running after `cold_wait` keeps going in the background and warms the cache for the next
+    // reader; this reader gets a clear error now instead of a long hang.
+    let task_cache = Arc::clone(cache);
+    let task_key = key.clone();
+    let handle = tokio::spawn(async move {
+        let result = refresh(None).await;
+        match result {
+            Ok(refreshed) => {
+                task_cache
+                    .inner
+                    .lock()
+                    .await
+                    .insert(task_key, refreshed.clone());
+                drop(slot);
+                Ok(refreshed)
+            }
+            Err(error) => {
+                drop(slot);
+                Err(error)
+            }
         }
+    });
+    match tokio::time::timeout(cold_wait, handle).await {
+        Ok(joined) => {
+            joined.map_err(|error| format!("issue registry refresh task failed: {error}"))?
+        }
+        Err(_) => Err(format!(
+            "the first issue registry refresh is still running after {}s with no cached snapshot; retry shortly",
+            cold_wait.as_secs()
+        )),
     }
 }
 
@@ -709,6 +831,136 @@ fn last_page(link: Option<&axum::http::HeaderValue>) -> Option<usize> {
     })
 }
 
+/// Why one page fetch failed. The shared [`MAX_CALLS`] budget is fatal to the sweep (#1045):
+/// a truncated map is never served. A page that still fails after its retries is not fatal: it
+/// is recorded in the sweep's `missing` list and the rest of the rows are kept as a partial
+/// snapshot.
+#[derive(Debug, Clone)]
+enum PageFailure {
+    /// The call budget was exhausted; the sweep cannot be completed honestly.
+    Budget(String),
+    /// The page could not be fetched or decoded after [`PAGE_RETRIES`] retries.
+    Page(String),
+}
+
+impl PageFailure {
+    /// The human-readable error string for logs and payload diagnostics.
+    fn into_message(self) -> String {
+        match self {
+            PageFailure::Budget(message) | PageFailure::Page(message) => message,
+        }
+    }
+}
+
+/// One page response: its rows, the `Link` last page, the ETag (page 1 only) and whether the
+/// conditional request answered `304 Not Modified`.
+struct PageResponse {
+    batch: Vec<Value>,
+    last: Option<usize>,
+    etag: Option<String>,
+    not_modified: bool,
+}
+
+/// The full error chain, so `error decoding response body` is logged with its cause (for example
+/// `operation timed out` or a hyper body error) instead of only the outer reqwest message.
+fn error_chain(error: &dyn std::error::Error) -> String {
+    let mut out = error.to_string();
+    let mut source = error.source();
+    while let Some(cause) = source {
+        out.push_str(": ");
+        out.push_str(&cause.to_string());
+        source = cause.source();
+    }
+    out
+}
+
+/// Fetch one list page, retrying a transient failure up to [`PAGE_RETRIES`] times with a short
+/// exponential backoff, and charge every attempt to the shared [`MAX_CALLS`] budget.
+///
+/// The `error decoding response body` seen in production is reqwest's `Kind::Decode`: in reqwest
+/// 0.13 `Response::json()` wraps *both* the body read and the JSON parse in `Decode` (and the
+/// client's 10 s total-request timeout fires while reading the body), so a truncated body, a
+/// reset connection or a 2xx HTML error page all surface with that same outer message. Each is a
+/// transient fetch error, not a reason to abort the sweep: retry it, and if it still fails let
+/// the caller record the page as missing and keep the rest of the sweep.
+async fn fetch_page(
+    client: &reqwest::Client,
+    url: String,
+    token: &str,
+    label: &str,
+    page: usize,
+    if_none_match: Option<&str>,
+    calls: &AtomicUsize,
+) -> Result<PageResponse, PageFailure> {
+    let mut retries = 0usize;
+    loop {
+        if calls.fetch_add(1, Ordering::Relaxed) >= MAX_CALLS {
+            return Err(PageFailure::Budget(format!(
+                "{label} truncated at {MAX_CALLS} calls"
+            )));
+        }
+        let attempt = async {
+            let mut request = client
+                .get(url.clone())
+                .bearer_auth(token)
+                .header(header::ACCEPT, "application/vnd.github+json")
+                .header("X-GitHub-Api-Version", "2022-11-28")
+                .header(header::USER_AGENT, "conveyor");
+            if let Some(etag) = if_none_match {
+                request = request.header(header::IF_NONE_MATCH, etag);
+            }
+            let response = request
+                .send()
+                .await
+                .map_err(|error| format!("{label} page {page}: {}", error_chain(&error)))?;
+            let status = response.status();
+            if status == StatusCode::NOT_MODIFIED {
+                return Ok(PageResponse {
+                    batch: Vec::new(),
+                    last: None,
+                    etag: None,
+                    not_modified: true,
+                });
+            }
+            if !status.is_success() {
+                return Err(format!("{label} page {page}: {status}"));
+            }
+            let etag = response
+                .headers()
+                .get(header::ETAG)
+                .and_then(|value| value.to_str().ok())
+                .map(str::to_owned);
+            let last = last_page(response.headers().get(header::LINK));
+            // Read and parse separately so a body-read failure and a non-JSON body (an HTML
+            // error page from a proxy or GitHub) are both explicit errors, never a panic.
+            let body = response
+                .bytes()
+                .await
+                .map_err(|error| format!("{label} page {page}: {}", error_chain(&error)))?;
+            let batch: Vec<Value> = serde_json::from_slice(&body).map_err(|error| {
+                format!("{label} page {page}: non-JSON response body ({error})")
+            })?;
+            Ok(PageResponse {
+                batch,
+                last,
+                etag,
+                not_modified: false,
+            })
+        }
+        .await;
+        match attempt {
+            Ok(response) => return Ok(response),
+            Err(error) => {
+                if retries >= PAGE_RETRIES {
+                    return Err(PageFailure::Page(error));
+                }
+                retries += 1;
+                tokio::time::sleep(RETRY_BACKOFF * retries as u32).await;
+            }
+        }
+    }
+}
+
 async fn fetch_issue_page(
     client: &reqwest::Client,
     base: &str,
@@ -716,28 +968,17 @@ async fn fetch_issue_page(
     token: &str,
     page: usize,
     calls: &AtomicUsize,
-) -> Result<(Vec<Value>, Option<usize>), String> {
-    if calls.fetch_add(1, Ordering::Relaxed) >= MAX_CALLS {
-        return Err(format!("issues truncated at {MAX_CALLS} calls"));
-    }
-    let response = client
-        .get(issue_url(base, slug, page))
-        .bearer_auth(token)
-        .header(header::ACCEPT, "application/vnd.github+json")
-        .header("X-GitHub-Api-Version", "2022-11-28")
-        .header(header::USER_AGENT, "conveyor")
-        .send()
-        .await
-        .map_err(|error| format!("issues page {page}: {error}"))?;
-    if !response.status().is_success() {
-        return Err(format!("issues page {page}: {}", response.status()));
-    }
-    let last = last_page(response.headers().get(header::LINK));
-    let batch = response
-        .json()
-        .await
-        .map_err(|error| format!("issues page {page}: {error}"))?;
-    Ok((batch, last))
+) -> Result<PageResponse, PageFailure> {
+    fetch_page(
+        client,
+        issue_url(base, slug, page),
+        token,
+        "issues",
+        page,
+        None,
+        calls,
+    )
+    .await
 }
 
 async fn fetch_pull_page(
@@ -747,28 +988,25 @@ async fn fetch_pull_page(
     token: &str,
     page: usize,
     calls: &AtomicUsize,
-) -> Result<(Vec<Value>, Option<usize>), String> {
-    if calls.fetch_add(1, Ordering::Relaxed) >= MAX_CALLS {
-        return Err(format!("pulls truncated at {MAX_CALLS} calls"));
-    }
-    let response = client
-        .get(pull_url(base, slug, page))
-        .bearer_auth(token)
-        .header(header::ACCEPT, "application/vnd.github+json")
-        .header("X-GitHub-Api-Version", "2022-11-28")
-        .header(header::USER_AGENT, "conveyor")
-        .send()
-        .await
-        .map_err(|error| format!("pulls page {page}: {error}"))?;
-    if !response.status().is_success() {
-        return Err(format!("pulls page {page}: {}", response.status()));
-    }
-    let last = last_page(response.headers().get(header::LINK));
-    let batch = response
-        .json()
-        .await
-        .map_err(|error| format!("pulls page {page}: {error}"))?;
-    Ok((batch, last))
+) -> Result<PageResponse, PageFailure> {
+    fetch_page(
+        client,
+        pull_url(base, slug, page),
+        token,
+        "pulls",
+        page,
+        None,
+        calls,
+    )
+    .await
+}
+
+/// The rows one half of the sweep collected plus the page errors that survived their retries.
+/// A non-empty `missing` marks the snapshot partial; every page that did succeed is kept.
+#[derive(Default)]
+struct SweepRows {
+    rows: Vec<Value>,
+    missing: Vec<String>,
 }
 
 /// The issue pages after the ETag page. When GitHub names the last page, exactly those pages are
@@ -776,6 +1014,12 @@ async fn fetch_pull_page(
 /// `rel="next"`; a stub or stripping proxy drops the header) fixed chunks of `PAGE_BATCH` pages
 /// are fetched concurrently and the walk stops at the first short page, discarding any pages
 /// fetched past the end in the same chunk. Both paths stay inside the shared `MAX_CALLS` budget.
+///
+/// A page that still fails after its retries is recorded in `missing` instead of failing the
+/// sweep: in the Link-named path every other named page is still fetched; in the Link-less walk
+/// the other pages already fetched in the same chunk are kept, then the walk stops because a
+/// failed page's length is unknown and the next chunk may be past the real end. An exhausted
+/// [`MAX_CALLS`] budget remains a hard [`PageFailure::Budget`] error (#1045), never a short map.
 async fn issue_rest(
     client: &reqwest::Client,
     base: &str,
@@ -784,11 +1028,11 @@ async fn issue_rest(
     last: Option<usize>,
     first_full: bool,
     calls: Arc<AtomicUsize>,
-) -> Result<Vec<Value>, String> {
+) -> Result<SweepRows, PageFailure> {
+    let mut out = SweepRows::default();
     if !first_full {
-        return Ok(Vec::new());
+        return Ok(out);
     }
-    let mut out: Vec<Value> = Vec::new();
     if let Some(last) = last.filter(|last| *last >= 2) {
         for chunk in (2..=last).collect::<Vec<_>>().chunks(PAGE_BATCH) {
             let mut set = tokio::task::JoinSet::new();
@@ -799,12 +1043,21 @@ async fn issue_rest(
                 let token = token.to_owned();
                 let calls = Arc::clone(&calls);
                 set.spawn(async move {
-                    fetch_issue_page(&client, &base, &slug, &token, page, &calls).await
+                    let result =
+                        fetch_issue_page(&client, &base, &slug, &token, page, &calls).await;
+                    (page, result)
                 });
             }
             while let Some(result) = set.join_next().await {
-                let (batch, _) = result.map_err(|error| format!("issues page: {error}"))??;
-                out.extend(batch);
+                let (_, result) = result
+                    .map_err(|error| PageFailure::Page(format!("issues page task: {error}")))?;
+                match result {
+                    Ok(response) => out.rows.extend(response.batch),
+                    Err(PageFailure::Budget(error)) => {
+                        return Err(PageFailure::Budget(error));
+                    }
+                    Err(PageFailure::Page(error)) => out.missing.push(error),
+                }
             }
         }
         return Ok(out);
@@ -824,23 +1077,38 @@ async fn issue_rest(
                 (chunk_page, result)
             });
         }
-        let mut batches: Vec<(usize, Vec<Value>)> = Vec::with_capacity(PAGE_BATCH);
+        let mut batches: Vec<(usize, Result<PageResponse, PageFailure>)> =
+            Vec::with_capacity(PAGE_BATCH);
         while let Some(result) = set.join_next().await {
-            let (chunk_page, result) = result.map_err(|error| format!("issues page: {error}"))?;
-            let (batch, _) = result?;
-            batches.push((chunk_page, batch));
+            let (chunk_page, result) =
+                result.map_err(|error| PageFailure::Page(format!("issues page task: {error}")))?;
+            batches.push((chunk_page, result));
         }
         batches.sort_by_key(|(chunk_page, _)| *chunk_page);
         let mut short = false;
-        for (_, batch) in batches {
-            let done = batch.len() < PER_PAGE;
-            out.extend(batch);
-            if done {
-                short = true;
-                break;
+        let mut failed = false;
+        for (_, result) in batches {
+            match result {
+                Ok(response) => {
+                    let done = response.batch.len() < PER_PAGE;
+                    out.rows.extend(response.batch);
+                    if done {
+                        short = true;
+                        break;
+                    }
+                }
+                Err(PageFailure::Budget(error)) => {
+                    return Err(PageFailure::Budget(error));
+                }
+                Err(PageFailure::Page(error)) => {
+                    out.missing.push(error);
+                    // Keep every other page fetched in this chunk, then stop walking: the
+                    // failed page's length is unknown.
+                    failed = true;
+                }
             }
         }
-        if short {
+        if short || failed {
             break;
         }
         page += PAGE_BATCH;
@@ -848,16 +1116,28 @@ async fn issue_rest(
     Ok(out)
 }
 
-/// The whole pull list: page 1 for its Link, then the rest in concurrent chunks.
+/// The whole pull list: page 1 for its Link, then the rest in concurrent chunks. A page that
+/// still fails after its retries is recorded in `missing` and the remaining pages are kept, the
+/// same partial-sweep semantics as [`issue_rest`]. A page-1 failure still yields the issues that
+/// were fetched (the snapshot is marked partial); an exhausted budget is the hard error.
 async fn pulls_all(
     client: &reqwest::Client,
     base: &str,
     slug: &str,
     token: &str,
     calls: Arc<AtomicUsize>,
-) -> Result<Vec<Value>, String> {
-    let (first, last) = fetch_pull_page(client, base, slug, token, 1, &calls).await?;
-    let mut out: Vec<Value> = first;
+) -> Result<SweepRows, PageFailure> {
+    let mut out = SweepRows::default();
+    let first = match fetch_pull_page(client, base, slug, token, 1, &calls).await {
+        Ok(response) => response,
+        Err(PageFailure::Budget(error)) => return Err(PageFailure::Budget(error)),
+        Err(PageFailure::Page(error)) => {
+            out.missing.push(error);
+            return Ok(out);
+        }
+    };
+    let last = first.last;
+    out.rows.extend(first.batch);
     if let Some(last) = last.filter(|last| *last >= 2) {
         for chunk in (2..=last).collect::<Vec<_>>().chunks(PAGE_BATCH) {
             let mut set = tokio::task::JoinSet::new();
@@ -868,12 +1148,20 @@ async fn pulls_all(
                 let token = token.to_owned();
                 let calls = Arc::clone(&calls);
                 set.spawn(async move {
-                    fetch_pull_page(&client, &base, &slug, &token, page, &calls).await
+                    let result = fetch_pull_page(&client, &base, &slug, &token, page, &calls).await;
+                    (page, result)
                 });
             }
             while let Some(result) = set.join_next().await {
-                let (batch, _) = result.map_err(|error| format!("pulls page: {error}"))??;
-                out.extend(batch);
+                let (_, result) = result
+                    .map_err(|error| PageFailure::Page(format!("pulls page task: {error}")))?;
+                match result {
+                    Ok(response) => out.rows.extend(response.batch),
+                    Err(PageFailure::Budget(error)) => {
+                        return Err(PageFailure::Budget(error));
+                    }
+                    Err(PageFailure::Page(error)) => out.missing.push(error),
+                }
             }
         }
         return Ok(out);
@@ -881,9 +1169,16 @@ async fn pulls_all(
     // Without a `rel="last"` Link (a stub, a stripping proxy), probe page 2 alone so a
     // single-page repository stays at exactly two calls, then walk the remaining pages in
     // concurrent chunks until the first short page.
-    let (probe, _) = fetch_pull_page(client, base, slug, token, 2, &calls).await?;
-    let probe_done = probe.len() < PER_PAGE;
-    out.extend(probe);
+    let probe = match fetch_pull_page(client, base, slug, token, 2, &calls).await {
+        Ok(response) => response,
+        Err(PageFailure::Budget(error)) => return Err(PageFailure::Budget(error)),
+        Err(PageFailure::Page(error)) => {
+            out.missing.push(error);
+            return Ok(out);
+        }
+    };
+    let probe_done = probe.batch.len() < PER_PAGE;
+    out.rows.extend(probe.batch);
     if probe_done {
         return Ok(out);
     }
@@ -902,23 +1197,36 @@ async fn pulls_all(
                 (chunk_page, result)
             });
         }
-        let mut batches: Vec<(usize, Vec<Value>)> = Vec::with_capacity(PAGE_BATCH);
+        let mut batches: Vec<(usize, Result<PageResponse, PageFailure>)> =
+            Vec::with_capacity(PAGE_BATCH);
         while let Some(result) = set.join_next().await {
-            let (chunk_page, result) = result.map_err(|error| format!("pulls page: {error}"))?;
-            let (batch, _) = result?;
-            batches.push((chunk_page, batch));
+            let (chunk_page, result) =
+                result.map_err(|error| PageFailure::Page(format!("pulls page task: {error}")))?;
+            batches.push((chunk_page, result));
         }
         batches.sort_by_key(|(chunk_page, _)| *chunk_page);
         let mut short = false;
-        for (_, batch) in batches {
-            let done = batch.len() < PER_PAGE;
-            out.extend(batch);
-            if done {
-                short = true;
-                break;
+        let mut failed = false;
+        for (_, result) in batches {
+            match result {
+                Ok(response) => {
+                    let done = response.batch.len() < PER_PAGE;
+                    out.rows.extend(response.batch);
+                    if done {
+                        short = true;
+                        break;
+                    }
+                }
+                Err(PageFailure::Budget(error)) => {
+                    return Err(PageFailure::Budget(error));
+                }
+                Err(PageFailure::Page(error)) => {
+                    out.missing.push(error);
+                    failed = true;
+                }
             }
         }
-        if short {
+        if short || failed {
             break;
         }
         page += PAGE_BATCH;
@@ -942,22 +1250,19 @@ async fn fetch_github(
     // The issues list, newest first. Page 1 alone carries the ETag fast path: an unchanged
     // registry is one request, and the pull sweep never starts (#1135).
     let mut issues: Vec<Value> = Vec::new();
-    let url = issue_url(base, slug, 1);
-    let mut request = client
-        .get(url)
-        .bearer_auth(token)
-        .header(header::ACCEPT, "application/vnd.github+json")
-        .header("X-GitHub-Api-Version", "2022-11-28")
-        .header(header::USER_AGENT, "conveyor");
-    if let Some(previous_etag) = previous.and_then(|cached| cached.etag.as_deref()) {
-        request = request.header(header::IF_NONE_MATCH, previous_etag);
-    }
-    let response = request
-        .send()
-        .await
-        .map_err(|error| format!("issues page 1: {error}"))?;
-    calls.fetch_add(1, Ordering::Relaxed);
-    if response.status() == StatusCode::NOT_MODIFIED {
+    let previous_etag = previous.and_then(|cached| cached.etag.as_deref());
+    let first_page = fetch_page(
+        client,
+        issue_url(base, slug, 1),
+        token,
+        "issues",
+        1,
+        previous_etag,
+        &calls,
+    )
+    .await
+    .map_err(PageFailure::into_message)?;
+    if first_page.not_modified {
         let Some(previous) = previous else {
             return Err("github answered 304 with no cached snapshot".to_owned());
         };
@@ -968,21 +1273,10 @@ async fn fetch_github(
             ..previous.clone()
         });
     }
-    if !response.status().is_success() {
-        return Err(format!("issues page 1: {}", response.status()));
-    }
-    let issue_last = last_page(response.headers().get(header::LINK));
-    let etag: Option<String> = response
-        .headers()
-        .get(header::ETAG)
-        .and_then(|value| value.to_str().ok())
-        .map(str::to_owned);
-    let first: Vec<Value> = response
-        .json()
-        .await
-        .map_err(|error| format!("issues page 1: {error}"))?;
-    let first_count = first.len();
-    issues.extend(first);
+    let issue_last = first_page.last;
+    let etag: Option<String> = first_page.etag;
+    let first_count = first_page.batch.len();
+    issues.extend(first_page.batch);
 
     // The remaining issue pages and the whole pull list are independent: fetching them
     // concurrently is what cuts the cold refresh from ~27 s to the slower of the two sweeps.
@@ -999,8 +1293,13 @@ async fn fetch_github(
         ),
         pulls_all(client, base, slug, token, Arc::clone(&calls)),
     );
-    issues.extend(issue_rest?);
-    let pulls = pulls?;
+    let issue_rest = issue_rest.map_err(PageFailure::into_message)?;
+    let pulls = pulls.map_err(PageFailure::into_message)?;
+    issues.extend(issue_rest.rows);
+    let mut missing = issue_rest.missing;
+    missing.extend(pulls.missing);
+    missing.sort();
+    let pulls = pulls.rows;
     if issues.is_empty() {
         return Err("github returned no issues".to_owned());
     }
@@ -1099,6 +1398,9 @@ async fn fetch_github(
     }
     rows.sort_by_key(|row| std::cmp::Reverse(row["number"].as_u64().unwrap_or(0)));
 
+    // A partial sweep drops the page-1 ETag: a conditional 304 next time would keep the same
+    // gap forever instead of re-walking the pages that were missing.
+    let etag = if missing.is_empty() { etag } else { None };
     Ok(Cached {
         rows: Arc::new(rows),
         etag,
@@ -1108,6 +1410,7 @@ async fn fetch_github(
         tenant: scope.tenant_slug.clone(),
         repo: scope.slug.clone(),
         warning: None,
+        missing,
         built: Instant::now(),
         last_attempt: Instant::now(),
         file_mtime: None,
@@ -1164,6 +1467,7 @@ fn file_cached(state: &AppState, tenant_slug: &str) -> Cached {
         tenant: tenant_slug.to_owned(),
         repo: String::new(),
         warning: None,
+        missing: Vec::new(),
         built: Instant::now(),
         last_attempt: Instant::now(),
         file_mtime,

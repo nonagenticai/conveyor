@@ -427,7 +427,7 @@ FEAT
  "passed": 1, "failed": 0, "exit_status": 0}
 JSON
   cat > "$dir/evidence/walk-evidence.json" <<'JSON'
-{"schema": 1, "mode": "job",
+{"schema": 1, "complete": true, "mode": "job",
  "target": {"origin": "http://127.0.0.1:8932", "identity": "test", "measured_at": "2026-12-10T00:00:00Z"},
  "features": [{"feature": "features/one.feature", "job_id": "job-1", "status": "succeeded"}],
  "scenarios": [{"scenario": "features/one.feature::the entrance opens", "run_id": "job-1",
@@ -452,6 +452,19 @@ record["scenarios"] = []
 json.dump(record, open(p, "w"))
 PY
 expect_fail "a scenario without a run id and result is named" "no run id and result" \
+  run_evidence "$d"
+
+# 23b. A record that a killed run left behind is not evidence, also when it carries every row.
+d="$base/evidence-incomplete"
+evidence_fixture "$d"
+python3 - "$d/evidence/walk-evidence.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+record = json.load(open(p))
+record["complete"] = False
+json.dump(record, open(p, "w"))
+PY
+expect_fail "an incomplete record is named" "the record is incomplete" \
   run_evidence "$d"
 
 # 24. A row with no run id is not evidence.

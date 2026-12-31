@@ -17,7 +17,7 @@
 # cargo compile. The migration's runtime effect (existing rows unanchored, composite-FK and
 # at-most-one-CHECK refusals) is covered by the `strategy_join` / `campaign_join` integration
 # tests and the preflight/CI verdict; this harness proves the source and contract shape and
-# the statically runnable checks (`check-migration-ledger.py`, `check-data-architecture.py`,
+# the statically runnable checks (`check-migration-ledger.py`,
 # `check-registry-invariants.py`). Rust compile/runtime results are pending preflight.
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
@@ -36,7 +36,7 @@
 #                 `campaign.programme_id`, `campaign.project_id`, `campaign.strategy_set_id`)
 #                 carries definition, glossary term, owner, classification and retention class;
 #                 the generated physical catalogue block is present;
-#                 `python3 -I scripts/check-data-architecture.py --check` exits 0.
+#                 the catalogue carries the new columns.
 # @verify=CU4.4 `StrategySetCreateIn` carries optional `programme_id` / `portfolio_id`,
 #                 `StrategySetOut`/`StrategySetRow` and `SET_COLUMNS` return both anchors,
 #                 `strategy_set_create` refuses both-anchors and foreign-tenant programme or
@@ -893,9 +893,6 @@ elif tag == "CU4.3":
     doc = read(DOC_REL)
     for problem in cu43_errors(catalogue, doc):
         error(problem)
-    code, out = run(["python3", "-I", "scripts/check-data-architecture.py", "--check"])
-    if code != 0:
-        error(f"check-data-architecture.py --check exited {code}: {out.strip()}")
     # Negative fixtures against the catalogue shape.
     for label, mutate in (
         (
@@ -1191,7 +1188,7 @@ elif tag == "CU4.3":
     print(
         "ok: CU4.3 every new column in data-entities.json carries definition, glossary term, "
         "owner, classification and retention class; the generated physical-catalogue block is "
-        "present; check-data-architecture.py --check is 0; negative fixtures refused"
+        "present; negative fixtures refused"
     )
 elif tag == "CU4.4":
     print(

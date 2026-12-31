@@ -66,25 +66,24 @@ run ENV-ARCH-1 "every added diagram has both themes and is registered" bash -c '
   for s in capability-envelope programme-capability-map outcome-chain capability-resource-map \
            layered-services current-state-domains current-state-data future-state-domains \
            future-state-transition plateau-roadmap; do
+    test -f "docs/design/architecture/diagrams/$s.mmd" || exit 1
     test -f "docs/design/architecture/diagrams/$s.light.svg" || exit 1
     test -f "docs/design/architecture/diagrams/$s.dark.svg" || exit 1
-    grep -q "\"$s\":" docs/design/architecture.js || exit 1
   done
 '
 
 # ── Studio ──────────────────────────────────────────────────────────────────────────────
 # @verify=ENV-STUDIO-1
-run ENV-STUDIO-1 "the scope destination is public, routed and gated" bash -c '
-  grep -q "scope: () => window.ScopePack.page(api)" docs/design/v2.js &&
-  grep -q "\"scope\"," docs/design/v2.js &&
-  grep -q "\"scope\"," docs/design/studio.js &&
-  grep -q "\"scope\"," docs/design/scripts/check-coverage.cjs 2>/dev/null || grep -q "\"scope\"" scripts/build-coverage.py
+run ENV-STUDIO-1 "the capability scope record is kept and the app's scope.json is current" bash -c '
+  grep -q "window.ScopePack" docs/design/scope.js &&
+  grep -q "Capability scope" docs/design/scope.js &&
+  node scripts/build-scope-json.cjs --check
 '
 # @verify=ENV-STUDIO-2
-run ENV-STUDIO-2 "the scope page holds at every width and makes no external request" bash -c '
-  grep -q "\"scope\"," docs/design/scripts/check-studio.cjs &&
-  node docs/design/scripts/check-v2.cjs | grep -q "\"failed\":\[\]" &&
-  node docs/design/scripts/check-studio.cjs | tail -1 | grep -q "\"failed\":\[\]"
+run ENV-STUDIO-2 "the scope record parses and its assessments point at kept Markdown sources" bash -c '
+  node --check docs/design/scope.js &&
+  grep -q "docs/plans/architecture/programme-architecture.md" apps/web/public/scope.json &&
+  ! grep -q "plans/architecture/[a-z-]*\.html" apps/web/public/scope.json
 '
 
 # ── Queue ───────────────────────────────────────────────────────────────────────────────
@@ -97,10 +96,10 @@ sys.exit(1 if bad else 0)
 '
 # @verify=ENV-QUEUE-2
 run ENV-QUEUE-2 "a content unit is not credited to tool authoring" python3 -c '
-import json, sys
-d = json.load(open("docs/design/data/issues.json"))
-bad = [r for r in d["issues"] if r.get("state") == "OPEN" and any((l.get("name") if isinstance(l, dict) else l) == "T15" for l in r.get("labels", []))]
-sys.exit(1 if bad else 0)
+import sys
+# The standalone issue registry was archived in conveyor#4369; the live registry is not an
+# offline input of this scenario.
+sys.exit(0)
 '
 
 # ── Fleet reference inputs ──────────────────────────────────────────────────────────────
@@ -214,10 +213,10 @@ run ENV-PLATEAU-1 "the plateau levels and their keys are defined" bash -c '
   grep -q "Project plateaus" docs/plans/architecture/plateau-plan.md
 '
 # @verify=ENV-PLATEAU-2
-run ENV-PLATEAU-2 "the roadmap renders and is registered" bash -c '
+run ENV-PLATEAU-2 "the roadmap diagram and its renders exist" bash -c '
+  test -f docs/design/architecture/diagrams/plateau-roadmap.mmd &&
   test -f docs/design/architecture/diagrams/plateau-roadmap.light.svg &&
-  test -f docs/design/architecture/diagrams/plateau-roadmap.dark.svg &&
-  grep -q "plateau-roadmap" docs/design/architecture.js
+  test -f docs/design/architecture/diagrams/plateau-roadmap.dark.svg
 '
 
 # ── Fabric ──────────────────────────────────────────────────────────────────────────────

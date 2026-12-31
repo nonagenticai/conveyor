@@ -2,7 +2,9 @@
 # conveyor#3137 — WP-6: the programme ADM phase gate and Preliminary approval harness
 # (ADMP1.1–ADMP3.2).
 #
-# One scenario per `@verify` id. Run from anywhere in the repository:
+# One scenario per `@verify` id; with no argument every scenario runs. Run from anywhere in the
+# repository:
+#   bash scripts/ci/tests/t9_adm_phase_gate.sh            # all scenarios
 #   bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.1
 #   bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.2
 #   bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.3
@@ -11,7 +13,7 @@
 #   bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP2.3
 #   bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP3.1
 #   bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP3.2
-# Reads committed source, tests and prepared evidence only: no network, no clock, no database,
+# Reads committed source, tests and evidence records only: no network, no clock, no database,
 # no cargo compile. Runtime Rust verification is compile/runtime-pending (preflight.yml); this
 # harness proves the committed source/test/evidence shape and never claims a runtime pass.
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
@@ -28,13 +30,18 @@
 #                 refusals); source test `phase_g_review_and_waiver_match_assert_phase_g`.
 # @verify=ADMP2.1 an adopted adm_profile and an approved principles_catalog cite an approved
 #                 subject-bound architecture_board approval naming them; adopt_profile_tx and
-#                 approve_artifact_tx validate it; prepared board-decision record is live-pending.
+#                 approve_artifact_tx validate it; the board-decision record carries the two live
+#                 2026-12-29 decisions (PF-1 and GEMBA-WALK approvals) with the adm_profile
+#                 repair still pending.
 # @verify=ADMP2.2 every active architecture_board is validated for charter, commissioning
 #                 authority, members and decision limits, and a board decision cannot cite a
-#                 stub board; prepared repair/retire record is live-pending.
+#                 stub board; the stub-board record carries the live retirement of
+#                 t19f-live-gate-board (status retired, version 3, read-back 2026-12-29).
 # @verify=ADMP2.3 architecture.maturity_plan writes wbs_node kind='milestone' rows with
 #                 meta.assessment_id against a dated nine-dimension assessment and the snapshot
-#                 reports them; prepared baseline/plan repair is live-pending.
+#                 reports them; the maturity repair record carries the live duplicate removal
+#                 (approval 01a2c1cc-f73b-7d38-b9e5-a58c51cb812c) and the four recorded plan
+#                 milestone nodes (read-back 2026-12-29).
 # @verify=ADMP2.4 architecture.artifacts_approve refuses the artefact's author
 #                 (409 requester_is_approver) before the store write, allows a legacy NULL
 #                 author, the source tests cover refusal/distinct-approver/legacy, and the
@@ -420,25 +427,30 @@ elif tag == "ADMP2.1":
     doc = require_file(
         BOARD_DECISION_DOC,
         [
-            "status: prepared",
-            "live-pending",
-            "prepared",
+            "status: executed-live",
+            "live read-back 2026-12-29",
+            "01a2c1cc-9aa6-7f1b-bc33-c363ab22e7f1",
+            "01a2c1cc-b137-7d8f-b328-eed8a548ae64",
+            "01a29265-dc42-7a32-9421-fda93f18518e",
+            "01a22b56-82b9-7308-b65d-551a81b87b8c",
+            "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+            "01a2757d-d272-74c5-ba5e-0c063c799f5b",
             "01a1f2c1-14c1-74c5-a078-eef117c4f82c",
             "01a1f2c8-e26f-79ce-a082-5526648a47c5",
-            "01a29265-dc42-7a32-9421-fda93f18518e",
+            "01a261bc-d513-7f3d-81ae-44cfbcc23079",
             "subject_kind",
-            "no live approval row is written",
+            "approved",
             "not invoked",
             "owner",
             "board",
         ],
-        "prepared board-decision record",
+        "live board-decision record",
     )
-    if not missing_needles(doc, ["live-pending", "not invoked", "no live approval row is written"]):
-        pass
-    tampered = doc.replace("live-pending", "pending")
-    if not missing_needles(tampered, ["live-pending"]):
-        errors.append("negative fixture: the evidence check accepted a record without live-pending")
+    tampered = doc.replace("01a2c1cc-9aa6-7f1b-bc33-c363ab22e7f1", "00000000-0000-0000-0000-000000000000")
+    if not missing_needles(tampered, ["01a2c1cc-9aa6-7f1b-bc33-c363ab22e7f1"]):
+        errors.append(
+            "negative fixture: the evidence check accepted a record without the live PF-1 approval id"
+        )
 
 elif tag == "ADMP2.2":
     require_block(
@@ -476,13 +488,17 @@ elif tag == "ADMP2.2":
             "matches!(&self_refused, Err(ArchitectureStoreError::Conflict { .. }))",
         ],
     )
-    require_file(
+    stub_doc = require_file(
         STUB_BOARD_DOC,
         [
-            "status: prepared",
-            "live-pending",
+            "status: executed-live",
+            "live read-back 2026-12-29",
             "t19f-live-gate-board",
             "01a210c8-579b-7808-bc32-aef8899b0b7a",
+            "status: retired",
+            "version: 3",
+            "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+            "conveyor-architecture-board",
             "commissioning_authority",
             "decision_limits",
             "retire",
@@ -490,8 +506,13 @@ elif tag == "ADMP2.2":
             "owner",
             "no invented authority",
         ],
-        "prepared stub-board record",
+        "live stub-board record",
     )
+    tampered_stub = stub_doc.replace("status: retired", "status: active")
+    if not missing_needles(tampered_stub, ["status: retired"]):
+        errors.append(
+            "negative fixture: the evidence check accepted a stub-board record without the retired status"
+        )
     decision_body = block(STORE, "pub async fn decide_board_tx(")
     tampered_decision = decision_body.replace("governance_body_stub_fields(", "stub_check(")
     if "governance_body_stub_fields(" not in norm(tampered_decision):
@@ -538,22 +559,36 @@ elif tag == "ADMP2.3":
         "snapshot maturity plan test",
         ["plan_maturity_tx", "maturity_plan", "assessment_id", "stage"],
     )
-    require_file(
+    maturity_doc = require_file(
         MATURITY_DOC,
         [
-            "status: prepared",
-            "live-pending",
+            "status: executed-live",
+            "live read-back 2026-12-29",
             "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
             "01a1f2c2-3e8c-730f-906d-cd2baf65722a",
+            "01a2c1cc-f73b-7d38-b9e5-a58c51cb812c",
+            "01a2c1cd-5fb1-79f6-8e1d-254358b42f0e",
+            "01a2c1cd-5fcc-7ffe-926d-357548aef7ad",
+            "01a2c1cd-5fe7-7880-8172-631a6b7ce4d1",
+            "01a2c1cd-6001-7097-9c36-1768b4e61e17",
+            "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
             "architecture.assessments_remove",
             "architecture.maturity_plan",
             "nine-dimension",
+            "removed",
+            "retained",
             "owner",
             "board",
-            "no live",
         ],
-        "prepared maturity repair record",
+        "live maturity repair record",
     )
+    tampered_maturity = maturity_doc.replace(
+        "01a2c1cd-6001-7097-9c36-1768b4e61e17", "00000000-0000-0000-0000-000000000000"
+    )
+    if not missing_needles(tampered_maturity, ["01a2c1cd-6001-7097-9c36-1768b4e61e17"]):
+        errors.append(
+            "negative fixture: the evidence check accepted a record without the recorded plan milestone ids"
+        )
     tampered_snap = SNAP.replace(
         '"maturity_plan": architecture_maturity_plan', '"plan": null', 1
     )
@@ -806,8 +841,8 @@ if errors:
     for error in errors:
         print(f"FAIL: {tag} {error}")
     raise SystemExit(1)
-print(f"ok: {tag} committed source, tests and prepared evidence satisfy the scenario (static checks only)")
-print("live-pending: Rust compile/runtime verification is pending (preflight.yml); this harness claims no runtime pass")
+print(f"ok: {tag} committed source, tests and evidence records satisfy the scenario (static checks only)")
+print("runtime-pending: Rust compile/runtime verification is pending (preflight.yml); this harness claims no runtime pass")
 PY
   then
     fail=1
@@ -815,11 +850,16 @@ PY
 }
 
 case "$scenario" in
+  "")
+    for tag in ADMP1.1 ADMP1.2 ADMP1.3 ADMP2.1 ADMP2.2 ADMP2.3 ADMP2.4 ADMP3.1 ADMP3.2; do
+      check_scenario "$tag"
+    done
+    ;;
   ADMP1.1|ADMP1.2|ADMP1.3|ADMP2.1|ADMP2.2|ADMP2.3|ADMP2.4|ADMP3.1|ADMP3.2)
     check_scenario "$scenario"
     ;;
   *)
-    echo "usage: bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.1|ADMP1.2|ADMP1.3|ADMP2.1|ADMP2.2|ADMP2.3|ADMP2.4|ADMP3.1|ADMP3.2" >&2
+    echo "usage: bash scripts/ci/tests/t9_adm_phase_gate.sh [ADMP1.1|ADMP1.2|ADMP1.3|ADMP2.1|ADMP2.2|ADMP2.3|ADMP2.4|ADMP3.1|ADMP3.2]" >&2
     exit 2
     ;;
 esac

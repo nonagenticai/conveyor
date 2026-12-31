@@ -2,7 +2,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
   "schema": "programme-plan/v1",
   "source": {
     "path": "docs/plans/architecture/a3-remediation-plan.json",
-    "sha256": "dfecb7d496b4f7e3cc3192ad372530f1ab73a691fa81e92cc519e8a99cadd141",
+    "sha256": "23b882935cbe54e6028348608de7f31b966285095f4392e174a1fa511ae5fc5a",
     "plan_schema": "conveyor-remediation-plan/v1",
     "measured_at": "2026-12-27"
   },
@@ -22,8 +22,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
     "wbs_nodes": 579,
     "phases": 172,
     "deliverables": 86,
-    "owner_decisions": 27,
-    "owner_decisions_decided": 27,
+    "owner_decisions": 28,
+    "owner_decisions_decided": 28,
     "owner_decisions_pending": 0,
     "tranche_states": {
       "planned": 14,
@@ -14175,6 +14175,20 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "source": "ADR 0043 § Open owner decisions (docs/decisions/0043-work-package-pr-lineage.md at PR #3804 head b9d6b7a854)",
       "blocks": {
         "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 5)",
+        "projects": [],
+        "tranches": []
+      }
+    },
+    {
+      "id": "OD-49",
+      "topic": "REMED project admission",
+      "question": "whether the REMED — Programme remediation project (tranche 0, capability C-04, 11 work packages) is admitted into the A3 plan as an owner decision",
+      "status": "decided",
+      "answer": "Record the REMED project as an owner decision — REMED — Programme remediation, tranche 0, C-04, 11 work packages",
+      "decided_at": "2026-12-27",
+      "source": "docs/plans/architecture/owner-decisions-2026-12-27.md §5; docs/plans/owner-direction-register-2026-12-26.md §3 (OD-49)",
+      "blocks": {
+        "summary": "blocks no programme project in the dependency graph; admits the REMED — Programme remediation project (tranche 0, capability C-04, 11 work packages) into the A3 plan",
         "projects": [],
         "tranches": []
       }

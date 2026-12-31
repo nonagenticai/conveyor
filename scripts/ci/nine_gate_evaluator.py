@@ -10,25 +10,40 @@ The evaluator COMPOSES the existing checkers and never duplicates their rules:
   G1  scope baseline approved               verify-project.py (`project_baseline`, `scope_coverage`)
   G2  acceptance manifest green behavioural verify-project.py (`scope_coverage`/`scenario_runs`/
                                              `live_probe` + behavioural manifest findings)
-  G3  work package accepted, verified DoD   audit-programme-conformance.py
-                                             (`wbs_accepted_without_verified_dod`, gated on sequencing)
+  G3  work package accepted, verified DoD   the snapshot WBS nodes + work projection:
+                                             accepted work_package evidence paths exist and its
+                                             linked card spec scenarios each have a verified DoD
+                                             row citing a run in which a registered scenario
+                                             executor ran the scenario
+                                             (`wbs_accepted_without_verified_dod`, gated on
+                                             sequencing)
   G4  claims PROVEN                         docs/evidence/claims.json row `project:<KEY>`
                                              (+ verify-claims.py --check when the ledger is the repo one)
-  G5  conformance clean                     audit-programme-conformance.py (P0/P1 gaps for the project)
+  G5  conformance clean                     retained snapshot conformance: P0/P1 gaps for the
+                                             project (closed-without-closure-review, undeclared
+                                             closure outputs, unpublished declared outputs)
   G6  closure truth                         verify-project.py closure rows + closure-open-items.py
+                                             over a retained owner-state input (registry or owners
+                                             supplement; an absent input is UNKNOWN, never a pass)
                                              + the composed engine close check (programme.rs
                                              assert_project_can_close and the #4295 open-card/open-run rule)
   G7  merge-SHA CI                          verify-project.py --ci-evidence-pin with --merge-sha
+                                             + walk_live.py proof (the merge SHA is contained in a
+                                             live version with a complete green live run)
   G8  order                                 sequencing.py + issue_contract.active_tranche +
                                              check-tranche-exit.py
-  G9  benefit measurement                   verify-project.py `benefit_baseline` (when declared)
+  G9  benefit measurement                   verify-project.py `benefit_measurement` (else
+                                             `benefit_baseline`) when declared
 
 A gate whose checker is missing or fail-open is UNKNOWN, never PASS: no unique authorised active
-tranche (G3/G8), no per-project benefit measurement checker (G9), no ci-evidence-pin check in the
-manifest (G7), no behavioural check in the manifest (G2), the snapshot lacks the data the engine close
-composition reads (G6). The evaluator is read-only on the repository: the audit report, the tranche
-report and the freshly-run receipts go to `--out` (default a temporary directory) and the
-repository's committed receipts are read, never rewritten.
+tranche (G3/G8), no WBS, card, run or step projection or no readable scenario executor list (G3),
+no per-project benefit measurement checker (G9), no ci-evidence-pin check in the manifest (G7), no
+behavioural check in the manifest (G2), the snapshot lacks the data the engine close composition
+reads (G6), no retained closure owner-state input (G6). The evaluator is read-only on the
+repository: the tranche report and the freshly-run receipts go to `--out` (default a temporary
+directory) and the repository's committed receipts are read, never rewritten. The removed
+conformance audit is not called: G3 and G5 compute their verdicts from the retained snapshot,
+work projection and outputs evidence.
 
 Usage:
     python3 scripts/ci/nine_gate_evaluator.py --project T0
@@ -43,17 +58,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import tomllib
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
+REPO = "nonagenticai/conveyor"
 SCHEMA = "nine-gate-evaluation/v1"
 PASS, FAIL, UNKNOWN = "PASS", "FAIL", "UNKNOWN"
 GATES = ("G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9")
@@ -223,26 +241,430 @@ def _pin_invocations(manifest: dict[str, Any] | None, key: str) -> list[dict[str
 
 
 def _load_sequencing(snapshot: Path, programme: dict[str, Any], msp: dict[str, Any]):
-    """(active_tranche, reason) through the same loader the audit and the issue contract read."""
+    """(active_tranche, reason, table) through the same loader the issue contract reads."""
     sys.path.insert(0, str(ROOT / "scripts" / "ci"))
     try:
         import issue_contract  # type: ignore
         import sequencing  # type: ignore
     except Exception as error:  # pragma: no cover - an unimportable loader is a named UNKNOWN
-        return None, f"sequencing loader unavailable: {error}"
+        return None, f"sequencing loader unavailable: {error}", None
     table, table_error = sequencing.normalize_table(msp, programme, source=str(snapshot))
     if table is None:
-        return None, f"sequencing table unreadable: {table_error}"
+        return None, f"sequencing table unreadable: {table_error}", None
     try:
         active, reason = issue_contract.active_tranche(table)
     except Exception as error:
-        return None, f"active_tranche failed: {error}"
+        return None, f"active_tranche failed: {error}", table
     if active is None:
         text = str(reason or "no unique authorised active tranche")
         if text.startswith("sequencing fail-open:"):
             text = text[len("sequencing fail-open:"):].strip()
-        return None, text
-    return int(active), ""
+        return None, text, table
+    return int(active), "", table
+
+
+def _evidence_values(evidence: Any) -> list[str]:
+    """The string paths an evidence value carries (str, dict or nested list)."""
+    values: list[str] = []
+    if isinstance(evidence, str):
+        values.append(evidence)
+    elif isinstance(evidence, dict):
+        for field in ("path", "file", "coverage_record", "evidence", "paths", "files"):
+            if field in evidence:
+                values.extend(_evidence_values(evidence.get(field)))
+    elif isinstance(evidence, list):
+        for item in evidence:
+            values.extend(_evidence_values(item))
+    return [value.strip() for value in values if isinstance(value, str) and value.strip()]
+
+
+def _evidence_problems(node: dict[str, Any], repo_root: Path) -> list[str]:
+    """Evidence that is empty, lies outside the tree, or resolves to nothing in it."""
+    problems: list[str] = []
+    values = _evidence_values(node.get("evidence"))
+    root = repo_root.resolve()
+    if not values:
+        problems.append("no evidence path recorded in the tree")
+        return problems
+    for value in values:
+        path = Path(value)
+        if value.startswith(("/", "~")) or ".." in path.parts:
+            problems.append(f"evidence {value!r} lies outside the tree")
+            continue
+        candidate = (root / value).resolve()
+        try:
+            candidate.relative_to(root)
+        except ValueError:
+            problems.append(f"evidence {value!r} lies outside the tree")
+            continue
+        if not candidate.exists():
+            problems.append(f"evidence {value!r} is not a path in the tree")
+    return problems
+
+
+# ── Verified DoD-row evidence (SPEC_V2 §5.8) ───────────────────────────────────────────────
+#
+# Owner rulings 2026-12-30: only a real recorded run of the package's own scenarios counts, and an
+# AI step that only states a pass never does. The caller of `runs.create` chooses a run's
+# `scenario_keys`, so they prove nothing on their own. A cited `run_id` or `step_id` counts only
+# through a succeeded step that itself carries the scenario key and whose action is a registered
+# scenario executor, on a succeeded run of this card pinned to its current spec version. A
+# `proof_id` certifies the spec text and a string path names a file; neither is a recorded run.
+#
+# As in the engine (crates/store/src/work_package_spec.rs `verified_dod_tx`), the citation may name
+# the scenario by its key or its `@verify` id, recorded rows carry the key only, and an id that is
+# not a UUID string is no id. Missing run, step or executor data is UNKNOWN, never PASS. The
+# snapshot carries no runner attempt, so the executor's report is checked by the engine alone.
+
+SCENARIO_EXECUTOR_SOURCE = "crates/actions/src/scenario_executor.rs"
+
+
+def _rust_source(path: Path) -> str:
+    """The file without its comments; empty when it cannot be read."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ""
+    return re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
+
+
+def _scenario_executor_actions(repo_root: Path) -> frozenset[str] | None:
+    """The actions of the engine's `SCENARIO_EXECUTORS`, or None when any part is unreadable."""
+    source = _rust_source(repo_root / SCENARIO_EXECUTOR_SOURCE)
+    # Exactly one module-level list: with a second one, which of them the engine uses is a guess.
+    lists = re.findall(
+        r"^pub const SCENARIO_EXECUTORS: &\[ScenarioExecutor\] = &\[(.*?)\];",
+        source,
+        flags=re.M | re.S,
+    )
+    if len(lists) != 1:
+        return None
+    entry = r"ScenarioExecutor\s*\{([^{}]*)\}"
+    entries = re.findall(entry, lists[0])
+    if not entries or re.sub(entry, "", lists[0]).replace(",", "").strip():
+        return None
+    actions: set[str] = set()
+    for body in entries:
+        named = re.search(r"\baction:\s*crate::([a-z0-9_:]+)::([A-Z0-9_]+)\s*,", body)
+        if named is None:
+            return None
+        module, constant = named.groups()
+        values = re.findall(
+            rf'\bconst {constant}: &str = "([^"\\]+)";',
+            _rust_source(repo_root / "crates/actions/src" / (module.replace("::", "/") + ".rs")),
+        )
+        if len(values) != 1:
+            return None
+        actions.add(values[0])
+    return frozenset(actions)
+
+
+def _projection(doc: dict[str, Any], name: str) -> list[dict[str, Any]] | None:
+    """The rows of one snapshot projection, or None when the snapshot does not carry it."""
+    rows = doc.get(name)
+    if not isinstance(rows, list):
+        return None
+    return [row for row in rows if isinstance(row, dict)]
+
+
+def _row_id(value: Any) -> str:
+    """The canonical row id, or empty when the value is not a UUID string."""
+    try:
+        return str(uuid.UUID(value)) if isinstance(value, str) else ""
+    except ValueError:
+        return ""
+
+
+def _carries(row: dict[str, Any], key: str) -> bool:
+    keys = row.get("scenario_keys")
+    return isinstance(keys, list) and key in keys
+
+
+class _CardRuns:
+    """One card's recorded runs and steps, answering whether a citation really executed.
+
+    Each check returns `(verdict, reason)`; the reason is empty on PASS.
+    """
+
+    def __init__(
+        self,
+        work_doc: dict[str, Any],
+        card_id: Any,
+        spec_version: Any,
+        executors: frozenset[str] | None,
+    ) -> None:
+        self.runs = _projection(work_doc, "runs")
+        self.steps = _projection(work_doc, "run_steps")
+        self.card_id = str(card_id)
+        self.spec_version = spec_version
+        self.executors = executors
+
+    def _run(self, reference: str, key: str = "") -> tuple[str, str]:
+        """Whether this is a succeeded run of the card at its spec version, planned for `key`."""
+        name = f"run {reference!r}"
+        if self.runs is None:
+            return UNKNOWN, f"{name}, but the snapshot carries no runs projection"
+        run = next((row for row in self.runs if _row_id(row.get("id")) == reference), None)
+        if run is None:
+            return FAIL, f"{name} that is not in the snapshot's runs"
+        if run.get("status") != "succeeded":
+            return FAIL, f"{name} whose status is {run.get('status') or 'missing'}, not succeeded"
+        if str(run.get("card_id")) != self.card_id:
+            return FAIL, (
+                f"{name} that belongs to card {run.get('card_id')!r}, not this node's card "
+                f"{self.card_id!r}"
+            )
+        pinned = run.get("work_package_spec_version")
+        if pinned is None or pinned != self.spec_version:
+            return FAIL, (
+                f"{name} pinned to spec version {pinned}, not the current {self.spec_version}"
+            )
+        if key and not _carries(run, key):
+            return FAIL, f"{name} whose scenario_keys do not carry the scenario"
+        return PASS, ""
+
+    def _step(self, step: dict[str, Any], key: str) -> tuple[str, str]:
+        """Whether this step is a registered executor's succeeded attempt at the scenario."""
+        name = f"step {step.get('id')!r}"
+        if step.get("status") != "succeeded":
+            return FAIL, f"{name} whose status is {step.get('status') or 'missing'}, not succeeded"
+        if not _carries(step, key):
+            return FAIL, f"{name} whose scenario_keys do not carry the scenario"
+        if self.executors is None:
+            return UNKNOWN, (
+                f"{name}, but the scenario executors cannot be read from {SCENARIO_EXECUTOR_SOURCE}"
+            )
+        if step.get("action") not in self.executors:
+            return FAIL, f"{name} whose action {step.get('action')!r} is not a scenario executor"
+        return PASS, ""
+
+    def _cited_run(self, reference: str, key: str) -> tuple[str, str]:
+        verdict, reason = self._run(reference, key)
+        if verdict != PASS:
+            return verdict, reason
+        name = f"run {reference!r}"
+        if self.steps is None:
+            return UNKNOWN, f"{name}, but the snapshot carries no run_steps projection"
+        steps = [step for step in self.steps if _row_id(step.get("run_id")) == reference]
+        if not steps:
+            return FAIL, f"{name} that executed nothing: it has no recorded step"
+        results = [self._step(step, key) for step in steps]
+        for wanted in (PASS, UNKNOWN):
+            for verdict, reason in results:
+                if verdict == wanted:
+                    return verdict, reason
+        return FAIL, f"{name} that did not execute the scenario: " + ", ".join(
+            reason for _, reason in results
+        )
+
+    def _cited_step(self, reference: str, key: str, cited_run: str) -> tuple[str, str]:
+        name = f"step {reference!r}"
+        if self.steps is None:
+            return UNKNOWN, f"{name}, but the snapshot carries no run_steps projection"
+        step = next((row for row in self.steps if _row_id(row.get("id")) == reference), None)
+        if step is None:
+            return FAIL, f"{name} that is not in the snapshot's run steps"
+        run_id = _row_id(step.get("run_id"))
+        if cited_run and cited_run != run_id:
+            return FAIL, f"{name} that belongs to run {run_id!r}, not {cited_run!r}"
+        # A definite refusal by either half outranks data the other half is missing.
+        run_verdict, run_reason = self._run(run_id)
+        results = [self._step(step, key), (run_verdict, f"{name} on {run_reason}")]
+        for wanted in (FAIL, UNKNOWN):
+            for verdict, reason in results:
+                if verdict == wanted:
+                    return verdict, reason
+        return PASS, ""
+
+    def check(self, item: Any, key: str, verify: str) -> tuple[str, str]:
+        """Whether one DoD evidence item cites a real recorded run of the scenario."""
+        if not isinstance(item, dict):
+            return FAIL, f"{item!r}, which is not a recorded run or step"
+        cited = next(
+            (item[name] for name in ("scenario", "scenario_id") if isinstance(item.get(name), str)),
+            "",
+        )
+        if not cited or cited not in (key, verify):
+            return FAIL, f"evidence for scenario {cited!r}, not this one"
+        run_id, step_id, proof_id = (
+            _row_id(item.get(field)) for field in ("run_id", "step_id", "proof_id")
+        )
+        if proof_id:
+            return FAIL, f"proof {proof_id!r}, which is a certificate and not a recorded run"
+        if step_id:
+            return self._cited_step(step_id, key, run_id)
+        if run_id:
+            return self._cited_run(run_id, key)
+        return FAIL, "evidence with no run_id or step_id that is a UUID"
+
+
+def _verification_problems(
+    node: dict[str, Any], work_doc: dict[str, Any] | None, executors: frozenset[str] | None
+) -> tuple[list[str], list[str]]:
+    """`(failures, unknowns)`: why an accepted work_package has an unproven scenario."""
+    if work_doc is None:
+        return ["the snapshot carries no work projection to verify the DoD"], []
+    cards = _projection(work_doc, "cards")
+    if cards is None:
+        return [], ["the snapshot carries no cards projection to verify the DoD"]
+    card_id = node.get("card_id")
+    card = next(
+        (row for row in cards if card_id is not None and str(row.get("id")) == str(card_id)),
+        None,
+    )
+    spec = card.get("spec") if isinstance(card, dict) else None
+    if not isinstance(spec, dict):
+        return ["no linked card BDD spec (no verified scenario run or DoD)"], []
+    scenarios = [row for row in (spec.get("scenarios") or []) if isinstance(row, dict)]
+    if not scenarios:
+        return ["the linked card spec carries no scenarios"], []
+    card_runs = _CardRuns(work_doc, card_id, spec.get("version"), executors)
+    dod_rows = {
+        str(row.get("scenario")): row
+        for row in (spec.get("dod") or [])
+        if isinstance(row, dict) and row.get("scenario") is not None
+    }
+    failures: list[str] = []
+    unknowns: list[str] = []
+    for scenario in scenarios:
+        key = str(scenario.get("key") or "")
+        verify = str(scenario.get("verify") or "")
+        label = key or verify or "?"
+        row = dod_rows.get(key)
+        if row is None:
+            failures.append(f"scenario {label!r} has no DoD row")
+            continue
+        if row.get("verified") is not True:
+            failures.append(f"the DoD row for scenario {label!r} is not verified")
+            continue
+        evidence = row.get("evidence")
+        items = evidence if isinstance(evidence, list) else [evidence] if evidence else []
+        if not items:
+            failures.append(f"the DoD row for scenario {label!r} carries no evidence")
+            continue
+        # One real run is enough; otherwise an undecidable item outranks a refuted one.
+        results = [card_runs.check(item, key, verify) for item in items]
+        verdicts = {verdict for verdict, _ in results}
+        if PASS in verdicts:
+            continue
+        outcome, bucket = (UNKNOWN, unknowns) if UNKNOWN in verdicts else (FAIL, failures)
+        bucket.extend(
+            f"the DoD row for scenario {label!r} cites {reason}"
+            for verdict, reason in results
+            if verdict == outcome
+        )
+    return failures, unknowns
+
+
+def _accepted_wp_problems(
+    table: dict[str, Any] | None,
+    msp: dict[str, Any],
+    programme: dict[str, Any],
+    work_doc: dict[str, Any] | None,
+    repo_root: Path,
+    key: str,
+) -> tuple[list[str], list[str]]:
+    """The wbs_accepted_without_verified_dod rule: `(failures, unknowns)`, one row per node."""
+    if table is None:
+        return [], []
+    project_keys = {
+        str(project.get("id")): project.get("key") or project.get("id")
+        for project in (programme.get("projects") or [])
+        if isinstance(project, dict)
+    }
+    # The sequencing table reads an absent list as empty, so ask the snapshot itself.
+    nodes = _projection(msp, "wbs_nodes")
+    if nodes is None:
+        return [], ["the snapshot carries no wbs_nodes projection to find accepted work packages"]
+    executors = _scenario_executor_actions(repo_root)
+    failures: list[str] = []
+    unknowns: list[str] = []
+    for node in nodes:
+        if str(node.get("kind") or "").strip().lower() != "work_package":
+            continue
+        if str(node.get("status") or "").strip().lower() != "accepted":
+            continue
+        project_key = project_keys.get(str(node.get("project_id")))
+        if project_key != key and str(node.get("project_id")) != key:
+            continue
+        node_failures, node_unknowns = _verification_problems(node, work_doc, executors)
+        node_failures = _evidence_problems(node, repo_root) + node_failures
+        subject = f"{project_key or node.get('project_id')}:{node.get('title') or node.get('id')}"
+        for reasons, rows in ((node_failures, failures), (node_unknowns, unknowns)):
+            if reasons:
+                rows.append(
+                    f"wbs_accepted_without_verified_dod {subject}: "
+                    + "; ".join(dict.fromkeys(reasons))
+                )
+    return failures, unknowns
+
+
+def _load_outputs(outputs_dir: Path) -> tuple[set[str], str | None]:
+    """Published `(project_key, category)` pairs from the snapshot's outputs.js."""
+    path = outputs_dir / "outputs.js"
+    if not path.is_file():
+        return set(), None
+    try:
+        text = path.read_text(encoding="utf-8").strip()
+        prefix = "window.CONVEYOR_OUTPUTS = "
+        if text.startswith(prefix):
+            text = text[len(prefix):].rstrip().rstrip(";")
+        doc = json.loads(text)
+    except (OSError, ValueError) as error:
+        return set(), f"{path}: {error}"
+    pairs: set[str] = set()
+    for row in (doc or {}).get("outputs", []) if isinstance(doc, dict) else []:
+        if not isinstance(row, dict):
+            continue
+        key, category = row.get("project_key"), row.get("category")
+        if isinstance(key, str) and isinstance(category, str):
+            pairs.add(f"{key}\0{category}")
+    return pairs, None
+
+
+def _conformance_gaps(
+    project: dict[str, Any],
+    programme: dict[str, Any],
+    standard: dict[str, Any],
+    published_pairs: set[str],
+) -> list[str]:
+    """Retained snapshot conformance gaps for one project (P0/P1 closure and output rules)."""
+    key = str(project.get("key") or "?")
+    status = str(project.get("status") or "")
+    meta = project.get("meta") if isinstance(project.get("meta"), dict) else {}
+    declared = []
+    for field in ("expected_outputs", "closure_outputs") if status == "closed" else ("expected_outputs",):
+        for category in meta.get(field) or []:
+            if category not in declared:
+                declared.append(str(category))
+    published = {
+        pair.split("\0", 1)[1]
+        for pair in published_pairs
+        if pair.split("\0", 1)[0] == key and "\0" in pair
+    }
+    gaps: list[str] = []
+    if status == "closed":
+        if not (meta.get("closure_outputs") or []):
+            gaps.append(f"P1 closure_outputs_undeclared {key}: project is closed but declares no closure_outputs")
+        programme_cfg = standard.get("programme") if isinstance(standard.get("programme"), dict) else {}
+        closure_category = str(programme_cfg.get("closure_review_category") or "closure-review")
+        programme_key = str(programme_cfg.get("project_key") or "P0")
+        if closure_category not in published:
+            if not (key == programme_key and "tranche-review" in published):
+                severity = "P0" if closure_category in declared else "P1"
+                gaps.append(
+                    f"{severity} closed_without_closure_review {key}: "
+                    "project is closed but its closure review is not published"
+                )
+    if status != "archived" and declared:
+        missing = sorted(set(declared) - published)
+        if missing:
+            severity = "P1" if status in {"active", "closed"} else "P2"
+            gaps.append(
+                f"{severity} unpublished_declared_output {key}: "
+                f"unpublished declared outputs: {', '.join(missing)}"
+            )
+    return gaps
 
 
 _VERIFY_PROJECT_MODULE = None
@@ -575,32 +997,6 @@ def _closure_engine_composition(
         components,
     )
 
-def _run_audit(args: argparse.Namespace, out: Path) -> tuple[dict[str, Any], Any, Path, str | None, bool]:
-    baseline = Path(args.baseline)
-    baseline_copy = out / "baseline.json"
-    strict = baseline.is_file()
-    if strict:
-        shutil.copyfile(baseline, baseline_copy)
-    argv = [
-        sys.executable,
-        str(ROOT / "scripts" / "audit-programme-conformance.py"),
-        "--snapshot", str(Path(args.snapshot).resolve()),
-        "--seed-dir", str(Path(args.seed_dir).resolve()),
-        "--standard", str(Path(args.standard).resolve()),
-        "--repo-root", str(Path(args.repo_root).resolve()),
-        "--evidence-dir", str(Path(args.evidence_dir).resolve()),
-        "--out", str(out),
-        "--report",
-    ]
-    if strict:
-        argv += ["--baseline", str(baseline_copy), "--strict", "--fail-on", "P0,P1"]
-    result = _run(argv)
-    report_path = out / "conformance-gap-register.json"
-    report, problem = _load_json(report_path) if report_path.is_file() else (None, "no report written")
-    if problem and not result["stderr"]:
-        result["stderr"] = problem
-    return result, report, report_path, problem, strict
-
 
 def _run_closure_open_items(args: argparse.Namespace) -> dict[str, Any]:
     registry = Path(args.closure_registry)
@@ -668,6 +1064,12 @@ def _run_pin_cli(key: str, entry: dict[str, Any], args: argparse.Namespace, merg
     return _run(argv)
 
 
+def _run_live_proof(merge_sha: str) -> dict[str, Any]:
+    """Owner rule 2026-12-28: work is not done until the live tests passed on a version with it."""
+    return _run([sys.executable, "-I", str(ROOT / "scripts" / "ci" / "walk_live.py"), "proof",
+                 "--repo", REPO, "--sha", merge_sha])
+
+
 def _claims_rows(path: Path) -> tuple[dict[str, dict[str, Any]] | None, str | None]:
     doc, problem = _load_json(path)
     if doc is None:
@@ -697,6 +1099,7 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     manifest_doc, _ = _load_json(snapshot / "manifest.json")
     sha = str((manifest_doc or {}).get("git_sha") or "") if isinstance(manifest_doc, dict) else ""
     merge_sha = str(args.merge_sha or sha).strip()
+    live_proof: dict[str, Any] | None = None
 
     projects = [p for p in (programme.get("projects") or []) if isinstance(p, dict)]
     by_key = {str(p.get("key")): p for p in projects if p.get("key")}
@@ -714,15 +1117,24 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         for t in (msp.get("tranches") or [])
         if isinstance(t, dict) and t.get("id") is not None and isinstance(t.get("number"), int)
     }
-    active, active_reason = _load_sequencing(snapshot, programme, msp)
+    active, active_reason, sequencing_table = _load_sequencing(snapshot, programme, msp)
 
     out = Path(args.out).resolve() if args.out else Path(tempfile.mkdtemp(prefix="nine-gate-"))
     out.mkdir(parents=True, exist_ok=True)
     receipts_dir = Path(args.receipts_dir).resolve() if args.receipts_dir else (out / "receipts")
 
-    audit_result, audit_report, audit_report_path, audit_problem, audit_strict = _run_audit(args, out)
-    audit_gaps = [g for g in ((audit_report or {}).get("gaps") or []) if isinstance(g, dict)] if audit_report else None
     closure_result = _run_closure_open_items(args)
+    work_doc, work_problem = _load_json(snapshot / "work.json")
+    work_doc = work_doc if isinstance(work_doc, dict) else None
+    standard_doc, standard_problem = _load_json(Path(args.standard))
+    standard_doc = standard_doc if isinstance(standard_doc, dict) else {}
+    published_pairs, outputs_problem = _load_outputs(Path(args.closure_outputs).resolve())
+    registry_path = Path(args.closure_registry) if args.closure_registry else None
+    owners_path = Path(args.closure_owners) if args.closure_owners else None
+    closure_input_available = bool(
+        (registry_path is not None and registry_path.is_file())
+        or (owners_path is not None and owners_path.is_file())
+    )
 
     # verify-project runs first so a freshly written receipt exists where the tranche-exit
     # gate reads it (the receipts directory the caller named, never the repository).
@@ -767,16 +1179,10 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         "snapshot": {"path": _display(snapshot), "git_sha": sha},
         "merge_sha": merge_sha,
         "sequencing": {"active_tranche": active, "reason": active_reason},
-        "audit": {
-            "exit": audit_result["exit"],
-            "strict": audit_strict,
-            "report": _display(audit_report_path),
-            "counts": (audit_report or {}).get("counts") if isinstance(audit_report, dict) else None,
-            "problem": audit_problem,
-        },
         "closure_open_items": {
             "exit": closure_result["exit"],
             "stderr": closure_result["stderr"],
+            "retained_input": closure_input_available,
         },
         "projects": {},
     }
@@ -845,24 +1251,46 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
 
         # ── G3 work package accepted with verified DoD ───────────────────────────────
         if active is None:
-            gates["G3"] = _gate(UNKNOWN, "audit-programme-conformance.py", exit_code=audit_result["exit"],
-                                receipt=_display(audit_report_path), sha=sha,
+            gates["G3"] = _gate(UNKNOWN, "wbs-accepted-without-verified-dod", sha=sha,
                                 detail=f"sequencing fail-open: {active_reason}")
-        elif audit_gaps is None:
-            gates["G3"] = _gate(UNKNOWN, "audit-programme-conformance.py", exit_code=audit_result["exit"],
-                                receipt=_display(audit_report_path), sha=sha,
-                                detail=f"audit report unavailable: {audit_problem}")
+        elif sequencing_table is None:
+            gates["G3"] = _gate(UNKNOWN, "wbs-accepted-without-verified-dod", sha=sha,
+                                detail="sequencing table unavailable")
         else:
-            wbs_gaps = [g for g in audit_gaps if g.get("rule") == "wbs_accepted_without_verified_dod"
-                        and _subject_matches(g, key)]
-            if wbs_gaps:
-                gates["G3"] = _gate(FAIL, "audit-programme-conformance.py", exit_code=audit_result["exit"],
-                                    receipt=_display(audit_report_path), sha=sha,
-                                    detail="; ".join(f"{g.get('rule')} {g.get('subject')}: {_tail(str(g.get('detail') or ''), 160)}" for g in wbs_gaps))
+            wp_problems, wp_unknowns = _accepted_wp_problems(
+                sequencing_table, msp, programme, work_doc, Path(args.repo_root), key
+            )
+            components = [
+                _comp(
+                    "snapshot wbs_nodes + work.json",
+                    None,
+                    _display(Path(args.snapshot) / "msp.json"),
+                    problem,
+                )
+                for problem in wp_problems + wp_unknowns
+            ]
+            if not components:
+                components.append(
+                    _comp(
+                        "snapshot wbs_nodes + work.json",
+                        None,
+                        _display(Path(args.snapshot) / "work.json"),
+                        f"no accepted work_package without verified DoD for {key}",
+                    )
+                )
+            if wp_problems:
+                gates["G3"] = _gate(FAIL, "wbs-accepted-without-verified-dod", sha=sha,
+                                    receipt=_display(Path(args.snapshot) / "msp.json"),
+                                    detail="; ".join(wp_problems), components=components)
+            elif wp_unknowns:
+                gates["G3"] = _gate(UNKNOWN, "wbs-accepted-without-verified-dod", sha=sha,
+                                    receipt=_display(Path(args.snapshot) / "work.json"),
+                                    detail="; ".join(wp_unknowns), components=components)
             else:
-                gates["G3"] = _gate(PASS, "audit-programme-conformance.py", exit_code=audit_result["exit"],
-                                    receipt=_display(audit_report_path), sha=sha,
-                                    detail=f"no accepted work_package without verified DoD for {key}; sequencing active tranche {active}")
+                gates["G3"] = _gate(PASS, "wbs-accepted-without-verified-dod", sha=sha,
+                                    receipt=_display(Path(args.snapshot) / "msp.json"),
+                                    detail=f"no accepted work_package without verified DoD for {key}; sequencing active tranche {active}",
+                                    components=components)
 
         # ── G4 claims PROVEN ─────────────────────────────────────────────────────────
         claim_row = (claims or {}).get(f"project:{key}") if claims is not None else None
@@ -893,27 +1321,34 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                                 receipt=ledger_display, sha=sha,
                                 detail=f"project:{key} PROVEN in the claims ledger", components=components)
 
-        # ── G5 conformance clean ─────────────────────────────────────────────────────
-        if audit_gaps is None:
-            gates["G5"] = _gate(UNKNOWN, "audit-programme-conformance.py", exit_code=audit_result["exit"],
-                                receipt=_display(audit_report_path), sha=sha,
-                                detail=f"audit report unavailable: {audit_problem}")
+        # ── G5 conformance clean (retained snapshot checks) ──────────────────────────
+        if not standard_doc:
+            gates["G5"] = _gate(UNKNOWN, "snapshot-conformance", sha=sha,
+                                detail=f"standard unreadable: {standard_problem or 'none'}")
+        elif outputs_problem:
+            gates["G5"] = _gate(UNKNOWN, "snapshot-conformance", sha=sha,
+                                detail=f"outputs index unreadable: {outputs_problem}")
         else:
-            project_gaps = [g for g in audit_gaps if str(g.get("severity")) in SEVERITIES
-                            and _subject_matches(g, key)]
-            strict_detail = (
-                f"strict gate exit {audit_result['exit']} over the accepted baseline"
-                if audit_strict
-                else "no accepted baseline supplied; audit report only"
-            )
-            if project_gaps:
-                gates["G5"] = _gate(FAIL, "audit-programme-conformance.py", exit_code=audit_result["exit"],
-                                    receipt=_display(audit_report_path), sha=sha,
-                                    detail="; ".join(f"{g.get('severity')} {g.get('rule')} {g.get('subject')}: {_tail(str(g.get('detail') or ''), 160)}" for g in project_gaps) + f" ({strict_detail})")
+            gap_problems = _conformance_gaps(project, programme, standard_doc, published_pairs)
+            components = [
+                _comp("snapshot closure/outputs", None, _display(Path(args.closure_outputs)),
+                      problem)
+                for problem in gap_problems
+            ]
+            if not gap_problems:
+                components.append(
+                    _comp("snapshot closure/outputs", None, _display(Path(args.closure_outputs)),
+                          f"no P0/P1 conformance gap attributed to {key} (retained closure + outputs rules)")
+                )
+            if gap_problems:
+                gates["G5"] = _gate(FAIL, "snapshot-conformance", sha=sha,
+                                    receipt=_display(Path(args.closure_outputs)),
+                                    detail="; ".join(gap_problems), components=components)
             else:
-                gates["G5"] = _gate(PASS, "audit-programme-conformance.py", exit_code=audit_result["exit"],
-                                    receipt=_display(audit_report_path), sha=sha,
-                                    detail=f"no P0/P1 conformance gap attributed to {key} ({strict_detail})")
+                gates["G5"] = _gate(PASS, "snapshot-conformance", sha=sha,
+                                    receipt=_display(Path(args.closure_outputs)),
+                                    detail=f"no P0/P1 conformance gap attributed to {key} (retained closure + outputs rules)",
+                                    components=components)
 
         # ── G6 closure truth ─────────────────────────────────────────────────────────
         closure_rows = _rows(receipt, checks=CLOSURE_CHECKS)
@@ -930,6 +1365,10 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         elif _failing(closure_rows):
             gates["G6"] = _gate(FAIL, "verify-project.py", exit_code=vp_result["exit"], receipt=receipt_display,
                                 sha=sha, detail="; ".join(_row_label(row) for row in _failing(closure_rows)),
+                                components=components)
+        elif not closure_input_available:
+            gates["G6"] = _gate(UNKNOWN, "closure-open-items.py", sha=sha,
+                                detail="no retained closure owner-state input (registry or owners supplement); closure-open-items fails closed for issue carriers",
                                 components=components)
         elif closure_result["exit"] != 0:
             gates["G6"] = _gate(FAIL, "closure-open-items.py", exit_code=closure_result["exit"], sha=sha,
@@ -971,9 +1410,19 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                                         f"check {entry.get('id')}: exit {pin_result['exit']} "
                                         f"merge-sha {merge_sha}: {_tail(pin_result['stderr'] or pin_result['stdout'], 120)}"))
             if all(value == 0 for value in exits):
-                gates["G7"] = _gate(PASS, "verify-project.py --ci-evidence-pin", exit_code=0, sha=merge_sha,
-                                    detail=f"{len(pins)} ci-evidence-pin check(s) pass at merge-sha {merge_sha}",
-                                    components=components)
+                if live_proof is None:
+                    live_proof = _run_live_proof(merge_sha)
+                live_detail = _tail(live_proof["stdout"] or live_proof["stderr"])
+                components.append(_comp("walk_live.py proof", live_proof["exit"], None, live_detail))
+                if live_proof["exit"] == 0:
+                    gates["G7"] = _gate(PASS, "verify-project.py --ci-evidence-pin + walk_live.py proof",
+                                        exit_code=0, sha=merge_sha,
+                                        detail=f"{len(pins)} ci-evidence-pin check(s) pass at merge-sha "
+                                               f"{merge_sha}; {live_detail}",
+                                        components=components)
+                else:
+                    gates["G7"] = _gate(FAIL, "walk_live.py proof", exit_code=live_proof["exit"], sha=merge_sha,
+                                        detail=live_detail, components=components)
             else:
                 gates["G7"] = _gate(FAIL, "verify-project.py --ci-evidence-pin",
                                     exit_code=next(value for value in exits if value != 0), sha=merge_sha,
@@ -1008,19 +1457,23 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                                     detail=f"check-tranche-exit exit {te_result['exit']}: {_tail(te_result['stderr'] or te_result['stdout'], 200)}")
 
         # ── G9 benefit measurement ───────────────────────────────────────────────────
-        benefit_rows = _rows(receipt, checks=frozenset({"benefit_baseline"}))
+        # #4290 added the per-project `benefit_measurement` gate (the recorded transition);
+        # `benefit_baseline` is the older global baseline check some manifests still declare.
+        benefit_rows = _rows(receipt, checks=frozenset({"benefit_measurement"}))
+        if not benefit_rows:
+            benefit_rows = _rows(receipt, checks=frozenset({"benefit_baseline"}))
         components = [
             _comp("verify-project.py", vp_result["exit"], receipt_display, _row_label(row))
             for row in benefit_rows
         ]
         if receipt is None:
-            gates["G9"] = _gate(UNKNOWN, "verify-project.py benefit_baseline",
+            gates["G9"] = _gate(UNKNOWN, "verify-project.py benefit_measurement",
                                 exit_code=vp_result["exit"], sha=sha,
                                 detail=f"no receipt: {receipt_problem or 'none written'}", components=components)
         elif not benefit_rows:
-            gates["G9"] = _gate(UNKNOWN, "verify-project.py benefit_baseline",
+            gates["G9"] = _gate(UNKNOWN, "verify-project.py benefit_measurement",
                                 exit_code=vp_result["exit"], receipt=receipt_display, sha=sha,
-                                detail="no per-project benefit measurement checker: manifest declares no benefit_baseline check (B6a #4290 / benefits.measure)",
+                                detail="no per-project benefit measurement checker: manifest declares no benefit_measurement or benefit_baseline check (B6a #4290 / benefits.measure)",
                                 components=components)
         elif _failing(benefit_rows):
             gates["G9"] = _gate(FAIL, "verify-project.py", exit_code=vp_result["exit"], receipt=receipt_display,
@@ -1078,7 +1531,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="evaluate only this project (repeatable); default every project in the snapshot")
     parser.add_argument("--snapshot", default=str(ROOT / "docs" / "design" / "data"))
     parser.add_argument("--evidence-dir", default=str(ROOT / "docs" / "evidence" / "rework"),
-                        help="the receipts directory the tranche-exit gate and the audit read (read-only)")
+                        help="the receipts directory the tranche-exit gate reads (read-only)")
     parser.add_argument("--manifest-dir", default=str(ROOT / "acceptance" / "programme"))
     parser.add_argument("--claims-ledger", default=str(ROOT / "docs" / "evidence" / "claims.json"))
     parser.add_argument("--baseline", default=str(ROOT / "docs" / "evidence" / "conformance-baseline.json"))
@@ -1091,11 +1544,12 @@ def build_parser() -> argparse.ArgumentParser:
                         help="the merge SHA the CI-evidence pin must match; default the snapshot manifest git_sha")
     parser.add_argument("--closure-seed", default=str(ROOT / "docs" / "evidence" / "closure-open-items.json"))
     parser.add_argument("--closure-outputs", default=str(ROOT / "docs" / "design" / "docs"))
-    parser.add_argument("--closure-registry", default=str(ROOT / "docs" / "design" / "data" / "issues.json"))
+    parser.add_argument("--closure-registry", default=str(ROOT / "docs" / "design" / "data" / "programme.json"),
+                        help="retained issue-state registry passed to closure-open-items.py (default the snapshot programme.json embedded issue_registry; an empty value disables it)")
     parser.add_argument("--closure-owners", default=str(ROOT / "docs" / "evidence" / "closure-open-owners.json"))
     parser.add_argument("--receipts-dir", default=None,
                         help="where verify-project writes its receipts; default <out>/receipts (the repository is never written)")
-    parser.add_argument("--out", default=None, help="the directory for the audit report, tranche report and receipts (default a temp dir)")
+    parser.add_argument("--out", default=None, help="the directory for the tranche report and receipts (default a temp dir)")
     parser.add_argument("--json", action="store_true", help="print the machine record as JSON")
     parser.add_argument("--json-out", default=None, help="also write the machine record to this path")
     parser.add_argument("--quiet", action="store_true", help="print nothing to stdout")

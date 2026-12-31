@@ -89,3 +89,24 @@ test("the issue backlog reads the live registry and names the fallback stale", a
   await expect(page.getByTestId("walk-issues")).toContainText("Live registry");
   await expect(page.locator(".problem")).toHaveCount(0);
 });
+
+test("the issue backlog keeps its heading and a clear message for an unconfigured registry", async ({
+  page,
+}) => {
+  await page.route("**/api/issues", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        type: "issue-registry-unconfigured",
+        detail: "tenant public has no registered repository",
+        issues: [],
+      }),
+    }),
+  );
+  await page.goto("/issues");
+  await expect(page.getByRole("heading", { name: "Issue backlog", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("walk-issues")).toContainText(
+    "The issue registry has no data to show: tenant public has no registered repository",
+  );
+});

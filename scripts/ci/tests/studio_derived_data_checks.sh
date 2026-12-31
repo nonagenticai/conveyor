@@ -3,10 +3,9 @@
 #
 # One scenario per `@verify` id:
 #   STUD.1 build-coverage.py --check parses coverage.js and names the real committed status
-#   STUD.2 the issue-registry workflow reacts to edited issue events
 #   STUD.3 DATA-DIA.1 fails on a stale pre-rendered SVG against its .mmd source
 #
-# Usage: bash scripts/ci/tests/studio_derived_data_checks.sh [STUD.1|STUD.2|STUD.3]
+# Usage: bash scripts/ci/tests/studio_derived_data_checks.sh [STUD.1|STUD.3]
 # Every fixture runs in a temp copy; the repository is never mutated. Offline only.
 set -uo pipefail
 
@@ -15,7 +14,7 @@ cd "$ROOT" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|STUD.1|STUD.2|STUD.3) ;;
+  ""|STUD.1|STUD.3) ;;
   *) echo "studio_derived_data_checks: unknown scenario $only" >&2; exit 2 ;;
 esac
 runs() { [ -z "$only" ] || [ "$only" = "$1" ]; }
@@ -132,61 +131,10 @@ if runs STUD.1; then
   fi
 fi
 
-# ── @verify=STUD.2 — issue-registry triggers on edited issue events ───────────────────────
-workflow_has_edited() { # <workflow file>
-  python3 -I - "$1" <<'PY'
-import pathlib
-import re
-import sys
-
-text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-match = re.search(r"(?m)^  issues:\s*\n((?:^    .*\n?)+)", text)
-if not match:
-    print("workflow has no issues trigger block")
-    sys.exit(1)
-block = match.group(1)
-types_match = re.search(r"(?m)^\s+types:\s*\[([^\]]+)\]", block)
-if not types_match:
-    print("issues trigger has no types list")
-    sys.exit(1)
-types = [item.strip() for item in types_match.group(1).split(",") if item.strip()]
-required = ["opened", "edited", "closed", "reopened"]
-missing = [item for item in required if item not in types]
-if missing:
-    print(f"issues.types lacks: {', '.join(missing)} (got: {', '.join(types)})")
-    sys.exit(1)
-PY
-}
-
-check_stud2() {
-  local copy="$tmp/issue-registry.yml"
-  cp "$ROOT/.github/workflows/issue-registry.yml" "$copy"
-  if ! workflow_has_edited "$copy"; then
-    return 1
-  fi
-  # Negative control: a copy without `edited` must be refused by the same predicate.
-  sed 's/\(types: \[[^]]*\)edited, /\1/' "$copy" > "$tmp/issue-registry-no-edited.yml"
-  if workflow_has_edited "$tmp/issue-registry-no-edited.yml" >/dev/null 2>&1; then
-    echo "control failed: the predicate accepted a workflow without edited"
-    return 1
-  fi
-  echo "issues.types lists edited alongside opened, closed, reopened (label churn dropped, #3332)"
-}
-
-if runs STUD.2; then
-  if note="$(check_stud2 2>&1)"; then
-    ok STUD.2 "$note"
-  else
-    printf '%s\n' "$note"
-    bad STUD.2 "issue-registry workflow does not trigger on edited issue events"
-  fi
-fi
-
 # ── @verify=STUD.3 — DATA-DIA.1 fails on a stale SVG render ───────────────────────────────
 check_stud3() {
   local fixture="$tmp/diagram-root" out rc key
   mkdir -p "$fixture/docs/design/architecture/diagrams" "$fixture/scripts/ci/tests"
-  cp "$ROOT/docs/design/architecture.js" "$fixture/docs/design/architecture.js"
   cp "$ROOT/scripts/ci/tests/data_architecture_review.sh" \
     "$fixture/scripts/ci/tests/data_architecture_review.sh"
   cp "$ROOT/scripts/check-architecture-diagram-renders.py" \

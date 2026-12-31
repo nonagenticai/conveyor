@@ -181,7 +181,7 @@
           "crates/actions/tests/eval_report.rs": "sha256:83339943cb20bd7972de49e9f9ed550e8ab3d201773fb7c21ae38a57aeebf4cc",
           "crates/actions/tests/eval_runs.rs": "sha256:4aef0cab8206ff952d26d8d75c2d87420f6066d3cf233834bb55f330bb79cffd",
           "crates/actions/tests/eval_signoff_gate.rs": "sha256:82833edd8299904500055d9fa40425a03bff24edab7028e44485ea40f5c395ae",
-          "crates/actions/tests/registry.rs": "sha256:4c7cc89410fa4f5f03eede24ef2c89f9b301fd0ca204dbe60ba16cea2b5f5c41",
+          "crates/actions/tests/registry.rs": "sha256:39e297cfccccb2af5c1bc2a1c23fedceed0642e7b51117b743871a44aab22326",
           "crates/actions/tests/schema_contract.rs": "sha256:e040e2252564b23d7d251241115e55754d972aa79cf744769c8531e45b576662",
           "crates/api/tests/eval_heldout.rs": "sha256:fef945f26f84ae2db9090b8e4fe8466741bece6de5537ef1139926f9ec1799b1",
           "crates/domain/tests/eval_grade.rs": "sha256:3a55a14b460f80df3dc4f17a5b098cdbdcece45b83577a4f5810d91852fe4b6a",
@@ -253,7 +253,7 @@
     "gate (P0): the gate check 'S19-wsjf' did not pass; the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass"
   ],
   "gate": "S19 is accepted when its twelve-step gate is green: ten tables RLS-forced and `0026` in the ledger, the second pending sign-off refused, no run without both sign-offs, the answer key unreachable from the subject input, the held-out wall enforced by access, a failed attempt unable to occupy its `(case,rep)` slot, cost derived with no cost column, the oracle \u2248100% and null \u22480% controls, the variant grammar and grade shape enforced as database invariants, no answer-key or sign-off action machine-reachable, the served surface matching the lock, and `rbuild --gate`.",
-  "generated_at": "2026-12-28T06:52:00.501347+00:00",
+  "generated_at": "2026-12-28T18:53:34.978503+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S19.toml",
   "name": "Eval builder",

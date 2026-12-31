@@ -1,7 +1,7 @@
 //! Organisation — the tenant's industries, departments, catalogue positions, policy sets and
 //! decision ladder, carried in the studio's five tabs (conveyor#2730).
 //!
-//! The tabs mirror `docs/design/v2.js` organisation: Authority matrix, Approval policies,
+//! The tabs: Authority matrix, Approval policies,
 //! Decision ladder, Refinements & laya config and Job performance. `tab=` is the URL facet, so
 //! `/organisation?tab=authority` is the authority matrix deep link; an unknown tab opens the
 //! authority matrix. Every read is an existing action (no new action and no new table). A read

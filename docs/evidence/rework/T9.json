@@ -229,7 +229,7 @@
     {
       "check": "scope_coverage",
       "description": "every T9 baseline requirement, declared output and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source 9daa7f2309df421e4ab7d7b1cd0cfdfd492f5677 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T9.1, T9.2, T9.3, svc-06.1, svc-06.2, svc-06.3, svc-06.4, svc-07.1, svc-07.2, svc-07.3, svc-07.4, svc-15.1, svc-15.2, svc-15.3, svc-15.4",
+      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T9.1, T9.2, T9.3, svc-06.1, svc-06.2, svc-06.3, svc-06.4, svc-07.1, svc-07.2, svc-07.3, svc-07.4, svc-15.1, svc-15.2, svc-15.3, svc-15.4",
       "id": "T9-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -252,7 +252,7 @@
     "gate (P0): the gate check 'T9-wsjf' did not pass; the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass"
   ],
   "gate": "an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
-  "generated_at": "2026-12-28T11:24:56.994083+00:00",
+  "generated_at": "2026-12-28T18:56:09.343319+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T9.toml",
   "name": "TOGAF ADM capability",

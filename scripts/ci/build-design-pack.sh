@@ -9,16 +9,15 @@
 # source-derived half and is what the PR gate and the image build run.
 #
 # Order is load-bearing: the coverage fixpoint first (it rehashes the action registry into
-# coverage.json), then the rendered pages and the record's analysis page, then the standards
-# record — whose manifest rehash must be last, so the index describes the final bytes.
+# coverage.json), then the record's analysis page and the standards record — whose manifest
+# rehash must be last, so the index describes the final bytes. The studio's rendered document
+# pages were removed with the mock UI.
 #
 # Usage: scripts/ci/build-design-pack.sh [--no-fetch] [--data-only]
 #   --no-fetch   use the pack already in the tree (a previous build/fetch); do not touch origin
-#   --data-only  skip the pandoc-rendered pages and analysis HTML; materialise only the data
-#                (coverage fixpoint, asset register, output standard, extraction index and the
-#                standards record + manifest rehash). The pages come from the fetched pack. Used
-#                by checks whose inputs are data only (e.g. the gap-ledger scenario harness on a
-#                runner without pandoc).
+#   --data-only  skip the record's analysis HTML; materialise only the data (coverage fixpoint,
+#                asset register, output standard, extraction index and the standards record +
+#                manifest rehash).
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
@@ -39,11 +38,6 @@ if ! command -v python3 >/dev/null 2>&1; then
   echo "build-design-pack: python3 is required" >&2
   exit 1
 fi
-if [ "$data_only" = 0 ] && ! command -v pandoc >/dev/null 2>&1; then
-  echo "build-design-pack: pandoc is required — the pages are rendered from source, not committed" >&2
-  exit 1
-fi
-
 if [ "$fetch" = 1 ]; then
   bash scripts/ci/fetch-design-pack.sh
 fi
@@ -51,7 +45,7 @@ fi
 # 0. Self-heal the output claim set (#3523): an output published in the installed database bundle
 #    can reach docs/design/docs/outputs.js before its claim row is merged on main (measured
 #    2026-12-23: six closure-review outputs, 2,215 published against 2,209 rows, reding
-#    design-pack-publish). Record the derived UNPROVEN row for any output the ledger lacks before
+#    the retired design-pack publisher). Record the derived UNPROVEN row for any output the ledger lacks before
 #    the coverage fixpoint reads docs/evidence/claims.json; existing rows are never rewritten.
 python3 -I scripts/verify-claims.py --intake-missing-outputs
 
@@ -70,28 +64,22 @@ python3 scripts/build-v2-coverage.py --check >/dev/null
 # 1b. The asset-authoring register (#1451): a build output from the record pack, never committed.
 #     The hand-written lane prose and the generator marker are the tracked template
 #     (scripts/templates/asset-authoring-register.md); the table below the marker is generated.
-#     Generated BEFORE the documents step so build-docs renders and hashes it as a source — the
-#     published page (docs/design/docs/plans/asset-authoring.html) depends on the file existing.
 mkdir -p docs/plans
 cp scripts/templates/asset-authoring-register.md docs/plans/asset-authoring.md
 python3 -I scripts/model-artefacts.py --coverage --report --format md \
   --out docs/plans/asset-authoring.md >/dev/null
 
 if [ "$data_only" = 0 ]; then
-  # 2. The pages, rendered from the source Markdown (build-docs hashes the SOURCE documents).
-  python3 docs/design/scripts/build-docs.py >/dev/null
-
-  # 2a. Output provenance (#2857): a pack rendered before the output write path carried commit
-  #     provenance has `commit: null` in outputs.js and `unrecorded` on the page. Fill it from the
-  #     snapshot manifest's `git_sha` — the commit the snapshot renders its outputs from — and keep
-  #     the page attribute in step. The script is idempotent and the final manifest re-pin in
-  #     step 5 covers the changed bytes.
+  # 2. Output provenance (#2857): a pack rendered before the output write path carried commit
+  #    provenance has `commit: null` in outputs.js and `unrecorded` on the page. Fill it from the
+  #    snapshot manifest's `git_sha` — the commit the snapshot renders its outputs from — and keep
+  #    the page attribute in step. The script is idempotent and the final manifest re-pin in
+  #    step 5 covers the changed bytes.
   python3 -I scripts/normalize-outputs-provenance.py >/dev/null
 
   # 3. The record's analysis page (#1405), generated from the materialised pack — never committed.
   #    Its only inputs are docs/design/data/{architecture,programme}.json, and `generated_at` comes
-  #    from the pack, so two builds of one pack are byte-identical. The image build copies
-  #    docs/design/*.html, so the served page follows the pack at every build.
+  #    from the pack, so two builds of one pack are byte-identical.
   python3 -I scripts/model-artefacts.py --coverage --report --format html \
     --out docs/design/output-retrofit-analysis.html >/dev/null
 fi
@@ -135,7 +123,7 @@ python3 -I scripts/proof/extraction-index.py >/dev/null
 PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null
 
 if [ "$data_only" = 1 ]; then
-  echo "build-design-pack: pack data regenerated from source (coverage, register, standards, manifest; pages kept from the fetched pack)"
+  echo "build-design-pack: pack data regenerated from source (coverage, register, standards, manifest)"
 else
-  echo "build-design-pack: pack regenerated from source (coverage, pages, record analysis, standards, manifest)"
+  echo "build-design-pack: pack regenerated from source (coverage, record analysis, standards, manifest)"
 fi

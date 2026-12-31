@@ -35,11 +35,12 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
      `code_duplication_analysis` writer is the least-privilege exception (#3061): it is a
      report-only agent that declares no `tools.call` and its coding grant omits `jobs_get` and
      `jobs_artifacts` so the full report artifact cannot enter its context.
-  R7 conversational grants — every active `internal_agent` job in `seed/organisation.json`
-     whose role agent in `seed/role-agents.json` declares `allowed_actions` declares
-     `surfaces.show` in that allowlist, carries a seeded release grant for `surfaces.show` at
-     ceiling `read`, and grants every other allowed action (except the broker-only
-     `tools.call`) at a known effect ceiling.
+  R7 conversational grants — every active job in `seed/organisation.json` whose role agent in
+     `seed/role-agents.json` declares `allowed_actions` (whatever its
+     `definition.executor_kind` — `internal_agent` or `delivery`) declares `surfaces.show` in
+     that allowlist, carries a seeded release grant for `surfaces.show` at ceiling `read`, and
+     grants every other allowed action (except the broker-only `tools.call`) at a known effect
+     ceiling.
   R8 convener declarations — the manager role agents declare the meeting types they convene
      (`seed/role-agents.json` `convener_meeting_types`: `programme_manager` →
      `programme_definition`, `project_manager` → `project_definition`), and every declared key
@@ -472,7 +473,7 @@ def check(root: Path) -> list[str]:
     conversational_checked = 0
     for job in organisation.get("jobs", []):
         definition = job.get("definition") or {}
-        if job.get("status") != "active" or definition.get("executor_kind") != "internal_agent":
+        if job.get("status") != "active":
             continue
         key = job.get("key")
         role_agent = role_agents_by_key.get(key)
@@ -524,8 +525,7 @@ def check(root: Path) -> list[str]:
                 )
     if conversational_checked == 0:
         errors.append(
-            "R7 conversational grants: no active internal_agent role agent with "
-            "allowed_actions was checked"
+            "R7 conversational grants: no active role agent with allowed_actions was checked"
         )
 
     # R8 — the manager role agents declare the definition meeting types they convene, drawn
@@ -654,6 +654,16 @@ def self_test() -> int:
             action for action in agent["allowed_actions"] if action != "surfaces.show"
         ]
 
+    def drop_delivery_grant(doc: dict) -> None:
+        job = next(
+            job
+            for job in doc["jobs"]
+            if job["key"] == "backend_engineer" and job.get("status") == "active"
+        )
+        job["definition"]["executor_kind"] = "delivery"
+        grants = job["definition"]["grants"]
+        grants[:] = [grant for grant in grants if grant.get("op") != "cards.comment"]
+
     cases = [
         (
             "R1 disposition",
@@ -745,6 +755,12 @@ def self_test() -> int:
             "role-agents.json",
             "json",
             drop_surface_action,
+        ),
+        (
+            "R7 conversational grants",
+            "organisation.json",
+            "json",
+            drop_delivery_grant,
         ),
         (
             "R8 convener",

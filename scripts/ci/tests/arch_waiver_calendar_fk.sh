@@ -16,12 +16,11 @@
 #                 0280 single-column `architecture_review_calendar_waiver_fk` and re-adds it as
 #                 `FOREIGN KEY (tenant_id, waiver_id) REFERENCES architecture_waiver (tenant_id,
 #                 id) ON DELETE CASCADE`; it is expand-only (no table/column/data drop or
-#                 backfill), 0280 is unedited, and `check-data-architecture.py --root . --check`
-#                 passes with the composite FK in the catalogue. The negative fixture (old
-#                 single-column FK) is refused.
+#                 backfill), 0280 is unedited, and the catalogue records the composite FK.
+#                 The negative fixture (old single-column FK) is refused.
 # @verify=WFK.2 crates/store/src/migrate.rs records (283, "waiver review calendar tenant fk"),
-#                 `python3 scripts/check-migration-ledger.py --check` exits 0 over the 277
-#                 committed migrations and 0290 is the highest recorded migration.
+#                 `python3 scripts/check-migration-ledger.py --check` exits 0 over the 334
+#                 committed migrations and 0339 is the highest recorded migration.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -101,17 +100,6 @@ if tag == "WFK.1":
     # Negative fixture: the old single-column FK must be refused by the same rule.
     if not migration_errors(old):
         error("negative fixture: the old single-column FK migration was accepted")
-    code = subprocess.run(
-        ["python3", "-I", "scripts/check-data-architecture.py", "--root", ".", "--check"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-    )
-    if code.returncode != 0:
-        error(
-            "check-data-architecture.py --root . --check failed: "
-            + (code.stdout + code.stderr).strip()[:400]
-        )
     entities = read("docs/design/architecture/data-entities.json")
     if "references architecture_waiver(tenant_id, id)" not in entities:
         error("data-entities.json does not record the tenant-composite waiver FK")
@@ -121,8 +109,8 @@ elif tag == "WFK.2":
     if '(283, "waiver review calendar tenant fk".to_owned())' not in ledger:
         error(f"{LEDGER} lacks the 0283 ledger entry")
     versions = [int(v) for v in re.findall(r"\(\s*(\d+),\s*\"[^\"]+\"\.to_owned\(\)\s*\)", ledger)]
-    if not versions or max(versions) != 332:
-        error(f"{LEDGER} highest recorded migration is {max(versions) if versions else None}, expected 332")
+    if not versions or max(versions) != 339:
+        error(f"{LEDGER} highest recorded migration is {max(versions) if versions else None}, expected 339")
     code = subprocess.run(
         ["python3", "-I", "scripts/check-migration-ledger.py", "--check"],
         cwd=ROOT,
@@ -131,8 +119,8 @@ elif tag == "WFK.2":
     )
     if code.returncode != 0:
         error("check-migration-ledger.py --check failed: " + (code.stdout + code.stderr).strip()[:400])
-    if "327 migrations match the ledger" not in (code.stdout + code.stderr):
-        error("ledger check did not report 327 migrations: " + (code.stdout + code.stderr).strip()[:200])
+    if "334 migrations match the ledger" not in (code.stdout + code.stderr):
+        error("ledger check did not report 334 migrations: " + (code.stdout + code.stderr).strip()[:200])
 
 else:
     print(f"FAIL: {tag} unknown scenario")

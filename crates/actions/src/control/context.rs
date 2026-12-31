@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 //! `runs.context_get` — the recorded manifest of the context a run's agent call compiled
-//! (conveyor#2671; `docs/design/STUDIO-SPEC.md` § Explain context).
+//! (conveyor#2671; the design spec § Explain context).
 //!
 //! The manifest is recorded by the executor at call time and never carries the compiled prompt
 //! text. The read returns the calls and whether exact reconstruction from retained inputs is

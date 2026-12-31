@@ -281,8 +281,8 @@ if runs WPC.4; then
   w4_fail=0
   python3 "$tmp/hook_cases.py" claim >/dev/null || w4_fail=1
   python3 "$tmp/hook_cases.py" cap >/dev/null || w4_fail=1
-  # board.py --lane-count counts a wp/ branch as a lane (wp_lane_refs) and board.yml fires the
-  # branch-claim step for wp/ refs.
+  # board.py --lane-count counts a wp/ branch as a lane (wp_lane_refs). The board workflow
+  # that fired the branch-claim step for wp/ refs was cut in conveyor#4369.
   python3 - <<'PY' || w4_fail=1
 import os
 import sys
@@ -294,7 +294,6 @@ refs = board.wp_lane_refs(
 )
 assert refs == ["wp/ARCH-BIZ-b9e20b7d-example", "wp/T0-01234567-example"], refs
 PY
-  grep -q "startsWith(github.event.ref, 'wp/')" .github/workflows/board.yml || w4_fail=1
   if [ "$w4_fail" -eq 0 ]; then ok WPC.4; else bad WPC.4; fi
 fi
 

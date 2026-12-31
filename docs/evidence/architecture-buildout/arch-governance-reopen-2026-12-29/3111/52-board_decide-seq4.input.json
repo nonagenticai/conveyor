@@ -1,0 +1,18 @@
+{
+ "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+ "decision": "approved",
+ "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+ "evidence": {
+  "elements": 173,
+  "model": "docs/architecture/conveyor-strategy/models/business_hld.archimate.json",
+  "note": "issue #3111 reopen: Business-layer model synced to the 2026-12-28 24-active-capability graph; published revision seq 4 carries the truthful 173/336/5 metadata and the validation content_hash; Architecture Board decision on the published revision",
+  "package": "docs/evidence/architecture-buildout/live-acts-prepared-2026-12-23/ADM-B-GAP-04-conveyor-strategy-board-decide-model.json",
+  "project": "CONVEYOR-STRATEGY",
+  "relationships": 336,
+  "revision_seq": 4,
+  "title": "CONVEYOR-STRATEGY \u2014 Phase B business architecture (Business layer + Strategy reference slice)",
+  "views": 5
+ },
+ "subject_id": "01a2ab48-538a-7352-9853-81191838d917",
+ "subject_kind": "model"
+}

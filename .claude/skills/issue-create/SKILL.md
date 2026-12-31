@@ -14,10 +14,20 @@ evidence, and one DoD row per scenario are what this skill writes.
 For new work the delivery unit is a **project = one PR**: create or join the project's anchor
 issue (`work-package` label + `wp:<uuid>` from the WBS record) and create `task` issues (`task` +
 `wp:<uuid>`) nested under the anchor for each task — a task is a light issue (title and scope)
-and never gets its own branch or PR; the project's work packages are commits inside its one PR. The four BDD artefacts (story, Gherkin, INVEST DoR,
+and never gets its own branch or PR; the project's work packages are commits inside its one PR.
+The branch hierarchy is `main` ← `tranche/<n>-<slug>` ← `project/<KEY>` ←
+`wp/<project-key>-<wp8>-<slug>` ← task commits (ADR 0044): a work-package branch merges locally
+into `project/<KEY>` with no PR of its own. The four BDD artefacts (story, Gherkin, INVEST DoR,
 per-scenario DoD) bind to the project PR body (`docs/plans/work-package-pr-lineage.md` §2.2);
 the unit-issue contract below stays the legacy protocol for in-flight pre-2026-12-27 lanes and
 the anchor's own record.
+
+**MCP route (preferred when the conveyor MCP is connected).** Dedupe with
+`mcp__conveyor__github_issues_list`, `mcp__conveyor__github_pulls_list` and
+`mcp__conveyor__github_branches_list`; create with `mcp__conveyor__github_issues_create`, fix the
+body with `mcp__conveyor__github_issues_update`, and set labels with
+`mcp__conveyor__github_issues_labels_add`. Linking a sub-issue has no MCP tool. The `gh` commands
+below are the fallback; the body contract is the same on both routes.
 
 ## Steps
 

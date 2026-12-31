@@ -123,6 +123,41 @@ pub fn IssuesScreen() -> impl IntoView {
                         .get("age_seconds")
                         .and_then(Value::as_u64)
                         .unwrap_or(0);
+                    // An error/unconfigured payload answered as JSON (or a partial sweep with
+                    // missing pages) still renders the heading and a clear human message below.
+                    let registry_error = registry
+                        .get("error")
+                        .and_then(Value::as_str)
+                        .or_else(|| registry.get("detail").and_then(Value::as_str))
+                        .or_else(|| registry.get("type").and_then(Value::as_str))
+                        .map(str::to_owned);
+                    let partial = registry
+                        .get("partial")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false);
+                    let missing: Vec<String> = registry
+                        .get("missing")
+                        .and_then(Value::as_array)
+                        .map(|items| {
+                            items
+                                .iter()
+                                .filter_map(Value::as_str)
+                                .map(str::to_owned)
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let partial_view = partial.then(|| {
+                        let detail = if missing.is_empty() {
+                            "some GitHub pages could not be fetched".to_owned()
+                        } else {
+                            format!("pages: {}", missing.join(", "))
+                        };
+                        view! {
+                            <p class="notice" role="alert" data-testid="issues-partial">
+                                {format!("Partial registry: {detail}.")}
+                            </p>
+                        }
+                    });
                     let provenance = if source == "file" {
                         view! {
                             <p class="notice" role="alert" data-testid="issues-provenance">
@@ -148,8 +183,16 @@ pub fn IssuesScreen() -> impl IntoView {
                     };
                     let selected = selected_issue.get();
                     let table_view = if issues.is_empty() {
+                        let message = match &registry_error {
+                            Some(error) => format!(
+                                "The issue registry has no data to show: {error}. Check the tenant's registered repository and sealed credential, then retry."
+                            ),
+                            None => "No issue is reported by the live registry.".to_owned(),
+                        };
                         view! {
-                            <Empty message="No issue is reported by the live registry.".to_owned()/>
+                            <div data-testid="issues-empty">
+                                <Empty message=message/>
+                            </div>
                         }.into_any()
                     } else {
                         view! {
@@ -412,6 +455,7 @@ pub fn IssuesScreen() -> impl IntoView {
                     };
                     view! {
                         {provenance}
+                        {partial_view}
                         {table_view}
                         {detail_view}
                     }.into_any()

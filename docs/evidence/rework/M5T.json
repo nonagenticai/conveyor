@@ -145,7 +145,7 @@
     "gate (P0): the gate check 'M5T.1' did not pass; the gate check 'M5T.2' did not pass; the gate check 'M5T.3' did not pass; the gate check 'M5T.4' did not pass; the gate check 'M5T.5' did not pass; the gate check 'M5T.6' did not pass; the gate check 'M5T.7' did not pass"
   ],
   "gate": "M5T is accepted when the tool catalogue is published (kind, effect and service per action), the creation and analysis tools register and their blueprint phases resolve, all sixteen blueprints load with no silent gap, a tenant's registered endpoint and sealed credential are used, a video deliverable runs through the tenant provider, and a website review produces documents without changing anything live. The checks below are exactly the brief's seven Verify lines (docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md, Acceptance).",
-  "generated_at": "2026-12-28T06:50:01.456293+00:00",
+  "generated_at": "2026-12-28T18:52:32.537696+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M5T.toml",
   "name": "Content tool estate \u2014 content analysis and creation",

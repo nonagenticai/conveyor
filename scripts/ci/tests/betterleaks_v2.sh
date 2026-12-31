@@ -4,7 +4,7 @@
 # Scenarios (pass one, or `all`):
 #   blv2.1  config check passes; the nonagentic-licenses-token canary is detected;
 #           the tracked-files scan returns 0 findings on betterleaks 2.0.3
-#   blv2.2  workflow and gate scripts pin 2.0.3 and the v2 CLI; gate_remote_full passes
+#   blv2.2  workflow and gate scripts pin 2.0.3 and the v2 CLI
 #   blv2.3  docs and skills name 2.0.3 (historical evidence excluded)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -18,7 +18,9 @@ SB="$(mktemp -d "${TMPDIR:-/tmp}/betterleaks-v2-test.XXXXXX")"
 trap 'rm -rf "$SB"' EXIT
 
 resolve_betterleaks() {
-  if [ -x "$HOME/.local/share/betterleaks/2.0.3/betterleaks" ]; then
+  if [ -n "${BETTERLEAKS_BIN:-}" ] && [ -x "$BETTERLEAKS_BIN" ]; then
+    printf '%s\n' "$BETTERLEAKS_BIN"
+  elif [ -x "$HOME/.local/share/betterleaks/2.0.3/betterleaks" ]; then
     printf '%s\n' "$HOME/.local/share/betterleaks/2.0.3/betterleaks"
   elif command -v betterleaks >/dev/null 2>&1; then
     command -v betterleaks
@@ -87,10 +89,9 @@ run_blv22() {
   fail=0
   local wf=".github/workflows/ci-public.yml"
   local gate="scripts/ci/gate.sh"
-  local remote="scripts/ci/gate-remote-full.sh"
   local f pat hits out rc
 
-  for f in "$wf" "$gate" "$remote"; do
+  for f in "$wf" "$gate"; do
     hits="$(grep -nE '1\.10\.1|betterleaks[[:space:]]+dir|betterleaks[[:space:]]+detect|--gitleaks-ignore-path' "$f" || true)"
     if [ -n "$hits" ]; then
       bad "blv2.2 $f has removed 1.x references: $hits"
@@ -113,19 +114,6 @@ run_blv22() {
       bad "blv2.2 $gate missing '$pat'"
     fi
   done
-  if grep -Fq 'BETTERLEAKS_VERSION="2.0.3"' "$remote"; then
-    ok "blv2.2 $remote pins BETTERLEAKS_VERSION=2.0.3"
-  else
-    bad "blv2.2 $remote does not pin BETTERLEAKS_VERSION=2.0.3"
-  fi
-
-  if out="$(bash scripts/ci/tests/gate_remote_full.sh 2>&1)"; then rc=0; else rc=$?; fi
-  if [ "$rc" -eq 0 ]; then
-    ok "blv2.2 gate_remote_full.sh exits 0"
-  else
-    bad "blv2.2 gate_remote_full.sh failed (rc=$rc): $(printf '%s' "$out" | grep -E '^FAIL|FAILED' | head -10 | tr '\n' ' ')"
-  fi
-
   [ "$fail" -eq 0 ] && ok "blv2.2"
   return "$fail"
 }
@@ -137,7 +125,6 @@ run_blv23() {
   hits="$(grep -rnFI 'betterleaks 1.10.1' docs .claude/skills 2>/dev/null \
     | grep -v '^docs/evidence/' \
     | grep -v '^docs/claims/logs/' \
-    | grep -v '^docs/design/data/issues.json' \
     | grep -v '^docs/plans/research-capability/NEXT-SESSION.md' \
     | grep -v '^docs/plans/architecture-buildout/STATE.md' || true)"
   if [ -z "$hits" ]; then

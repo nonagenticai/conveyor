@@ -1967,14 +1967,13 @@ fn m5t_p3_1_the_wbs_baseline_registers_and_change_control_are_published() {
     let stdout = assert_command_ok("python3", &["scripts/generate-standards.py", "--self-test"]);
     assert!(stdout.contains("self-test OK"), "{stdout}");
 
-    // The design-pack gate: build-docs regenerates before its --check in a clean checkout.
-    let build_docs = read_repo("docs/design/scripts/build-docs.py");
-    assert!(build_docs.contains("\"--check\""));
-    assert!(build_docs.contains("documents.json"));
+    // The design-pack gate: publish-standards --check gates the committed standards record.
+    let publish_standards = read_repo("docs/design/scripts/publish-standards.sh");
+    assert!(publish_standards.contains("--check"));
     let registration = read_repo("scripts/ci/tests/merqi_m0_registration.sh");
     assert!(
-        registration.contains("build-docs.py --check >/dev/null 2>&1 || python3 docs/design/scripts/build-docs.py) && python3 docs/design/scripts/build-docs.py --check"),
-        "the registration harness builds the pack before the --check gate"
+        registration.contains("publish-standards.sh --check"),
+        "the registration harness checks the standards record before the gate"
     );
 }
 
@@ -2009,23 +2008,8 @@ fn m5t_p3_2_the_contract_request_and_phase_g_review_are_prepared_and_pending() {
     assert!(contract.contains("board.py --contract 1725"));
 
     // The re-audit of #1725 replaced the M5T acceptance keys in the issue body with
-    // R1725.P1/P2 (#3666); the served issue registry records the issue's current scenarios.
-    let issues = read_repo_json("docs/design/data/issues.json");
-    let issue = issues["issues"]
-        .as_array()
-        .expect("the issues array")
-        .iter()
-        .find(|issue| issue["number"] == 1725)
-        .expect("#1725 is in the registry");
-    let scenarios = issue["readiness"]["scenarios"]
-        .as_array()
-        .expect("the scenario list");
-    assert!(
-        scenarios
-            .iter()
-            .any(|scenario| scenario["key"] == "R1725.P1"),
-        "R1725.P1 is a recorded scenario"
-    );
+    // R1725.P1/P2 (#3666); the live issue registry is served from GitHub (the committed
+    // issues.json was retired in conveyor#4369).
 }
 
 /// @verify=M5T.P4.1 — the seed carries the M5T row with its plan/track/tranche/unit, the
@@ -2086,7 +2070,6 @@ fn m5t_p4_1_the_seed_and_the_programme_carry_the_m5t_row() {
 #[test]
 fn m5t_p4_2_the_design_pack_covers_the_registered_project() {
     let build = read_repo("scripts/ci/build-design-pack.sh");
-    assert!(build.contains("build-docs.py"));
     assert!(build.contains("publish-standards.sh"));
     let checker = read_repo("docs/design/scripts/check-coverage.cjs");
     assert!(!checker.is_empty());
@@ -3036,23 +3019,8 @@ fn m5t_p9_1_the_gates_and_one_pr_contract_hold() {
     let delivery = read_repo("docs/plans/03-DELIVERY.md");
     assert!(delivery.contains("Closes #<unit>"));
 
-    // The closed-unit record carries the scenario.
-    let issues = read_repo_json("docs/design/data/issues.json");
-    let issue = issues["issues"]
-        .as_array()
-        .expect("the issues array")
-        .iter()
-        .find(|issue| issue["number"] == 1725)
-        .expect("#1725 is in the registry");
-    let scenarios = issue["readiness"]["scenarios"]
-        .as_array()
-        .expect("the scenario list");
-    assert!(
-        scenarios
-            .iter()
-            .any(|scenario| scenario["key"] == "R1725.P2"),
-        "R1725.P2 is a recorded scenario"
-    );
+    // The closed-unit record carries the scenario; the live issue registry is served from GitHub
+    // (the committed issues.json was retired in conveyor#4369).
 }
 
 /// @verify=M5T.P9.2 — the deployed unit's live proof records the health=200 routes, a

@@ -127,7 +127,7 @@ trap 'rm -rf "$guard"' EXIT
 sha=0123456789abcdef0123456789abcdef01234567
 scenario='apps/walk/features/x.feature::/x opens'
 cat > "$guard/walk-evidence.json" <<JSON
-{"schema": 1, "mode": "job", "baseline": {"git_sha": "$sha"},
+{"schema": 1, "complete": true, "mode": "job", "baseline": {"git_sha": "$sha"},
  "target": {"origin": "https://walk.example", "identity": "deployed Keycloak login"},
  "features": [{"feature": "apps/walk/features/x.feature", "job_id": "job-1", "status": "succeeded"}],
  "scenarios": [{"scenario": "$scenario", "run_id": "job-1", "result": "passed", "report": "r.json"}]}
@@ -155,7 +155,7 @@ record = {
         "actions_verified_or_excluded": av + ae,
     },
     "evidence": {
-        "record": "walk-evidence.json", "mode": "job", "baseline_sha": sha,
+        "record": "walk-evidence.json", "mode": "job", "complete": True, "baseline_sha": sha,
         "counts": {"scenarios_total": 1, "scenarios_passed": 1 if (rv or av) else 0,
                    "scenarios_failed": 0, "scenarios_unavailable": 0},
         "run_ids": {scenario: "job-1"} if rv or av else {},

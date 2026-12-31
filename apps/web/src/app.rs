@@ -109,17 +109,31 @@ async fn run_boot(ctx: AppCtx) -> Result<(), ApiError> {
     ctx.token.set(token);
 
     // A tenant persisted by an older session may no longer be a membership. Retry once
-    // without it; with one membership the server resolves the row itself.
+    // without it; with one membership the server resolves the row itself. A stale or forged
+    // header answers 403 `active_tenant_not_permitted` or 400 `active_tenant_invalid`.
     let client = ctx.client();
     let me = match auth::load_me(&client).await {
         Ok(me) => me,
-        Err(ApiError::Forbidden(_)) if ctx.tenant.get_untracked().is_some() => {
+        Err(error)
+            if ctx.tenant.get_untracked().is_some()
+                && matches!(&error, ApiError::Forbidden(_) | ApiError::Invalid { .. }) =>
+        {
             ctx.tenant.set(None);
             crate::state::local_remove(crate::state::TENANT_KEY);
             auth::load_me(&ctx.client()).await?
         }
         Err(error) => return Err(error),
     };
+    // An authenticated principal with zero memberships (a platform admin whose tenant was not
+    // created yet) has no workspace to read a manifest for: leave the manifest empty; the
+    // shell renders the Platform screen without a tenant-scoped request.
+    if me.memberships.is_empty() {
+        ctx.tenant.set(None);
+        crate::state::local_remove(crate::state::TENANT_KEY);
+        ctx.me.set(Some(me));
+        ctx.set_manifest(Manifest::default());
+        return Ok(());
+    }
     // A caller with SEVERAL memberships and none selected gets a 400 from any tenant-scoped
     // route — including the manifest. Pick one (the remembered choice is already in the
     // signal; otherwise the server's active tenant, else the first membership) so the shell
@@ -145,6 +159,14 @@ pub fn App() -> impl IntoView {
     let ctx = AppCtx::new();
     provide_context(ctx);
     let boot = LocalResource::new(move || async move { run_boot(ctx).await });
+    // A Memo, not a raw closure: `me` is replaced on every token recovery and on sign-out.
+    // A raw `me.get()` branch would rebuild `<Shell/>` each time, remounting every screen and
+    // resetting its SSE subscription (losing Last-Event-ID and opening a fresh stream).
+    let no_workspace = Memo::new(move |_| {
+        ctx.me
+            .get()
+            .is_some_and(|me| me.memberships.is_empty() && !me.is_super_admin)
+    });
 
     view! {
         <ErrorBoundary fallback=crash_fallback>
@@ -152,7 +174,15 @@ pub fn App() -> impl IntoView {
                 None => view! {
                     <div class="boot"><p class="muted">"Starting Conveyor…"</p></div>
                 }.into_any(),
-                Some(Ok(())) => view! { <Shell/> }.into_any(),
+                Some(Ok(())) => view! {
+                    {move || {
+                        if no_workspace.get() {
+                            view! { <NoWorkspace/> }.into_any()
+                        } else {
+                            view! { <Shell/> }.into_any()
+                        }
+                    }}
+                }.into_any(),
                 Some(Err(ApiError::Unauthenticated)) => view! { <SignIn/> }.into_any(),
                 Some(Err(error)) => view! { <Fatal error=error/> }.into_any(),
             }}
@@ -191,12 +221,20 @@ fn crash_fallback(errors: ArcRwSignal<Errors>) -> impl IntoView {
 /// is stored, otherwise redirect to Keycloak (or reload in dev-cookie mode).
 fn install_unauthorized_handler(ctx: AppCtx) {
     crate::api::on_unauthorized(move || {
+        // Clearing the session (sign-out) makes in-flight reads answer 401 with no principal.
+        // Starting a recovery/login there would navigate away from the sign-out redirect and
+        // abort it; a signed-out console has nothing to recover.
+        if ctx.me.get_untracked().is_none() {
+            return;
+        }
         if !auth::begin_recovery() {
             return;
         }
+        crate::api::recovery_started();
         let config = ctx.config.get_untracked();
         leptos::task::spawn_local(async move {
             let Some(config) = config else {
+                crate::api::recovery_ended();
                 if let Some(window) = web_sys::window() {
                     let _ = window.location().reload();
                 }
@@ -205,7 +243,7 @@ fn install_unauthorized_handler(ctx: AppCtx) {
             };
             match auth::refresh_access_token(&config).await {
                 Ok(Some(token)) => {
-                    ctx.token.set(Some(token));
+                    ctx.token.set(Some(token.clone()));
                     let client = ctx.client();
                     if let Ok(me) = auth::load_me(&client).await {
                         ctx.me.set(Some(me));
@@ -213,9 +251,11 @@ fn install_unauthorized_handler(ctx: AppCtx) {
                     if let Ok(manifest) = client.manifest().await {
                         ctx.set_manifest(manifest);
                     }
+                    crate::api::recovery_renewed(&token);
                     auth::end_recovery();
                 }
                 _ => {
+                    crate::api::recovery_ended();
                     let oidc =
                         !config.issuer.trim().is_empty() && !config.client_id.trim().is_empty();
                     if oidc {
@@ -228,6 +268,56 @@ fn install_unauthorized_handler(ctx: AppCtx) {
             }
         });
     });
+}
+
+/// Clear the console's in-memory session and the remembered tenant. Shared by the topbar and the
+/// no-workspace panel; the identity-provider (or dev-cookie) half is `auth::sign_out`.
+fn clear_local_session(ctx: AppCtx) {
+    ctx.token.set(None);
+    ctx.me.set(None);
+    ctx.manifest.set(None);
+    ctx.action_index.set(std::collections::HashSet::new());
+    ctx.tenant.set(None);
+    crate::state::local_remove(crate::state::TENANT_KEY);
+    ctx.conversation.set(None);
+}
+
+/// The honest panel for an authenticated principal with zero workspace memberships who is not a
+/// platform admin: no workspace to show, a Sign out control, never a false SignIn screen.
+#[component]
+fn NoWorkspace() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let error = RwSignal::new(Option::<String>::None);
+    let sign_out = move |_| {
+        let config = ctx.config.get_untracked();
+        clear_local_session(ctx);
+        error.set(None);
+        leptos::task::spawn_local(async move {
+            if let Err(failure) = auth::sign_out(config).await {
+                error.set(Some(failure.to_string()));
+            }
+        });
+    };
+    view! {
+        <main class="center">
+            <div class="panel signin" data-testid="no-workspace">
+                <div class="brand">
+                    <span class="mark">"C"</span>
+                    <span>"Conveyor"</span>
+                </div>
+                <h1>"No workspace membership"</h1>
+                <p class="muted">
+                    "Your account is authenticated but is not a member of any workspace. Ask an administrator to add you."
+                </p>
+                <button class="btn primary" data-testid="sign-out" on:click=sign_out>
+                    "Sign out"
+                </button>
+                {move || error.get().map(|message| view! {
+                    <p class="error" role="alert">{message}</p>
+                })}
+            </div>
+        </main>
+    }
 }
 
 /// Keep `document.title` on the current destination.
@@ -269,6 +359,8 @@ fn Fatal(error: ApiError) -> impl IntoView {
 fn Shell() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let nav_open = RwSignal::new(false);
+    // Memo so a same-valued `me` replacement during recovery does not remount the rail.
+    let chatless = Memo::new(move |_| ctx.me.get().is_some_and(|me| me.memberships.is_empty()));
     install_unauthorized_handler(ctx);
 
     // One switch, not twenty panels: the design's progressive-disclosure mechanism is a root
@@ -367,7 +459,9 @@ fn Shell() -> impl IntoView {
                     hidden=move || !ctx.rail_open.get()
                     on:click=move |_| ctx.rail_open.set(false)
                 ></div>
-                <ChatRail/>
+                {move || {
+                    (!chatless.get()).then(|| view! { <ChatRail/> })
+                }}
                 <Toast/>
                 <Palette/>
                 <RecordsOverlay/>
@@ -916,8 +1010,6 @@ fn IntakeDecisionPanel(
     }
 }
 
-/// Every destination route, unchanged; the canvas host mounts this whenever no surface owns
-/// the middle region.
 #[component]
 fn DestinationRoutes() -> impl IntoView {
     view! {
@@ -1046,6 +1138,15 @@ fn TopBar(nav_open: RwSignal<bool>) -> impl IntoView {
         ctx.theme.set(Some(next.to_owned()));
         crate::state::local_set(crate::state::THEME_KEY, next);
     };
+    let sign_out = move |_| {
+        let config = ctx.config.get_untracked();
+        clear_local_session(ctx);
+        leptos::task::spawn_local(async move {
+            if let Err(error) = auth::sign_out(config).await {
+                ctx.toast.set(Some(error.to_string()));
+            }
+        });
+    };
 
     view! {
         <header class="topbar">
@@ -1106,6 +1207,16 @@ fn TopBar(nav_open: RwSignal<bool>) -> impl IntoView {
                     }
                 })}
                 <button
+                    type="button"
+                    class="sign-out-button"
+                    data-testid="sign-out"
+                    aria-label="Sign out"
+                    title="Sign out"
+                    on:click=sign_out
+                >
+                    "Sign out"
+                </button>
+                <button
                     class="toggle"
                     on:click=toggle_advanced
                     aria-pressed=move || ctx.advanced.get().to_string()
@@ -1150,26 +1261,39 @@ fn Sidebar() -> impl IntoView {
                     .get()
                     .or_else(|| me.active_tenant.as_ref().map(|t| t.tenant_id.clone()))
                     .unwrap_or_default();
-                view! {
-                    <div class="tenant-switch">
-                        <span class="tenant-mark">{tenant_mark(&ctx)}</span>
-                        <select class="tenant-select" aria-label="Active tenant" on:change=on_tenant>
-                            {me.memberships.iter().map(|membership| {
-                                let id = membership.tenant_id.clone();
-                                let current = selected.clone();
-                                let id_for_selected = id.clone();
-                                let label = format!("{} · {}", membership.name, membership.slug);
-                                view! {
-                                    <option
-                                        value=id
-                                        selected=move || current == id_for_selected
-                                    >
-                                        {label}
-                                    </option>
-                                }
-                            }).collect_view()}
-                        </select>
-                    </div>
+                if me.memberships.is_empty() {
+                    view! {
+                        <div class="tenant-switch">
+                            <span class="tenant-mark">{tenant_mark(&ctx)}</span>
+                            <select class="tenant-select" aria-label="Active tenant" disabled=true>
+                                <option value="" selected=move || true>
+                                    "No workspace membership"
+                                </option>
+                            </select>
+                        </div>
+                    }.into_any()
+                } else {
+                    view! {
+                        <div class="tenant-switch">
+                            <span class="tenant-mark">{tenant_mark(&ctx)}</span>
+                            <select class="tenant-select" aria-label="Active tenant" on:change=on_tenant>
+                                {me.memberships.iter().map(|membership| {
+                                    let id = membership.tenant_id.clone();
+                                    let current = selected.clone();
+                                    let id_for_selected = id.clone();
+                                    let label = format!("{} · {}", membership.name, membership.slug);
+                                    view! {
+                                        <option
+                                            value=id
+                                            selected=move || current == id_for_selected
+                                        >
+                                            {label}
+                                        </option>
+                                    }
+                                }).collect_view()}
+                            </select>
+                        </div>
+                    }.into_any()
                 }
             })}
             <nav>

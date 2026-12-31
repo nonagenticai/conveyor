@@ -13,6 +13,9 @@
 //! `self_approval`, a dependency must already be published in the same tenant, and publication
 //! is a release. This module is the projection — the input schema, the output document and the
 //! typed refusal each store error becomes.
+//!
+//! The uploaded-source family lives in [`sources`]: `authoring.promote_source` (#3771) promotes
+//! one queued/failed audio or video artifact to `documents.ingest`; nothing schedules it.
 
 use chrono::{DateTime, Utc};
 use conveyor_store as store;

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build `docs/design/programme-plan.js` from the A3 remediation plan.
 
-The studio programme view (`docs/design/v2.js` `programmePlan()`) renders the A3 plan of record:
+The studio mock UI (removed by the conveyor#4366 cut) rendered the A3 plan of record:
 work packages with their Ready/Blocked state derived from the plan's typed `needs` graph, the 14
 tranches 0-13 and the retired 14-17, the plan's projects, each work package's readable anchor
 title and `wp:<uuid>` anchor, the 27 owner decisions and the `conveyor programme` Projects board

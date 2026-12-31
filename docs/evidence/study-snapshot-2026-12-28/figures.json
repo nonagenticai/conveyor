@@ -1,5 +1,5 @@
 {
- "command": "scripts/ci/check-study-freshness.py parse_snapshot()/figures() over the installed design-pack-data bundle ecc8e6052034d362e815164f99bd0fcddf58b6c0 at docs/design/data/snapshot.js; the four projection files hashed as canonical JSON; the source-derived build (publish-standards ADR carry: adr-0043 refreshed to its accepted source, adr-0044 added) is applied over the pinned bundle",
+ "command": "scripts/ci/check-study-freshness.py parse_snapshot()/figures() over the installed design-pack-data bundle ecc8e6052034d362e815164f99bd0fcddf58b6c0 at docs/design/data/snapshot.js; the four projection files hashed as canonical JSON; the source-derived build (publish-standards ADR carry: adr-0043 refreshed to its superseded source, adr-0044 added as accepted, 2026-12-29) is applied over the pinned bundle",
  "figures": {
   "artefacts": {
    "documents": 2261,
@@ -223,10 +223,10 @@
  "schema": "study-snapshot/v1",
  "source_files": {
   "architecture.json": "36c25234f59d06c624e5800c7c0b1bfd5c44c78f07be86fc6aa3fde72bf68901",
-  "artefacts.json": "b9ab41b6e0c79fe6be6c6fb62a9eface330286bdc78122e3f4aae3c7dcab1d05",
+  "artefacts.json": "bb0eb8d8895cc9813b86497770d5221fb971378dc93b8d2c33708b9455ee3ed5",
   "msp.json": "4a4a4249a43af517cf5e8ad7d255ed766281ddecd0655bc568d1204a3eb62e4c",
   "programme.json": "510499d31b6f739e7ccf016e6faf39c9885a43a6788b2771e3182c94e736f5f9"
  },
  "supplementary_live_reads": null,
- "transport": "the installed design-pack-data bundle ecc8e6052034d362e815164f99bd0fcddf58b6c0 (offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-27T08:55:44.640130+00:00 and git_sha 0233ef455da561b144e34d4ec137709d4d5d0cf8; the bundle manifest.json carries generated_at 2026-12-27T08:55:44.640130+00:00 / git_sha 0233ef455da561b144e34d4ec137709d4d5d0cf8 (migration 331, tranche reopen; tenant nonagentic); the built artefacts.json carries the branch ADR carry (adr-0043 approved, adr-0044 draft), 319 governed assets"
+ "transport": "the installed design-pack-data bundle ecc8e6052034d362e815164f99bd0fcddf58b6c0 (offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-27T08:55:44.640130+00:00 and git_sha 0233ef455da561b144e34d4ec137709d4d5d0cf8; the bundle manifest.json carries generated_at 2026-12-27T08:55:44.640130+00:00 / git_sha 0233ef455da561b144e34d4ec137709d4d5d0cf8 (migration 331, tranche reopen; tenant nonagentic); the built artefacts.json carries the branch ADR carry (adr-0043 superseded, adr-0044 approved, 2026-12-29), 319 governed assets"
 }

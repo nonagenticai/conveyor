@@ -161,7 +161,7 @@
         },
         "source_files": {},
         "test_files": {
-          "crates/actions/tests/mcp_meta.rs": "sha256:0fc1b82e7dc03707d88d69beb19a90e30538a64d10bf4b60bbd3a590d0c8e7b2",
+          "crates/actions/tests/mcp_meta.rs": "sha256:0998706cb1a6600422fd6f791e8b2f590180780e5c03839b3b226377bed8cb90",
           "crates/api/tests/approval_dual.rs": "sha256:5d6f3f540ac737882b43653c9f1799077cbaf3fd1553de1b5d3666bbd524527d",
           "crates/api/tests/machine_login.rs": "sha256:cfe95f2373ccf6d6c2f36b5f2695dfda7c152ee28bb460d2a33630729b8f3873",
           "crates/api/tests/mcp_agent.rs": "sha256:e87a2c625fb307748a797bb112a32e4e76a8dee4f80f76c498a09dce1af84101"
@@ -211,7 +211,7 @@
     "gate (P0): the gate check 'S06b-wsjf' did not pass; the gate check 'S06b-artefact-standard' did not pass; the gate check 'S06b-rework' did not pass"
   ],
   "gate": "At the end, one real agent task creates a project, reads its progress, answers an approval and closes the project \u2014 with the decision recorded as `decided_by_kind='agent'` \u2014 and no component called `nonagenticai_mcp_server` is in the path.",
-  "generated_at": "2026-12-28T06:51:02.393102+00:00",
+  "generated_at": "2026-12-28T18:53:03.110240+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06b.toml",
   "name": "Agent direct interface \u2014 the conveyor's own MCP surface",

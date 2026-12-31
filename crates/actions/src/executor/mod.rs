@@ -11,7 +11,8 @@
 //! binding, a stale pin, a retired release, a tampered snapshot, an unknown kind or a binding
 //! that lacks its executor's configuration finishes the run `failed` with a typed `error_class`
 //! and returns `Ok`, so the job is never retried into the same refusal. Only a database or
-//! transport failure is retryable, under the same idempotency prefix.
+//! transport failure is retryable, under the same idempotency prefix; a still-moving external
+//! poll is `deferred`, re-dispatched on the same attempt and spending no retry.
 
 pub mod delivery;
 pub mod evidence_bridge;
@@ -43,12 +44,17 @@ use crate::invoke::HandlerCtx;
 /// Why `run.execute` could not finish.
 ///
 /// `retryable` is true only for a database or transport failure: the run stays `running` and the
-/// job is retried under the same idempotency prefix. Every typed refusal is recorded on the run
-/// and returns success.
+/// job is retried under the same idempotency prefix. `deferred` is a continuation: the run is
+/// still moving (an external job, check or record is not there yet), so the queue comes back to
+/// the same job on the SAME attempt without spending one of its retries. Every typed refusal is
+/// recorded on the run and returns success.
 #[derive(Clone, Debug)]
 pub struct ExecutorFailure {
-    /// Whether the queue may retry the same job.
+    /// Whether the queue may retry the same job, spending an attempt.
     pub retryable: bool,
+    /// Whether the queue should re-dispatch the same job on the same attempt (a still-moving
+    /// poll: no attempt spent).
+    pub deferred: bool,
     /// What happened, for the job ledger.
     pub detail: String,
 }
@@ -58,6 +64,17 @@ impl ExecutorFailure {
     pub fn retryable(detail: impl Into<String>) -> Self {
         Self {
             retryable: true,
+            deferred: false,
+            detail: detail.into(),
+        }
+    }
+
+    /// A continuation the queue should re-dispatch on the SAME attempt (the run stays
+    /// `running`): a still-moving external poll spends no attempt.
+    pub fn deferred(detail: impl Into<String>) -> Self {
+        Self {
+            retryable: false,
+            deferred: true,
             detail: detail.into(),
         }
     }
@@ -66,6 +83,7 @@ impl ExecutorFailure {
     pub fn permanent(detail: impl Into<String>) -> Self {
         Self {
             retryable: false,
+            deferred: false,
             detail: detail.into(),
         }
     }
@@ -899,8 +917,13 @@ pub async fn execute_run(
         .await;
     // The claim that reaches `max_attempts` is still an allowed dispatch. Only once that final
     // attempt has run and still failed is the job exhausted — fail the run with a named cause so
-    // no running run is left without a driver after the queue dead-letters the job.
-    if resume && max_attempts > 0 && attempts >= max_attempts && outcome.is_err() {
+    // no running run is left without a driver after the queue dead-letters the job. A deferred
+    // outcome is not a failure: it is re-dispatched on the same attempt and spends nothing.
+    if resume
+        && max_attempts > 0
+        && attempts >= max_attempts
+        && outcome.as_ref().is_err_and(|failure| !failure.deferred)
+    {
         let mut tx = store::begin_scoped(pool, tenant)
             .await
             .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;

@@ -1,0 +1,23 @@
+SET
+cap-detail
+analysis|Analysis|Card types for analysis.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+architecture|Architecture|Card types for architecture.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+asset_library_statistics|Asset library statistics|Card types for principle, requirement and decision library statistics.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+bdd_tdd|BDD / TDD|Card types for behaviour- and test-driven development.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+change_management|Change management|Card types that deal with change management.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+design|Design|Card types for design.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+development|Development|Card types for development.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+improvement|Improvement|Flow and coach improvement, the capability the kanban_coach role names; an organisation extension of the RM vocabulary.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+kaizen|Kaizen|Card types for flow improvements.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+kanban_coach|Kanban coach|Protector of flow. Any card interruption invokes a card for the kanban coach. Owns all flow-related decisions and fr/human interaction during a phase: blocked cards, comments, human input and answers, in-flow approvals, and rework limit reached (R34).|system|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+kata|Kata|The continuous-improvement loop: open a kata from a benchmark or eval finding, run the improvement iteration, and report the verdict (SPEC D20/D29, S18).|system|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+meta_procedure|Procedure improvement|Card types for procedure improvements for agents.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+meta_prompt|Prompt improvement|Card types for prompt improvement in flows.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+operations|Operations|Incidents, runbooks and on-call, the capability the sre role names; an organisation extension of the RM vocabulary.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+program_management|Program management|Card types that deal with program management.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+project_management|Project management|Card types that deal with project management.|system|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+refactoring|Refactoring|Card types for refactoring.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+research|Research|Card types for research.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+testing|Testing|Card types for testing.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+workflow_engineering|Workflow engineering|Card types for changing the workflow itself: observe, probe, root cause and andon scope.|tenant|01a2ab43-0c7b-752c-b8d0-660374cdf0b5|
+cap-other-code

@@ -64,6 +64,6 @@
   "source_sha": "1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11",
   "scenario_files": {
     "acceptance/programme/ARCH-MODEL.toml": "sha256:976f1695c3ba76bac7fea68c2636dc6644be5f2d889b28773d361a885512a44d",
-    "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:e3b82b06a0826d5f29ada54785961fb8f626ed0b496c31737e08e1a0758184b0"
+    "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:216db7949aa58d9f31bad802a4e76b87775db4357ce17c3658b0e4b49437e5e9"
   }
 }

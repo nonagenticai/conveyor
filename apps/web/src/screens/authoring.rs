@@ -1,7 +1,7 @@
 //! Authoring — the tenant's authored assets and the four steps that produce them
 //! (SPEC_V2 §10.5 destination **Authoring**; §5.7 the asset lifecycle).
 //!
-//! The reviewed reference is the design pack's authoring page (`docs/design/v2.js`): an intake
+//! The reviewed reference is the authoring model: an intake
 //! queue, a draft catalogue, review & publish and the dependency status. The four tabs here are
 //! that page's, rendered with the app's own classes and no `v2-*` CSS.
 //!

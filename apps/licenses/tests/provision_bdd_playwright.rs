@@ -261,7 +261,7 @@ async fn fresh_provision_creates_catalogue_bundle_licence_and_meters() {
     assert_eq!(rpm, Some(600));
     assert_eq!(burst, Some(60));
     assert_eq!(quota, Some(1_000_000));
-    assert_eq!(budget, Some(50_000_000));
+    assert_eq!(budget, Some(1_000_000_000));
     assert_eq!(region, None);
 
     // bundle + ensurer + membership

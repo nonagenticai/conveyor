@@ -209,7 +209,7 @@
     "gate (P0): the gate check 'S14-wsjf' did not pass; the gate check 'S14-artefact-standard' did not pass; the gate check 'S14-rework' did not pass"
   ],
   "gate": "S14 is accepted when the native gate passes \u2014 every used id in `parity/native.tsv` resolves to an `action:`, `test:`, `replacement:` or `dropped:` disposition and the check refuses a missing or unknown row \u2014 the plan records `docs/cutover/` as absent at HEAD and the R0\u2013R7 cutover receipts stay NOT PROVEN under the owner's 2026-11-22 residual decision.",
-  "generated_at": "2026-12-28T06:51:38.626712+00:00",
+  "generated_at": "2026-12-28T18:53:24.468941+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S14.toml",
   "name": "Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka",

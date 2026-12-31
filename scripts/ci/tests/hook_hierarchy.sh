@@ -166,12 +166,29 @@ def scenario_hbm1() -> bool:
             "gh pr create --head wp/T1-11111111-smoke --base project/T1 --body 'Closes #39'",
         )
         ok &= check("HBM.1", "wp missing headings refused", (not allowed) and "Definition of done" in why, why[:80])
+    # Owner direction 2026-12-28: one project = one PR. A transitional issue/<anchor> lane of T1
+    # and a wp/<KEY>-… PR are refused when T1 already has its open PR.
+    with env_scope(
+        CONVEYOR_PR_GATE=None,
+        CONVEYOR_PR_ISSUES_JSON=anchor_pin,
+        CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([{"number": 71, "head_ref": "project/T1"}]),
+    ):
+        allowed, why = decide_allow(
+            pr_guard, f"gh pr create --head issue/39-x --base main --body '{COMPLETE_BODY}'"
+        )
+        ok &= check("HBM.1", "second project PR via anchor refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
+        allowed, why = decide_allow(
+            pr_guard,
+            f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        )
+        ok &= check("HBM.1", "wp PR when project PR open refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
     return ok
 
 
 def scenario_hbm2() -> bool:
     ok = True
-    with env_scope(CONVEYOR_PR_GATE=None):
+    # Offline: pin the open-PR list empty so the one-project-one-PR lookup never calls `gh`.
+    with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_OPEN_PRS_JSON="[]"):
         allowed, why = decide_allow(
             pr_guard,
             "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
@@ -212,6 +229,35 @@ def scenario_hbm2() -> bool:
             "gh pr create --head tranche/2-tranche-2 --base project/T1 --body 'Rolls-up: tranche 2'",
         )
         ok &= check("HBM.2", "tranche->project refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
+    # Owner direction 2026-12-28: one project = one PR. A sibling wp PR or a second project/<KEY>
+    # PR of the same project is refused; another project's open PR does not collide.
+    with env_scope(
+        CONVEYOR_PR_GATE=None,
+        CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([{"number": 72, "head_ref": "wp/T1-22222222-other"}]),
+    ):
+        allowed, why = decide_allow(
+            pr_guard,
+            "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
+        )
+        ok &= check("HBM.2", "project PR when sibling wp PR open refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
+    with env_scope(
+        CONVEYOR_PR_GATE=None,
+        CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([{"number": 73, "head_ref": "project/T1"}]),
+    ):
+        allowed, why = decide_allow(
+            pr_guard,
+            "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
+        )
+        ok &= check("HBM.2", "second project/<KEY> PR refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
+    with env_scope(
+        CONVEYOR_PR_GATE=None,
+        CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([{"number": 74, "head_ref": "project/T0"}]),
+    ):
+        allowed, why = decide_allow(
+            pr_guard,
+            "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
+        )
+        ok &= check("HBM.2", "project PR with another project open allowed", allowed, why)
     return ok
 
 

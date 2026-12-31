@@ -528,6 +528,14 @@ pub fn deployment_standard_urls(service: &str) -> Vec<String> {
     if let Some(fallback) = env_fallback_url(canonical) {
         urls.push(fallback);
     }
+    // conveyor#3769 P5: the operator-configured internal router is an estate standard
+    // destination for the model services, so a licence-sourced envelope may reach it.
+    if matches!(canonical, "llm_small" | "llm_medium" | "llm_large")
+        && let Ok(Some(internal)) =
+            crate::service_endpoint::attribution::internal_inference_router_url()
+    {
+        urls.push(internal);
+    }
     urls
 }
 
@@ -581,6 +589,34 @@ fn path_is_under(actual: &str, base: &str) -> bool {
 /// sub-path beneath it (contract base URLs may carry `/v1` or `/api`, and the strata deployment
 /// fallback is an internal HTTPS URL). A tenant-chosen host is never accepted.
 pub fn is_deployment_standard_destination(service: &str, destination: &str) -> bool {
+    // conveyor#3769 P5: the operator-configured internal inference-router is plain HTTP (the
+    // in-cluster Service); it is an estate standard destination for the model services, so a
+    // licence-sourced envelope may reach it. Compare the validated internal base exactly.
+    let canonical = normalise(service);
+    if matches!(canonical, "llm_small" | "llm_medium" | "llm_large")
+        && let Ok(Some(internal)) =
+            crate::service_endpoint::attribution::internal_inference_router_url()
+    {
+        let comparable = |raw: &str| {
+            let url = url::Url::parse(raw.trim()).ok()?;
+            if !url.username().is_empty()
+                || url.password().is_some()
+                || url.query().is_some()
+                || url.fragment().is_some()
+            {
+                return None;
+            }
+            Some((
+                url.scheme().to_owned(),
+                url.host_str()?.trim_end_matches('.').to_ascii_lowercase(),
+                url.port_or_known_default()?,
+                url.path().trim_end_matches('/').to_owned(),
+            ))
+        };
+        if comparable(destination).is_some_and(|actual| comparable(&internal) == Some(actual)) {
+            return true;
+        }
+    }
     let Some(actual) = normalise_destination_for_compare(destination) else {
         return false;
     };

@@ -248,6 +248,13 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-26",
+      "reason": "server-side authoring action (#3771): explicit promote of a queued audio/video source to documents.ingest; the walk has no authoring-source promotion surface",
+      "signer": "conveyor#3771 delivery author",
+      "surface": "authoring.promote_source"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-15",
       "reason": "server-side authoring intake assistant action (#3353): the walk has no authoring-assistant conversation surface; the admin uses the web/canvas and API",
       "signer": "conveyor#3353-#3356 delivery author",
@@ -4564,6 +4571,20 @@
       "reason": "web-first: the conversation agent selects a canvas surface (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5); the walk has no A2UI canvas destination yet",
       "signer": "conversation-surface lane delivery author",
       "surface": "surfaces.show"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-26",
+      "reason": "operator tenant-services action (#3772): lists slot_sync_outbox rows for the admin console; the walk has no tenant-services operator surface",
+      "signer": "conveyor#3772 delivery author",
+      "surface": "tenant_services.slot_sync_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-26",
+      "reason": "operator tenant-services action (#3772): replays a failed slot_sync_outbox row from the admin console; the walk has no tenant-services operator surface",
+      "signer": "conveyor#3772 delivery author",
+      "surface": "tenant_services.slot_sync_replay"
     },
     {
       "disposition": "plan",

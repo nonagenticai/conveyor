@@ -1,0 +1,17 @@
+{
+  "input": {
+    "gate": "architecture.assessments_remove",
+    "kind": "action",
+    "action": "architecture.assessments_remove",
+    "input": {
+      "assessment_id": "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
+      "reason": "ART.16 duplicate of the retained baseline 01a1f2c2-3e8c-730f-906d-cd2baf65722a"
+    },
+    "proposed_input": {
+      "assessment_id": "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
+      "reason": "ART.16 duplicate of the retained baseline 01a1f2c2-3e8c-730f-906d-cd2baf65722a"
+    },
+    "description": "Remove the duplicate maturity assessment group 01a1f2ca-fdf6-7698-b685-e1e94dd454be (identical twin of the retained baseline 01a1f2c2-3e8c-730f-906d-cd2baf65722a; ART.16, conveyor#3154)",
+    "evidence": [{"kind": "baseline", "id": "01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd"}]
+  }
+}

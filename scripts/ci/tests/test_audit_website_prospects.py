@@ -292,7 +292,7 @@ class DeclaredGateTests(unittest.TestCase):
         original_manifest = module.MANIFEST
         with tempfile.TemporaryDirectory() as tmp:
             text = MANIFEST.read_text(encoding="utf-8").replace(
-                'gate_checks = ["WEBSITE-PROSPECTS-capability-gate"]',
+                'gate_checks = ["WEBSITE-PROSPECTS-capability-gate", "WEBSITE-PROSPECTS-scope-coverage", "WEBSITE-PROSPECTS-baseline"]',
                 "gate_checks = []",
             )
             path = Path(tmp) / "WEBSITE-PROSPECTS.toml"

@@ -240,7 +240,7 @@
     "gate (P0): the gate check 'S11-wsjf' did not pass; the gate check 'S11-artefact-standard' did not pass; the gate check 'S11-rework' did not pass"
   ],
   "gate": "S11's gate is author \u2192 publish \u2192 execute a procedure run; \u00a77 adds the gate, refusal, retry and publish-time proofs.",
-  "generated_at": "2026-12-28T06:51:26.037499+00:00",
+  "generated_at": "2026-12-28T18:53:18.346192+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S11.toml",
   "name": "Processes, steps and SOPs \u2014 executable documentation",

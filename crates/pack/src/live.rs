@@ -16,15 +16,14 @@
 
 use std::collections::HashMap;
 
-use conveyor_domain::TenantId;
+use conveyor_domain::{Project, TenantId};
 use conveyor_store as store;
-#[cfg(test)]
 use conveyor_store::document::DocumentRecord;
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::outputs::{PublishOutputsError, render_outputs};
+use crate::outputs::{PublishOutputsError, render_output_index, render_output_page};
 use crate::snapshot::{
     SnapshotError, SnapshotHeader, feedback_issues, issue_registry_hash, redact_text, section_json,
     snapshot_generated_at, snapshot_js,
@@ -46,10 +45,21 @@ pub struct SiteView {
     pub programme_json: String,
     /// `/design/data/programme.csv` — the same projects, one line each.
     pub programme_csv: String,
-    /// One rendered page per published output, by document id.
-    pub pages: HashMap<Uuid, String>,
     /// The newest published document's `updated_at`, or [`EMPTY_GENERATED_AT`].
     pub generated_at: String,
+    /// The published outputs this view serves, body-free and redacted at build time; a page
+    /// request reads its own body through [`site_view_page`] (conveyor#4715 P2).
+    records: Vec<DocumentRecord>,
+    /// The programme's projects, the lookup a page renders against.
+    projects: Vec<Project>,
+    /// The published attachments, titles redacted.
+    attachments: Vec<DocumentRecord>,
+    /// Author display names, by user id.
+    names: HashMap<Uuid, String>,
+    /// The commit recorded on the rendered index and pages.
+    commit: Option<String>,
+    /// The public tenant whose rows this view serves.
+    tenant: TenantId,
 }
 
 /// What the caller supplies beyond the database.
@@ -105,8 +115,9 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
 
     // The issue registry is a commit-time artefact, not a database row: inject it before the
     // wrapper is built, exactly as `snapshot::run_with_pool` does — including the provenance
-    // content hash, so the live wrapper and the CLI's stay byte-identical.
-    let issues = issue_registry_hash(args.issues.clone())?;
+    // content hash, so the live wrapper and the CLI's stay byte-identical. The registry is
+    // moved into the build, never cloned (#4414).
+    let issues = issue_registry_hash(args.issues)?;
     let feedback = feedback_issues(&issues);
     if let Some(object) = data.programme.as_object_mut() {
         object.insert("issue_registry".to_owned(), issues);
@@ -157,13 +168,16 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
     for attachment in &mut redacted_attachments {
         attachment.title = redact_text(&attachment.title);
     }
-    let (outputs_js, pages) = render_outputs(
+    let commit = crate::outputs::recorded_commit_of(Some(args.git_sha)).map(str::to_owned);
+    // The live view is body-free (conveyor#4715 P2): the index carries metadata only, and a page
+    // request reads the one body it renders in `site_view_page`.
+    let outputs_js = render_output_index(
         &redacted,
         &projects,
         &redacted_attachments,
         &names,
         &generated_at,
-        crate::outputs::recorded_commit_of(Some(args.git_sha)),
+        commit.as_deref(),
     )?;
 
     Ok(SiteView {
@@ -171,9 +185,46 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
         outputs_js,
         programme_json,
         programme_csv,
-        pages,
         generated_at,
+        records: redacted,
+        projects,
+        attachments: redacted_attachments,
+        names,
+        commit,
+        tenant: args.tenant,
     })
+}
+
+/// Render ONE published output page for the live design route (conveyor#4715 P2).
+///
+/// [`site_view`] builds the view from the body-free published list; a page request reads only the
+/// requested document's body ([`store::document::get_published_output_body_tx`], one unique-key
+/// lookup) and renders that one page with the same renderer as the CLI pack, so the bytes are
+/// identical. `Ok(None)` when `id` is not a published output this view serves (absent, private,
+/// or outside the programme).
+pub async fn site_view_page(
+    pool: &PgPool,
+    view: &SiteView,
+    id: Uuid,
+) -> Result<Option<String>, SnapshotError> {
+    let Some(record) = view.records.iter().find(|record| record.id == id) else {
+        return Ok(None);
+    };
+    let mut tx = store::begin_scoped_read_only(pool, view.tenant).await?;
+    let body = store::document::get_published_output_body_tx(&mut tx, view.tenant, id)
+        .await
+        .map_err(PublishOutputsError::from)?;
+    tx.rollback().await?;
+    let mut record = record.clone();
+    record.body = body.map(|body| redact_text(&body));
+    Ok(render_output_page(
+        &record,
+        &view.projects,
+        &view.attachments,
+        &view.names,
+        &view.generated_at,
+        view.commit.as_deref(),
+    )?)
 }
 
 /// The programme's projects as CSV — the download for a reader who does not want the JSON.

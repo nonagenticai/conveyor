@@ -424,15 +424,19 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertTrue(receipt["snapshot"].get("git_sha"))
 
         # The three P0 work packages are declared by the A3 plan with their requirement, their
-        # declared output and the scenarios this module tags — the delivery identity of the
+        # declared output and their requirement and declared output; the project is declared `no behavioural scenario yet` (its scenario rows are administrative audit rows), so its work packages carry no behavioural scenario trace — the delivery identity of the
         # project board (ADR 0043).
         nodes = p0_work_packages()
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        project = next(p for p in plan["projects"] if p["key"] == "P0")
+        self.assertEqual(project.get("scenario_status"), "no behavioural scenario yet")
+        self.assertEqual(project.get("scenario_ids"), [])
         self.assertEqual(set(nodes), set(P0_WORK_PACKAGES))
         for wp_id, expected in P0_WORK_PACKAGES.items():
             node = nodes[wp_id]
             self.assertEqual(node.get("outputs"), [expected["output"]], wp_id)
             self.assertEqual(node.get("requirements"), [expected["requirement"]], wp_id)
-            self.assertEqual(node.get("scenarios"), list(P0_SCENARIOS), wp_id)
+            self.assertEqual(node.get("scenarios"), [], wp_id)
             self.assertIn(node.get("status"), ("open", "accepted"), wp_id)
 
 

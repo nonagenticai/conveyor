@@ -227,7 +227,7 @@
     {
       "check": "scope_coverage",
       "description": "every T19 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 19a48592e5cc9694c649dc035a0ab4d2255c2cd3 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-14.1, svc-14.2, svc-14.3, svc-14.4",
+      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-14.1, svc-14.2, svc-14.3, svc-14.4",
       "id": "T19-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -303,7 +303,7 @@
     "gate (P0): the gate check 'T19-review' did not pass; the gate check 'T19-wsjf' did not pass; the gate check 'T19-artefact-standard' did not pass; the gate check 'T19-rework' did not pass"
   ],
   "gate": "the meeting is a card plus a typed record: an agenda item that decides names one approval, each qualifying seat records one position, close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion), an observer never counts, a human who requested the gate is always excluded (P4), a quorum miss defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a decision; the eight meetings suites and the web room spec pass",
-  "generated_at": "2026-12-28T09:40:40.722958+00:00",
+  "generated_at": "2026-12-28T18:54:10.661719+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T19.toml",
   "name": "Decision forums (meetings)",

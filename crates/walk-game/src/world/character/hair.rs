@@ -79,7 +79,7 @@ fn highlight(p: Vec3, maya: bool, cut: usize) -> Vec3 {
         }
         5 => {
             let temple = ramp((p.x.abs() - 0.046) / 0.021) * ramp((p.z + 0.018) / 0.069);
-            shade + Vec3::new(1.65, 2.26, 3.14) * temple * (1. - crown)
+            shade + Vec3::new(1.65, 2.26, 3.1) * temple * (1. - crown)
         }
         _ => shade,
     }

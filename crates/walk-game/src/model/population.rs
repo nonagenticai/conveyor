@@ -410,9 +410,23 @@ impl Population {
     }
 }
 
+/// A deep link selects a tenant station before sign-in finishes and its population lands.
+/// Keep that selection until the reads settle, then drop it if the record is not there.
+pub fn keep_selection(rooms: &[Room], id: &str, settled: bool) -> bool {
+    rooms.iter().any(|room| room.id == id) || (!settled && dynamic_kind(id).is_some())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_deep_linked_station_survives_until_its_population_settles() {
+        assert!(keep_selection(&[], "project:p-1", false));
+        assert!(!keep_selection(&[], "project:p-1", true));
+        assert!(!keep_selection(&[], "not-a-room", false));
+    }
+
     use serde_json::json;
 
     fn reads() -> RecordReads {
