@@ -1213,13 +1213,11 @@ fn write(host: Host, name: &str, arguments: &Value, fields: &[(String, String)])
 fn in_doubt(tool: &str) -> bool {
     let words = tokens(tool);
     let reads = |word: Option<&String>| {
-        word.is_some_and(|word| {
-            NOT_A_MERGE.contains(&word.as_str())
-                || matches!(
-                    word.as_str(),
-                    "download" | "get" | "list" | "read" | "search"
-                )
-        })
+        const READS: &[&str] = &[
+            "check", "compare", "count", "describe", "download", "fetch", "find", "get", "is",
+            "list", "preview", "read", "search", "show", "status", "view",
+        ];
+        word.is_some_and(|word| READS.contains(&word.as_str()))
     };
     let files = has_any(&words, FILE_OBJECTS);
     let object = words
@@ -1973,6 +1971,7 @@ mod tests {
             "repository_file",
             "sync_fork",
             "bulk_sync",
+            "delete_folder_tree",
             "land_it",
             "pull_request_file_apply",
         ] {
