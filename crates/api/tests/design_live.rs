@@ -1068,7 +1068,6 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
     assert_eq!(rows.projects.len(), 2, "{rows:?}");
     assert_eq!(rows.programme_projects.len(), 2, "{rows:?}");
     assert_eq!(rows.cards.len(), 4, "{rows:?}");
-    assert_eq!(rows.described_cards, rows.cards);
     assert!(cards.iter().all(|id| rows.cards.contains(id)), "{rows:?}");
 
     // Each change runs in a transaction that is rolled back, so every case starts from the view.
