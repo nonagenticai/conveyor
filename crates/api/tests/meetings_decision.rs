@@ -517,3 +517,170 @@ async fn a_meeting_cannot_resolve_a_work_package_card_done_gate() {
             .expect("approval status");
     assert_eq!(status, "pending", "the work-package gate stays pending");
 }
+
+/// A gate named `gate` on the agenda of a live meeting; it needs `quorum` approving seats.
+async fn meeting_on_gate(f: &meetings::Fixture, gate: &str, quorum: i64) -> (String, Uuid) {
+    let policy = policy_with(json!([]), quorum, "majority");
+    // A policy defines a new meeting type, so every meeting gets its own.
+    let key = format!("board_{}", Uuid::now_v7().simple());
+    let meeting = meetings::schedule(f, &key, Some(policy), None).await;
+    let meeting_id = meetings::id_of(&meeting);
+    meetings::open(f, &meeting_id).await;
+    let evidence = json!([{"kind": "document", "ref": "readme.md"}]);
+    let approval = meetings::approval(&f.pg, f.seeded.tenant_id, evidence.clone()).await;
+    sqlx::query("UPDATE approval SET gate = $2, required_decisions = $3::int WHERE id = $1")
+        .bind(approval)
+        .bind(gate)
+        .bind(quorum)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("name the gate");
+    meetings::agenda_add(f, &meeting_id, "approval", approval, evidence).await;
+    (meeting_id, approval)
+}
+
+/// Register `account` as `kind`.
+async fn register(f: &meetings::Fixture, account: Uuid, kind: &str) {
+    sqlx::query("UPDATE app_user SET kind = $2 WHERE id = $1")
+        .bind(account)
+        .bind(kind)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("register the account");
+}
+
+/// Close the first agenda item, whatever the answer, and read the gate and its decisions.
+async fn close_and_read(
+    f: &meetings::Fixture,
+    meeting_id: &str,
+    approval: Uuid,
+) -> (String, Vec<String>) {
+    let detail = meetings::ok(
+        &f.running,
+        "meetings.get",
+        json!({"meeting_id": meeting_id}),
+        None,
+    )
+    .await;
+    let (status, body) = meetings::call(
+        &f.running,
+        "meetings.close_item",
+        json!({"meeting_id": meeting_id, "agenda_item_id": detail["agenda"][0]["id"]}),
+        None,
+    )
+    .await;
+    assert!(status < 500, "{status}: {body}");
+    sqlx::query_as(
+        "SELECT a.status,
+                COALESCE(array_agg(d.decided_by_kind) FILTER (WHERE d.id IS NOT NULL), '{}')
+           FROM approval a LEFT JOIN approval_decision d ON d.approval_id = a.id
+          WHERE a.id = $1 GROUP BY a.status",
+    )
+    .bind(approval)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("read the gate")
+}
+
+/// conveyor#4616: a seat counts as a person's only when its account is registered as a person.
+/// @verify=PERSON.1
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_accounts_seat_is_not_a_persons_decision() {
+    let f = meetings::fixture().await;
+    let bob = meetings::member(&f.pg, f.seeded.tenant_id, "dev:bob").await;
+    for gate in ["meeting_test", "projects.close"] {
+        for (kind, expected) in [
+            ("agent", ("pending".to_owned(), Vec::new())),
+            (
+                "human",
+                (
+                    "approved".to_owned(),
+                    vec!["human".to_owned(), "human".to_owned()],
+                ),
+            ),
+        ] {
+            register(&f, bob, "human").await;
+            let (meeting_id, approval) = meeting_on_gate(&f, gate, 2).await;
+            seat(
+                &f,
+                &meeting_id,
+                "app_user",
+                f.seeded.user_id,
+                None,
+                "approve",
+            )
+            .await;
+            seat(&f, &meeting_id, "app_user", bob, None, "approve").await;
+            register(&f, bob, kind).await;
+            let read = close_and_read(&f, &meeting_id, approval).await;
+            assert_eq!(read, expected, "{gate} with bob as {kind}");
+        }
+    }
+}
+
+/// conveyor#4616: on a gate a person votes for themselves; a delegate does not, whatever kind of
+/// account it is.
+/// @verify=PERSON.1
+#[tokio::test(flavor = "multi_thread")]
+async fn nobody_votes_on_another_persons_seat_on_a_gate() {
+    let f = meetings::fixture().await;
+    let bob = meetings::member(&f.pg, f.seeded.tenant_id, "dev:bob").await;
+    let (meeting_id, approval) = meeting_on_gate(&f, "meeting_test", 1).await;
+    let owner =
+        meetings::invite(&f, &meeting_id, "app_user", f.seeded.user_id, "chair", None).await;
+    meetings::created(
+        &f.running,
+        "meetings.invite",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "app_user",
+            "participant_id": bob,
+            "seat": "delegate",
+            "delegated_from": meetings::id_of(&owner),
+        }),
+        None,
+    )
+    .await;
+    meetings::respond(&f, &meeting_id, "app_user", f.seeded.user_id, "accepted").await;
+    let detail = meetings::ok(
+        &f.running,
+        "meetings.get",
+        json!({"meeting_id": meeting_id}),
+        None,
+    )
+    .await;
+    let vote = json!({
+        "meeting_id": meeting_id,
+        "agenda_item_id": detail["agenda"][0]["id"],
+        "participant_kind": "app_user",
+        "participant_id": f.seeded.user_id,
+        "stance": "approve",
+        "surface": "web",
+    });
+    for (kind, expected) in [
+        ("agent", (403, "human_only_gate")),
+        ("human", (409, "own_vote_only")),
+    ] {
+        register(&f, bob, kind).await;
+        let (status, body) = meetings::call_as(
+            &f.running,
+            "dev:bob",
+            "meetings.position",
+            vote.clone(),
+            None,
+        )
+        .await;
+        assert_eq!(
+            (status, body["type"].as_str().unwrap_or_default()),
+            expected,
+            "bob as {kind}: {body}"
+        );
+    }
+
+    let (status, body) = meetings::call(&f.running, "meetings.position", vote, None).await;
+    assert_eq!(status, 201, "the person's own vote: {body}");
+    assert_eq!(
+        close_and_read(&f, &meeting_id, approval).await,
+        ("approved".to_owned(), vec!["human".to_owned()])
+    );
+}

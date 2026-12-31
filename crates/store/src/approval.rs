@@ -121,6 +121,17 @@ pub enum ApprovalStoreError {
         /// The gate that refused the decision, named for the caller.
         gate: String,
     },
+    /// A closure gate was written outside the closure request. `projects.close_request` opens the
+    /// project's `closure` gate with the closure asset it authorises, and a person decides it
+    /// through `approvals.decide`; no other writer opens or records one.
+    #[error(
+        "gate {gate:?} decides a closure: projects.close_request opens a project's closure gate \
+         with its closure asset, and approvals.decide records the decision"
+    )]
+    ClosureGateReserved {
+        /// The gate that was refused.
+        gate: String,
+    },
     /// An `executor` gate was offered a machine decision (S21 step 5, ADR 0011). It is L3.
     #[error("an executor gate must be decided by a human, not a machine")]
     ExecutorGateHumanOnly,
@@ -410,11 +421,16 @@ fn is_unique_violation(error: &sqlx::Error) -> bool {
 ///
 /// Each optional parent is resolved in the caller's tenant first (CONTRACT §2); a
 /// cross-tenant run/card/project id is a store error, not an FK acceptance.
+///
+/// A `closure` gate names the closure asset it authorises (`meta.closure_asset_id`). One without
+/// it could never close a project, only stand in front of the gate that can, so it is refused
+/// for every caller.
 pub async fn insert_approval_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     input: &NewApproval,
 ) -> Result<Approval, ApprovalStoreError> {
+    refuse_closure_gate_without_asset(&input.gate, &input.meta)?;
     ensure_optional_parent_tx(conn, tenant, Parent::Run, input.run_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::Card, input.card_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::Project, input.project_id).await?;
@@ -485,11 +501,19 @@ pub struct NewReviewOutcome<'a> {
 }
 
 /// Record one decided review outcome and its decision in the caller's transaction.
+///
+/// A closure is not a review outcome: a person decides it through `approvals.decide`, so a
+/// closure gate is refused here for every caller.
 pub async fn record_review_outcome_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     input: &NewReviewOutcome<'_>,
 ) -> Result<Approval, ApprovalStoreError> {
+    if is_closure_gate(input.gate) {
+        return Err(ApprovalStoreError::ClosureGateReserved {
+            gate: input.gate.to_owned(),
+        });
+    }
     if !matches!(input.status, "approved" | "rejected") {
         return Err(vocabulary("approval.status", input.status.to_owned()));
     }
@@ -601,6 +625,8 @@ pub async fn open_gate_with_meta_tx(
     requested_by: Option<Uuid>,
     meta: Value,
 ) -> Result<Approval, ApprovalStoreError> {
+    // Before the run moves: a refused gate must not leave its run waiting for it.
+    refuse_closure_gate_without_asset(gate, &meta)?;
     let run = transition_run_tx(&mut *conn, tenant, run_id, RunStatus::WaitingApproval).await?;
     let mut input = NewApproval::new(gate, kind);
     input.meta = meta;
@@ -1597,6 +1623,117 @@ pub struct AppUserPrincipal {
     pub active: bool,
 }
 
+/// The gates that close a project or a tranche. A person decides them (owner decision 2026-12-30):
+/// no agent, service or rule may, with a delegation or without, whatever a policy row says.
+pub const CLOSURE_GATES: [&str; 4] = ["closure", "projects.close", "pm.close", "tranches.review"];
+
+/// The gate that carries a project's closure decision.
+pub const PROJECT_CLOSURE_GATE: &str = "closure";
+
+/// Refuse a `closure` gate whose `meta` does not name the closure asset it authorises.
+fn refuse_closure_gate_without_asset(gate: &str, meta: &Value) -> Result<(), ApprovalStoreError> {
+    let named = meta
+        .get("closure_asset_id")
+        .and_then(Value::as_str)
+        .is_some_and(|id| id.parse::<Uuid>().is_ok());
+    if gate == PROJECT_CLOSURE_GATE && !named {
+        return Err(ApprovalStoreError::ClosureGateReserved {
+            gate: gate.to_owned(),
+        });
+    }
+    Ok(())
+}
+
+/// Whether `gate` closes a project or a tranche.
+pub fn is_closure_gate(gate: &str) -> bool {
+    CLOSURE_GATES.contains(&gate)
+}
+
+/// Whether the account is registered as a person: `app_user.kind = 'human'`.
+///
+/// The registered kind decides, not the way the account signed in. An account that does not
+/// exist is not a person.
+pub async fn account_is_person_tx(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    Ok(app_user_principal_tx(conn, user_id)
+        .await?
+        .is_some_and(|account| account.kind == "human"))
+}
+
+/// Whether persons approved this gate: at least `required_decisions` approving decisions that are
+/// stored as `human` and were made by an account registered as a person.
+///
+/// Read when a closure is used, so a decision stored before its account was registered as an agent
+/// does not count. The stored rows are not changed.
+pub async fn approved_by_persons_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let approved: Option<bool> = sqlx::query_scalar(
+        "SELECT (SELECT count(*)
+                   FROM approval_decision d
+                   JOIN app_user u ON u.id = d.approver_id
+                  WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                    AND d.decision = 'approve' AND d.decided_by_kind = 'human'
+                    AND u.kind = 'human') >= GREATEST(a.required_decisions, 1)
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(approved.unwrap_or(false))
+}
+
+/// A record that is approved in place, without an approval gate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ApprovedRecord {
+    /// `governed_asset`.
+    GovernedAsset,
+    /// `architecture_artifact`.
+    ArchitectureArtifact,
+}
+
+/// Record on the row itself who approves it, when, and as which kind: `meta.approval`.
+///
+/// Called in the approving transaction, before the status changes, so that the revision of the
+/// approval carries it.
+pub async fn record_approver_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    record: ApprovedRecord,
+    id: Uuid,
+    approver_id: Uuid,
+    kind: DeciderKind,
+) -> Result<(), sqlx::Error> {
+    let sql = match record {
+        ApprovedRecord::GovernedAsset => {
+            "UPDATE governed_asset
+                SET meta = meta || jsonb_build_object('approval', jsonb_build_object(
+                        'approver_id', $3::uuid, 'decided_by_kind', $4::text, 'approved_at', now()))
+              WHERE tenant_id = $1 AND id = $2"
+        }
+        ApprovedRecord::ArchitectureArtifact => {
+            "UPDATE architecture_artifact
+                SET meta = meta || jsonb_build_object('approval', jsonb_build_object(
+                        'approver_id', $3::uuid, 'decided_by_kind', $4::text, 'approved_at', now()))
+              WHERE tenant_id = $1 AND id = $2"
+        }
+    };
+    sqlx::query(sql)
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(approver_id)
+        .bind(decider_kind(kind))
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
 /// Read one principal's kind/subject for the `card_done` decision checks.
 pub async fn app_user_principal_tx(
     conn: &mut PgConnection,
@@ -1976,6 +2113,15 @@ pub async fn record_decision_tx(
             }
         }
     }
+    // A decision counts as a person's only when the account is registered as a person, however it
+    // signed in. An agent's decision needs its delegation; it is refused here, not relabelled.
+    if decision.decided_by_kind == DeciderKind::Human
+        && !account_is_person_tx(&mut *conn, decision.approver_id).await?
+    {
+        return Err(ApprovalStoreError::HumanOnlyGate {
+            gate: row.gate.clone(),
+        });
+    }
     // The gate's state was checked above; a decision on a non-pending gate was refused as
     // `NotPending` before the chain so an already-decided gate has nothing to fix.
     let prior: i64 = if is_card_done_chain {
@@ -2007,22 +2153,25 @@ pub async fn record_decision_tx(
     // R2/R3 of the research capability (conveyor#3423): protocol lock, observation/claim
     // acceptance and supersession, screening completion, output publish and sign-off are
     // person-only acts too — a machine proposes, a person accepts.
-    if matches!(
-        gate.as_str(),
-        "strategy.claim.approve"
-            | "strategy.brand_identity.approve"
-            | "dev.gate_set_set"
-            | "research.protocol.lock"
-            | "research.observation.accept"
-            | "research.observation.supersede"
-            | "research.claim.accept"
-            | "research.claim.supersede"
-            | "research.screening.complete"
-            | "research.output.publish"
-            | "research.output.signoff"
-            | "research.extraction.accept"
-            | "research.appraisal.judge"
-    ) && decision.decided_by_kind != DeciderKind::Human
+    // A project or tranche closure is a person's decision too (owner decision 2026-12-30).
+    if (is_closure_gate(&gate)
+        || matches!(
+            gate.as_str(),
+            "strategy.claim.approve"
+                | "strategy.brand_identity.approve"
+                | "dev.gate_set_set"
+                | "research.protocol.lock"
+                | "research.observation.accept"
+                | "research.observation.supersede"
+                | "research.claim.accept"
+                | "research.claim.supersede"
+                | "research.screening.complete"
+                | "research.output.publish"
+                | "research.output.signoff"
+                | "research.extraction.accept"
+                | "research.appraisal.judge"
+        ))
+        && decision.decided_by_kind != DeciderKind::Human
     {
         return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
     }
@@ -2214,6 +2363,16 @@ pub async fn record_meeting_decisions_tx(
     // `approvals.decide` is the only one.
     if row.kind == "development" {
         return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
+    }
+    // The meeting's tally leaves these seats out; the writer refuses them as well.
+    for seat in rows {
+        let person = match seat.approver_id {
+            Some(approver_id) => account_is_person_tx(&mut *conn, approver_id).await?,
+            None => false,
+        };
+        if !person && (seat.decided_by_kind == "human" || is_closure_gate(&row.gate)) {
+            return Err(ApprovalStoreError::HumanOnlyGate { gate: row.gate });
+        }
     }
     for seat in rows {
         sqlx::query(

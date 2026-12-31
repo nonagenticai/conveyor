@@ -716,6 +716,8 @@ jobs:
       # contract (job-scoped issues: write, pinned actions, no run-block interpolation).
       - name: issue integrity gate fixtures
         run: python3 -I scripts/ci/tests/test_issue_integrity.py
+      - name: a check judges a decision by the account behind it (#4616)
+        run: python3 -I scripts/ci/tests/test_decider_kind.py
 
       # The prompt recipe screen inventory (part labels, preparation policy, draft-from and
       # eval-evidence controls) — static, no browser; the Playwright run is the web job's.
@@ -937,6 +939,11 @@ jobs:
 
       - name: project acceptance behaviour (verify-project.py, #3733)
         run: bash scripts/ci/tests/verify_project_behavioural_checks.sh
+
+      # #4601: gate-evidence.yml records a branch's named tests with this runner. A self-skipped,
+      # missing or miscounted test must stay red.
+      - name: named-test evidence runner (self-test)
+        run: python3 -I scripts/ci/wp_test_evidence.py --self-test
 
       # #1139: cargo-audit 0.22.2 flakes at the advisory-DB fetch, and a rerun passes. Retry the
       # binary three times so a transient fetch cannot red the required context; a genuine

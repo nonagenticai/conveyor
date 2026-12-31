@@ -182,7 +182,7 @@ async fn approvals_decide(
         // Delegated, not human: the audit says a rule acted under a named owner decision.
         DeciderKind::Rule
     } else {
-        decider_kind(&ctx.actor_kind)
+        decider_kind_tx(&mut *tx, &ctx).await?
     };
     let decision = Decision {
         approver_id: ctx.actor_id,
@@ -2080,6 +2080,25 @@ pub async fn require_approval_tx(
             ),
         ));
     }
+    // A project or tranche closure rests on persons' decisions (owner decision 2026-12-30). This
+    // is read when the approval is used, so an approval decided earlier is judged by it too.
+    if store::approval::is_closure_gate(action)
+        && !store::approval::approved_by_persons_tx(&mut *tx, ctx.tenant, id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "approvals: read who approved the closure");
+                ActionError::internal()
+            })?
+    {
+        return Err(ActionError::new(
+            403,
+            "closure_person_required",
+            format!(
+                "approval {id} was not decided by a person; {action} needs an approval by a \
+                 person's own account"
+            ),
+        ));
+    }
     // The tenant's policy row is the ONLY floor for this action (owner ruling 2026-12-04: the
     // former hard-coded two-human quorum was never approved and is removed). A policy that
     // requires more decisions still binds, because the floor is read live here; an absent row
@@ -2299,7 +2318,10 @@ pub async fn enforce_destructive_gate(
             tracing::error!(%error, action = %spec.name, "read approval policy");
             ActionError::internal()
         })?;
-    if waived {
+    // A policy row may waive the approval for a person. It does not let a machine close a project.
+    let closure_by_machine = store::approval::is_closure_gate(spec.static_name())
+        && decider_kind_tx(&mut *tx, ctx).await? != DeciderKind::Human;
+    if waived && !closure_by_machine {
         return Ok(());
     }
     let approval_id =
@@ -2328,17 +2350,57 @@ fn parse_decision(raw: &str) -> Result<DecisionKind, ActionError> {
 
 /// The decider kind for an authenticated caller (S06 decision 8).
 ///
-/// Unknown kinds (which the auth layer never produces — it sanitises them to `user`) fall
-/// back to `human`: the safe direction is recording a human, never granting an agent's
-/// authority to an unclassifiable caller.
+/// Only `user` (a session) and `human` (the admin CLI acting for a named member) can be a
+/// person. Everything else is a machine: an unclassifiable caller is recorded as `service`, never
+/// as a person.
 fn decider_kind(actor_kind: &str) -> DeciderKind {
     match actor_kind {
+        "user" | "human" => DeciderKind::Human,
         "agent" => DeciderKind::Agent,
         // S06d: a connector's service account is a machine identity, not a deterministic rule.
         // The old mapping hid which transport answered; `service` is the honest value.
-        "service" => DeciderKind::Service,
-        _ => DeciderKind::Human,
+        _ => DeciderKind::Service,
     }
+}
+
+/// Who decides: [`decider_kind`], corrected by the kind the account is registered with.
+///
+/// A session of an account registered as an agent or service is that agent or service, on every
+/// surface. The registered kind only takes the person away; it never turns a machine caller into
+/// a person.
+pub(crate) async fn decider_kind_tx(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+) -> Result<DeciderKind, ActionError> {
+    let kind = decider_kind(&ctx.actor_kind);
+    if kind != DeciderKind::Human {
+        return Ok(kind);
+    }
+    let account = store::approval::app_user_principal_tx(&mut *conn, ctx.actor_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = ctx.action, "read the registered account kind");
+            ActionError::internal()
+        })?;
+    Ok(
+        match account.as_ref().map(|account| account.kind.as_str()) {
+            Some("human") => DeciderKind::Human,
+            Some("agent") => DeciderKind::Agent,
+            _ => DeciderKind::Service,
+        },
+    )
+}
+
+/// Refuse a closure by anyone but a person; `what` says what a person does.
+pub(crate) fn require_person(decider: DeciderKind, what: &str) -> Result<(), ActionError> {
+    if decider == DeciderKind::Human {
+        return Ok(());
+    }
+    Err(ActionError::new(
+        403,
+        "closure_person_required",
+        format!("{what} by a person's own account, not by an agent, a service or a rule"),
+    ))
 }
 
 /// A store failure on the decide path.
@@ -2796,9 +2858,21 @@ pub async fn require_human_gate_tx(
             tracing::error!(%error, "read the publication approval's decisions");
             ActionError::internal()
         })?;
-    let human = decisions
+    // The account decides too: a decision stored before its account was registered as an agent does
+    // not count (conveyor#4616).
+    let mut human = false;
+    for decision in decisions
         .iter()
-        .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
+        .filter(|decision| decision.decision == "approve" && decision.decided_by_kind == "human")
+    {
+        human = human
+            || store::approval::account_is_person_tx(&mut *tx, decision.approver_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "read the publication approver's account");
+                    ActionError::internal()
+                })?;
+    }
     if !human {
         return Err(ActionError::new(
             403,

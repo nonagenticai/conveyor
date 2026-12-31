@@ -1,6 +1,6 @@
 //! `v1-close-gate-duplicate-500-1` — a duplicate close gate is decided, not masked.
 //!
-//! A project can carry a second pending `closure` gate whose typed evidence already left a trace
+//! A project can carry a second pending gate whose typed evidence already left a trace
 //! edge when the first gate was decided. The decision's effect re-inserts that edge. A plain
 //! `INSERT` raises SQLSTATE 23505, which aborts the decision's transaction even when the error is
 //! caught; the next statement (the approval's own event) then fails with "current transaction is
@@ -102,7 +102,8 @@ async fn approved_charter(
     .expect("the approved charter asset")
 }
 
-/// One pending closure gate naming the typed evidence, through `approvals.request`.
+/// One pending gate about the close naming the typed evidence, through `approvals.request`. The
+/// `closure` gate itself is opened by `projects.close_request` alone.
 async fn request_close_gate(running: &support::Running, project: &str, evidence: Uuid) -> String {
     let (status, body) = running
         .invoke(
@@ -110,7 +111,7 @@ async fn request_close_gate(running: &support::Running, project: &str, evidence:
             TOKEN,
             json!({
                 "project_id": project,
-                "gate": "closure",
+                "gate": "close_evidence",
                 "kind": "pm",
                 "description": "Close the project",
                 "evidence": [{"kind": "governed_asset", "id": evidence}],

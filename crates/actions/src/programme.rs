@@ -544,8 +544,9 @@ impl StaleApproval {
 /// approved, or before the project was last reopened: the decision was taken about an older scope
 /// or an earlier lifecycle and does not authorise a close. The newer of the two events is named.
 ///
-/// The approval's time is its earliest approving decision, so a quorum that spans the event is
-/// stale too. A project never reopened and with no approved scope baseline has no stale approval.
+/// The approval's time is its earliest approving decision by a person, the ones a close
+/// counts, so a quorum that spans the event is stale too. A project never reopened and
+/// with no approved scope baseline has no stale approval.
 pub(crate) async fn stale_close_approval(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -578,11 +579,24 @@ pub(crate) async fn stale_close_approval(
                 tracing::error!(%error, "close gate: read the approval's decisions");
                 ActionError::internal()
             })?;
-    Ok(decisions
-        .iter()
-        .filter(|decision| decision.decision == "approve")
-        .map(|decision| decision.decided_at)
-        .min()
+    let mut decided_at: Option<chrono::DateTime<chrono::Utc>> = None;
+    for decision in &decisions {
+        if decision.decision != "approve" || decision.decided_by_kind != "human" {
+            continue;
+        }
+        let person = approval_store::account_is_person_tx(&mut *tx, decision.approver_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "close gate: read the approver's account");
+                ActionError::internal()
+            })?;
+        if person {
+            decided_at = Some(decided_at.map_or(decision.decided_at, |earliest| {
+                earliest.min(decision.decided_at)
+            }));
+        }
+    }
+    Ok(decided_at
         .filter(|decided_at| *decided_at < superseded_at)
         .map(|decided_at| StaleApproval {
             approval_id,
@@ -644,9 +658,11 @@ pub(crate) async fn assert_project_can_close(
     let since = reopened_at(&project)?;
     let gate = crate::pm::latest_gate_tx(&mut *tx, tenant, project_id, "closure", since).await?;
     // A standalone project with no closure decision keeps the #302 output gate only. Once a
-    // closure gate exists (the PM's route), it governs the close even for a standalone project.
+    // closure gate exists, it governs the close even for a standalone project, and one that is
+    // still undecided refuses the close although it names no closure asset.
     if project.programme_id.is_none() && gate.is_none() {
-        return Ok(());
+        return crate::pm::refuse_pending_closure_gate_tx(&mut *tx, tenant, project_id, since)
+            .await;
     }
     if project.programme_id.is_some() {
         spine_store::assert_project_tranche_authorised_tx(&mut *tx, tenant, project_id)
@@ -718,16 +734,13 @@ pub(crate) async fn assert_project_can_close(
     // close_gate.bpmn's "record the owner or SRO decision": a closure is a person's act. The
     // one writer admits a delegated rule/agent act and the D77 sole-holder self-approval
     // waiver; neither closes a project. Every closure needs at least one human approval
-    // decision, recorded on this gate.
-    let decisions = approval_store::list_decisions_for_approvals_tx(&mut *tx, tenant, &[gate_id])
+    // decision, recorded on this gate, by an account that is registered as a person now.
+    let human_approved = approval_store::approved_by_persons_tx(&mut *tx, tenant, gate_id)
         .await
         .map_err(|error| {
             tracing::error!(%error, "close gate: read the closure decisions");
             ActionError::internal()
         })?;
-    let human_approved = decisions
-        .iter()
-        .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
     if !human_approved {
         return Err(ActionError::new(
             409,
@@ -783,6 +796,13 @@ pub(crate) async fn assert_project_can_close(
                 "the closure asset named by the gate does not exist",
             )
         })?;
+    if asset.kind != conveyor_domain::AssetKind::Closure || asset.project_id != Some(project_id) {
+        return Err(ActionError::new(
+            409,
+            "closure_asset_missing",
+            "the asset named by the closure gate is not a closure of this project",
+        ));
+    }
     if asset.status != AssetStatus::Approved {
         return Err(ActionError::new(
             409,
