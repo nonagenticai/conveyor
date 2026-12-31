@@ -32,6 +32,35 @@ const HOST_REFUSES: &str = "the host refuses";
 const NO_ARTEFACT: &str = "the host answers without an image";
 const NOT_AN_IMAGE: &str = "the host answers with other bytes";
 const NEVER_ANSWERS: &str = "the host never answers";
+/// The prompts the host renders as an async job; every other prompt takes the direct route.
+const POLL_BREAKS: &str = "the host accepts the job and its status route breaks";
+const JOB_FAILS: &str = "the host accepts the job and reports that it failed";
+
+async fn submit_job(
+    State(hits): State<Arc<AtomicUsize>>,
+    axum::Json(body): axum::Json<Value>,
+) -> axum::response::Response {
+    use axum::response::IntoResponse as _;
+    let id = match body["input"]["prompt"].as_str().unwrap_or_default() {
+        POLL_BREAKS => "poll-breaks",
+        JOB_FAILS => "job-fails",
+        _ => return axum::http::StatusCode::NOT_FOUND.into_response(),
+    };
+    hits.fetch_add(1, Ordering::SeqCst);
+    let job = json!({"id": id, "kind": "image", "status": "queued"});
+    (axum::http::StatusCode::ACCEPTED, axum::Json(job)).into_response()
+}
+
+async fn job_status(
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> axum::response::Response {
+    use axum::response::IntoResponse as _;
+    if id == "job-fails" {
+        let job = json!({"id": id, "kind": "image", "status": "failed", "error": "out of memory"});
+        return axum::Json(job).into_response();
+    }
+    axum::http::StatusCode::BAD_GATEWAY.into_response()
+}
 
 async fn image(
     State(hits): State<Arc<AtomicUsize>>,
@@ -88,6 +117,8 @@ impl Studio {
             .route("/v1/images/generations", axum::routing::post(image))
             .route("/api/tts/synthesize", axum::routing::post(speech))
             .route("/v1/videos", axum::routing::post(video))
+            .route("/v1/jobs", axum::routing::post(submit_job))
+            .route("/v1/jobs/{id}", axum::routing::get(job_status))
             .with_state(hits.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
@@ -298,6 +329,18 @@ impl Studio {
         .expect("read the ledger")
     }
 
+    /// The run's ledger once its first row arrives, for a row written after the call returned.
+    async fn settled_ledger(&self, run_id: Uuid) -> Vec<Entry> {
+        for _ in 0..300 {
+            let ledger = self.ledger(Some(run_id)).await;
+            if !ledger.is_empty() {
+                return ledger;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        Vec::new()
+    }
+
     fn hits(&self) -> usize {
         self.hits.load(Ordering::SeqCst)
     }
@@ -479,6 +522,20 @@ async fn a_failed_generation_keeps_the_record_of_its_purchase() {
             bought("image_gen", "image", Some(1.0), "error"),
         ),
         (NOT_AN_IMAGE, bought("image_gen", "image", Some(1.0), "ok")),
+        (
+            POLL_BREAKS,
+            bought("image_gen", "image", Some(1.0), "error"),
+        ),
+        (
+            JOB_FAILS,
+            (
+                "image_gen".to_owned(),
+                None,
+                None,
+                "error".to_owned(),
+                Some(502),
+            ),
+        ),
     ] {
         let run_id = studio.run(1.0, false).await;
         studio
@@ -487,6 +544,35 @@ async fn a_failed_generation_keeps_the_record_of_its_purchase() {
             .expect_err(prompt);
         assert_eq!(studio.ledger(Some(run_id)).await, [expected], "{prompt}");
     }
+}
+
+/// With every connection taken, the row waits for one instead of being lost: the call fails and
+/// rolls back, and its purchase is still ledgered once.
+// @verify=M5V-RQ08.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_purchase_is_ledgered_when_no_connection_was_free() {
+    let mut studio = Studio::new().await;
+    let run_id = studio.run(1.0, false).await;
+    // One connection, which the action itself holds while it works.
+    studio.pg.runtime = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .acquire_timeout(std::time::Duration::from_secs(1))
+        .connect(&studio.pg.runtime_url)
+        .await
+        .expect("connect a pool of one");
+    studio
+        .call(
+            "studio.media_generate",
+            studio.still(NOT_AN_IMAGE),
+            Some(run_id),
+        )
+        .await
+        .expect_err("the bytes are not an image");
+    assert_eq!(studio.hits(), 1);
+    assert_eq!(
+        studio.settled_ledger(run_id).await,
+        [bought("image_gen", "image", Some(1.0), "ok")]
+    );
 }
 
 /// A caller that goes away while the host works has still bought the generation.
@@ -509,14 +595,7 @@ async fn an_abandoned_generation_is_charged() {
             }
         }
     }
-    let mut ledger = Vec::new();
-    for _ in 0..100 {
-        ledger = studio.ledger(Some(run_id)).await;
-        if !ledger.is_empty() {
-            break;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-    }
+    let ledger = studio.settled_ledger(run_id).await;
     assert_eq!(ledger, [bought("image_gen", "image", Some(1.0), "timeout")]);
 }
 
