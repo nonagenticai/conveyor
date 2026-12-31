@@ -125,12 +125,13 @@ async fn tenant_programme(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
     .expect("insert programme")
 }
 
+/// A project that can take a campaign: it has an open work package.
 async fn tenant_project(
     pg: &support::Pg,
     seeded: &support::Seeded,
     programme_id: Option<Uuid>,
 ) -> Uuid {
-    sqlx::query_scalar(
+    let project: Uuid = sqlx::query_scalar(
         "INSERT INTO project (tenant_id, key, name, programme_id)
          VALUES ($1, $2, 'Campaign join project', $3) RETURNING id",
     )
@@ -139,7 +140,9 @@ async fn tenant_project(
     .bind(programme_id)
     .fetch_one(&pg.super_pool)
     .await
-    .expect("insert project")
+    .expect("insert project");
+    support::campaign::open_work_package(pg, seeded, project).await;
+    project
 }
 
 /// Create a model with one element of `kind`; publish it when `publish` is true.
@@ -504,28 +507,330 @@ async fn a_campaign_refuses_foreign_unanchored_or_unpublished_choices_without_wr
     }
 
     // The composite FKs refuse foreign-tenant anchor ids even with RLS bypassed.
-    for (column, foreign_id) in [
-        ("programme_id", other_programme),
-        ("project_id", other_project),
-        ("strategy_set_id", other_strategy_set),
+    // Each row is complete, so the foreign id is its only fault.
+    for (column, programme, project, strategy_set) in [
+        (
+            "programme_id",
+            other_programme,
+            anchors.project_id,
+            anchors.strategy_set_id,
+        ),
+        (
+            "project_id",
+            anchors.programme_id,
+            other_project,
+            anchors.strategy_set_id,
+        ),
+        (
+            "strategy_set_id",
+            anchors.programme_id,
+            anchors.project_id,
+            other_strategy_set,
+        ),
     ] {
-        let sql = format!(
-            "INSERT INTO campaign (tenant_id, name, accountable_seat, {column})
-             VALUES ($1, 'Direct foreign anchor', $2, $3)"
-        );
-        let error = sqlx::query(sqlx::AssertSqlSafe(sql))
-            .bind(seeded.tenant_id)
-            .bind(seeded.user_id)
-            .bind(foreign_id)
-            .execute(&pg.super_pool)
-            .await
-            .expect_err("the composite FK refuses a foreign-tenant anchor id");
+        let error = sqlx::query(
+            "INSERT INTO campaign
+                 (tenant_id, name, accountable_seat, programme_id, project_id, strategy_set_id)
+             VALUES ($1, 'Direct foreign anchor', $2, $3, $4, $5)",
+        )
+        .bind(seeded.tenant_id)
+        .bind(seeded.user_id)
+        .bind(programme)
+        .bind(project)
+        .bind(strategy_set)
+        .execute(&pg.super_pool)
+        .await
+        .expect_err("the composite FK refuses a foreign-tenant anchor id");
         assert_eq!(
             sqlstate(&error).as_deref(),
             Some("23503"),
             "campaign.{column}: {error}"
         );
     }
+}
+
+/// MSP-3, the database half: a campaign cannot come to exist without its programme and project,
+/// and cannot lose either. The guard's refusal reaches the actions as the typed `Unanchored`.
+/// The two actions already require both anchors in their input.
+// @verify=T11-MSP03.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_campaign_cannot_be_written_without_a_programme_and_a_project() {
+    let (pg, _running, seeded) = fixture().await;
+    let (programme, project) = support::campaign::campaign_anchors(&pg, &seeded).await;
+    let insert = async |programme: Option<Uuid>, project: Option<Uuid>| {
+        sqlx::query_scalar::<_, Uuid>(
+            "INSERT INTO campaign (tenant_id, name, accountable_seat, programme_id, project_id)
+             VALUES ($1, 'Direct campaign', $2, $3, $4) RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(seeded.user_id)
+        .bind(programme)
+        .bind(project)
+        .fetch_one(&pg.super_pool)
+        .await
+    };
+    for (programme, project) in [(None, None), (None, Some(project)), (Some(programme), None)] {
+        let error = insert(programme, project)
+            .await
+            .expect_err("a campaign without both anchors is refused");
+        assert_unanchored(error);
+    }
+    assert_eq!(count(&pg, seeded.tenant_id, "campaign").await, 0);
+
+    // The control: the same statement with both anchors is accepted.
+    let campaign = insert(Some(programme), Some(project))
+        .await
+        .expect("an anchored campaign");
+    for column in ["programme_id", "project_id"] {
+        let sql = format!("UPDATE campaign SET {column} = NULL WHERE id = $1");
+        let error = sqlx::query(sqlx::AssertSqlSafe(sql))
+            .bind(campaign)
+            .execute(&pg.super_pool)
+            .await
+            .expect_err("an anchor cannot be removed");
+        assert_unanchored(error);
+    }
+    // Moving a campaign to another programme and project is not removing them.
+    let (other_programme, other_project) = support::campaign::campaign_anchors(&pg, &seeded).await;
+    sqlx::query("UPDATE campaign SET programme_id = $2, project_id = $3 WHERE id = $1")
+        .bind(campaign)
+        .bind(other_programme)
+        .bind(other_project)
+        .execute(&pg.super_pool)
+        .await
+        .expect("an anchor can change");
+}
+
+fn assert_unanchored(error: sqlx::Error) {
+    let refusal = conveyor_store::campaign::campaign_write_error(error);
+    assert!(
+        matches!(
+            refusal,
+            conveyor_store::campaign::CampaignStoreError::Unanchored
+        ),
+        "{refusal:?}"
+    );
+}
+
+/// Decision R-07: a campaign from before these rules stays usable, both one without anchors and
+/// one whose project has no work package. Every lifecycle action and the metadata update work on
+/// it, and missing anchors can be given later.
+// @verify=T11-MSP03.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_campaign_from_before_the_rules_keeps_working() {
+    let (pg, running, seeded) = fixture().await;
+    let campaign =
+        support::campaign::campaign_from_before_the_anchors(&pg, &seeded, "Old campaign").await;
+    let without_work_package =
+        support::campaign::anchored_campaign(&pg, &seeded, "Old campaign in a project").await;
+    let packages: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM wbs_node w JOIN campaign c ON c.project_id = w.project_id WHERE c.id = $1",
+    )
+    .bind(without_work_package)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the work packages");
+    assert_eq!(packages, 0);
+    for campaign in [campaign, without_work_package] {
+        for (action, input, status_after) in [
+            (
+                "campaign.update",
+                json!({"campaign_id": campaign, "name": "Old campaign, renamed"}),
+                "active",
+            ),
+            ("campaign.pause", json!({"campaign_id": campaign}), "paused"),
+            (
+                "campaign.resume",
+                json!({"campaign_id": campaign}),
+                "active",
+            ),
+            ("campaign.close", json!({"campaign_id": campaign}), "closed"),
+            (
+                "campaign.archive",
+                json!({"campaign_id": campaign}),
+                "archived",
+            ),
+        ] {
+            let (status, body) = running.invoke(action, TOKEN, input, None, None, None).await;
+            assert_eq!(status, 200, "{action}: {body}");
+            assert_eq!(
+                output(&body)["lifecycle_status"],
+                status_after,
+                "{action}: {body}"
+            );
+        }
+    }
+
+    // One anchor at a time is a repair, not a removal; a filled anchor is then held.
+    let (programme, project) = support::campaign::campaign_anchors(&pg, &seeded).await;
+    for (column, value) in [("programme_id", programme), ("project_id", project)] {
+        let sql = format!("UPDATE campaign SET {column} = $2 WHERE id = $1");
+        sqlx::query(sqlx::AssertSqlSafe(sql))
+            .bind(campaign)
+            .bind(value)
+            .execute(&pg.super_pool)
+            .await
+            .unwrap_or_else(|error| panic!("set {column}: {error}"));
+    }
+    let error = sqlx::query("UPDATE campaign SET programme_id = NULL WHERE id = $1")
+        .bind(campaign)
+        .execute(&pg.super_pool)
+        .await
+        .expect_err("a repaired campaign keeps its programme");
+    assert_unanchored(error);
+}
+
+/// MSP-3: a new campaign needs an open work package in its own project. Each thing that does not
+/// count is added in turn and the same request stays refused; one open package then admits it.
+// @verify=T11-MSP03.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_new_campaign_needs_an_open_work_package_in_its_own_project() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let mut anchors = campaign_anchors(&pg, &running, &seeded).await;
+    let sibling = anchors.project_id;
+    anchors.project_id = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, 'CJ-BARE', 'Project without work', $2) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(anchors.programme_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("a project without a work package");
+    let project = anchors.project_id;
+    let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let input = campaign_create_input(&seeded, &board_id, &intake_id, &anchors, "Needs work");
+
+    assert_ne!(sibling, project, "the sibling project has the open package");
+    for (case, node) in [
+        ("only another project of the programme has one", None),
+        (
+            "a cancelled one",
+            Some((&seeded, "work_package", "cancelled")),
+        ),
+        (
+            "an accepted one",
+            Some((&seeded, "work_package", "accepted")),
+        ),
+        (
+            "an open deliverable",
+            Some((&seeded, "deliverable", "open")),
+        ),
+        (
+            "another tenant's row",
+            Some((&other, "work_package", "open")),
+        ),
+    ] {
+        if let Some((owner, kind, state)) = node {
+            support::campaign::wbs_node(&pg, owner, project, kind, state).await;
+        }
+        let before = rows_a_campaign_writes(&pg, seeded.tenant_id).await;
+        let (status, refused) = running
+            .invoke("campaign.create", TOKEN, input.clone(), None, None, None)
+            .await;
+        assert_eq!(status, 422, "{case}: {refused}");
+        assert_eq!(
+            refused["errors"][0]["code"], "campaign_project_without_work_package",
+            "{case}: {refused}"
+        );
+        assert_eq!(
+            refused["errors"][0]["field"], "project_id",
+            "{case}: {refused}"
+        );
+        assert_eq!(
+            rows_a_campaign_writes(&pg, seeded.tenant_id).await,
+            before,
+            "{case}: a refused campaign wrote a row"
+        );
+    }
+
+    let package = support::campaign::open_work_package(&pg, &seeded, project).await;
+    let (status, created) = running
+        .invoke("campaign.create", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 201, "with an open work package: {created}");
+
+    // The rule is about creation: the campaign outlives its package.
+    let campaign = text(output(&created), "campaign_id");
+    set_wbs_status(&pg.super_pool, package, "cancelled").await;
+    for action in ["campaign.pause", "campaign.resume"] {
+        let (status, body) = running
+            .invoke(
+                action,
+                TOKEN,
+                json!({"campaign_id": campaign}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{action}: {body}");
+    }
+}
+
+async fn rows_a_campaign_writes(pg: &support::Pg, tenant: Uuid) -> Vec<i64> {
+    let mut rows = Vec::new();
+    for table in ["campaign", "lead", "trace_link", "card"] {
+        rows.push(count(pg, tenant, table).await);
+    }
+    rows
+}
+
+async fn set_wbs_status(executor: impl sqlx::PgExecutor<'_>, node: Uuid, status: &str) {
+    sqlx::query("UPDATE wbs_node SET status = $2 WHERE id = $1")
+        .bind(node)
+        .bind(status)
+        .execute(executor)
+        .await
+        .expect("set the WBS node status");
+}
+
+/// The last work package cannot disappear between the check and the insert: a create that meets
+/// an uncommitted cancel waits for it, and is refused once the cancel commits.
+// @verify=T11-MSP03.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_campaign_waits_for_the_cancel_of_its_last_work_package() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
+    let package: Uuid = sqlx::query_scalar("SELECT id FROM wbs_node WHERE project_id = $1")
+        .bind(anchors.project_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the project's one work package");
+    let input = campaign_create_input(&seeded, &board_id, &intake_id, &anchors, "Raced");
+
+    let mut cancel = pg.super_pool.begin().await.expect("begin the cancel");
+    set_wbs_status(&mut *cancel, package, "cancelled").await;
+    let create = running.invoke("campaign.create", TOKEN, input, None, None, None);
+    let commit = async {
+        for _ in 0..200 {
+            let waiting: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                  WHERE datname = current_database() AND wait_event_type = 'Lock'
+                    AND query LIKE '%FROM wbs_node%FOR SHARE%')",
+            )
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the lock waits");
+            if waiting {
+                cancel.commit().await.expect("commit the cancel");
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        panic!("campaign.create never waited for the cancelled work package");
+    };
+    let ((status, refused), ()) = tokio::join!(create, commit);
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "campaign_project_without_work_package",
+        "{refused}"
+    );
+    assert_eq!(count(&pg, seeded.tenant_id, "campaign").await, 0);
 }
 
 /// @verify=CU4.7
@@ -684,15 +989,8 @@ async fn campaign_get_and_list_return_joins_and_derived_lead_counts() {
     // campaign.list returns the tenant's campaigns with the same joins; a foreign tenant's
     // campaign is visible only to its own tenant.
     let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
-    let other_campaign: Uuid = sqlx::query_scalar(
-        "INSERT INTO campaign (tenant_id, name, accountable_seat)
-         VALUES ($1, 'Other tenant campaign', $2) RETURNING id",
-    )
-    .bind(other.tenant_id)
-    .bind(other.user_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("other campaign");
+    let other_campaign: Uuid =
+        support::campaign::anchored_campaign(&pg, &other, "Other tenant campaign").await;
 
     let (status, listed) = running
         .invoke("campaign.list", TOKEN, json!({}), None, None, None)
@@ -1329,9 +1627,8 @@ async fn campaign_create_accepts_matching_programme_portfolio_and_model_anchors(
     );
 }
 
-/// What `campaign.create` enforces today: both anchors are required inputs. The `campaign` table
-/// itself still allows either column to be null, and nothing checks that the project has work
-/// packages; neither is claimed here.
+/// `campaign.create` requires both anchors in its input (the anchor guard and open work-package
+/// rule are covered by the MSP-3 tests above; the fixture's project carries an open package).
 // @verify=SHACC.6
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn campaign_create_requires_a_programme_and_a_project() {

@@ -141,6 +141,8 @@ async fn the_strategy_architect_session_authors_and_cannot_approve() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the project");
+    // A new campaign needs an open work package in its project.
+    support::campaign::open_work_package(pg, seeded, project_id).await;
     sqlx::query(
         "INSERT INTO document
              (tenant_id, title, kind, status, meta, publishable, published_at, published_by)

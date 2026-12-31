@@ -148,6 +148,7 @@ async fn campaign_anchors(
     .fetch_one(&pg.super_pool)
     .await
     .expect("campaign project");
+    support::campaign::open_work_package(pg, seeded, project_id).await;
     let (status, set) = running
         .invoke(
             "strategy.set_create",
@@ -794,15 +795,8 @@ async fn a_diagnostic_fails_closed_on_bad_provenance_or_foreign_rows() {
 
     // A foreign tenant: its own campaign, invocation and diagnostic row.
     let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
-    let other_campaign: Uuid = sqlx::query_scalar(
-        "INSERT INTO campaign (tenant_id, name, accountable_seat)
-         VALUES ($1, 'Other tenant campaign', $2) RETURNING id",
-    )
-    .bind(other.tenant_id)
-    .bind(other.user_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("other campaign");
+    let other_campaign: Uuid =
+        support::campaign::anchored_campaign(&pg, &other, "Other tenant campaign").await;
     let other_invocation: Uuid = sqlx::query_scalar(
         "INSERT INTO action_invocation
              (tenant_id, action, input_hash, outcome)

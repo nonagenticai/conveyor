@@ -1310,6 +1310,10 @@ mod tests {
                 // conveyor#4595: enquiries over a soft limit are held for review
                 // (0340_lead_held_enquiry.sql).
                 (340, "lead held enquiry".to_owned()),
+                // RQ-13 (MSP-3): a new campaign needs its programme and project, and neither can
+                // be removed; rows from before 0281 stay usable
+                // (0345_campaign_anchor_guard.sql; renumbered from 0340).
+                (345, "campaign anchor guard".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

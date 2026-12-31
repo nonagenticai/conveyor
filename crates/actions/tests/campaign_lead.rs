@@ -131,6 +131,7 @@ async fn campaign_anchors(
     .fetch_one(&pg.super_pool)
     .await
     .expect("campaign project");
+    support::campaign::open_work_package(pg, seeded, project_id).await;
     let (status, set) = running
         .invoke(
             "strategy.set_create",

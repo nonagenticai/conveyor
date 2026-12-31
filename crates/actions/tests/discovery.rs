@@ -148,6 +148,7 @@ async fn campaign_anchors(
     .fetch_one(&pg.super_pool)
     .await
     .expect("campaign project");
+    support::campaign::open_work_package(pg, seeded, project_id).await;
     let (status, set) = running
         .invoke(
             "strategy.set_create",
@@ -1003,15 +1004,9 @@ async fn discovery_fails_closed_on_missing_or_unusable_sources_and_foreign_rows(
 
     // Foreign campaign and foreign target profile are refused 404.
     let other = support::seed(&fx.pg, "dev-b", "bob", "Bob").await;
-    let other_campaign: Uuid = sqlx::query_scalar(
-        "INSERT INTO campaign (tenant_id, name, accountable_seat)
-         VALUES ($1, 'Other tenant discovery campaign', $2) RETURNING id",
-    )
-    .bind(other.tenant_id)
-    .bind(other.user_id)
-    .fetch_one(&fx.pg.super_pool)
-    .await
-    .expect("the other tenant campaign");
+    let other_campaign: Uuid =
+        support::campaign::anchored_campaign(&fx.pg, &other, "Other tenant discovery campaign")
+            .await;
     let (status, refused) = fx
         .running
         .invoke(

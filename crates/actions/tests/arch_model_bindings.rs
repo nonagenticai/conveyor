@@ -591,16 +591,28 @@ async fn binding_fixture(pg: &support::Pg, seeded: &support::Seeded) -> BindingF
     )
     .await;
 
-    // Campaign anchored to the programme and strategy set, realising COA-01.
+    // Campaign anchored to the programme, a project of it and the strategy set, realising COA-01.
+    let campaign_project_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, $2, 'Bound campaign project', $3) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("BOUND-{}", Uuid::now_v7().simple()))
+    .bind(programme_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("campaign project row");
     let campaign_id: Uuid = sqlx::query_scalar(
         "INSERT INTO campaign
-             (tenant_id, name, brief, accountable_seat, status, programme_id, strategy_set_id)
-         VALUES ($1, 'Bound campaign', '{}'::jsonb, $2, 'active', $3, $4) RETURNING id",
+             (tenant_id, name, brief, accountable_seat, status, programme_id, strategy_set_id,
+              project_id)
+         VALUES ($1, 'Bound campaign', '{}'::jsonb, $2, 'active', $3, $4, $5) RETURNING id",
     )
     .bind(tenant)
     .bind(seeded.user_id)
     .bind(programme_id)
     .bind(strategy_set_id)
+    .bind(campaign_project_id)
     .fetch_one(&pg.super_pool)
     .await
     .expect("campaign row");

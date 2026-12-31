@@ -68,6 +68,24 @@ pub enum CampaignStoreError {
     /// The card type did not read back after ensure.
     #[error("the crm_lead card type is missing after ensure")]
     MissingCardType,
+    /// A new campaign lacks its programme or project, or a write removes one of them.
+    #[error("a campaign needs a programme and a project")]
+    Unanchored,
+    /// The campaign's project has no open work package.
+    #[error("the campaign's project has no open work package")]
+    NoWorkPackage,
+}
+
+/// Type the refusal of the `campaign_anchor_guard` trigger (0345).
+pub fn campaign_write_error(error: sqlx::Error) -> CampaignStoreError {
+    let constraint = error
+        .as_database_error()
+        .and_then(|database| database.constraint());
+    if constraint == Some("campaign_anchor_required") {
+        CampaignStoreError::Unanchored
+    } else {
+        CampaignStoreError::Database(error)
+    }
 }
 
 /// One campaign row.
@@ -197,7 +215,33 @@ pub async fn published_campaign_contract_tx(
     .await
 }
 
-/// Insert one campaign row.
+/// Whether the project has an open work package, which then stays open until the transaction ends.
+///
+/// `accepted` is finished work and `cancelled` is dropped work: neither is work a new campaign can
+/// do. `FOR SHARE` waits for a concurrent cancel or delete and reads the row again after it, so
+/// the last package cannot disappear between this check and the campaign insert.
+async fn hold_open_work_package_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let held: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'work_package' AND status = 'open'
+          LIMIT 1
+            FOR SHARE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(held.is_some())
+}
+
+/// Insert one campaign row, for a project that has an open work package (RQ-13, MSP-3).
+///
+/// `campaign.create` and `gtm.campaign_create` both write through here, so the rule holds for
+/// both. It is about creation only: an existing campaign never needs a work package.
 #[allow(clippy::too_many_arguments)]
 pub async fn insert_campaign_tx(
     conn: &mut PgConnection,
@@ -209,6 +253,9 @@ pub async fn insert_campaign_tx(
     project_id: Uuid,
     strategy_set_id: Uuid,
 ) -> Result<CampaignRecord, CampaignStoreError> {
+    if !hold_open_work_package_tx(&mut *conn, tenant, project_id).await? {
+        return Err(CampaignStoreError::NoWorkPackage);
+    }
     let sql = format!(
         "INSERT INTO campaign
              (tenant_id, name, brief, accountable_seat, programme_id, project_id,
@@ -216,7 +263,7 @@ pub async fn insert_campaign_tx(
          VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING {CAMPAIGN_COLUMNS}"
     );
-    Ok(sqlx::query_as(AssertSqlSafe(sql))
+    sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(name)
         .bind(brief)
@@ -225,7 +272,8 @@ pub async fn insert_campaign_tx(
         .bind(project_id)
         .bind(strategy_set_id)
         .fetch_one(&mut *conn)
-        .await?)
+        .await
+        .map_err(campaign_write_error)
 }
 
 /// Read one campaign row in the caller's tenant.

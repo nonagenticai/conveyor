@@ -462,6 +462,16 @@ fn campaign_error(error: store::campaign::CampaignStoreError, action: &str) -> A
             "invalid_value",
             "the lane is not on the given board",
         ),
+        E::NoWorkPackage => invalid(
+            "project_id",
+            "campaign_project_without_work_package",
+            "a new campaign needs an open work package in its project; add one with wbs.create first",
+        ),
+        E::Unanchored => invalid(
+            "project_id",
+            "unanchored",
+            "a campaign needs a programme and a project",
+        ),
         E::MissingCardType => ActionError::internal(),
     }
 }
@@ -2277,4 +2287,23 @@ async fn campaign_transition_list(
         items: rows.into_iter().map(transition_out).collect(),
         next_cursor,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refused_campaign_is_a_422_and_not_a_database_error() {
+        use store::campaign::CampaignStoreError as E;
+        for (error, code) in [
+            (E::Unanchored, "unanchored"),
+            (E::NoWorkPackage, "campaign_project_without_work_package"),
+        ] {
+            let refusal = campaign_error(error, "campaign.create");
+            assert_eq!(refusal.status, 422, "{refusal:?}");
+            assert_eq!(refusal.errors[0].field, "project_id", "{refusal:?}");
+            assert_eq!(refusal.errors[0].code, code, "{refusal:?}");
+        }
+    }
 }

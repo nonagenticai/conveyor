@@ -204,8 +204,9 @@ async fn tenant_programme(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
     .expect("insert programme")
 }
 
+/// A project that can take a campaign: it has an open work package.
 async fn tenant_project(pg: &support::Pg, seeded: &support::Seeded, programme_id: Uuid) -> Uuid {
-    sqlx::query_scalar(
+    let project: Uuid = sqlx::query_scalar(
         "INSERT INTO project (tenant_id, key, name, programme_id)
          VALUES ($1, $2, 'Client tenant project', $3) RETURNING id",
     )
@@ -214,7 +215,9 @@ async fn tenant_project(pg: &support::Pg, seeded: &support::Seeded, programme_id
     .bind(programme_id)
     .fetch_one(&pg.super_pool)
     .await
-    .expect("insert project")
+    .expect("insert project");
+    support::campaign::open_work_package(pg, seeded, project).await;
+    project
 }
 
 async fn publish_campaign_contract(pg: &support::Pg, seeded: &support::Seeded) {
@@ -1080,15 +1083,19 @@ async fn one_tenant_cannot_read_another_tenants_campaign_lead_or_conversation() 
     );
     tx.rollback().await.expect("roll back forged conversation");
 
+    // The forged row is complete, with tenant A's own anchors: only its tenant is wrong.
+    let (a_programme, a_project) = support::campaign::campaign_anchors(&fx.pg, &fx.a.seeded).await;
     let mut tx = store::begin_scoped(&fx.pg.runtime, b_tenant)
         .await
         .expect("scope tenant B for forged campaign");
     let error = sqlx::query(
-        "INSERT INTO campaign (tenant_id, name, accountable_seat)
-         VALUES ($1, 'forged', $2)",
+        "INSERT INTO campaign (tenant_id, name, accountable_seat, programme_id, project_id)
+         VALUES ($1, 'forged', $2, $3, $4)",
     )
     .bind(fx.a.seeded.tenant_id)
     .bind(fx.a.seeded.user_id)
+    .bind(a_programme)
+    .bind(a_project)
     .execute(&mut *tx)
     .await
     .expect_err("forged campaign insert must fail RLS");

@@ -20,6 +20,7 @@
 //! **with active app_licence rows** — because the invocation route is licence-gated (S04
 //! decision 9).
 
+pub mod campaign;
 pub mod close;
 pub mod kata;
 pub mod lesson;

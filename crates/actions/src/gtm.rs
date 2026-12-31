@@ -216,6 +216,16 @@ fn campaign_store_error(error: store::campaign::CampaignStoreError, action: &str
             "invalid_value",
             "the lane is not on the given board",
         ),
+        E::NoWorkPackage => invalid(
+            "plan_id",
+            "campaign_project_without_work_package",
+            "a new campaign needs an open work package in the plan's project; add one with wbs.create first",
+        ),
+        E::Unanchored => invalid(
+            "plan_id",
+            "unanchored",
+            "a campaign needs a programme and a project; this plan does not give both",
+        ),
         E::Card(store::card::CardStoreError::Database(error)) => store_error(error, action),
         E::Card(store::card::CardStoreError::ListNotFound) => {
             ActionError::resource_not_found("such list")
@@ -2360,4 +2370,23 @@ async fn gtm_measurement_list(
         items: rows.into_iter().map(measurement_out).collect(),
         next_cursor,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refused_campaign_is_a_422_and_not_a_database_error() {
+        use store::campaign::CampaignStoreError as E;
+        for (error, code) in [
+            (E::Unanchored, "unanchored"),
+            (E::NoWorkPackage, "campaign_project_without_work_package"),
+        ] {
+            let refusal = campaign_store_error(error, "gtm.campaign_create");
+            assert_eq!(refusal.status, 422, "{refusal:?}");
+            assert_eq!(refusal.errors[0].field, "plan_id", "{refusal:?}");
+            assert_eq!(refusal.errors[0].code, code, "{refusal:?}");
+        }
+    }
 }

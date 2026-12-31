@@ -80,12 +80,13 @@ async fn tenant_programme(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
     .expect("insert programme")
 }
 
+/// A project that can take a campaign: it has an open work package.
 async fn tenant_project(
     pg: &support::Pg,
     seeded: &support::Seeded,
     programme_id: Option<Uuid>,
 ) -> Uuid {
-    sqlx::query_scalar(
+    let project: Uuid = sqlx::query_scalar(
         "INSERT INTO project (tenant_id, key, name, programme_id)
          VALUES ($1, $2, 'GTM project', $3) RETURNING id",
     )
@@ -94,7 +95,9 @@ async fn tenant_project(
     .bind(programme_id)
     .fetch_one(&pg.super_pool)
     .await
-    .expect("insert project")
+    .expect("insert project");
+    support::campaign::open_work_package(pg, seeded, project).await;
+    project
 }
 
 async fn add_member(pg: &support::Pg, tenant_id: Uuid, login: &str, name: &str) -> Uuid {
@@ -1162,6 +1165,37 @@ async fn gtm_campaign_requires_approved_strategy_and_published_coa() {
         .await;
     assert_eq!(status, 422, "{refused}");
     assert_eq!(refused["errors"][0]["code"], "unpublished", "{refused}");
+
+    // MSP-3: everything else is in order, but the plan's project has no open work package.
+    let set_work_packages = async |status: &str| {
+        sqlx::query("UPDATE wbs_node SET status = $3 WHERE tenant_id = $1 AND project_id = $2")
+            .bind(fx.seeded.tenant_id)
+            .bind(fx.project_id)
+            .bind(status)
+            .execute(&fx.pg.super_pool)
+            .await
+            .expect("set the work package status");
+    };
+    set_work_packages("cancelled").await;
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "gtm.campaign_create",
+            TOKEN,
+            campaign_input(fx.coa_element_id),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "campaign_project_without_work_package",
+        "{refused}"
+    );
+    assert_eq!(refused["errors"][0]["field"], "plan_id", "{refused}");
+    set_work_packages("open").await;
+
     let campaigns_after_refusals: i64 =
         sqlx::query_scalar("SELECT count(*)::bigint FROM campaign WHERE tenant_id = $1")
             .bind(fx.seeded.tenant_id)
