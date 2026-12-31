@@ -131,6 +131,10 @@ pub mod governance;
 // SPEC_V2 §5.8 (D69, conveyor#935): the work-package spec — the card's story, Gherkin feature
 // and INVEST DoR, and the scope predicate that says which cards are work packages.
 pub mod work_package_spec;
+// ADR 0043 (conveyor#3835): the record-side lineage helpers — typed WBS dependency edges (the
+// work-package `needs` graph), the synced GitHub pull-request facts the acceptance binding reads,
+// and the programme-definition governance jobs.
+pub mod work_package_lineage;
 // conveyor#1112: the derived delivery progress (work.progress) — one read model from the card
 // to the portfolio, published in the snapshot for every client.
 pub mod progress;
@@ -438,7 +442,9 @@ pub use migrate::{
 // head-only writer is re-exported here too because it is the SECOND public freeze entry
 // point beside `model::publish_model_tx` (S08 Part B2).
 pub use model::write_head_revision_tx;
-pub use outbox::{EventRow, NewEvent, OutboxError, ReplayScope, append, bounds, max_seq, replay};
+pub use outbox::{
+    EventRow, NewEvent, OutboxError, ReplayScope, append, bounds, max_seq_tx, replay,
+};
 pub use parent::{Parent, ParentError, ensure_optional_parent_tx, ensure_parent_tx};
 pub use pool::{ACQUIRE_TIMEOUT, MAX_CONNECTIONS, connect, connect_bounded, connect_lazy, ping};
 pub use project::{NewProgramme, NewProject, ProjectStoreError};

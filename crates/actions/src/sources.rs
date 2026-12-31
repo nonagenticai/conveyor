@@ -19,8 +19,9 @@
 /// The integration credentials a transport supplies to a compiled handler.
 #[derive(Clone)]
 pub struct IntegrationSources {
-    /// `GITHUB_READ_TOKEN` — a read-only GitHub token. `None` when the deployment did not set
-    /// one, or set an empty value.
+    /// `GITHUB_READ_TOKEN` — a read-only GitHub credential: a raw token or the JSON App credential,
+    /// so a handler builds its client with `GitHub::with_credential`. `None` when the
+    /// deployment did not set one, or set an empty value.
     pub github_read_token: Option<String>,
     /// `CONVEYOR_GITHUB_API_BASE` — the GitHub API base; the tests point it at a stub.
     pub github_api_base: String,

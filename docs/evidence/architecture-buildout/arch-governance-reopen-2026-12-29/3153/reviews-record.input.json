@@ -1,0 +1,17 @@
+{
+  "project_id": "01a260f9-567f-7bf9-a803-d62df315f434",
+  "contract_id": "01a26100-44bd-70f7-bd43-3d1701600ed8",
+  "level": "non_conformant",
+  "findings": {
+    "deviation": "The live M2 delivery contract had no architecture compliance review at Phase G (recorded coverage gap G-07); the contract's conformance to the architecture specification is unmeasured.",
+    "category": "non_conformant",
+    "trigger": "conveyor#3153 P3 live waiver/PDCA cycle (owner-authorised 2026-12-29)",
+    "source": "docs/plans/architecture/preliminary/governance-baseline.md §3-§4"
+  },
+  "evidence": {
+    "contract_id": "01a26100-44bd-70f7-bd43-3d1701600ed8",
+    "reference": "docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md",
+    "recorded_by": "governance-baseline live waiver cycle exercise"
+  },
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+}

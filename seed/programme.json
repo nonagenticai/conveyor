@@ -6,6 +6,7 @@
   "projects": [
     {
       "description": "Capability record (plan: docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md)",
+      "id": "01a27f47-3fd4-78c2-bd0c-0ed18c679408",
       "key": "A1",
       "meta": {
         "adm_phase": "G",
@@ -13,7 +14,10 @@
           "closure-review"
         ],
         "depends_on": [
-          "T13"
+          {
+            "kind": "needs",
+            "to": "T13"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -44,15 +48,216 @@
         "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "agent",
-        "tranche": 13
+        "tranche": 4
       },
       "name": "Agent layer capability record",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
+    },
+    {
+      "description": "Phase B business architecture and strategy artefacts: Business layer in C-U9/C-U6 with roles, RACI and bound views; plateau and transition profile extension; Table C strategy artefacts; OUT catalogue and source-grounded edges; KPI/heat-map/Goal-Objective-Service views; live ADM phase gate and Preliminary approval on programme projects; T9 closure P1 findings.",
+      "id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "key": "ARCH-BIZ",
+      "meta": {
+        "adm_phase": "B",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done",
+          "evidence"
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md",
+        "plan_status": "active",
+        "track": "architecture",
+        "tranche": 0
+      },
+      "name": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate",
+      "programme_stage": "capability",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Capability catalogue and data architecture: domain vocabulary 9\u21927 and DB-truth 21-capability catalogue, database-is-the-truth refactor, capability definition reconciliation and framework map re-point, strategy/campaign join anchors and strict campaign.create, and the business_capability drop.",
+      "id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "key": "ARCH-DATA",
+      "meta": {
+        "adm_phase": "C",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done",
+          "evidence"
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md",
+        "plan_status": "active",
+        "track": "architecture",
+        "tranche": 0
+      },
+      "name": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio",
+      "programme_stage": "capability",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Programme Motivation/Strategy model and its trace: trace_link END_TYPES 10\u219218 with trace meta, model-backed ADM artefacts and Board subject_kind=model, published programme model core, benefits.trace, strategy-architect skill/viewpoints, console Motivation & Strategy tab and model bindings/mirror.",
+      "id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "key": "ARCH-MODEL",
+      "meta": {
+        "adm_phase": "A",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done",
+          "evidence"
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md",
+        "plan_status": "active",
+        "track": "architecture",
+        "tranche": 0
+      },
+      "name": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace",
+      "programme_stage": "capability",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Preliminary-phase architecture capability: governance baseline (Design Board, contract chain, waiver PDCA), maturity and skills, RCDA and architecture runway, harness skills and runtime agent wiring, mandatory artefact metadata and ADM phase coverage gaps.",
+      "id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "key": "ARCH-PRELIM",
+      "meta": {
+        "adm_phase": "Preliminary",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done",
+          "evidence"
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md",
+        "plan_status": "active",
+        "track": "architecture",
+        "tranche": 0
+      },
+      "name": "ARCH-PRELIM \u2014 Preliminary foundations, governance & harness",
+      "programme_stage": "capability",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "One authoritative PF-1 v5 architecture-principles catalogue (AP-01\u2026AP-33), AP-## namespace migration and citation lint, principle derivation/realization and evidence truth, and the compliance-review citation refactor.",
+      "id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "key": "ARCH-PRINCIPLES",
+      "meta": {
+        "adm_phase": "Preliminary",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done",
+          "evidence"
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md",
+        "plan_status": "active",
+        "track": "architecture",
+        "tranche": 0
+      },
+      "name": "ARCH-PRINCIPLES \u2014 PF-1 v5 principles & citation truth",
+      "programme_stage": "capability",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
     },
     {
       "description": "Programme-track project (plan: docs/plans/asset-authoring.md)",
+      "id": "01a27f47-42d7-70aa-8036-1f97a5933ebe",
       "key": "ASSET",
       "meta": {
         "adm_phase": "G",
@@ -60,7 +265,10 @@
           "closure-review"
         ],
         "depends_on": [
-          "T17"
+          {
+            "kind": "needs",
+            "to": "T17"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -90,7 +298,7 @@
         "plan_status": "active",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "programme",
-        "tranche": 15
+        "tranche": 6
       },
       "name": "Asset-authoring register",
       "programme_stage": "delivery",
@@ -98,7 +306,39 @@
       "status": "active"
     },
     {
+      "description": "Blog article \u2014 visual-management-visible-without-asking \u2014 delivers Marketing (C-10); registered by the owner decision of 2026-12-27 (derived tranche 0, flagged for A4 confirmation)",
+      "id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
+      "key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+      "meta": {
+        "adm_phase": "G",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done",
+          "evidence"
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/architecture/owner-decisions-2026-12-27.md",
+        "plan_status": "active",
+        "track": "programme",
+        "tranche": 0
+      },
+      "name": "Blog article \u2014 visual-management-visible-without-asking",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
       "description": "Programme-track project (plan: docs/plans/blog/00-INDEX.md)",
+      "id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
       "key": "BLOG-PROGRAMME",
       "meta": {
         "adm_phase_note": "assigned at the install; absent from the pre-install live record",
@@ -141,7 +381,7 @@
         },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "programme",
-        "tranche": 15
+        "tranche": 0
       },
       "name": "Blog programme",
       "programme_stage": "delivery",
@@ -150,6 +390,7 @@
     },
     {
       "description": "Standing project (plan: docs/plans/maturity/C1-measurement-and-improvement.md)",
+      "id": "01a27f47-3da5-794e-afe2-10fe9d88ae9e",
       "key": "C1",
       "meta": {
         "adm_phase": "G",
@@ -158,7 +399,10 @@
           "closure-review"
         ],
         "depends_on": [
-          "T11"
+          {
+            "kind": "needs",
+            "to": "T11"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -193,7 +437,7 @@
         },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "maturity",
-        "tranche": 15
+        "tranche": 2
       },
       "name": "Measurement and improvement (the CMMI-5 loop)",
       "programme_stage": "capability",
@@ -202,6 +446,7 @@
     },
     {
       "description": "Standing project (plan: docs/plans/maturity/C2-data-governance-and-management.md)",
+      "id": "01a289d0-adb4-79d1-b732-27a2ff7476d1",
       "key": "C2",
       "meta": {
         "adm_phase": "G",
@@ -210,8 +455,14 @@
           "closure-review"
         ],
         "depends_on": [
-          "T9",
-          "T11"
+          {
+            "kind": "needs",
+            "to": "T11"
+          },
+          {
+            "kind": "needs",
+            "to": "T9"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -244,7 +495,7 @@
         "plan_status": "active",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "maturity",
-        "tranche": 15
+        "tranche": 5
       },
       "name": "Data governance and management (the data maturity roadmap)",
       "programme_stage": "capability",
@@ -253,6 +504,7 @@
     },
     {
       "description": "Live ladder proof: an agent provisions a repo in the coding tool. Throwaway probe.",
+      "id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
       "key": "CODING-DRILL",
       "meta": {
         "closure_outputs": [],
@@ -263,7 +515,7 @@
         "plan": "docs/decisions/0035-coding-drill-decision-record.md",
         "plan_status": "active",
         "track": "programme",
-        "tranche": 14
+        "tranche": 0
       },
       "name": "coding-drill \u2014 the live ladder proof",
       "programme_stage": "delivery",
@@ -271,6 +523,7 @@
     },
     {
       "description": "Delivery project (plan: docs/plans/content-production.md)",
+      "id": "01a289d0-b16c-77b5-adc0-faad7e8b5ead",
       "key": "CONTENT",
       "meta": {
         "adm_phase": "A",
@@ -306,7 +559,7 @@
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "content",
-        "tranche": 15
+        "tranche": 0
       },
       "name": "Content production",
       "programme_stage": "delivery",
@@ -315,6 +568,7 @@
     },
     {
       "description": "Programme-level unit (plan: docs/design/STUDIO-SPEC.md)",
+      "id": "01a1d039-0d39-7414-b43c-450de170ffe1",
       "key": "DESIGN-PUBLISH",
       "meta": {
         "adm_phase": "Preliminary",
@@ -365,6 +619,7 @@
     },
     {
       "description": "Programme-level unit (plan: docs/plans/GEMBA-WALK.md)",
+      "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
       "key": "GEMBA-WALK",
       "meta": {
         "adm_phase": "Preliminary",
@@ -410,10 +665,11 @@
       "name": "The Gemba Walk \u2014 a separate game-style client",
       "programme_stage": "definition",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "Programme-level unit (plan: docs/plans/merqi/M0-programme-registration.md)",
+      "id": "01a249bc-6ac5-7a1d-afc3-1dca46207ebf",
       "key": "M0",
       "meta": {
         "adm_phase": "Preliminary",
@@ -449,7 +705,7 @@
         "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 14
+        "tranche": 0
       },
       "name": "Programme registration \u2014 merqi consolidation increment",
       "programme_stage": "definition",
@@ -458,6 +714,7 @@
     },
     {
       "description": "Analysis project (plan: docs/plans/merqi/M1/)",
+      "id": "01a27f47-2602-7981-b486-7645cf21b7e0",
       "key": "M1",
       "meta": {
         "adm_phase": "A",
@@ -465,7 +722,10 @@
           "closure-review"
         ],
         "depends_on": [
-          "M0"
+          {
+            "kind": "needs",
+            "to": "M0"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -496,15 +756,16 @@
         "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 14
+        "tranche": 1
       },
       "name": "As-is audit of the merqi applications",
       "programme_stage": "definition",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M2-target-architecture.md)",
+      "id": "01a260f9-567f-7bf9-a803-d62df315f434",
       "key": "M2",
       "meta": {
         "adm_phase": "A",
@@ -512,7 +773,10 @@
           "closure-review"
         ],
         "depends_on": [
-          "M0"
+          {
+            "kind": "needs",
+            "to": "M0"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -543,7 +807,7 @@
         "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 14
+        "tranche": 1
       },
       "name": "Full capability design \u2014 content workspace and fabric orchestration",
       "programme_stage": "definition",
@@ -552,17 +816,21 @@
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M3-sales-capability.md)",
+      "id": "01a27f47-2843-770b-80e2-0e4821115c34",
       "key": "M3",
       "meta": {
         "adm_phase": "A",
         "closure_deferred_to_tranche": 15,
-        "deferred": true,
         "closure_outputs": [
           "evidence",
           "closure-review"
         ],
+        "deferred": true,
         "depends_on": [
-          "M2"
+          {
+            "kind": "needs",
+            "to": "M2"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -591,7 +859,7 @@
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 15
+        "tranche": 2
       },
       "name": "Sales capability",
       "programme_stage": "delivery",
@@ -600,6 +868,7 @@
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M4-marketing-capability.md)",
+      "id": "01a27f47-2a50-7a33-bd8a-6cf5b3e444a8",
       "key": "M4",
       "meta": {
         "adm_phase": "A",
@@ -608,7 +877,10 @@
           "closure-review"
         ],
         "depends_on": [
-          "M2"
+          {
+            "kind": "needs",
+            "to": "M2"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -644,7 +916,7 @@
         },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 15
+        "tranche": 2
       },
       "name": "Marketing capability",
       "programme_stage": "delivery",
@@ -653,6 +925,7 @@
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5A-content-creation.md)",
+      "id": "01a27f47-2d6d-7559-8c0e-9a1de884cc11",
       "key": "M5A",
       "meta": {
         "adm_phase": "A",
@@ -661,8 +934,14 @@
           "closure-review"
         ],
         "depends_on": [
-          "M1",
-          "M2"
+          {
+            "kind": "needs",
+            "to": "M1"
+          },
+          {
+            "kind": "needs",
+            "to": "M2"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -708,7 +987,7 @@
         },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 15
+        "tranche": 2
       },
       "name": "Content creation",
       "programme_stage": "delivery",
@@ -717,6 +996,7 @@
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5B-content-analysis.md)",
+      "id": "01a27f47-3096-7487-bb12-46dc25901bdf",
       "key": "M5B",
       "meta": {
         "adm_phase": "A",
@@ -725,8 +1005,14 @@
           "closure-review"
         ],
         "depends_on": [
-          "M1",
-          "M2"
+          {
+            "kind": "needs",
+            "to": "M1"
+          },
+          {
+            "kind": "needs",
+            "to": "M2"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -765,7 +1051,7 @@
         },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 15
+        "tranche": 2
       },
       "name": "Content analysis",
       "programme_stage": "delivery",
@@ -774,6 +1060,7 @@
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md)",
+      "id": "01a27f47-32c3-7d99-ae9c-6cadb535e3b6",
       "key": "M5C",
       "meta": {
         "adm_phase": "A",
@@ -782,8 +1069,14 @@
           "closure-review"
         ],
         "depends_on": [
-          "M1",
-          "M2"
+          {
+            "kind": "needs",
+            "to": "M1"
+          },
+          {
+            "kind": "needs",
+            "to": "M2"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -820,7 +1113,7 @@
         },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 15
+        "tranche": 2
       },
       "name": "Website review and redesign",
       "programme_stage": "delivery",
@@ -829,6 +1122,7 @@
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md)",
+      "id": "01a27f47-2054-7c29-984c-b0de3731a89c",
       "key": "M5T",
       "meta": {
         "adm_phase": "G",
@@ -837,7 +1131,10 @@
           "closure-review"
         ],
         "depends_on": [
-          "M0"
+          {
+            "kind": "needs",
+            "to": "M0"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -872,7 +1169,7 @@
           ]
         },
         "track": "merqi",
-        "tranche": 15
+        "tranche": 1
       },
       "name": "Content tool estate \u2014 content analysis and creation",
       "programme_stage": "delivery",
@@ -881,6 +1178,7 @@
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md)",
+      "id": "01a27f47-22d3-7b9d-a733-ef2cc91a9149",
       "key": "M5V",
       "meta": {
         "adm_phase": "G",
@@ -889,7 +1187,10 @@
           "closure-review"
         ],
         "depends_on": [
-          "M0"
+          {
+            "kind": "needs",
+            "to": "M0"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -925,7 +1226,7 @@
           ]
         },
         "track": "merqi",
-        "tranche": 15
+        "tranche": 1
       },
       "name": "Video editing studio \u2014 the multi-track NLE",
       "programme_stage": "delivery",
@@ -934,6 +1235,7 @@
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md)",
+      "id": "01a27f47-34e3-7784-8844-d093820ed121",
       "key": "M6",
       "meta": {
         "adm_phase": "A",
@@ -942,8 +1244,14 @@
           "closure-review"
         ],
         "depends_on": [
-          "M3",
-          "M4"
+          {
+            "kind": "needs",
+            "to": "M3"
+          },
+          {
+            "kind": "needs",
+            "to": "M4"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -979,7 +1287,7 @@
         },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 15
+        "tranche": 3
       },
       "name": "Growth and Twenty",
       "programme_stage": "delivery",
@@ -988,6 +1296,7 @@
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M7-cutover-decommission.md)",
+      "id": "01a27f47-3740-7b2d-84ea-b5c6a7b1fe2f",
       "key": "M7",
       "meta": {
         "adm_phase": "G",
@@ -996,11 +1305,26 @@
           "closure-review"
         ],
         "depends_on": [
-          "M3",
-          "M4",
-          "M5A",
-          "M5B",
-          "M5C"
+          {
+            "kind": "needs",
+            "to": "M3"
+          },
+          {
+            "kind": "needs",
+            "to": "M4"
+          },
+          {
+            "kind": "needs",
+            "to": "M5A"
+          },
+          {
+            "kind": "needs",
+            "to": "M5B"
+          },
+          {
+            "kind": "needs",
+            "to": "M5C"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -1035,7 +1359,7 @@
         },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 16
+        "tranche": 3
       },
       "name": "w2v cutover and decommission",
       "programme_stage": "delivery",
@@ -1044,6 +1368,7 @@
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M8/strategy-capability.md)",
+      "id": "01a27f47-395f-77ae-96d6-4c2acfed80ca",
       "key": "M8",
       "meta": {
         "adm_phase": "A",
@@ -1052,8 +1377,14 @@
           "closure-review"
         ],
         "depends_on": [
-          "M2",
-          "M4"
+          {
+            "kind": "needs",
+            "to": "M2"
+          },
+          {
+            "kind": "needs",
+            "to": "M4"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -1089,7 +1420,7 @@
         },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 15
+        "tranche": 3
       },
       "name": "Strategy capability \u2014 the strategy and brand set",
       "programme_stage": "delivery",
@@ -1097,7 +1428,39 @@
       "status": "active"
     },
     {
+      "description": "OpenPlanner v2 demo package assembly 2026-12-24 \u2014 delivers Work-package completion (C-04); registered by the owner decision of 2026-12-27 (derived tranche 4, flagged for A4 confirmation)",
+      "id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+      "key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+      "meta": {
+        "adm_phase": "G",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done",
+          "evidence"
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/architecture/owner-decisions-2026-12-27.md",
+        "plan_status": "active",
+        "track": "programme",
+        "tranche": 4
+      },
+      "name": "OpenPlanner v2 demo package assembly 2026-12-24",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
       "description": "Programme-level unit (plan: docs/plans/P0-programme-definition.md)",
+      "id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
       "key": "P0",
       "meta": {
         "adm_phase": "Preliminary",
@@ -1163,6 +1526,7 @@
     },
     {
       "description": "Programme-level unit (plan: docs/plans/development-process-speed.md)",
+      "id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
       "key": "PLATFORM",
       "meta": {
         "adm_phase": "Preliminary",
@@ -1231,7 +1595,139 @@
       "status": "closed"
     },
     {
+      "description": "Process flow probe 2026-12-24 \u2014 delivers Work-package completion (C-04); registered by the owner decision of 2026-12-27 (derived tranche 8, flagged for A4 confirmation)",
+      "id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+      "key": "PROCESS-FLOW-PROBE-2026-12-24",
+      "meta": {
+        "adm_phase": "G",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done",
+          "evidence"
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/architecture/owner-decisions-2026-12-27.md",
+        "plan_status": "active",
+        "track": "programme",
+        "tranche": 8
+      },
+      "name": "Process flow probe 2026-12-24",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Prompt parts preparation and improvement loop \u2014 delivers Work-package completion (C-04); registered by the owner decision of 2026-12-27 (derived tranche 9, flagged for A4 confirmation)",
+      "id": "8d12c895-ded5-5b52-9701-229c02ffd0c7",
+      "key": "PROMPT-PARTS",
+      "meta": {
+        "adm_phase": "G",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [],
+        "expected_outputs": [
+          "project-brief",
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md",
+        "plan_status": "active",
+        "track": "programme",
+        "tranche": 9
+      },
+      "name": "Prompt parts preparation and improvement loop",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "draft"
+    },
+    {
+      "description": "The programme-remediation and delivery-protocol work (ADR 0043 work-package PR lineage, ADR 0044 hierarchical branch/merge CI, the programme board and truth surface, readable work-package titles, the merge-queue ruleset, the studio programme plan, the owner-decision and A4 record, the Claude Code setup, the seed and issue registry, wave-2 acceptance truth and the re-audit of claimed and closed units) is one traced project in tranche 0 with one work package per PR stream, so every open remediation PR has a work-package home the programme board shows",
+      "id": "69eb632f-13e3-5e37-9197-aaf76909898d",
+      "key": "REMED",
+      "meta": {
+        "adm_phase": "G",
+        "closure_outputs": [],
+        "depends_on": [],
+        "expected_outputs": [],
+        "measured_status": "proposed",
+        "plan": "docs/plans/architecture/owner-decisions-2026-12-27.md",
+        "plan_status": "active",
+        "track": "programme",
+        "tranche": 0
+      },
+      "name": "Programme remediation",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Research capability \u2014 delivers Research (C-23); registered by the owner decision of 2026-12-27 (derived tranche 7, flagged for A4 confirmation)",
+      "id": "5e9e2256-3fb9-5c26-96a6-b2487666fa87",
+      "key": "RESEARCH",
+      "meta": {
+        "adm_phase": "G",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [],
+        "expected_outputs": [
+          "project-brief",
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/research-capability/README.md",
+        "plan_status": "active",
+        "track": "programme",
+        "tranche": 7
+      },
+      "name": "Research capability",
+      "programme_stage": "capability",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "draft"
+    },
+    {
       "description": "Plan: docs/plans/slices/S00-usage-inventory.md",
+      "id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
       "key": "S00",
       "meta": {
         "adm_phase": "G",
@@ -1269,10 +1765,11 @@
       "name": "Usage inventory \u2192 parity/parity.yaml",
       "programme_stage": "delivery",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "Plan: docs/plans/slices/S01-ui-spike.md",
+      "id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
       "key": "S01",
       "meta": {
         "adm_phase": "G",
@@ -1310,10 +1807,11 @@
       "name": "UI spike \u2014 Leptos CSR vs Leptos SSR",
       "programme_stage": "delivery",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "Plan: docs/plans/slices/S02-skeleton.md",
+      "id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
       "key": "S02",
       "meta": {
         "adm_phase": "G",
@@ -1362,6 +1860,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S03-domain-schema.md",
+      "id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
       "key": "S03",
       "meta": {
         "adm_phase": "G",
@@ -1408,6 +1907,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S04-action-registry.md",
+      "id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
       "key": "S04",
       "meta": {
         "adm_phase": "G",
@@ -1461,6 +1961,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S05-board.md",
+      "id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "key": "S05",
       "meta": {
         "adm_phase": "G",
@@ -1511,6 +2012,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S06-control-plane.md",
+      "id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
       "key": "S06",
       "meta": {
         "adm_phase": "G",
@@ -1568,6 +2070,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S06a-mcp-server-channel.md",
+      "id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
       "key": "S06a",
       "meta": {
         "adm_phase": "G",
@@ -1604,6 +2107,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S06b-agent-direct-interface.md",
+      "id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
       "key": "S06b",
       "meta": {
         "adm_phase": "G",
@@ -1658,6 +2162,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S06c-mcp-tasks.md",
+      "id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "key": "S06c",
       "meta": {
         "adm_phase": "G",
@@ -1716,6 +2221,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S06d-connector-standard.md",
+      "id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
       "key": "S06d",
       "meta": {
         "adm_phase": "G",
@@ -1782,6 +2288,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S07-requirements-search.md",
+      "id": "01a1d039-0d2c-7322-b2f9-4dd041153894",
       "key": "S07",
       "meta": {
         "adm_phase": "G",
@@ -1832,6 +2339,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S08-governance-modelling.md",
+      "id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
       "key": "S08",
       "meta": {
         "adm_phase": "G",
@@ -1886,6 +2394,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S09-documents-integrations.md",
+      "id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "key": "S09",
       "meta": {
         "adm_phase": "G",
@@ -1946,6 +2455,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S10-copilot-ag-ui.md",
+      "id": "01a1d039-0d2d-787e-853e-fef542ec8815",
       "key": "S10",
       "meta": {
         "adm_phase": "G",
@@ -2004,6 +2514,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S11-procedures.md",
+      "id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
       "key": "S11",
       "meta": {
         "adm_phase": "G",
@@ -2064,6 +2575,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S12-ui-buildout.md",
+      "id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
       "key": "S12",
       "meta": {
         "adm_phase": "G",
@@ -2170,6 +2682,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S13-n8n-engine.md",
+      "id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
       "key": "S13",
       "meta": {
         "adm_phase": "G",
@@ -2235,6 +2748,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S14-cutover.md",
+      "id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
       "key": "S14",
       "meta": {
         "adm_phase": "G",
@@ -2296,6 +2810,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S15-capability-knowledge-memory.md",
+      "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
       "key": "S15",
       "meta": {
         "adm_phase": "G",
@@ -2356,6 +2871,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S16-inference-audit.md",
+      "id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
       "key": "S16",
       "meta": {
         "adm_phase": "G",
@@ -2420,6 +2936,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S17-benchmark-harness.md",
+      "id": "01a1d039-0d30-794f-bd53-c72986b18e60",
       "key": "S17",
       "meta": {
         "adm_phase": "G",
@@ -2481,6 +2998,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S18-kata-improvement.md",
+      "id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
       "key": "S18",
       "meta": {
         "adm_phase": "G",
@@ -2538,6 +3056,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S19-eval-builder.md",
+      "id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
       "key": "S19",
       "meta": {
         "adm_phase": "G",
@@ -2615,6 +3134,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S20-eval-hillclimb.md",
+      "id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
       "key": "S20",
       "meta": {
         "adm_phase": "G",
@@ -2665,6 +3185,7 @@
     },
     {
       "description": "Plan: docs/plans/slices/S21-message-construction.md",
+      "id": "01a1d039-0d32-71f6-bad4-81493c102060",
       "key": "S21",
       "meta": {
         "adm_phase": "G",
@@ -2694,11 +3215,11 @@
           },
           {
             "kind": "needs",
-            "to": "T2"
+            "to": "T13"
           },
           {
             "kind": "needs",
-            "to": "T13"
+            "to": "T2"
           }
         ],
         "expected_outputs": [
@@ -2746,6 +3267,7 @@
     },
     {
       "description": "Programme-level unit (plan: docs/SPEC_V2.md)",
+      "id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
       "key": "SPEC-V2",
       "meta": {
         "adm_phase": "Preliminary",
@@ -2790,6 +3312,7 @@
     },
     {
       "description": "SPEC_V2 slice T0 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
       "key": "T0",
       "meta": {
         "adm_phase": "G",
@@ -2834,6 +3357,7 @@
     },
     {
       "description": "SPEC_V2 slice T1 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d32-7c81-8365-371217d16ef7",
       "key": "T1",
       "meta": {
         "adm_phase": "G",
@@ -2843,11 +3367,11 @@
         "depends_on": [
           {
             "kind": "needs",
-            "to": "T0"
+            "to": "P0"
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T0"
           }
         ],
         "expected_outputs": [
@@ -2890,6 +3414,7 @@
     },
     {
       "description": "SPEC_V2 slice T10 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
       "key": "T10",
       "meta": {
         "adm_phase": "G",
@@ -2899,15 +3424,15 @@
         "depends_on": [
           {
             "kind": "needs",
+            "to": "P0"
+          },
+          {
+            "kind": "needs",
             "to": "T1"
           },
           {
             "kind": "needs",
             "to": "T3"
-          },
-          {
-            "kind": "needs",
-            "to": "P0"
           }
         ],
         "expected_outputs": [
@@ -2948,6 +3473,7 @@
     },
     {
       "description": "SPEC_V2 slice T11 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
       "key": "T11",
       "meta": {
         "adm_phase": "G",
@@ -2998,6 +3524,7 @@
     },
     {
       "description": "SPEC_V2 slice T12 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
       "key": "T12",
       "meta": {
         "adm_phase": "G",
@@ -3007,11 +3534,43 @@
         "depends_on": [
           {
             "kind": "needs",
+            "to": "P0"
+          },
+          {
+            "kind": "needs",
             "to": "T0"
           },
           {
             "kind": "needs",
             "to": "T1"
+          },
+          {
+            "kind": "needs",
+            "to": "T10"
+          },
+          {
+            "kind": "needs",
+            "to": "T11"
+          },
+          {
+            "kind": "needs",
+            "to": "T13"
+          },
+          {
+            "kind": "needs",
+            "to": "T14"
+          },
+          {
+            "kind": "needs",
+            "to": "T15"
+          },
+          {
+            "kind": "needs",
+            "to": "T16"
+          },
+          {
+            "kind": "needs",
+            "to": "T17"
           },
           {
             "kind": "needs",
@@ -3044,38 +3603,6 @@
           {
             "kind": "needs",
             "to": "T9"
-          },
-          {
-            "kind": "needs",
-            "to": "T10"
-          },
-          {
-            "kind": "needs",
-            "to": "T11"
-          },
-          {
-            "kind": "needs",
-            "to": "T13"
-          },
-          {
-            "kind": "needs",
-            "to": "T14"
-          },
-          {
-            "kind": "needs",
-            "to": "T15"
-          },
-          {
-            "kind": "needs",
-            "to": "T16"
-          },
-          {
-            "kind": "needs",
-            "to": "T17"
-          },
-          {
-            "kind": "needs",
-            "to": "P0"
           }
         ],
         "expected_outputs": [
@@ -3115,6 +3642,7 @@
     },
     {
       "description": "SPEC_V2 slice T13 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
       "key": "T13",
       "meta": {
         "adm_phase": "G",
@@ -3124,11 +3652,11 @@
         "depends_on": [
           {
             "kind": "needs",
-            "to": "T2"
+            "to": "P0"
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T2"
           }
         ],
         "expected_outputs": [
@@ -3172,6 +3700,7 @@
     },
     {
       "description": "SPEC_V2 slice T14 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "key": "T14",
       "meta": {
         "adm_phase": "G",
@@ -3181,11 +3710,11 @@
         "depends_on": [
           {
             "kind": "needs",
-            "to": "T13"
+            "to": "P0"
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T13"
           }
         ],
         "expected_outputs": [
@@ -3230,6 +3759,7 @@
     },
     {
       "description": "SPEC_V2 slice T15 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d37-7f20-9959-979c31daeb5e",
       "key": "T15",
       "meta": {
         "adm_phase": "G",
@@ -3239,15 +3769,15 @@
         "depends_on": [
           {
             "kind": "needs",
+            "to": "P0"
+          },
+          {
+            "kind": "needs",
             "to": "T13"
           },
           {
             "kind": "needs",
             "to": "T6"
-          },
-          {
-            "kind": "needs",
-            "to": "P0"
           }
         ],
         "expected_outputs": [
@@ -3287,6 +3817,7 @@
     },
     {
       "description": "SPEC_V2 slice T16 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
       "key": "T16",
       "meta": {
         "adm_phase": "G",
@@ -3296,7 +3827,7 @@
         "depends_on": [
           {
             "kind": "needs",
-            "to": "T2"
+            "to": "P0"
           },
           {
             "kind": "needs",
@@ -3304,7 +3835,7 @@
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T2"
           }
         ],
         "expected_outputs": [
@@ -3345,6 +3876,7 @@
     },
     {
       "description": "SPEC_V2 slice T17 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
       "key": "T17",
       "meta": {
         "adm_phase": "G",
@@ -3354,15 +3886,15 @@
         "depends_on": [
           {
             "kind": "needs",
+            "to": "P0"
+          },
+          {
+            "kind": "needs",
             "to": "T16"
           },
           {
             "kind": "needs",
             "to": "T3"
-          },
-          {
-            "kind": "needs",
-            "to": "P0"
           }
         ],
         "expected_outputs": [
@@ -3404,6 +3936,7 @@
     },
     {
       "description": "SPEC_V2 slice T18 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a20c80-b734-748a-b299-879ea19be681",
       "key": "T18",
       "meta": {
         "adm_phase": "G",
@@ -3412,6 +3945,10 @@
           "closure-review"
         ],
         "depends_on": [
+          {
+            "kind": "needs",
+            "to": "P0"
+          },
           {
             "kind": "needs",
             "to": "T0"
@@ -3427,10 +3964,6 @@
           {
             "kind": "needs",
             "to": "T3"
-          },
-          {
-            "kind": "needs",
-            "to": "P0"
           }
         ],
         "expected_outputs": [
@@ -3478,6 +4011,7 @@
     },
     {
       "description": "SPEC_V2 slice T19 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
       "key": "T19",
       "meta": {
         "adm_phase": "G",
@@ -3485,6 +4019,10 @@
           "closure-review"
         ],
         "depends_on": [
+          {
+            "kind": "needs",
+            "to": "P0"
+          },
           {
             "kind": "needs",
             "to": "T1"
@@ -3496,10 +4034,6 @@
           {
             "kind": "needs",
             "to": "T3"
-          },
-          {
-            "kind": "needs",
-            "to": "P0"
           }
         ],
         "expected_outputs": [
@@ -3541,6 +4075,7 @@
     },
     {
       "description": "Follow-on: docs/plans/T19F-meeting-bindings.md",
+      "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
       "key": "T19F",
       "meta": {
         "adm_phase": "G",
@@ -3551,15 +4086,7 @@
         "depends_on": [
           {
             "kind": "needs",
-            "to": "T19"
-          },
-          {
-            "kind": "needs",
-            "to": "T17"
-          },
-          {
-            "kind": "needs",
-            "to": "T9"
+            "to": "P0"
           },
           {
             "kind": "needs",
@@ -3567,7 +4094,15 @@
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T17"
+          },
+          {
+            "kind": "needs",
+            "to": "T19"
+          },
+          {
+            "kind": "needs",
+            "to": "T9"
           }
         ],
         "expected_outputs": [
@@ -3606,10 +4141,11 @@
       "name": "Decision-forum governance (follow-on)",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "SPEC_V2 slice T2 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
       "key": "T2",
       "meta": {
         "adm_phase": "G",
@@ -3619,11 +4155,11 @@
         "depends_on": [
           {
             "kind": "needs",
-            "to": "T1"
+            "to": "P0"
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T1"
           }
         ],
         "expected_outputs": [
@@ -3659,10 +4195,11 @@
       "name": "Decision ladder",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "SPEC_V2 slice T20 (docs/SPEC_V2.md \u00a712); plan docs/plans/T20-org-charts-and-chain-of-command.md",
+      "id": "01a249bc-6380-7de8-bf09-8367397aa880",
       "key": "T20",
       "meta": {
         "adm_phase": "G",
@@ -3672,19 +4209,15 @@
         "depends_on": [
           {
             "kind": "needs",
+            "to": "P0"
+          },
+          {
+            "kind": "needs",
             "to": "T0"
           },
           {
             "kind": "needs",
             "to": "T1"
-          },
-          {
-            "kind": "needs",
-            "to": "T2"
-          },
-          {
-            "kind": "needs",
-            "to": "T9"
           },
           {
             "kind": "needs",
@@ -3696,7 +4229,11 @@
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T2"
+          },
+          {
+            "kind": "needs",
+            "to": "T9"
           }
         ],
         "expected_outputs": [
@@ -3733,7 +4270,7 @@
         "plan_status": "active",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "v2",
-        "tranche": 10
+        "tranche": 5
       },
       "name": "Org charts, the chain of command and RACI",
       "programme_stage": "capability",
@@ -3742,6 +4279,7 @@
     },
     {
       "description": "SPEC_V2 slice T3 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
       "key": "T3",
       "meta": {
         "adm_phase": "G",
@@ -3751,11 +4289,11 @@
         "depends_on": [
           {
             "kind": "needs",
-            "to": "T2"
+            "to": "P0"
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T2"
           }
         ],
         "expected_outputs": [
@@ -3796,6 +4334,7 @@
     },
     {
       "description": "SPEC_V2 slice T4 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
       "key": "T4",
       "meta": {
         "adm_phase": "G",
@@ -3805,11 +4344,11 @@
         "depends_on": [
           {
             "kind": "needs",
-            "to": "T3"
+            "to": "P0"
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T3"
           }
         ],
         "expected_outputs": [
@@ -3845,10 +4384,11 @@
       "name": "Kanban coach",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "SPEC_V2 slice T5 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d34-73db-975e-5d178d729cef",
       "key": "T5",
       "meta": {
         "adm_phase": "G",
@@ -3858,7 +4398,7 @@
         "depends_on": [
           {
             "kind": "needs",
-            "to": "T2"
+            "to": "P0"
           },
           {
             "kind": "needs",
@@ -3882,7 +4422,7 @@
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T2"
           }
         ],
         "expected_outputs": [
@@ -3923,6 +4463,7 @@
     },
     {
       "description": "SPEC_V2 slice T6 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d34-7973-8989-0b83246fc888",
       "key": "T6",
       "meta": {
         "adm_phase": "G",
@@ -3932,7 +4473,7 @@
         "depends_on": [
           {
             "kind": "needs",
-            "to": "T5"
+            "to": "P0"
           },
           {
             "kind": "needs",
@@ -3940,7 +4481,7 @@
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T5"
           }
         ],
         "expected_outputs": [
@@ -3976,10 +4517,11 @@
       "name": "Development project",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "SPEC_V2 slice T7 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
       "key": "T7",
       "meta": {
         "adm_phase": "G",
@@ -3989,11 +4531,7 @@
         "depends_on": [
           {
             "kind": "needs",
-            "to": "T2"
-          },
-          {
-            "kind": "needs",
-            "to": "T4"
+            "to": "P0"
           },
           {
             "kind": "needs",
@@ -4001,7 +4539,11 @@
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T2"
+          },
+          {
+            "kind": "needs",
+            "to": "T4"
           }
         ],
         "expected_outputs": [
@@ -4044,6 +4586,7 @@
     },
     {
       "description": "SPEC_V2 slice T8 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d35-76bb-a22e-be49e3e95d16",
       "key": "T8",
       "meta": {
         "adm_phase": "G",
@@ -4053,11 +4596,11 @@
         "depends_on": [
           {
             "kind": "needs",
-            "to": "T5"
+            "to": "P0"
           },
           {
             "kind": "needs",
-            "to": "P0"
+            "to": "T5"
           }
         ],
         "expected_outputs": [
@@ -4093,10 +4636,11 @@
       "name": "Organisational memory",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "SPEC_V2 slice T9 (docs/SPEC_V2.md \u00a712)",
+      "id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
       "key": "T9",
       "meta": {
         "adm_phase": "G",
@@ -4107,15 +4651,15 @@
         "depends_on": [
           {
             "kind": "needs",
+            "to": "P0"
+          },
+          {
+            "kind": "needs",
             "to": "T1"
           },
           {
             "kind": "needs",
             "to": "T3"
-          },
-          {
-            "kind": "needs",
-            "to": "P0"
           }
         ],
         "expected_outputs": [
@@ -4161,6 +4705,7 @@
     },
     {
       "description": "Delivery project (plan: docs/plans/web-presence.md)",
+      "id": "01a27f47-3b78-7a46-9da9-814f1e15f66a",
       "key": "W1",
       "meta": {
         "adm_phase": "A",
@@ -4169,8 +4714,14 @@
           "closure-review"
         ],
         "depends_on": [
-          "M2",
-          "T17"
+          {
+            "kind": "needs",
+            "to": "M2"
+          },
+          {
+            "kind": "needs",
+            "to": "T17"
+          }
         ],
         "expected_outputs": [
           "project-brief",
@@ -4208,7 +4759,7 @@
         },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "web",
-        "tranche": 14
+        "tranche": 6
       },
       "name": "Web presence",
       "programme_stage": "delivery",
@@ -4217,6 +4768,7 @@
     },
     {
       "description": "Website prospects \u2014 the CRM prospect intake pipeline.",
+      "id": "01a260ea-fd7a-7009-ae83-c715ac36d787",
       "key": "WEBSITE-PROSPECTS",
       "meta": {
         "closure_outputs": [],
@@ -4227,7 +4779,7 @@
         "plan": "docs/decisions/0039-website-prospects-decision-record.md",
         "plan_status": "active",
         "track": "programme",
-        "tranche": 14
+        "tranche": 0
       },
       "name": "Website prospects",
       "programme_stage": "delivery",

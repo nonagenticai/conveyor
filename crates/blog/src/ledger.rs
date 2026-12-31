@@ -79,6 +79,30 @@ pub struct LedgerInput<'a> {
     pub vocabulary_metadata: &'a BTreeMap<String, SourceMetadata>,
 }
 
+/// The id of the nearest `<section ... id="...">` that encloses byte `offset` in the article
+/// source, when the span sits inside a rendered article section.
+fn section_at(source: &str, offset: usize) -> Option<String> {
+    let prefix = source.get(..offset)?;
+    let mut cursor = prefix.len();
+    while let Some(pos) = prefix[..cursor].rfind("<section") {
+        let after = &prefix[pos..];
+        if let Some(end) = after.find('>') {
+            let tag = &after[..end];
+            if let Some(rest) = tag.split("id=\"").nth(1) {
+                let id = rest.split('"').next().unwrap_or("").trim();
+                if !id.is_empty() {
+                    return Some(id.to_owned());
+                }
+            }
+        }
+        if pos == 0 {
+            break;
+        }
+        cursor = pos;
+    }
+    None
+}
+
 /// The pure ledger findings for one dossier/article pair, in homepage emission order.
 pub fn check_dossier(input: &LedgerInput<'_>) -> Vec<Finding> {
     let root: Value = match toml::from_str(input.dossier_toml) {
@@ -394,10 +418,16 @@ pub fn check_dossier(input: &LedgerInput<'_>) -> Vec<Finding> {
                 same_url(&url, &claim_url) && !crate::is_repository_document_reference(&claim_url)
             });
             if !ok {
+                let located = captures
+                    .get(0)
+                    .map(|m| m.start())
+                    .and_then(|offset| section_at(input.article_source, offset))
+                    .map(|section| format!(" (section '{section}')"))
+                    .unwrap_or_default();
                 bad.push((
                     format!(
                         "{shown_article}: citation ({inner}) names a url no dossier claim for \
-                         '{sid}' records"
+                         '{sid}' records{located}"
                     ),
                     rules::SOURCES_CITED_NOT_DECLARED,
                 ));

@@ -1,0 +1,22 @@
+{
+ "body": "The ARCH-MODEL T0 work packages are accepted on the merged PR #4338 evidence; the programme-level closure gate needs tranche 0 authorised (U2 reset) and the tranche-0 exit gate needs every tranche-0 member receipt green. The project keeps this risk open and mitigates it by recording each acceptance with its typed evidence at the merge SHA.",
+ "code": "ARCH-MODEL-R1",
+ "impact": 3,
+ "kind": "risk",
+ "links": {
+  "cards": [],
+  "decisions": [],
+  "requirements": [
+   "RQ-02"
+  ]
+ },
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "probability": "medium",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "review_at": "2027-01-15",
+ "severity": "medium",
+ "status": "open",
+ "title": "ARCH-MODEL T0 delivery risk: the WBS work packages wait on the merged PR and the closure gate on tranche 0 authorisation"
+}

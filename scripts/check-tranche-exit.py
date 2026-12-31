@@ -18,7 +18,7 @@ snapshot built at another sha is refused.
 
 The shared implementation lives in `scripts/tranche_exit_gate.py`; `scripts/programme-record.py`
 runs this gate before a passing `tranches.review` (`continue`/`close`) or a `tranches.authorise`
-write, and `scripts/audit-programme-conformance.py` reports the conformance rule
+write.
 `tranche_exit_unmet` for a recorded passing review whose exit is unmet.
 
 Usage:

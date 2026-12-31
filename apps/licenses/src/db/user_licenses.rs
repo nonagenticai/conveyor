@@ -23,6 +23,8 @@ use serde_json::Value;
 use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
+use crate::db::catalogue_plans::GRANT_ONLY_PLAN_CODES;
+
 /// The partial unique index an ACTIVE licence may not duplicate: `(tenant_id, app_id,
 /// subject_id) WHERE status = 'active'`.
 const UQ_ACTIVE_TENANT_APP_SUBJECT: &str = "uq_license_active_tenant_app_subject";
@@ -311,6 +313,15 @@ pub async fn tenant_archived_at(
     sqlx::query_scalar("SELECT archived_at FROM tenants WHERE id = $1")
         .bind(tenant_id)
         .fetch_optional(pool)
+        .await
+}
+
+/// Whether `plan_id` is one of the [`GRANT_ONLY_PLAN_CODES`]. An unknown plan is left to the FK.
+pub async fn plan_is_grant_only(pool: &PgPool, plan_id: Uuid) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM plan WHERE id = $1 AND code = ANY($2))")
+        .bind(plan_id)
+        .bind(&GRANT_ONLY_PLAN_CODES[..])
+        .fetch_one(pool)
         .await
 }
 

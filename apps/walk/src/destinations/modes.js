@@ -2,7 +2,11 @@
 // `capability_domains.list`, `capabilities.list` and `authority.autonomy`; the ceiling write is
 // the schema sheet for `authority.autonomy_set`, never a second control.
 
+import { mapLimit } from "../api/limit.js";
 import { el, rows, text } from "../dom.js";
+
+/** The most dial reads in flight at once: one capability is one read, and a tenant has dozens. */
+const DIAL_READS = 6;
 
 /**
  * @param {string} title
@@ -65,27 +69,26 @@ export async function render(ctx) {
   section.append(body);
 
   try {
-    let domains = [];
-    if (ctx.hasAction("capability_domains.list")) {
-      domains = rows((await ctx.api.invoke("capability_domains.list", {})).output);
-    }
-    let capabilities = [];
-    if (ctx.hasAction("capabilities.list")) {
-      capabilities = rows((await ctx.api.invoke("capabilities.list", { limit: 200 })).output);
-    }
+    /** @param {string} name @param {Record<string, unknown>} input */
+    const list = async (name, input) =>
+      ctx.hasAction(name) ? rows((await ctx.api.invoke(name, input)).output) : [];
+    const [domains, capabilities] = await Promise.all([
+      list("capability_domains.list", {}),
+      list("capabilities.list", { limit: 200 }),
+    ]);
 
     const modes = new Map();
     if (ctx.hasAction("authority.autonomy")) {
-      for (const capability of capabilities) {
+      await mapLimit(capabilities, DIAL_READS, async (capability) => {
         const id = text(capability, "id");
-        if (id === "—") continue;
+        if (id === "—") return;
         try {
           const answer = await ctx.api.invoke("authority.autonomy", { capability_id: id });
           modes.set(id, answer.output ?? {});
         } catch {
           // One capability's dial read failing leaves the others visible.
         }
-      }
+      });
     }
 
     if (domains.length > 0) {

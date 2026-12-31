@@ -1,0 +1,30 @@
+{
+ "approvals": 1,
+ "card_id": null,
+ "created_at": "2026-12-29T07:13:41.525556Z",
+ "decisions": [],
+ "description": "Archive the open architecture_task card 'P4.M1.2 \u2014 C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model (#3149)' (01a29284-a5da-7a08-9547-a550932bfece) on ARCH-MODEL: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb5-e770-776e-acc0-33ba7eff8c23",
+   "kind": "baseline"
+  }
+ ],
+ "expires_at": null,
+ "gate": "cards.archive",
+ "id": "01a2c0a5-d058-7c98-a254-a669cf5c1e98",
+ "kind": "action",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "proposed_input": {
+  "id": "01a29284-a5da-7a08-9547-a550932bfece"
+ },
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "approved",
+ "target": "card/01a29284-a5da-7a08-9547-a550932bfece/archive",
+ "version": 2
+}
+---ERR---

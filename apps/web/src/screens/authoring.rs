@@ -1,7 +1,7 @@
 //! Authoring — the tenant's authored assets and the four steps that produce them
 //! (SPEC_V2 §10.5 destination **Authoring**; §5.7 the asset lifecycle).
 //!
-//! The reviewed reference is the design pack's authoring page (`docs/design/v2.js`): an intake
+//! The reviewed reference is the authoring model: an intake
 //! queue, a draft catalogue, review & publish and the dependency status. The four tabs here are
 //! that page's, rendered with the app's own classes and no `v2-*` CSS.
 //!
@@ -26,6 +26,7 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
+use crate::components::error_text;
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int, short_id};
 use crate::screens::v2_data::{int, read_all_rows, text};
 use crate::state::AppCtx;
@@ -153,19 +154,6 @@ async fn load(ctx: AppCtx) -> Result<Data, ApiError> {
         data.gates = pending.into_iter().chain(approved).collect();
     }
     Ok(data)
-}
-
-fn error_text(error: &ApiError) -> String {
-    match error {
-        ApiError::Invalid { detail, errors } if !errors.is_empty() => {
-            let fields: Vec<String> = errors
-                .iter()
-                .map(|error| format!("{}: {} [{}]", error.field, error.detail, error.code))
-                .collect();
-            format!("{detail} · {}", fields.join(" · "))
-        }
-        other => other.to_string(),
-    }
 }
 
 fn input_value(event: &web_sys::Event) -> String {

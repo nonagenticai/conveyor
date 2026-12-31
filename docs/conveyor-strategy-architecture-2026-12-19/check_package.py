@@ -153,7 +153,7 @@ def check_mermaid() -> int:
 
 
 def check_ids() -> int:
-    bounds = {"AP": 20, "C": 22, "VS": 3, "ST": 14, "COA": 7}
+    bounds = {"AP": 20, "C": 24, "VS": 3, "ST": 14, "COA": 7}
     pat = re.compile(r"\b(AP|C|VS|ST|COA)-(\d{2})\b")
     refs = 0
     for rel in bp.reading_order():

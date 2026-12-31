@@ -1,0 +1,19 @@
+{
+ "action": "cards.archive",
+ "description": "Archive the open architecture_task card 'P5.M2.2 \u2014 T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 (#3067)' (01a29285-41aa-7080-9431-53b9c096bf1f) on ARCH-BIZ: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "cards.archive",
+ "input": {
+  "id": "01a29285-41aa-7080-9431-53b9c096bf1f"
+ },
+ "kind": "action",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "proposed_input": {
+  "id": "01a29285-41aa-7080-9431-53b9c096bf1f"
+ }
+}

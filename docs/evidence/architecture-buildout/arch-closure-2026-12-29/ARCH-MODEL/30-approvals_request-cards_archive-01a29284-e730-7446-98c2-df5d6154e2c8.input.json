@@ -1,0 +1,19 @@
+{
+ "action": "cards.archive",
+ "description": "Archive the open architecture_task card 'P4.M3.3 \u2014 C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check (#3164)' (01a29284-e730-7446-98c2-df5d6154e2c8) on ARCH-MODEL: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb5-e770-776e-acc0-33ba7eff8c23",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "cards.archive",
+ "input": {
+  "id": "01a29284-e730-7446-98c2-df5d6154e2c8"
+ },
+ "kind": "action",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "proposed_input": {
+  "id": "01a29284-e730-7446-98c2-df5d6154e2c8"
+ }
+}

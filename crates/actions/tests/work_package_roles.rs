@@ -4,7 +4,8 @@
 //! architect, backend_engineer, qa_engineer and reviewer — are declared in
 //! `seed/role-agents.json` with role text, a capability that exists in `seed/capability.json`,
 //! a served model and only registered `allowed_actions`. Their organisation jobs are active
-//! internal-agent definitions, and the work-package project manager is distinct from the
+//! definitions — `backend_engineer` is the `delivery` executor release (C1/C3), the other five
+//! are internal-agent definitions — and the work-package project manager is distinct from the
 //! procedure-backed `pm` job that runs `proc-pm`.
 //!
 //! The test is static: it reads the committed seed declarations and asks the compiled action
@@ -189,8 +190,16 @@ fn six_role_agents_are_declared_with_role_text_capability_model_and_actions() {
                 "{role} job capability {code:?} exists in seed/capability.json"
             );
         }
+        // `backend_engineer` is the delivery executor's release: a delivery run binds it, so
+        // its anatomy must declare `delivery` or `job_bindings.create`/`run.execute` refuse
+        // the binding. The other five roles run the internal-agent loop.
+        let expected_kind = if role == "backend_engineer" {
+            "delivery"
+        } else {
+            "internal_agent"
+        };
         assert_eq!(
-            definition["executor_kind"], "internal_agent",
+            definition["executor_kind"], expected_kind,
             "{role} job executor_kind"
         );
         let job_model = definition["model_ref"]

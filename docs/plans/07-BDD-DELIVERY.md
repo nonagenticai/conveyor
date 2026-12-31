@@ -262,7 +262,8 @@ unit detail; `check-data.cjs` asserts the exact key set and still no body. It do
 
 The remaining work after C, with the same standard: one issue, one branch, one PR. *(Historical
 record; for new work from 2026-12-27 see the work-package PR lineage in
-`docs/decisions/0043-work-package-pr-lineage.md`.)*
+`docs/decisions/0043-work-package-pr-lineage.md`, superseded in part 2026-12-28 by the one PR per
+project rule: a project's work packages are commits or nested issues inside its one PR, ADR 0044.)*
 
 | Unit | Issue | Scope | State |
 |---|---|---|---|

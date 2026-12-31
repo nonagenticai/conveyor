@@ -7,7 +7,7 @@
   "plateau": "hld",
   "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
   "title": "CONVEYOR-STRATEGY — DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
-  "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+  "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (24 active capabilities C-01..C-24, VS-01..VS-03, ST-01..ST-14; C-11 opened with M3 on 2026-12-27, C-23 Research, C-24 HR staffing; ST-14 served by C-11, not realized by an active process) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21) and the 24-capability extension 2026-12-28: the catalogues, capability x stage matrix and 24-capability RACI (new roles BR-39..BR-43) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 173 elements (including br-39..br-43), 336 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
   "elements": [
     {
       "key": "c-01",
@@ -334,6 +334,38 @@
           "AP-14"
         ],
         "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)",
+        "outcomes": [
+          "out-07"
+        ],
+        "reference_model": "05-model/conveyor-target.archimate.json",
+        "reference_role": "Strategy reference slice for the Phase B business model; canonical definition stays in the programme target model"
+      }
+    },
+    {
+      "key": "c-11",
+      "kind": "capability",
+      "name": "C-11 Sales",
+      "documentation": "Turns a qualified lead into a governed typed sales card and runs the sales procedure.",
+      "meta": {
+        "key": "c-11",
+        "id": "C-11",
+        "domain": "market_content",
+        "domain_label": "Market & content",
+        "owner_role": "accountable seat (R-H12); sales role",
+        "value_streams": [
+          "vs-03"
+        ],
+        "stages": [
+          "st-13",
+          "st-14"
+        ],
+        "goals": [
+          "go-08"
+        ],
+        "principles": [
+          "AP-03"
+        ],
+        "source": "docs/plans/architecture/capability-model.md §2 (C-11 Sales); docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3b (VS-03 ST-13-ST-14; GO-08; AP-03); docs/plans/architecture/a2-trace-matrix.json capabilities.C-11; docs/plans/architecture/owner-decisions-2026-12-27.md DEC-M3-DEFERRAL (C-11 opened with M3, 2026-12-27)",
         "outcomes": [
           "out-07"
         ],
@@ -703,6 +735,67 @@
       }
     },
     {
+      "key": "c-23",
+      "kind": "capability",
+      "name": "C-23 Research",
+      "documentation": "Runs a field-neutral research capability — protocol, corpus, evidence, appraisal, synthesis, publication — as conveyor rows, actions and profiles.",
+      "meta": {
+        "key": "c-23",
+        "id": "C-23",
+        "domain": "measurement_data",
+        "domain_label": "Measurement & data",
+        "owner_role": "accountable seat (R-H12); research lead",
+        "value_streams": [
+          "vs-02"
+        ],
+        "stages": [
+          "st-06",
+          "st-08"
+        ],
+        "goals": [
+          "go-03",
+          "go-09"
+        ],
+        "principles": [
+          "AP-04",
+          "AP-14",
+          "AP-15"
+        ],
+        "source": "docs/plans/architecture/capability-model.md §2 (C-23 Research); docs/plans/architecture/a2-trace-matrix.json capabilities.C-23 (objectives GO-03, GO-09; requirement RQ-15; project RESEARCH); docs/plans/architecture/owner-decisions-2026-12-27.md OD-34 (new capability C-23 Research)",
+        "reference_model": "05-model/conveyor-target.archimate.json",
+        "reference_role": "Strategy reference slice for the Phase B business model; canonical definition stays in the programme target model"
+      }
+    },
+    {
+      "key": "c-24",
+      "kind": "capability",
+      "name": "C-24 HR staffing",
+      "documentation": "Runs a staffing case from role research through candidate review to an approved hire and seat binding under the HR desk authority boundary.",
+      "meta": {
+        "key": "c-24",
+        "id": "C-24",
+        "domain": "organisation_governance",
+        "domain_label": "Organisation & governance",
+        "owner_role": "accountable seat (R-H12); HR desk owner",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-03"
+        ],
+        "goals": [
+          "go-09"
+        ],
+        "principles": [
+          "AP-01",
+          "AP-03"
+        ],
+        "source": "docs/plans/architecture/capability-model.md §2 (C-24 HR staffing); docs/plans/architecture/a2-trace-matrix.json capabilities.C-24 (objective GO-09; requirement RQ-16; project GEMBA-WALK); docs/plans/architecture/owner-decisions-2026-12-27.md OD-36 (new capability C-24 HR staffing)",
+        "reference_model": "05-model/conveyor-target.archimate.json",
+        "reference_role": "Strategy reference slice for the Phase B business model; canonical definition stays in the programme target model"
+      }
+    },
+    {
       "key": "vs-01",
       "kind": "value_stream",
       "name": "VS-01 Concept-to-realized-benefit",
@@ -939,8 +1032,8 @@
     {
       "key": "st-14",
       "kind": "value_stream",
-      "name": "ST-14 Sales (deferred)",
-      "documentation": "L80; deferred, ruling 26; seed M3 active",
+      "name": "ST-14 Sales",
+      "documentation": "L80; Sales stage; served by C-11 (M3 opened 2026-12-27, DEC-M3-DEFERRAL); composed by VS-03 and follows ST-13 by flow, not realized by an active process",
       "meta": {
         "key": "st-14",
         "id": "ST-14",
@@ -1513,6 +1606,39 @@
       }
     },
     {
+      "key": "br-41",
+      "kind": "business_role",
+      "name": "BR-41 M3 sales accountable seat",
+      "documentation": "Holds the M3 sales delivery seat for the governed typed sales card and the sales procedure (C-11), opened with M3 on 2026-12-27.",
+      "meta": {
+        "id": "BR-41",
+        "source": "BUSINESS-ARCHITECTURE.md §3.2 (BR-41); §3.3 C-11; §6 BS-11; docs/plans/architecture/capability-model.md §2 C-11; docs/plans/architecture/owner-decisions-2026-12-27.md DEC-M3-DEFERRAL",
+        "key": "br-41"
+      }
+    },
+    {
+      "key": "br-42",
+      "kind": "business_role",
+      "name": "BR-42 Research lead",
+      "documentation": "Leads the research capability: protocol, corpus, evidence, appraisal, synthesis and publication (C-23).",
+      "meta": {
+        "id": "BR-42",
+        "source": "BUSINESS-ARCHITECTURE.md §3.2 (BR-42); §3.3 C-23; §6 BS-23; docs/plans/architecture/capability-model.md §2 C-23; docs/plans/architecture/owner-decisions-2026-12-27.md OD-34",
+        "key": "br-42"
+      }
+    },
+    {
+      "key": "br-43",
+      "kind": "business_role",
+      "name": "BR-43 HR desk owner",
+      "documentation": "Owns the staffing case under the HR desk authority boundary, from role research to approved hire and seat binding (C-24).",
+      "meta": {
+        "id": "BR-43",
+        "source": "BUSINESS-ARCHITECTURE.md §3.2 (BR-43); §3.3 C-24; §6 BS-24; docs/plans/architecture/capability-model.md §2 C-24; docs/plans/architecture/owner-decisions-2026-12-27.md OD-36",
+        "key": "br-43"
+      }
+    },
+    {
       "key": "bf-01",
       "kind": "business_function",
       "name": "BF-01 Strategy and architecture design",
@@ -2010,6 +2136,18 @@
       }
     },
     {
+      "key": "bs-11",
+      "kind": "business_service",
+      "name": "BS-11 Sales",
+      "documentation": "Business service for capability C-11; status exposed.",
+      "meta": {
+        "id": "BS-11",
+        "source": "00-decisions/02 §3a, §3b; docs/plans/architecture/owner-decisions-2026-12-27.md DEC-M3-DEFERRAL",
+        "status": "exposed",
+        "key": "bs-11"
+      }
+    },
+    {
       "key": "bs-12",
       "kind": "business_service",
       "name": "BS-12 Content production",
@@ -2139,6 +2277,30 @@
         "source": "00-decisions/02 §3a, §3b",
         "status": "exposed",
         "key": "bs-22"
+      }
+    },
+    {
+      "key": "bs-23",
+      "kind": "business_service",
+      "name": "BS-23 Research",
+      "documentation": "Business service for capability C-23; status exposed.",
+      "meta": {
+        "id": "BS-23",
+        "source": "docs/plans/architecture/capability-model.md §2 (C-23); docs/plans/architecture/owner-decisions-2026-12-27.md OD-34",
+        "status": "exposed",
+        "key": "bs-23"
+      }
+    },
+    {
+      "key": "bs-24",
+      "kind": "business_service",
+      "name": "BS-24 HR staffing",
+      "documentation": "Business service for capability C-24; status exposed.",
+      "meta": {
+        "id": "BS-24",
+        "source": "docs/plans/architecture/capability-model.md §2 (C-24); docs/plans/architecture/owner-decisions-2026-12-27.md OD-36",
+        "status": "exposed",
+        "key": "bs-24"
       }
     },
     {
@@ -5281,6 +5443,168 @@
       "meta": {
         "source": "BUSINESS-ARCHITECTURE.md §6 BS-22 consumer actor/role (data owner/steward; C2 owner; programme architect)"
       }
+    },
+    {
+      "key": "brel-319",
+      "kind": "realization",
+      "source": "bs-11",
+      "target": "c-11",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-11; docs/plans/architecture/capability-model.md §2 C-11"
+      }
+    },
+    {
+      "key": "brel-320",
+      "kind": "realization",
+      "source": "bf-11",
+      "target": "c-11",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §4 C-11, §7 BF-11"
+      }
+    },
+    {
+      "key": "brel-321",
+      "kind": "realization",
+      "source": "bp-16",
+      "target": "bs-11",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-11, §8 BP-16"
+      }
+    },
+    {
+      "key": "brel-322",
+      "kind": "serving",
+      "source": "bs-11",
+      "target": "ba-11",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-11 consumer actor/role (marketing/sales staff and product-application audiences)"
+      }
+    },
+    {
+      "key": "brel-323",
+      "kind": "serving",
+      "source": "bs-11",
+      "target": "br-41",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-11 consumer actor/role (M3 sales accountable seat)"
+      }
+    },
+    {
+      "key": "brel-324",
+      "kind": "assignment",
+      "source": "br-41",
+      "target": "bp-16",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §8 BP-16 owner role (sales seat); §3.3 C-11"
+      }
+    },
+    {
+      "key": "brel-325",
+      "kind": "realization",
+      "source": "bs-23",
+      "target": "c-23",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-23; docs/plans/architecture/capability-model.md §2 C-23"
+      }
+    },
+    {
+      "key": "brel-326",
+      "kind": "realization",
+      "source": "bf-12",
+      "target": "c-23",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §4 C-23, §7 BF-12"
+      }
+    },
+    {
+      "key": "brel-327",
+      "kind": "realization",
+      "source": "bp-14",
+      "target": "bs-23",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-23, §8 BP-14"
+      }
+    },
+    {
+      "key": "brel-328",
+      "kind": "serving",
+      "source": "bs-23",
+      "target": "ba-08",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-23 consumer actor/role (programme office / governance seats; research lead)"
+      }
+    },
+    {
+      "key": "brel-329",
+      "kind": "serving",
+      "source": "bs-23",
+      "target": "br-42",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-23 consumer actor/role (research lead)"
+      }
+    },
+    {
+      "key": "brel-330",
+      "kind": "assignment",
+      "source": "br-42",
+      "target": "bp-14",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §8 BP-14 owner role (research lead); §3.3 C-23"
+      }
+    },
+    {
+      "key": "brel-331",
+      "kind": "realization",
+      "source": "bs-24",
+      "target": "c-24",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-24; docs/plans/architecture/capability-model.md §2 C-24"
+      }
+    },
+    {
+      "key": "brel-332",
+      "kind": "realization",
+      "source": "bf-07",
+      "target": "c-24",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §4 C-24, §7 BF-07"
+      }
+    },
+    {
+      "key": "brel-333",
+      "kind": "realization",
+      "source": "bp-09",
+      "target": "bs-24",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-24, §8 BP-09"
+      }
+    },
+    {
+      "key": "brel-334",
+      "kind": "serving",
+      "source": "bs-24",
+      "target": "ba-08",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-24 consumer actor/role (programme office / governance seats; HR desk owner)"
+      }
+    },
+    {
+      "key": "brel-335",
+      "kind": "serving",
+      "source": "bs-24",
+      "target": "br-43",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-24 consumer actor/role (HR desk owner)"
+      }
+    },
+    {
+      "key": "brel-336",
+      "kind": "assignment",
+      "source": "br-43",
+      "target": "bp-09",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §8 BP-09 owner role (HR desk owner); §3.3 C-24"
+      }
     }
   ],
   "views": [
@@ -5853,6 +6177,66 @@
             "h": 80
           },
           "position": 55
+        },
+        {
+          "element": "c-11",
+          "bounds": {
+            "x": 40,
+            "y": 1280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 56
+        },
+        {
+          "element": "c-23",
+          "bounds": {
+            "x": 320,
+            "y": 1280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 57
+        },
+        {
+          "element": "c-24",
+          "bounds": {
+            "x": 600,
+            "y": 1280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 58
+        },
+        {
+          "element": "bs-11",
+          "bounds": {
+            "x": 880,
+            "y": 1280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 59
+        },
+        {
+          "element": "bs-23",
+          "bounds": {
+            "x": 1160,
+            "y": 1280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 60
+        },
+        {
+          "element": "bs-24",
+          "bounds": {
+            "x": 1440,
+            "y": 1280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 61
         }
       ],
       "connections": [
@@ -5897,7 +6281,13 @@
         "brel-287",
         "brel-290",
         "brel-294",
-        "brel-298"
+        "brel-298",
+        "brel-319",
+        "brel-320",
+        "brel-325",
+        "brel-326",
+        "brel-331",
+        "brel-332"
       ]
     },
     {
@@ -7009,6 +7399,36 @@
             "h": 80
           },
           "position": 109
+        },
+        {
+          "element": "bs-11",
+          "bounds": {
+            "x": 40,
+            "y": 2360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 110
+        },
+        {
+          "element": "bs-23",
+          "bounds": {
+            "x": 320,
+            "y": 2360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 111
+        },
+        {
+          "element": "bs-24",
+          "bounds": {
+            "x": 600,
+            "y": 2360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 112
         }
       ],
       "connections": [
@@ -7227,7 +7647,13 @@
         "brel-311",
         "brel-312",
         "brel-313",
-        "brel-314"
+        "brel-314",
+        "brel-321",
+        "brel-327",
+        "brel-333",
+        "brel-322",
+        "brel-328",
+        "brel-334"
       ]
     },
     {
@@ -8159,6 +8585,66 @@
             "h": 80
           },
           "position": 91
+        },
+        {
+          "element": "c-11",
+          "bounds": {
+            "x": 40,
+            "y": 2000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 92
+        },
+        {
+          "element": "c-23",
+          "bounds": {
+            "x": 320,
+            "y": 2000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 93
+        },
+        {
+          "element": "c-24",
+          "bounds": {
+            "x": 600,
+            "y": 2000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 94
+        },
+        {
+          "element": "bs-11",
+          "bounds": {
+            "x": 880,
+            "y": 2000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 95
+        },
+        {
+          "element": "bs-23",
+          "bounds": {
+            "x": 1160,
+            "y": 2000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 96
+        },
+        {
+          "element": "bs-24",
+          "bounds": {
+            "x": 1440,
+            "y": 2000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 97
         }
       ],
       "connections": [
@@ -8288,7 +8774,16 @@
         "brel-287",
         "brel-290",
         "brel-294",
-        "brel-298"
+        "brel-298",
+        "brel-319",
+        "brel-320",
+        "brel-321",
+        "brel-325",
+        "brel-326",
+        "brel-327",
+        "brel-331",
+        "brel-332",
+        "brel-333"
       ]
     },
     {

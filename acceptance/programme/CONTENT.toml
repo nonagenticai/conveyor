@@ -1,8 +1,35 @@
+# CONTENT — acceptance manifest (T0 delivery #4339, 2026-12-28).
+#
+# CONTENT — Content production — delivers the C-12 Content production capability; requirements
+# CON-01, RQ-08; gate: a tenant brief becomes a reviewed, evidence-backed, channel-neutral
+# content package that passes deterministic checks and browser QA and is delivered through one
+# governed path to its channel adapter.
+#
+# Before this delivery CONTENT.4–9, 11 and 13 were file-existence (paperwork) checks and the
+# manifest declared no evidence_class, no scope_coverage check, no [[scenario]] rows and no
+# [[scope]] map. The manifest now declares evidence_class = behavioural, the full gate-check set
+# (including CONTENT-scope-coverage), binds CONTENT.4–13 to the committed offline behavioural
+# harnesses (content_wp2/3/4/5.sh; the CONTENT.10 binding to content_wp4.sh contentwp4.10 from
+# the absorbed #3897 slice is kept), and declares the 13 scenarios the A3 plan scenario_inventory
+# records for this project (docs/plans/content-production.md). Each [[scenario]] command runs
+# scripts/ci/tests/blog_content_projects_acceptance_proof.sh <id>, which runs the committed
+# offline harness filters or asserts the named Rust test is defined and not #[ignore]d.
+#
+# CONTENT.1–3 keep their CI-evidence-pin check commands: a CI evidence pin records a real CI
+# run at the snapshot SHA (run_id, test/source digests, output digest) and no such run exists at
+# the current design-pack snapshot for these targets, so the checks stay honestly red until a
+# pin is recorded; the scenarios CONTENT.1–3 are proved offline by the proof harness (the named
+# Rust tests are defined and not #[ignore]d) and the scenario-run receipt.
+#
+# Prior ids: none dropped — the A3 plan scenario_inventory names exactly these thirteen ids for
+# CONTENT and no prior id exists for the project in the plan.
+
 [project]
 key = "CONTENT"
 name = "Content production"
+evidence_class = "behavioural"
 gate = "a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter"
-gate_checks = ["CONTENT-project", "CONTENT-plan", "CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13", "CONTENT-baseline", "CONTENT-contract", "CONTENT-review", "CONTENT-waivers", "CONTENT-pi-cadence", "CONTENT-wsjf", "CONTENT-demo-credits", "CONTENT-product", "CONTENT-artefact-standard", "CONTENT-rework"]
+gate_checks = ["CONTENT-project", "CONTENT-plan", "CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13", "CONTENT-baseline", "CONTENT-contract", "CONTENT-review", "CONTENT-waivers", "CONTENT-pi-cadence", "CONTENT-wsjf", "CONTENT-demo-credits", "CONTENT-product", "CONTENT-artefact-standard", "CONTENT-rework", "CONTENT-scope-coverage"]
 
 [[check]]
 id = "CONTENT-project"
@@ -15,18 +42,8 @@ description = "CONTENT's live project row is recorded with the measured snapshot
 id = "CONTENT-plan"
 kind = "command"
 severity = "P0"
-description = "docs/plans/content-production.md carries the 13 CONTENT acceptance scenarios and their Verify lines"
-command = '''python3 -c '
-import pathlib, re
-p = pathlib.Path("docs/plans/content-production.md")
-assert p.is_file(), "missing content-production plan"
-t = p.read_text(encoding="utf-8")
-for i in range(1, 14):
-    ident = "CONTENT.%d" % i
-    assert ("@verify=" + ident) in t, "plan lacks @verify=" + ident
-assert len(re.findall(r"^Verify:", t, re.M)) >= 13, "plan carries fewer than 13 Verify lines"
-print("CONTENT-plan: the content production plan carries its 13 acceptance scenarios and Verify lines")
-''''
+description = "the content production plan satisfies its definition contract (the 13 CONTENT acceptance scenarios and their Verify lines): python3 -I scripts/ci/check-content-plan.py --definition"
+command = '''python3 -I scripts/ci/check-content-plan.py --definition'''
 
 [[check]]
 id = "CONTENT.1"
@@ -80,114 +97,57 @@ fi'''
 id = "CONTENT.4"
 kind = "command"
 severity = "P0"
-description = "figures carry source-to-render provenance and freshness: crates/actions/tests/content_figures.rs::provenance_freshness_svg_safety"
-command = '''python3 -c '
-import pathlib
-p = pathlib.Path("crates/actions/tests/content_figures.rs")
-assert p.is_file(), "acceptance target absent: crates/actions/tests/content_figures.rs"
-t = p.read_text(encoding="utf-8")
-assert len([line for line in t.splitlines() if line.strip()]) >= 5, "acceptance target empty: crates/actions/tests/content_figures.rs"
-print("acceptance target present: crates/actions/tests/content_figures.rs")
-''''
+description = "figures carry source-to-render provenance and freshness: bash scripts/ci/tests/content_wp2.sh contentwp2.1 && bash scripts/ci/tests/content_wp2.sh contentwp2.2 && bash scripts/ci/tests/content_wp2.sh contentwp2.3"
+command = '''bash scripts/ci/tests/content_wp2.sh contentwp2.1 && bash scripts/ci/tests/content_wp2.sh contentwp2.2 && bash scripts/ci/tests/content_wp2.sh contentwp2.3'''
 
 [[check]]
 id = "CONTENT.5"
 kind = "command"
 severity = "P0"
-description = "deterministic checks gate copy, evidence, SEO/a11y and links: crates/actions/tests/content_checks.rs::copy_evidence_seo_link"
-command = '''python3 -c '
-import pathlib
-p = pathlib.Path("crates/actions/tests/content_checks.rs")
-assert p.is_file(), "acceptance target absent: crates/actions/tests/content_checks.rs"
-t = p.read_text(encoding="utf-8")
-assert len([line for line in t.splitlines() if line.strip()]) >= 5, "acceptance target empty: crates/actions/tests/content_checks.rs"
-print("acceptance target present: crates/actions/tests/content_checks.rs")
-''''
+description = "deterministic checks gate copy, evidence, SEO/a11y and links: bash scripts/ci/tests/content_wp2.sh contentwp2.4 && bash scripts/ci/tests/content_wp2.sh contentwp2.5"
+command = '''bash scripts/ci/tests/content_wp2.sh contentwp2.4 && bash scripts/ci/tests/content_wp2.sh contentwp2.5'''
 
 [[check]]
 id = "CONTENT.6"
 kind = "command"
 severity = "P0"
-description = "browser QA produces a report that gates delivery: crates/actions/tests/content_qa.rs::qa_report_and_gate"
-command = '''python3 -c '
-import pathlib
-p = pathlib.Path("crates/actions/tests/content_qa.rs")
-assert p.is_file(), "acceptance target absent: crates/actions/tests/content_qa.rs"
-t = p.read_text(encoding="utf-8")
-assert len([line for line in t.splitlines() if line.strip()]) >= 5, "acceptance target empty: crates/actions/tests/content_qa.rs"
-print("acceptance target present: crates/actions/tests/content_qa.rs")
-''''
+description = "browser QA produces a report that gates delivery: bash scripts/ci/tests/content_wp3.sh contentwp3.1 && bash scripts/ci/tests/content_wp3.sh contentwp3.2 && bash scripts/ci/tests/content_wp3.sh contentwp3.3"
+command = '''bash scripts/ci/tests/content_wp3.sh contentwp3.1 && bash scripts/ci/tests/content_wp3.sh contentwp3.2 && bash scripts/ci/tests/content_wp3.sh contentwp3.3'''
 
 [[check]]
 id = "CONTENT.7"
 kind = "command"
 severity = "P0"
-description = "build/verify runs in a sandbox and delivery opens exactly one PR and never merges: crates/actions/tests/content_delivery.rs::build_verify_one_pr_no_merge"
-command = '''python3 -c '
-import pathlib
-p = pathlib.Path("crates/actions/tests/content_delivery.rs")
-assert p.is_file(), "acceptance target absent: crates/actions/tests/content_delivery.rs"
-t = p.read_text(encoding="utf-8")
-assert len([line for line in t.splitlines() if line.strip()]) >= 5, "acceptance target empty: crates/actions/tests/content_delivery.rs"
-print("acceptance target present: crates/actions/tests/content_delivery.rs")
-''''
+description = "build/verify runs in a sandbox and delivery opens exactly one PR and never merges: bash scripts/ci/tests/content_wp3.sh contentwp3.4 && bash scripts/ci/tests/content_wp3.sh contentwp3.5 && bash scripts/ci/tests/content_wp4.sh contentwp4.4 && bash scripts/ci/tests/content_wp4.sh contentwp4.5 && bash scripts/ci/tests/content_wp4.sh contentwp4.6"
+command = '''bash scripts/ci/tests/content_wp3.sh contentwp3.4 && bash scripts/ci/tests/content_wp3.sh contentwp3.5 && bash scripts/ci/tests/content_wp4.sh contentwp4.4 && bash scripts/ci/tests/content_wp4.sh contentwp4.5 && bash scripts/ci/tests/content_wp4.sh contentwp4.6'''
 
 [[check]]
 id = "CONTENT.8"
 kind = "command"
 severity = "P0"
-description = "the website adapter emits the renderer contract and keeps the W1 seam: crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff"
-command = '''python3 -c '
-import pathlib
-p = pathlib.Path("crates/actions/tests/content_website_adapter.rs")
-assert p.is_file(), "acceptance target absent: crates/actions/tests/content_website_adapter.rs"
-t = p.read_text(encoding="utf-8")
-assert len([line for line in t.splitlines() if line.strip()]) >= 5, "acceptance target empty: crates/actions/tests/content_website_adapter.rs"
-print("acceptance target present: crates/actions/tests/content_website_adapter.rs")
-''''
+description = "the website adapter emits the renderer contract and keeps the W1 seam: bash scripts/ci/tests/content_wp4.sh contentwp4.1 && bash scripts/ci/tests/content_wp4.sh contentwp4.2 && bash scripts/ci/tests/content_wp4.sh contentwp4.3"
+command = '''bash scripts/ci/tests/content_wp4.sh contentwp4.1 && bash scripts/ci/tests/content_wp4.sh contentwp4.2 && bash scripts/ci/tests/content_wp4.sh contentwp4.3'''
 
 [[check]]
 id = "CONTENT.9"
 kind = "command"
 severity = "P0"
-description = "a newsletter issue sends only behind a distinct approval and suppression: crates/actions/tests/content_newsletter.rs::approval_gated_send_no_transport"
-command = '''python3 -c '
-import pathlib
-p = pathlib.Path("crates/actions/tests/content_newsletter.rs")
-assert p.is_file(), "acceptance target absent: crates/actions/tests/content_newsletter.rs"
-t = p.read_text(encoding="utf-8")
-assert len([line for line in t.splitlines() if line.strip()]) >= 5, "acceptance target empty: crates/actions/tests/content_newsletter.rs"
-print("acceptance target present: crates/actions/tests/content_newsletter.rs")
-''''
+description = "a newsletter issue sends only behind a distinct approval and suppression: bash scripts/ci/tests/content_wp4.sh contentwp4.8 && bash scripts/ci/tests/content_wp4.sh contentwp4.9"
+command = '''bash scripts/ci/tests/content_wp4.sh contentwp4.8 && bash scripts/ci/tests/content_wp4.sh contentwp4.9'''
 
 [[check]]
 id = "CONTENT.10"
 kind = "command"
 severity = "P0"
-description = "a video-input pack hands off to the video studio without rendering: crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render"
-command = '''python3 -c '
-import pathlib
-p = pathlib.Path("crates/actions/tests/content_video_inputs.rs")
-assert p.is_file(), "acceptance target absent: crates/actions/tests/content_video_inputs.rs"
-t = p.read_text(encoding="utf-8")
-assert len([line for line in t.splitlines() if line.strip()]) >= 5, "acceptance target empty: crates/actions/tests/content_video_inputs.rs"
-print("acceptance target present: crates/actions/tests/content_video_inputs.rs")
-''''
+description = "a video-input pack hands off to the video studio without rendering: bash scripts/ci/tests/content_wp4.sh contentwp4.10"
+command = '''bash scripts/ci/tests/content_wp4.sh contentwp4.10'''
 
 [[check]]
 id = "CONTENT.11"
 kind = "command"
 severity = "P0"
-description = "the blog programme is reused unchanged and other multimedia shares the asset plan: crates/actions/tests/blog_publish.rs, blog_review.rs and content_multimedia_assets.rs"
-command = '''python3 -c '
-import pathlib
-missing = []
-for path in ("crates/actions/tests/blog_publish.rs", "crates/actions/tests/blog_review.rs", "crates/actions/tests/content_multimedia_assets.rs"):
-    if not pathlib.Path(path).is_file():
-        missing.append(path)
-assert not missing, "CONTENT.11 acceptance targets absent: " + ", ".join(missing)
-print("CONTENT.11: the blog programme is reused unchanged and the multimedia asset plan tests exist")
-''''
+description = "the blog programme is reused unchanged and other multimedia shares the asset plan: bash scripts/ci/tests/content_wp2.sh contentwp2.6 && bash scripts/ci/tests/content_wp2.sh contentwp2.7 && bash scripts/ci/tests/content_wp2.sh contentwp2.8"
+command = '''bash scripts/ci/tests/content_wp2.sh contentwp2.6 && bash scripts/ci/tests/content_wp2.sh contentwp2.7 && bash scripts/ci/tests/content_wp2.sh contentwp2.8'''
 
 [[check]]
 id = "CONTENT.12"
@@ -200,15 +160,8 @@ command = '''python3 -I scripts/ci/check-content-plan.py --continuity'''
 id = "CONTENT.13"
 kind = "command"
 severity = "P0"
-description = "a deterministic vertical slice proves the pipeline end to end: crates/actions/tests/content_e2e.rs::deterministic_vertical_slice"
-command = '''python3 -c '
-import pathlib
-p = pathlib.Path("crates/actions/tests/content_e2e.rs")
-assert p.is_file(), "acceptance target absent: crates/actions/tests/content_e2e.rs"
-t = p.read_text(encoding="utf-8")
-assert len([line for line in t.splitlines() if line.strip()]) >= 5, "acceptance target empty: crates/actions/tests/content_e2e.rs"
-print("acceptance target present: crates/actions/tests/content_e2e.rs")
-''''
+description = "a deterministic vertical slice proves the pipeline end to end: bash scripts/ci/tests/content_wp5.sh contentwp5.6 && bash scripts/ci/tests/content_wp5.sh contentwp5.7"
+command = '''bash scripts/ci/tests/content_wp5.sh contentwp5.6 && bash scripts/ci/tests/content_wp5.sh contentwp5.7'''
 
 [[check]]
 id = "PIN.1"
@@ -284,3 +237,194 @@ id = "CONTENT-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "CONTENT-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[scenario]]
+id = "CONTENT.1"
+surface = "code"
+description = "a content spec is valid at /2 and legacy /1 stays accepted"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.1"
+
+[[scenario]]
+id = "CONTENT.2"
+surface = "code"
+description = "claims trace to pinned evidence and corrections supersede"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.2"
+
+[[scenario]]
+id = "CONTENT.3"
+surface = "code"
+description = "benchmarks and leaderboards carry caveats and never an official rank"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.3"
+
+[[scenario]]
+id = "CONTENT.4"
+surface = "code"
+description = "figures carry source-to-render provenance and freshness"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.4"
+
+[[scenario]]
+id = "CONTENT.5"
+surface = "code"
+description = "deterministic checks gate copy, evidence, SEO/a11y and links"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.5"
+
+[[scenario]]
+id = "CONTENT.6"
+surface = "code"
+description = "browser QA produces a report that gates delivery"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.6"
+
+[[scenario]]
+id = "CONTENT.7"
+surface = "code"
+description = "build/verify runs in a sandbox and delivery opens exactly one PR and never merges"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.7"
+
+[[scenario]]
+id = "CONTENT.8"
+surface = "code"
+description = "the website adapter emits the renderer contract and keeps the W1 seam"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.8"
+
+[[scenario]]
+id = "CONTENT.9"
+surface = "code"
+description = "a newsletter issue sends only behind a distinct approval and suppression"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.9"
+
+[[scenario]]
+id = "CONTENT.10"
+surface = "code"
+description = "a video-input pack hands off to the video studio without rendering"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.10"
+
+[[scenario]]
+id = "CONTENT.11"
+surface = "code"
+description = "the blog programme is reused unchanged and other multimedia shares the asset plan"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.11"
+
+[[scenario]]
+id = "CONTENT.12"
+surface = "code"
+description = "the CONTENT row is registered without duplicating a row or unit"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.12"
+
+[[scenario]]
+id = "CONTENT.13"
+surface = "code"
+description = "a deterministic vertical slice proves the pipeline end to end"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.13"
+
+# ── the scope map: the project's requirements, declared outputs and deliverable ──
+
+[[scope]]
+kind = "requirement"
+id = "CON-01"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-08"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "724327ce-b3e2-56ed-83fc-be2c8f937d8f"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:project-brief"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:inception-analysis"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:architecture-design"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:architecture-analysis"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:architecture-artifact"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:statement-of-architecture-work"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:delivery-contract"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:compliance-review"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:project-wbs"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:project-baseline"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:project-registers"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:change-control"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:user-stories"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:acceptance-criteria"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:definition-of-ready"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:definition-of-done"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:evidence"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[scope]]
+kind = "output"
+id = "CONTENT:closure-review"
+scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]

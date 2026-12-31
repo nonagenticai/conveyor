@@ -473,7 +473,7 @@
       "scenario": "a capability is created and published through the human gate",
       "service": "AS-05",
       "source": "docs/plans/architecture/services/AS-05-capability-register.md",
-      "source_sha256": "e257cff459f37ab25e8bf5665c0287dd8c2b7291abeb77349a3951b197e62556",
+      "source_sha256": "520ccfb121c672b7f61062f726a5868094a7ff86273e1c7905c476b0554746cf",
       "steps": [
         {
           "kind": "Given",
@@ -504,7 +504,7 @@
       "scenario": "a tenant edit through update survives and is not overwritten",
       "service": "AS-05",
       "source": "docs/plans/architecture/services/AS-05-capability-register.md",
-      "source_sha256": "e257cff459f37ab25e8bf5665c0287dd8c2b7291abeb77349a3951b197e62556",
+      "source_sha256": "520ccfb121c672b7f61062f726a5868094a7ff86273e1c7905c476b0554746cf",
       "steps": [
         {
           "kind": "Given",
@@ -531,7 +531,7 @@
       "scenario": "the seven default capability domains are seeded and listed",
       "service": "AS-05",
       "source": "docs/plans/architecture/services/AS-05-capability-register.md",
-      "source_sha256": "e257cff459f37ab25e8bf5665c0287dd8c2b7291abeb77349a3951b197e62556",
+      "source_sha256": "520ccfb121c672b7f61062f726a5868094a7ff86273e1c7905c476b0554746cf",
       "steps": [
         {
           "kind": "Given",
@@ -558,7 +558,7 @@
       "scenario": "capabilities.portfolio aggregates delivery by C-ID and reports unlinked rows",
       "service": "AS-05",
       "source": "docs/plans/architecture/services/AS-05-capability-register.md",
-      "source_sha256": "e257cff459f37ab25e8bf5665c0287dd8c2b7291abeb77349a3951b197e62556",
+      "source_sha256": "520ccfb121c672b7f61062f726a5868094a7ff86273e1c7905c476b0554746cf",
       "steps": [
         {
           "kind": "Given",
@@ -4891,7 +4891,7 @@
     {
       "path": "docs/plans/architecture/services/AS-05-capability-register.md",
       "scenarios": 4,
-      "sha256": "e257cff459f37ab25e8bf5665c0287dd8c2b7291abeb77349a3951b197e62556"
+      "sha256": "520ccfb121c672b7f61062f726a5868094a7ff86273e1c7905c476b0554746cf"
     },
     {
       "path": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",

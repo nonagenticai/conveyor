@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! The snapshot refuses an issue registry it cannot prove belongs to its tenant.
 //!
-//! `scripts/fetch-issues.sh` writes `{"schema":"issue-registry/v1","provenance":{"tenant":…,
+//! An issue registry input is `{"schema":"issue-registry/v1","provenance":{"tenant":…,
 //! "source":…},"issues":[…]}`. A registry fetched for another tenant, or one that declares no
 //! provenance at all, must never be injected into this tenant's programme; the accepted
 //! registry's provenance carries the content hash of its `issues` array.

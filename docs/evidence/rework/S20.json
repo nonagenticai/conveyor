@@ -97,10 +97,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b637-689a-7b09-b350-894490e095df: every value input is zero, 01a2b637-68b4-7a66-96fa-8a94c9f68049: every value input is zero, 01a2b637-68ce-781d-baa4-0f719513ff76: every value input is zero, 01a2b637-68e8-7187-92b9-d9901d58bd6b: every value input is zero, 01a2b637-6902-70be-ae17-cb60ef9ae53b: every value input is zero, 01a2b637-691b-7da6-ae43-709e12d2891e: every value input is zero, 01a2b637-6935-7657-802f-db1114fbfb1a: every value input is zero, 01a2b637-694f-73eb-ab1d-7dac2fe464a0: every value input is zero, 01a2b637-6969-72b5-a2b6-d87f6b070001: every value input is zero",
       "id": "S20-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,24 +124,87 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S20",
       "id": "S20-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S20 (P1)",
       "id": "S20-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-s20-eval-gate.py --self-test",
+      "content": {
+        "check_id": "S20-eval-gate",
+        "exit": 0,
+        "filters": [
+          "crates/store/tests/eval_climb_schema.rs::one_table_rls_forced_and_the_climb_exists",
+          "crates/store/tests/eval_climb_schema.rs::no_climb_spend_column",
+          "crates/actions/tests/eval_climb_gate.rs::no_round_before_the_plan_is_signed_and_none_without_a_baseline",
+          "crates/actions/tests/eval_climb_gate.rs::a_climb_cannot_redraw_the_split",
+          "crates/actions/tests/eval_regrade.rs::a_regrade_creates_a_new_variant_and_one_job_per_stored_slot",
+          "crates/actions/tests/eval_regrade.rs::an_ordinal_whose_input_changed_is_skipped_and_counted",
+          "crates/actions/tests/eval_compare.rs::compare_refuses_two_versions_or_graders_or_splits",
+          "crates/domain/tests/eval_climb_rules.rs::a_comparison_across_versions_graders_or_splits_is_refused",
+          "crates/domain/tests/eval_climb_rules.rs::both_signals_up_is_the_only_unambiguous_keep",
+          "crates/domain/tests/eval_climb_rules.rs::train_up_and_held_out_flat_is_a_revert",
+          "crates/domain/tests/eval_climb_rules.rs::a_train_down_held_out_up_pattern_needs_a_second_witness",
+          "crates/domain/tests/eval_climb_rules.rs::a_dropping_held_out_number_is_never_kept",
+          "crates/actions/tests/eval_stall.rs::a_fourth_content_round_is_refused",
+          "crates/domain/tests/eval_climb_rules.rs::a_fourth_content_round_is_refused",
+          "crates/actions/tests/eval_cost_walk.rs::no_round_without_registered_gates",
+          "crates/domain/tests/eval_climb_rules.rs::a_cost_walk_cannot_skip_a_lever",
+          "crates/actions/tests/eval_final.rs::a_two_round_climb_keeps_one_round_and_reverts_the_other_with_the_reason_recorded",
+          "crates/actions/tests/schema_contract.rs::the_lock_matches_the_served_document"
+        ],
+        "output_digest": "sha256:81b3b739bd6c44547ba3a86cc705322db341a4b399fae7137d90c4a9ebc81543",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s20-eval-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/eval_climb_gate.rs": "sha256:c50ef1cf66095046028b37766e5ba32dd6fd667ff24753d35bfb8405a0bdde2b",
+          "crates/actions/tests/eval_compare.rs": "sha256:b5fc410b1f31f510476d021085d5bfaf101b6085113922b4e6e36aa78a7f554a",
+          "crates/actions/tests/eval_cost_walk.rs": "sha256:4c7d63f3535c0cd6a820cd850b9621da01ba3095e4ea6561d9fb17914fabf532",
+          "crates/actions/tests/eval_final.rs": "sha256:5381cd1df148c65bdc83da02af291bb9c22a43ee7382e503b3e0cbba03faad19",
+          "crates/actions/tests/eval_regrade.rs": "sha256:c54f1a54a48bbe8e01753bc9168ef87be5a792bb0ecbbd275c0df1e1dc762139",
+          "crates/actions/tests/eval_stall.rs": "sha256:5a65218dab5435f837f363a890531fdfcce0468f6fa38515b216b7f9285dba19",
+          "crates/actions/tests/schema_contract.rs": "sha256:e040e2252564b23d7d251241115e55754d972aa79cf744769c8531e45b576662",
+          "crates/domain/tests/eval_climb_rules.rs": "sha256:b46ece94c533854bddbe681ede81544bd0578d91936b7c496c7d5fed780e7f2c",
+          "crates/store/tests/eval_climb_schema.rs": "sha256:9e8cee41dc9742dd393d8c26e2c5e09e64fbe3fa68f1966c550a1a6517304161"
+        },
+        "tests_passed": [
+          "crates/store/tests/eval_climb_schema.rs::one_table_rls_forced_and_the_climb_exists",
+          "crates/store/tests/eval_climb_schema.rs::no_climb_spend_column",
+          "crates/actions/tests/eval_climb_gate.rs::no_round_before_the_plan_is_signed_and_none_without_a_baseline",
+          "crates/actions/tests/eval_climb_gate.rs::a_climb_cannot_redraw_the_split",
+          "crates/actions/tests/eval_regrade.rs::a_regrade_creates_a_new_variant_and_one_job_per_stored_slot",
+          "crates/actions/tests/eval_regrade.rs::an_ordinal_whose_input_changed_is_skipped_and_counted",
+          "crates/actions/tests/eval_compare.rs::compare_refuses_two_versions_or_graders_or_splits",
+          "crates/domain/tests/eval_climb_rules.rs::a_comparison_across_versions_graders_or_splits_is_refused",
+          "crates/domain/tests/eval_climb_rules.rs::both_signals_up_is_the_only_unambiguous_keep",
+          "crates/domain/tests/eval_climb_rules.rs::train_up_and_held_out_flat_is_a_revert",
+          "crates/domain/tests/eval_climb_rules.rs::a_train_down_held_out_up_pattern_needs_a_second_witness",
+          "crates/domain/tests/eval_climb_rules.rs::a_dropping_held_out_number_is_never_kept",
+          "crates/actions/tests/eval_stall.rs::a_fourth_content_round_is_refused",
+          "crates/domain/tests/eval_climb_rules.rs::a_fourth_content_round_is_refused",
+          "crates/actions/tests/eval_cost_walk.rs::no_round_without_registered_gates",
+          "crates/domain/tests/eval_climb_rules.rs::a_cost_walk_cannot_skip_a_lever",
+          "crates/actions/tests/eval_final.rs::a_two_round_climb_keeps_one_round_and_reverts_the_other_with_the_reason_recorded",
+          "crates/actions/tests/schema_contract.rs::the_lock_matches_the_served_document"
+        ]
+      },
       "description": "the named tests exercise the declared gate clause by clause: one RLS-forced table with 0029 in the ledger and no spend column, no round before the plan is signed, the train/test split immovable by a climb, a grader fix re-grading stored transcripts into a new run, the comparison refusing across versions, graders or splits, the revert rules in the domain machine, a fourth content round refused after a stall, the cost walk's gates registered before round 1, the final report naming the winner, the served surface matching the lock, and the current preflight/gate-affected route replacing the retired rbuild --gate",
       "detail": "exit 0",
       "exit": 0,
@@ -154,27 +217,42 @@
     },
     {
       "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S20-project, S20-baseline, S20-charter, S20-contract, S20-review, S20-waivers, S20-pi-cadence, S20-pi-plan, S20-pi-objectives, S20-lessons, S20-wsjf, S20-demo-credits, S20-product, S20-artefact-standard, S20-rework, S20-eval-gate",
+      "detail": "the gate check 'S20-wsjf' did not pass; the gate check 'S20-artefact-standard' did not pass; the gate check 'S20-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S20-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-689a-7b09-b350-894490e095df: every value input is zero, 01a2b637-68b4-7a66-96fa-8a94c9f68049: every value input is zero, 01a2b637-68ce-781d-baa4-0f719513ff76: every value input is zero, 01a2b637-68e8-7187-92b9-d9901d58bd6b: every value input is zero, 01a2b637-6902-70be-ae17-cb60ef9ae53b: every value input is zero, 01a2b637-691b-7da6-ae43-709e12d2891e: every value input is zero, 01a2b637-6935-7657-802f-db1114fbfb1a: every value input is zero, 01a2b637-694f-73eb-ab1d-7dac2fe464a0: every value input is zero, 01a2b637-6969-72b5-a2b6-d87f6b070001: every value input is zero",
+    "S20-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S20",
+    "S20-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S20 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'S20-wsjf' did not pass; the gate check 'S20-artefact-standard' did not pass; the gate check 'S20-rework' did not pass"
+  ],
   "gate": "S20 is accepted when its gate is green: one RLS-forced table with `0029` in the ledger and no spend column, no round before the plan is signed, the train/test split immovable by a climb, a grader fix re-grading stored transcripts into a new run, the comparison refusing across versions, graders or splits, the revert rules in the domain machine, a fourth content round refused after a stall, the cost walk's gates registered before round 1, the final report naming the winner, the served surface matching the lock, and `rbuild --gate`.",
-  "generated_at": "2026-12-16T22:32:08.318437+00:00",
+  "generated_at": "2026-12-28T18:53:37.253134+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S20.toml",
   "name": "Eval hillclimb",
   "project": "S20",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

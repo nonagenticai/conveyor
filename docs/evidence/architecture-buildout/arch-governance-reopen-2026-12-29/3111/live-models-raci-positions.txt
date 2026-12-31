@@ -1,0 +1,252 @@
+SET
+models
+01a24d36-3046-77c6-b243-e3f25241fc7b|BLOG-PROGRAMME — Application communication, process realization and logical data (C / HLD)|archimate|3.2|3|01a26144-338f-7dbf-bdec-e72de52cd7bd|4|01a24d28-ff17-713e-9270-5e00b83ee86a|
+01a24d41-78f2-7170-8419-30acd9bbfa7a|BLOG-PROGRAMME — Application use case (C / HLD)|uml|2.5.1|2|01a24d5d-7fde-7831-ae8b-4c8eed595964|3|01a24d28-ff17-713e-9270-5e00b83ee86a|
+01a24d2e-6ae8-7746-a50c-8e4ef5b806fd|BLOG-PROGRAMME — Business capability map (B / HLD)|archimate|3.2|1|01a24d31-4b07-75ec-9e43-f3897150410e|2|01a24d28-ff17-713e-9270-5e00b83ee86a|
+01a24d32-2710-70f2-876b-b374ec0bcd3d|BLOG-PROGRAMME — Business use case (B / HLD)|uml|2.5.1|2|01a24d5c-1401-736d-981d-491410d70895|3|01a24d28-ff17-713e-9270-5e00b83ee86a|
+01a24d44-955c-73c5-b3e4-83d90917a867|BLOG-PROGRAMME — Project context and benefits (E / HLD)|archimate|3.2|1|01a24d4d-89ef-7b93-a82e-d4e722b6d209|2|01a24d28-ff17-713e-9270-5e00b83ee86a|
+01a24d29-7fd0-76f2-ae6c-710f8c9c40f2|BLOG-PROGRAMME — Solution concept (A / PSA)|archimate|3.2|2|01a24d2d-7787-7f36-8d68-7231a898c764|3|01a24d28-ff17-713e-9270-5e00b83ee86a|
+01a2ab48-538a-7352-9853-81191838d917|CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)|archimate|3.2|1|01a2b446-d9ff-7bfc-9eeb-dd134c967eab|3|01a29282-a9f9-7212-8798-0311e8be4fc7|
+01a2ab51-cb22-77fb-acf9-c52f017375ac|Conveyor programme Motivation & Strategy model core (C-U9)|archimate|3.2|1|01a2ac6a-b5f5-77ed-9655-565bef4e873d|2||01a1d039-0d24-7d16-ae52-4841e96ccfac
+01a2ab51-d8f7-7e13-b522-4c76cce01a3c|Conveyor — Technology Architecture (Phase D, HLD)|archimate|3.2|1|01a2ab55-6e04-7a33-9b6e-9338e00c96de|2|01a29281-ea0a-765f-8ef6-2b5f0d015b7e|
+01a2377c-51c5-7fcd-a5d6-b7a2906b1a90|DESIGN-PUBLISH — Benefits and project context (E / HLD)|archimate|3.2|1|01a23783-c8ba-7cad-bd73-d083cfe575be|2|01a1d039-0d39-7414-b43c-450de170ffe1|
+01a23779-73bc-7c6b-84c8-d53f4f1fd6e0|DESIGN-PUBLISH — Business capability map (B / HLD)|archimate|3.2|2|01a2377f-29c9-7701-90c9-b14d36d8bdb8|3|01a1d039-0d39-7414-b43c-450de170ffe1|
+01a23774-4e52-792b-ae88-173da3ae321c|DESIGN-PUBLISH — Solution concept (A / PSA)|archimate|3.2|2|01a2377e-945e-7937-80ca-d3fa53f524a3|3|01a1d039-0d39-7414-b43c-450de170ffe1|
+01a231d5-640b-7a09-a309-5e46f1b90b6c|GEMBA-WALK — Business capability map (B / HLD)|archimate|3.2|1|01a231d9-fd00-7396-a08e-012c56184667|2|01a21af4-f064-79b3-b302-7d9d81f9d072|
+01a231c2-a8d0-786d-a16f-e74fe84b742b|GEMBA-WALK — Principles (Preliminary / PSA)|archimate|3.2|32|01a245e4-2cc7-72e6-b212-18c88c059b97|33|01a21af4-f064-79b3-b302-7d9d81f9d072|
+01a231cd-0900-7e49-8d8a-5ea8e9205df6|GEMBA-WALK — Solution concept (A / PSA)|archimate|3.2|1|01a231d4-f146-7e67-a4bd-53ddb9f1a38a|2|01a21af4-f064-79b3-b302-7d9d81f9d072|
+01a260fd-9b99-7033-9828-c83ff2a8414a|M2 — Client surfaces and destinations|archimate|3.2|1|01a260ff-b686-7ffd-8446-6f3b1d3f49ea|2|01a260f9-567f-7bf9-a803-d62df315f434|
+01a260fa-a5c7-76cc-accc-8c53afea9b61|M2 — Content run orchestration|archimate|3.2|1|01a260fd-3eaa-74b4-9198-0d1ce95a1ecf|2|01a260f9-567f-7bf9-a803-d62df315f434|
+01a26185-6a85-7c25-a82d-615ec6c79e4d|M2 — Solution concept (A / PSA)|archimate|3.2|1|01a26186-82ca-7379-91fa-8e128596c61b|2|01a260f9-567f-7bf9-a803-d62df315f434|
+01a25011-4158-78c5-a649-026391177b2b|M5T — Content tool estate (component)|uml|2.5.1|2|01a25015-24b9-71c3-ba40-0a28d86f98aa|3|01a24d64-a5bf-7786-abc7-438220d129ff|
+01a25013-cd07-753b-afc1-d5c4110d33e9|M5T — Tenant endpoint resolution (sequence)|uml|2.5.1|1|01a25016-7f1e-7d29-a496-7f44c924a412|2|01a24d64-a5bf-7786-abc7-438220d129ff|
+01a249d5-54de-758e-aedf-a67c406fa4d6|P0 — Principles (Preliminary / PSA)|archimate|3.2|1|01a249dc-b739-7c91-842e-2822b8824a46|2|01a1dcb8-d24b-76de-b901-56fd56e001bc|
+01a239fd-45e1-7b12-8725-e910a762248e|P0 — Programme definition benefits and project context (E / HLD)|archimate|3.2|4|01a24d26-c9fb-735d-a8be-4f3c93b9a9c7|5|01a1dcb8-d24b-76de-b901-56fd56e001bc|
+01a239f8-ea29-7411-a2e8-0a3e52344d0f|P0 — Programme definition capability map (B / HLD)|archimate|3.2|2|01a24d25-d746-7ef0-9cde-017c2d1ab3af|3|01a1dcb8-d24b-76de-b901-56fd56e001bc|
+01a239f2-ce3e-70e3-bacb-fa300ffff3c7|P0 — Programme definition solution concept (A / PSA)|archimate|3.2|4|01a24d23-e380-739d-908b-25cc0ad252d4|5|01a1dcb8-d24b-76de-b901-56fd56e001bc|
+01a23278-3823-73fc-8a3e-0ec216c097ff|PLATFORM — Benefits and project context (E / HLD)|archimate|3.2|1|01a2327b-0503-70cd-b981-1afefce915b7|2|01a1d039-0d39-79ce-84b6-1173b94bc67f|
+01a23276-95f1-7b45-b94d-a44841b44e5a|PLATFORM — Business capability map (B / HLD)|archimate|3.2|2|01a23289-a61b-7e3a-8cda-b869205de3d1|3|01a1d039-0d39-79ce-84b6-1173b94bc67f|
+01a23273-6eef-7080-99c3-34a11ea7c1ec|PLATFORM — Solution concept (A / PSA)|archimate|3.2|2|01a23288-fe0a-7f20-8227-795a8b5be501|3|01a1d039-0d39-79ce-84b6-1173b94bc67f|
+01a1f802-a640-730e-800c-2e0028fcd2a7|Playwright architecture 1795162284707|archimate|3.2|0||1||
+01a23a58-53f2-7dc1-a0be-c20db0af62f5|S00 — Usage inventory capability map (B / HLD)|archimate|3.2|2|01a23a5d-e2f5-7f48-a847-ee779f23c4c4|3|01a1d039-0d26-7573-9b0c-e0f60af92003|
+01a23a51-03b9-78af-a04a-2ac25104b908|S00 — Usage inventory solution concept (A / PSA)|archimate|3.2|1|01a23a57-daab-74c9-974f-1cd85d877b29|2|01a1d039-0d26-7573-9b0c-e0f60af92003|
+01a23a67-69b8-7ee8-98e9-ebe11fd62b42|S01 — UI stack spike capability map (B / HLD)|archimate|3.2|1|01a23a69-9de2-78d3-ae72-70930efe9fa2|2|01a1d039-0d27-724c-9bae-af96b2d926b1|
+01a23a61-6d1f-7d03-afb3-9c46dd5683b4|S01 — UI stack spike solution concept (A / PSA)|archimate|3.2|1|01a23a66-ef81-7a8c-9693-8898e03e0e88|2|01a1d039-0d27-724c-9bae-af96b2d926b1|
+01a23a98-a805-7b7a-a337-bb8b755a130a|S02 — Skeleton capability map (B / HLD)|archimate|3.2|1|01a23a9b-92a8-70fe-8c04-36949d6c42fd|2|01a1d039-0d27-7b45-abb5-bf851a4c3d4a|
+01a23a92-4031-7d0b-b8ea-475aac3e2d58|S02 — Skeleton solution concept (A / PSA)|archimate|3.2|1|01a23a98-26fd-7d1e-9478-ecf745209a98|2|01a1d039-0d27-7b45-abb5-bf851a4c3d4a|
+01a23aa4-eb1d-71a3-808d-27da4fbcf859|S03 — Domain and schema capability map (B / HLD)|archimate|3.2|1|01a23aa7-fd1a-7686-ba35-ee2999aca3f4|2|01a1d039-0d28-743b-86c7-0d0698ed69c1|
+01a23a9e-5d70-7d90-9bb0-1835fdfa7fef|S03 — Domain and schema solution concept (A / PSA)|archimate|3.2|1|01a23aa4-702f-71bc-8d24-2b260b45980c|2|01a1d039-0d28-743b-86c7-0d0698ed69c1|
+01a23ab2-97bb-740d-9a0b-59be5ef37c97|S04 — Action registry capability map (B / HLD)|archimate|3.2|1|01a23ab5-673a-7b5b-a099-7fb2f627e068|2|01a1d039-0d28-7eb6-a62a-f420e742595c|
+01a23aac-4755-722e-a7cb-c8659567a8e1|S04 — Action registry solution concept (A / PSA)|archimate|3.2|1|01a23ab2-1a5b-7a76-bc22-b4425f04f3a7|2|01a1d039-0d28-7eb6-a62a-f420e742595c|
+01a2329c-f594-71a1-9322-df0f1f1f5b1c|S05 — Business capability map (B / HLD)|archimate|3.2|1|01a2329e-3fec-7001-b6a3-e59d5d6a3029|2|01a1d039-0d29-796d-967b-1e819a4dd40a|
+01a2329a-a884-7f1c-ad5f-78906a36d7d0|S05 — Solution concept (A / PSA)|archimate|3.2|1|01a2329c-bcd9-7941-9dd0-9ba8140bc251|2|01a1d039-0d29-796d-967b-1e819a4dd40a|
+01a232f3-432d-773e-a5d7-da015e8853c2|S06 — Business capability map (B / HLD)|archimate|3.2|1|01a232f4-8cf6-75d0-ae37-1e7eda216da5|2|01a1d039-0d2a-7007-bcd8-29bb24f36b54|
+01a232eb-f662-7e35-b50a-94bdb8c7e50e|S06 — Solution concept (A / PSA)|archimate|3.2|1|01a232f3-101e-7968-8d8b-106d2e8b7cf9|3|01a1d039-0d2a-7007-bcd8-29bb24f36b54|
+01a23abe-50e7-7fca-aaf5-e725ec099013|S06b — Agent interface capability map (B / HLD)|archimate|3.2|1|01a23ac0-4872-7372-9d88-026d083ea730|2|01a1d039-0d2a-7ea9-b809-929452f221fd|
+01a23ab9-8550-71d0-9d86-cbb9eed351f6|S06b — Agent interface solution concept (A / PSA)|archimate|3.2|1|01a23abd-d237-7122-ae3e-3eaf22a0f163|2|01a1d039-0d2a-7ea9-b809-929452f221fd|
+01a23ac9-0611-759c-b8dd-3e8e4fc768a7|S06c — MCP tasks capability map (B / HLD)|archimate|3.2|1|01a23aca-3381-7c0b-a4a5-6fc9168580fd|2|01a1d039-0d2b-7542-9574-e961ffd1b597|
+01a23ac4-7646-7ad0-942f-8ca44a80bf55|S06c — MCP tasks solution concept (A / PSA)|archimate|3.2|1|01a23ac8-8b37-7691-9b1a-d31f88fc7cec|2|01a1d039-0d2b-7542-9574-e961ffd1b597|
+01a23ad5-7de6-787d-b527-bd11372c9327|S06d — Interaction connector standard capability map (B / HLD)|archimate|3.2|1|01a23ad7-6884-7e8d-b4cd-a285b4cc2a15|2|01a1d039-0d2b-7b80-93fe-c1daf60c5c1f|
+01a23ace-8efe-7009-b157-593365d9260c|S06d — Interaction connector standard solution concept (A / PSA)|archimate|3.2|1|01a23ad4-fe04-77e5-99f2-d4e0b3f5014c|2|01a1d039-0d2b-7b80-93fe-c1daf60c5c1f|
+01a23ae1-5a6b-700a-9bc9-61c6894de749|S07 — Requirements and search capability map (B / HLD)|archimate|3.2|1|01a23ae4-9836-75f8-91ca-41a0dea9093e|2|01a1d039-0d2c-7322-b2f9-4dd041153894|
+01a23adb-4afc-790c-bb19-678dd1e0ed35|S07 — Requirements and search solution concept (A / PSA)|archimate|3.2|1|01a23ae0-dc1a-7357-9e47-7d38908a6b39|2|01a1d039-0d2c-7322-b2f9-4dd041153894|
+01a23aef-3790-79da-ac94-8e3b5273c31c|S08 — Governance, modelling, render and export capability map (B / HLD)|archimate|3.2|1|01a23af1-87c3-7524-8a1a-52b4b09248c6|2|01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2|
+01a23ae8-99ca-7d09-9e4a-29b43473394e|S08 — Governance, modelling, render and export solution concept (A / PSA)|archimate|3.2|1|01a23aee-ba62-7d4b-b4bf-f83a5d625ba5|2|01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2|
+01a23afc-3d13-795a-a6a9-660ce0bb263a|S09 — Documents and integrations capability map (B / HLD)|archimate|3.2|1|01a23b00-b48d-7d93-b843-889eda5a6c97|2|01a1d039-0d2d-71f1-a403-c9abe52c1888|
+01a23af5-7a8a-7be6-b236-ead0babc4fa7|S09 — Documents and integrations solution concept (A / PSA)|archimate|3.2|1|01a23afb-89ab-79d7-ac7c-33f3094a6c85|2|01a1d039-0d2d-71f1-a403-c9abe52c1888|
+01a23b11-8e61-7107-924a-d47663c9170d|S10 — Copilot / AG-UI capability map (B / HLD)|archimate|3.2|1|01a23b1c-964a-7866-a644-29544940d998|2|01a1d039-0d2d-787e-853e-fef542ec8815|
+01a23b06-5446-7f8a-b893-5c6da2f06150|S10 — Copilot / AG-UI solution concept (A / PSA)|archimate|3.2|3|01a23b1b-4cf3-79bf-94f5-9da0b47d4bb4|4|01a1d039-0d2d-787e-853e-fef542ec8815|
+01a23b27-c81c-7bea-bbae-d3b943277526|S11 — Processes, steps and SOPs capability map (B / HLD)|archimate|3.2|1|01a23b29-3c39-7984-ae1f-94e88d77d91e|2|01a1d039-0d2d-7ec6-aef0-4096ea66e7a4|
+01a23b24-efa9-75e3-9189-3b06bf77e242|S11 — Processes, steps and SOPs solution concept (A / PSA)|archimate|3.2|1|01a23b27-4bb3-7dc5-adab-8e755cb7cbb1|2|01a1d039-0d2d-7ec6-aef0-4096ea66e7a4|
+01a23b2f-a4b8-7e10-b294-e51a561d8103|S12 — UI build-out capability map (B / HLD)|archimate|3.2|1|01a23b30-4d2f-7c94-bbb2-b8b4edf7dd97|2|01a1d039-0d2e-7585-8cb4-ab197d2e6dab|
+01a23b2d-1e8e-7b43-9bc9-818c1799eb41|S12 — UI build-out solution concept (A / PSA)|archimate|3.2|1|01a23b2f-5da9-7e19-9a7b-c2e720e54da1|2|01a1d039-0d2e-7585-8cb4-ab197d2e6dab|
+01a23b36-e0bd-7e69-bf77-7b2320d5ff0e|S13 — Process engine capability map (B / HLD)|archimate|3.2|1|01a23b37-edd7-7287-8cb4-090a3ee97676|2|01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e|
+01a23b33-94db-770f-8e2f-0658699dbbaf|S13 — Process engine solution concept (A / PSA)|archimate|3.2|1|01a23b36-9965-79b8-8428-8edbebb16b23|2|01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e|
+01a23305-b275-7a0f-ad6e-5a46f696c33b|S14 — Business capability map (B / HLD)|archimate|3.2|1|01a23306-2447-7216-a393-7656e2186f92|2|01a1d039-0d2f-75f2-a1fb-aa95893aa206|
+01a23304-4af1-7210-9b62-c21da613d9a4|S14 — Solution concept (A / PSA)|archimate|3.2|1|01a23305-8068-7ace-a637-fca3ca9f0f26|2|01a1d039-0d2f-75f2-a1fb-aa95893aa206|
+01a23346-6efa-7f0c-aefe-41f089a556ed|S15 — Business capability map (B / HLD)|archimate|3.2|1|01a23347-f546-7eee-8996-b72972c277c7|2|01a1d039-0d2f-7ca0-9d3d-534ca7d673fb|
+01a23340-7d6b-7bb5-ad53-d597d7bbd7f8|S15 — Solution concept (A / PSA)|archimate|3.2|1|01a23345-f840-75a8-b8a6-62d4ab2d807b|2|01a1d039-0d2f-7ca0-9d3d-534ca7d673fb|
+01a23b3f-595a-773a-ab22-13d7d271bbd3|S16 — Inference ledger and prompt audit capability map (B / HLD)|archimate|3.2|1|01a23b3f-eb39-7e1f-9f9b-a78ec2543529|2|01a1d039-0d30-72a1-9bba-29fadf6170cf|
+01a23b3c-9191-7c76-85bd-4f74ec9b5aba|S16 — Inference ledger and prompt audit solution concept (A / PSA)|archimate|3.2|1|01a23b3f-121a-7e6a-b3ae-c9902b26b5f8|2|01a1d039-0d30-72a1-9bba-29fadf6170cf|
+01a233aa-2c96-7673-8882-75d877d7e2d0|S17 — Business capability map (B / HLD)|archimate|3.2|1|01a233b2-4ca5-7c32-b994-ce51976bd32a|2|01a1d039-0d30-794f-bd53-c72986b18e60|
+01a233a3-fcd2-7206-bcb4-00b2ae21f667|S17 — Solution concept (A / PSA)|archimate|3.2|2|01a233b1-9e67-7a19-9165-20303b6273c9|3|01a1d039-0d30-794f-bd53-c72986b18e60|
+01a2352b-3bb7-7cab-8cfb-bcb48334bf0d|S18 — Business capability map (B / HLD)|archimate|3.2|1|01a2352d-20a8-76c1-83b8-61990b113bc5|2|01a1d039-0d30-7f95-9d93-30eaabfec6da|
+01a23525-4a5c-7e34-a8be-0a569c2befa7|S18 — Solution concept (A / PSA)|archimate|3.2|1|01a2352a-c1cd-7053-8245-d613fb075727|2|01a1d039-0d30-7f95-9d93-30eaabfec6da|
+01a235c4-c278-77b3-a2ed-3da6492273af|S19 — Business capability map (B / HLD)|archimate|3.2|1|01a235c6-b5f9-77aa-a4de-83e11be97960|2|01a1d039-0d31-77b6-80e2-1c7205d63f99|
+01a235b3-a197-7741-b967-01377303a0a0|S19 — Solution concept (A / PSA)|archimate|3.2|1|01a235c4-423a-747a-9983-0c54ec09837f|2|01a1d039-0d31-77b6-80e2-1c7205d63f99|
+01a23b45-32f4-797c-8a12-f5accef7e20c|S20 — Eval hillclimb capability map (B / HLD)|archimate|3.2|1|01a23b46-223d-72df-9332-d42fa6ea5a0c|2|01a1d039-0d31-7d0f-ab1f-16240952e223|
+01a23b42-c215-75ad-9162-a035ae1000d8|S20 — Eval hillclimb solution concept (A / PSA)|archimate|3.2|1|01a23b44-e917-7ce8-a22a-529832ccf4b5|2|01a1d039-0d31-7d0f-ab1f-16240952e223|
+01a235d9-4bb7-7675-bb9a-bc34a09b2eba|S21 — Business capability map (B / HLD)|archimate|3.2|1|01a235db-91df-7cf5-8381-9f33d4cd475a|2|01a1d039-0d32-71f6-bad4-81493c102060|
+01a235cf-6a72-7482-bcd8-23da41700d75|S21 — Solution concept (A / PSA)|archimate|3.2|1|01a235d8-ce49-7150-bf39-ba6bbb36eef2|2|01a1d039-0d32-71f6-bad4-81493c102060|
+01a23b4c-bcc6-7001-b53f-46179e369d24|SPEC-V2 — Benefits and project context (E / HLD)|archimate|3.2|1|01a23b4f-0152-7339-bc19-0ff259a743d6|2|01a1d039-0d39-7f3b-bd04-211f7dfe1e50|
+01a23b4b-bd77-77b2-a51e-79aaca146927|SPEC-V2 — Business capability map (B / HLD)|archimate|3.2|1|01a23b4c-7048-721e-883b-96f9b983d17e|2|01a1d039-0d39-7f3b-bd04-211f7dfe1e50|
+01a25f48-5c7e-76fd-9465-e922a6e0c5c3|SPEC-V2 — Business use cases|uml|2.5.1|1|01a25f4c-572e-73c7-9dc7-03a07a0e1682|2|01a1d039-0d39-7f3b-bd04-211f7dfe1e50|
+01a23b4a-6c1c-727e-a3af-a4bd1ee79d19|SPEC-V2 — Solution concept (A / PSA)|archimate|3.2|1|01a23b4b-7d96-7e39-a216-0a189cb87d9b|2|01a1d039-0d39-7f3b-bd04-211f7dfe1e50|
+01a23b56-54b9-77cc-85ef-e31fe5ee18b5|T0 — Model and contracts capability map (B / HLD)|archimate|3.2|1|01a23b57-6172-7a53-87fc-51d17c5bc952|2|01a1d039-0d32-7734-98da-fb7f1e2386c7|
+01a23b53-ac15-7ebd-91ca-44245b4a9823|T0 — Model and contracts solution concept (A / PSA)|archimate|3.2|1|01a23b56-0c50-75f6-820f-09258fb44afa|2|01a1d039-0d32-7734-98da-fb7f1e2386c7|
+01a23b5d-396a-7061-b9e5-2774c44b4e8f|T1 — Plan spine capability map (B / HLD)|archimate|3.2|1|01a23b5e-c01a-7a13-8cb1-4ad53be28d84|2|01a1d039-0d32-7c81-8365-371217d16ef7|
+01a23b5a-3561-72c0-a255-353e0eefc26f|T1 — Plan spine solution concept (A / PSA)|archimate|3.2|1|01a23b5c-ef19-7f5b-b68a-cf1b4374ab53|2|01a1d039-0d32-7c81-8365-371217d16ef7|
+01a23b64-1f7a-71a3-bef1-444e825a98f3|T10 — SAFe cadence and MSP tranches capability map (B / HLD)|archimate|3.2|1|01a23b65-824b-7984-bb29-a1c8ede3dfa5|2|01a1d039-0d36-70c1-a5e8-f50956c5e3f9|
+01a23b61-8096-7a5b-98f0-ad468ad132c5|T10 — SAFe cadence and MSP tranches solution concept (A / PSA)|archimate|3.2|2|01a24d21-97ff-79b7-a82c-2bb4f82bd31a|4|01a1d039-0d36-70c1-a5e8-f50956c5e3f9|
+01a23b70-3a05-7d7e-ad94-53e7208e6831|T11 — Metrics, metering and maturity capability map (B / HLD)|archimate|3.2|1|01a23b71-e346-75ae-a290-325a6c463fb5|2|01a1d039-0d36-782b-8b18-ff07a64dedbe|
+01a23b6c-b939-7824-a23f-a20856a86fb0|T11 — Metrics, metering and maturity solution concept (A / PSA)|archimate|3.2|1|01a23b6f-f4d8-7755-872c-a65fd8228bff|2|01a1d039-0d36-782b-8b18-ff07a64dedbe|
+01a23b77-16ea-7ef7-a929-f33648f4506c|T12 — One organisation loop capability map (B / HLD)|archimate|3.2|1|01a23b78-28d2-7c14-a85e-182d25d0bd6e|2|01a1d039-0d36-7de8-891c-4d3dcf110cf5|
+01a23b74-b195-7ec7-9344-0e68e2e3eee4|T12 — One organisation loop solution concept (A / PSA)|archimate|3.2|1|01a23b76-d177-7468-8f05-a98eece3b107|2|01a1d039-0d36-7de8-891c-4d3dcf110cf5|
+01a23b7e-016f-737d-9585-6c5f7b760fa1|T13 — Tool platform capability map (B / HLD)|archimate|3.2|1|01a23b7f-21e4-7250-8262-066bfe75e712|2|01a1d039-0d37-730f-8f8a-2f50e5a0933d|
+01a23b7c-376e-7773-b3a8-f0185de3f774|T13 — Tool platform solution concept (A / PSA)|archimate|3.2|1|01a23b7d-baca-7448-b2f2-05da99bf7af3|2|01a1d039-0d37-730f-8f8a-2f50e5a0933d|
+01a23b84-acdf-74d1-877d-1eac70642902|T14 — Estate toolkits capability map (B / HLD)|archimate|3.2|1|01a23b85-dc4a-7b56-bd9b-ffb1a6b4e120|2|01a1d039-0d37-7896-adfb-fa7bd2279dfd|
+01a23b81-db32-7655-8f8a-d542cba4e9c1|T14 — Estate toolkits solution concept (A / PSA)|archimate|3.2|1|01a23b84-63db-722a-81c2-34dddeb2582c|2|01a1d039-0d37-7896-adfb-fa7bd2279dfd|
+01a23b8c-0dde-7596-bbf5-39fc7fd58ca1|T15 — Tool authoring and BYO capability map (B / HLD)|archimate|3.2|1|01a23b8d-03db-7baf-bbb4-8554b34ae815|2|01a1d039-0d37-7f20-9959-979c31daeb5e|
+01a23b88-c5f4-72c9-b9e0-4e36a7653dec|T15 — Tool authoring and BYO solution concept (A / PSA)|archimate|3.2|1|01a23b8b-c8c3-7798-9bc9-ea066256d8be|2|01a1d039-0d37-7f20-9959-979c31daeb5e|
+01a23b93-3afd-7f5b-9b6d-59f421d1eaa2|T16 — Procedure ingestion capability map (B / HLD)|archimate|3.2|1|01a23b94-07fc-757e-af6f-75a2848f4877|2|01a1d039-0d38-76fb-9394-b75934d16fcd|
+01a23b91-3d16-7975-9d34-8106b85789b3|T16 — Procedure ingestion solution concept (A / PSA)|archimate|3.2|1|01a23b92-f590-7b50-ba58-09b1160e7da8|2|01a1d039-0d38-76fb-9394-b75934d16fcd|
+01a23685-3dc3-7e98-abb6-554153e2909e|T17 — Business capability map (B / HLD)|archimate|3.2|1|01a23687-816a-7ff2-9f20-37e51520956d|2|01a1d039-0d38-7db1-b685-d76bd4cebf47|
+01a2367e-59f3-7bf8-adb3-6d947ee3a0fd|T17 — Solution concept (A / PSA)|archimate|3.2|1|01a23684-c402-7e05-9c8d-540c12d554b7|2|01a1d039-0d38-7db1-b685-d76bd4cebf47|
+01a2372e-0872-7a6c-8c8a-0e7fde674e43|T18 — Business capability map (B / HLD)|archimate|3.2|1|01a23730-fcb8-76e1-8260-0cd37e0f2df2|2|01a20c80-b734-748a-b299-879ea19be681|
+01a23728-e157-7947-b6a3-7a871c4ca534|T18 — Solution concept (A / PSA)|archimate|3.2|1|01a2372d-8f1e-7cee-9e9a-f1efcd38a521|2|01a20c80-b734-748a-b299-879ea19be681|
+01a23b9c-6aa3-7b2b-bc89-0bd76b12bdc4|T19 — Decision forums capability map (B / HLD)|archimate|3.2|1|01a23b9d-ed1d-7135-ba6e-4ccdde3bd91e|2|01a20c80-b9b8-7214-abc6-f2c4f75a1fc1|
+01a23b98-5919-777a-a673-015de0eee5b5|T19 — Decision forums solution concept (A / PSA)|archimate|3.2|1|01a23b9c-1f33-7531-8b60-140ef9803a7e|2|01a20c80-b9b8-7214-abc6-f2c4f75a1fc1|
+01a23054-ec34-7352-bb42-f6a8ad558a3e|T19F — Business capability map (B / HLD)|archimate|3.2|2|01a2305d-ff5d-7ac5-a426-6fc9f20cc45d|3|01a210ba-b6cb-76cc-82a3-a2b45cfb498f|
+01a23057-adfb-762b-9efa-40154bba447f|T19F — Business use case (B / HLD)|uml|2.5.1|2|01a2305e-8442-7e87-a95e-9649020f5873|3|01a210ba-b6cb-76cc-82a3-a2b45cfb498f|
+01a23048-0cb4-7c9a-85b7-61eac0010711|T19F — Solution concept (A / PSA)|archimate|3.2|4|01a2305d-7542-7de3-9ccc-b43b4d4d1d3e|5|01a210ba-b6cb-76cc-82a3-a2b45cfb498f|
+01a23ba4-b36a-756e-8671-68eaf04b61b2|T2 — Decision ladder capability map (B / HLD)|archimate|3.2|1|01a23ba6-4b01-7e98-8079-1da704971ddc|2|01a1d039-0d33-7282-b7b0-6dde32c38ab1|
+01a23ba1-1e5a-7998-bac1-fc5ff1cd9679|T2 — Decision ladder solution concept (A / PSA)|archimate|3.2|1|01a23ba4-6c14-755c-987b-3d6a79f2afd7|2|01a1d039-0d33-7282-b7b0-6dde32c38ab1|
+01a25c45-2af5-7aab-ab94-770e0016b1b8|T20 — Command structure capability map (B / HLD)|archimate|3.2|3|01a25c4f-760a-75f0-9a3c-2d53f438d327|4|01a249bc-6380-7de8-bf09-8367397aa880|
+01a25c36-4cb5-7548-a923-56142bd3e806|T20 — Command structure solution concept (A / PSA)|archimate|3.2|3|01a25c4e-ce7e-70c3-81d6-65a43d1982ec|4|01a249bc-6380-7de8-bf09-8367397aa880|
+01a23baa-e298-7edf-a045-6a9d48f9d9a4|T3 — PM job capability map (B / HLD)|archimate|3.2|1|01a23bab-e474-78ec-96d9-97c4290e84db|2|01a1d039-0d33-7915-8833-75f4dc31cc07|
+01a23ba9-0121-79b2-a286-f03db4746bc8|T3 — PM job solution concept (A / PSA)|archimate|3.2|1|01a23baa-97d8-74d5-9643-d4a06ee0ddc5|2|01a1d039-0d33-7915-8833-75f4dc31cc07|
+01a23bb2-126f-7f64-beab-a7e425a637f7|T4 — Kanban coach capability map (B / HLD)|archimate|3.2|1|01a23bb3-456f-7f95-b0b6-81997857e0bf|2|01a1d039-0d33-7e7e-890e-b437b0c78db9|
+01a23baf-ff72-7ff7-9aa7-61685f829ba6|T4 — Kanban coach solution concept (A / PSA)|archimate|3.2|1|01a23bb1-cd00-7234-a88c-00b30c6e2573|2|01a1d039-0d33-7e7e-890e-b437b0c78db9|
+01a23bb8-efbd-744f-b32f-5d75af93d058|T5 — Kata capability map (B / HLD)|archimate|3.2|1|01a23bb9-90ce-7203-b0e4-8415fb3bf72c|2|01a1d039-0d34-73db-975e-5d178d729cef|
+01a23bb6-0c76-7d6f-a96a-bffa6f00b2b3|T5 — Kata solution concept (A / PSA)|archimate|3.2|1|01a23bb8-a87f-7ce8-b3e7-f693c05af185|2|01a1d039-0d34-73db-975e-5d178d729cef|
+01a23bbf-fdff-70de-9db0-2e9197bfa842|T6 — Development project capability map (B / HLD)|archimate|3.2|1|01a23bc0-5095-7fe6-94a3-34ebee0fe92d|2|01a1d039-0d34-7973-8989-0b83246fc888|
+01a23bbd-9cb4-7c7b-9e64-fd2021fcb4ad|T6 — Development project solution concept (A / PSA)|archimate|3.2|1|01a23bbf-b8a5-7b2f-a377-bf04a1ac7e4f|2|01a1d039-0d34-7973-8989-0b83246fc888|
+01a23bc7-362b-7306-a54c-5aa77325e57d|T7 — Operations capability map (B / HLD)|archimate|3.2|1|01a23bc8-1ce0-7774-9cb9-1f3f529f32d1|2|01a1d039-0d34-7f89-a0be-f3de3c9f540e|
+01a23bc4-9daf-7189-b5e6-612f0bcde53a|T7 — Operations solution concept (A / PSA)|archimate|3.2|1|01a23bc6-ef93-7c80-b14a-970471c53b8d|2|01a1d039-0d34-7f89-a0be-f3de3c9f540e|
+01a23bcf-6b6e-76e1-a1ed-9e4c31b4a688|T8 — Organisational memory capability map (B / HLD)|archimate|3.2|1|01a23bd1-9aa4-7647-9d39-387ebe17b302|2|01a1d039-0d35-76bb-a22e-be49e3e95d16|
+01a23bcb-090d-77d4-910f-435b94b4c20a|T8 — Organisational memory solution concept (A / PSA)|archimate|3.2|1|01a23bce-c21f-751b-8c0a-2950182bfd02|2|01a1d039-0d35-76bb-a22e-be49e3e95d16|
+01a23bdb-4df0-75f6-aac8-748c0f714b60|T9 — TOGAF ADM capability map (B / HLD)|archimate|3.2|1|01a23bde-c029-7a1a-b3ff-44e722e4c2fa|2|01a1d039-0d35-7bd1-945d-cea12c5dfd6d|
+01a23bd5-b99c-7f68-8886-eaa76cddedfe|T9 — TOGAF ADM capability solution concept (A / PSA)|archimate|3.2|1|01a23bda-a5a1-793d-9b7a-6525dca06aab|2|01a1d039-0d35-7bd1-945d-cea12c5dfd6d|
+01a26154-3a6b-7ebc-87e4-239c1c0c8dc1|scratch probe model 20261210T185930Z|archimate|3.2|0||1||
+01a26154-26ed-75de-874d-405a353154a4|scratch probe model 20261210T185930Z|archimate|3.2|0||1||
+01a26154-2ee9-741e-8dd0-d2ee4c9ce658|scratch probe model 20261210T185930Z|archimate|3.2|0||1||
+01a26157-7b04-7494-9945-cd9c8a024a22|scratch probe model 20261210T190253Z|archimate|3.2|0||1||
+01a26157-72bd-7032-a4d7-4cb21f73aab2|scratch probe model 20261210T190253Z|archimate|3.2|0||1||
+01a26157-8575-769f-b5a4-e289ef4231fa|scratch probe model 20261210T190253Z|archimate|3.2|0||1||
+01a26159-6d99-79db-8295-309aff9431cb|scratch probe model 20261210T190505Z|archimate|3.2|0||1||
+01a26159-6174-7c91-8fd2-ae3da4202958|scratch probe model 20261210T190505Z|archimate|3.2|0||1||
+01a26159-5816-771b-94ac-8becc5276c2e|scratch probe model 20261210T190505Z|archimate|3.2|0||1||
+raci kinds
+capability|A|20
+capability|R|28
+department|A|5
+department|R|26
+programme|A|1
+programme|C|3
+programme|I|3
+programme|R|1
+project|A|75
+project|C|75
+project|I|75
+project|R|75
+positions
+01a2b85c-62bd-7ec8-8cb0-15890bf06b3f|Accountable executive — conveyor tenant (Sponsoring Group)|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+01a2b85c-cabd-7c2c-96cf-2951aac7b869|Architecture Board chair — conveyor buildout|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+01a2b85d-77ba-77eb-9792-1f4970dae7d1|Architecture Board member — conveyor buildout|01a21820-3510-7004-8233-05c71b3279e9
+01a2b85c-cb09-704d-8075-3eabe8be0e3d|Asset owner — conveyor buildout|01a21820-3510-7004-8233-05c71b3279e9
+01a2b85d-5394-7594-a65e-75a6f8673725|Backend engineer — delivery|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-cb9c-7bf3-a490-7a1c46a2fb97|Benefit owner — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-93a9-7246-a4db-4b8be166cfb8|Business Change Manager (BCM) — conveyor buildout|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+01a2b85e-a354-777e-8ec4-72ce2c3199a0|Business analyst — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85e-a368-73a8-964c-1a8155bada9d|Business analyst — project office|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-cbc7-7f1c-b839-9e62d88305a1|C2 data-architecture owner seat — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-cb1c-7d02-90c9-4b4f385b41be|Channel owner — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-53b0-7e46-b75e-40cc768dfbe6|Data engineer — delivery|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-a3ba-7d6e-9418-d51016f81634|Data owner / steward — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-aeb9-7471-9467-fa595772e378|Delivery lead — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-53ad-7136-8a82-0f37101d986e|Delivery lead — delivery|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-bea5-722f-afc3-38f0e152261a|Department lead — delivery|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+01a2b85c-be89-7f5d-9918-feba62c5124d|Department lead — improvement|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+01a2b85c-bf66-719b-849f-5140547bde78|Department lead — operations|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+01a2b85c-bea2-7a6a-8739-a8d166b0d5b5|Department lead — project office|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+01a2b85c-be61-7fb2-87e5-31c40b15e265|Department lead — verification|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+01a2b85c-bf7a-750e-b158-f7e7a3d3848b|Enterprise architect — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-53d0-7031-bc69-26d3835d283b|Frontend engineer — delivery|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-a40e-72e7-8d37-51e5d3c7e605|Incident commander — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-6084-779f-99eb-3cb0bf9ac3a7|Incident commander — operations|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-a445-780a-9ee6-1a36d958fd6f|Independent approver — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-602b-7b63-98da-9a479c43081a|Independent verifier — verification|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-9d31-72d7-8681-6f3e9eca66bc|Kanban coach — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-6cdb-738e-8bf8-d9429d886051|Kanban coach — improvement|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-a1cf-77c0-85af-0086ed580d7e|Kata owner — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-6ca4-71e9-8ddb-6b2cec22541b|Kata owner — improvement|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-a4ad-7509-8097-3acc6272279e|Knowledge owner — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-abdf-776a-94b7-63e644ce8120|Measurement engineer — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-6ca3-7416-aa77-186d39db2b68|Measurement engineer — improvement|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-a47c-76a8-9675-18297126baa7|Operations lead — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-600f-7161-9d8d-501afb7a6573|Operations lead — operations|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-bea7-7805-87be-342accc1410e|Owner signatory — conveyor buildout|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+01a2b85c-b25e-7f92-bf60-424546626ddf|PM job — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-6ca5-77ba-a77e-607c48ef4d8d|PM — project office|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-a508-767d-8975-1e17c206ec75|PMO analyst — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-be5f-7974-8513-70a044e4d2d0|PMO lead — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-6c4a-7cc8-803f-902ac2faa19c|PMO lead — project office|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-b114-705c-92d8-36f1ca6938fd|Performance engineer — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-6043-7df5-8c75-5548bbbc6c8d|Performance engineer — verification|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-53b7-7c3a-8acc-ce1dbd7aa06e|Platform engineer — delivery|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-b1ff-7240-b24f-d1b547ded63d|Platform operator — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-60e1-7734-8f3b-e5b6ffccb68f|Platform operator — operations|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-6c8a-7e41-abd7-1a63a52ac95d|Portfolio analyst — project office|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-b1d9-7cf1-a761-ddc89f46f08a|Product owner — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-5fae-727b-a2e6-b14b9e63d455|Product owner — delivery|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-95c3-70de-96ab-8465254baf1b|Programme Board seat — conveyor buildout|01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+01a24266-9cad-7336-ab8f-e3d0cd70febc|Programme accountable — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-94cc-70dc-88a5-498a38108f82|Programme architect — conveyor buildout|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-94da-7ffd-9fdc-49203fe114a1|Programme manager — conveyor buildout|01a21820-3510-7004-8233-05c71b3279e9
+01a2b85d-6c50-71a0-a26d-58478d6ee82a|Programme manager — project office|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-6c17-7fa2-80b4-16605770f3bd|Project manager (PM job) — project office|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-d285-719c-87b4-5fbd36657fe4|Project manager — A1|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-d6da-7539-ba18-5b992ccd8ec0|Project manager — ARCH-BIZ|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-d755-7561-ac85-d53e6101bddf|Project manager — ARCH-DATA|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-d829-77b6-8b74-0519149399b5|Project manager — ARCH-MODEL|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-d7e9-7ee9-94c8-1ef2247a9052|Project manager — ARCH-PRELIM|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-d86a-7f4b-99fb-4cd8040357b7|Project manager — ARCH-PRINCIPLES|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-d814-7416-a8b2-adb569c3bf56|Project manager — ASSET|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-d8f0-720d-84f9-fd6447395c21|Project manager — C1|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-dec2-7308-805c-5f81ee63d577|Project manager — C2|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-e3ab-7497-abc6-175ee4f53e27|Project manager — CODING-DRILL|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-e3df-7f0b-bdba-0bab0378a134|Project manager — CONTENT|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-e3fb-74fa-8197-69572f9b29bd|Project manager — DESIGN-PUBLISH|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-e4a2-744c-aec8-93fe804d69ef|Project manager — GEMBA-WALK|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-e4a2-701b-8290-92f636e162ea|Project manager — M0|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-e51c-7488-b056-b4827e7677bb|Project manager — M1|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-e57f-7f44-a04f-65bb1e2bc737|Project manager — M3|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-eb96-7b1b-8982-e568aaa6392e|Project manager — M4|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-effc-79a8-a795-ba52f400b3e3|Project manager — M5A|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-f13c-766e-b831-0ab3dbc07055|Project manager — M5B|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-f1af-7914-9146-796920384b51|Project manager — M5C|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-f1cf-7aae-8bad-0d5fe1156acd|Project manager — M5T|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-f1fe-7f4a-b0a8-d651897ac014|Project manager — M5V|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-f234-7aad-b534-2d42bf3f1a4d|Project manager — M8|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-f238-74d4-8ed3-5ab601b37a29|Project manager — P0|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-f7c7-7ae5-aa95-881540ea6e46|Project manager — PLATFORM|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-fbeb-7f63-ad20-7ec88fbf770e|Project manager — S00|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-fd01-7db4-9245-da4258ed7ac4|Project manager — S01|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-fda9-7d65-bce5-27bb95c63644|Project manager — S02|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-fe11-72be-990c-2ed7394cc776|Project manager — S03|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-fe37-718b-8083-5675f958bcd6|Project manager — S04|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-fe66-7808-9eb2-ecdddc3c0de0|Project manager — S05|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85c-fea2-734f-9a93-29fea60ec5b2|Project manager — S06|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-03fb-769a-90a8-96520f7b6879|Project manager — S06b|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-0803-7f99-ad46-38be5f6dd595|Project manager — S06c|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-091f-7019-a7a6-5fed5287c059|Project manager — S06d|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-09f4-7ce6-810f-fde7b2474e4d|Project manager — S07|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-0a4d-773e-b02f-bdfcd78523aa|Project manager — S08|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-0a58-7b91-b5f8-52f308ad9b8e|Project manager — S09|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-0a90-7e3a-a4ba-55e00d309178|Project manager — S10|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-0b1e-7abc-a655-b17a9c68e21b|Project manager — S11|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-101a-7abb-8b48-22e1678fd180|Project manager — S12|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-1401-769a-b7e2-5383ea0760d8|Project manager — S13|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-14d0-71dd-a478-94519232b9c5|Project manager — S14|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-160a-72bb-af10-635311185e46|Project manager — S15|01a1e8a7-8b23-76a9-9114-aafb95f7a545
+01a2b85d-1669-7cde-8c23-054c431dcb44|Project manager — S16|01a1e8a7-8b23-76a9-9114-aafb95f7a545

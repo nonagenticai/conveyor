@@ -60,6 +60,7 @@ pub struct PolicyDoc {
     #[serde(rename = "schema")]
     pub schema_version: i32,
     pub setup: String,
+    #[serde(deserialize_with = "crate::tiers::policy_tiers")]
     pub tiers: BTreeMap<String, Vec<Hop>>,
 }
 
@@ -70,6 +71,15 @@ pub struct ActivePolicy {
 }
 
 impl ActivePolicy {
+    /// Whether any hop names `model` itself, as a policy over the tenant's own credential does.
+    pub fn names_model(&self, model: &str) -> bool {
+        self.doc
+            .tiers
+            .values()
+            .flatten()
+            .any(|hop| hop.model == model)
+    }
+
     /// Setup 2/3, or ANY non-platform hop, spends someone else's money: the tenant must be proven
     /// inline by the licence server, never merely asserted by a header.
     pub fn requires_proven_tenant(&self) -> bool {
@@ -108,26 +118,22 @@ pub struct ResolvedHop {
     pub hop: Hop,
 }
 
-/// The tier a request names, or `None` for a concrete model. The human model identifiers
-/// `small`/`medium`/`large` and the deployed catalog aliases (`small`, `tier-low`, `medium`,
-/// `tier-medium`, `tier-flash`, `tier-high`) map onto the policy tiers so a tenant with an active
-/// policy can request them; an undeclared name such as `tier-small` stays concrete.
+/// The tier a request names, or `None` for a concrete model. An undeclared name such as
+/// `tier-small` stays concrete.
 fn requested_tier(model: &str) -> Option<&'static str> {
     match model.trim().to_ascii_lowercase().as_str() {
-        "small" | "tier-low" | "tier-flash" => Some("small"),
-        "medium" | "tier-medium" => Some("medium"),
-        "tier-high" | "large" => Some("high"),
         "default" | "" => Some("medium"),
-        _ => None,
+        name => crate::tiers::named(name),
     }
 }
 
 /// Nearest larger, then smaller.
 fn inheritance(tier: &str) -> &'static [&'static str] {
     match tier {
-        "small" => &["small", "medium", "high"],
-        "high" => &["high", "medium", "small"],
-        _ => &["medium", "high", "small"],
+        "small" => &["small", "medium", "large", "extra-large"],
+        "large" => &["large", "extra-large", "medium", "small"],
+        "extra-large" => &["extra-large", "large", "medium", "small"],
+        _ => &["medium", "large", "extra-large", "small"],
     }
 }
 
@@ -357,7 +363,7 @@ mod tests {
             r#"{{"medium":[{}]}}"#,
             platform_hop("local-llm", "pgx-local")
         ));
-        // No `high` tier: `high` inherits medium before falling back to small.
+        // No `large` tier: `large` inherits medium before falling back to small.
         assert!(resolve(&only_medium, "tier-high", true, None).is_some());
         // No `small` tier: smallest asks medium first. `small` and the live `tier-low` alias
         // both map to the small tier.
@@ -370,8 +376,35 @@ mod tests {
         ));
         assert!(resolve(&only_small, "small", true, None).is_some());
         assert!(resolve(&only_small, "tier-low", true, None).is_some());
-        // `high` tries high -> medium -> small, so it still resolves.
+        // `large` tries every other tier before giving up, so it still resolves.
         assert!(resolve(&only_small, "tier-high", true, None).is_some());
+    }
+
+    #[test]
+    fn a_stored_high_tier_is_the_large_one_and_extra_large_is_its_own() {
+        let stored = doc(&format!(
+            r#"{{"medium":[{}],"high":[{}]}}"#,
+            platform_hop("local-llm", "pgx-local"),
+            platform_hop("local-llm", "pgx-large")
+        ));
+        let served = |document: &PolicyDoc, model: &str| {
+            resolve(document, model, true, None).expect("hops")[0]
+                .hop
+                .target
+                .provider
+                .clone()
+        };
+        for model in ["large", "tier-high", "extra-large"] {
+            assert_eq!(served(&stored, model), "pgx-large", "{model}");
+        }
+        assert_eq!(served(&stored, "medium"), "pgx-local");
+        let four = doc(&format!(
+            r#"{{"large":[{}],"extra-large":[{}]}}"#,
+            platform_hop("local-llm", "pgx-large"),
+            platform_hop("local-llm", "pgx-xl")
+        ));
+        assert_eq!(served(&four, "extra-large"), "pgx-xl");
+        assert_eq!(served(&four, "large"), "pgx-large");
     }
 
     #[test]

@@ -10,6 +10,9 @@
 #   an unfilled PR DoD cell (`unit_dod_unfilled`), and grandfathers a pre-gate unit
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+# Hermetic fixture: the checker reads the Actions event payload (GITHUB_EVENT_PATH) in CI for
+# the live PR metadata and the open-PR list; a fixture run must not inherit the runner's event.
+unset GITHUB_EVENT_PATH
 
 P="python3 scripts/ci/pr_contract.py"
 tmp=$(mktemp -d)
@@ -675,9 +678,8 @@ else
   bad "T2 expected exit 1 naming cjs-binding.1, got exit $rc: $out"
 fi
 
-# T3 — a tag inside a proof's fixture STRING is data, not a declaration: check-console.cjs carries
-# `@verify=SPEC.1` in its own fixtures, and counting it would make SPEC.1 ambiguous with
-# crates/store/tests/snapshot_scope.rs.
+# T3 — a tag inside a proof's fixture STRING is data, not a declaration: a checker carrying
+# `@verify=SPEC.1` in its own fixtures would make SPEC.1 ambiguous with its real test file.
 fixture_tree="$tmp/fixture-tree"
 mkdir -p "$fixture_tree/docs/design/scripts"
 printf '%s\n' 'const spec = "@verify=cjs-binding.1";' >"$fixture_tree/docs/design/scripts/check-bar.cjs"
@@ -1215,6 +1217,8 @@ if 'EVENT_ACTION: ${{ github.event.action }}' not in checks_block:
     problems.append("the checks aggregate does not read github.event.action")
 if "EVENT_ACTION:-" not in checks_block or '"edited"' not in checks_block:
     problems.append("the checks aggregate has no body-edit branch")
+if "scripts/ci/pr_checks_verdict.py --mode" not in checks_block:
+    problems.append("the checks aggregate does not hold a body edit to the real suite (#4353)")
 if "PR_CONTRACT_RESULT" not in checks_block:
     problems.append("the checks aggregate does not read the pr-contract result")
 pr_contract_block = text.split("  pr-contract:\n", 1)[1].split("  checks:\n", 1)[0]
@@ -1263,7 +1267,10 @@ cat >>"$T/scripts/ci/tests/fixture_ids.sh" <<'EOF'
 # @verify=ANCH.1
 EOF
 cat >"$A/seq.json" <<'EOF'
-{"tranches": [{"number": 0, "name": "Tranche 0", "state": "planned"}], "projects": []}
+{"tranches": [{"id": "tr0", "number": 0, "name": "Tranche 0", "state": "authorised"}],
+ "projects": [{"id": "p-remed", "key": "REMED", "status": "active", "meta": {"tranche": 0}}],
+ "wbs_nodes": [{"id": "aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee", "kind": "work_package", "project_id": "p-remed"}],
+ "project_baselines": [{"id": "b1", "project_id": "p-remed", "kind": "scope", "approved_by": "approver", "taken_by": "taker", "snapshot": {"frozen": true, "wbs": [{"id": "aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee"}]}}]}
 EOF
 cat >"$A/issue.md" <<'EOF'
 ## Work-package anchor (ADR 0043)
@@ -1313,7 +1320,7 @@ Feature: a work-package anchor PR carries its own four artefacts
 |---|---|---|---|---|
 | `@verify=ANCH.1` | `bash scripts/ci/tests/fixture_ids.sh ANCH.1` | pass | `abc1234` | `bash scripts/ci/tests/fixture_ids.sh ANCH.1` |
 EOF
-printf '%s\n' '["work-package", "REMED"]' >"$A/labels-anchor.json"
+printf '%s\n' '["work-package", "REMED", "wp:aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee"]' >"$A/labels-anchor.json"
 printf '%s\n' '["REMED"]' >"$A/labels-unit.json"
 printf '%s\n' 'scripts/ci/tests/fixture_ids.sh' >"$A/changed.txt"
 rc=0

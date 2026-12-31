@@ -1,0 +1,12 @@
+{
+ "baseline_id": "01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2",
+ "body": "Accept the ARCH-DATA T0 work packages and the deliverable against the approved scope baseline 01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2: the work is delivered by PR #4338 (merged), whose behavioural acceptance passes (ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5) at the merge commit. The change cites the baseline it amends because the baseline is approved and frozen.",
+ "impact": {
+  "cost": "no cost change",
+  "risk": "reduces delivery risk: the T0 work packages are accepted on evidence",
+  "schedule": "no schedule change; the work is complete at the PR merge",
+  "scope": "Accept the ARCH-DATA T0 WBS work packages and the deliverable; no new scope is added beyond the approved baseline."
+ },
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "title": "Accept the ARCH-DATA T0 work packages and record the deliverable (PR #4338)"
+}

@@ -1,8 +1,9 @@
 [project]
 key = "CODING-DRILL"
 name = "coding-drill — the live ladder proof"
+evidence_class = "behavioural"
 gate = "An agent provisions a repository through the coding tool: the coding job and workspace actions dispatch to the coding service with the caller's tenant; the project row stays active in tranche 14 for the live ladder probe; its decision record is accepted"
-gate_checks = ["CODING-DRILL-capability-gate"]
+gate_checks = ["CODING-DRILL-capability-gate", "CODING-DRILL-scope-coverage", "CODING-DRILL-baseline"]
 
 # CODING-DRILL-capability-gate — the project's declared gate (docs/decisions/0035-coding-drill-
 # decision-record.md and the project description) bound to the named existing tests and
@@ -20,8 +21,89 @@ gate_checks = ["CODING-DRILL-capability-gate"]
 #   * "its decision record is accepted" — ADR 0035 records status Accepted, the project id,
 #     tranche 14 and the retirement clause.
 [[check]]
+id = "CODING-DRILL-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "CODING-DRILL-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every CODING-DRILL baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[check]]
 id = "CODING-DRILL-capability-gate"
 kind = "command"
 severity = "P0"
 description = "the declared CODING-DRILL gate is discharged by five sha256-pinned non-ignored coding job/workspace tests, the declared action names, the active tranche-14 project row and board card, the epic output and the accepted decision record"
 command = '''python3 -I scripts/check-coding-drill-gate.py --self-test'''
+
+# ── CODING-DRILL's behavioural scenarios (close plan B2 / manifest backfill) ──────────────
+#
+# The three prior ids the A3 plan records for CODING-DRILL (CODING-DRILL.1, CODING-DRILL.2,
+# CODING-DRILL.3) are the meta/audit checks of scripts/ci/tests/test_audit_coding_drill.py
+# (manifest discharges the gate, closure-output provenance, live-status truth) — properties of
+# the acceptance tooling, not of the coding service's delivered behaviour. By the recorded
+# decision for T0 (#4299, P2.1) and the ARCH-* backfill, a behavioural gate declares only the
+# project's own executable scenarios. The scenarios below prove the coding job/workspace
+# capability's behaviour from the named Rust tests (the same tests
+# scripts/check-coding-drill-gate.py binds clause by clause and pins in
+# docs/evidence/rework/CODING-DRILL/test-pins.json). The gate's record clauses (the row stays
+# active in tranche 14, its decision record is accepted) are snapshot facts discharged by
+# CODING-DRILL-capability-gate, not behavioural scenarios. Each command runs
+# scripts/ci/tests/coding_drill_acceptance_proof.sh <id>, which asserts the named Rust test is
+# defined and not #[ignore]d; the Rust proof itself runs in preflight.yml / ci-public.
+
+[[scenario]]
+id = "CODINGDRILL.1"
+surface = "code"
+description = "a coding job carries the caller's tenant and verbatim body (crates/actions/tests/coding_jobs.rs::a_coding_job_carries_the_callers_tenant_and_verbatim_body)"
+command = "bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.1"
+
+[[scenario]]
+id = "CODINGDRILL.2"
+surface = "code"
+description = "a granted agent reaches coding through the broker (crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker)"
+command = "bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.2"
+
+[[scenario]]
+id = "CODINGDRILL.3"
+surface = "code"
+description = "a coding job created from a run is recorded on the run (crates/actions/tests/coding_jobs.rs::a_coding_job_created_from_a_run_is_recorded_on_the_run)"
+command = "bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.3"
+
+[[scenario]]
+id = "CODINGDRILL.4"
+surface = "code"
+description = "the coding create schema mirrors the coding contract (crates/actions/tests/coding_jobs.rs::the_create_schema_mirrors_the_coding_contract)"
+command = "bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.4"
+
+[[scenario]]
+id = "CODINGDRILL.5"
+surface = "code"
+description = "every workspace action dispatches to its coding route with the tenant (crates/actions/tests/coding_workspaces.rs::every_workspace_action_dispatches_to_its_coding_route_with_the_tenant)"
+command = "bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.5"
+
+# ── the scope map: CODING-DRILL's requirements, deliverable and published epic output ───────
+
+[[scope]]
+kind = "requirement"
+id = "CON-07"
+scenarios = ["CODINGDRILL.1", "CODINGDRILL.2", "CODINGDRILL.3", "CODINGDRILL.4", "CODINGDRILL.5"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-08"
+scenarios = ["CODINGDRILL.1", "CODINGDRILL.2", "CODINGDRILL.3", "CODINGDRILL.4", "CODINGDRILL.5"]
+
+[[scope]]
+kind = "output"
+id = "f6c244b0-8e94-56c7-99f6-3bd24a15e085"
+scenarios = ["CODINGDRILL.1", "CODINGDRILL.2", "CODINGDRILL.3", "CODINGDRILL.4", "CODINGDRILL.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2759c-6fff-7356-974d-81057d2f107c"
+scenarios = ["CODINGDRILL.1", "CODINGDRILL.2", "CODINGDRILL.3", "CODINGDRILL.4", "CODINGDRILL.5"]

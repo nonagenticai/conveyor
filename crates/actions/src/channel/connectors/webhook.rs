@@ -157,6 +157,14 @@ fn send(request: SendRequest) -> SendFuture {
             let Some(secret) = request.secrets.get(secret_name) else {
                 return SendOutcome::failed(None, "the outbound secret is missing");
             };
+            // The config may name any tenant secret, including the GitHub App credential.
+            if !conveyor_store::secret::is_raw_bearer(secret) {
+                return SendOutcome::failed(
+                    None,
+                    "the outbound secret is not a raw bearer token; a JSON or PEM credential is \
+                     never sent",
+                );
+            }
             let header = config
                 .outbound_auth_header
                 .as_deref()
@@ -252,6 +260,53 @@ mod tests {
             "endpoint_url": "http://127.0.0.1:9/hook",
             "incoming_secret": "in",
         })
+    }
+
+    #[tokio::test]
+    async fn a_structured_outbound_secret_is_never_sent() {
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let app = axum::Router::new().fallback({
+            let seen = seen.clone();
+            move |headers: HeaderMap| {
+                let seen = seen.clone();
+                async move {
+                    let auth = headers.get("authorization").and_then(|v| v.to_str().ok());
+                    seen.lock()
+                        .expect("lock")
+                        .push(auth.unwrap_or_default().to_owned());
+                }
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the webhook");
+        let addr = listener.local_addr().expect("webhook addr");
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        let request = |secret: &str| SendRequest {
+            config: json!({
+                "endpoint_url": format!("http://{addr}/hook"),
+                "incoming_secret": "in",
+                "outbound_secret": "github.token",
+            }),
+            secrets: BTreeMap::from([("github.token".to_owned(), secret.to_owned())]),
+            text: "hello".to_owned(),
+        };
+        for secret in [
+            r#"{"app_id":1,"private_key_pem":"KEY_MARKER"}"#,
+            "\u{feff}{\"app_id\":1,\"private_key_pem\":\"KEY_MARKER\"}",
+            "-----BEGIN KEY_MARKER",
+        ] {
+            let outcome = send(request(secret)).await;
+            assert!(!outcome.ok, "{secret:?} was sent");
+            let error = outcome.error.expect("a reason");
+            assert!(error.contains("not a raw bearer token"), "{error}");
+            assert!(!error.contains("KEY_MARKER"), "{error}");
+        }
+        assert!(seen.lock().expect("lock").is_empty(), "nothing was sent");
+        assert!(send(request("s3cret")).await.ok);
+        assert_eq!(*seen.lock().expect("lock"), ["Bearer s3cret"]);
     }
 
     #[test]

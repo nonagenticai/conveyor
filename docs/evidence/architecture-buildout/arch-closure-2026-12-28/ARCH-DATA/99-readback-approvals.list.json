@@ -1,0 +1,132 @@
+{
+  "items": [
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:12:25.032679Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:12:27.715003Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-DATA cost baseline 01a2bbb5-388a-7802-b4f5-0a801d5c84bd freezes the project's existing WBS and register with an empty insert.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the cost baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2bbb5-3954-7001-aeb3-4c05224575f3",
+      "kind": "pm",
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:12:19.979225Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:12:22.502181Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-DATA schedule baseline 01a2bbb5-24e4-764a-a875-81902e24433f freezes the project's existing WBS and register with an empty insert.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the schedule baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2bbb5-25ae-7ce0-9618-d9f47fa4a04a",
+      "kind": "pm",
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:12:08.490159Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:12:17.415210Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-DATA scope baseline 01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2 freezes the project's existing WBS and register with an empty insert.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the scope baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2bbb4-f8a7-7d6a-9cd7-a997df8eba66",
+      "kind": "pm",
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:11:57.322782Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:12:05.466784Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the requester georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-DATA charter asset 01a2bbb4-cb86-7d8a-b0c0-78854340dc06 records the project's charter and scope.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the charter for ARCH-DATA",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97",
+      "kind": "pm",
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+ "approval_id": "01a2c0a4-c283-73e6-9178-cdf272dc148a",
+ "decision": "approve",
+ "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+ "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545) under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: archive the open architecture_task card 'P3.M1.2 \u2014 database-is-the-truth refactor \u2014 drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold DP-1\u2026DP-13 (R-02/R-04/R-12/R-14/R-15/R-16/R-17) (#3117)' (01a29284-6584-7acc-aa80-86a64a0e4789) on ARCH-DATA (closure_open_cards, B14)."
+}

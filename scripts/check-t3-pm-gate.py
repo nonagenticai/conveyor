@@ -714,7 +714,7 @@ def self_test() -> int:
 
         original_manifest = MANIFEST
         with tempfile.TemporaryDirectory() as manifest_tmp:
-            text = MANIFEST.read_text(encoding="utf-8").replace(', "T3-pm-gate"]', "]")
+            text = re.sub(r',\s*"T3-pm-gate"', "", MANIFEST.read_text(encoding="utf-8"), count=1)
             path = Path(manifest_tmp) / "T3.toml"
             path.write_text(text, encoding="utf-8")
             MANIFEST = path

@@ -1,0 +1,3142 @@
+{
+ "card_type": "development_feature_new",
+ "entries": [
+  {
+   "action": "create_card",
+   "card_name": "A1 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "A1",
+   "status": "planned",
+   "title": "A1 \u2014 architecture contract and scope baseline",
+   "wp8": "7a8724d2",
+   "wp_uuid": "7a8724d2-b452-567d-8cd7-39facf777633"
+  },
+  {
+   "action": "create_card",
+   "card_name": "A1 \u2014 Agent platform not absorbed (CON-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "A1",
+   "status": "planned",
+   "title": "A1 \u2014 Agent platform not absorbed (CON-02)",
+   "wp8": "e8580f6c",
+   "wp_uuid": "e8580f6c-6063-5b00-b4b8-a3cfe1925c4d"
+  },
+  {
+   "action": "create_card",
+   "card_name": "A1 \u2014 Customer care stays agent-platform work (CON-04)",
+   "card_type_code": "development_feature_new",
+   "project_key": "A1",
+   "status": "planned",
+   "title": "A1 \u2014 Customer care stays agent-platform work (CON-04)",
+   "wp8": "59132780",
+   "wp_uuid": "59132780-010c-588e-a2c1-71d05ec74b62"
+  },
+  {
+   "action": "create_card",
+   "card_name": "A1 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "A1",
+   "status": "planned",
+   "title": "A1 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "6425f3f8",
+   "wp_uuid": "6425f3f8-2595-5c9d-8a1e-3dc97e25ac74"
+  },
+  {
+   "action": "create_card",
+   "card_name": "A1 \u2014 Tenant isolation structural (RQ-14)",
+   "card_type_code": "development_feature_new",
+   "project_key": "A1",
+   "status": "planned",
+   "title": "A1 \u2014 Tenant isolation structural (RQ-14)",
+   "wp8": "7594cc4f",
+   "wp_uuid": "7594cc4f-7ba9-5653-bcce-b3a37c155c72"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-BIZ \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-BIZ",
+   "status": "planned",
+   "title": "ARCH-BIZ \u2014 architecture contract and scope baseline",
+   "wp8": "b9e20b7d",
+   "wp_uuid": "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-BIZ \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-BIZ",
+   "status": "planned",
+   "title": "ARCH-BIZ \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "wp8": "e2e77d57",
+   "wp_uuid": "e2e77d57-d61a-5f8a-be49-a5b4089644d4"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-DATA \u2014 Tenant provisioning outside conveyor (CON-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-DATA",
+   "status": "planned",
+   "title": "ARCH-DATA \u2014 Tenant provisioning outside conveyor (CON-05)",
+   "wp8": "02dad2e7",
+   "wp_uuid": "02dad2e7-fabe-58f9-91e9-58fa3b59842b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-DATA \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-DATA",
+   "status": "planned",
+   "title": "ARCH-DATA \u2014 architecture contract and scope baseline",
+   "wp8": "1836d29b",
+   "wp_uuid": "1836d29b-7d81-5ad6-8ba6-e1a16bbdaded"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-DATA \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-DATA",
+   "status": "planned",
+   "title": "ARCH-DATA \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "e82596a8",
+   "wp_uuid": "e82596a8-89aa-5e6e-badd-ffc4e30465b7"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-DATA \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-DATA",
+   "status": "planned",
+   "title": "ARCH-DATA \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "195a158a",
+   "wp_uuid": "195a158a-bec8-5a58-bb4b-8bb57b78bbd6"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-DATA \u2014 Tenant isolation structural (RQ-14)",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-DATA",
+   "status": "planned",
+   "title": "ARCH-DATA \u2014 Tenant isolation structural (RQ-14)",
+   "wp8": "004a6bf0",
+   "wp_uuid": "004a6bf0-9401-5193-81e5-c2bd4757830c"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-MODEL \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-MODEL",
+   "status": "planned",
+   "title": "ARCH-MODEL \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "wp8": "37224e68",
+   "wp_uuid": "37224e68-b927-58c9-aa46-c726de7e23c8"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-MODEL \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-MODEL",
+   "status": "planned",
+   "title": "ARCH-MODEL \u2014 architecture contract and scope baseline",
+   "wp8": "d0cac381",
+   "wp_uuid": "d0cac381-d29d-5c8a-b1d8-5ec11fb91223"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-MODEL \u2014 Strategy claim evidence and person approval (M8) (RQ-12)",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-MODEL",
+   "status": "planned",
+   "title": "ARCH-MODEL \u2014 Strategy claim evidence and person approval (M8) (RQ-12)",
+   "wp8": "14c49271",
+   "wp_uuid": "14c49271-ff54-580b-bff4-5e7418191ee1"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-PRELIM \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-PRELIM",
+   "status": "planned",
+   "title": "ARCH-PRELIM \u2014 architecture contract and scope baseline",
+   "wp8": "7198601b",
+   "wp_uuid": "7198601b-2eda-5630-ad9d-634b193e073e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-PRELIM \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-PRELIM",
+   "status": "planned",
+   "title": "ARCH-PRELIM \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "wp8": "cfdd6ef2",
+   "wp_uuid": "cfdd6ef2-6ddf-57d0-8a4f-beb5d610b7ff"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-PRINCIPLES",
+   "status": "planned",
+   "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "wp8": "3c1bb130",
+   "wp_uuid": "3c1bb130-52d0-52fc-949e-c2232956ec78"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-PRINCIPLES",
+   "status": "planned",
+   "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+   "wp8": "71698e8a",
+   "wp_uuid": "71698e8a-99bd-5a04-bd9b-f84d7def3e99"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "ARCH-PRINCIPLES",
+   "status": "planned",
+   "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+   "wp8": "1676f572",
+   "wp_uuid": "1676f572-7613-55ae-8a13-6ee9cf522c5a"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ASSET \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "ASSET",
+   "status": "planned",
+   "title": "ASSET \u2014 architecture contract and scope baseline",
+   "wp8": "209e01e2",
+   "wp_uuid": "209e01e2-6ce9-51ae-bb71-74515dd776db"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ASSET \u2014 Video/render deferred (CON-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "ASSET",
+   "status": "planned",
+   "title": "ASSET \u2014 Video/render deferred (CON-01)",
+   "wp8": "288a2caa",
+   "wp_uuid": "288a2caa-7c1d-508c-904c-acb20eff8f50"
+  },
+  {
+   "action": "create_card",
+   "card_name": "ASSET \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "ASSET",
+   "status": "planned",
+   "title": "ASSET \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "a65ced33",
+   "wp_uuid": "a65ced33-535c-5b5d-b29b-a3d90bcdbb6f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "status": "planned",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 architecture contract and scope baseline",
+   "wp8": "35fcc6f3",
+   "wp_uuid": "35fcc6f3-294d-5ecb-934b-c0997c730cab"
+  },
+  {
+   "action": "create_card",
+   "card_name": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "status": "planned",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "c8eaedea",
+   "wp_uuid": "c8eaedea-24f5-550c-8472-0c5c80dd3270"
+  },
+  {
+   "action": "none",
+   "card_name": "BLOG-PROGRAMME \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "BLOG-PROGRAMME",
+   "reason": "the board is architecture-governed and cards.create requires a trace_link to an APPROVED governed asset; pass --trace-links FILE",
+   "status": "blocked_trace_link_required",
+   "title": "BLOG-PROGRAMME \u2014 architecture contract and scope baseline",
+   "wp8": "14dd8deb",
+   "wp_uuid": "14dd8deb-0164-57fe-9386-81ba4cd792a3"
+  },
+  {
+   "action": "none",
+   "card_name": "BLOG-PROGRAMME \u2014 Video/render deferred (CON-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "BLOG-PROGRAMME",
+   "reason": "the board is architecture-governed and cards.create requires a trace_link to an APPROVED governed asset; pass --trace-links FILE",
+   "status": "blocked_trace_link_required",
+   "title": "BLOG-PROGRAMME \u2014 Video/render deferred (CON-01)",
+   "wp8": "e2bf70f1",
+   "wp_uuid": "e2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f"
+  },
+  {
+   "action": "none",
+   "card_name": "BLOG-PROGRAMME \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "BLOG-PROGRAMME",
+   "reason": "the board is architecture-governed and cards.create requires a trace_link to an APPROVED governed asset; pass --trace-links FILE",
+   "status": "blocked_trace_link_required",
+   "title": "BLOG-PROGRAMME \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "f1c8094c",
+   "wp_uuid": "f1c8094c-a9c8-5220-86ba-12cfd4d057eb"
+  },
+  {
+   "action": "none",
+   "card_name": "BLOG-PROGRAMME \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "BLOG-PROGRAMME",
+   "reason": "the board is architecture-governed and cards.create requires a trace_link to an APPROVED governed asset; pass --trace-links FILE",
+   "status": "blocked_trace_link_required",
+   "title": "BLOG-PROGRAMME \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "15a7ec2d",
+   "wp_uuid": "15a7ec2d-ac73-5925-bc0b-34ef82b96281"
+  },
+  {
+   "action": "create_card",
+   "card_name": "C1 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "C1",
+   "status": "planned",
+   "title": "C1 \u2014 architecture contract and scope baseline",
+   "wp8": "5b18b775",
+   "wp_uuid": "5b18b775-d86d-5b85-bf36-c7312cd0cc6e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "C1 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "C1",
+   "status": "planned",
+   "title": "C1 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "713027a5",
+   "wp_uuid": "713027a5-b806-5284-aa3c-3578209a03f8"
+  },
+  {
+   "action": "create_card",
+   "card_name": "C1 \u2014 Measured configuration change (RQ-09)",
+   "card_type_code": "development_feature_new",
+   "project_key": "C1",
+   "status": "planned",
+   "title": "C1 \u2014 Measured configuration change (RQ-09)",
+   "wp8": "53bfb8bc",
+   "wp_uuid": "53bfb8bc-7fad-51ce-b891-7c6a2e80183b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "C1 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "C1",
+   "status": "planned",
+   "title": "C1 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "8a2c0cf9",
+   "wp_uuid": "8a2c0cf9-d193-5f7e-8d55-e159d8c7d70b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "C2 \u2014 Tenant provisioning outside conveyor (CON-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "C2",
+   "status": "planned",
+   "title": "C2 \u2014 Tenant provisioning outside conveyor (CON-05)",
+   "wp8": "071a819b",
+   "wp_uuid": "071a819b-1927-5011-8d77-a80a7279a4ab"
+  },
+  {
+   "action": "create_card",
+   "card_name": "C2 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "C2",
+   "status": "planned",
+   "title": "C2 \u2014 architecture contract and scope baseline",
+   "wp8": "5d30feda",
+   "wp_uuid": "5d30feda-bc5f-5cbc-bdd3-3db715ddbc50"
+  },
+  {
+   "action": "create_card",
+   "card_name": "C2 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "C2",
+   "status": "planned",
+   "title": "C2 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "f9a34bf9",
+   "wp_uuid": "f9a34bf9-3766-5c73-93d4-4bcce83eed0d"
+  },
+  {
+   "action": "create_card",
+   "card_name": "C2 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "C2",
+   "status": "planned",
+   "title": "C2 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "2a825628",
+   "wp_uuid": "2a825628-cdd9-5dfa-ae0d-77fcb40a937b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "C2 \u2014 Measured configuration change (RQ-09)",
+   "card_type_code": "development_feature_new",
+   "project_key": "C2",
+   "status": "planned",
+   "title": "C2 \u2014 Measured configuration change (RQ-09)",
+   "wp8": "7abb09de",
+   "wp_uuid": "7abb09de-74b6-5d09-9254-966d887a9967"
+  },
+  {
+   "action": "create_card",
+   "card_name": "C2 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "C2",
+   "status": "planned",
+   "title": "C2 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "4e755218",
+   "wp_uuid": "4e755218-e0cb-586d-99f5-3159a84079f7"
+  },
+  {
+   "action": "create_card",
+   "card_name": "C2 \u2014 Tenant isolation structural (RQ-14)",
+   "card_type_code": "development_feature_new",
+   "project_key": "C2",
+   "status": "planned",
+   "title": "C2 \u2014 Tenant isolation structural (RQ-14)",
+   "wp8": "e2fc05bb",
+   "wp_uuid": "e2fc05bb-da6b-585c-9625-8334edc5ae75"
+  },
+  {
+   "action": "create_card",
+   "card_name": "CODING-DRILL \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "CODING-DRILL",
+   "status": "planned",
+   "title": "CODING-DRILL \u2014 architecture contract and scope baseline",
+   "wp8": "eeefd4a4",
+   "wp_uuid": "eeefd4a4-e6eb-5e5c-874b-776a6545ff9e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "CODING-DRILL \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "CODING-DRILL",
+   "status": "planned",
+   "title": "CODING-DRILL \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "ff7412c4",
+   "wp_uuid": "ff7412c4-441e-5483-8368-20aecfb832ec"
+  },
+  {
+   "action": "create_card",
+   "card_name": "CODING-DRILL \u2014 No local Rust compilation (CON-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "CODING-DRILL",
+   "status": "planned",
+   "title": "CODING-DRILL \u2014 No local Rust compilation (CON-08)",
+   "wp8": "8706a81c",
+   "wp_uuid": "8706a81c-cdc3-5fb2-9127-e0f1bfc3c966"
+  },
+  {
+   "action": "create_card",
+   "card_name": "CONTENT \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "CONTENT",
+   "status": "planned",
+   "title": "CONTENT \u2014 architecture contract and scope baseline",
+   "wp8": "95abe964",
+   "wp_uuid": "95abe964-c573-5ab7-82dc-0ce7861ac834"
+  },
+  {
+   "action": "create_card",
+   "card_name": "CONTENT \u2014 Video/render deferred (CON-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "CONTENT",
+   "status": "planned",
+   "title": "CONTENT \u2014 Video/render deferred (CON-01)",
+   "wp8": "ca41a0f6",
+   "wp_uuid": "ca41a0f6-a36f-5175-b795-5b0462f8a493"
+  },
+  {
+   "action": "create_card",
+   "card_name": "CONTENT \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "CONTENT",
+   "status": "planned",
+   "title": "CONTENT \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "0fffd312",
+   "wp_uuid": "0fffd312-8f43-57a7-803b-d28da9d4a8e7"
+  },
+  {
+   "action": "create_card",
+   "card_name": "DESIGN-PUBLISH \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "DESIGN-PUBLISH",
+   "status": "planned",
+   "title": "DESIGN-PUBLISH \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "wp8": "337326c8",
+   "wp_uuid": "337326c8-b0c4-58ca-a4e7-acfe3d6cbb92"
+  },
+  {
+   "action": "create_card",
+   "card_name": "DESIGN-PUBLISH \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "DESIGN-PUBLISH",
+   "status": "planned",
+   "title": "DESIGN-PUBLISH \u2014 architecture contract and scope baseline",
+   "wp8": "dbe8b400",
+   "wp_uuid": "dbe8b400-3893-5e04-a21b-a28ad65028ce"
+  },
+  {
+   "action": "create_card",
+   "card_name": "GEMBA-WALK \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "GEMBA-WALK",
+   "status": "planned",
+   "title": "GEMBA-WALK \u2014 architecture contract and scope baseline",
+   "wp8": "03e5cd8e",
+   "wp_uuid": "03e5cd8e-7c97-5b37-8761-e9225f77fea0"
+  },
+  {
+   "action": "create_card",
+   "card_name": "GEMBA-WALK \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "GEMBA-WALK",
+   "status": "planned",
+   "title": "GEMBA-WALK \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "e4b782b2",
+   "wp_uuid": "e4b782b2-0fd3-57fd-8819-797c23d48fd0"
+  },
+  {
+   "action": "create_card",
+   "card_name": "GEMBA-WALK \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "GEMBA-WALK",
+   "status": "planned",
+   "title": "GEMBA-WALK \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "9a6b68c4",
+   "wp_uuid": "9a6b68c4-efcc-5aae-b4a6-7da0eb480336"
+  },
+  {
+   "action": "create_card",
+   "card_name": "GEMBA-WALK \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "GEMBA-WALK",
+   "status": "planned",
+   "title": "GEMBA-WALK \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "4db643db",
+   "wp_uuid": "4db643db-8da2-5fbf-970b-67a2609df3ab"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M0 \u2014 SAFe Large Solution excluded (CON-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M0",
+   "status": "planned",
+   "title": "M0 \u2014 SAFe Large Solution excluded (CON-06)",
+   "wp8": "d1e69459",
+   "wp_uuid": "d1e69459-f94e-5cf6-99b9-147d7bd80b7d"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M0 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M0",
+   "status": "planned",
+   "title": "M0 \u2014 architecture contract and scope baseline",
+   "wp8": "d52d9537",
+   "wp_uuid": "d52d9537-ca8d-54bd-950d-5a09ea932168"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M0",
+   "status": "planned",
+   "title": "M0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "5a9177b6",
+   "wp_uuid": "5a9177b6-7c78-55c5-92b6-cf0219f2df7b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M1 \u2014 Benefit profile six field groups (RQ-03)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M1",
+   "status": "planned",
+   "title": "M1 \u2014 Benefit profile six field groups (RQ-03)",
+   "wp8": "93fe0ce5",
+   "wp_uuid": "93fe0ce5-d95b-5b06-bf8a-4b14ce977d3f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M1 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M1",
+   "status": "planned",
+   "title": "M1 \u2014 architecture contract and scope baseline",
+   "wp8": "b66ac71a",
+   "wp_uuid": "b66ac71a-6dfe-5d3b-8a54-f368a43fee58"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M2 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M2",
+   "status": "planned",
+   "title": "M2 \u2014 architecture contract and scope baseline",
+   "wp8": "af1437dc",
+   "wp_uuid": "af1437dc-872a-5ef9-8a30-485bd42939db"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M2 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M2",
+   "status": "planned",
+   "title": "M2 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "wp8": "df598c32",
+   "wp_uuid": "df598c32-7eb7-5ff5-8938-770148e88b4f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M3 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M3",
+   "status": "planned",
+   "title": "M3 \u2014 architecture contract and scope baseline",
+   "wp8": "2dbabb19",
+   "wp_uuid": "2dbabb19-1e00-5cef-9f63-18e1d59c9ed4"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M3 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M3",
+   "status": "planned",
+   "title": "M3 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "933d6b98",
+   "wp_uuid": "933d6b98-f5ff-5b26-9ade-486391e04516"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M3 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M3",
+   "status": "planned",
+   "title": "M3 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "3ba30e03",
+   "wp_uuid": "3ba30e03-b4f4-5461-b472-80441f22528e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M4 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M4",
+   "status": "planned",
+   "title": "M4 \u2014 architecture contract and scope baseline",
+   "wp8": "20f3bda2",
+   "wp_uuid": "20f3bda2-fa0a-5168-a3ca-5d5406cb3c57"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M4 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M4",
+   "status": "planned",
+   "title": "M4 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "7803182c",
+   "wp_uuid": "7803182c-a9e1-51c6-a1f7-0814bf0e3957"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5A \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5A",
+   "status": "planned",
+   "title": "M5A \u2014 architecture contract and scope baseline",
+   "wp8": "0b7a7a41",
+   "wp_uuid": "0b7a7a41-df6f-55e2-b745-57f1fd98c76e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5A \u2014 Video/render deferred (CON-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5A",
+   "status": "planned",
+   "title": "M5A \u2014 Video/render deferred (CON-01)",
+   "wp8": "f1f54e46",
+   "wp_uuid": "f1f54e46-d8bf-5b83-9cfd-54ba5493d37c"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5A \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5A",
+   "status": "planned",
+   "title": "M5A \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "89cc3318",
+   "wp_uuid": "89cc3318-1c22-5ebc-87d2-a5de5be06dc2"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5B \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5B",
+   "status": "planned",
+   "title": "M5B \u2014 architecture contract and scope baseline",
+   "wp8": "1d49e862",
+   "wp_uuid": "1d49e862-daea-5f89-9817-7e0b8e4ea0a1"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5B \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5B",
+   "status": "planned",
+   "title": "M5B \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "ea1d18f7",
+   "wp_uuid": "ea1d18f7-fb42-56fb-9d86-92784d88d5db"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5C \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5C",
+   "status": "planned",
+   "title": "M5C \u2014 architecture contract and scope baseline",
+   "wp8": "78fa5512",
+   "wp_uuid": "78fa5512-af4f-5e81-9731-f924aa816d21"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5C \u2014 Video/render deferred (CON-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5C",
+   "status": "planned",
+   "title": "M5C \u2014 Video/render deferred (CON-01)",
+   "wp8": "97a276a1",
+   "wp_uuid": "97a276a1-9e20-5a05-b2e5-566be6dd5d3e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5T \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5T",
+   "status": "planned",
+   "title": "M5T \u2014 architecture contract and scope baseline",
+   "wp8": "6a55c8aa",
+   "wp_uuid": "6a55c8aa-7837-50af-a9b0-6d8a64aa6c64"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5T \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5T",
+   "status": "planned",
+   "title": "M5T \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "7675eef3",
+   "wp_uuid": "7675eef3-0f8f-59a2-bd5e-ee4db124686d"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5T \u2014 Fail closed on missing configuration (RQ-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5T",
+   "status": "planned",
+   "title": "M5T \u2014 Fail closed on missing configuration (RQ-07)",
+   "wp8": "b63c5e37",
+   "wp_uuid": "b63c5e37-4a33-5fd3-a2a5-c1261135559e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5V \u2014 Video/render deferred (CON-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5V",
+   "status": "planned",
+   "title": "M5V \u2014 Video/render deferred (CON-01)",
+   "wp8": "85c5c42d",
+   "wp_uuid": "85c5c42d-f237-50a6-86e1-04b5b783a42e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5V \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5V",
+   "status": "planned",
+   "title": "M5V \u2014 architecture contract and scope baseline",
+   "wp8": "dd061e06",
+   "wp_uuid": "dd061e06-db7c-570a-aa3f-176e39e90c14"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M5V \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M5V",
+   "status": "planned",
+   "title": "M5V \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "0428d1f5",
+   "wp_uuid": "0428d1f5-cbaf-5a04-bf73-7fb4e0c2a1de"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M6 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M6",
+   "status": "planned",
+   "title": "M6 \u2014 architecture contract and scope baseline",
+   "wp8": "0a3eb19e",
+   "wp_uuid": "0a3eb19e-8e5d-5459-abaf-05a6dc6bc7bf"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M6 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M6",
+   "status": "planned",
+   "title": "M6 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "46545861",
+   "wp_uuid": "46545861-92f1-5b52-8a0f-0f17f2709b21"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M7 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M7",
+   "status": "planned",
+   "title": "M7 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "111975e4",
+   "wp_uuid": "111975e4-b49e-5efb-8c33-2fb864731c29"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M7 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M7",
+   "status": "planned",
+   "title": "M7 \u2014 architecture contract and scope baseline",
+   "wp8": "493b48b9",
+   "wp_uuid": "493b48b9-f411-5415-8745-4d9468d0570f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M7 \u2014 No local Rust compilation (CON-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M7",
+   "status": "planned",
+   "title": "M7 \u2014 No local Rust compilation (CON-08)",
+   "wp8": "2935cc38",
+   "wp_uuid": "2935cc38-9599-5739-ab48-b175cef77199"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M8 \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M8",
+   "status": "planned",
+   "title": "M8 \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "wp8": "65761c07",
+   "wp_uuid": "65761c07-7d5b-547e-ba17-849b508c9c29"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M8 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "M8",
+   "status": "planned",
+   "title": "M8 \u2014 architecture contract and scope baseline",
+   "wp8": "c187ca5b",
+   "wp_uuid": "c187ca5b-82b7-5be7-b267-99588868c5ae"
+  },
+  {
+   "action": "create_card",
+   "card_name": "M8 \u2014 Strategy claim evidence and person approval (M8) (RQ-12)",
+   "card_type_code": "development_feature_new",
+   "project_key": "M8",
+   "status": "planned",
+   "title": "M8 \u2014 Strategy claim evidence and person approval (M8) (RQ-12)",
+   "wp8": "9e381513",
+   "wp_uuid": "9e381513-954b-5272-ae74-92a28a6927a6"
+  },
+  {
+   "action": "create_card",
+   "card_name": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "status": "planned",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 architecture contract and scope baseline",
+   "wp8": "a4ce6467",
+   "wp_uuid": "a4ce6467-201b-569f-8cbd-e17047c22f88"
+  },
+  {
+   "action": "create_card",
+   "card_name": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "status": "planned",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "e2057f8d",
+   "wp_uuid": "e2057f8d-c9c7-5d33-838b-1e5e4c040793"
+  },
+  {
+   "action": "create_card",
+   "card_name": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "status": "planned",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "25b87376",
+   "wp_uuid": "25b87376-57ed-50c1-a338-1439f9a8c904"
+  },
+  {
+   "action": "create_card",
+   "card_name": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "status": "planned",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "bb827093",
+   "wp_uuid": "bb827093-827f-5f8f-8035-dac76775af53"
+  },
+  {
+   "action": "create_card",
+   "card_name": "P0 \u2014 SAFe Large Solution excluded (CON-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "P0",
+   "status": "planned",
+   "title": "P0 \u2014 SAFe Large Solution excluded (CON-06)",
+   "wp8": "a6073943",
+   "wp_uuid": "a6073943-4277-5e84-b339-f63f6db9f28b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "P0 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "P0",
+   "status": "planned",
+   "title": "P0 \u2014 architecture contract and scope baseline",
+   "wp8": "a9a8f52f",
+   "wp_uuid": "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542"
+  },
+  {
+   "action": "create_card",
+   "card_name": "P0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "P0",
+   "status": "planned",
+   "title": "P0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "12725b2a",
+   "wp_uuid": "12725b2a-d560-5044-adff-8bff7bacd54e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "PLATFORM \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "PLATFORM",
+   "status": "planned",
+   "title": "PLATFORM \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "b8e14535",
+   "wp_uuid": "b8e14535-8eb0-5a74-9734-721d836e60bf"
+  },
+  {
+   "action": "create_card",
+   "card_name": "PLATFORM \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "PLATFORM",
+   "status": "planned",
+   "title": "PLATFORM \u2014 architecture contract and scope baseline",
+   "wp8": "fb082af4",
+   "wp_uuid": "fb082af4-71fd-59fe-9126-ae7ef2e69e0e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "PLATFORM \u2014 No local Rust compilation (CON-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "PLATFORM",
+   "status": "planned",
+   "title": "PLATFORM \u2014 No local Rust compilation (CON-08)",
+   "wp8": "0433984e",
+   "wp_uuid": "0433984e-b008-5364-ba44-689d1d301d23"
+  },
+  {
+   "action": "create_card",
+   "card_name": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "status": "planned",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "12f66bbe",
+   "wp_uuid": "12f66bbe-294d-57e9-b85a-05e48e2dfcd0"
+  },
+  {
+   "action": "create_card",
+   "card_name": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "status": "planned",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 architecture contract and scope baseline",
+   "wp8": "80fc50de",
+   "wp_uuid": "80fc50de-b9d6-5e2f-84b2-c87edf70c53b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "status": "planned",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "e4069ae1",
+   "wp_uuid": "e4069ae1-6434-5999-b305-827a5d74a805"
+  },
+  {
+   "action": "create_card",
+   "card_name": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "status": "planned",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "011f183b",
+   "wp_uuid": "011f183b-6ceb-5283-95e6-c4c1b5dbf304"
+  },
+  {
+   "action": "none",
+   "card_name": "PROMPT-PARTS \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "PROMPT-PARTS",
+   "reason": "no project with this key in the record snapshot",
+   "status": "project_absent",
+   "title": "PROMPT-PARTS \u2014 architecture contract and scope baseline",
+   "wp8": "54bb221f",
+   "wp_uuid": "54bb221f-8c7e-5a0b-b604-3a6fdeb6bdca"
+  },
+  {
+   "action": "none",
+   "card_name": "PROMPT-PARTS \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "PROMPT-PARTS",
+   "reason": "no project with this key in the record snapshot",
+   "status": "project_absent",
+   "title": "PROMPT-PARTS \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "990f74ee",
+   "wp_uuid": "990f74ee-b93c-5b74-9f4b-0ba5c40372f6"
+  },
+  {
+   "action": "none",
+   "card_name": "PROMPT-PARTS \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "PROMPT-PARTS",
+   "reason": "no project with this key in the record snapshot",
+   "status": "project_absent",
+   "title": "PROMPT-PARTS \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "23853636",
+   "wp_uuid": "23853636-66f6-56a4-93a6-73933a85211e"
+  },
+  {
+   "action": "none",
+   "card_name": "PROMPT-PARTS \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "PROMPT-PARTS",
+   "reason": "no project with this key in the record snapshot",
+   "status": "project_absent",
+   "title": "PROMPT-PARTS \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "7386d18a",
+   "wp_uuid": "7386d18a-88db-52b3-848f-fc9b2f94b4d5"
+  },
+  {
+   "action": "none",
+   "card_name": "RESEARCH \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "RESEARCH",
+   "reason": "no project with this key in the record snapshot",
+   "status": "project_absent",
+   "title": "RESEARCH \u2014 architecture contract and scope baseline",
+   "wp8": "25d8d84d",
+   "wp_uuid": "25d8d84d-7bae-5275-b248-f6005e819fb5"
+  },
+  {
+   "action": "none",
+   "card_name": "RESEARCH \u2014 Research capability (RQ-15)",
+   "card_type_code": "development_feature_new",
+   "project_key": "RESEARCH",
+   "reason": "no project with this key in the record snapshot",
+   "status": "project_absent",
+   "title": "RESEARCH \u2014 Research capability (RQ-15)",
+   "wp8": "eba21c6b",
+   "wp_uuid": "eba21c6b-e9b8-596a-8205-58ba2f7fb172"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S00 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S00",
+   "status": "planned",
+   "title": "S00 \u2014 architecture contract and scope baseline",
+   "wp8": "96658fb0",
+   "wp_uuid": "96658fb0-2000-513b-ad22-3ee2ce01ffc4"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S00 \u2014 SAFe Large Solution excluded (CON-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S00",
+   "status": "planned",
+   "title": "S00 \u2014 SAFe Large Solution excluded (CON-06)",
+   "wp8": "b0c8b358",
+   "wp_uuid": "b0c8b358-e1df-5f90-83aa-28656f7dccea"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S00 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S00",
+   "status": "planned",
+   "title": "S00 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "9f854264",
+   "wp_uuid": "9f854264-bc18-58b7-8770-57c93f291c10"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S01 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S01",
+   "status": "planned",
+   "title": "S01 \u2014 architecture contract and scope baseline",
+   "wp8": "49f3a2b4",
+   "wp_uuid": "49f3a2b4-92e3-5fec-9398-67226f741a0b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S01 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S01",
+   "status": "planned",
+   "title": "S01 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "7302c7bb",
+   "wp_uuid": "7302c7bb-5e42-58c9-93d9-34743a273a92"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S01 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S01",
+   "status": "planned",
+   "title": "S01 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "76c55cef",
+   "wp_uuid": "76c55cef-34fe-59c3-842d-4a994bd85c92"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S01 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S01",
+   "status": "planned",
+   "title": "S01 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "62549143",
+   "wp_uuid": "62549143-148f-5b80-8791-1761e344ebfc"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S02 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S02",
+   "status": "planned",
+   "title": "S02 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "531f5cb6",
+   "wp_uuid": "531f5cb6-224d-5b79-a577-c034bbb3129c"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S02 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S02",
+   "status": "planned",
+   "title": "S02 \u2014 architecture contract and scope baseline",
+   "wp8": "7a2e0959",
+   "wp_uuid": "7a2e0959-2dec-5439-8412-55a1f661280b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S02 \u2014 No local Rust compilation (CON-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S02",
+   "status": "planned",
+   "title": "S02 \u2014 No local Rust compilation (CON-08)",
+   "wp8": "9482630c",
+   "wp_uuid": "9482630c-d467-591d-ba39-0923c54b8c19"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S03 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S03",
+   "status": "planned",
+   "title": "S03 \u2014 architecture contract and scope baseline",
+   "wp8": "22d9890a",
+   "wp_uuid": "22d9890a-2ef2-5640-b17b-b4dbac47b6f2"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S03 \u2014 Tenant provisioning outside conveyor (CON-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S03",
+   "status": "planned",
+   "title": "S03 \u2014 Tenant provisioning outside conveyor (CON-05)",
+   "wp8": "df0dfbbf",
+   "wp_uuid": "df0dfbbf-cdcb-527e-9444-c6ddd9db5bf1"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S03 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S03",
+   "status": "planned",
+   "title": "S03 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "044139b5",
+   "wp_uuid": "044139b5-e3d3-587e-a53e-15b98bc9f80c"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S03 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S03",
+   "status": "planned",
+   "title": "S03 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "def622d1",
+   "wp_uuid": "def622d1-637e-56a7-ad51-ba8d3e0ba093"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S03 \u2014 Tenant isolation structural (RQ-14)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S03",
+   "status": "planned",
+   "title": "S03 \u2014 Tenant isolation structural (RQ-14)",
+   "wp8": "52b200e0",
+   "wp_uuid": "52b200e0-cbd3-5e76-890c-5cef28baeb9f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S04 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S04",
+   "status": "planned",
+   "title": "S04 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "05b2310f",
+   "wp_uuid": "05b2310f-77ea-525f-b7c8-61025c150c40"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S04 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S04",
+   "status": "planned",
+   "title": "S04 \u2014 architecture contract and scope baseline",
+   "wp8": "98c77035",
+   "wp_uuid": "98c77035-f512-550e-9024-4aa71a317d2c"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S04 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S04",
+   "status": "planned",
+   "title": "S04 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "99b6d426",
+   "wp_uuid": "99b6d426-d781-55ee-b929-28c4ec48ac5e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S04 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S04",
+   "status": "planned",
+   "title": "S04 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "7507802e",
+   "wp_uuid": "7507802e-3508-507d-9b15-f249806a1e60"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S05 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S05",
+   "status": "planned",
+   "title": "S05 \u2014 architecture contract and scope baseline",
+   "wp8": "7e98938d",
+   "wp_uuid": "7e98938d-68a1-51e3-a0a6-5e0ad2b61e85"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S05 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S05",
+   "status": "planned",
+   "title": "S05 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "a138001e",
+   "wp_uuid": "a138001e-6031-5a76-a5e2-aeb1604700b8"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S05 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S05",
+   "status": "planned",
+   "title": "S05 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "a3fb5686",
+   "wp_uuid": "a3fb5686-1996-584d-9d9f-f6256651e2e6"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S05 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S05",
+   "status": "planned",
+   "title": "S05 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "6b56d2a4",
+   "wp_uuid": "6b56d2a4-d18f-55ab-9cac-0dfad2d2674b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06",
+   "status": "planned",
+   "title": "S06 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "ccb0277f",
+   "wp_uuid": "ccb0277f-4657-508a-ae8d-15cd3fac6dc3"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06",
+   "status": "planned",
+   "title": "S06 \u2014 architecture contract and scope baseline",
+   "wp8": "d0c4e681",
+   "wp_uuid": "d0c4e681-9bd6-5e43-aaac-8cf04b4b49a7"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06",
+   "status": "planned",
+   "title": "S06 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "37e3d3ed",
+   "wp_uuid": "37e3d3ed-a343-52bf-a28c-0ac360387d67"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06",
+   "status": "planned",
+   "title": "S06 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "55759b19",
+   "wp_uuid": "55759b19-9fe8-5de4-b71f-b0a74d4903e0"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06a \u2014 Agent platform not absorbed (CON-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06a",
+   "status": "planned",
+   "title": "S06a \u2014 Agent platform not absorbed (CON-02)",
+   "wp8": "78491f8b",
+   "wp_uuid": "78491f8b-189b-5b6e-939c-87ea8a900c64"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06a \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06a",
+   "status": "planned",
+   "title": "S06a \u2014 architecture contract and scope baseline",
+   "wp8": "d42e5e72",
+   "wp_uuid": "d42e5e72-3de3-5ae9-a13a-bfcf6a4515e9"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06a \u2014 Customer care stays agent-platform work (CON-04)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06a",
+   "status": "planned",
+   "title": "S06a \u2014 Customer care stays agent-platform work (CON-04)",
+   "wp8": "8843dfdd",
+   "wp_uuid": "8843dfdd-3b47-5e8c-aa67-ced9da958f6f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06a \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06a",
+   "status": "planned",
+   "title": "S06a \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "f55ab18b",
+   "wp_uuid": "f55ab18b-6a93-53be-b1eb-193bb0b470f1"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06a \u2014 Tenant isolation structural (RQ-14)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06a",
+   "status": "planned",
+   "title": "S06a \u2014 Tenant isolation structural (RQ-14)",
+   "wp8": "1464a8c0",
+   "wp_uuid": "1464a8c0-582b-5590-b6c9-d800e47dc4c6"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06b \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06b",
+   "status": "planned",
+   "title": "S06b \u2014 architecture contract and scope baseline",
+   "wp8": "2936028a",
+   "wp_uuid": "2936028a-c2f0-5b5e-8c35-057efc4c5355"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06b \u2014 Agent platform not absorbed (CON-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06b",
+   "status": "planned",
+   "title": "S06b \u2014 Agent platform not absorbed (CON-02)",
+   "wp8": "900339cf",
+   "wp_uuid": "900339cf-2a70-54c0-bc9a-877ce29db1b2"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06b \u2014 Customer care stays agent-platform work (CON-04)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06b",
+   "status": "planned",
+   "title": "S06b \u2014 Customer care stays agent-platform work (CON-04)",
+   "wp8": "eb9ed496",
+   "wp_uuid": "eb9ed496-9f8b-5215-a599-98804fd9e7c5"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06b \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06b",
+   "status": "planned",
+   "title": "S06b \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "f9cd1942",
+   "wp_uuid": "f9cd1942-ee6c-5d78-85f8-665d7f860f13"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06b \u2014 Tenant isolation structural (RQ-14)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06b",
+   "status": "planned",
+   "title": "S06b \u2014 Tenant isolation structural (RQ-14)",
+   "wp8": "bb9c1638",
+   "wp_uuid": "bb9c1638-ab16-50e1-ae8a-a80380884adf"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06c \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06c",
+   "status": "planned",
+   "title": "S06c \u2014 architecture contract and scope baseline",
+   "wp8": "4f59cbcf",
+   "wp_uuid": "4f59cbcf-c114-5ef3-b206-3e392672dd0a"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06c \u2014 Agent platform not absorbed (CON-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06c",
+   "status": "planned",
+   "title": "S06c \u2014 Agent platform not absorbed (CON-02)",
+   "wp8": "efc8c784",
+   "wp_uuid": "efc8c784-5a29-50e7-9de5-c9efa8b6a1d4"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06c \u2014 Customer care stays agent-platform work (CON-04)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06c",
+   "status": "planned",
+   "title": "S06c \u2014 Customer care stays agent-platform work (CON-04)",
+   "wp8": "19b121f9",
+   "wp_uuid": "19b121f9-cd59-55e1-9c37-3bbdedb69ef6"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06c \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06c",
+   "status": "planned",
+   "title": "S06c \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "7f8114db",
+   "wp_uuid": "7f8114db-7ca7-525c-bb45-e0d0d909bd62"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06c \u2014 Tenant isolation structural (RQ-14)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06c",
+   "status": "planned",
+   "title": "S06c \u2014 Tenant isolation structural (RQ-14)",
+   "wp8": "13fddb01",
+   "wp_uuid": "13fddb01-67d0-5d3b-bf00-8166c4f50ef0"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06d \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06d",
+   "status": "planned",
+   "title": "S06d \u2014 architecture contract and scope baseline",
+   "wp8": "16ae89b1",
+   "wp_uuid": "16ae89b1-cff1-5cb9-a959-e5c725339ffd"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06d \u2014 Agent platform not absorbed (CON-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06d",
+   "status": "planned",
+   "title": "S06d \u2014 Agent platform not absorbed (CON-02)",
+   "wp8": "4d0bca56",
+   "wp_uuid": "4d0bca56-0928-5eff-9a44-7c516cc4f098"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06d \u2014 Customer care stays agent-platform work (CON-04)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06d",
+   "status": "planned",
+   "title": "S06d \u2014 Customer care stays agent-platform work (CON-04)",
+   "wp8": "7af7f607",
+   "wp_uuid": "7af7f607-1bf3-50c2-8c3a-b0049335d775"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06d \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06d",
+   "status": "planned",
+   "title": "S06d \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "53cf0b2d",
+   "wp_uuid": "53cf0b2d-632f-58b8-a9ac-58f4da05ed78"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S06d \u2014 Tenant isolation structural (RQ-14)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S06d",
+   "status": "planned",
+   "title": "S06d \u2014 Tenant isolation structural (RQ-14)",
+   "wp8": "1136bd45",
+   "wp_uuid": "1136bd45-c9d2-5a8b-95e9-3c42d3d554a1"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S07 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S07",
+   "status": "planned",
+   "title": "S07 \u2014 architecture contract and scope baseline",
+   "wp8": "5775c436",
+   "wp_uuid": "5775c436-8496-5c08-bcc4-0163d26924a4"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S07 \u2014 Fail closed on missing configuration (RQ-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S07",
+   "status": "planned",
+   "title": "S07 \u2014 Fail closed on missing configuration (RQ-07)",
+   "wp8": "c4a77970",
+   "wp_uuid": "c4a77970-46c7-586b-bf03-9e7747136daa"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S08 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S08",
+   "status": "planned",
+   "title": "S08 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "wp8": "0d672fb8",
+   "wp_uuid": "0d672fb8-274a-58a6-81dd-5b1c54400b51"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S08 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S08",
+   "status": "planned",
+   "title": "S08 \u2014 architecture contract and scope baseline",
+   "wp8": "2e46992d",
+   "wp_uuid": "2e46992d-5ad2-507f-8d49-caafc4c41e45"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S09 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S09",
+   "status": "planned",
+   "title": "S09 \u2014 architecture contract and scope baseline",
+   "wp8": "be3e6922",
+   "wp_uuid": "be3e6922-beb3-573e-98bb-7a2db27207d6"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S09 \u2014 Video/render deferred (CON-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S09",
+   "status": "planned",
+   "title": "S09 \u2014 Video/render deferred (CON-01)",
+   "wp8": "d55a67ae",
+   "wp_uuid": "d55a67ae-a549-5075-87e8-8a6dcc2bda19"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S09 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S09",
+   "status": "planned",
+   "title": "S09 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "e2e99279",
+   "wp_uuid": "e2e99279-0e08-562c-8e2f-646818834da9"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S10 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S10",
+   "status": "planned",
+   "title": "S10 \u2014 architecture contract and scope baseline",
+   "wp8": "8b3c9cf3",
+   "wp_uuid": "8b3c9cf3-e10e-5c87-8fa4-842c60533a99"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S10 \u2014 Agent platform not absorbed (CON-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S10",
+   "status": "planned",
+   "title": "S10 \u2014 Agent platform not absorbed (CON-02)",
+   "wp8": "efd40495",
+   "wp_uuid": "efd40495-89fd-5b8c-8ba5-ad6cee9b6aff"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S10 \u2014 Customer care stays agent-platform work (CON-04)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S10",
+   "status": "planned",
+   "title": "S10 \u2014 Customer care stays agent-platform work (CON-04)",
+   "wp8": "3c6dfbfa",
+   "wp_uuid": "3c6dfbfa-c69d-5f92-b16a-2595d946b023"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S10 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S10",
+   "status": "planned",
+   "title": "S10 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "63cd9906",
+   "wp_uuid": "63cd9906-50b2-514f-a8a5-135159be752e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S10 \u2014 Tenant isolation structural (RQ-14)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S10",
+   "status": "planned",
+   "title": "S10 \u2014 Tenant isolation structural (RQ-14)",
+   "wp8": "1e8a295b",
+   "wp_uuid": "1e8a295b-4add-5686-97b3-6d9fd805f3e6"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S11 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S11",
+   "status": "planned",
+   "title": "S11 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "850f95a8",
+   "wp_uuid": "850f95a8-6ac2-5a46-a3ea-d55bcf569853"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S11 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S11",
+   "status": "planned",
+   "title": "S11 \u2014 architecture contract and scope baseline",
+   "wp8": "d04c60e8",
+   "wp_uuid": "d04c60e8-7bfc-5b06-992b-280934bd4f54"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S11 \u2014 Fail closed on missing configuration (RQ-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S11",
+   "status": "planned",
+   "title": "S11 \u2014 Fail closed on missing configuration (RQ-07)",
+   "wp8": "cff67af0",
+   "wp_uuid": "cff67af0-de81-5c15-83fc-57a4da654320"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S12 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S12",
+   "status": "planned",
+   "title": "S12 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "4cf5c8ab",
+   "wp_uuid": "4cf5c8ab-a517-5538-a46a-68571c475fc8"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S12 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S12",
+   "status": "planned",
+   "title": "S12 \u2014 architecture contract and scope baseline",
+   "wp8": "b5f83d9f",
+   "wp_uuid": "b5f83d9f-379d-59c7-8a36-043ffe9c79eb"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S12 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S12",
+   "status": "planned",
+   "title": "S12 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "fe8bfcf8",
+   "wp_uuid": "fe8bfcf8-0df0-594d-8431-36e287d5f695"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S12 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S12",
+   "status": "planned",
+   "title": "S12 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "798a3039",
+   "wp_uuid": "798a3039-7ad5-5e76-9c1a-3ad6eadc8e93"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S13 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S13",
+   "status": "planned",
+   "title": "S13 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "ba587002",
+   "wp_uuid": "ba587002-9ad1-529e-b72b-ef6368d8a69d"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S13 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S13",
+   "status": "planned",
+   "title": "S13 \u2014 architecture contract and scope baseline",
+   "wp8": "c33b3135",
+   "wp_uuid": "c33b3135-e0bf-5940-98fe-70ae289e99eb"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S13 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S13",
+   "status": "planned",
+   "title": "S13 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "0193e563",
+   "wp_uuid": "0193e563-e6da-5f73-851e-95736936b8f8"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S13 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S13",
+   "status": "planned",
+   "title": "S13 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "1ccdb961",
+   "wp_uuid": "1ccdb961-c101-549d-9ca8-594d042d605e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S14 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S14",
+   "status": "planned",
+   "title": "S14 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "7cfbc664",
+   "wp_uuid": "7cfbc664-a8a6-586f-b811-cc8edaa5c8ff"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S14 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S14",
+   "status": "planned",
+   "title": "S14 \u2014 architecture contract and scope baseline",
+   "wp8": "e3fa2fbc",
+   "wp_uuid": "e3fa2fbc-bd39-5b36-b562-698fb365af95"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S14 \u2014 No local Rust compilation (CON-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S14",
+   "status": "planned",
+   "title": "S14 \u2014 No local Rust compilation (CON-08)",
+   "wp8": "7beec259",
+   "wp_uuid": "7beec259-317d-5fe7-9b93-152250ad138a"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S15 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S15",
+   "status": "planned",
+   "title": "S15 \u2014 architecture contract and scope baseline",
+   "wp8": "1500ac5a",
+   "wp_uuid": "1500ac5a-19a5-559e-9bdd-91baa11642a3"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S15 \u2014 Fail closed on missing configuration (RQ-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S15",
+   "status": "planned",
+   "title": "S15 \u2014 Fail closed on missing configuration (RQ-07)",
+   "wp8": "45831dcb",
+   "wp_uuid": "45831dcb-d385-504d-b1de-b23b04e012b2"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S16 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S16",
+   "status": "planned",
+   "title": "S16 \u2014 architecture contract and scope baseline",
+   "wp8": "6305d404",
+   "wp_uuid": "6305d404-3a70-56ba-8e84-1d6761ee62ba"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S16 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S16",
+   "status": "planned",
+   "title": "S16 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "9ad92de0",
+   "wp_uuid": "9ad92de0-d2db-5dc9-94bd-b964b8ab6893"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S16 \u2014 Measured configuration change (RQ-09)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S16",
+   "status": "planned",
+   "title": "S16 \u2014 Measured configuration change (RQ-09)",
+   "wp8": "59f30bd6",
+   "wp_uuid": "59f30bd6-2e21-5ed0-9d05-ed5b770e4024"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S16 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S16",
+   "status": "planned",
+   "title": "S16 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "ddc0d521",
+   "wp_uuid": "ddc0d521-c2a4-512c-a10f-b70aed7d63a0"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S17 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S17",
+   "status": "planned",
+   "title": "S17 \u2014 architecture contract and scope baseline",
+   "wp8": "1b323fad",
+   "wp_uuid": "1b323fad-b426-5156-8d43-ec25e2c9ae55"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S17 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S17",
+   "status": "planned",
+   "title": "S17 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "5395584f",
+   "wp_uuid": "5395584f-a06e-5ada-a2e7-c60145a8a5d5"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S17 \u2014 Measured configuration change (RQ-09)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S17",
+   "status": "planned",
+   "title": "S17 \u2014 Measured configuration change (RQ-09)",
+   "wp8": "efe06694",
+   "wp_uuid": "efe06694-7125-5c50-a430-2bb3cb42d5a4"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S17 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S17",
+   "status": "planned",
+   "title": "S17 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "4c822d9e",
+   "wp_uuid": "4c822d9e-7696-515c-932a-3b0634e21e25"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S18 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S18",
+   "status": "planned",
+   "title": "S18 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "b855385d",
+   "wp_uuid": "b855385d-24b0-5f07-91d3-d8112fe7142c"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S18 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S18",
+   "status": "planned",
+   "title": "S18 \u2014 architecture contract and scope baseline",
+   "wp8": "d82cf846",
+   "wp_uuid": "d82cf846-05ed-546d-bcd6-a22e838da110"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S18 \u2014 Measured configuration change (RQ-09)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S18",
+   "status": "planned",
+   "title": "S18 \u2014 Measured configuration change (RQ-09)",
+   "wp8": "02aa2910",
+   "wp_uuid": "02aa2910-d2a2-540c-aeeb-1e8f20346ebb"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S18 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S18",
+   "status": "planned",
+   "title": "S18 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "c1554c45",
+   "wp_uuid": "c1554c45-b15f-5799-a62f-12e482b31dbd"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S19 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S19",
+   "status": "planned",
+   "title": "S19 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "a4cca478",
+   "wp_uuid": "a4cca478-bfce-5508-8ea9-ef4780cdfdd2"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S19 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S19",
+   "status": "planned",
+   "title": "S19 \u2014 architecture contract and scope baseline",
+   "wp8": "ca45e355",
+   "wp_uuid": "ca45e355-01d6-549b-bb61-4b08f6c483c9"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S19 \u2014 Measured configuration change (RQ-09)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S19",
+   "status": "planned",
+   "title": "S19 \u2014 Measured configuration change (RQ-09)",
+   "wp8": "74ae4435",
+   "wp_uuid": "74ae4435-5d97-5242-b492-c36d07e316d9"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S19 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S19",
+   "status": "planned",
+   "title": "S19 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "ede94070",
+   "wp_uuid": "ede94070-f9d2-5cad-b971-c844b8927001"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S20 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S20",
+   "status": "planned",
+   "title": "S20 \u2014 architecture contract and scope baseline",
+   "wp8": "5e2c9097",
+   "wp_uuid": "5e2c9097-763a-5546-b804-fadf701d430b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S20 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S20",
+   "status": "planned",
+   "title": "S20 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "ac4d4a16",
+   "wp_uuid": "ac4d4a16-fe3c-58be-a861-213b5f78a0de"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S20 \u2014 Measured configuration change (RQ-09)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S20",
+   "status": "planned",
+   "title": "S20 \u2014 Measured configuration change (RQ-09)",
+   "wp8": "df74a52a",
+   "wp_uuid": "df74a52a-0ebc-50bf-92a3-a15f10dad596"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S20 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S20",
+   "status": "planned",
+   "title": "S20 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "6b8f4eb6",
+   "wp_uuid": "6b8f4eb6-c720-5c79-8bc6-014995143094"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S21 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S21",
+   "status": "planned",
+   "title": "S21 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "9e3ab932",
+   "wp_uuid": "9e3ab932-3296-5f0e-b528-5b5763cc4c93"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S21 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "S21",
+   "status": "planned",
+   "title": "S21 \u2014 architecture contract and scope baseline",
+   "wp8": "add7f554",
+   "wp_uuid": "add7f554-1be2-5986-ad2c-a2fbd1d08a79"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S21 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S21",
+   "status": "planned",
+   "title": "S21 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "9beb3beb",
+   "wp_uuid": "9beb3beb-99a0-5a1f-b5a8-0bbe147045a8"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S21 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S21",
+   "status": "planned",
+   "title": "S21 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "4074bdbd",
+   "wp_uuid": "4074bdbd-a74d-50be-a238-40fc486c250f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S21 \u2014 Measured configuration change (RQ-09)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S21",
+   "status": "planned",
+   "title": "S21 \u2014 Measured configuration change (RQ-09)",
+   "wp8": "a4847119",
+   "wp_uuid": "a4847119-9a51-591e-a3be-653d1e5f1ba9"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S21 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S21",
+   "status": "planned",
+   "title": "S21 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "ad8042e6",
+   "wp_uuid": "ad8042e6-fd68-5d2a-8259-959b4dd8cc11"
+  },
+  {
+   "action": "create_card",
+   "card_name": "S21 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "S21",
+   "status": "planned",
+   "title": "S21 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "9721ff81",
+   "wp_uuid": "9721ff81-569c-5c35-a650-fbf9c0a6ca46"
+  },
+  {
+   "action": "create_card",
+   "card_name": "SPEC-V2 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "SPEC-V2",
+   "status": "planned",
+   "title": "SPEC-V2 \u2014 architecture contract and scope baseline",
+   "wp8": "7e08059b",
+   "wp_uuid": "7e08059b-2dfa-5760-99b1-3458416b4b49"
+  },
+  {
+   "action": "create_card",
+   "card_name": "SPEC-V2 \u2014 SAFe Large Solution excluded (CON-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "SPEC-V2",
+   "status": "planned",
+   "title": "SPEC-V2 \u2014 SAFe Large Solution excluded (CON-06)",
+   "wp8": "dd2ac9fc",
+   "wp_uuid": "dd2ac9fc-2db7-5d9d-b6b1-504f2f626f69"
+  },
+  {
+   "action": "create_card",
+   "card_name": "SPEC-V2 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "SPEC-V2",
+   "status": "planned",
+   "title": "SPEC-V2 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "2c0fe87a",
+   "wp_uuid": "2c0fe87a-00fb-5478-8690-3afaa9b45fad"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T0 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T0",
+   "status": "planned",
+   "title": "T0 \u2014 architecture contract and scope baseline",
+   "wp8": "1d8b9fcb",
+   "wp_uuid": "1d8b9fcb-babc-533b-b370-ffabcb19f89f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T0",
+   "status": "planned",
+   "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "9c5ba6b7",
+   "wp_uuid": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T0",
+   "status": "planned",
+   "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "a0d47bc5",
+   "wp_uuid": "a0d47bc5-79da-55a7-a946-82b2b3162c85"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T0",
+   "status": "planned",
+   "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "5f68c2a1",
+   "wp_uuid": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T1 \u2014 SAFe Large Solution excluded (CON-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T1",
+   "status": "planned",
+   "title": "T1 \u2014 SAFe Large Solution excluded (CON-06)",
+   "wp8": "8a2d7310",
+   "wp_uuid": "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T1 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T1",
+   "status": "planned",
+   "title": "T1 \u2014 architecture contract and scope baseline",
+   "wp8": "f8087cc3",
+   "wp_uuid": "f8087cc3-6804-5747-9b09-a1398b250bf6"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T1 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T1",
+   "status": "planned",
+   "title": "T1 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "13cf2d1c",
+   "wp_uuid": "13cf2d1c-802b-5eb4-b697-efebbc6e74e7"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T1 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T1",
+   "status": "planned",
+   "title": "T1 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "6073dd47",
+   "wp_uuid": "6073dd47-b2a7-51ff-b75a-8156e1a1fd7c"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T1 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T1",
+   "status": "planned",
+   "title": "T1 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "a05466ef",
+   "wp_uuid": "a05466ef-6f52-5c0f-a833-7fbb66120d78"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T1 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T1",
+   "status": "planned",
+   "title": "T1 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "a22d5170",
+   "wp_uuid": "a22d5170-0109-5519-816a-24edb8b8d274"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T10 \u2014 SAFe Large Solution excluded (CON-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T10",
+   "status": "planned",
+   "title": "T10 \u2014 SAFe Large Solution excluded (CON-06)",
+   "wp8": "4c2a7818",
+   "wp_uuid": "4c2a7818-9cd2-5fc4-95f8-19d08b97774e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T10 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T10",
+   "status": "planned",
+   "title": "T10 \u2014 architecture contract and scope baseline",
+   "wp8": "ef4fd371",
+   "wp_uuid": "ef4fd371-caba-5a53-a0d3-a4d442a87100"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T10 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T10",
+   "status": "planned",
+   "title": "T10 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "1db06dbc",
+   "wp_uuid": "1db06dbc-495e-5d49-8386-fb9ed7856c06"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T10 \u2014 Benefit profile six field groups (RQ-03)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T10",
+   "status": "planned",
+   "title": "T10 \u2014 Benefit profile six field groups (RQ-03)",
+   "wp8": "3915f934",
+   "wp_uuid": "3915f934-b4a0-538c-893a-b4b962886635"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T10 \u2014 Dual control on gates (RQ-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T10",
+   "status": "planned",
+   "title": "T10 \u2014 Dual control on gates (RQ-06)",
+   "wp8": "278211de",
+   "wp_uuid": "278211de-5338-5c97-9af9-9fa4ee894dfb"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T10 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T10",
+   "status": "planned",
+   "title": "T10 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "89a96d91",
+   "wp_uuid": "89a96d91-4460-5708-8e57-fb36c03ba9c7"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T11 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T11",
+   "status": "planned",
+   "title": "T11 \u2014 architecture contract and scope baseline",
+   "wp8": "6e213ea8",
+   "wp_uuid": "6e213ea8-bcdc-565e-a441-400cbc5a42ce"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T11 \u2014 Tenant provisioning outside conveyor (CON-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T11",
+   "status": "planned",
+   "title": "T11 \u2014 Tenant provisioning outside conveyor (CON-05)",
+   "wp8": "d39917c8",
+   "wp_uuid": "d39917c8-7e44-5770-850f-aa6a8d93bf08"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T11 \u2014 SAFe Large Solution excluded (CON-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T11",
+   "status": "planned",
+   "title": "T11 \u2014 SAFe Large Solution excluded (CON-06)",
+   "wp8": "74f2d3f2",
+   "wp_uuid": "74f2d3f2-3104-50e2-b8cd-d6b2351b595e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T11 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T11",
+   "status": "planned",
+   "title": "T11 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "faa33b87",
+   "wp_uuid": "faa33b87-f151-5235-aff4-8ccf226961ae"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T11 \u2014 Benefit profile six field groups (RQ-03)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T11",
+   "status": "planned",
+   "title": "T11 \u2014 Benefit profile six field groups (RQ-03)",
+   "wp8": "7834e964",
+   "wp_uuid": "7834e964-76d1-5466-a307-3dc6f0f6bcf3"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T11 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T11",
+   "status": "planned",
+   "title": "T11 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "fe8bf82a",
+   "wp_uuid": "fe8bf82a-9c6c-5f1b-80ec-66406844dcd5"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T11 \u2014 Measured configuration change (RQ-09)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T11",
+   "status": "planned",
+   "title": "T11 \u2014 Measured configuration change (RQ-09)",
+   "wp8": "7daeb977",
+   "wp_uuid": "7daeb977-19be-5c09-ab8f-1025402a9fd8"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T11 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T11",
+   "status": "planned",
+   "title": "T11 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "4b209b08",
+   "wp_uuid": "4b209b08-3b59-5a59-9816-dc372b448183"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T11 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T11",
+   "status": "planned",
+   "title": "T11 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "a90275f4",
+   "wp_uuid": "a90275f4-b8b2-51b4-8f4f-efeff63217c3"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T11 \u2014 Tenant isolation structural (RQ-14)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T11",
+   "status": "planned",
+   "title": "T11 \u2014 Tenant isolation structural (RQ-14)",
+   "wp8": "8a8c5df2",
+   "wp_uuid": "8a8c5df2-fe8d-52b2-850f-22b8bf6a50af"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T12 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T12",
+   "status": "planned",
+   "title": "T12 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "46bb5a83",
+   "wp_uuid": "46bb5a83-cd9d-5f26-bddb-61c5c03bad17"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T12 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T12",
+   "status": "planned",
+   "title": "T12 \u2014 architecture contract and scope baseline",
+   "wp8": "7e751f67",
+   "wp_uuid": "7e751f67-a194-5f29-9c0e-de3ee0b17686"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T12 \u2014 No local Rust compilation (CON-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T12",
+   "status": "planned",
+   "title": "T12 \u2014 No local Rust compilation (CON-08)",
+   "wp8": "d618ad8b",
+   "wp_uuid": "d618ad8b-3c18-5b0f-ac52-6b7fb17213b1"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T13 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T13",
+   "status": "planned",
+   "title": "T13 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "e80aabe7",
+   "wp_uuid": "e80aabe7-a1ad-5fde-ba09-3851b0327306"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T13 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T13",
+   "status": "planned",
+   "title": "T13 \u2014 architecture contract and scope baseline",
+   "wp8": "f3bca681",
+   "wp_uuid": "f3bca681-f5f1-5da4-bd01-3cb823a04cc8"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T13 \u2014 No local Rust compilation (CON-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T13",
+   "status": "planned",
+   "title": "T13 \u2014 No local Rust compilation (CON-08)",
+   "wp8": "3082b7a6",
+   "wp_uuid": "3082b7a6-f005-5e78-bac2-c1a1f257bf44"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T13 \u2014 Fail closed on missing configuration (RQ-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T13",
+   "status": "planned",
+   "title": "T13 \u2014 Fail closed on missing configuration (RQ-07)",
+   "wp8": "d34d5c59",
+   "wp_uuid": "d34d5c59-c539-53f9-bede-101ad1b1afe1"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T14 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T14",
+   "status": "planned",
+   "title": "T14 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "97223ad5",
+   "wp_uuid": "97223ad5-2ef0-5398-8455-0e60c4fe852b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T14 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T14",
+   "status": "planned",
+   "title": "T14 \u2014 architecture contract and scope baseline",
+   "wp8": "974b539a",
+   "wp_uuid": "974b539a-2315-51ec-86c4-58810e24c98a"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T14 \u2014 Fail closed on missing configuration (RQ-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T14",
+   "status": "planned",
+   "title": "T14 \u2014 Fail closed on missing configuration (RQ-07)",
+   "wp8": "f64958e9",
+   "wp_uuid": "f64958e9-0d2e-5100-8181-8b0fb287c17f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T15 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T15",
+   "status": "planned",
+   "title": "T15 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "88e3dd3b",
+   "wp_uuid": "88e3dd3b-4eb5-5bad-a027-3682a6b344cf"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T15 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T15",
+   "status": "planned",
+   "title": "T15 \u2014 architecture contract and scope baseline",
+   "wp8": "9a034f8d",
+   "wp_uuid": "9a034f8d-d43e-5125-acdd-a8a2660b18b3"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T15 \u2014 Fail closed on missing configuration (RQ-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T15",
+   "status": "planned",
+   "title": "T15 \u2014 Fail closed on missing configuration (RQ-07)",
+   "wp8": "af5c6e07",
+   "wp_uuid": "af5c6e07-f373-5de9-9731-066a14635dea"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T16 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T16",
+   "status": "planned",
+   "title": "T16 \u2014 architecture contract and scope baseline",
+   "wp8": "e4464d8e",
+   "wp_uuid": "e4464d8e-b60d-5338-a81b-ccfd0db7b27f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T16 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T16",
+   "status": "planned",
+   "title": "T16 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "ff398663",
+   "wp_uuid": "ff398663-0b75-5b7a-bf41-e599aa283901"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T16 \u2014 No local Rust compilation (CON-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T16",
+   "status": "planned",
+   "title": "T16 \u2014 No local Rust compilation (CON-08)",
+   "wp8": "e42b30f4",
+   "wp_uuid": "e42b30f4-3a84-5bc8-a448-593120f0cd20"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T16 \u2014 Fail closed on missing configuration (RQ-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T16",
+   "status": "planned",
+   "title": "T16 \u2014 Fail closed on missing configuration (RQ-07)",
+   "wp8": "f34a319c",
+   "wp_uuid": "f34a319c-e5c9-5f26-ae16-c0427bcf6bfc"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T17 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T17",
+   "status": "planned",
+   "title": "T17 \u2014 architecture contract and scope baseline",
+   "wp8": "20896738",
+   "wp_uuid": "20896738-b1b0-5b46-8af5-7103ec82a735"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T17 \u2014 Video/render deferred (CON-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T17",
+   "status": "planned",
+   "title": "T17 \u2014 Video/render deferred (CON-01)",
+   "wp8": "5be1e003",
+   "wp_uuid": "5be1e003-e5f3-5740-844c-7aec7dc49b82"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T17 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T17",
+   "status": "planned",
+   "title": "T17 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "f23cf839",
+   "wp_uuid": "f23cf839-0e8b-54cd-b090-c4856325cafb"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T18 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T18",
+   "status": "planned",
+   "title": "T18 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "53899842",
+   "wp_uuid": "53899842-68ad-51f1-aaf3-16c4406eb454"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T18 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T18",
+   "status": "planned",
+   "title": "T18 \u2014 architecture contract and scope baseline",
+   "wp8": "7f4aeeb1",
+   "wp_uuid": "7f4aeeb1-1b60-5366-af79-a9139d9b045c"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T18 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T18",
+   "status": "planned",
+   "title": "T18 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "1d51c3b3",
+   "wp_uuid": "1d51c3b3-f95f-5a22-a9a2-41002ad5d4a8"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T18 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T18",
+   "status": "planned",
+   "title": "T18 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "f6f552ec",
+   "wp_uuid": "f6f552ec-d86b-5ed2-a657-5bfb1903216d"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T19 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T19",
+   "status": "planned",
+   "title": "T19 \u2014 architecture contract and scope baseline",
+   "wp8": "d1afa6fb",
+   "wp_uuid": "d1afa6fb-ebde-5a6d-81b8-165a595235cc"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T19 \u2014 Dual control on gates (RQ-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T19",
+   "status": "planned",
+   "title": "T19 \u2014 Dual control on gates (RQ-06)",
+   "wp8": "e0fa255a",
+   "wp_uuid": "e0fa255a-d91c-5c8d-9d61-48bd2bdc80bc"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T19F \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T19F",
+   "status": "planned",
+   "title": "T19F \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "wp8": "8b5cf4d2",
+   "wp_uuid": "8b5cf4d2-c4ce-5217-b298-5d3e51561959"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T19F \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T19F",
+   "status": "planned",
+   "title": "T19F \u2014 architecture contract and scope baseline",
+   "wp8": "ee98baab",
+   "wp_uuid": "ee98baab-546d-5724-ab1b-c6732684f960"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T19F \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T19F",
+   "status": "planned",
+   "title": "T19F \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "wp8": "767fc8e5",
+   "wp_uuid": "767fc8e5-a95e-53ea-87ef-36710acf273b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T19F \u2014 Dual control on gates (RQ-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T19F",
+   "status": "planned",
+   "title": "T19F \u2014 Dual control on gates (RQ-06)",
+   "wp8": "6376f6d0",
+   "wp_uuid": "6376f6d0-cea6-5a52-8036-854d7902684e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T2 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T2",
+   "status": "planned",
+   "title": "T2 \u2014 architecture contract and scope baseline",
+   "wp8": "9d873f84",
+   "wp_uuid": "9d873f84-0c15-5494-82c4-7d40d684291f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T2 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T2",
+   "status": "planned",
+   "title": "T2 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "c4673425",
+   "wp_uuid": "c4673425-d9ec-53fc-b1f8-b4f2c227bb94"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T2 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T2",
+   "status": "planned",
+   "title": "T2 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "4280c919",
+   "wp_uuid": "4280c919-aa09-5259-bea4-183a7b311489"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T2 \u2014 Three interaction surfaces only (RQ-11)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T2",
+   "status": "planned",
+   "title": "T2 \u2014 Three interaction surfaces only (RQ-11)",
+   "wp8": "3e5cf5bd",
+   "wp_uuid": "3e5cf5bd-f613-5581-8ed5-5fe9c5a93231"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T20 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T20",
+   "status": "planned",
+   "title": "T20 \u2014 architecture contract and scope baseline",
+   "wp8": "2d93498a",
+   "wp_uuid": "2d93498a-df03-5d13-8354-480c1f8bec6f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T20 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T20",
+   "status": "planned",
+   "title": "T20 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "wp8": "defdde1b",
+   "wp_uuid": "defdde1b-3749-575e-b6e8-8f49a3a9da60"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T20 \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T20",
+   "status": "planned",
+   "title": "T20 \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "wp8": "97c1d609",
+   "wp_uuid": "97c1d609-a145-59cb-93e6-701265afe6cd"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T20 \u2014 Decision ladder enforcement (RQ-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T20",
+   "status": "planned",
+   "title": "T20 \u2014 Decision ladder enforcement (RQ-05)",
+   "wp8": "ff02d44c",
+   "wp_uuid": "ff02d44c-9e51-521f-abc9-17a662def0dc"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T20 \u2014 Dual control on gates (RQ-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T20",
+   "status": "planned",
+   "title": "T20 \u2014 Dual control on gates (RQ-06)",
+   "wp8": "efaf4e29",
+   "wp_uuid": "efaf4e29-f463-5ba2-91e2-ea71be937260"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T3 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T3",
+   "status": "planned",
+   "title": "T3 \u2014 architecture contract and scope baseline",
+   "wp8": "388d0a91",
+   "wp_uuid": "388d0a91-e55f-5244-8485-007acfa5f50b"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T3 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T3",
+   "status": "planned",
+   "title": "T3 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "aa637b4a",
+   "wp_uuid": "aa637b4a-1779-5a74-8d2d-56605938577f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T3 \u2014 Dual control on gates (RQ-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T3",
+   "status": "planned",
+   "title": "T3 \u2014 Dual control on gates (RQ-06)",
+   "wp8": "7f0d18c3",
+   "wp_uuid": "7f0d18c3-23aa-55d7-bb2c-ba634f0b248f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T4 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T4",
+   "status": "planned",
+   "title": "T4 \u2014 architecture contract and scope baseline",
+   "wp8": "1fcb32cc",
+   "wp_uuid": "1fcb32cc-25fd-5e5d-ba84-e846ad7fa921"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T4 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T4",
+   "status": "planned",
+   "title": "T4 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "63a132a2",
+   "wp_uuid": "63a132a2-303a-5252-812a-756b9e111440"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T4 \u2014 Measured configuration change (RQ-09)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T4",
+   "status": "planned",
+   "title": "T4 \u2014 Measured configuration change (RQ-09)",
+   "wp8": "8a16e632",
+   "wp_uuid": "8a16e632-90b4-5142-a6a2-f2d8afaea1d5"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T4 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T4",
+   "status": "planned",
+   "title": "T4 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "37b2c638",
+   "wp_uuid": "37b2c638-9528-51d0-88f9-616b384474f1"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T5 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T5",
+   "status": "planned",
+   "title": "T5 \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "wp8": "42482e6b",
+   "wp_uuid": "42482e6b-3263-5edd-a763-87e581b4c9e4"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T5 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T5",
+   "status": "planned",
+   "title": "T5 \u2014 architecture contract and scope baseline",
+   "wp8": "da2e5fc8",
+   "wp_uuid": "da2e5fc8-b865-5e98-8513-10c5f2064dee"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T5 \u2014 Measured configuration change (RQ-09)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T5",
+   "status": "planned",
+   "title": "T5 \u2014 Measured configuration change (RQ-09)",
+   "wp8": "d5a7ddb4",
+   "wp_uuid": "d5a7ddb4-d560-5d77-968b-9803d55cade5"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T5 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T5",
+   "status": "planned",
+   "title": "T5 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "977ae81a",
+   "wp_uuid": "977ae81a-28f1-5e40-b45f-eb43311ecf13"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T6 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T6",
+   "status": "planned",
+   "title": "T6 \u2014 architecture contract and scope baseline",
+   "wp8": "204de2f0",
+   "wp_uuid": "204de2f0-8fd5-551c-82ee-5dbf4aef2732"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T6 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T6",
+   "status": "planned",
+   "title": "T6 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "efe22347",
+   "wp_uuid": "efe22347-fe99-5b1f-843c-3f4e0487da91"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T6 \u2014 No local Rust compilation (CON-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T6",
+   "status": "planned",
+   "title": "T6 \u2014 No local Rust compilation (CON-08)",
+   "wp8": "efcca7b7",
+   "wp_uuid": "efcca7b7-9187-555a-a013-3797f5ad08cf"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T6 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T6",
+   "status": "planned",
+   "title": "T6 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "wp8": "757e9287",
+   "wp_uuid": "757e9287-a3ab-5024-ba55-cbe859b7e2a7"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T6 \u2014 Dual control on gates (RQ-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T6",
+   "status": "planned",
+   "title": "T6 \u2014 Dual control on gates (RQ-06)",
+   "wp8": "937ce3a3",
+   "wp_uuid": "937ce3a3-923a-5591-b12e-58e804089146"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T7 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T7",
+   "status": "planned",
+   "title": "T7 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "87cca2a4",
+   "wp_uuid": "87cca2a4-b636-5ccc-8fa0-e0a2ac9e6f06"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T7 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T7",
+   "status": "planned",
+   "title": "T7 \u2014 architecture contract and scope baseline",
+   "wp8": "ee8087e1",
+   "wp_uuid": "ee8087e1-1d53-5c1b-8952-05d7ad7de132"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T7 \u2014 No local Rust compilation (CON-08)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T7",
+   "status": "planned",
+   "title": "T7 \u2014 No local Rust compilation (CON-08)",
+   "wp8": "f639bea9",
+   "wp_uuid": "f639bea9-6e22-5269-b4fc-1ee62dc06e42"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T8 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T8",
+   "status": "planned",
+   "title": "T8 \u2014 architecture contract and scope baseline",
+   "wp8": "35d21200",
+   "wp_uuid": "35d21200-5a37-5260-894e-6b796187cfa9"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T8 \u2014 Fail closed on missing configuration (RQ-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T8",
+   "status": "planned",
+   "title": "T8 \u2014 Fail closed on missing configuration (RQ-07)",
+   "wp8": "d06c9699",
+   "wp_uuid": "d06c9699-d425-5794-9c9e-9e123bf29cc0"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T9 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "T9",
+   "status": "planned",
+   "title": "T9 \u2014 architecture contract and scope baseline",
+   "wp8": "761bb5ff",
+   "wp_uuid": "761bb5ff-c209-5dcf-9eb8-eb28ca935f28"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T9 \u2014 Tenant provisioning outside conveyor (CON-05)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T9",
+   "status": "planned",
+   "title": "T9 \u2014 Tenant provisioning outside conveyor (CON-05)",
+   "wp8": "df0cf166",
+   "wp_uuid": "df0cf166-983f-57df-82ea-169e435ac7b3"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T9 \u2014 One service = one database = one database user (CON-07)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T9",
+   "status": "planned",
+   "title": "T9 \u2014 One service = one database = one database user (CON-07)",
+   "wp8": "d29d956a",
+   "wp_uuid": "d29d956a-8393-521f-9741-c3d75a84bc46"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T9 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T9",
+   "status": "planned",
+   "title": "T9 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "wp8": "2c666bcb",
+   "wp_uuid": "2c666bcb-bd64-5a1e-b743-790f04d8684f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T9 \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T9",
+   "status": "planned",
+   "title": "T9 \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "wp8": "70a2f4a9",
+   "wp_uuid": "70a2f4a9-179c-56f2-92c2-5ab7c02a0e0f"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T9 \u2014 Dual control on gates (RQ-06)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T9",
+   "status": "planned",
+   "title": "T9 \u2014 Dual control on gates (RQ-06)",
+   "wp8": "8acf19b7",
+   "wp_uuid": "8acf19b7-e9ca-5603-8a5e-bf385e2cf672"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T9 \u2014 Tenant policy rows over code (RQ-10)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T9",
+   "status": "planned",
+   "title": "T9 \u2014 Tenant policy rows over code (RQ-10)",
+   "wp8": "677b4c60",
+   "wp_uuid": "677b4c60-f1a2-5dac-9075-ae0a8520cd4e"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T9 \u2014 Strategy claim evidence and person approval (M8) (RQ-12)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T9",
+   "status": "planned",
+   "title": "T9 \u2014 Strategy claim evidence and person approval (M8) (RQ-12)",
+   "wp8": "90515a30",
+   "wp_uuid": "90515a30-ae84-5056-a9a2-da0e329d4360"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T9 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T9",
+   "status": "planned",
+   "title": "T9 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "a290efcb",
+   "wp_uuid": "a290efcb-6828-5861-8d76-61c71b500702"
+  },
+  {
+   "action": "create_card",
+   "card_name": "T9 \u2014 Tenant isolation structural (RQ-14)",
+   "card_type_code": "development_feature_new",
+   "project_key": "T9",
+   "status": "planned",
+   "title": "T9 \u2014 Tenant isolation structural (RQ-14)",
+   "wp8": "d283d640",
+   "wp_uuid": "d283d640-ceb2-53cb-973c-8eef9ff41d95"
+  },
+  {
+   "action": "create_card",
+   "card_name": "W1 \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "W1",
+   "status": "planned",
+   "title": "W1 \u2014 architecture contract and scope baseline",
+   "wp8": "e5b0d8d0",
+   "wp_uuid": "e5b0d8d0-e968-5d27-854b-fc3a2ac07bce"
+  },
+  {
+   "action": "create_card",
+   "card_name": "W1 \u2014 Web harness not owned (CON-03)",
+   "card_type_code": "development_feature_new",
+   "project_key": "W1",
+   "status": "planned",
+   "title": "W1 \u2014 Web harness not owned (CON-03)",
+   "wp8": "f414b2ba",
+   "wp_uuid": "f414b2ba-2347-5872-93a8-29230bacd6eb"
+  },
+  {
+   "action": "create_card",
+   "card_name": "WEBSITE-PROSPECTS \u2014 architecture contract and scope baseline",
+   "card_type_code": "development_feature_new",
+   "project_key": "WEBSITE-PROSPECTS",
+   "status": "planned",
+   "title": "WEBSITE-PROSPECTS \u2014 architecture contract and scope baseline",
+   "wp8": "5725a0d6",
+   "wp_uuid": "5725a0d6-ee49-548f-8f09-d010cc8e01e2"
+  },
+  {
+   "action": "create_card",
+   "card_name": "WEBSITE-PROSPECTS \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "card_type_code": "development_feature_new",
+   "project_key": "WEBSITE-PROSPECTS",
+   "status": "planned",
+   "title": "WEBSITE-PROSPECTS \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "wp8": "83b7a976",
+   "wp_uuid": "83b7a976-81f1-5028-a69d-d2914e602187"
+  }
+ ],
+ "mode": "dry-run",
+ "plan": {
+  "path": "docs/plans/architecture/a3-remediation-plan.json",
+  "projects": 85,
+  "sha256": "147ed845efe1184a2b292c7872bec9ddc675902a9ec6a9daa748f17f82888a2b",
+  "work_packages": 310
+ },
+ "schema": "wp-card-backfill/v1",
+ "summary": {
+  "already_carded": 0,
+  "applied": 0,
+  "apply_failed": 0,
+  "blocked_trace_link_required": 4,
+  "board_absent": 0,
+  "board_ambiguous": 0,
+  "card_conflict": 0,
+  "card_on_other_board": 0,
+  "existing_card": 0,
+  "intake_lane_absent": 0,
+  "planned": 300,
+  "project_absent": 6,
+  "project_id_mismatch": 0,
+  "wbs_node_foreign_project": 0,
+  "wbs_node_not_work_package": 0,
+  "wbs_node_title_mismatch": 0,
+  "work_packages": 310
+ }
+}

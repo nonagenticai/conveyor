@@ -1,7 +1,7 @@
 //! Procedures — the T16 intake, the PDDL steps, the knowledge-pack pairing and both publication
 //! gates, from the tenant's own rows.
 //!
-//! The reviewed reference is the design pack's `proceduresLive` (`docs/design/v2.js`): a draft
+//! The reviewed reference is the procedures model: a draft
 //! judge (procedure) and a draft executable (process) are produced by an intake; nothing publishes
 //! itself. The screen reads `procedures.list`, `processes.list`, `capabilities.list` and
 //! `approvals.list`, and writes only through the owning slices' actions (`procedures.ingest_*`,
@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
+use crate::components::error_text;
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int, short_id};
 use crate::screens::v2_data::{count, int, read_all_rows, text};
 use crate::state::AppCtx;
@@ -155,21 +156,6 @@ async fn load_process(ctx: AppCtx, id: &str) -> Result<Value, ApiError> {
         )
         .await?;
     Ok(invocation.output)
-}
-
-/// The API's refusal, with the field code the issue's scenarios name. `ApiError`'s `Display`
-/// carries the detail but not the code; a refusal is only useful to an operator when both show.
-fn error_text(error: &ApiError) -> String {
-    match error {
-        ApiError::Invalid { detail, errors } if !errors.is_empty() => {
-            let fields: Vec<String> = errors
-                .iter()
-                .map(|error| format!("{}: {} [{}]", error.field, error.detail, error.code))
-                .collect();
-            format!("{detail} · {}", fields.join(" · "))
-        }
-        other => other.to_string(),
-    }
 }
 
 fn input_value(event: &web_sys::Event) -> String {
@@ -966,6 +952,7 @@ fn validate_panel(result: RwSignal<Option<Result<Value, String>>>) -> AnyView {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn pairing_panel(
     procedures: Vec<Value>,
     selected_process: RwSignal<Option<String>>,
@@ -1070,6 +1057,7 @@ fn map_panel(
     .into_any()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn publish_panel(
     data: ProceduresData,
     selected_process: RwSignal<Option<String>>,

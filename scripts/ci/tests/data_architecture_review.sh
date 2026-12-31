@@ -27,10 +27,7 @@ verdict() { # id description exit-code
 
 REVIEW="docs/plans/architecture/data-architecture-review.md"
 ROADMAP="docs/plans/architecture/data-maturity-roadmap.md"
-JS="docs/design/architecture.js"
-CHECK_ARCH="docs/design/scripts/check-architecture.cjs"
 DIAGRAMS="docs/design/architecture/diagrams"
-DESIGN_PACK="scripts/ci/design-pack.sh"
 EVIDENCE="docs/evidence/2026-12-15-data-maturity-issues.md"
 
 # ── P1 — the full-scope data architecture review ───────────────────────────────────────────
@@ -54,7 +51,7 @@ if missing:
     sys.exit(1)
 # The measured full-scope landscape: record DB, external service stores, strata, MinIO, served record, execution.
 for token in [
-    "419 tables", "13 bounded contexts", "326 migration files", "28 of them core",
+    "422 tables", "13 bounded contexts", "333 migration files", "28 of them core",
     "24 migration files", "88 `CREATE TABLE` statements", "strata", "MinIO",
     "record_snapshot", "record_page", "GitHub", "Kubernetes",
     "check-data-architecture.py --check", "ls migrations/*.sql",
@@ -196,8 +193,8 @@ import pathlib, sys
 p = pathlib.Path("docs/plans/architecture/current-state.md")
 text = p.read_text()
 for token in [
-    "326 migration files", "419 tables", "13 bounded contexts", "28 core",
-    "406 force-RLS tables and 13 globally allowlisted tables",
+    "333 migration files", "422 tables", "13 bounded contexts", "28 core",
+    "409 force-RLS tables and 13 globally allowlisted tables",
     "data-architecture-review.md", "data-maturity-roadmap.md",
     "strata", "MinIO", "record_snapshot",
 ]:
@@ -246,20 +243,15 @@ contexts = len(cat["contexts"])
 allowlist = len(cat["tenancy_allowlist"])
 force = sum(1 for e in cat["entities"] if e.get("tenancy") == "force")
 migrations = len(list(pathlib.Path("migrations").glob("*.sql")))
-js = pathlib.Path("docs/design/architecture.js").read_text()
+md = pathlib.Path("docs/design/architecture/data-architecture.md").read_text()
+columns = sum(len(e.get("columns", [])) for e in cat["entities"])
 for token, what in (
-    (f"{tables}-table", f"{tables}-table catalogue"),
-    (f"{contexts} contexts", f"{contexts} contexts"),
-    (f"{migrations} migration", f"{migrations} migrations"),
-    (f"{force} force-RLS", f"{force} force-RLS tables"),
-    (f"{allowlist} globally allowlisted", f"{allowlist} globally allowlisted tables"),
+    (f"{tables} tables in {contexts} bounded contexts", f"{tables}-table catalogue in {contexts} contexts"),
+    (f"{columns} columns", f"{columns} columns"),
+    ("28 core entities", "28 core entities"),
 ):
-    if token not in js:
-        print(f"architecture.js caption does not name the measured {what} ({token!r})")
-        sys.exit(1)
-for stale in ("239-table", "239 tables", "179-table", "183 migration", "8 global allowlist"):
-    if stale in js:
-        print(f"architecture.js still carries the stale caption {stale!r}")
+    if token not in md:
+        print(f"data-architecture.md does not name the measured {what} ({token!r})")
         sys.exit(1)
 # The document assertions of capability_envelope.sh that this unit must not break.
 cs = pathlib.Path("docs/plans/architecture/current-state.md").read_text()
@@ -289,7 +281,7 @@ if len(re.findall(r"^### 3\.", st, re.M)) != 17:
 PY
 }
 if runs DATA-DOC.3; then
-if check_doc3 >/tmp/da-doc3-$$.log 2>&1; then verdict DATA-DOC.3 "the architecture page names the measured table count and the envelope document assertions stay green" 0; else cat /tmp/da-doc3-$$.log; verdict DATA-DOC.3 "the architecture page names the measured table count and the envelope document assertions stay green" 1; fi
+if check_doc3 >/tmp/da-doc3-$$.log 2>&1; then verdict DATA-DOC.3 "the data-architecture document names the measured table count and the envelope document assertions stay green" 0; else cat /tmp/da-doc3-$$.log; verdict DATA-DOC.3 "the data-architecture document names the measured table count and the envelope document assertions stay green" 1; fi
 fi
 rm -f /tmp/da-doc3-$$.log
 
@@ -307,12 +299,7 @@ render_check = subprocess.run(
 if render_check.returncode != 0:
     print((render_check.stdout + render_check.stderr).strip())
     sys.exit(1)
-keys = ["data-full-scope", "data-lineage-chain", "data-master-metadata", "data-maturity-roadmap"]
-js = pathlib.Path("docs/design/architecture.js").read_text()
-start = js.index("const SOURCES = {")
-end = js.index("const DIAGRAMS = {")
-block = js[start:end]
-for key in keys:
+for key in ["data-full-scope", "data-lineage-chain", "data-master-metadata", "data-maturity-roadmap"]:
     mmd = pathlib.Path(f"docs/design/architecture/diagrams/{key}.mmd")
     if not mmd.is_file():
         print("missing source:", mmd)
@@ -341,17 +328,6 @@ for key in keys:
                 "re-render with docs/design/scripts/build-architecture-diagrams.sh"
             )
             sys.exit(1)
-    marker = f'"{key}": `'
-    pos = block.find(marker)
-    if pos < 0:
-        print("architecture.js SOURCES lacks:", key)
-        sys.exit(1)
-    body_start = pos + len(marker)
-    body_end = block.find("`", body_start)
-    embedded = block[body_start:body_end].strip()
-    if embedded != source:
-        print("embedded source differs from the .mmd:", key)
-        sys.exit(1)
 PY
 }
 if runs DATA-DIA.1; then
@@ -363,27 +339,16 @@ rm -f /tmp/da-dia1-$$.log
 check_dia2() {
   python3 -I - <<'PY'
 import pathlib, sys
-js = pathlib.Path("docs/design/architecture.js").read_text()
+d = pathlib.Path("docs/design/architecture/diagrams")
 for key in ["data-full-scope", "data-lineage-chain", "data-master-metadata", "data-maturity-roadmap"]:
-    if f'figure("{key}")' not in js:
-        print("architecture.js data tab lacks the panel for:", key)
-        sys.exit(1)
-ca = pathlib.Path("docs/design/scripts/check-architecture.cjs").read_text()
-if "=== 10," not in ca or "ten data and knowledge diagrams" not in ca:
-    print("check-architecture.cjs does not assert ten data and knowledge diagrams")
-    sys.exit(1)
-for key in ["data-full-scope", "data-lineage-chain", "data-master-metadata", "data-maturity-roadmap"]:
-    if f'"{key}"' not in ca:
-        print("check-architecture.cjs key list lacks:", key)
-        sys.exit(1)
-dp = pathlib.Path("scripts/ci/design-pack.sh").read_text()
-if "scripts/ci/tests/data_architecture_review.sh" not in dp:
-    print("design-pack.sh does not list the data-architecture harness")
-    sys.exit(1)
+    for suffix in (".mmd", ".light.svg", ".dark.svg"):
+        if not (d / f"{key}{suffix}").is_file():
+            print(f"data-architecture diagram {key}{suffix} is absent")
+            sys.exit(1)
 PY
 }
 if runs DATA-DIA.2; then
-if check_dia2 >/tmp/da-dia2-$$.log 2>&1; then verdict DATA-DIA.2 "the architecture page and design-pack list register the four diagrams and the harness" 0; else cat /tmp/da-dia2-$$.log; verdict DATA-DIA.2 "the architecture page and design-pack list register the four diagrams and the harness" 1; fi
+if check_dia2 >/tmp/da-dia2-$$.log 2>&1; then verdict DATA-DIA.2 "the diagram sources carry the four diagrams" 0; else cat /tmp/da-dia2-$$.log; verdict DATA-DIA.2 "the diagram sources carry the four diagrams" 1; fi
 fi
 rm -f /tmp/da-dia2-$$.log
 

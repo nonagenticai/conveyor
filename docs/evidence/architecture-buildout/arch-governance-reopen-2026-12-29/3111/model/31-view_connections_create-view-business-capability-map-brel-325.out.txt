@@ -1,0 +1,13 @@
+{
+ "bendpoints": [],
+ "created_at": "2026-12-29T12:39:12.200599Z",
+ "id": "01a2c1cf-d431-79de-a1bb-b638a7a8d44e",
+ "relationship_id": "01a2c1ce-dd26-7104-b937-325bcc1047c5",
+ "source_object_id": "01a2c1cf-7075-7692-90d8-dd00b758c8bb",
+ "style": {},
+ "target_object_id": "01a2c1cf-5aa3-7a22-b9fc-fdf4bd454527",
+ "updated_at": "2026-12-29T12:39:12.200599Z",
+ "version": 1,
+ "view_id": "01a2ab56-b754-78f0-9923-7edd02905c5a"
+}
+---ERR---

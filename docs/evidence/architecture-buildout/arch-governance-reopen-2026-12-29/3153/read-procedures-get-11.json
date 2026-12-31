@@ -1,0 +1,55 @@
+{
+  "acceptance_criteria": [
+    "the live delivery contract and the measured artefacts are loaded: the subject is the live delivery contract and every artefact it is measured against is cited",
+    "one compliance level is recorded by a distinct reviewer: exactly one review row exists, it carries that single level and it names a reviewer other than the requester",
+    "a non-conformant deviation is waived with its owner and dates: the waiver names an accepting owner, reason, cost impact, risk impact and future reassessment date, and a high/unknown risk carries an approved Board decision",
+    "the Phase-G gate checks the live contract, its review, the statement of intent and any waiver: it passes only with a live delivery contract, its one review, a live statement_of_intent and an active unexpired waiver when the level is non_conformant or irrelevant"
+  ],
+  "definition_of_done": {
+    "checks": [
+      "exactly one of the six levels is recorded by a reviewer other than the contract requester (409 requester_is_reviewer otherwise)",
+      "a non_conformant or irrelevant level carries an active unexpired waiver naming accepting owner, reason, cost impact, risk impact and reassessment date, and a high or unknown risk carries an approved Board decision about this review",
+      "the Phase-G gate passes only with a live delivery_contract, its one review, a live statement_of_intent (409 architecture_soi_missing otherwise) and any required waiver"
+    ],
+    "outputs": [
+      "one architecture_compliance_review row (one level, findings, evidence refs)",
+      "a waiver row where the deviation is accepted",
+      "a compliance finding/CAPA where the governance & compliance capability owns it",
+      "the Phase-G gate result",
+      "the card"
+    ]
+  },
+  "definition_of_ready": {
+    "inputs": [
+      "the project's live delivery_contract",
+      "the approved architecture artefacts and the adopted profile",
+      "the six compliance categories and review levels (governance-baseline.md §3)",
+      "the standing delegation the reviewer acts under"
+    ],
+    "preconditions": [
+      "a project with a live delivery_contract reaches its Phase-G design gate, or a deviation from the architecture specification is found",
+      "the reviewer is a distinct actor from the contract requester"
+    ]
+  },
+  "description": "Record one compliance level for a project's live delivery_contract by a reviewer distinct from the requester, waive a non-conformant or irrelevant deviation with its owner and dates, and verify the Phase-G design gate (PR-ARCH-11, C-19; architecture-and-pm-procedures.md §3).",
+  "id": "01a2b152-adcf-7900-b821-e2dde0eebdb2",
+  "inspection": {
+    "kind": "checker",
+    "rule": "non_empty"
+  },
+  "key": "pr-arch-11",
+  "knowledge_pack_ref": "",
+  "lock_version": 2,
+  "outputs": [
+    "compliance_review",
+    "waiver",
+    "finding",
+    "capa",
+    "phase_g_gate_result",
+    "card"
+  ],
+  "runbook": false,
+  "status": "published",
+  "title": "Compliance review",
+  "version": 1
+}

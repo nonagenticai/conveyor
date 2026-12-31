@@ -1,0 +1,59 @@
+{
+  "acceptance_criteria": [
+    "an architectural concern is collected and ordered by risk and cost: one backlog item exists and the backlog is ordered by risk and cost with the most expensive or riskiest aspect first",
+    "possible solutions are researched and recorded with their trade-offs: the options and trade-offs are recorded as evidence and no decision exists without them",
+    "the architectural decision is recorded with its concern and evidence: one architectural decision (ADR) and typed architecture_artifact exist with the concern and evidence, and the trace reads back",
+    "a decision that changes a contract, principle or deviation passes the Board gate: the Board decision and approval name a distinct holder and an author decision is refused"
+  ],
+  "definition_of_done": {
+    "checks": [
+      "no decision exists without researched options and evidence",
+      "the governance gate names a distinct holder and an author decision is refused",
+      "the trace link reads back from both ends"
+    ],
+    "outputs": [
+      "one architectural-concerns backlog item",
+      "the options analysis and its evidence",
+      "one architectural decision (ADR) as governed_asset(kind='adr') and a typed architecture_artifact",
+      "its trace_link to the concern",
+      "the Board decision and approval row where a contract, principle or deviation changes",
+      "the card"
+    ]
+  },
+  "definition_of_ready": {
+    "inputs": [
+      "the architectural-concerns backlog",
+      "the risk register (risks.dashboard)",
+      "the delivery and review evidence of the concern",
+      "the existing architecture artefacts and decisions",
+      "the Architecture Board and its decisions",
+      "the adopted RCDA practice (rcda-practice.md §1–§2) and the standing delegation the decision cites"
+    ],
+    "preconditions": [
+      "an architectural concern is raised or prioritised from delivery, an incident, a review, risk or cost",
+      "the backlog is ordered by risk and cost with the most expensive or riskiest aspect first"
+    ]
+  },
+  "description": "Collect an architectural concern into the ordered backlog, research options and trade-offs, record the architectural decision (ADR) with its trace link and pass the Board gate where a contract, principle or deviation changes (PR-ARCH-09, C-02, C-19; architecture-and-pm-procedures.md §3).",
+  "id": "01a2b152-84a1-7759-917e-26ec5586cc5a",
+  "inspection": {
+    "kind": "checker",
+    "rule": "non_empty"
+  },
+  "key": "pr-arch-09",
+  "knowledge_pack_ref": "",
+  "lock_version": 2,
+  "outputs": [
+    "concern_backlog_item",
+    "options_analysis",
+    "adr",
+    "architecture_artifact",
+    "trace_link",
+    "board_decision",
+    "approval_row"
+  ],
+  "runbook": false,
+  "status": "published",
+  "title": "RCDA decision cycle",
+  "version": 1
+}

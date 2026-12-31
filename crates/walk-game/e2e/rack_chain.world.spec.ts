@@ -468,8 +468,10 @@ test("a run's chain shows the queue, the app and dependencies, the pod section s
     input: { host: "rack-01" },
   });
   // No cluster-only ops.k8s_* read is issued, and every call is one of the granted reads.
+  // The platform bridge's boot always calls `decisions.list` (the platform read model); it is
+  // not a chain read, so the chain-read assertion skips it.
   expect(fixture.calls.filter((call) => call.action.startsWith("ops.k8s_"))).toEqual([]);
-  for (const call of fixture.calls) {
+  for (const call of fixture.calls.filter((call) => call.action !== "decisions.list")) {
     expect(CHAIN_READS, `${call.action} is a granted chain read`).toContain(call.action);
   }
 });
@@ -552,7 +554,9 @@ test("the runtime rack chain shows denied reads honestly when the role lacks the
   expect(ui.nodes["rack.jobs.0"]).toBeUndefined();
   expect(ui.nodes["rack.stack.0"]).toBeUndefined();
   expect(ui.nodes["rack.host.status.0"]).toBeUndefined();
-  expect(fixture.calls.map((call) => call.action)).toEqual(["runs.list"]);
+  expect(
+    fixture.calls.map((call) => call.action).filter((action) => action !== "decisions.list"),
+  ).toEqual(["runs.list"]);
 });
 
 test("the runtime rack chain refuses a hostile host name before any request", async ({ page }) => {
@@ -590,7 +594,12 @@ test("the runtime rack chain refuses a hostile host name before any request", as
   // The refused name was never sent: no ops.host_* invocation was made, and the other
   // sections still rendered their rows.
   expect(fixture.calls.filter((call) => call.action.startsWith("ops.host_"))).toEqual([]);
-  expect(fixture.calls.map((call) => call.action).sort()).toEqual([
+  expect(
+    fixture.calls
+      .map((call) => call.action)
+      .filter((action) => action !== "decisions.list")
+      .sort(),
+  ).toEqual([
     "jobs.list",
     "ops.dependency_health",
     "ops.git_ci_status",

@@ -1,0 +1,225 @@
+{
+ "acceptance": [
+  {
+   "criterion": "After one release in which no code reads `business_capability`, migration `0228_drop_business_capability.sql` drops the retired duplicate table, the SAFe concept map and its checks/tests resolve business capability to `capability`, and the data catalogue is regenerated at 295 tables with a recorded non-additive rollback plan.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3165 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (DU4.1, DU4.2, DU4.3) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3165.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3165\nGoal: After one release in which no code reads `business_capability`, migration `0228_drop_business_capability.sql` drops the retired duplicate table, the SAFe concept map and its checks/tests resolve business capability to `capability`, and the data catalogue is regenerated at 295 tables with a recorded non-additive rollback plan.\nUnit: DU4 \u00b7 Wave: 4 \u00b7 Project: ARCH-DATA \u00b7 Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=DU4.1 \u2014 bash scripts/ci/tests/arch_drop_business_capability.sh DU4.1\n- @verify=DU4.2 \u2014 bash scripts/ci/tests/arch_drop_business_capability.sh DU4.2\n- @verify=DU4.3 \u2014 bash scripts/ci/tests/arch_drop_business_capability.sh DU4.3\nDependencies (from issue contract):\n- blocked-by #3150: C-U0 \u2014 the capability definition reconciliation and re-point list (`framework_targets.rs`, `output-standard.json`, `safe_work_items.rs`, `check-data-architecture.py`) land there (`UNITS.md` \u00a71 DU4; `02 \u00a76` C-U0; `03 \u00a77` DU4)\n- blocked-by #3147: C-U1 \u2014 the `0227` domain vocabulary and 21-active catalogue rows must be live in a release before `business_capability` can be dropped (`UNITS.md` \u00a71 DU4; `03 \u00a77` DU4 depends DU3 live in a release)\n- blocked-by #3159: C-U4 \u2014 the `0226` join migration must have shipped and the merged capability table live for one release with no reader (`UNITS.md` \u00a73 wave 4 later release; `03 \u00a74.3`; `06 \u00a71` DU4 depends C-U1/C-U4 shipped)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: records R-15 (drop and refactor `business_capability`) and its DBT.2; this unit is the canonical DU4 contract for that drop; no ordering beyond its own `blocked-by` rows",
+ "business_value": 8,
+ "card_id": "01a29284-8ba1-7a8d-a38f-b95a82a91cb2",
+ "created_at": "2026-12-20T08:16:19.083487Z",
+ "evidence": {
+  "evidence": {
+   "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+   "pr_number": 4338,
+   "scenarios": {
+    "ARCHBIZ.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.6": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "WALK-BROWSER.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    }
+   }
+  },
+  "schema": "work_package_acceptance/v1",
+  "status": "accepted",
+  "work_package_id": "01a29285-ea4c-785b-9895-03addbc3d138"
+ },
+ "id": "01a29285-ea4c-785b-9895-03addbc3d138",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3150",
+    "relation": "blocked-by",
+    "why": "C-U0 \u2014 the capability definition reconciliation and re-point list (`framework_targets.rs`, `output-standard.json`, `safe_work_items.rs`, `check-data-architecture.py`) land there (`UNITS.md` \u00a71 DU4; `02 \u00a76` C-U0; `03 \u00a77` DU4)"
+   },
+   {
+    "issue": "#3147",
+    "relation": "blocked-by",
+    "why": "C-U1 \u2014 the `0227` domain vocabulary and 21-active catalogue rows must be live in a release before `business_capability` can be dropped (`UNITS.md` \u00a71 DU4; `03 \u00a77` DU4 depends DU3 live in a release)"
+   },
+   {
+    "issue": "#3159",
+    "relation": "blocked-by",
+    "why": "C-U4 \u2014 the `0226` join migration must have shipped and the merged capability table live for one release with no reader (`UNITS.md` \u00a73 wave 4 later release; `03 \u00a74.3`; `06 \u00a71` DU4 depends C-U1/C-U4 shipped)"
+   },
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3117",
+    "relation": "related",
+    "why": "records R-15 (drop and refactor `business_capability`) and its DBT.2; this unit is the canonical DU4 contract for that drop; no ordering beyond its own `blocked-by` rows"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3165",
+  "issues": [
+   "#3165"
+  ],
+  "milestone": "M2",
+  "primary_issue": "#3165",
+  "project_key": "ARCH-DATA",
+  "unit": "DU4",
+  "verify_scenarios": [
+   "DU4.1",
+   "DU4.2",
+   "DU4.3"
+  ],
+  "wave": 4,
+  "wp_code": "P3.M2.2"
+ },
+ "parent_id": "01a29284-78d2-73d6-b727-2a622a92045f",
+ "position": 2.0,
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "risk_reduction": 5,
+ "status": "accepted",
+ "time_criticality": 6,
+ "title": "P3.M2.2 \u2014 DU4 contract migration 0228 drop business_capability (#3165)",
+ "updated_at": "2026-12-29T07:02:19.159654Z",
+ "version": 3,
+ "wsjf": 3.8
+}
+---ERR---

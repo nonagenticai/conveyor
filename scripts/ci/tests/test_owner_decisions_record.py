@@ -6,6 +6,9 @@ Run through the harness:
     ...
     bash scripts/ci/tests/owner_decisions_record.sh all
 
+Scenarios ODREC.1-ODREC.8: the 2026-12-27 owner decisions plus OD-49, the REMED project,
+and the A4 dossier 2026-12-29 remeasurement addendum.
+
 Each scenario prints `ok: ODREC.n` on success and `FAIL: ODREC.n` with its gaps on failure.
 Offline: reads committed files only; no network, no clock, no database.
 """
@@ -16,6 +19,7 @@ import json
 import re
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -24,9 +28,27 @@ REQUEST = ROOT / "docs/plans/architecture/a4-owner-decision-request-2026-12-26.m
 DECISIONS_DOC = ROOT / "docs/plans/architecture/owner-decisions-2026-12-27.md"
 PLAN = ROOT / "docs/plans/architecture/a3-remediation-plan.json"
 MATRIX = ROOT / "docs/plans/architecture/a2-trace-matrix.json"
+A4_DOSSIER = ROOT / "docs/plans/architecture/a4-acceptance-dossier.md"
 MODEL = ROOT / "docs/plans/architecture/capability-model.md"
 TRUTH = ROOT / "docs/plans/architecture/a2-truth-pass-2026-12-26.md"
-SCENARIOS = ["ODREC.1", "ODREC.2", "ODREC.3", "ODREC.4"]
+SCENARIOS = ["ODREC.1", "ODREC.2", "ODREC.3", "ODREC.4", "ODREC.5", "ODREC.6", "ODREC.7", "ODREC.8"]
+OD49_ID = "OD-49"
+OD49_ANSWER = "Record the REMED project as an owner decision — REMED — Programme remediation, tranche 0, C-04, 11 work packages"
+OD49_REQUIREMENT = "CR-OD-49: admit the REMED — Programme remediation project (tranche 0, capability C-04, 11 work packages) into the A3 plan"
+REMED_STREAMS = [
+    (0, "branch-model", "Branch and merge hierarchy (ADR 0044)"),
+    (1, "lineage", "Work-package PR lineage (ADR 0043)"),
+    (2, "board", "Programme board and truth surface"),
+    (3, "titles", "Readable work-package and task titles"),
+    (4, "rulesets", "Merge-queue ruleset HEADGREEN"),
+    (5, "studio", "Studio programme plan"),
+    (6, "decisions-record", "Owner decisions and A4 re-baseline record"),
+    (7, "claude-setup", "Claude Code setup"),
+    (8, "seed", "Seed, ledger and issue registry"),
+    (9, "wave2", "Wave-2 acceptance truth"),
+    (10, "reaudit", "Re-audit of claimed and closed units"),
+]
+REMED_NS = "41572027-0000-5000-8000-000000000001"
 
 ANSWERS = {
  "OD-01": "Keep GEMBA-WALK in scope, tranche 0",
@@ -57,7 +79,8 @@ ANSWERS = {
  "ADR-0043-4": "GitHub App org Projects permission",
  "ADR-0043-5": "Merge queue HEADGREEN/build-1 + Claude architect agent signs ADR adoption",
 }
-DECIDED_ODS = [k for k in ANSWERS if k.startswith("OD-")]
+DECIDED_ODS = [k for k in ANSWERS if k.startswith("OD-")] + [OD49_ID]
+REGISTER_ANSWERS = {**ANSWERS, OD49_ID: OD49_ANSWER}
 
 
 def ok(condition: bool, message: str, gaps: list[str]) -> None:
@@ -86,7 +109,7 @@ def section_table(text: str, heading: str) -> dict[str, str]:
 
 
 def scenario_1() -> list[str]:
-    """The 27 answers are recorded decided 2026-12-27 in the register, request and plan."""
+    """The 28 owner decisions (27 answers + OD-49) are recorded decided 2026-12-27."""
     gaps: list[str] = []
     for path in (REGISTER, REQUEST, DECISIONS_DOC, PLAN):
         ok(path.is_file(), f"missing {path.relative_to(ROOT)}", gaps)
@@ -94,8 +117,8 @@ def scenario_1() -> list[str]:
         return gaps
     plan = load_json(PLAN)
     decisions = {d["id"]: d for d in plan.get("owner_decisions") or []}
-    ok(sorted(decisions) == sorted(ANSWERS), "plan owner_decisions ids differ from the 27", gaps)
-    for did, answer in ANSWERS.items():
+    ok(sorted(decisions) == sorted(REGISTER_ANSWERS), "plan owner_decisions ids differ from the 28", gaps)
+    for did, answer in REGISTER_ANSWERS.items():
         d = decisions.get(did) or {}
         ok(d.get("status") == "decided", f"{did}: plan status is {d.get('status')!r}", gaps)
         ok(d.get("answer") == answer, f"{did}: plan answer differs from the owner answer", gaps)
@@ -108,7 +131,7 @@ def scenario_1() -> list[str]:
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if len(cells) == 9:
                 reg_rows[cells[0]] = cells
-    ok(len(reg_rows) == 48, f"register has {len(reg_rows)} rows, expected 48", gaps)
+    ok(len(reg_rows) == 49, f"register has {len(reg_rows)} rows, expected 49", gaps)
     for did in DECIDED_ODS:
         ok((reg_rows.get(did) or [""] * 9)[8] == "decided", f"{did}: register confirm is not decided", gaps)
     for did, cells in reg_rows.items():
@@ -116,7 +139,7 @@ def scenario_1() -> list[str]:
             ok(cells[8] == "-", f"{did}: record-derived row confirm is {cells[8]!r}", gaps)
     reg_s3 = section_table(register, "## 3. Owner decisions")
     ok("2026-12-27" in register, "register does not carry the 2026-12-27 date", gaps)
-    for did, answer in ANSWERS.items():
+    for did, answer in REGISTER_ANSWERS.items():
         ok(reg_s3.get(did) == answer, f"{did}: register §3 answer missing or different", gaps)
 
     request = REQUEST.read_text(encoding="utf-8")
@@ -133,7 +156,7 @@ def scenario_1() -> list[str]:
         o = m_ods.get(did) or {}
         ok(o.get("state") == "decided" and o.get("confirm") == "decided",
            f"{did}: matrix owner direction is not decided", gaps)
-        ok(o.get("answer") == ANSWERS[did], f"{did}: matrix answer differs", gaps)
+        ok(o.get("answer") == REGISTER_ANSWERS[did], f"{did}: matrix answer differs", gaps)
         ok(o.get("decided_at") == "2026-12-27", f"{did}: matrix decided_at differs", gaps)
 
     truth = TRUTH.read_text(encoding="utf-8")
@@ -240,11 +263,237 @@ def scenario_4() -> list[str]:
     return gaps
 
 
+
+
+def scenario_5() -> list[str]:
+    """OD-49 — the REMED owner decision of 2026-12-27 is recorded across the records."""
+    gaps: list[str] = []
+    for path in (REGISTER, DECISIONS_DOC, TRUTH, MATRIX, PLAN):
+        ok(path.is_file(), f"missing {path.relative_to(ROOT)}", gaps)
+    if gaps:
+        return gaps
+    doc = DECISIONS_DOC.read_text(encoding="utf-8")
+    ok("OD-49" in doc, "owner-decisions record does not carry OD-49", gaps)
+    ok("record the REMED project as an owner decision" in doc,
+       "owner-decisions record does not carry the owner's verbatim decision", gaps)
+    ok("REMED — Programme remediation" in doc, "owner-decisions record does not name the REMED project", gaps)
+    ok(f"| `{OD49_ID}` | {OD49_ANSWER} |" in doc, "owner-decisions record does not carry the OD-49 answer row", gaps)
+
+    register = REGISTER.read_text(encoding="utf-8")
+    reg = {}
+    for line in register.splitlines():
+        if line.startswith("| OD-"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) == 9:
+                reg[cells[0]] = cells
+    ok(len(reg) == 49, f"register has {len(reg)} rows, expected 49", gaps)
+    row = reg.get(OD49_ID) or []
+    ok(len(row) == 9, "register OD-49 row is missing or malformed", gaps)
+    if len(row) == 9:
+        ok(row[3] == "new-requirement", f"OD-49 disposition is {row[3]!r}", gaps)
+        ok(row[4] == "C-04", f"OD-49 capability is {row[4]!r}", gaps)
+        ok(row[5] == "REMED", f"OD-49 project is {row[5]!r}", gaps)
+        ok(row[8] == "decided", f"OD-49 confirm is {row[8]!r}", gaps)
+        ok(row[2] == OD49_REQUIREMENT, "OD-49 register requirement differs", gaps)
+    reg_s3 = section_table(register, "## 3. Owner decisions")
+    ok(reg_s3.get(OD49_ID) == OD49_ANSWER, "register §3 OD-49 answer missing or different", gaps)
+
+    truth = TRUTH.read_text(encoding="utf-8")
+    ok("| OD-49 | decided | new-requirement | decided |" in truth, "truth pass lacks the OD-49 row", gaps)
+
+    matrix = load_json(MATRIX)
+    ods = {o.get("id"): o for o in matrix.get("owner_directions") or []}
+    ok(len(ods) == 49, f"matrix owner_directions has {len(ods)} rows, expected 49", gaps)
+    ok(sum(1 for o in ods.values() if o.get("state") == "folded") == 32,
+       "matrix owner_directions does not keep 32 folded rows", gaps)
+    ok(sum(1 for o in ods.values() if o.get("state") == "decided") == 17,
+       "matrix owner_directions does not carry 17 decided rows", gaps)
+    o49 = ods.get(OD49_ID) or {}
+    ok(o49.get("state") == "decided" and o49.get("confirm") == "decided",
+       "matrix OD-49 is not decided", gaps)
+    ok(o49.get("answer") == OD49_ANSWER, "matrix OD-49 answer differs", gaps)
+    ok(o49.get("decided_at") == "2026-12-27", "matrix OD-49 decided_at differs", gaps)
+    ok(o49.get("disposition") == "new-requirement", "matrix OD-49 disposition differs", gaps)
+    ok(o49.get("requirement") == OD49_REQUIREMENT, "matrix OD-49 requirement differs", gaps)
+
+    check = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/check-architecture-trace.py"), "--check"],
+                           capture_output=True, text=True, cwd=str(ROOT))
+    ok(check.returncode == 0, f"check-architecture-trace.py --check exited {check.returncode}: {check.stdout[:200]}", gaps)
+    return gaps
+
+
+def scenario_6() -> list[str]:
+    """ODREC.6 — REMED is a traced tranche 0 project with 11 deterministic work packages."""
+    gaps: list[str] = []
+    plan = load_json(PLAN)
+    matrix = load_json(MATRIX)
+    model = MODEL.read_text(encoding="utf-8")
+    projects = {e.get("key"): e for e in plan.get("projects") or []}
+    remed = projects.get("REMED")
+    ok(remed is not None, "REMED is not a project in the A3 plan", gaps)
+    if remed:
+        ok(remed.get("capability") == "C-04", f"REMED capability is {remed.get('capability')!r}", gaps)
+        ok(remed.get("tranche") == 0, f"REMED tranche is {remed.get('tranche')!r}", gaps)
+        ok(remed.get("name") == "Programme remediation", "REMED name differs", gaps)
+        ok(remed.get("declared_outputs") == [] and remed.get("output_class") == "none",
+           "REMED is not declared output-less (output_class none)", gaps)
+        contract = remed.get("architecture_contract") or {}
+        ok(contract.get("adm_phase") == "g" and contract.get("plateau") == "hld",
+           "REMED architecture contract is not ADM phase g / plateau hld", gaps)
+        ok(contract.get("mandatory_artefacts") == ["compliance_review"],
+           "REMED mandatory artefacts are not [compliance_review]", gaps)
+        ok(remed.get("requirements") == ["RQ-01", "RQ-05", "RQ-11"],
+           f"REMED requirements are {remed.get('requirements')!r}", gaps)
+        ok(remed.get("benefits") == [], "REMED benefits are not empty", gaps)
+    t0 = next((t for t in plan.get("tranches") or [] if t.get("number") == 0), {})
+    ok("REMED" in (t0.get("projects") or []), "REMED is not listed in tranche 0 projects", gaps)
+
+    nodes = plan.get("wbs_nodes") or []
+    wps = {n.get("id"): n for n in nodes if n.get("project_key") == "REMED" and n.get("kind") == "work_package"}
+    phases = [n for n in nodes if n.get("project_key") == "REMED" and n.get("kind") == "phase"]
+    deliverables = [n for n in nodes if n.get("project_key") == "REMED" and n.get("kind") == "deliverable"]
+    ok(len(wps) == 11, f"REMED work packages: {len(wps)}, expected 11", gaps)
+    ok(len(phases) == 2, f"REMED phases: {len(phases)}, expected 2", gaps)
+    ok(len(deliverables) == 1, f"REMED deliverables: {len(deliverables)}, expected 1", gaps)
+    ns = uuid.UUID(REMED_NS)
+    for index, stream, name in REMED_STREAMS:
+        wid = str(uuid.uuid5(ns, f"wp-REMED-{stream}"))
+        node = wps.get(wid)
+        ok(node is not None, f"REMED WP{index} ({stream}) is not the deterministic node {wid}", gaps)
+        if node:
+            ok(node.get("title") == f"REMED — {name}", f"REMED WP{index} title is {node.get('title')!r}", gaps)
+            ok(node.get("scenarios") == [f"REMED.{index + 1}"],
+               f"REMED WP{index} scenarios are {node.get('scenarios')!r}", gaps)
+            ok("RQ-01" in (node.get("requirements") or []), f"REMED WP{index} lacks the RQ-01 requirement trace", gaps)
+    ok(str(uuid.uuid5(ns, "project-REMED")) == (remed or {}).get("id"),
+       "REMED project id is not the deterministic uuid5 project-REMED", gaps)
+    inventory = {(e.get("id"), e.get("project")) for e in plan.get("scenario_inventory") or []}
+    for index in range(11):
+        ok((f"REMED.{index + 1}", "REMED") in inventory,
+           f"scenario_inventory lacks REMED.{index + 1}", gaps)
+    ok(plan.get("scope", {}).get("traced_projects") == 86, "plan scope.traced_projects is not 86", gaps)
+    after = plan.get("after") or {}
+    ok(after.get("traced_projects") == 86, "after.traced_projects is not 86", gaps)
+    ok(after.get("work_packages") == 321, "after.work_packages is not 321", gaps)
+    ok(after.get("phases") == 172, "after.phases is not 172", gaps)
+    ok(after.get("deliverables") == 86, "after.deliverables is not 86", gaps)
+    ok("REMED" in ((plan.get("dispositions") or {}).get("owner_decision_projects") or {}).get("new_projects", []),
+       "REMED is not in dispositions.owner_decision_projects.new_projects", gaps)
+
+    ok("REMED" in (matrix.get("projects") or {}), "trace matrix lacks the REMED project", gaps)
+    cap = (matrix.get("capabilities") or {}).get("C-04") or {}
+    for field in ("projects", "primary_projects", "model_delivered_by"):
+        ok("REMED" in (cap.get(field) or []), f"trace matrix C-04 {field} omits REMED", gaps)
+    for rid in ("RQ-01", "RQ-05", "RQ-11"):
+        ok("REMED" in ((matrix.get("requirements") or {}).get(rid) or {}).get("projects", []),
+           f"trace matrix {rid} projects omit REMED", gaps)
+    for row in matrix.get("trace") or []:
+        if row.get("capability") == "C-04":
+            ok("REMED" in (row.get("projects") or []), f"trace row C-04/{row.get('requirement')} omits REMED", gaps)
+    ok(matrix.get("scope", {}).get("projects") == 86, "trace matrix scope.projects is not 86", gaps)
+    ok("REMED" in model, "capability model does not name REMED", gaps)
+    c04_line = next((l for l in model.splitlines() if l.startswith("| **C-04** |")), "")
+    ok("REMED" in c04_line, "capability-model C-04 Delivered-by omits REMED", gaps)
+
+    for cmd in (
+        [sys.executable, "-I", str(ROOT / "scripts/check-remediation-plan.py"), "--check"],
+        [sys.executable, "-I", str(ROOT / "scripts/check-architecture-trace.py"), "--check"],
+    ):
+        run = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT))
+        ok(run.returncode == 0, f"{cmd[-2]} --check exited {run.returncode}: {run.stdout[:200]}", gaps)
+    return gaps
+
+
+def scenario_7() -> list[str]:
+    """ODREC.7 — the A4 dossier 2026-12-29 addendum states the remeasured A3 plan counts."""
+    gaps: list[str] = []
+    plan = load_json(PLAN)
+    nodes = plan.get("wbs_nodes") or []
+    counts = {
+        "projects": len(plan.get("projects") or []),
+        "wbs_nodes": len(nodes),
+        "phases": sum(1 for n in nodes if n.get("kind") == "phase"),
+        "work_packages": sum(1 for n in nodes if n.get("kind") == "work_package"),
+        "deliverables": sum(1 for n in nodes if n.get("kind") == "deliverable"),
+        "wbs_dependencies": len(plan.get("wbs_dependencies") or []),
+        "project_dependencies": len(((plan.get("dependencies") or {}).get("edges")) or []),
+        "tranches": len(plan.get("tranches") or []),
+        "owner_decisions": len(plan.get("owner_decisions") or []),
+    }
+    expected = {
+        "projects": 86, "wbs_nodes": 579, "phases": 172, "work_packages": 321,
+        "deliverables": 86, "wbs_dependencies": 3155, "project_dependencies": 203,
+        "tranches": 14, "owner_decisions": 28,
+    }
+    for key, value in expected.items():
+        ok(counts[key] == value, f"plan {key} is {counts[key]}, expected {value}", gaps)
+    ok(A4_DOSSIER.is_file(), "A4 acceptance dossier is missing", gaps)
+    if A4_DOSSIER.is_file():
+        text = A4_DOSSIER.read_text(encoding="utf-8")
+        marker = "## 8. Addendum"
+        ok(marker in text and "2026-12-29" in text,
+           "A4 dossier lacks the dated 2026-12-29 addendum", gaps)
+        addendum = text.split(marker, 1)[1] if marker in text else ""
+        for needle in ("86 projects", "579", "172 phases", "321 work packages", "86 deliverables",
+                       "3,155", "203", "14 tranches", "28", "OD-49", "python3 -I",
+                       "wbs_nodes", "Counter"):
+            ok(needle in addendum, f"A4 dossier addendum missing {needle!r}", gaps)
+        for needle in ("Projects (86)", "Architecture contracts (86)",
+                       "WBS skeleton (172 phases, 321 work packages, 86 deliverables) and 86 scope baselines",
+                       "the 321 WBS work packages", "321 work_package cards",
+                       "86 architecture contract requests", "§8"):
+            ok(needle in text, f"A4 dossier current-state statement missing {needle!r}", gaps)
+        for stale in ("Projects (80)", "Architecture contracts (80)", "80 scope baselines",
+                      "80 architecture contract requests", "310 work_package"):
+            ok(stale not in text, f"A4 dossier still states stale count {stale!r}", gaps)
+        ok("historical 2026-12-26" in text, "A4 dossier does not label the 2026-12-26 output historical", gaps)
+    check = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/check-remediation-plan.py"), "--check"],
+                           capture_output=True, text=True, cwd=str(ROOT))
+    ok(check.returncode == 0, f"check-remediation-plan.py --check exited {check.returncode}: {check.stdout[:200]}", gaps)
+    return gaps
+
+
+def scenario_8() -> list[str]:
+    """ODREC.8 — the plan checkers and the A4 fixture cross-check are green at 28 decisions."""
+    gaps: list[str] = []
+    plan = load_json(PLAN)
+    decisions = plan.get("owner_decisions") or []
+    ok(len(decisions) == 28, f"plan owner_decisions has {len(decisions)}, expected 28", gaps)
+    by_id = {d.get("id"): d for d in decisions}
+    ok(sorted(by_id) == sorted(REGISTER_ANSWERS),
+       "plan owner_decisions ids are not the 27 answered plus OD-49", gaps)
+    od49 = by_id.get(OD49_ID) or {}
+    ok(od49.get("status") == "decided", f"OD-49 plan status is {od49.get('status')!r}", gaps)
+    ok(od49.get("answer") == OD49_ANSWER, "OD-49 plan answer differs from the owner answer", gaps)
+    ok(od49.get("decided_at") == "2026-12-27", f"OD-49 plan decided_at is {od49.get('decided_at')!r}", gaps)
+    ok(all(d.get("status") == "decided" for d in decisions),
+       "not all plan owner_decisions are decided", gaps)
+    ok((plan.get("after") or {}).get("owner_decisions_pending") == 0,
+       "after.owner_decisions_pending is not 0", gaps)
+    projects = {e.get("key"): e for e in plan.get("projects") or []}
+    remed = projects.get("REMED") or {}
+    ok(remed.get("capability") == "C-04" and remed.get("tranche") == 0,
+       "REMED is not a tranche 0 C-04 project", gaps)
+    for cmd in (
+        [sys.executable, "-I", str(ROOT / "scripts/check-remediation-plan.py"), "--check"],
+        [sys.executable, "-I", str(ROOT / "scripts/check-architecture-trace.py"), "--check"],
+        ["bash", "scripts/ci/tests/programme_rebaseline_record.sh", "A4REC.6"],
+    ):
+        run = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT))
+        ok(run.returncode == 0,
+           f"{' '.join(cmd)} exited {run.returncode}: {(run.stdout + run.stderr)[-200:]}", gaps)
+    return gaps
+
+
 SCENARIO_FUNCS = {
     "ODREC.1": scenario_1,
     "ODREC.2": scenario_2,
     "ODREC.3": scenario_3,
     "ODREC.4": scenario_4,
+    "ODREC.5": scenario_5,
+    "ODREC.6": scenario_6,
+    "ODREC.7": scenario_7,
+    "ODREC.8": scenario_8,
 }
 
 

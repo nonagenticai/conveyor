@@ -1,0 +1,90 @@
+{
+  "schema": "architecture-source-manifest/v1",
+  "recorded_at": "2026-12-26",
+  "supplied_by": "owner (2026-12-26)",
+  "method": "PPTX text extracted read-only from the owner-supplied decks; repository originals verified byte-identical by sha256; article URLs fetched as summarized records on 2026-12-26; prior faithful transcripts and article digest in docs/conveyor-strategy-architecture-2026-12-19/03-sources/ retained as the committed source record.",
+  "decks": [
+    {
+      "name": "TOGAF ADM - Non-Agentic - English - Reviewed",
+      "file": "TOGAF-ADM-Non-Agentic-English-Reviewed.pptx",
+      "committed_original": "docs/conveyor-strategy-architecture-2026-12-19/04-originals/TOGAF-ADM-Non-Agentic-English-Reviewed.pptx",
+      "committed_transcript": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md",
+      "sha256": "36da8e54fe89bb035bfa5c8b1307800fa0bf7f03ddd6fd871493d1e41c5ec5ac",
+      "slides": 59,
+      "slug": "togaf-adm-non-agentic"
+    },
+    {
+      "name": "ADM Applied on Architecture Capability",
+      "file": "ADM-Applied-on-Architecture-Capability.pptx",
+      "committed_original": "docs/conveyor-strategy-architecture-2026-12-19/04-originals/ADM-Applied-on-Architecture-Capability.pptx",
+      "committed_transcript": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/02-deck-adm-applied-architecture-capability.md",
+      "sha256": "814ad16437b23e22ba0cbce168f56b42a951869857eb87eff5cc73e146547d6e",
+      "slides": 59,
+      "slug": "adm-applied-architecture-capability"
+    }
+  ],
+  "slide_index": "docs/evidence/architecture-buildout/source-decks-2026-12-26/slide-index.json",
+  "articles": [
+    {
+      "url": "https://help.bizzdesign.com/articles/#!horizzon-help/archimate-strategy-elements",
+      "status": "UNREADABLE",
+      "title": "Articles | Bizzdesign Support (Horizzon help)",
+      "content_sha256": "5c77bbeb539d6ecadf6e603e65642e732405b2645a6d1965f4cf4ef98b99e719",
+      "committed_digest": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/03-articles-digest.md"
+    },
+    {
+      "url": "https://www.nilus.be/blog/archimate_metamodel_explained_a_practical_guide_for_architects/",
+      "status": "READABLE",
+      "title": "ArchiMate Metamodel Explained: A Practical Guide for Architects",
+      "content_sha256": "b3eea98cba01f3272dc6e7a0e90eb62558e5abda0b0041efbafec4a32c69f6c9",
+      "committed_digest": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/03-articles-digest.md"
+    },
+    {
+      "url": "https://bizzdesign.com/blog/business-architecture-with-archimate",
+      "status": "READABLE",
+      "title": "Business Architecture With ArchiMate®",
+      "content_sha256": "1e04a3e84abeecf292040bb456a412a5a7cae5a029b7eabc87df4db971f57629",
+      "committed_digest": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/03-articles-digest.md"
+    },
+    {
+      "url": "https://bizzdesign.com/blog/relating-capabilities-strategy-and-business-model",
+      "status": "READABLE",
+      "title": "Relating Capabilities to Strategy and Business Model",
+      "content_sha256": "640d8e175c22d7dfec313289e2f283453676ad9682bac48f24dfedd9f151cdc9",
+      "committed_digest": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/03-articles-digest.md"
+    },
+    {
+      "url": "https://bizzdesign.com/blog/business-capabilities-a-complete-guide",
+      "status": "READABLE",
+      "title": "Business Capabilities Guide: What They Are and How to Map Them",
+      "content_sha256": "0904907715f11ac1a906aa32ffb5185b1e840c983448f076e0058224da3fc7cb",
+      "committed_digest": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/03-articles-digest.md"
+    },
+    {
+      "url": "https://bizzdesign.com/blog/business-architecture-redefined-mapping-bizbokr-archimater",
+      "status": "READABLE",
+      "title": "Business Architecture Redefined: Mapping BIZBOK® to ArchiMate®",
+      "content_sha256": "f2dcdf4c99ccb8ed85656c8816c1fee94f6d5a101e8b4014ab3f63848a73d7e0",
+      "committed_digest": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/03-articles-digest.md"
+    },
+    {
+      "url": "https://bizzdesign.com/blog/using-archimate-visualize-togaf-enterprise-continuum",
+      "status": "READABLE",
+      "title": "Using ArchiMate® to Visualize the TOGAF® Enterprise Continuum",
+      "content_sha256": "30512a485ade58acbafb53ff4cb2bcbd34bc995d99c01300e36212dc3f5ff7c2",
+      "committed_digest": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/03-articles-digest.md"
+    },
+    {
+      "url": "https://bizzdesign.com/blog/planning-and-roadmapping-modeling-in-archimate",
+      "status": "READABLE",
+      "title": "Planning and Roadmapping Modeling in ArchiMate®",
+      "content_sha256": "a757d9c5b7660ca8f60a4fc5a9a0c6a67b0e216d0410179bbc3006929e42671c",
+      "committed_digest": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/03-articles-digest.md"
+    }
+  ],
+  "notes": [
+    "No long copyrighted text is copied into this provenance pack; the committed transcripts and digest remain the repository source record.",
+    "Bizzdesign Horizzon 'ArchiMate strategy elements' was UNREADABLE (JS shell only); no content from it is claimed, matching 03-articles-digest.md.",
+    "The two decks share the same 59-slide title sequence; nine slides differ in wording (README in this directory)."
+  ]
+}

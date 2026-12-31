@@ -2,32 +2,20 @@
 key = "A1"
 name = "Agent layer capability record"
 gate = "role prompts, the first tool grant and the wiring report are delivered and measured. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check."
-gate_checks = ["A1-project", "A1-closure-outputs", "A1-review", "A1-closure-gate", "A1-waivers", "A1-plan", "A1-wiring"]
+gate_checks = ["A1-project", "A1-review", "A1-waivers", "A1-plan", "A1-wiring"]
 
 [[check]]
 id = "A1-project"
 check = "project"
-status = "closed"
+status = "active"
 severity = "P0"
-description = "A1's live project row records the measured snapshot status (closed)"
-
-[[check]]
-id = "A1-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the project's declared closure outputs are published"
+description = "A1's live project row records the measured snapshot status (active; reopened by the 2026-12-27 record reset)"
 
 [[check]]
 id = "A1-review"
 check = "review"
 severity = "P0"
 description = "the Phase-G review cites a published standing delegation"
-
-[[check]]
-id = "A1-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
 
 [[check]]
 id = "A1-waivers"

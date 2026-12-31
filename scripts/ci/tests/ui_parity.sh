@@ -25,22 +25,17 @@ run() { [ -z "$WANT" ] || [ "$WANT" = "$1" ]; }
 
 if run UIPARITY.1; then
 python3 - "$B" <<'PY' && ok UIPARITY.1 || bad UIPARITY.1
-import json, re, subprocess, sys
+import importlib.util, json, subprocess, sys
 out = subprocess.run(["python3", sys.argv[1], "--print"], capture_output=True, text=True)
 assert out.returncode == 0, out.stderr
 ledger = json.loads(out.stdout)
-v2 = open("docs/design/v2.js").read().splitlines()
-start = next(i for i, l in enumerate(v2) if l.strip() == "const pages = {")
-keys = []
-for l in v2[start + 1:]:
-    if l.startswith("  };"):
-        break
-    m = re.match(r"^    ([a-zA-Z][a-zA-Z0-9_]*)\s*[:,]", l)
-    if m:
-        keys.append(m.group(1))
+spec = importlib.util.spec_from_file_location("ui_parity", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+keys = list(mod.SURFACES)
 ids = {(r["section"], r["id"]) for r in ledger["rows"]}
 missing = [k for k in keys if ("studio-page", k) not in ids]
-assert not missing, f"mock pages without a row: {missing}"
+assert not missing, f"destination pages without a row: {missing}"
 for flow in ["workbench-shell", "effective-configuration", "sources-retrieval", "memory",
              "explain-context", "evaluation", "review-release"]:
     assert ("workbench", flow) in ids, f"workbench flow {flow} has no row"
@@ -56,11 +51,8 @@ FIX="$(mktemp -d)"
 trap 'rm -rf "$FIX"' EXIT
 mkdir -p "$FIX/docs/design/data" "$FIX/docs/evidence" "$FIX/crates/walk-game/data" \
          "$FIX/apps/web/src/screens" "$FIX/apps/web/e2e"
-cat > "$FIX/docs/design/v2.js" <<'EOF'
-const pages = {
-    alpha,
-    ghost,
-  };
+cat > "$FIX/docs/design/data/coverage.json" <<'EOF'
+{"screens": [{"key": "alpha"}, {"key": "ghost"}]}
 EOF
 cat > "$FIX/docs/design/data/actions.json" <<'EOF'
 {"actions": {"foo.list": {}, "bar.read": {}}}
@@ -119,7 +111,9 @@ if not owners:
     import shutil
     gapfix = tempfile.mkdtemp()
     shutil.copytree(fix, gapfix, dirs_exist_ok=True)
-    open(f"{gapfix}/docs/design/v2.js", "w").write("const pages = {\n    risk,\n  };\n")
+    open(f"{gapfix}/docs/design/data/coverage.json", "w").write(
+        json.dumps({"screens": [{"key": "risk"}]})
+    )
     open(f"{gapfix}/apps/web/src/app.rs", "w").write(
         '// game_url\n<Route path=path!("/risks") view=Risk/>\n<Route path=path!("/x") view=ScreenX/>\n'
     )

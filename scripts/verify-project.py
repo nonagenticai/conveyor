@@ -671,15 +671,108 @@ def check_benefit_baseline(
     return True, f"{len(profiles)} benefit baselines are measured"
 
 
+
+def check_benefit_measurement(
+    snapshot: Snapshot, key: str, params: dict[str, Any]
+) -> tuple[bool, str]:
+    """G9: the project's own benefit is measured through a recorded transition (#4290).
+
+    `check_benefit_baseline` validates every benefit profile globally; this per-project gate
+    filters `benefit_profiles` to the project's row id and requires a structured baseline and a
+    recorded `benefit_transitions` row with a measured baseline, enactment, a post-transition
+    measurement carrying evidence, and a post value distinct from the baseline value.
+    """
+    row = snapshot.project(key)
+    project_id = str(row.get("id") or "")
+    profiles = [
+        profile
+        for profile in snapshot.msp.get("benefit_profiles", [])
+        if isinstance(profile, dict) and str(profile.get("project_id") or "") == project_id
+    ]
+    if not profiles:
+        return False, (
+            f"project {key} ({project_id or 'no id'}) has no benefit profile bound to it; "
+            "G9 cannot measure the project's benefit"
+        )
+    transitions = [
+        transition
+        for transition in snapshot.msp.get("benefit_transitions", [])
+        if isinstance(transition, dict)
+    ]
+    measured: list[str] = []
+    for profile in profiles:
+        benefit_id = str(profile.get("id") or "")
+        baseline = profile.get("baseline")
+        if not isinstance(baseline, dict):
+            return False, (
+                f"benefit {benefit_id} baseline is not a structured measurement: {baseline!r}"
+            )
+        missing = [
+            field
+            for field in ("value", "unit", "measured_at", "method", "evidence")
+            if baseline.get(field) is None
+            or (isinstance(baseline.get(field), str) and not baseline.get(field).strip())
+        ]
+        if missing:
+            return False, f"benefit {benefit_id} baseline is missing {', '.join(missing)}"
+        rows = [
+            transition
+            for transition in transitions
+            if str(transition.get("benefit_id") or "") == benefit_id
+        ]
+        if not rows:
+            return False, (
+                f"benefit {benefit_id} has no recorded benefit_transitions row; the project's "
+                "benefit has no measured transition"
+            )
+        recorded = [
+            transition
+            for transition in rows
+            if transition.get("baseline_measured_at")
+            and transition.get("enacted_at")
+            and transition.get("post_measured_at")
+            and transition.get("post_value") is not None
+            and transition.get("evidence") not in (None, "", [], {})
+        ]
+        if not recorded:
+            return False, (
+                f"benefit {benefit_id} has no transition carrying baseline_measured_at, "
+                "enacted_at, post_measured_at, post_value and evidence"
+            )
+        baseline_value = baseline.get("value")
+        post_value = recorded[-1].get("post_value")
+        if post_value == baseline_value:
+            return False, (
+                f"benefit {benefit_id} post_value {post_value!r} re-claims the baseline value; "
+                "no post-transition measurement is recorded"
+            )
+        measured.append(f"{benefit_id} {baseline_value!r} -> {post_value!r}")
+    return True, (
+        f"{len(profiles)} benefit profile(s) for {key} measured through a recorded transition: "
+        + "; ".join(measured)
+    )
+
+
 # ── SAFe §8.2 — the cadence, the plan, the demo and the retro ─────────────────────────
 
 
-def _tranche_period(snapshot: Snapshot, key: str) -> tuple[dict[str, Any], int]:
+def _tranche_period(snapshot: Snapshot, key: str) -> tuple[dict[str, Any], int | None]:
+    """The project's snapshot row and its tranche number, or None when the row names no tranche.
+
+    A project registered on the A3 plan but not yet recorded in a tranche on the live row (the
+    A4 recording gap) has no tranche in the snapshot. The cadence checks then fail with a named
+    reason instead of aborting the whole receipt: the receipt is the evidence, and a gap is
+    recorded, never hidden.
+    """
     row = snapshot.project(key)
     tranche = (row.get("meta") or {}).get("tranche")
     if tranche is None:
-        fail(f"{key}: the project names no tranche; the SAFe cadence cannot be resolved")
+        return row, None
     return row, int(tranche)
+
+
+def _no_tranche(key: str) -> tuple[bool, str]:
+    return False, f"{key}: the project names no tranche; the SAFe cadence cannot be resolved"
 
 
 def _tranche_row(snapshot: Snapshot, number: int) -> dict[str, Any] | None:
@@ -733,6 +826,8 @@ def check_pi_cadence(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
     row, tranche = _tranche_period(snapshot, key)
+    if tranche is None:
+        return _no_tranche(key)
     period = f"tranche-{tranche}"
     pi = _cadences(snapshot, row, tranche, "pi")
     refinement = _cadences(snapshot, row, tranche, "refinement")
@@ -832,6 +927,8 @@ def check_lessons(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
     row, tranche = _tranche_period(snapshot, key)
+    if tranche is None:
+        return _no_tranche(key)
     period = f"tranche-{tranche}"
     retros = _cadences(snapshot, row, tranche, "retro")
     if not retros:
@@ -881,6 +978,8 @@ def check_pi_plan(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
     _, tranche = _tranche_period(snapshot, key)
+    if tranche is None:
+        return _no_tranche(key)
     period = f"tranche-{tranche}"
     programme_key = params.get("programme_key") or "P0"
     if not _published_for_period(snapshot, "pi-plan", period, programme_key):
@@ -892,6 +991,8 @@ def check_pi_objectives(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
     _, tranche = _tranche_period(snapshot, key)
+    if tranche is None:
+        return _no_tranche(key)
     period = f"tranche-{tranche}"
     programme_key = params.get("programme_key") or "P0"
     if not _published_for_period(snapshot, "pi-objectives", period, programme_key):
@@ -1273,12 +1374,22 @@ def _evidence_root(snapshot: Snapshot) -> Path:
     candidates: list[Path] = []
     for depth in range(min(len(base.parents), 5)):
         candidates.append(base.parents[depth])
-    candidates.append(ROOT)
     for candidate in candidates:
-        # The design pack itself carries docs/design/docs/evidence/rework/*.html pages; the
-        # repository evidence root is the tree that holds the committed JSON receipts.
-        rework = candidate / "docs" / "evidence" / "rework"
-        if rework.is_dir() and any(rework.rglob("*.json")):
+        # The design pack directory (``.../docs/design``) carries docs/design/docs/evidence/
+        # including rendered rework/ pages; it is never the repository evidence root.
+        if candidate.parts[-2:] == ("docs", "design"):
+            continue
+        # The repository evidence root is the tree that holds both the acceptance manifests
+        # and the docs/evidence/rework JSON receipts.
+        if (
+            (candidate / "docs" / "evidence" / "rework").is_dir()
+            and (candidate / "acceptance" / "programme").is_dir()
+        ):
+            return candidate
+    for candidate in candidates:
+        if candidate.parts[-2:] == ("docs", "design"):
+            continue
+        if (candidate / "docs" / "evidence" / "rework").is_dir():
             return candidate
     return ROOT
 
@@ -2099,6 +2210,7 @@ CHECKS: dict[str, Callable[[Snapshot, str, dict[str, Any]], tuple[bool, str]]] =
     "closure_gate": check_closure_gate,
     "waivers": check_waivers,
     "benefit_baseline": check_benefit_baseline,
+    "benefit_measurement": check_benefit_measurement,
     "pi_cadence": check_pi_cadence,
     "pi_plan": check_pi_plan,
     "pi_objectives": check_pi_objectives,
@@ -2433,6 +2545,25 @@ def ci_evidence_pin_problems(
     return problems
 
 
+def merge_sha_from_command(command: str) -> str:
+    """The value a manifest check command passes to `--merge-sha`, or '' when it passes none.
+
+    A manifest that names the implementation merge SHA (`--merge-sha <sha>` or
+    `--merge-sha=<sha>`) is compared against that SHA, not against the design-pack snapshot's
+    `git_sha`; a manifest that names none keeps the snapshot comparison.
+    """
+    try:
+        tokens = shlex.split(str(command or ""), posix=True)
+    except ValueError:
+        tokens = str(command or "").split()
+    for index, token in enumerate(tokens):
+        if token == "--merge-sha" and index + 1 < len(tokens):
+            return tokens[index + 1].strip()
+        if token.startswith("--merge-sha="):
+            return token.split("=", 1)[1].strip()
+    return ""
+
+
 def ci_evidence_pin_cli(
     key: str,
     filters: list[str],
@@ -2474,6 +2605,8 @@ def ci_evidence_pin_cli(
         return 1
     resolved_merge = str(merge_sha or "").strip()
     if not resolved_merge:
+        resolved_merge = str(os.environ.get("VERIFY_MERGE_SHA") or "").strip()
+    if not resolved_merge:
         snapshot_env = os.environ.get("VERIFY_SNAPSHOT")
         if snapshot_env:
             snapshot_manifest = Path(snapshot_env) / "manifest.json"
@@ -2510,7 +2643,9 @@ def ci_evidence_pin_cli(
     return 0
 
 
-def run_command(command: str, key: str, snapshot: Path) -> tuple[bool, str, int, str, str]:
+def run_command(
+    command: str, key: str, snapshot: Path, merge_sha: str = ""
+) -> tuple[bool, str, int, str, str]:
     env = dict(os.environ)
     env.update(
         {
@@ -2519,6 +2654,8 @@ def run_command(command: str, key: str, snapshot: Path) -> tuple[bool, str, int,
             "VERIFY_ROOT": str(ROOT),
         }
     )
+    if str(merge_sha or "").strip():
+        env["VERIFY_MERGE_SHA"] = str(merge_sha).strip()
     try:
         completed = subprocess.run(
             command,
@@ -2804,6 +2941,7 @@ def run_project(
     kind_filter: str = "all",
     quiet: bool = False,
     exclude: set[str] | None = None,
+    merge_sha: str = "",
 ) -> dict[str, Any]:
     snapshot = Snapshot(snapshot_dir)
     row = snapshot.project(key)
@@ -2948,25 +3086,39 @@ def run_project(
             command = str(check.get("command") or "")
             if not command:
                 fail(f"{identifier}: a command check needs `command`")
-            ok, detail, exit_code, stdout, stderr = run_command(command, key, snapshot_dir)
+            ok, detail, exit_code, stdout, stderr = run_command(
+                command, key, snapshot_dir, merge_sha
+            )
             record.update(
                 {"command": command, "exit": exit_code, "stdout": stdout, "stderr": stderr}
             )
             pin_evidence = parse_ci_evidence_pin_outputs(stdout)
             snapshot_manifest = snapshot.manifest if isinstance(snapshot.manifest, dict) else {}
             snapshot_sha = str(snapshot_manifest.get("git_sha") or "").strip()
-            if pin_evidence and ok:
+            command_merge = merge_sha_from_command(command)
+            if pin_evidence and command_merge and not _SHA1_RE.fullmatch(command_merge):
+                ok = False
+                detail = (
+                    f"the manifest command names --merge-sha {command_merge!r}, which is not a "
+                    "40-hex merge SHA"
+                )
+            elif pin_evidence and ok:
+                # A manifest that names --merge-sha compares the pin against that merge SHA;
+                # a manifest that names none keeps the snapshot/merge comparison.
+                named_merge = command_merge or str(merge_sha or "").strip()
+                expected_head = named_merge or snapshot_sha
+                label = "merge SHA" if named_merge else "snapshot/merge SHA"
                 mismatched = [
                     pinned
                     for pinned in pin_evidence
-                    if snapshot_sha
-                    and str(pinned.get("commit") or "").strip() != snapshot_sha
+                    if expected_head
+                    and str(pinned.get("commit") or "").strip() != expected_head
                 ]
                 if mismatched:
                     ok = False
                     detail = (
                         f"the CI evidence pin head {mismatched[0].get('commit') or 'no sha'} "
-                        f"is not the snapshot/merge SHA {snapshot_sha}: CI evidence at another "
+                        f"is not the {label} {expected_head}: CI evidence at another "
                         "commit does not prove this snapshot"
                     )
                 else:
@@ -4564,6 +4716,105 @@ command = '''python3 -c "import pathlib; assert pathlib.Path('docs/plans/03-DELI
     ):
         failures.append("a fresh proven live-probe receipt was refused")
 
+    # ── G9 per-project benefit measurement (#4290) ─────────────────────────────────────
+    def benefit_snapshot(tag: str, msp: dict) -> Snapshot:
+        base = workdir / f"g9-{tag}"
+        (base / "data").mkdir(parents=True)
+        (base / "docs").mkdir()
+        (base / "data" / "programme.json").write_text(
+            json.dumps(
+                {"projects": [{"key": "TEST", "id": "project-1", "status": "active", "meta": {}}]}
+            )
+        )
+        (base / "data" / "architecture.json").write_text(
+            json.dumps({"contracts": [], "compliance_reviews": [], "waivers": []})
+        )
+        (base / "data" / "work.json").write_text(
+            json.dumps({"approvals": [], "approval_decisions": []})
+        )
+        (base / "data" / "msp.json").write_text(json.dumps(msp))
+        (base / "data" / "artefacts.json").write_text(json.dumps({"documents": []}))
+        (base / "data" / "manifest.json").write_text(json.dumps({"git_sha": "self-test"}))
+        (base / "docs" / "outputs.js").write_text(
+            "window.CONVEYOR_OUTPUTS = " + json.dumps({"schema": "v1", "outputs": []}) + ";\n"
+        )
+        return Snapshot(base / "data")
+
+    g9_profile = {
+        "id": "bp-g9",
+        "project_id": "project-1",
+        "baseline": {
+            "value": 5,
+            "unit": "decisions/week",
+            "measured_at": "2026-11-01",
+            "method": "action ledger count",
+            "evidence": "o1",
+        },
+    }
+    g9_transition = {
+        "id": "bt-g9",
+        "benefit_id": "bp-g9",
+        "baseline_measured_at": "2026-11-01",
+        "baseline_value": 5,
+        "enacted_at": "2026-11-10",
+        "post_measured_at": "2026-12-01",
+        "post_value": 9,
+        "evidence": {"post_reading": "9 decisions/week"},
+    }
+    g9_cases = (
+        ("pass", {"benefit_profiles": [g9_profile], "benefit_transitions": [g9_transition]}, True),
+        ("no-profile", {"benefit_profiles": [], "benefit_transitions": []}, False),
+        (
+            "other-project",
+            {
+                "benefit_profiles": [dict(g9_profile, project_id="project-2")],
+                "benefit_transitions": [g9_transition],
+            },
+            False,
+        ),
+        (
+            "no-transition",
+            {"benefit_profiles": [g9_profile], "benefit_transitions": []},
+            False,
+        ),
+        (
+            "no-post",
+            {
+                "benefit_profiles": [g9_profile],
+                "benefit_transitions": [
+                    {
+                        key: value
+                        for key, value in g9_transition.items()
+                        if key not in ("post_measured_at", "post_value")
+                    }
+                ],
+            },
+            False,
+        ),
+        (
+            "post-equals-baseline",
+            {
+                "benefit_profiles": [g9_profile],
+                "benefit_transitions": [dict(g9_transition, post_value=5)],
+            },
+            False,
+        ),
+        (
+            "string-baseline",
+            {
+                "benefit_profiles": [dict(g9_profile, baseline="5 decisions/week")],
+                "benefit_transitions": [g9_transition],
+            },
+            False,
+        ),
+    )
+    for tag, msp, expect_ok in g9_cases:
+        ok, detail = check_benefit_measurement(benefit_snapshot(tag, msp), "TEST", {})
+        if ok is not expect_ok:
+            failures.append(f"G9 benefit_measurement case {tag}: ok={ok} detail={detail}")
+    if "benefit_measurement" not in CHECKS:
+        failures.append("the per-project benefit_measurement check is not registered in CHECKS")
+
     _REWORK_CACHE, _REWORK_ERROR = saved_cache, saved_error
 
     if failures:
@@ -4650,7 +4901,13 @@ def main(argv: list[str] | None = None) -> int:
             continue
         excluded = {item.strip() for item in args.exclude.split(",") if item.strip()}
         evidence = run_project(
-            key, args.snapshot, manifest, args.evidence_dir, kind_filter=args.kind, exclude=excluded
+            key,
+            args.snapshot,
+            manifest,
+            args.evidence_dir,
+            kind_filter=args.kind,
+            exclude=excluded,
+            merge_sha=args.merge_sha,
         )
         print(
             f"{key}: {evidence['verdict']} — "

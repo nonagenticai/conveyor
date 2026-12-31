@@ -1,0 +1,114 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "REMED",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "REMED.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.1",
+      "scenario_keys": [
+        "REMED.1"
+      ]
+    },
+    {
+      "id": "REMED.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.2",
+      "scenario_keys": [
+        "REMED.2"
+      ]
+    },
+    {
+      "id": "REMED.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.3",
+      "scenario_keys": [
+        "REMED.3"
+      ]
+    },
+    {
+      "id": "REMED.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.4",
+      "scenario_keys": [
+        "REMED.4"
+      ]
+    },
+    {
+      "id": "REMED.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.5",
+      "scenario_keys": [
+        "REMED.5"
+      ]
+    },
+    {
+      "id": "REMED.6",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.6",
+      "scenario_keys": [
+        "REMED.6"
+      ]
+    },
+    {
+      "id": "REMED.7",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.7",
+      "scenario_keys": [
+        "REMED.7"
+      ]
+    },
+    {
+      "id": "REMED.8",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.8",
+      "scenario_keys": [
+        "REMED.8"
+      ]
+    },
+    {
+      "id": "REMED.9",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.9",
+      "scenario_keys": [
+        "REMED.9"
+      ]
+    },
+    {
+      "id": "REMED.10",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.10",
+      "scenario_keys": [
+        "REMED.10"
+      ]
+    },
+    {
+      "id": "REMED.11",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.11",
+      "scenario_keys": [
+        "REMED.11"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T18:51:36Z",
+  "source_sha": "7a893ccfabe39d6567b56730bf4ca3350770e9d6",
+  "scenario_files": {
+    "acceptance/programme/REMED.toml": "sha256:f2bdb74e4ed183ff656958c8bc538065f026e2285ebff16fb7c77e79971381a9",
+    "scripts/ci/tests/remed_acceptance_proof.sh": "sha256:6c730b1a23506fd698d54f783a77f2461226221bfcaa7f6ec84b59b83e04a38b"
+  }
+}

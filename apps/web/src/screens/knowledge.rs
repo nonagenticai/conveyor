@@ -1237,7 +1237,7 @@ fn ReviewTab() -> impl IntoView {
             )
             .await?;
             serde_json::from_value::<Vec<ReviewApproval>>(Value::Array(rows))
-                .map_err(|error| ApiError::Network(format!("approvals: {error}")))
+                .map_err(|error| ApiError::schema("approvals", error.to_string()))
         }
     });
 

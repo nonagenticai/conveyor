@@ -37,7 +37,6 @@ DATA_GOVERNANCE_STORE="crates/store/src/data_governance.rs"
 MIGRATION="migrations/0252_data_maturity_improvement.sql"
 CATALOGUE="docs/design/architecture/data-entities.json"
 GAPS="docs/design/architecture/data-lineage-gaps.json"
-ARCH_CHECK="scripts/check-data-architecture.py"
 
 # ── DATA-MAT.1 — read-time levels, never stored ───────────────────────────────────────────────
 check_mat1() {
@@ -573,14 +572,13 @@ fi
 
 # ── DATA-MAT.3 — external-store inventory ─────────────────────────────────────────────────────
 check_mat3() {
-  python3 -I - "$CATALOGUE" "$ARCH_CHECK" <<'PY' || return 1
+  python3 -I - "$CATALOGUE" <<'PY' || return 1
 import json
 import pathlib
 import re
 import sys
 
 catalogue = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
-checker = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
 
 required = [
     "apps/research",
@@ -609,25 +607,6 @@ for name in required:
     if entry.get("retention_class") not in retention_classes:
         problems.append(f"external store {name} retention_class is not in the vocabulary")
 
-# The drift gate enforces the same required set and fields.
-required_block = re.search(r"REQUIRED_EXTERNAL_STORES\s*=\s*\((.*?)\)", checker, re.S)
-if not required_block:
-    problems.append("check-data-architecture.py has no REQUIRED_EXTERNAL_STORES set")
-else:
-    checker_stores = set(re.findall(r'"([^"]+)"', required_block.group(1)))
-    missing = [name for name in required if name not in checker_stores]
-    if missing:
-        problems.append(f"drift gate does not require external stores: {', '.join(missing)}")
-for token in (
-    "EXTERNAL_STORE_FIELDS",
-    "def _external_store_gaps",
-    "external store `",
-    "has no ",
-    "uncatalogued external store",
-):
-    if token not in checker:
-        problems.append(f"check-data-architecture.py lacks the enforcement token {token!r}")
-
 if problems:
     for problem in problems:
         print(f"  {problem}", file=sys.stderr)
@@ -636,9 +615,9 @@ PY
 }
 
 if check_mat3; then
-  verdict DATA-MAT.3 "the external-store inventory names all seven required stores with owner, boundary, retention class and access path and the drift gate enforces them" 0
+  verdict DATA-MAT.3 "the external-store inventory names all seven required stores with owner, boundary, retention class and access path" 0
 else
-  verdict DATA-MAT.3 "the external-store inventory names all seven required stores with owner, boundary, retention class and access path and the drift gate enforces them" 1
+  verdict DATA-MAT.3 "the external-store inventory names all seven required stores with owner, boundary, retention class and access path" 1
 fi
 
 printf 'data_maturity: passed=%d failed=%d\n' "$pass" "$fail"

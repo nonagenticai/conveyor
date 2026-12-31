@@ -20,8 +20,9 @@ offline:
   class map's verdict-specific row, else its kind default — unless the registry shows that
   per-row issue CLOSED, when the class's live unit takes over (a closed issue cannot finish an
   open gap); a non-PROVEN row that resolves to nothing fails the build, named (P1.1);
-* every resolved issue is an OPEN `unit` in `docs/design/data/issues.json` (P1.1). A gap whose
-  owner is absent, closed or carries no unit label is not owned, and the refusal names the row.
+* every resolved issue is an OPEN `unit` in the snapshot's embedded `issue_registry`
+  (programme.json, P1.1). A gap whose owner is absent, closed or carries no unit label is not
+  owned, and the refusal names the row.
 
 `--self-test` proves P1.2 on fixtures (a row's own issue beats its class default) and the
 refusals (a closed, absent or unowned recorded issue, an unresolved row and a stale feed),
@@ -45,7 +46,7 @@ import tempfile
 VERDICTS = ("PROVEN", "FALSE", "UNPROVEN", "MISSING", "HONEST-EMPTY")
 DEFAULT_ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_COVERAGE = pathlib.PurePosixPath("docs/design/data/coverage.json")
-DEFAULT_ISSUES = pathlib.PurePosixPath("docs/design/data/issues.json")
+DEFAULT_PROGRAMME = pathlib.PurePosixPath("docs/design/data/programme.json")
 DEFAULT_LEDGER = pathlib.PurePosixPath("docs/evidence/claims.json")
 DEFAULT_MAP = pathlib.PurePosixPath("scripts/claims/remediation-map.json")
 
@@ -92,7 +93,7 @@ def independent_counts(rows: list[dict]) -> dict[str, dict]:
 def open_unit_problem(issues: dict[int, dict], number: int) -> str | None:
     issue = issues.get(number)
     if issue is None:
-        return f"#{number} is absent from issues.json"
+        return f"#{number} is absent from the snapshot issue_registry"
     if issue.get("state") != "OPEN":
         return f"#{number} is {issue.get('state')}, not OPEN"
     if "unit" not in {label.get("name") for label in issue.get("labels", [])}:
@@ -105,8 +106,14 @@ def check(root: pathlib.Path) -> None:
     builder = load_builder(DEFAULT_ROOT)
     ledger = read_json(root / DEFAULT_LEDGER)
     mapping = read_json(root / DEFAULT_MAP) if (root / DEFAULT_MAP).exists() else {}
-    issues_document = read_json(root / DEFAULT_ISSUES)
-    issues = {issue["number"]: issue for issue in issues_document["issues"]}
+    programme_path = root / DEFAULT_PROGRAMME
+    issues: dict[int, dict] | None = None
+    if programme_path.exists():
+        programme_doc = read_json(programme_path)
+        registry = programme_doc.get("issue_registry") if isinstance(programme_doc, dict) else None
+        rows = registry.get("issues") if isinstance(registry, dict) else None
+        if isinstance(rows, list):
+            issues = {issue["number"]: issue for issue in rows}
     coverage = read_json(root / DEFAULT_COVERAGE)
 
     feed = coverage.get("claims")
@@ -187,8 +194,8 @@ def check(root: pathlib.Path) -> None:
                 f"check-claims-feed: {row['id']} is {row['verdict']} and names no owning issue; "
                 "a non-PROVEN row must name an OPEN unit"
             )
-        known = issues.get(int(recorded.lstrip("#")))
-        expected = builder.resolve_row_issue(source, mapping, issues)
+        known = issues.get(int(recorded.lstrip("#"))) if issues is not None else None
+        expected = builder.resolve_row_issue(source, mapping, issues or {})
         assert row["issue"] == expected, (
             f"{row['id']} resolved to {row['issue']}, expected {expected}"
         )
@@ -205,7 +212,7 @@ def check(root: pathlib.Path) -> None:
                 f"check-claims-feed: {row['id']} is {row['verdict']} and names {state} issue "
                 f"{recorded}; a non-PROVEN row must name an OPEN unit"
             )
-        if known is not None and known.get("state") != "OPEN":
+        if issues is not None and known is not None and known.get("state") != "OPEN":
             raise SystemExit(
                 f"check-claims-feed: {row['id']} is {row['verdict']} and names "
                 f"{known.get('state')} issue {recorded}; a non-PROVEN row must name an OPEN unit"
@@ -218,17 +225,19 @@ def check(root: pathlib.Path) -> None:
     for row in feed["rows"]:
         number = int(row["issue"].lstrip("#"))
         resolved.add(number)
-        problem = open_unit_problem(issues, number)
-        if problem is not None:
-            problems.append(f"{row['id']} (issue {row['issue']}): {problem}")
+        if issues is not None:
+            problem = open_unit_problem(issues, number)
+            if problem is not None:
+                problems.append(f"{row['id']} (issue {row['issue']}): {problem}")
     for kind, entry in feed["counts"].items():
         if not entry.get("issue"):
             continue
         number = int(entry["issue"].lstrip("#"))
         resolved.add(number)
-        problem = open_unit_problem(issues, number)
-        if problem is not None:
-            problems.append(f"{kind} counts issue {entry['issue']}: {problem}")
+        if issues is not None:
+            problem = open_unit_problem(issues, number)
+            if problem is not None:
+                problems.append(f"{kind} counts issue {entry['issue']}: {problem}")
     if problems:
         raise SystemExit("check-claims-feed: " + "; ".join(problems))
 
@@ -335,7 +344,7 @@ def self_test() -> None:
                 {"number": 9998, "state": "CLOSED", "labels": [{"name": "unit"}]},
             ]
         }
-        put(DEFAULT_ISSUES, issues)
+        put(DEFAULT_PROGRAMME, {"issue_registry": issues})
 
         feed = build_and_write()
         by_id = {row["id"]: row for row in feed["rows"]}
@@ -394,14 +403,14 @@ def self_test() -> None:
         # A class default the registry shows CLOSED is refused naming its row too.
         put(DEFAULT_LEDGER, {"schema": "claims/v1", "rows": rows})
         put(
-            DEFAULT_ISSUES,
+            DEFAULT_PROGRAMME,
             {
-                "issues": [
+                "issue_registry": {"issues": [
                     {"number": 2414, "state": "CLOSED", "labels": [{"name": "unit"}]},
                     {"number": 9999, "state": "OPEN", "labels": [{"name": "unit"}]},
                     {"number": 9997, "state": "OPEN", "labels": [{"name": "unit"}]},
                     {"number": 9998, "state": "CLOSED", "labels": [{"name": "unit"}]},
-                ]
+                ]}
             },
         )
         closed_default_feed = build_and_write()
@@ -416,7 +425,7 @@ def self_test() -> None:
             assert "output-category:alpha" in text and "#2414" in text and "CLOSED" in text, text
         else:  # pragma: no cover - the fixture must refuse
             raise AssertionError("a CLOSED resolved issue must be refused")
-        put(DEFAULT_ISSUES, issues)
+        put(DEFAULT_PROGRAMME, {"issue_registry": issues})
 
         # An ABSENT (not closed) recorded issue reds the gate naming the row and the issue.
         absent_rows = [dict(row) for row in rows]

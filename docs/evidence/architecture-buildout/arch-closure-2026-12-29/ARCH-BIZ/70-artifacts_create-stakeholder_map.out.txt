@@ -1,0 +1,132 @@
+{
+ "artifact_kind": "matrix",
+ "artifact_type_id": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdd2-ff8d-7d06-859c-d35fb3459b3f",
+ "document_id": null,
+ "entries": [
+  {
+   "artifact_id": "01a2c0aa-8733-7d07-953b-b78f6fe7c1dd",
+   "axis_a": "Architecture Board",
+   "axis_b": "C-02 capability and the ADM gate",
+   "id": "01a2c0aa-8773-7577-a064-bab8a784822b",
+   "position": 0,
+   "value": {
+    "engagement": "approve",
+    "influence": "high",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-8733-7d07-953b-b78f6fe7c1dd",
+   "axis_a": "programme architect",
+   "axis_b": "C-02 capability and the ADM gate",
+   "id": "01a2c0aa-878e-7288-b3fc-876765ef1be9",
+   "position": 1,
+   "value": {
+    "engagement": "consult",
+    "influence": "high",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-8733-7d07-953b-b78f6fe7c1dd",
+   "axis_a": "programme manager",
+   "axis_b": "WBS, baseline, registers and change control",
+   "id": "01a2c0aa-87a8-7559-a082-bf5173771732",
+   "position": 2,
+   "value": {
+    "engagement": "consult",
+    "influence": "high",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-8733-7d07-953b-b78f6fe7c1dd",
+   "axis_a": "PMO lead",
+   "axis_b": "WBS, baseline, registers and change control",
+   "id": "01a2c0aa-87c2-72d6-a98e-cc212a6494a7",
+   "position": 3,
+   "value": {
+    "engagement": "consult",
+    "influence": "medium",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-8733-7d07-953b-b78f6fe7c1dd",
+   "axis_a": "business analyst",
+   "axis_b": "brief, stories and acceptance criteria",
+   "id": "01a2c0aa-87db-7714-a66d-aaa2fbfcc62d",
+   "position": 4,
+   "value": {
+    "engagement": "consult",
+    "influence": "medium",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-8733-7d07-953b-b78f6fe7c1dd",
+   "axis_a": "delivery sessions",
+   "axis_b": "the seven work packages",
+   "id": "01a2c0aa-87fe-72d8-a4ab-5f0c17efc62e",
+   "position": 5,
+   "value": {
+    "engagement": "inform",
+    "influence": "medium",
+    "interest": "medium"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-8733-7d07-953b-b78f6fe7c1dd",
+   "axis_a": "SRO",
+   "axis_b": "closure",
+   "id": "01a2c0aa-8818-744a-a1bb-c0cc3c5184c8",
+   "position": 6,
+   "value": {
+    "engagement": "decide",
+    "influence": "high",
+    "interest": "high"
+   },
+   "version": 1
+  }
+ ],
+ "id": "01a2c0aa-8733-7d07-953b-b78f6fe7c1dd",
+ "meta": {},
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "purpose": "The stakeholders of ARCH-BIZ, their engagement and influence (project brief \u00a7Stakeholders).",
+ "reviewed_at": null,
+ "reviewer_id": null,
+ "scope": "ARCH-BIZ: 7 stakeholders",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-BIZ \u2014 Stakeholder Map",
+ "version": 1
+}
+---ERR---

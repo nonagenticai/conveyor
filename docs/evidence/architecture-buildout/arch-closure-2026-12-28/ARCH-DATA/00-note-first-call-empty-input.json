@@ -1,0 +1,3 @@
+{
+  "note": "first projects.charter invocation for ARCH-DATA failed 422 because the JSON input file had not been written (tooling error in the caller, not an engine refusal of the act); no row was written; the act was then invoked once with the proper input and succeeded"
+}

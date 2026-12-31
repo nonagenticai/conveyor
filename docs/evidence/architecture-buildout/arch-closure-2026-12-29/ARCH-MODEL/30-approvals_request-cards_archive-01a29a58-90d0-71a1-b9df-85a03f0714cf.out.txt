@@ -1,0 +1,30 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-29T07:13:19.716521Z",
+ "decisions": [],
+ "description": "Archive the open coach card 'Coach: Project start request analysis' (01a29a58-90d0-71a1-b9df-85a03f0714cf) on ARCH-MODEL: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb5-e770-776e-acc0-33ba7eff8c23",
+   "kind": "baseline"
+  }
+ ],
+ "expires_at": null,
+ "gate": "cards.archive",
+ "id": "01a2c0a5-7b27-79bf-8f34-5c32e29a23bd",
+ "kind": "action",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "proposed_input": {
+  "id": "01a29a58-90d0-71a1-b9df-85a03f0714cf"
+ },
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "card/01a29a58-90d0-71a1-b9df-85a03f0714cf/archive",
+ "version": 1
+}
+---ERR---

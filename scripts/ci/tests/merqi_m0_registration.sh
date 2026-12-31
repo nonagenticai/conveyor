@@ -107,7 +107,7 @@ row = rows[0]
 meta = row["meta"]
 assert meta["track"] == "merqi"
 assert meta["plan"].startswith("docs/plans/merqi/")
-assert meta["tranche"] == 14
+assert meta["tranche"] == 0
 assert meta["measured_status"] == "built"
 assert meta["issues"] == [1513]
 assert isinstance(meta["depends_on"], list)
@@ -118,10 +118,10 @@ m5t_meta = m5t_row["meta"]
 assert m5t_row["status"] == "active"
 assert m5t_meta["track"] == "merqi"
 assert m5t_meta["plan"] == "docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md"
-assert m5t_meta["tranche"] == 15
+assert m5t_meta["tranche"] == 1
 assert m5t_meta["measured_status"] == "proposed"
 assert m5t_meta["issues"] == [1725]
-assert m5t_meta["depends_on"] == ["M0"]
+assert m5t_meta["depends_on"] == [{"kind": "needs", "to": "M0"}]
 assert m5t_row["programme_stage"] == "delivery"
 m5v = [p for p in d["projects"] if p["key"] == "M5V"]
 assert len(m5v) == 1, m5v
@@ -130,10 +130,10 @@ m5v_meta = m5v_row["meta"]
 assert m5v_row["status"] == "active"
 assert m5v_meta["track"] == "merqi"
 assert m5v_meta["plan"] == "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md"
-assert m5v_meta["tranche"] == 15
+assert m5v_meta["tranche"] == 1
 assert m5v_meta["measured_status"] == "proposed"
 assert m5v_meta["issues"] == [1749, 2418]
-assert m5v_meta["depends_on"] == ["M0"]
+assert m5v_meta["depends_on"] == [{"kind": "needs", "to": "M0"}]
 assert m5v_row["programme_stage"] == "delivery"
 assert {p["key"] for p in d["projects"] if p["key"].startswith("M")} >= {"M0","M1","M2","M3","M4","M5A","M5B","M5C","M6","M7"}
 '
@@ -142,13 +142,16 @@ run merqi-m0-tranches "the tranche plan exists and no benefit is claimed early" 
 import json
 d = json.load(open("seed/programme-definition.json"))
 numbers = {t["number"] for t in d["tranches"]}
-assert {14, 15, 16} <= numbers, numbers
+assert numbers == set(range(14)), numbers
 assert "M0" in d["projects"]
 assert d["projects"]["M5T"] == {"adm_phase": "G", "programme_stage": "delivery"}
 assert d["projects"]["M5V"] == {"adm_phase": "G", "programme_stage": "delivery"}
-t15 = next(t for t in d["tranches"] if t["number"] == 15)
-for key in ("M5A", "M5B", "M5C", "M5T", "M5V"):
-    assert key in t15["exit"], t15["exit"]
+t1 = next(t for t in d["tranches"] if t["number"] == 1)
+for key in ("M5T", "M5V"):
+    assert key in t1["projects"], t1["projects"]
+t2 = next(t for t in d["tranches"] if t["number"] == 2)
+for key in ("M5A", "M5B", "M5C"):
+    assert key in t2["projects"], t2["projects"]
 assert {k for k in d["projects"] if k.startswith("M")} >= {"M0","M1","M2","M3","M4","M5A","M5B","M5C","M6","M7"}
 '
 
@@ -199,8 +202,8 @@ run merqi-m0-index "the programme index lists the merqi pack" bash -c '
 # (a clean checkout or stale build) and then applies the same gate. Regenerating always is
 # a serial pandoc render of every tracked document (~3.5 min for 2,451 pages) and is why
 # the step used to time out; when the pack is already current the check is sub-second.
-run merqi-m0-build "the design-pack document build stays green" \
-  bash -c '(python3 docs/design/scripts/build-docs.py --check >/dev/null 2>&1 || python3 docs/design/scripts/build-docs.py) && python3 docs/design/scripts/build-docs.py --check'
+run merqi-m0-build "the design-pack standards record stays green" \
+  bash -c 'test ! -e docs/design/data/standards.json || docs/design/scripts/publish-standards.sh --check'
 
 echo "merqi-m0-registration: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

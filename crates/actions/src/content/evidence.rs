@@ -657,17 +657,42 @@ fn absent_paths(ledger: &EvidenceLedger) -> Vec<String> {
 // ── transport and store plumbing ─────────────────────────────────────────────────────────
 
 /// Build the GitHub read client from the tenant's sealed `github.token` secret. There is no
-/// platform fallback: a tenant read uses that tenant's own credential.
-async fn github_client(conn: &mut PgConnection, tenant: TenantId) -> Option<GitHub> {
-    let token = match store::secret::open_named_tx(&mut *conn, tenant, GITHUB_TOKEN_SECRET).await {
-        Ok(bytes) => String::from_utf8(bytes)
-            .ok()
-            .map(|token| token.trim().to_owned())
-            .filter(|token| !token.is_empty()),
-        Err(_) => None,
+/// platform fallback: a tenant read uses that tenant's own credential. A missing secret, one that
+/// cannot be opened and one that is not a usable credential are three different answers.
+async fn github_client(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    action: &'static str,
+) -> Result<GitHub, ActionError> {
+    let missing = || {
+        ActionError::new(
+            503,
+            "github_unconfigured",
+            format!("GitHub is not configured: the tenant has no {GITHUB_TOKEN_SECRET} secret"),
+        )
     };
-    let token = token?;
-    GitHub::new(token).ok()
+    let bytes = match store::secret::open_named_tx(&mut *conn, tenant, GITHUB_TOKEN_SECRET).await {
+        Ok(bytes) => bytes,
+        Err(store::secret::SecretError::NotFound) => return Err(missing()),
+        Err(error) => {
+            tracing::error!(%error, action, "open the tenant's GitHub credential");
+            return Err(ActionError::new(
+                503,
+                "credential_unavailable",
+                format!("the {GITHUB_TOKEN_SECRET} secret could not be opened"),
+            ));
+        }
+    };
+    let credential = String::from_utf8(bytes).map_err(|_| {
+        crate::blog::github_failure(
+            action,
+            GitHubError::Credential("the sealed credential is not UTF-8".to_owned()),
+        )
+    })?;
+    if credential.trim().is_empty() {
+        return Err(missing());
+    }
+    GitHub::new_credential(credential).map_err(|error| crate::blog::github_failure(action, error))
 }
 
 async fn tenant_slug_tx(conn: &mut PgConnection, tenant: TenantId) -> Result<String, ActionError> {
@@ -857,13 +882,7 @@ async fn content_evidence_ingest(
     }
     let paths: Vec<String> = path_set.into_iter().collect();
     let tenant_slug = tenant_slug_tx(&mut *tx, ctx.tenant).await?;
-    let Some(github) = github_client(&mut *tx, ctx.tenant).await else {
-        return Err(ActionError::new(
-            503,
-            "github_unconfigured",
-            format!("GitHub is not configured: the tenant has no {GITHUB_TOKEN_SECRET} secret"),
-        ));
-    };
+    let github = github_client(&mut *tx, ctx.tenant, "content.evidence_ingest").await?;
     let retrieved_at = Utc::now();
     let mut sources = Vec::new();
     let mut open_questions = Vec::new();

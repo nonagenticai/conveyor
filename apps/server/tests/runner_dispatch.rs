@@ -401,6 +401,305 @@ async fn infrastructure_failure_retries_once() {
     );
 }
 
+/// A claimed job that carries a sealed login, dispatched once. `served` consumes the login the
+/// way the byte route does.
+async fn a_dispatched_login_job(
+    db: &common::TestDb,
+    tenant: conveyor_domain::TenantId,
+    cluster: &conveyor_runner::Cluster,
+    served: bool,
+) -> store::jobs::Job {
+    let secret = "media.login.test";
+    let mut tx = store::begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope");
+    sqlx::query(
+        "INSERT INTO secret (tenant_id, name, ciphertext, key_id, scope)
+         VALUES ($1, $2, $3, 'test', 'job')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(secret)
+    .bind(b"sealed".to_vec())
+    .execute(&mut *tx)
+    .await
+    .expect("seal the login");
+    tx.commit().await.expect("commit");
+
+    let job = a_claimed_job_with(
+        &db.runtime,
+        tenant,
+        "media.compile",
+        json!({ "params": { "login": "inputs/login.json", "login_secret": secret } }),
+    )
+    .await;
+    let dispatched =
+        runner_dispatch::step_with(&db.runtime, &config(), tenant, &job, cluster).await;
+    assert!(dispatched.expect_err("dispatch defers").deferred);
+    if served {
+        let mut tx = store::begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope");
+        let gone = store::secret::delete_named_tx(&mut tx, tenant, secret)
+            .await
+            .expect("serve and delete");
+        assert_eq!(gone, 1);
+        tx.commit().await.expect("commit");
+    }
+    job
+}
+
+/// @verify=WALK-BROWSER.2
+///
+/// A memory kill after the login was served is final and names the memory kill: a second attempt
+/// could only fail `input_unavailable` and hide it.
+#[tokio::test]
+async fn a_killed_attempt_that_used_its_login_is_not_retried() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db.runtime).await;
+    let (stub, api_url) = start_stub().await;
+    let cluster = cluster(&api_url);
+    let job = a_dispatched_login_job(&db, tenant, &cluster, true).await;
+
+    stub.oom_kill(&stub.job_names()[0]);
+    let failure = runner_dispatch::step_with(&db.runtime, &config(), tenant, &job, &cluster)
+        .await
+        .expect_err("a killed pod is a failure");
+    assert!(failure.permanent, "{failure:?}");
+    assert!(
+        failure.message.starts_with("memory_killed: attempt 1"),
+        "{failure:?}"
+    );
+    assert!(failure.message.contains("OOMKilled"), "{failure:?}");
+    assert!(
+        !failure.message.contains("media.login."),
+        "the message never names the secret: {failure:?}"
+    );
+}
+
+/// @verify=WALK-BROWSER.2
+///
+/// A pod killed before it fetched the login left the sealed row in place, so the retry can work.
+#[tokio::test]
+async fn a_killed_attempt_with_an_unused_login_is_retried() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db.runtime).await;
+    let (stub, api_url) = start_stub().await;
+    let cluster = cluster(&api_url);
+    let job = a_dispatched_login_job(&db, tenant, &cluster, false).await;
+
+    stub.oom_kill(&stub.job_names()[0]);
+    let failure = runner_dispatch::step_with(&db.runtime, &config(), tenant, &job, &cluster)
+        .await
+        .expect_err("a killed pod is a failure");
+    assert!(!failure.permanent && !failure.deferred, "{failure:?}");
+    assert!(failure.message.starts_with("memory_killed:"), "{failure:?}");
+}
+
+/// Let the job's lease lapse and claim it again, as a second worker does after a crash.
+async fn reclaim_after_expired_lease(
+    db: &common::TestDb,
+    tenant: conveyor_domain::TenantId,
+    job: &store::jobs::Job,
+) -> store::jobs::Job {
+    let mut tx = store::begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope");
+    sqlx::query("UPDATE job SET lease_until = now() - interval '1 second' WHERE id = $1")
+        .bind(job.id)
+        .execute(&mut *tx)
+        .await
+        .expect("expire the lease");
+    tx.commit().await.expect("commit");
+    let again = store::jobs::claim(&db.runtime, tenant, 60)
+        .await
+        .expect("claim")
+        .expect("the expired lease is reclaimable");
+    assert_eq!(again.id, job.id);
+    assert_eq!(again.attempts, 2, "a reclaim counts an attempt");
+    again
+}
+
+/// @verify=WALK-BROWSER.2
+///
+/// Another worker picks the job up while the first pod still works: that pod keeps the job.
+#[tokio::test]
+async fn a_reclaimed_job_goes_back_to_its_live_attempt() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db.runtime).await;
+    let (stub, api_url) = start_stub().await;
+    let cluster = cluster(&api_url);
+    let job = a_dispatched_login_job(&db, tenant, &cluster, true).await;
+
+    let again = reclaim_after_expired_lease(&db, tenant, &job).await;
+    let failure = runner_dispatch::step_with(&db.runtime, &config(), tenant, &again, &cluster)
+        .await
+        .expect_err("the live attempt is polled, not replaced");
+    assert!(failure.deferred, "{failure:?}");
+    assert_eq!(stub.job_names().len(), 1, "no second pod");
+    assert!(stub.deleted_names().is_empty(), "the live pod is kept");
+    let row = store::jobs::get(&db.runtime, tenant, job.id)
+        .await
+        .expect("read the job")
+        .expect("the job exists");
+    assert_eq!(row.attempts, 1, "the pod's token names attempt 1");
+    let run = store::runner::attempt(&db.runtime, tenant, job.id, 1)
+        .await
+        .expect("read the attempt")
+        .expect("attempt 1 exists");
+    assert!(!run.is_terminal(), "{run:?}");
+}
+
+/// @verify=WALK-BROWSER.2
+///
+/// The first attempt is over and its cause is recorded: a reclaim ends the job with that cause.
+#[tokio::test]
+async fn a_reclaimed_job_with_a_used_login_keeps_the_first_cause() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db.runtime).await;
+    let (stub, api_url) = start_stub().await;
+    let cluster = cluster(&api_url);
+    let job = a_dispatched_login_job(&db, tenant, &cluster, true).await;
+
+    let run = store::runner::attempt(&db.runtime, tenant, job.id, 1)
+        .await
+        .expect("read the attempt")
+        .expect("attempt 1 exists");
+    store::runner::finish(&db.runtime, tenant, run.id, "lost")
+        .await
+        .expect("finish the attempt");
+    let mut tx = store::begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope");
+    sqlx::query("UPDATE job SET last_error = 'memory_killed: attempt 1' WHERE id = $1")
+        .bind(job.id)
+        .execute(&mut *tx)
+        .await
+        .expect("record the cause");
+    tx.commit().await.expect("commit");
+
+    let again = reclaim_after_expired_lease(&db, tenant, &job).await;
+    let failure = runner_dispatch::step_with(&db.runtime, &config(), tenant, &again, &cluster)
+        .await
+        .expect_err("a used login cannot be dispatched again");
+    assert!(failure.permanent, "{failure:?}");
+    assert!(
+        failure.message.starts_with("memory_killed: attempt 1"),
+        "{failure:?}"
+    );
+    assert_eq!(stub.job_names().len(), 1, "no second pod");
+}
+
+/// @verify=WALK-BROWSER.2
+///
+/// The worker died after it marked the attempt and before it wrote the job: the stored verdict
+/// still becomes the job's, for a success and for a failure.
+#[tokio::test]
+async fn a_reclaimed_job_still_gets_its_stored_verdict() {
+    use conveyor_domain::runner::{ErrorClass, ErrorInfo, Status};
+    for (status, marked) in [(Status::Succeeded, "succeeded"), (Status::Failed, "failed")] {
+        let db = common::TestDb::fresh().await;
+        let tenant = a_tenant(&db.runtime).await;
+        let (stub, api_url) = start_stub().await;
+        let cluster = cluster(&api_url);
+        let job = a_dispatched_login_job(&db, tenant, &cluster, true).await;
+
+        let now = Utc::now();
+        let result = RunResult {
+            schema: conveyor_domain::runner::CONTRACT.to_owned(),
+            job_id: job.id,
+            attempt: 1,
+            status,
+            error: (status == Status::Failed).then(|| ErrorInfo {
+                class: ErrorClass::Input,
+                code: "scenario_failed".to_owned(),
+                message: "1 scenario(s) failed".to_owned(),
+            }),
+            artefacts: Vec::new(),
+            metrics: json!({}),
+            result: None,
+            started_at: now,
+            finished_at: now,
+        };
+        let value = serde_json::to_value(&result).expect("result json");
+        assert!(
+            store::runner::record_result(&db.runtime, tenant, job.id, 1, &value)
+                .await
+                .expect("record the result")
+        );
+        let run = store::runner::attempt(&db.runtime, tenant, job.id, 1)
+            .await
+            .expect("read the attempt")
+            .expect("attempt 1 exists");
+        assert!(
+            store::runner::finish(&db.runtime, tenant, run.id, marked)
+                .await
+                .expect("mark the attempt")
+        );
+
+        let again = reclaim_after_expired_lease(&db, tenant, &job).await;
+        let back = runner_dispatch::step_with(&db.runtime, &config(), tenant, &again, &cluster)
+            .await
+            .expect_err("the job goes back to attempt 1");
+        assert!(back.deferred, "{marked}: {back:?}");
+        store::jobs::defer(
+            &db.runtime,
+            tenant,
+            again.id,
+            again.lease_token.expect("the claimed lease"),
+            Duration::from_secs(0),
+        )
+        .await
+        .expect("defer");
+        let resumed = store::jobs::claim(&db.runtime, tenant, 60)
+            .await
+            .expect("claim")
+            .expect("the deferred job is due");
+        assert_eq!(resumed.attempts, 1, "{marked}");
+
+        let outcome =
+            runner_dispatch::step_with(&db.runtime, &config(), tenant, &resumed, &cluster).await;
+        match status {
+            Status::Succeeded => assert!(outcome.is_ok(), "{outcome:?}"),
+            Status::Failed => {
+                let failure = outcome.expect_err("the stored failure");
+                assert!(failure.permanent, "{failure:?}");
+                assert_eq!(failure.message, "scenario_failed: 1 scenario(s) failed");
+            }
+        }
+        assert_eq!(stub.job_names().len(), 1, "no second pod");
+    }
+}
+
+/// @verify=WALK-BROWSER.2
+///
+/// A deleted Kubernetes Job is a lost attempt, not an API outage to wait out.
+#[tokio::test]
+async fn a_deleted_kubernetes_job_ends_the_attempt() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db.runtime).await;
+    let (stub, api_url) = start_stub().await;
+    let cluster = cluster(&api_url);
+    let job = a_dispatched_login_job(&db, tenant, &cluster, true).await;
+
+    cluster
+        .delete_job(&stub.job_names()[0])
+        .await
+        .expect("delete the Job");
+    let failure = runner_dispatch::step_with(&db.runtime, &config(), tenant, &job, &cluster)
+        .await
+        .expect_err("the Job is gone");
+    assert!(failure.permanent, "{failure:?}");
+    assert!(
+        failure.message.contains("the Kubernetes Job is gone"),
+        "{failure:?}"
+    );
+    let run = store::runner::attempt(&db.runtime, tenant, job.id, 1)
+        .await
+        .expect("read the attempt")
+        .expect("attempt 1 exists");
+    assert_eq!(run.status, "lost");
+}
+
 /// @verify=DI-1.4
 ///
 /// Every runner job kind this build knows — the media action kinds, the executor-only

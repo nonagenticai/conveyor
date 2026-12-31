@@ -1,0 +1,151 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "the project's live row is recorded; it is closed only when the measured acceptance is green",
+      "detail": "project ARCH-MODEL is closed",
+      "id": "ARCH-MODEL-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "baseline 01a2bbb5-e770-776e-acc0-33ba7eff8c23 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e, snapshot frozen",
+      "id": "ARCH-MODEL-baseline",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "contract 01a2bdce-d5a1-78f8-9833-0d2bd545c344 approved by board decision 01a2bdce-e4ac-77cd-b6d3-e533754150fb about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "id": "ARCH-MODEL-contract",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "review 01a2bdcf-0dff-7726-a3ec-945f831d1cb5 (consistent) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b",
+      "id": "ARCH-MODEL-review",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "ARCH-MODEL-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "PI cadence 01a1ff21-33f0-7e5a-bafc-b09b6fc73c13 and refinement 01a1ff21-547f-73e8-b256-4bee7fdc9c70 for tranche-0",
+      "id": "ARCH-MODEL-pi-cadence",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "20 WBS node(s) carry the four WSJF inputs",
+      "id": "ARCH-MODEL-wsjf",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "id": "ARCH-MODEL-demo-credits",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "1 open P0 package(s): wbs_accepted_without_verified_dod:ARCH-MODEL",
+      "id": "ARCH-MODEL-product",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "8 mandatory artefact package(s) open: closure_outputs_undeclared:ARCH-MODEL, project_class_outputs:ARCH-MODEL, project_decision_record:ARCH-MODEL, std-togaf-architecture-artifact-arch-model:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-1af8-7401-8401-30856ca82092:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-2b56-7613-9510-545e17056ec1:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-3c6d-7ff4-8029-0a45f9ab9429:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-4e5f-7e43-84fa-2d117a48cbe0:ARCH-MODEL",
+      "id": "ARCH-MODEL-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "10 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-MODEL (P0), std-delivery-work-package-spec-01a29284-9cc6-75c6-b543-b6be6e27aff5:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-a5da-7a08-9547-a550932bfece:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-b80d-73fd-aeb0-e20c955e4978:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-c16e-7067-aac3-dcd3969dcf2f:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-d4ab-7d62-9209-759803c1c210:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-de53-7601-a833-6dd89e8892e7:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-e730-7446-98c2-df5d6154e2c8:ARCH-MODEL (P1), +2 more",
+      "id": "ARCH-MODEL-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "19 baseline item(s) map to 6 @verify scenario(s); 6 passing keyed scenario run(s) at source 1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6",
+      "id": "ARCH-MODEL-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'ARCH-MODEL-product' did not pass; the gate check 'ARCH-MODEL-artefact-standard' did not pass; the gate check 'ARCH-MODEL-rework' did not pass",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "ARCH-MODEL-product (P0): 1 open P0 package(s): wbs_accepted_without_verified_dod:ARCH-MODEL",
+    "ARCH-MODEL-artefact-standard (P1): 8 mandatory artefact package(s) open: closure_outputs_undeclared:ARCH-MODEL, project_class_outputs:ARCH-MODEL, project_decision_record:ARCH-MODEL, std-togaf-architecture-artifact-arch-model:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-1af8-7401-8401-30856ca82092:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-2b56-7613-9510-545e17056ec1:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-3c6d-7ff4-8029-0a45f9ab9429:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-4e5f-7e43-84fa-2d117a48cbe0:ARCH-MODEL",
+    "ARCH-MODEL-rework (P0): 10 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-MODEL (P0), std-delivery-work-package-spec-01a29284-9cc6-75c6-b543-b6be6e27aff5:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-a5da-7a08-9547-a550932bfece:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-b80d-73fd-aeb0-e20c955e4978:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-c16e-7067-aac3-dcd3969dcf2f:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-d4ab-7d62-9209-759803c1c210:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-de53-7601-a833-6dd89e8892e7:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-e730-7446-98c2-df5d6154e2c8:ARCH-MODEL (P1), +2 more",
+    "gate (P0): the gate check 'ARCH-MODEL-product' did not pass; the gate check 'ARCH-MODEL-artefact-standard' did not pass; the gate check 'ARCH-MODEL-rework' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
+  "gate": "the programme Motivation/Strategy model core validates structurally, its published mirror binds by content hash, strategy sets and campaigns join the programme by tenant-composite keys, and benefits.trace reads the motivation-to-benefit path",
+  "generated_at": "2026-12-29T07:39:56.269442+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/ARCH-MODEL.toml",
+  "name": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace",
+  "project": "ARCH-MODEL",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-29T07:24:36.496369+00:00",
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}

@@ -166,7 +166,7 @@ fn items_from_output(output: Value) -> Result<Vec<ReviewRow>, ApiError> {
             .unwrap_or(Value::Array(Vec::new()))
     };
     serde_json::from_value(items)
-        .map_err(|error| ApiError::Network(format!("review queue: {error}")))
+        .map_err(|error| ApiError::schema("review queue", error.to_string()))
 }
 
 #[component]
@@ -230,7 +230,7 @@ pub fn ReviewScreen() -> impl IntoView {
                 )
                 .await?;
             let row: DocumentDetail = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("document: {error}")))?;
+                .map_err(|error| ApiError::schema("document", error.to_string()))?;
             Ok(Some(row))
         }
     });
@@ -286,7 +286,7 @@ pub fn ReviewScreen() -> impl IntoView {
                 .cloned()
                 .unwrap_or(Value::Array(Vec::new()));
             serde_json::from_value(items)
-                .map_err(|error| ApiError::Network(format!("annotations: {error}")))
+                .map_err(|error| ApiError::schema("annotations", error.to_string()))
         }
     });
     let retry_annotations = Callback::new(move |_| annotations.refetch());

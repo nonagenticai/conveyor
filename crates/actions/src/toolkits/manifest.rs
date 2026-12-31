@@ -223,6 +223,13 @@ pub struct ToolManifest {
 /// never be reached: the narrower caller would give up first.
 pub const TOOL_TIMEOUT_SECS_CAP: i32 = 1_500;
 
+// Compile-time ordering guard (conveyor#3769 P6): the capability agent ceiling must strictly
+// exceed a tool's own ceiling so a full-length tool call never shares the loop's deadline.
+const _: () = assert!(
+    TOOL_TIMEOUT_SECS_CAP < conveyor_domain::capability::MAX_TIMEOUT_SECS,
+    "TOOL_TIMEOUT_SECS_CAP must be strictly below capability MAX_TIMEOUT_SECS"
+);
+
 /// The seconds a declared timeout class resolves to (P5, #2359).
 pub const TIMEOUT_CLASS_FAST_SECS: i32 = 30;
 /// See [`TIMEOUT_CLASS_FAST_SECS`].

@@ -10,15 +10,24 @@ anything. The shape is `.github/ISSUE_TEMPLATE/unit.md`. Load `bdd-delivery` bef
 body: one story, a Gherkin scenario with `@verify` per part, six INVEST rows with the unit's own
 evidence, and one DoD row per scenario are what this skill writes.
 
-**Work-package PR lineage — owner direction 2026-12-27 (ADR 0043).** For new work from
-2026-12-27 the delivery unit is a **work package = one PR**: create or join the anchor issue
-(`work-package` label + `wp:<uuid>` from the WBS record) and the work-package branch
-`wp/<project-key>-<wp8>-<slug>`, and create `task` issues (`task` +
+**Project PR lineage — owner direction 2026-12-28 (supersedes ADR 0043's work-package PR rule).**
+For new work the delivery unit is a **project = one PR**: create or join the project's anchor
+issue (`work-package` label + `wp:<uuid>` from the WBS record) and create `task` issues (`task` +
 `wp:<uuid>`) nested under the anchor for each task — a task is a light issue (title and scope)
-and never gets its own branch or PR. The four BDD artefacts (story, Gherkin, INVEST DoR,
-per-scenario DoD) bind to the work-package PR body (`docs/plans/work-package-pr-lineage.md` §2.2);
+and never gets its own branch or PR; the project's work packages are commits inside its one PR.
+The branch hierarchy is `main` ← `tranche/<n>-<slug>` ← `project/<KEY>` ←
+`wp/<project-key>-<wp8>-<slug>` ← task commits (ADR 0044): a work-package branch merges locally
+into `project/<KEY>` with no PR of its own. The four BDD artefacts (story, Gherkin, INVEST DoR,
+per-scenario DoD) bind to the project PR body (`docs/plans/work-package-pr-lineage.md` §2.2);
 the unit-issue contract below stays the legacy protocol for in-flight pre-2026-12-27 lanes and
 the anchor's own record.
+
+**MCP route (preferred when the conveyor MCP is connected).** Dedupe with
+`mcp__conveyor__github_issues_list`, `mcp__conveyor__github_pulls_list` and
+`mcp__conveyor__github_branches_list`; create with `mcp__conveyor__github_issues_create`, fix the
+body with `mcp__conveyor__github_issues_update`, and set labels with
+`mcp__conveyor__github_issues_labels_add`. Linking a sub-issue has no MCP tool. The `gh` commands
+below are the fallback; the body contract is the same on both routes.
 
 ## Steps
 
@@ -72,7 +81,7 @@ live register, not a plan's status label, decides whether the project is propose
    are sequenced with `status:blocked`.
 
 5. **Write the contract body, not a summary.** (For a new `task` issue the body is the light task
-   scope; the four BDD artefacts live on the work-package PR. The full unit contract below is the
+   scope; the four BDD artefacts live on the project PR. The full unit contract below is the
    legacy unit/anchor form — owner direction 2026-12-27.) Every section, in order:
    Goal (one sentence, the remaining outcome) · Plan/audit source (links) · References (table with
    the ref it resolves at) · Baseline (sha + date + doc blob shas) · Current state (one row per part:
@@ -89,7 +98,7 @@ live register, not a plan's status label, decides whether the project is propose
    own evidence**, never the template's phrase: Independent — no `blocked-by`, lands without
    another unit's files; Negotiable — outcome fixed, implementation settled at delivery; Valuable
    — the `so that` names a benefit or a named gap; Estimable — the baseline and every file are
-   named; Small — one work package or issue, one branch, one PR; Testable — every scenario carries `@verify` and a
+   named; Small — one project or issue, one branch, one PR; Testable — every scenario carries `@verify` and a
    `Verify:`) · Definition of done (a table with **one row per scenario**, keyed by its `@verify`
    id, each naming the evidence and the `Verify:` that passed at the PR head; one row per part, or
    a prose checklist, is not the DoD) · Out
@@ -202,8 +211,8 @@ mechanics; this card ends at a DoR-green issue.
 
 - Create an issue for work whose branch/PR/commit already exists.
 - Split one plan into per-work-package issues; one plan is one issue unless the independence
-  exception is written down (max 5). From 2026-12-27 new work is one work-package PR (anchor +
-  tasks), never one issue-per-branch-per-PR.
+  exception is written down (max 5). New work is one project PR (anchor + tasks), never one
+  issue-per-branch-per-PR.
 - Create a batch without checking each item against the live train.
 - Pad the body with analysis that is already in the plan — link it.
 - Create an issue whose acceptance is prose with no `Verify:` line.

@@ -1,0 +1,30 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-29T07:14:14.662587Z",
+ "decisions": [],
+ "description": "Archive the open architecture_task card 'P4.M3.1 \u2014 C-U7 strategy-architect skill, viewpoints and allowlist tests (#3162)' (01a29284-d4ab-7d62-9209-759803c1c210) on ARCH-MODEL: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb5-e770-776e-acc0-33ba7eff8c23",
+   "kind": "baseline"
+  }
+ ],
+ "expires_at": null,
+ "gate": "cards.archive",
+ "id": "01a2c0a6-51ca-73b4-bab4-ef30ada1aa9e",
+ "kind": "action",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "proposed_input": {
+  "id": "01a29284-d4ab-7d62-9209-759803c1c210"
+ },
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "card/01a29284-d4ab-7d62-9209-759803c1c210/archive",
+ "version": 1
+}
+---ERR---

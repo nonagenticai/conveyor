@@ -1,0 +1,252 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "T1",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "RULESP1.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.1",
+      "scenario_keys": [
+        "RULESP1.1"
+      ]
+    },
+    {
+      "id": "RULESP1.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.2",
+      "scenario_keys": [
+        "RULESP1.2"
+      ]
+    },
+    {
+      "id": "RULESP2.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.1",
+      "scenario_keys": [
+        "RULESP2.1"
+      ]
+    },
+    {
+      "id": "RULESP2.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.2",
+      "scenario_keys": [
+        "RULESP2.2"
+      ]
+    },
+    {
+      "id": "RULESP3.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.1",
+      "scenario_keys": [
+        "RULESP3.1"
+      ]
+    },
+    {
+      "id": "RULESP3.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.2",
+      "scenario_keys": [
+        "RULESP3.2"
+      ]
+    },
+    {
+      "id": "T1.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh T1.1",
+      "scenario_keys": [
+        "T1.1"
+      ]
+    },
+    {
+      "id": "T1.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh T1.2",
+      "scenario_keys": [
+        "T1.2"
+      ]
+    },
+    {
+      "id": "T1.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh T1.3",
+      "scenario_keys": [
+        "T1.3"
+      ]
+    },
+    {
+      "id": "svc-01.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-01.1",
+      "scenario_keys": [
+        "svc-01.1"
+      ]
+    },
+    {
+      "id": "svc-01.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-01.2",
+      "scenario_keys": [
+        "svc-01.2"
+      ]
+    },
+    {
+      "id": "svc-01.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-01.3",
+      "scenario_keys": [
+        "svc-01.3"
+      ]
+    },
+    {
+      "id": "svc-01.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-01.4",
+      "scenario_keys": [
+        "svc-01.4"
+      ]
+    },
+    {
+      "id": "svc-01.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-01.5",
+      "scenario_keys": [
+        "svc-01.5"
+      ]
+    },
+    {
+      "id": "svc-03.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-03.1",
+      "scenario_keys": [
+        "svc-03.1"
+      ]
+    },
+    {
+      "id": "svc-03.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-03.2",
+      "scenario_keys": [
+        "svc-03.2"
+      ]
+    },
+    {
+      "id": "svc-03.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-03.3",
+      "scenario_keys": [
+        "svc-03.3"
+      ]
+    },
+    {
+      "id": "svc-03.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-03.4",
+      "scenario_keys": [
+        "svc-03.4"
+      ]
+    },
+    {
+      "id": "svc-05.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-05.1",
+      "scenario_keys": [
+        "svc-05.1"
+      ]
+    },
+    {
+      "id": "svc-05.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-05.2",
+      "scenario_keys": [
+        "svc-05.2"
+      ]
+    },
+    {
+      "id": "svc-05.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-05.3",
+      "scenario_keys": [
+        "svc-05.3"
+      ]
+    },
+    {
+      "id": "svc-05.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-05.4",
+      "scenario_keys": [
+        "svc-05.4"
+      ]
+    },
+    {
+      "id": "svc-13.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-13.1",
+      "scenario_keys": [
+        "svc-13.1"
+      ]
+    },
+    {
+      "id": "svc-13.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-13.2",
+      "scenario_keys": [
+        "svc-13.2"
+      ]
+    },
+    {
+      "id": "svc-13.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-13.3",
+      "scenario_keys": [
+        "svc-13.3"
+      ]
+    },
+    {
+      "id": "svc-13.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-13.4",
+      "scenario_keys": [
+        "svc-13.4"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T20:55:29Z",
+  "source_sha": "d42651b96bd2342223e32f47a276990c491e25c4",
+  "scenario_files": {
+    "acceptance/programme/T1.toml": "sha256:f630d5e52d96b572feb50de379d39b898d1d635b985515ffe5a14b830c7450a0",
+    "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
+    "scripts/check-t1-spine-gate.py": "sha256:902b6aaf86cea6bbe894573e368b31c0e6296294f99184fcc89a6398aeeb3fd2",
+    "scripts/ci/tests/t1_t2_declared_rules.sh": "sha256:5d327a3988ae73b382a540bd7b186d70979620b92e81e029c1f66915ce978fd3",
+    "scripts/ci/tests/t1_plan_spine_proof.sh": "sha256:65d3625f7b77fe9b04d72960b112a9a2830addb993f60cbc8be3b3d5118e29db"
+  }
+}

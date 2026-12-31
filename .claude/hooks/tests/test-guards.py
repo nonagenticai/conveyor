@@ -21,7 +21,9 @@ which is the lexer trap `block-duplicate-pr.py` documents.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import subprocess
@@ -72,6 +74,8 @@ GUARD_OVERRIDE_ENV = (
     "DOR_OVERRIDE_LOG",
     "CLOSE_OVERRIDE_LOG",
     "THRASH_STATE_DIR",
+    "CONVEYOR_PR_ISSUES_JSON",
+    "WP_CLAIM_JSON",
 )
 
 
@@ -82,6 +86,20 @@ def scrub_guard_env() -> None:
 
 
 scrub_guard_env()
+# The PR guard's issue-label lookup pin: the suite never calls `gh`. Issue #39 doubles as the
+# work-package anchor fixture for the ADR 0044 wp->project cases (wp/T1-11111111-smoke closes
+# it: `work-package` + project T1 + wp:11111111-...); it is not a `task` issue, so the legacy
+# issue/39 cases still pass. Issue 40 is a legacy unit issue; the 4166 wp/ cases below pass
+# their own pin. The legacy PR cases close #39/#40.
+os.environ["CONVEYOR_PR_ISSUES_JSON"] = json.dumps(
+    {
+        "39": {
+            "labels": ["work-package", "T1", "wp:11111111-0000-0000-0000-000000000000"],
+            "state": "OPEN",
+        },
+        "40": {"labels": ["unit"], "state": "OPEN"},
+    }
+)
 # Default the PR-base pin to "no PR known": a squash merge then keeps the main rule and the
 # suite never shells out to `gh pr view`. A case that wants a non-main base pins it via `env`.
 os.environ["CONVEYOR_PR_BASE_JSON"] = "{}"
@@ -128,6 +146,33 @@ PARTIAL_BODY = (
     "- [ ] **Independent** - one file\n"
 )
 SECTION_LABELS = ("User story", "Acceptance criteria", "Definition of ready", "Definition of done")
+
+
+def body_closing(number: int) -> str:
+    """COMPLETE_BODY with its `Closes #39` replaced by `Closes #<number>`."""
+    return COMPLETE_BODY.replace("Closes #39", f"Closes #{number}", 1)
+
+
+# The issue-label pin for the work-package (ADR 0043) PR cases: anchor 4000 (work-package +
+# wp:b9e20b7d), task 4001, a foreign anchor 4002, and the legacy unit 39.
+WP_ANCHOR_ISSUES = json.dumps(
+    {
+        "39": {"labels": ["unit"], "state": "OPEN"},
+        "40": {"labels": ["unit"], "state": "OPEN"},
+        "4000": {
+            "labels": ["work-package", "ARCH-BIZ", "wp:b9e20b7d-9223-5649-b4a8-8c8900d7ae4c"],
+            "state": "OPEN",
+        },
+        "4001": {"labels": ["task", "wp:b9e20b7d-9223-5649-b4a8-8c8900d7ae4c"], "state": "OPEN"},
+        "4002": {
+            "labels": ["work-package", "OTHER", "wp:11111111-2222-3333-4444-555555555555"],
+            "state": "OPEN",
+        },
+    }
+)
+WP_ANCHOR_BODY = body_closing(4000)
+WP_ANCHOR_TASK_BODY = WP_ANCHOR_BODY + "Closes #4001\n"
+WP_TASK_BODY = body_closing(4001)
 lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
 unsigned_guard = load("block_unsigned_commit", "block-unsigned-commit.py")
 thrash_guard = load("block_session_thrash", "block-session-thrash.py")
@@ -136,6 +181,7 @@ push_guard = load("block_unfinished_push", "block-unfinished-push.py")
 # AUDIT_TMP owns GATE_OVERRIDE_AUDIT_LOG (set above, before any guard loads); the ungated guard
 # reads the path at import, so its load follows the assignment.
 gate_pr_guard = load("block_ungated_pr", "block-ungated-pr.py")
+docs_only_guard = load("block_docs_only_pr", "block-docs-only-pr.py")
 
 def linked_worktree() -> tuple[str, bool]:
     """(path, created_by_us). Prefer an existing linked worktree; create one only if absent."""
@@ -436,6 +482,236 @@ def main() -> int:
     add("pr-abs-gh-deny", pr_guard, "/opt/homebrew/bin/gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT, False)
     add("pr-unparseable-allow", pr_guard, "gh pr create --head \"unterminated", SHARED_ROOT,True)
 
+    # ---- work-package (ADR 0043) PR cases ------------------------------------------------
+    # (WPC.3 is tagged in scripts/ci/tests/work_package_claim.sh, the one binding for the id.)
+    # A wp/ head closing its work-package anchor is allowed, a task-only or non-anchor body is
+    # refused, and the legacy issue/ rules still hold.
+    add(
+        "pr-wp-anchor-allow",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_ANCHOR_BODY}'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-anchor-and-task-allow",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_ANCHOR_TASK_BODY}'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-task-only-deny",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_TASK_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-nonanchor-deny",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{body_closing(39)}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-wp8-mismatch-deny",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-deadbeef-example --base project/ARCH-BIZ --body '{WP_ANCHOR_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-project-mismatch-deny",
+        pr_guard,
+        f"gh pr create --head wp/OTHER-b9e20b7d-example --base project/OTHER --body '{WP_ANCHOR_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-foreign-anchor-deny",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{body_closing(4002)}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-legacy-task-head-deny",
+        pr_guard,
+        f"gh pr create --head issue/4001-x --body '{WP_TASK_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-unreadable-allow",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_ANCHOR_BODY}'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_ISSUES_JSON": "not-json"},
+    )
+
+    # ---- owner direction 2026-12-28: one project = one PR ------------------------------
+    # The open-PR list is pinned via CONVEYOR_PR_OPEN_PRS_JSON (offline, no gh).
+    add(
+        "pr-project-duplicate-deny",
+        pr_guard,
+        "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 77, "head_ref": "project/T1"}])},
+    )
+    add(
+        "pr-project-other-project-allow",
+        pr_guard,
+        "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 78, "head_ref": "project/T0"}])},
+    )
+    add(
+        "pr-wp-after-project-pr-deny",
+        pr_guard,
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 79, "head_ref": "project/T1"}])},
+    )
+    add(
+        "pr-wp-second-in-project-deny",
+        pr_guard,
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 80, "head_ref": "wp/T1-22222222-other"}])},
+    )
+    add(
+        "pr-issue-anchor-project-open-deny",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 81, "head_ref": "project/T1"}])},
+    )
+    add(
+        "pr-wp-other-project-open-allow",
+        pr_guard,
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 82, "head_ref": "project/T0"}])},
+    )
+    add(
+        "pr-issue-anchor-sibling-open-allow",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        True,
+        {
+            "CONVEYOR_PR_ISSUES_JSON": json.dumps(
+                {
+                    "39": {
+                        "labels": ["work-package", "T1", "wp:11111111-0000-0000-0000-000000000000"],
+                        "state": "OPEN",
+                    },
+                    "41": {
+                        "labels": ["work-package", "T1", "wp:22222222-0000-0000-0000-000000000000"],
+                        "state": "OPEN",
+                    },
+                }
+            ),
+            "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 83, "head_ref": "issue/41-other"}]),
+        },
+    )
+    add(
+        "pr-issue-anchor-wp-sibling-deny",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+        {
+            "CONVEYOR_PR_ISSUES_JSON": json.dumps(
+                {
+                    "39": {
+                        "labels": ["work-package", "T1", "wp:11111111-0000-0000-0000-000000000000"],
+                        "state": "OPEN",
+                    },
+                }
+            ),
+            "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 84, "head_ref": "wp/T1-22222222-dep"}]),
+        },
+    )
+    # T0 is both a project key and the tranche-0 label: on a unit issue the bare T0 label is
+    # the tranche label, not the project key, and does not collide with project T0.
+    add(
+        "pr-unit-tranche-t0-shared-allow",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        True,
+        {
+            "CONVEYOR_PR_ISSUES_JSON": json.dumps(
+                {
+                    "39": {"labels": ["unit", "T0", "REMED"], "state": "OPEN"},
+                    "41": {"labels": ["unit", "T0", "GEMBA-WALK"], "state": "OPEN"},
+                }
+            ),
+            "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 85, "head_ref": "issue/41-other"}]),
+        },
+    )
+    add(
+        "pr-unit-tranche-t0-vs-project-t0-allow",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        True,
+        {
+            "CONVEYOR_PR_ISSUES_JSON": json.dumps(
+                {"39": {"labels": ["unit", "T0"], "state": "OPEN"}}
+            ),
+            "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 86, "head_ref": "project/T0"}]),
+        },
+    )
+    add(
+        "pr-anchor-t0-vs-project-t0-deny",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+        {
+            "CONVEYOR_PR_ISSUES_JSON": json.dumps(
+                {
+                    "39": {
+                        "labels": ["work-package", "T0", "wp:11111111-0000-0000-0000-000000000000"],
+                        "state": "OPEN",
+                    }
+                }
+            ),
+            "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 87, "head_ref": "project/T0"}]),
+        },
+    )
+    add(
+        "pr-project-t0-vs-unit-tranche-allow",
+        pr_guard,
+        "gh pr create --head project/T0 --base tranche/0-tranche-0 --body 'Rolls-up: project T0'",
+        SHARED_ROOT,
+        True,
+        {
+            "CONVEYOR_PR_ISSUES_JSON": json.dumps(
+                {"39": {"labels": ["unit", "T0"], "state": "OPEN"}}
+            ),
+            "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 88, "head_ref": "issue/39-x"}]),
+        },
+    )
+
     # ---- PR-flag guard (draft create, squash/delete-branch merge) -----------------------
     # @verify=claude-flow.hooks.2 draft create and squash/delete-branch merge are denied;
     #   gh pr merge <n> --auto is allowed
@@ -594,7 +870,8 @@ def main() -> int:
 
     # ---- over-cap lane guard ---------------------------------------------------------------
     # The WIP cap at branch creation (#1926; owner direction 2026-12-07, set at eight lanes on
-    # 2026-12-08; twenty-four on 2026-12-10; thirty on 2026-12-13; fifty on 2026-12-15, #2008/#2066). The count is pinned through
+    # 2026-12-08; twenty-four on 2026-12-10; thirty on 2026-12-13; fifty on 2026-12-15;
+    # one hundred on 2026-12-30, #2008/#2066). The count is pinned through
     # WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches GitHub,
     # and the override log is a temp file.
     # @verify=WIPCAP.1 the cap admits the live queue: cap-1 lanes admitted, cap refused
@@ -636,7 +913,7 @@ def main() -> int:
         and project_wip.cap_state(project_wip.LANE_CAP + 1)["over"]
     )
     print(
-        f"{'PASS' if boundary_ok else 'FAIL':4} {'cap50-module-boundary':34} "
+        f"{'PASS' if boundary_ok else 'FAIL':4} {'cap-module-boundary':34} "
         f"cap={project_wip.LANE_CAP}"
     )
     if not boundary_ok:
@@ -664,6 +941,9 @@ def main() -> int:
     for path in (
         "docs/plans/03-DELIVERY.md",
         ".claude/skills/issue-pickup/SKILL.md",
+        ".claude/skills/conveyor-refusals/SKILL.md",
+        "CLAUDE.md",
+        "docs/plans/work-package-pr-lineage.md",
     ):
         text = open(os.path.join(ROOT, path), encoding="utf-8").read()
         for phrase in (
@@ -676,11 +956,20 @@ def main() -> int:
             "cap of thirty",
             "thirty active lanes",
             "currently thirty",
+            "cap of fifty",
+            "cap fifty,",
+            "`LANE_CAP`, fifty",
+            "`scripts/ci/wip.py`, fifty",
+            "fifty active lanes",
+            "fifty or more lanes",
+            "below fifty",
+            "currently fifty",
+            "cap 50",
         ):
             if phrase in text:
                 stale.append(f"{path}: {phrase}")
-        if path == "docs/plans/03-DELIVERY.md" and "fifty" not in text:
-            stale.append(f"{path}: does not name fifty")
+        if path == "docs/plans/03-DELIVERY.md" and "one hundred active lanes" not in text:
+            stale.append(f"{path}: does not name one hundred")
     stale_ok = not stale
     print(f"{'PASS' if stale_ok else 'FAIL':4} {'cap-documents-match':34} stale={stale or 'none'}")
     if not stale_ok:
@@ -709,6 +998,16 @@ def main() -> int:
             cap,
             True,
         ),
+        # Work-package branches (ADR 0043) are lanes at the cap too.
+        (f"wp-lane-{cap - 1}-allow", "git switch -c wp/ARCH-BIZ-b9e20b7d-example", cap - 1, True),
+        (f"wp-lane-{cap}-switch-deny", "git switch -c wp/ARCH-BIZ-b9e20b7d-example", cap, False),
+        (
+            f"wp-lane-{cap}-worktree-deny",
+            "git worktree add -b wp/ARCH-BIZ-b9e20b7d-example .worktrees/wp-b9e20b7d",
+            cap,
+            False,
+        ),
+        (f"wp-lane-{cap}-rescue-allow", "git switch -c rescue/dead-lane", cap, True),
     ]
     for name, command, count, expect_allow in lane_cases:
         ok, reason = lane_decide(command, count)
@@ -778,18 +1077,92 @@ def main() -> int:
     finally:
         os.unlink(override_log)
 
-    # An unreadable count allows the lane and says so.
-    saved_count = lane_guard.lane_count
-    lane_guard.lane_count = lambda: None
-    try:
-        ok, reason = lane_guard.decide("git switch -c issue/1927-next", ROOT)
-    finally:
-        lane_guard.lane_count = saved_count
-    unknown_ok = ok and "unknown" in reason and "allow" in reason
-    print(f"{'PASS' if unknown_ok else 'FAIL':4} {'lane-count-unknown-allow':34} "
-          f"allowed={ok} reason={reason}")
-    if not unknown_ok:
-        failures += 1
+    # An unreadable count allows the lane and says so, with the cause. The board is a stand-in
+    # that hangs, fails or prints junk, so the real `lane_count` runs and nothing touches GitHub.
+    def lane_uncounted(board_source, timeout):
+        """(allowed, reason, the hook's stdout, its audit lines) over a stand-in board."""
+        with tempfile.TemporaryDirectory() as fake_root:
+            os.makedirs(os.path.join(fake_root, "scripts", "ci"))
+            with open(
+                os.path.join(fake_root, "scripts", "ci", "board.py"), "w", encoding="utf-8"
+            ) as fh:
+                fh.write(board_source)
+            saved = (
+                lane_guard.REPO_ROOT,
+                lane_guard.COUNT_TIMEOUT_SECONDS,
+                sys.stdin,
+                os.environ.pop("WIP_LANE_COUNT", None),
+                os.environ.get("WIP_OVERRIDE_LOG"),
+            )
+            log = os.path.join(fake_root, "audit.log")
+            os.environ["WIP_OVERRIDE_LOG"] = log
+            lane_guard.REPO_ROOT, lane_guard.COUNT_TIMEOUT_SECONDS = fake_root, timeout
+            command = "git switch -c issue/1927-next"
+            payload = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": ROOT}
+            out = io.StringIO()
+            try:
+                ok, reason = lane_guard.decide(command, ROOT)
+                sys.stdin = io.StringIO(json.dumps(payload))
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                    try:
+                        lane_guard.main()
+                    except SystemExit:
+                        pass
+            finally:
+                lane_guard.REPO_ROOT, lane_guard.COUNT_TIMEOUT_SECONDS, sys.stdin = saved[:3]
+                for key, value in (
+                    ("WIP_LANE_COUNT", saved[3]),
+                    ("WIP_OVERRIDE_LOG", saved[4]),
+                ):
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+            logged = []
+            if os.path.exists(log):
+                with open(log, encoding="utf-8") as fh:
+                    logged = [json.loads(line) for line in fh if line.strip()]
+        return ok, reason, out.getvalue(), logged
+
+    for name, source, timeout, cause in (
+        ("lane-count-timeout-visible", "import time\ntime.sleep(5)\n", 0.5, "took longer than"),
+        (
+            "lane-count-unknown-allow",
+            "import sys\nprint('board: gh failed', file=sys.stderr)\nsys.exit(2)\n",
+            20,
+            "exited 2: board: gh failed",
+        ),
+        ("lane-count-junk-allow", "print('[]')\n", 20, "no JSON object"),
+    ):
+        ok, reason, stdout, logged = lane_uncounted(source, timeout)
+        try:
+            shown = json.loads(stdout)
+        except json.JSONDecodeError:
+            shown = {}
+        specific = shown.get("hookSpecificOutput") or {}
+        unknown_ok = (
+            ok
+            and "unknown" in reason
+            and "allowed (fail open)" in reason
+            and cause in reason
+            and cause in shown.get("systemMessage", "")
+            and "NOT enforced" in shown.get("systemMessage", "")
+            and cause in specific.get("additionalContext", "")
+            and "permissionDecision" not in specific
+            # One line per decision: `decide` ran once directly and once through `main`.
+            and len(logged) == 2
+            and all(
+                entry.get("tag") == "lane-count-unknown"
+                and entry.get("repo") == "nonagenticai/conveyor"
+                and entry.get("lane") == "issue/1927-next"
+                and cause in entry.get("cause", "")
+                and bool(entry.get("timestamp"))
+                for entry in logged
+            )
+        )
+        print(f"{'PASS' if unknown_ok else 'FAIL':4} {name:34} allowed={ok} reason={reason}")
+        if not unknown_ok:
+            failures += 1
 
     # ---- session-thrash guard ---------------------------------------------------------------
     # Measured over 72 conveyor transcripts: 52/72 sessions ran a `for … $(seq) … gh … sleep`
@@ -1140,6 +1513,265 @@ def main() -> int:
         shutil.rmtree(gate_wt, ignore_errors=True)
         shutil.rmtree(AUDIT_TMP, ignore_errors=True)
 
+    # ---- docs-only PR guard (owner directive 2026-12-28) -------------------------------------
+    # A docs-only PR is refused before CI runner time is spent; its docs fold into the PR of the
+    # project's code change or an open batch PR. The guard computes the branch diff against
+    # origin/main in a real git repository, so each fixture is a throwaway repo with a pinned
+    # origin/main.
+    # @verify=docsonly.1 a docs-only branch is denied and names the batch route and the ci-manager
+    # @verify=docsonly.2 a diff touching a code path is allowed
+    # @verify=docsonly.3 a batch branch is exempt
+    # @verify=docsonly.4 a project/ or tranche/ roll-up branch is exempt
+    # @verify=docsonly.5 another repo's -R is out of scope
+    # @verify=docsonly.6 a non-pr-create command is allowed
+    # @verify=docsonly.7 an unreadable repo fails open
+    # @verify=docsonly.9 --head judges the named branch, not the cwd HEAD
+    # @verify=docsonly.10 missing origin/main fails open instead of judging HEAD~1..HEAD
+    # @verify=docsonly.11 a shell-dynamic --head is judged on the cwd worktree
+    docs_total = 0
+
+    def docs_check(tag: str, ok: bool, detail: str = "") -> None:
+        nonlocal failures, docs_total
+        docs_total += 1
+        if not ok:
+            failures += 1
+        print(f"{'PASS' if ok else 'FAIL':4} {tag:34} {detail}")
+
+    def docs_repo(branch: str, files: list[tuple[str, str]]) -> str:
+        """A throwaway repo on `branch`, its `origin/main` pinned at the base commit."""
+        root = tempfile.mkdtemp(prefix="docs-only-")
+        subprocess.run(["git", "-C", root, "init", "-q", "-b", "main"], check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-C", root, "config", "user.email", "guard@example.com"],
+                       check=True, capture_output=True)
+        subprocess.run(["git", "-C", root, "config", "user.name", "Guard Test"], check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-C", root, "config", "commit.gpgsign", "false"], check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-C", root, "commit", "--allow-empty", "-q", "-m", "base"],
+                       check=True, capture_output=True)
+        base = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], check=True,
+                              capture_output=True, text=True).stdout.strip()
+        subprocess.run(["git", "-C", root, "update-ref", "refs/remotes/origin/main", base],
+                       check=True, capture_output=True)
+        subprocess.run(
+            ["git", "-C", root, "remote", "add", "origin",
+             "https://github.com/nonagenticai/conveyor.git"],
+            check=True,
+            capture_output=True,
+        )
+        subprocess.run(["git", "-C", root, "checkout", "-q", "-b", branch], check=True,
+                       capture_output=True)
+        for path, text in files:
+            full = os.path.join(root, path)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", root, "commit", "-qm", "change"], check=True,
+                       capture_output=True)
+        return root
+
+    docs_repos: list[str] = []
+    try:
+        # docsonly.1 — a docs-only branch is refused, naming the fold route and the ci-manager.
+        repo = docs_repo("issue/4333-docs-update", [("docs/plans/note.md", "# note\n")])
+        docs_repos.append(repo)
+        ok, reason = docs_only_guard.decide("gh pr create --fill", repo)
+        docs_check(
+            "docsonly.1-docs-only-deny",
+            (not ok)
+            and "docs-only PRs are refused" in reason
+            and "batch" in reason
+            and "ci-manager" in reason,
+            f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+        )
+
+        # docsonly.2 — a diff that also touches a code path is a code PR, not a docs-only PR.
+        repo = docs_repo(
+            "issue/4333-fix",
+            [("docs/plans/note.md", "# note\n"), ("scripts/ci/x.py", "x = 1\n")],
+        )
+        docs_repos.append(repo)
+        ok, _ = docs_only_guard.decide("gh pr create --fill", repo)
+        docs_check("docsonly.2-code-and-docs-allow", ok, f"allowed={ok}")
+
+        # A `.claude/` markdown file is a code path, not documentation.
+        repo = docs_repo(
+            "issue/4333-skill",
+            [(".claude/skills/x/SKILL.md", "---\nname: x\n---\n")],
+        )
+        docs_repos.append(repo)
+        ok, _ = docs_only_guard.decide("gh pr create --fill", repo)
+        docs_check("docsonly.2b-claude-path-allow", ok, f"allowed={ok}")
+
+        # docsonly.3 — a batch branch is exempt.
+        repo = docs_repo("issue/4209-mega-batch-9", [("docs/plans/note.md", "# note\n")])
+        docs_repos.append(repo)
+        ok, _ = docs_only_guard.decide("gh pr create --fill", repo)
+        docs_check("docsonly.3-batch-branch-allow", ok, f"allowed={ok}")
+
+        # docsonly.4 — a project/ or tranche/ roll-up branch is exempt.
+        for label, branch in (("project", "project/A1"), ("tranche", "tranche/1-x")):
+            repo = docs_repo(branch, [("docs/plans/note.md", "# note\n")])
+            docs_repos.append(repo)
+            ok, _ = docs_only_guard.decide("gh pr create --fill", repo)
+            docs_check(f"docsonly.4-rollup-{label}-allow", ok, f"allowed={ok}")
+
+        # docsonly.5 — another repository's `-R` is out of scope.
+        repo = docs_repos[0]
+        ok, _ = docs_only_guard.decide("gh pr create -R other/repo --fill", repo)
+        docs_check("docsonly.5-other-repo-allow", ok, f"allowed={ok}")
+
+        # docsonly.6 — a command that does not create a PR is untouched.
+        ok, _ = docs_only_guard.decide("gh pr view 4333", repo)
+        docs_check("docsonly.6a-non-pr-create-allow", ok, f"allowed={ok}")
+        ok, _ = docs_only_guard.decide("echo gh pr create", repo)
+        docs_check("docsonly.6b-mention-allow", ok, f"allowed={ok}")
+        ok, _ = docs_only_guard.decide("gh pr create --help", repo)
+        docs_check("docsonly.6c-help-allow", ok, f"allowed={ok}")
+
+        # docsonly.7 — an unreadable repo fails open: a cwd that is not a repo, and a repo with
+        # no origin/main and a single commit (every diff form errors).
+        missing = os.path.join(tempfile.gettempdir(), "docs-only-no-such-repo-xyz")
+        ok, _ = docs_only_guard.decide("gh pr create --fill", missing)
+        docs_check("docsonly.7a-unreadable-cwd-allow", ok, f"allowed={ok}")
+        empty = tempfile.mkdtemp(prefix="docs-only-empty-")
+        docs_repos.append(empty)
+        subprocess.run(["git", "-C", empty, "init", "-q", "-b", "issue/1-x"], check=True,
+                       capture_output=True)
+        subprocess.run(
+            ["git", "-C", empty, "remote", "add", "origin",
+             "https://github.com/nonagenticai/conveyor.git"],
+            check=True,
+            capture_output=True,
+        )
+        subprocess.run(
+            ["git", "-C", empty, "-c", "user.email=g@e", "-c", "user.name=g",
+             "commit", "--allow-empty", "-q", "-m", "only"],
+            check=True,
+            capture_output=True,
+        )
+        ok, _ = docs_only_guard.decide("gh pr create --fill", empty)
+        docs_check("docsonly.7b-no-base-allow", ok, f"allowed={ok}")
+
+        # docsonly.10 — a repo with commits but no origin/main is unreadable and fails open; it
+        # is never narrowed to HEAD~1..HEAD, which would judge only the docs tail and deny.
+        nobase = tempfile.mkdtemp(prefix="docs-only-nobase-")
+        docs_repos.append(nobase)
+        subprocess.run(["git", "-C", nobase, "init", "-q", "-b", "issue/4333-nobase"],
+                       check=True, capture_output=True)
+        subprocess.run(["git", "-C", nobase, "config", "user.email", "g@e"], check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-C", nobase, "config", "user.name", "g"], check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-C", nobase, "config", "commit.gpgsign", "false"], check=True,
+                       capture_output=True)
+        subprocess.run(
+            ["git", "-C", nobase, "remote", "add", "origin",
+             "https://github.com/nonagenticai/conveyor.git"],
+            check=True,
+            capture_output=True,
+        )
+        code_path = os.path.join(nobase, "scripts", "ci", "base.py")
+        os.makedirs(os.path.dirname(code_path), exist_ok=True)
+        with open(code_path, "w", encoding="utf-8") as fh:
+            fh.write("x = 1\n")
+        subprocess.run(["git", "-C", nobase, "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", nobase, "commit", "-qm", "code base"], check=True,
+                       capture_output=True)
+        doc_path = os.path.join(nobase, "docs", "plans", "tail.md")
+        os.makedirs(os.path.dirname(doc_path), exist_ok=True)
+        with open(doc_path, "w", encoding="utf-8") as fh:
+            fh.write("# tail\n")
+        subprocess.run(["git", "-C", nobase, "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", nobase, "commit", "-qm", "docs tail"], check=True,
+                       capture_output=True)
+        ok, reason = docs_only_guard.decide("gh pr create --fill", nobase)
+        docs_check(
+            "docsonly.10-no-base-tail-docs-allow",
+            ok and "origin/main" in reason,
+            f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+        )
+
+        # docsonly.9 — `--head <branch>` judges that branch (resolved by git rev-parse), not the
+        # cwd's checked-out HEAD; an unresolvable head fails open with the reason recorded.
+        repo = docs_repo("issue/4333-code", [("scripts/ci/z.py", "z = 1\n")])
+        docs_repos.append(repo)
+        subprocess.run(
+            ["git", "-C", repo, "checkout", "-q", "-b", "issue/4333-head-docs",
+             "origin/main"],
+            check=True,
+            capture_output=True,
+        )
+        head_doc = os.path.join(repo, "docs", "plans", "head-note.md")
+        os.makedirs(os.path.dirname(head_doc), exist_ok=True)
+        with open(head_doc, "w", encoding="utf-8") as fh:
+            fh.write("# head note\n")
+        subprocess.run(["git", "-C", repo, "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", repo, "commit", "-qm", "docs head branch"], check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-C", repo, "checkout", "-q", "issue/4333-code"], check=True,
+                       capture_output=True)
+        ok, reason = docs_only_guard.decide(
+            "gh pr create --head issue/4333-head-docs --fill", repo
+        )
+        docs_check(
+            "docsonly.9a-head-docs-branch-deny",
+            (not ok) and "issue/4333-head-docs" in reason,
+            f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+        )
+        subprocess.run(["git", "-C", repo, "checkout", "-q", "issue/4333-head-docs"],
+                       check=True, capture_output=True)
+        ok, reason = docs_only_guard.decide("gh pr create --head issue/4333-code --fill", repo)
+        docs_check(
+            "docsonly.9b-head-code-branch-allow",
+            ok and "code path" in reason,
+            f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+        )
+        ok, reason = docs_only_guard.decide(
+            "gh pr create --head no-such-branch-xyz --fill", repo
+        )
+        docs_check(
+            "docsonly.9c-unresolvable-head-allow",
+            ok and "no-such-branch-xyz" in reason,
+            f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+        )
+
+        # docsonly.11 — a shell-dynamic --head cannot be resolved here: the cwd worktree (now the
+        # docs-only branch) is judged, so `--head "$BRANCH"` is not a way around the guard.
+        for tag, head in (("a-var", '"$BRANCH"'), ("b-subst", '"$(git branch --show-current)"')):
+            ok, reason = docs_only_guard.decide(f"gh pr create --head {head} --fill", repo)
+            docs_check(
+                f"docsonly.11{tag}-dynamic-head-deny",
+                not ok,
+                f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+            )
+
+        # Bypass shapes: a wrapper or `bash -c` does not evade the check; a heredoc mention and
+        # a `--head` naming a batch branch are not a docs-only PR create.
+        repo = docs_repos[0]
+        for label, command in (
+            ("env", "env -i gh pr create --fill"),
+            ("bash-c", 'bash -c "gh pr create --fill"'),
+            ("subst", "url=$(gh pr create --fill)"),
+        ):
+            ok, _ = docs_only_guard.decide(command, repo)
+            docs_check(f"docsonly.8-bypass-{label}-deny", not ok, f"allowed={ok}")
+        ok, _ = docs_only_guard.decide(
+            "cat > /tmp/doc.md <<'EOF'\ngh pr create --fill\nEOF", repo
+        )
+        docs_check("docsonly.8b-heredoc-mention-allow", ok, f"allowed={ok}")
+        subprocess.run(["git", "-C", repo, "branch", "batch-9"], check=True,
+                       capture_output=True)
+        ok, _ = docs_only_guard.decide("gh pr create --head batch-9 --fill", repo)
+        docs_check("docsonly.8c-head-batch-allow", ok, f"allowed={ok}")
+    finally:
+        import shutil
+
+        for path in docs_repos:
+            shutil.rmtree(path, ignore_errors=True)
+
     # ---- unbalanced quote: a PIN on the fail-open gap -------------------------------------
     # KNOWN GAP, pinned deliberately. `split_simple` raises ValueError on an unbalanced quote
     # and every guard built on it returns (True, "unparseable command") — it ALLOWS. So one
@@ -1224,7 +1856,7 @@ def main() -> int:
     #
     # @verify=sepsplit.1 a lone ampersand no longer presents a harmless command word
     # @verify=sepsplit.2 parentheses no longer hide the command word
-    # @verify=sepsplit.3 the seven split_simple copies stay behaviourally identical
+    # @verify=sepsplit.3 the split_simple copies (the original seven plus block-docs-only-pr) stay behaviourally identical
     # @verify=gateoverride.1 a heredoc body that mentions the override does not admit a PR
     # @verify=gateoverride.2 an override on the command itself still admits and is audited
     # @verify=apipr.1 an explicit POST to the pulls endpoint is recognised as PR creation
@@ -1238,6 +1870,7 @@ def main() -> int:
         ("block-ungated-pr", gate_pr_guard),
         ("block-unissued-pr", pr_guard),
         ("block-unsigned-commit", unsigned_guard),
+        ("block-docs-only-pr", docs_only_guard),
     )
     split_corpus = (
         "a && b",
@@ -1267,7 +1900,7 @@ def main() -> int:
         got = command_words(gate_pr_guard, command)
         gate_check(tag, got == want, f"got={got} want={want}")
 
-    # The seven copies are near-identical code, so the pin is behavioural: every copy must
+    # The copies are near-identical code, so the pin is behavioural: every copy must
     # return the same parts for every shape in the corpus, or the copies have drifted.
     drift = []
     for command in split_corpus:
@@ -1530,17 +2163,14 @@ def main() -> int:
     # ---- roll-up branch creation (ADR 0044, HBM.6) ---------------------------------------
     # A project/<KEY> or tranche/<n>-<slug> branch is a roll-up action, not a unit claim:
     # admitted when the record says the project/tranche is active or the branch exists.
-    # Synthetic branch names that do not exist on origin: the hook admits a roll-up branch
-    # whose ref already exists (`_branch_exists`), so the real project/T0 and
-    # tranche/0-tranche-0 branches created by the hierarchy sweep would mask the record check.
     rollup_record = {
         "tranches": [
-            {"number": 88, "state": "planned", "depends_on_tranches": []},
-            {"number": 89, "state": "planned", "depends_on_tranches": [88]},
-            {"number": 90, "state": "planned", "depends_on_tranches": [88, 89]},
+            {"number": 0, "state": "planned", "depends_on_tranches": []},
+            {"number": 1, "state": "planned", "depends_on_tranches": [0]},
+            {"number": 2, "state": "planned", "depends_on_tranches": [0, 1]},
         ],
         "projects": [
-            {"id": "p0", "key": "T0FIXTURE", "status": "active", "tranche": 88},
+            {"id": "p0", "key": "ZZT0", "status": "active", "tranche": 0},
         ],
         "wbs_nodes": [],
         "wbs_dependencies": [],
@@ -1571,9 +2201,9 @@ def main() -> int:
                     os.environ[key] = value
 
     rollup_cases = [
-        ("rollup-project-admitted", "git switch -c project/T0FIXTURE", rollup_record, True, "admits"),
-        ("rollup-tranche-admitted", "git switch -c tranche/88-tranche-88", rollup_record, True, "admits"),
-        ("rollup-tranche-dep-deny", "git switch -c tranche/90-tranche-90", rollup_record, False, "tranche_dependency_open"),
+        ("rollup-project-admitted", "git switch -c project/ZZT0", rollup_record, True, "admits"),
+        ("rollup-tranche-admitted", "git switch -c tranche/0-zzfixture", rollup_record, True, "admits"),
+        ("rollup-tranche-dep-deny", "git switch -c tranche/2-zzfixture", rollup_record, False, "tranche_dependency_open"),
         ("rollup-unknown-project-deny", "git switch -c project/UNKNOWN", rollup_record, False, "unknown_project"),
     ]
     for name, command, record, expect_allow, token in rollup_cases:
@@ -1803,6 +2433,112 @@ def main() -> int:
 
         _dor_shutil.rmtree(os.path.dirname(dor_fail_log), ignore_errors=True)
 
+    # ---- work-package claim guard (ADR 0043) -----------------------------------------------
+    # (WPC.4 is tagged in scripts/ci/tests/work_package_claim.sh, the one binding for the id.)
+    # A wp/<project-key>-<wp8>-<slug> branch creation is judged by the work-package claim
+    # verdict: not-ready is denied naming the gaps, ready is allowed, an audited DOR_OVERRIDE
+    # is admitted and logged, and an unreadable verdict fails open.
+    wp_total = 0
+    wp_log = os.path.join(tempfile.mkdtemp(prefix="wp-override-"), "overrides.log")
+    wp_not_ready = {
+        "schema": "work-package-claim/v1",
+        "ref": "wp/ARCH-BIZ-b9e20b7d-example",
+        "ready": False,
+        "gaps": [
+            "no work-package anchor issue (label `work-package` + `wp:b9e20b7d…`) exists for "
+            "project ARCH-BIZ wp8 b9e20b7d"
+        ],
+    }
+    wp_ready = {
+        "schema": "work-package-claim/v1",
+        "ref": "wp/ARCH-BIZ-b9e20b7d-example",
+        "ready": True,
+        "gaps": [],
+        "anchor": 4000,
+        "wp_id": "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c",
+    }
+
+    def wp_decide(command, record):
+        saved = {key: os.environ.get(key) for key in ("WP_CLAIM_JSON", "DOR_OVERRIDE_LOG")}
+        os.environ.pop("WP_CLAIM_JSON", None)
+        if record is not None:
+            os.environ["WP_CLAIM_JSON"] = json.dumps(record)
+        os.environ["DOR_OVERRIDE_LOG"] = wp_log
+        try:
+            return unready_guard.decide(command, ROOT)
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+    wp_cases = [
+        (
+            "wp-unready-switch-deny",
+            "git switch -c wp/ARCH-BIZ-b9e20b7d-example",
+            wp_not_ready,
+            False,
+        ),
+        (
+            "wp-unready-worktree-deny",
+            "git worktree add -b wp/ARCH-BIZ-b9e20b7d-example .worktrees/wp-b9e20b7d",
+            wp_not_ready,
+            False,
+        ),
+        ("wp-ready-allow", "git switch -c wp/ARCH-BIZ-b9e20b7d-example", wp_ready, True),
+        ("wp-other-branch-allow", "git switch -c fix/thing", wp_not_ready, True),
+        (
+            "wp-override-allow",
+            'DOR_OVERRIDE="owner said so" git switch -c wp/ARCH-BIZ-b9e20b7d-example',
+            wp_not_ready,
+            True,
+        ),
+    ]
+    saved_wp_subprocess = unready_guard.subprocess
+    unready_guard.subprocess = _FakeSubprocess(
+        lambda *a, **k: (dor_unexpected_calls.append(a), _FakeCP(2))[1]
+    )
+    try:
+        for name, command, record, expect_allow in wp_cases:
+            ok, _ = wp_decide(command, record)
+            verdict = "PASS" if ok == expect_allow else "FAIL"
+            if verdict == "FAIL":
+                failures += 1
+            wp_total += 1
+            print(f"{verdict:4} {name:34} allow={ok}")
+    finally:
+        unready_guard.subprocess = saved_wp_subprocess
+    if dor_unexpected_calls:
+        failures += 1
+        print(f"FAIL {'wp-matrix-no-real-claim':34} calls={len(dor_unexpected_calls)}")
+    # An unreadable work-package verdict (no pin; the instrument exits 2) fails open visibly.
+    wp_unreadable_calls = []
+    os.environ.pop("WP_CLAIM_JSON", None)
+    os.environ["DOR_OVERRIDE_LOG"] = wp_log
+    unready_guard.subprocess = _FakeSubprocess(
+        lambda *a, **k: (wp_unreadable_calls.append(a), _FakeCP(2))[1]
+    )
+    try:
+        unreadable_ok, unreadable_reason = unready_guard.decide(
+            "git switch -c wp/ARCH-BIZ-b9e20b7d-example", ROOT
+        )
+    finally:
+        unready_guard.subprocess = saved_wp_subprocess
+    unreadable_wp_ok = (
+        unreadable_ok and "unreadable" in unreadable_reason and len(wp_unreadable_calls) == 1
+    )
+    wp_total += 1
+    print(f"{'PASS' if unreadable_wp_ok else 'FAIL':4} {'wp-unreadable-allow':34} allow={unreadable_ok}")
+    if not unreadable_wp_ok:
+        failures += 1
+    _, wp_deny = wp_decide("git switch -c wp/ARCH-BIZ-b9e20b7d-example", wp_not_ready)
+    wp_gap_named = "no work-package anchor issue" in wp_deny and "DOR_OVERRIDE" in wp_deny
+    wp_total += 1
+    print(f"{'PASS' if wp_gap_named else 'FAIL':4} {'wp-deny-names-gaps':34}")
+    if not wp_gap_named:
+        failures += 1
+
     # ---- block-unmerged-close (#3548): closing a unit needs a merged delivering PR ----------
     # Scenarios CLOSE.1–CLOSE.4 are tagged in `scripts/ci/tests/unmerged_close_guard.sh` (the
     # single tagged binding); this suite mirrors the same cases as the CI guard run.
@@ -2013,8 +2749,20 @@ def main() -> int:
     gate_check("HERMENV.3-scrub-empties-all-vars", not leaked, f"leaked={leaked or 'none'}")
     gate_check("HERMENV.2-audit-paths-suite-owned", audit_owned, "paths outside ~/.claude")
 
-    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + quote_total + 4 + 12
-    # pings above: deny, override, unknown, cap-surface, settings, all-block-hooks-registered,
+    total = (
+        len(cases)
+        + extras
+        + len(lane_cases)
+        + 35
+        + 6
+        + dor_total
+        + wp_total
+        + quote_total
+        + 4
+        + 12
+        + docs_total
+    )
+    # pings above: deny, override, unknown (timeout, failed, junk), cap-surface, settings, all-block-hooks-registered,
     # unsigned-wording, cap-fallback,
     # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases,
     # + the unbalanced-quote fail-open pins, +4 hermeticity pins (HERMENV.1-4),

@@ -7,8 +7,8 @@ description: Diagnose a conveyor PR that will not enter or leave the merge queue
 
 One command, then the measured rules. `gh` hides failures below: a required context that never
 reported, and — when a ruleset declares a `code_scanning` rule — an analysis missing on the head.
-Live on 2026-12-17 ruleset **27178695** carries only the `merge_queue` rule, so the required
-contexts come from classic branch protection on `main` (nine contexts); `pr_state.py` reads
+Live on 2026-12-27 ruleset **27178695** carries only the `merge_queue` rule, so the required
+contexts come from classic branch protection on `main` (eight contexts); `pr_state.py` reads
 classic protection and the ruleset together and prints any `code_scanning` rule when present.
 
 ## The reporter
@@ -28,12 +28,13 @@ CLEAN, FAILED, BLOCKED or DEADLINE plus the first error.
 
 It is read-only (GET calls only) and fetches classic protection plus the ruleset — never
 hard-code the required set. Live `gh api repos/nonagenticai/conveyor/rulesets/27178695`
-(live-verified 2026-12-22) has **only** the `merge_queue` rule (`SQUASH`, `ALLGREEN`,
-`max_entries_to_build: 3`, `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
-`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`); the nine required contexts
-come from classic protection on `main`. The #2917 target is **HEADGREEN** with
-`max_entries_to_build: 1` (one validation per group head); ALLGREEN/build 3 is the recorded
-rollback while the live change is deferred. It prints state, `mergeStateStatus`, `mergeable`,
+(live-verified 2026-12-27) has **only** the `merge_queue` rule (`SQUASH`, `HEADGREEN`,
+`max_entries_to_build: 1`, `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
+`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`); the eight required contexts
+come from classic protection on `main`. The ruleset was moved to **HEADGREEN** with
+`max_entries_to_build: 1` (one validation per group head) on 2026-12-27 (owner decision
+ADR-0043-5); ALLGREEN with `max_entries_to_build: 3` is the recorded rollback. It prints state,
+`mergeStateStatus`, `mergeable`,
 auto-merge, the GraphQL `mergeQueueEntry`, every required context's latest conclusion on the head
 with `ABSENT` marked, any `code_scanning` tool state a ruleset declares, and
 `compare/main...<branch>` divergence. Fixtures: `bash scripts/ci/tests/pr_state.sh`.
@@ -50,8 +51,9 @@ only when GitHub `compare(H_old...H_new)` proves H_old is contained in the newes
 (`merge_base_commit.sha == H_old` or status `ahead`/`identical`), the newest generation's runs
 are all active or successful (a failed/cancelled newer head blocks superseding), and an
 already-completed/already-cancelling cancel is non-fatal. Before any cancel the ruleset gate
-reads live ruleset 27178695 and refuses unless `HEADGREEN`/`max_entries_to_build: 1`; under the
-live ALLGREEN/build 3 rollback the sweep is gated inert and an unreadable payload **fails closed**.
+reads live ruleset 27178695 and refuses unless `HEADGREEN`/`max_entries_to_build: 1`; the live
+HEADGREEN/build 1 ruleset opens the sweep and rolling back to ALLGREEN/build 3 gates it inert; an
+unreadable payload **fails closed**.
 An unreadable, missing or ambiguous compare also **fails closed** (no cancel); it
 never cancels the newest head, the triggering run id, a terminal run, any non-`merge_group` run,
 or any `push` run. #2964 had removed the
@@ -73,8 +75,8 @@ Event shapes: `checks` runs on `pull_request`, `merge_group` and `push: main`; `
 on `pull_request` and `merge_group`; `checks-merge` is the `merge_group`-only aggregate and never
 appears on a PR head. Read the queue entry for `merge_group`-only verdicts, not the PR head.
 `checks-doc` holds workspace doctests outside the shards and is required by `checks-merge` and
-`checks`; `design-pack` is the required aggregator over the parallel `design-data (1..3)` and
-`design-surfaces` jobs. A docs-only `merge_group` entry reports the required contexts without
+`checks`; the PR-path design-pack data jobs (`design-precheck`, `design-data`, `design-pack`)
+were removed in conveyor#4578. A docs-only `merge_group` entry reports the required contexts without
 shards only through the skipped `shard-plan (docs-only)` marker; `checks-merge` and `checks`
 accept that marker only for a real docs-only queued diff. The folded `web-gate` and `walk-gate`
 jobs own their classification and suite, and non-required workflows (`board.yml`, `delivery.yml`,
@@ -154,8 +156,12 @@ repos/<repo>/pulls/<n> --jq .body`, and `gh pr view <n> --json body --jq .body`)
 
 Since #3561 a body edit starts a lightweight `edited` run of `ci-public.yml` on its own
 concurrency group (never cancel-in-progress): only `classify`, `pr-contract` and `checks` run,
-`pr-contract` re-reads the live body, and the required `checks` aggregate reports its verdict.
-The in-flight code suite is neither cancelled nor superseded. Re-running the failed job still
+`pr-contract` re-reads the live body, and `checks` is green only when the real suite already
+passed on the same commit (`scripts/ci/pr_checks_verdict.py`, #4353). While the suite runs, the
+edited run's `checks` is red and the suite's own `checks` replaces it at the end, judged on the
+newest body verdict; after a green suite, a good edit is green in minutes and a bad one is red.
+If an edited red is still the newest `checks` after the suite passed: `gh run rerun <edited-run-id>
+--failed`. The in-flight code suite is neither cancelled nor superseded. Re-running the failed job still
 works, and a fresh event (an empty signed commit on the branch) is not needed.
 
 ```bash

@@ -73,6 +73,11 @@ pub fn VideoPane() -> impl IntoView {
     let artifacts = RwSignal::new(Vec::<RunArtifact>::new());
     let result = RwSignal::new(Option::<Value>::None);
     let busy = RwSignal::new(false);
+    // The follow loop's generation: unmounting bumps it so a poller never outlives the pane.
+    let generation = StoredValue::new(0_u64);
+    on_cleanup(move || {
+        generation.set_value(generation.get_value().wrapping_add(1));
+    });
 
     let on_kind = move |event: web_sys::Event| {
         let value = event_target_value(&event);
@@ -101,17 +106,25 @@ pub fn VideoPane() -> impl IntoView {
         artifacts.set(Vec::new());
         result.set(None);
         busy.set(true);
+        let generation_now = generation.get_value().wrapping_add(1);
+        generation.set_value(generation_now);
         let ctx = ctx;
         spawn_local(async move {
             let output = match ctx.invoke(&action, parsed, InvokeOptions::default()).await {
                 Ok(invocation) => invocation.output,
                 Err(error) => {
+                    if generation.get_value() != generation_now {
+                        return;
+                    }
                     // A server 4xx is shown verbatim; there is no optimistic success.
                     notice.set(Some(error.to_string()));
                     busy.set(false);
                     return;
                 }
             };
+            if generation.get_value() != generation_now {
+                return;
+            }
             let Some(job_id) = output
                 .get("job_id")
                 .and_then(Value::as_str)
@@ -128,7 +141,14 @@ pub fn VideoPane() -> impl IntoView {
 
             let mut done: Option<JobStatus> = None;
             for attempt in 0..MAX_POLLS {
-                match job_status(&ctx, &job_id).await {
+                if generation.get_value() != generation_now {
+                    return;
+                }
+                let polled = job_status(&ctx, &job_id).await;
+                if generation.get_value() != generation_now {
+                    return;
+                }
+                match polled {
                     Ok(Some(status)) => {
                         let finished = status.finished();
                         job.set(Some(status.clone()));
@@ -147,6 +167,9 @@ pub fn VideoPane() -> impl IntoView {
                 if attempt + 1 < MAX_POLLS {
                     sleep_ms(POLL_MS).await;
                 }
+            }
+            if generation.get_value() != generation_now {
+                return;
             }
 
             let Some(status) = done else {
@@ -169,7 +192,11 @@ pub fn VideoPane() -> impl IntoView {
 
             // A probe answers in its result; a write kind leaves run artefacts behind.
             result.set(status.result.clone());
-            match run_artifacts(&ctx, &job_id).await {
+            let listed = run_artifacts(&ctx, &job_id).await;
+            if generation.get_value() != generation_now {
+                return;
+            }
+            match listed {
                 Ok(list) => {
                     let count = list.len();
                     artifacts.set(list);
@@ -275,7 +302,7 @@ pub fn VideoPane() -> impl IntoView {
                         .into_any()
                     }
                 }}
-                {move || result.get().filter(|value| result_is_json(value)).map(|value| view! {
+                {move || result.get().filter(result_is_json).map(|value| view! {
                     <pre class="log" data-testid="studio-video-result">
                         {serde_json::to_string_pretty(&value).unwrap_or_default()}
                     </pre>
@@ -362,7 +389,7 @@ fn AnnotationPanel() -> impl IntoView {
                 )
                 .await?;
             serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("annotations: {error}")))
+                .map_err(|error| ApiError::schema("annotations", error.to_string()))
         }
     });
 

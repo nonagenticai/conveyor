@@ -637,14 +637,19 @@ fn push_external_citation_findings(
             }
         }
         // A classical section that carries any external cue/source vocabulary is an external
-        // account as a whole: every non-question assertion sentence needs its own citation, not
-        // just the opening sentence. A section with no external signal (for example a synthetic
-        // contract fixture) is judged sentence by sentence.
+        // account as a whole: every non-question, non-design/analysis assertion sentence needs
+        // its own citation, not just the opening sentence. A section with no external signal (for
+        // example a synthetic contract fixture) is judged sentence by sentence.
         let classical_external = id == "classical"
             && sentences.iter().any(|(_, visible)| {
                 !visible.trim_end().ends_with('?')
                     && crate::claim_map::requires_citation(visible, None, &external_vocab)
             });
+        let beat = if id == "classical" && classical_external {
+            Some("classical")
+        } else {
+            None
+        };
         for (sentence, visible) in sentences {
             if !crate::claim_map::citation_source_ids(&sentence).is_empty() {
                 continue;
@@ -656,8 +661,7 @@ fn push_external_citation_findings(
             {
                 continue;
             }
-            let requires = crate::claim_map::requires_citation(&visible, None, &external_vocab)
-                || (classical_external && !visible.trim_end().ends_with('?'));
+            let requires = crate::claim_map::requires_citation(&visible, beat, &external_vocab);
             if !requires {
                 continue;
             }
