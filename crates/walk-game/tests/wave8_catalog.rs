@@ -296,6 +296,26 @@ fn the_wave8_approval_surfaces_parse_in_parity_order() {
         "/approvals: the approvals read shows the question"
     );
 
+    // A change gate whose question did not arrive is not offered; every other row is.
+    let gate = |gate: &str, question: serde_json::Value| serde_json::json!({"gate": gate, "description": question});
+    let asked = serde_json::json!("Approve the scope move.");
+    for (row, offered) in [
+        (gate("change", asked), true),
+        (gate("change", serde_json::json!(" ")), false),
+        (gate("change", serde_json::Value::Null), false),
+        (gate("charter", serde_json::Value::Null), true),
+    ] {
+        assert_eq!(
+            screens::row_offers("approvals.decide", &row),
+            offered,
+            "{row}"
+        );
+    }
+    assert!(screens::row_offers(
+        "runs.start",
+        &gate("change", serde_json::Value::Null)
+    ));
+
     // Approve and Reject are the same action with a fixed decision, keyed by the row's id.
     assert_eq!(
         row_action_order(&reads[0]),

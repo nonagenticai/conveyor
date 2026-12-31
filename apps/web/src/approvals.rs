@@ -204,6 +204,13 @@ pub fn self_gate_refusal(mine: bool, self_approval: &str) -> Option<&'static str
         .then_some("You requested this gate; another person must decide it.")
 }
 
+/// Why nobody may decide a change gate whose question did not arrive: the approval covers the ids
+/// that question names, so a decision without it covers ids the approver never saw.
+pub fn question_refusal(gate: &str, question: Option<&str>) -> Option<&'static str> {
+    (gate == "change" && question.is_none_or(|text| text.trim().is_empty()))
+        .then_some("The question of this gate is missing, so it cannot be decided here.")
+}
+
 /// The tenant's policy for one gate: `(approval, self_approval)`.
 ///
 /// The engine's own defaults when the tenant has no row — and when the read is refused — are

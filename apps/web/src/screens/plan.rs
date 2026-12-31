@@ -975,7 +975,12 @@ async fn decide_change(
 }
 
 #[component]
-fn ChangeDecisionPanel(approval_id: String, refresh: Callback<()>) -> impl IntoView {
+fn ChangeDecisionPanel(
+    approval_id: String,
+    /// The gate's own stored question: it names the ids the approval covers.
+    question: String,
+    refresh: Callback<()>,
+) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let rationale = RwSignal::new(String::new());
     let notice = RwSignal::new(Option::<String>::None);
@@ -1008,6 +1013,7 @@ fn ChangeDecisionPanel(approval_id: String, refresh: Callback<()>) -> impl IntoV
 
     view! {
         <div class="panel" data-testid="plan-change-decision">
+            <p class="approval-question" data-testid="plan-change-question">{question}</p>
             <label class="field">
                 <span>"Decision rationale"</span>
                 <input
@@ -1124,9 +1130,11 @@ fn PlanChangesTab(
                                     .unwrap_or_else(|| "—".to_owned());
                                 let pending = gate_status.as_deref() == Some("pending")
                                     && ctx.has_action("approvals.decide");
-                                let approval_id = gate
+                                // `change_gate` finds a gate by its question, so a gate whose
+                                // question did not arrive is not offered for a decision.
+                                let (approval_id, question) = gate
                                     .as_ref()
-                                    .map(|row| text(row, "id"))
+                                    .map(|row| (text(row, "id"), text(row, "description")))
                                     .unwrap_or_default();
                                 view! {
                                     <tr>
@@ -1140,7 +1148,7 @@ fn PlanChangesTab(
                                     {pending.then(move || view! {
                                         <tr>
                                             <td colspan="6">
-                                                <ChangeDecisionPanel approval_id=approval_id refresh=refresh/>
+                                                <ChangeDecisionPanel approval_id=approval_id question=question refresh=refresh/>
                                             </td>
                                         </tr>
                                     })}

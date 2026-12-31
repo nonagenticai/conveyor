@@ -224,7 +224,11 @@ pub fn Approvals() -> impl IntoView {
                             // The requester may not decide their own gate unless the tenant
                             // allows it; say why, do not hide the control.
                             let refusal =
-                                crate::approvals::self_gate_refusal(mine, &self_approval);
+                                crate::approvals::question_refusal(
+                                    &row.gate,
+                                    row.description.as_deref(),
+                                )
+                                .or(crate::approvals::self_gate_refusal(mine, &self_approval));
                             let waive_gate = row.gate.clone();
                             let can_waive = can_write_policies && self_approval != "allowed";
                             // A requires-answer question gets a box, and its note travels with

@@ -19,6 +19,26 @@ function text(row, key) {
 }
 
 /**
+ * The question the gate stored for its approver, one line per line of its text.
+ * @param {any} approval
+ */
+export function question(approval) {
+  const asked = readable(approval)
+    ? String(approval?.description ?? "—")
+    : "The question of this gate is missing, so it cannot be decided here.";
+  return el("div", { class: "approval-question" }, ...asked.split("\n").map((line) => el("div", { text: line })));
+}
+
+/**
+ * Whether the gate may be offered for a decision. An approved change covers the ids its question
+ * names, so a change gate without that question is not.
+ * @param {any} approval
+ */
+export function readable(approval) {
+  return approval?.gate !== "change" || String(approval?.description ?? "").trim() !== "";
+}
+
+/**
  * @param {string} title
  * @param {string[]} labels
  * @param {Array<Array<Node|string>>} bodyRows
@@ -147,14 +167,15 @@ export async function render(ctx) {
         body.append(
           table(
             "Gates",
-            ["Gate", "Kind", "Status", "Decisions", "Requested by", "Actions"],
+            ["Gate", "Question", "Kind", "Status", "Decisions", "Requested by", "Actions"],
             approvals.map((approval) => [
               text(approval, "gate"),
+              question(approval),
               text(approval, "kind"),
               text(approval, "status"),
               text(approval, "required_decisions"),
               text(approval, "requested_by_label"),
-              ctx.hasAction("approvals.decide") && approval.status === "pending"
+              ctx.hasAction("approvals.decide") && approval.status === "pending" && readable(approval)
                 ? el("div", {},
                     decideButton(approval, "approve", "Approve"),
                     decideButton(approval, "reject", "Reject"),

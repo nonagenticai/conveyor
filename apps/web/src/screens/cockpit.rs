@@ -424,7 +424,14 @@ fn CockpitBody(
                                     // The requester may not decide their own gate unless the
                                     // tenant allows it; say why, do not hide the control.
                                     let refusal =
-                                        crate::approvals::self_gate_refusal(mine, &self_approval);
+                                        crate::approvals::question_refusal(
+                                            &approval.gate,
+                                            approval.description.as_deref(),
+                                        )
+                                        .or(crate::approvals::self_gate_refusal(
+                                            mine,
+                                            &self_approval,
+                                        ));
                                     let disabled = refusal.is_some();
                                     view! {
                                         <article class="row-card">
@@ -434,6 +441,9 @@ fn CockpitBody(
                                                     <span class="muted">{approval.kind}</span>
                                                     <span class="age">{age(approval.created_at)}</span>
                                                 </div>
+                                                {approval.description.map(|text| view! {
+                                                    <p class="approval-question">{text}</p>
+                                                })}
                                             </div>
                                             <div class="row-side">
                                                 <StatusPill status=approval.status/>

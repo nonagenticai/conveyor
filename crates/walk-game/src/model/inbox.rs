@@ -28,11 +28,26 @@ impl Approval {
     /// A request with no `allowed_decisions` row — or an empty one — offers the default
     /// approve/reject pair. A request that names decisions offers exactly those, so the panel
     /// presents every decision the stage authorises (#2147, G1970.P3.1).
+    ///
+    /// An approved change covers the ids its question names, so a `change` gate whose question
+    /// did not arrive offers none (anchor #4725).
     pub fn offered_decisions(&self) -> Vec<String> {
+        if self.question_missing() {
+            return Vec::new();
+        }
         match self.allowed_decisions.as_deref() {
             None | Some([]) => vec!["approve".to_owned(), "reject".to_owned()],
             Some(allowed) => allowed.to_vec(),
         }
+    }
+
+    /// Whether this is a `change` gate without the question its approver has to read.
+    pub fn question_missing(&self) -> bool {
+        self.gate == "change"
+            && self
+                .description
+                .as_deref()
+                .is_none_or(|text| text.trim().is_empty())
     }
 
     pub fn allows(&self, decision: &str) -> bool {

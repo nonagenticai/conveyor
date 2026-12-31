@@ -524,6 +524,15 @@ pub fn row_value<'a>(row: &'a Value, key: &str) -> Option<&'a Value> {
     Some(current)
 }
 
+/// Whether a row offers `action`. An approved change covers the ids its question names, so a
+/// `change` gate whose question did not arrive is not offered for a decision (anchor #4725).
+pub fn row_offers(action: &str, row: &Value) -> bool {
+    let field = |name: &str| row.get(name).and_then(Value::as_str).unwrap_or_default();
+    action != "approvals.decide"
+        || field("gate") != "change"
+        || !field("description").trim().is_empty()
+}
+
 pub fn cell(row: &Value, key: &str) -> String {
     let mut current = row;
     for segment in key.split('.').filter(|segment| !segment.is_empty()) {
