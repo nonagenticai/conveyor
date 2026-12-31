@@ -1,4 +1,5 @@
 //! Location, navigation and contextual actions around the edges of the world view.
+pub(crate) mod mission;
 
 use bevy::input_focus::tab_navigation::TabGroup;
 use bevy::prelude::*;
@@ -124,25 +125,40 @@ fn spawn(
     } else {
         root
     };
+    // The objective card follows the location card, whatever height it takes.
+    let corner = if narrow {
+        header
+    } else {
+        let corner = commands
+            .spawn((
+                Pickable::IGNORE,
+                Node {
+                    position_type: PositionType::Absolute,
+                    top: px(16.),
+                    left: px(16.),
+                    max_width: percent(51.),
+                    flex_direction: FlexDirection::Column,
+                    align_items: AlignItems::Start,
+                    row_gap: px(8.),
+                    ..default()
+                },
+            ))
+            .id();
+        commands.entity(root).add_child(corner);
+        corner
+    };
     let location = commands
         .spawn((
             HudRoot,
             Pickable::IGNORE,
             Node {
-                position_type: if narrow {
-                    PositionType::Relative
-                } else {
-                    PositionType::Absolute
-                },
-                top: if narrow { Val::Auto } else { px(16.) },
-                left: if narrow { Val::Auto } else { px(16.) },
                 margin: if narrow {
                     UiRect::right(px(124.))
                 } else {
                     default()
                 },
                 min_height: if narrow { px(81.) } else { Val::Auto },
-                max_width: if narrow { Val::Auto } else { percent(51.) },
+                max_width: if narrow { Val::Auto } else { percent(100.) },
                 flex_direction: FlexDirection::Column,
                 border: UiRect::all(Val::Px(1.0)),
                 border_radius: BorderRadius::all(Val::Px(tokens.radius)),
@@ -153,7 +169,7 @@ fn spawn(
             BorderColor::all(style::color(tokens.panel_border)),
         ))
         .id();
-    commands.entity(header).add_child(location);
+    commands.entity(corner).add_child(location);
     style::spawn_accent_rule(commands, location, tokens);
     let plate = commands
         .spawn((
@@ -480,6 +496,9 @@ fn spawn(
                 });
         }
         crate::world::touch::spawn(commands, root, tokens);
+    }
+    if runtime::demo_available() {
+        mission::slot(commands, corner, narrow);
     }
     radar::spawn(commands, root, tokens, building, level, narrow);
 }

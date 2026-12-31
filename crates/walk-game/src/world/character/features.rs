@@ -1,12 +1,13 @@
 //! Face profiles sculpted in the source skins' bind space. Retain the joint
 //! weights, UVs and head attachments so the same expression rig works on each.
+use crate::model::character_motion::identity::{BROWS, FACES};
 use bevy::{mesh::VertexAttributeValues::Float32x3, prelude::*};
 
 #[derive(Default)]
 pub(in crate::world) struct Faces {
-    // At most eight additional body meshes across the entire building.
-    skins: [[Option<Handle<Mesh>>; PROFILES.len()]; 2],
-    brows: [[Option<Handle<Mesh>>; 4]; 2],
+    // One body mesh per profile and model across the entire building.
+    skins: [[Option<Handle<Mesh>>; FACES]; 2],
+    brows: [[Option<Handle<Mesh>>; BROWS]; 2],
 }
 
 impl Faces {
@@ -15,7 +16,7 @@ impl Faces {
     pub(super) fn brows(
         &mut self,
         maya: bool,
-        seed: usize,
+        index: usize,
         instance: &mut Mesh3d,
         meshes: &mut Assets<Mesh>,
     ) {
@@ -26,7 +27,7 @@ impl Faces {
             (1.3, 2.4, 1.1),
             (0., -1.6, 1.2),
         ];
-        let index = (seed >> 25) % styles.len();
+        let index = index % styles.len();
         let slot = &mut self.brows[usize::from(maya)][index];
         if slot.is_none() {
             let Some(mut mesh) = meshes.get(instance.id()).cloned() else {
@@ -51,12 +52,11 @@ impl Faces {
     pub(super) fn fit(
         &mut self,
         maya: bool,
-        seed: usize,
+        index: usize,
         instance: &mut Mesh3d,
         meshes: &mut Assets<Mesh>,
     ) {
-        // Use different bits from the hair, complexion and wardrobe choices.
-        let index = (seed >> 21) % PROFILES.len();
+        let index = index % PROFILES.len();
         let slot = &mut self.skins[usize::from(maya)][index];
         if slot.is_none() {
             let Some(mut mesh) = meshes.get(instance.id()).cloned() else {
@@ -127,7 +127,7 @@ enum Beard {
 
 // Geometry controls are in millimetres. Positive chin values lengthen the
 // lower face and bring the point of the chin forward.
-const PROFILES: [Profile; 4] = [
+const PROFILES: [Profile; FACES] = [
     Profile {
         jaw: -6.,
         chin: 4.,
@@ -163,6 +163,25 @@ const PROFILES: [Profile; 4] = [
         warmth: 0.10,
         beard: Beard::Goatee,
         lip: 0.32,
+    },
+    // Broad and soft, then long and narrow.
+    Profile {
+        jaw: 10.,
+        chin: -3.,
+        cheek: 5.,
+        nose: 1.,
+        warmth: 0.17,
+        beard: Beard::None,
+        lip: 0.30,
+    },
+    Profile {
+        jaw: -8.,
+        chin: -2.,
+        cheek: -4.,
+        nose: -4.,
+        warmth: 0.12,
+        beard: Beard::None,
+        lip: 0.50,
     },
 ];
 

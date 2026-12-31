@@ -1,5 +1,4 @@
-//! A single aircraft in the corridor between the glass and the first row
-//! of towers. The body, two rotors and navigation lamps each use one mesh.
+//! A single aircraft crossing the bay, far beyond the towers. The body, two rotors and navigation lamps each use one mesh.
 //! Baked vertex colours keep the distant aircraft out of the light budget.
 
 use std::f32::consts::TAU;
@@ -8,8 +7,28 @@ use bevy::asset::RenderAssetUsages;
 use bevy::light::NotShadowCaster;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
+use wasm_bindgen::prelude::wasm_bindgen;
 
-use crate::model::{layout::SPAWN_POINT, traversal::floor_base};
+// Metres along the crossing, height above the water and distance out. The
+// path clears every tower and the sky vault hides both ends.
+const SPEED: f32 = 9.;
+const ALTITUDE: f32 = 37.;
+const OFFSHORE: f32 = 114.;
+const WEAVE: f32 = 3.;
+const TURN: f32 = 0.28;
+
+#[wasm_bindgen]
+extern "C" {
+    type MotionPreference;
+    #[wasm_bindgen(js_namespace = window, js_name = matchMedia, catch)]
+    fn preference(query: &str) -> Result<MotionPreference, wasm_bindgen::JsValue>;
+    #[wasm_bindgen(method, getter)]
+    fn matches(this: &MotionPreference) -> bool;
+}
+
+thread_local! {
+    static REDUCE: Option<MotionPreference> = preference("(prefers-reduced-motion: reduce)").ok();
+}
 
 #[derive(Component)]
 pub(super) enum Aircraft {
@@ -229,22 +248,20 @@ pub(super) fn animate(
 ) {
     let t = time.elapsed_secs();
     // Heading follows the tangent. Bank into the horizontal acceleration
-    // of the bend, passing over the terrace but short of the near towers.
-    let pass = (t + 6.) % 32. - 16.;
-    let phase = pass * 0.82;
+    // of the bend.
+    let pass = (t + 9.) % 36. - 18.;
+    let phase = pass * TURN;
+    let still = REDUCE.with(|query| query.as_ref().is_some_and(MotionPreference::matches));
     let (sin, cos) = phase.sin_cos();
     let night = lighting.night.blend();
     for (part, mut pose) in &mut aircraft {
         match part {
             Aircraft::Airframe => {
-                pose.translation = Vec3::new(
-                    SPAWN_POINT.0 + 7.6 * pass,
-                    floor_base(super::scene::START_LEVEL) + 3.45 + 0.48 * sin,
-                    24.9 + 2. * cos,
-                );
-                let yaw = (2. * 0.82 * sin / 7.6).atan();
-                let pitch = (0.48 * 0.82 * cos / 7.6).atan() - 0.06;
-                let bank = (-2. * 0.82 * 0.82 * cos / 9.81).atan();
+                pose.translation =
+                    Vec3::new(SPEED * pass, ALTITUDE + 0.48 * sin, OFFSHORE + WEAVE * cos);
+                let yaw = (WEAVE * TURN * sin / SPEED).atan();
+                let pitch = (0.48 * TURN * cos / SPEED).atan() - 0.06;
+                let bank = (-WEAVE * TURN * TURN * cos / 9.81).atan();
                 pose.rotation = Quat::from_euler(EulerRot::YZX, yaw, pitch, bank);
             }
             Aircraft::MainRotor => pose.rotation = Quat::from_rotation_y(35. * t),
@@ -252,11 +269,16 @@ pub(super) fn animate(
                 pose.rotation = Quat::from_rotation_z(163. * t) * Quat::from_rotation_x(TAU * 0.25);
             }
             Aircraft::Navigation => {
-                pose.scale = Vec3::new(0.65 + 0.68 * night, 0.6 + 0.85 * night, 1.)
+                // Oversized so the lamps still register across the bay.
+                pose.scale = Vec3::new(1.4 + 1.2 * night, 1.4 + 1.2 * night, 1.6);
             }
             Aircraft::Beacon => {
-                let pulse = (1. - ((t * 0.84).fract() - 0.5).abs() * 8.).max(0.);
-                pose.scale = Vec3::splat(0.08 + pulse * (1.1 + night * 0.65));
+                let pulse = if still {
+                    0.5
+                } else {
+                    (1. - ((t * 0.84).fract() - 0.5).abs() * 8.).max(0.)
+                };
+                pose.scale = Vec3::splat(0.08 + pulse * (2.4 + night * 1.6));
             }
         }
     }

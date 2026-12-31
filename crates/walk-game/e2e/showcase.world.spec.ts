@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
 
 type SampleGame = {
-  ui(): { nodes: Record<string, number[]>; texts: Record<string, string> };
+  ui(): { nodes: Record<string, number[]>; texts: Record<string, string>; focus: string | null };
   destinations(): { open: string; reads: {status: string}[] };
 };
 
@@ -23,6 +23,28 @@ async function press(page: Page, key: string, touch = false) {
     await page.waitForTimeout(110);
     await page.mouse.click(cx,cy,{delay:110});
   }
+}
+
+const text = (page: Page, key: string, timeout = 5_000) =>
+  expect.poll(async () => (await ui(page)).texts[key], {timeout: t(timeout)});
+
+// Record every status the board publishes while `act` runs the contract suite.
+async function statuses(page: Page, act: () => Promise<void>) {
+  const timer = await page.evaluate(() => {
+    const w = window as unknown as {__walkGame: SampleGame; __seen: Set<string>};
+    w.__seen = new Set();
+    return window.setInterval(() => {
+      const status = w.__walkGame.ui().texts["showcase.bdd.status"];
+      if (status) w.__seen.add(status);
+    },30);
+  });
+  await act();
+  await text(page,"showcase.bdd.progress",10_000).toContain("4 / 4");
+  await text(page,"showcase.bdd.status",10_000).toContain("VERIFIED");
+  return page.evaluate(timer => {
+    clearInterval(timer);
+    return [...(window as unknown as {__seen: Set<string>}).__seen];
+  },timer);
 }
 
 async function boot(page: Page, offline = false) {
@@ -48,7 +70,8 @@ test("Meridian demo connects contracts, diagrams, schedules and strategy locally
   await capture("contract");
   await click("showcase.bdd.step.1");
   await click("showcase.bdd.run");
-  await check("showcase.bdd.progress").toContain("4 / 4");
+  await text(page,"showcase.bdd.progress",10_000).toContain("4 / 4");
+  await capture("contract-verified");
   await click("showcase.bdd.scenario.2");
   await capture("evidence");
   await click("showcase.gantt");
@@ -60,7 +83,8 @@ test("Meridian demo connects contracts, diagrams, schedules and strategy locally
   await check("showcase.gantt.detail").toContain("5 weeks");
   await capture("schedule");
   await click("showcase.architecture");
-  for (const [i,title] of ["Account access","Valid?","Sign token"].entries()) {
+  // Locked account is still open, so its sequence recovers instead of signing.
+  for (const [i,title] of ["Account access","Valid?","Recovery"].entries()) {
     await click("demo.arch.tab."+i);
     await click("demo.arch.item.1");
     await check("demo.arch.detail").toContain(title);
@@ -83,6 +107,132 @@ test("Meridian demo connects contracts, diagrams, schedules and strategy locally
   expect(calls).toEqual([]);
 });
 
+test("one contract outcome drives every Meridian view", async ({page},info) => {
+  test.setTimeout(t(120_000));
+  const calls = await boot(page);
+  const click = (key: string) => press(page,key);
+  const shot = (name: string) => page.screenshot({path:info.outputPath(name+".png")});
+  await click("hud.demo");
+  await text(page,"showcase.bdd.stamp.0").toBe("PENDING");
+  for (const i of [1,2,3]) await text(page,"showcase.bdd.stamp."+i).toBe("EVIDENCE");
+  await text(page,"showcase.bdd.dod").toContain("75%");
+
+  await test.step("a locked account denies access in all three diagrams", async () => {
+    await click("showcase.bdd.scenario.2");
+    await text(page,"showcase.bdd.result").toContain("recovery");
+    await click("showcase.architecture");
+    await text(page,"demo.arch.trace").toContain("Locked account");
+    await text(page,"demo.arch.link").toContain("Affected: Account access and Authentication");
+    await text(page,"demo.arch.role.1").toBe("AFFECTED");
+    await text(page,"demo.arch.role.3").toBe("AFFECTED");
+    await text(page,"demo.arch.role.5").toBe("IDLE");
+    await text(page,"demo.arch.detail").toBe("Authentication");
+    await shot("locked-archimate");
+    await click("demo.arch.tab.1");
+    await text(page,"demo.arch.link").toContain("No branch taken. Deny access.");
+    await text(page,"demo.arch.detail").toBe("Deny access");
+    await shot("locked-bpmn");
+    await click("demo.arch.tab.2");
+    await text(page,"demo.arch.link").toContain("Token signing suppressed");
+    await text(page,"demo.arch.detail").toContain("Recovery");
+    // A refusal has two messages. The two signing messages are gone.
+    expect((await ui(page)).nodes["demo.arch.item.2"]).toBeUndefined();
+    await shot("locked-uml");
+  });
+
+  await test.step("three of four holds the quality gate", async () => {
+    await click("showcase.gantt");
+    await text(page,"showcase.gate").toContain("HELD");
+    await text(page,"showcase.pilot").toContain("Quality pending");
+    await click("showcase.gantt.task.3");
+    await text(page,"showcase.gantt.detail").toContain("75% complete");
+    await click("showcase.gantt.delay");
+    await text(page,"showcase.gantt.finish").toContain("W12");
+    await text(page,"showcase.gate").toContain("HELD   /   3 OF 4");
+  });
+
+  await test.step("the staged run releases it in both plans", async () => {
+    await click("showcase.bdd");
+    const seen = await statuses(page,() => click("showcase.bdd.run"));
+    expect(seen).toContain("STATUS:  RUNNING");
+    for (const i of [0,1,2,3]) await text(page,"showcase.bdd.stamp."+i).toBe("VERIFIED");
+    await text(page,"showcase.bdd.dod").toContain("100%");
+    await click("showcase.gantt");
+    await text(page,"showcase.gate").toContain("RELEASED   /   4 OF 4");
+    await text(page,"showcase.pilot").toContain("PILOT W11   /   Quality cleared");
+    await click("showcase.gantt.task.3");
+    await text(page,"showcase.gantt.detail").toContain("100% complete");
+    await click("showcase.strategy");
+    await text(page,"showcase.gate").toContain("RELEASED");
+    await click("showcase.strategy.view.1");
+    await shot("gate-released");
+  });
+
+  await test.step("a valid sign-in restores the signing path", async () => {
+    await click("showcase.bdd");
+    await click("showcase.bdd.scenario.0");
+    await click("showcase.architecture");
+    await click("demo.arch.tab.0");
+    await text(page,"demo.arch.link").toContain("All services active");
+    expect((await ui(page)).nodes["demo.arch.role.1"]).toBeUndefined();
+    await click("demo.arch.tab.1");
+    await text(page,"demo.arch.detail").toBe("Issue session");
+    await click("demo.arch.tab.2");
+    await text(page,"demo.arch.detail").toContain("Sign token");
+  });
+
+  await test.step("reset restores the contract and leaves the delay alone", async () => {
+    await click("showcase.bdd");
+    await click("showcase.bdd.scenario.2");
+    await click("showcase.bdd.run");
+    await text(page,"showcase.bdd.progress").toContain("3 / 4");
+    await text(page,"showcase.bdd.stamp.0").toBe("PENDING");
+    await text(page,"showcase.bdd.stamp.2").toBe("EVIDENCE");
+    await text(page,"showcase.bdd.result").toContain("Pending");
+    await click("showcase.gantt");
+    await text(page,"showcase.gate").toContain("HELD");
+    await text(page,"showcase.gantt.finish").toContain("W12");
+    await click("showcase.gantt.delay");
+    await text(page,"showcase.gantt.finish").toContain("W10");
+    await text(page,"showcase.gate").toContain("HELD");
+  });
+  expect(calls).toEqual([]);
+});
+
+test("the contract board fits the window and keeps keyboard focus", async ({page},info) => {
+  test.setTimeout(t(90_000));
+  await boot(page);
+  await press(page,"hud.demo");
+  for (const [width,height] of [[1280,720],[1505,745]]) {
+    await page.setViewportSize({width,height});
+    await expect.poll(async () => {
+      const {nodes} = await ui(page);
+      const run = nodes["showcase.bdd.run"], body = nodes["showcase.body"];
+      return Boolean(run && body && run[3] >= 44
+        && run[1] + run[3] <= body[1] + body[3]
+        && run[1] + run[3] > height * 0.85);
+    }).toBe(true);
+    await page.screenshot({path:info.outputPath(`board-${width}.png`)});
+  }
+  const focus = async () => (await ui(page)).focus;
+  for (let i = 0; i < 40 && await focus() !== "showcase.bdd.step.1"; i++) {
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(80);
+  }
+  expect(await focus()).toBe("showcase.bdd.step.1");
+  await page.keyboard.press("Enter");
+  await text(page,"showcase.bdd.evidence").toContain("matching sign-in pair");
+  await expect.poll(focus).toBe("showcase.bdd.step.1");
+});
+
+test("reduced motion takes the contract run straight to its result", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await boot(page);
+  await press(page,"hud.demo");
+  const seen = await statuses(page,() => press(page,"showcase.bdd.run"));
+  expect(seen).not.toContain("STATUS:  RUNNING");
+});
+
 test.describe("guest phone", () => {
   test.use({hasTouch:true,viewport:{width:390,height:844}});
   test("offline Meridian diagrams remain accessible by touch", async ({page},info) => {
@@ -95,6 +245,10 @@ test.describe("guest phone", () => {
       await page.waitForTimeout(250);
       await page.screenshot({path:info.outputPath(tab+"-mobile.png")});
     }
+    await tap("showcase.bdd");
+    await expect.poll(async () => (await ui(page)).nodes["showcase.bdd.run"]?.[3]).toBeGreaterThanOrEqual(44);
+    await tap("showcase.bdd.run");
+    await text(page,"showcase.bdd.progress",10_000).toContain("4 / 4");
     await tap("showcase.close");
     await expect.poll(async () => (await ui(page)).nodes.showcase).toBeUndefined();
     expect(calls).toEqual([]);

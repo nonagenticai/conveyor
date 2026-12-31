@@ -157,6 +157,36 @@ pub fn tenant_state(active: Option<&str>, memberships: &[tenant::Membership]) ->
     TenantState::Ready
 }
 
+/// The facts that decide whether the bundled local samples may stand in for the record. Only
+/// an anonymous guest, or a page whose configuration never loaded, may see them: a signed-in
+/// principal, a refused read and an ended session all show their own state instead.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SampleGate {
+    /// No session exists.
+    pub signed_out: bool,
+    /// The boot failed before any sign-in mode was known, so no session can exist.
+    pub offline_boot: bool,
+    /// An access or refresh token is held.
+    pub credential: bool,
+    /// A principal, workspace, membership or manifest is known.
+    pub identity: bool,
+    /// A boot or session message is waiting to be read (an expired session, a failed sign-in).
+    pub notice: bool,
+    /// The server refused something and the refusal is on screen.
+    pub refused: bool,
+}
+
+impl SampleGate {
+    /// Whether samples may be shown. An offline boot carries its own notice; a signed-out
+    /// page with one is a session that ended, not a guest.
+    pub fn open(self) -> bool {
+        ((self.signed_out && !self.notice) || self.offline_boot)
+            && !self.credential
+            && !self.identity
+            && !self.refused
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,6 +198,54 @@ mod tests {
             kind: kind.to_string(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn samples_open_only_for_a_guest_or_an_offline_boot() {
+        let guest = SampleGate {
+            signed_out: true,
+            ..Default::default()
+        };
+        let offline = SampleGate {
+            offline_boot: true,
+            notice: true,
+            ..Default::default()
+        };
+        assert!(guest.open());
+        assert!(offline.open());
+        // Booting, signed in, choosing a workspace or failed after sign-in: none of them.
+        assert!(!SampleGate::default().open());
+        for base in [guest, offline] {
+            assert!(
+                !SampleGate {
+                    credential: true,
+                    ..base
+                }
+                .open()
+            );
+            assert!(
+                !SampleGate {
+                    identity: true,
+                    ..base
+                }
+                .open()
+            );
+            assert!(
+                !SampleGate {
+                    refused: true,
+                    ..base
+                }
+                .open()
+            );
+        }
+        // An expired session says so; it never turns into the guest tour.
+        assert!(
+            !SampleGate {
+                notice: true,
+                ..guest
+            }
+            .open()
+        );
     }
 
     #[test]

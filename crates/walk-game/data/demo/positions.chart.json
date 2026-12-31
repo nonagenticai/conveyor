@@ -20,6 +20,56 @@
         "status": "open",
         "meta": {},
         "version": 1
+      },
+      {
+        "id": "programme-lead",
+        "chain": "change",
+        "scope_kind": "programme",
+        "scope_id": "22222222-2222-4222-8222-222222222222",
+        "title": "Programme manager",
+        "status": "active",
+        "meta": {},
+        "version": 1
+      },
+      {
+        "id": "reliability-lead",
+        "chain": "change",
+        "scope_kind": "programme",
+        "scope_id": "2f6b1c40-5a3d-4e18-9b72-0c4d8e1f6a02",
+        "title": "Reliability manager",
+        "status": "active",
+        "meta": {},
+        "version": 1
+      },
+      {
+        "id": "lead",
+        "chain": "change",
+        "scope_kind": "project",
+        "scope_id": "meridian",
+        "title": "Access lead",
+        "status": "active",
+        "meta": {},
+        "version": 1
+      },
+      {
+        "id": "qa",
+        "chain": "change",
+        "scope_kind": "project",
+        "scope_id": "meridian",
+        "title": "Verification engineer",
+        "status": "active",
+        "meta": {},
+        "version": 1
+      },
+      {
+        "id": "guide",
+        "chain": "change",
+        "scope_kind": "project",
+        "scope_id": "onboarding",
+        "title": "Branch guide owner",
+        "status": "active",
+        "meta": {},
+        "version": 1
       }
     ],
     "edges": [],

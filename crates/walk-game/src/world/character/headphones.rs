@@ -57,10 +57,9 @@ pub(super) fn build() -> Mesh {
     band
 }
 
-pub(super) fn fit(maya: bool, seed: usize) -> Transform {
+pub(super) fn fit(maya: bool, cut: usize) -> Transform {
     // Measured ear centres are 8 mm behind the origin. The smaller rig
     // has a lower crown. Clear the extra volume of swept and curly cuts.
-    let cut = (seed >> 4) % 7;
     let height = match (maya, cut) {
         (true, 0) => 0.84,
         (true, _) => 0.94,

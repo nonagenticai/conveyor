@@ -1,9 +1,54 @@
 //! Local performance only. Neither a gesture nor a trip to a chair indicates job status.
+pub mod commute;
+
 use super::collision::{AVATAR_RADIUS, Aabb2, COLLEAGUE_RADIUS, CollisionMap};
 use super::navigation::Clearance;
 use super::seating::{PlayerSeat, SeatAssignment, SeatingPhase};
 use bevy_ecs::component::Component;
 use bevy_math::Vec2;
+
+/// What someone is doing with their hands. Set dressing for the floor: it is
+/// drawn from the clock and never from, or as, the state of any work item.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Activity {
+    /// Typing and reading at a desk, or simply standing.
+    #[default]
+    Rest,
+    /// Looking at a phone held in front of the chest.
+    Screen,
+    /// A phone held to the ear.
+    Call,
+    Coffee,
+}
+
+/// Length of one spell. Everyone's spells start at a different moment.
+const SPELL: f32 = 34.;
+
+impl Activity {
+    pub fn at(seed: usize, clock: f32, seated: bool) -> Self {
+        let t = clock + (seed % 1009) as f32 * 0.73;
+        let spell = (t / SPELL) as usize;
+        let into = t - spell as f32 * SPELL;
+        // Put everything down between spells.
+        if !(3. ..SPELL - 5.).contains(&into) {
+            return Self::Rest;
+        }
+        let draw = (seed.wrapping_mul(0x9e37) ^ spell.wrapping_mul(0x5bd1)) >> 3;
+        match (draw % 12, seated) {
+            (0 | 1, _) | (2, false) => Self::Coffee,
+            (3, _) | (4 | 5, false) => Self::Screen,
+            (6, _) => Self::Call,
+            _ => Self::Rest,
+        }
+    }
+
+    /// How far a cup is on its way to the lips, 0 to 1.
+    pub fn sip(seed: usize, clock: f32) -> f32 {
+        let t = (clock + (seed % 13) as f32 * 0.9) % 8.6;
+        let x = ((t - 2.).min(4.3 - t) / 0.8).clamp(0., 1.);
+        x * x * (3. - 2. * x)
+    }
+}
 
 #[derive(Component)]
 pub struct FloorRoutine {
@@ -67,6 +112,23 @@ impl FloorRoutine {
         };
     }
 
+    /// Whether someone's day begins in their chair. Most do. The rest are up
+    /// on a break when the floor opens, and the first thing they do is walk.
+    pub fn opens_seated(&self, assignment: &SeatAssignment) -> bool {
+        !self.on_early_break(assignment)
+    }
+
+    fn on_early_break(&self, assignment: &SeatAssignment) -> bool {
+        assignment.start_after >= 9. && self.seed % 3 == 1
+    }
+
+    pub fn activity(&self, person: usize, clock: f32, seated: bool) -> Activity {
+        if self.exchange.is_some() || self.welcoming || self.passing.is_some() {
+            return Activity::Rest;
+        }
+        Activity::at(person, clock, seated)
+    }
+
     pub fn resting_yaw(&self, seated: bool) -> f32 {
         if seated {
             return std::f32::consts::PI;
@@ -86,6 +148,18 @@ impl FloorRoutine {
         -1.60 + 0.91 * (phase.sin() * 1.8).tanh()
     }
 
+    /// A long, uneven spell at the desk, so a floor empties one chair at a
+    /// time. The opening spell is cut short by up to its whole length, or
+    /// every neighbour would stand up for the first time together.
+    fn sitting(&self) -> f32 {
+        let spell = 55. + (self.seed * 37 % 61) as f32;
+        if self.trips == 0 {
+            spell * (0.35 + (self.seed * 29 % 64) as f32 / 97.)
+        } else {
+            spell
+        }
+    }
+
     pub fn desk(
         &mut self,
         assignment: &mut SeatAssignment,
@@ -102,10 +176,8 @@ impl FloorRoutine {
         let before = assignment.phase;
         self.dwell += dt;
         match before {
-            SeatingPhase::Seated if self.dwell >= 10. + (self.seed % 9) as f32 => {
-                assignment.release()
-            }
-            SeatingPhase::Standing if !yielding && self.dwell >= 6. + (self.seed % 7) as f32 => {
+            SeatingPhase::Seated if self.dwell >= self.sitting() => assignment.release(),
+            SeatingPhase::Standing if !yielding && self.dwell >= 4. + (self.seed % 5) as f32 => {
                 assignment.phase = SeatingPhase::Moving
             }
             // Straighten before taking the first step away from the chair.
@@ -200,9 +272,7 @@ impl FloorRoutine {
         if self.outing.is_none() {
             if let Some(desk) = assignment {
                 let between_shifts = desk.phase == SeatingPhase::Standing;
-                let early = desk.phase == SeatingPhase::Assigned
-                    && desk.start_after >= 9.
-                    && self.seed % 3 == 1;
+                let early = desk.phase == SeatingPhase::Assigned && self.on_early_break(desk);
                 if self.desk_break || !(between_shifts || early) {
                     return false;
                 }
@@ -393,6 +463,11 @@ impl Traffic {
         }
     }
 
+    /// Plan new walks around somebody who keeps no lane of their own.
+    pub fn occupy(&mut self, position: Vec2) {
+        self.reserve(position, position);
+    }
+
     fn passing_space(&self, home: Vec2, position: Vec2, map: &CollisionMap) -> Option<Vec2> {
         let speed = self.velocity.length();
         if speed < 0.85 {
@@ -570,6 +645,98 @@ mod tests {
     }
 
     #[test]
+    fn most_chairs_are_taken_from_the_first_frame_and_stay_that_way() {
+        use crate::building::{StationKind, colleague_body, plan_floor, register_station};
+        use crate::model::building::Building;
+        use crate::model::seating::{SeatCandidate, seat_plan};
+        let floor = plan_floor(&Building::load(), 5).unwrap();
+        let mut map = CollisionMap::default();
+        floor
+            .stations
+            .iter()
+            .for_each(|s| register_station(&mut map, s));
+        let candidates: Vec<_> = floor
+            .stations
+            .iter()
+            .map(|s| SeatCandidate {
+                desk: s.kind == StationKind::Desk,
+                x: s.x,
+                z: s.z,
+            })
+            .collect();
+        let mut staff = Vec::new();
+        for (i, seat) in seat_plan(&candidates).into_iter().enumerate() {
+            let Some(mut seat) = seat else { continue };
+            let body = colleague_body(&floor.stations[i]);
+            let mut at = Vec2::new(body.x, body.z);
+            let routine = FloorRoutine::new(at, i + 65);
+            if routine.opens_seated(&seat) {
+                seat.phase = SeatingPhase::Seated;
+                at = seat.seat;
+            }
+            staff.push((routine, seat, at));
+        }
+        let player = PlayerSeat::default();
+        let mut traffic = Traffic::default();
+        let (mut taken, mut lowest, mut most_moving) = (0, staff.len(), 0);
+        let ticks = 6000;
+        for tick in 0..ticks {
+            traffic.reset(Vec2::new(-3., 11.));
+            for (routine, seat, _) in &staff {
+                routine.reserve(&mut traffic, Some(seat.seat));
+            }
+            let mut moving = 0;
+            for (routine, seat, at) in &mut staff {
+                let before = *at;
+                if !routine.patrol(at, Some(seat), &map, &mut traffic, 0.05) {
+                    routine.desk(seat, at, &map, &player, false, 0.05);
+                }
+                moving += usize::from(*at != before);
+            }
+            let seated = staff.iter().filter(|row| row.1.seated()).count();
+            if tick == 0 {
+                assert!(seated * 10 >= staff.len() * 6, "{seated}/{}", staff.len());
+                assert!(seated < staff.len());
+            }
+            taken += seated;
+            lowest = lowest.min(seated);
+            most_moving = most_moving.max(moving);
+        }
+        let share = taken as f32 / (ticks * staff.len()) as f32;
+        assert!((0.65..0.95).contains(&share), "{share}");
+        assert!(lowest * 5 >= staff.len() * 2, "{lowest}/{}", staff.len());
+        assert!(most_moving >= 1);
+    }
+
+    #[test]
+    fn hands_are_busy_out_of_step_and_mostly_on_the_desk() {
+        let people: Vec<usize> = (0..60)
+            .map(|i| crate::model::character_motion::identity::seed(&format!("Person {i}")))
+            .collect();
+        let mut seen = std::collections::HashMap::new();
+        let mut together = 0;
+        for tick in 0..600 {
+            let clock = tick as f32;
+            let now: Vec<_> = people
+                .iter()
+                .map(|seed| Activity::at(*seed, clock, true))
+                .collect();
+            for activity in &now {
+                *seen.entry(format!("{activity:?}")).or_insert(0) += 1;
+            }
+            together = together.max(now.iter().filter(|a| **a != Activity::Rest).count());
+        }
+        let share = |name: &str| seen[name] as f32 / 36_000.;
+        assert!((0.55..0.85).contains(&share("Rest")), "{seen:?}");
+        for name in ["Screen", "Call", "Coffee"] {
+            assert!(share(name) > 0.03, "{seen:?}");
+        }
+        assert!(together < 36, "{together}");
+        assert!((0..86).any(|t| Activity::sip(4, t as f32 * 0.1) > 0.99));
+        assert!((0..86).any(|t| Activity::sip(4, t as f32 * 0.1) == 0.));
+    }
+
+    #[test]
     fn one_wave_per_approach() {
         let mut r = FloorRoutine::new(Vec2::ZERO, 0);
         r.notice(2., false, 0.5);
@@ -740,15 +907,18 @@ mod tests {
         let map = CollisionMap::default();
         let mut player = PlayerSeat::default();
         let mut visits = 0;
-        for _ in 0..500 {
+        for _ in 0..3200 {
             let was = seat.seated();
             r.desk(&mut seat, &mut p, &map, &player, false, 0.05);
             if !was && seat.seated() {
                 visits += 1;
             }
         }
-        assert_eq!(visits, 2);
-        for _ in 0..300 {
+        assert!((3..=8).contains(&visits), "{visits}");
+        while !seat.seated() {
+            r.desk(&mut seat, &mut p, &map, &player, false, 0.05);
+        }
+        for _ in 0..3000 {
             r.desk(&mut seat, &mut p, &map, &player, true, 0.05);
         }
         assert!(seat.seated());

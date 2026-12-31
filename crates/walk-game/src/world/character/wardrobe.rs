@@ -1,8 +1,9 @@
 //! Garment patterns in bind space. Front and back occupy separate halves
 //! of the dye map so the placket, hardware and pockets stay on the chest.
+use crate::model::character_motion::identity::OUTFITS;
 use bevy::prelude::*;
 
-pub(super) const DYES: [[u8; 3]; 9] = [
+pub(super) const DYES: [[u8; 3]; OUTFITS] = [
     [24, 136, 139], // the player's petrol jacket
     [105, 53, 74],
     [62, 94, 146],
@@ -12,6 +13,10 @@ pub(super) const DYES: [[u8; 3]; 9] = [
     [195, 183, 157],
     [127, 165, 182],
     [191, 138, 64],
+    [70, 74, 84],
+    [104, 112, 76],
+    [46, 60, 104],
+    [206, 204, 194],
 ];
 
 pub(super) fn project(mesh: &mut Mesh, maya: bool) {
@@ -69,7 +74,11 @@ const BRASS: [u8; 3] = [222, 174, 106];
 const TRIM: [u8; 3] = [32, 42, 52];
 
 fn family(style: usize) -> usize {
-    if matches!(style, 1 | 4) { 3 } else { style % 3 }
+    if matches!(style, 1 | 4 | 9) {
+        3
+    } else {
+        style % 3
+    }
 }
 
 // Return both dye and relief so the normal map follows the folded lapel,

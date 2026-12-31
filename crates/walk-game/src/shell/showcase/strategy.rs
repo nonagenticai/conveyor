@@ -231,20 +231,15 @@ impl Map<'_> {
         );
         let (title, summary, _) = self.data[i];
         let summary = match (self.state.strategy, i, self.state.pilot.verified()) {
-            (0, 1, true) => "Access verified",
-            (1, 2, true) => "4 / 4 passed",
-            (1, 2, false) => "3 / 4 passed",
-            (1, 3, true) => "Waiting for guide",
-            (1, 3, false) => "Waiting for checks",
-            _ => summary,
+            (0, 1, true) => "Access verified".to_owned(),
+            (1, 2, _) => format!("{} / 4 passed", self.state.pilot.passed()),
+            (1, 3, true) => "Waiting for guide".to_owned(),
+            (1, 3, false) => "Waiting for checks".to_owned(),
+            _ => summary.to_owned(),
         };
         for (copy, size, ink) in [
             (title.to_uppercase(), 13., tint),
-            (
-                summary.to_owned(),
-                if self.compact { 15. } else { 18. },
-                self.t.ink,
-            ),
+            (summary, if self.compact { 15. } else { 18. }, self.t.ink),
         ] {
             child(
                 c,

@@ -116,6 +116,13 @@ pub struct Runtime {
     /// The read model's generation: only the newest read may apply its answer, so a slow
     /// boot read can never overwrite a write's refetch.
     pub read_generation: u64,
+    /// The manifest load's generation: only the newest load may settle the session.
+    manifest_generation: u64,
+    /// The session the held manifest was answered for.
+    manifest_for: Option<(String, String)>,
+    /// Bumped whenever the session ends, so an exchange or identity read that was already in
+    /// flight cannot bring the ended session back.
+    session_epoch: u64,
     /// The record a write just produced (the edit button's subject).
     pub selected: Option<Decision>,
     /// The current route (what the URL says).
@@ -165,17 +172,22 @@ impl Runtime {
     }
 }
 
-/// Only an anonymous guest or a fresh offline boot may use local samples.
-/// A failed sign-in, tenant selection or lost manifest must never substitute samples.
+/// Only an anonymous guest or a fresh offline boot may use local samples
+/// ([`session_flow::SampleGate`]).
 pub(crate) fn demo_available() -> bool {
     with(|rt| {
-        (rt.status == Status::SignedOut || (rt.status == Status::Error && rt.auth_mode.is_empty()))
-            && rt.token.is_none()
-            && rt.principal.is_none()
-            && rt.tenant.is_none()
-            && rt.manifest.is_empty()
-            && rt.memberships.is_empty()
-            && rt.problem.is_none()
+        session_flow::SampleGate {
+            signed_out: rt.status == Status::SignedOut,
+            offline_boot: rt.status == Status::Error && rt.auth_mode.is_empty(),
+            credential: rt.token.is_some() || rt.refresh_token.is_some(),
+            identity: rt.principal.is_some()
+                || rt.tenant.is_some()
+                || !rt.memberships.is_empty()
+                || !rt.manifest.is_empty(),
+            notice: rt.error.is_some(),
+            refused: rt.problem.is_some(),
+        }
+        .open()
     })
 }
 
@@ -378,6 +390,18 @@ fn build_headers(sent: &SentSession, extra: &[(String, String)]) -> Vec<(String,
     headers
 }
 
+fn session_epoch() -> u64 {
+    with(|rt| rt.session_epoch)
+}
+
+/// Ends the session `epoch` names; a refusal that arrives after that session already ended
+/// says nothing about the state the player is in now.
+fn expire_session(epoch: u64) {
+    if session_epoch() == epoch {
+        end_session(Some(EXPIRED_NOTICE));
+    }
+}
+
 fn store_refresh_token(value: &str) {
     session_set(REFRESH_KEY, value);
     with(|rt| rt.refresh_token = Some(value.to_string()));
@@ -415,10 +439,15 @@ async fn exchange_refresh_token() -> RefreshOutcome {
         ("accept".to_string(), "application/json".to_string()),
     ];
     let body = pkce::refresh_body(&client_id, &refresh);
+    let epoch = session_epoch();
     let reply = match request("POST", &pkce::token_url(&issuer), &headers, Some(body)).await {
         Ok(reply) => reply,
         Err(_) => return RefreshOutcome::Unavailable,
     };
+    // The player signed out while the exchange ran: its tokens belong to the ended session.
+    if session_epoch() != epoch {
+        return RefreshOutcome::Unavailable;
+    }
     let outcome = session_flow::refresh_outcome(reply.status, &reply.body);
     match &outcome {
         RefreshOutcome::Renewed {
@@ -482,10 +511,14 @@ async fn recover_session(sent: &SentSession) -> Result<String, ()> {
     {
         return Ok(current);
     }
+    let epoch = session_epoch();
     match refresh_access_token().await {
-        RefreshOutcome::Renewed { access_token, .. } => Ok(access_token),
+        RefreshOutcome::Renewed { access_token, .. } if session_epoch() == epoch => {
+            Ok(access_token)
+        }
+        RefreshOutcome::Renewed { .. } => Err(()),
         RefreshOutcome::Refused => {
-            end_session(Some(EXPIRED_NOTICE));
+            expire_session(epoch);
             Err(())
         }
         RefreshOutcome::Unavailable => Err(()),
@@ -502,6 +535,7 @@ async fn request_authenticated(
     body: Option<String>,
 ) -> Result<Reply, String> {
     let sent = sent_session();
+    let epoch = session_epoch();
     let headers = build_headers(&sent, extra);
     let reply = request(method, path, &headers, body.clone()).await?;
     if reply.status != 401 {
@@ -517,7 +551,7 @@ async fn request_authenticated(
     let headers = build_headers(&retry, extra);
     let reply = request(method, path, &headers, body).await?;
     if reply.status == 401 {
-        end_session(Some(EXPIRED_NOTICE));
+        expire_session(epoch);
     }
     Ok(reply)
 }
@@ -643,6 +677,7 @@ pub async fn get_json(path: &str) -> Result<Value, problem::Problem> {
 /// store included).
 pub async fn download_artefact(path: &str, name: &str) -> Result<(), problem::Problem> {
     let sent = sent_session();
+    let epoch = session_epoch();
     let (status, value) = download_once(&sent, path, name)
         .await
         .map_err(bridge_problem)?;
@@ -659,7 +694,7 @@ pub async fn download_artefact(path: &str, name: &str) -> Result<(), problem::Pr
                 .await
                 .map_err(bridge_problem)?;
             if status == 401 {
-                end_session(Some(EXPIRED_NOTICE));
+                expire_session(epoch);
             }
             download_result(status, &value)
         }
@@ -713,6 +748,13 @@ pub fn manifest_names() -> Vec<String> {
 /// The manifest's size (the screens reload their reads when it moves, e.g. on sign-in).
 pub fn manifest_len() -> usize {
     with(|rt| rt.manifest.len())
+}
+
+/// Whether the current session's manifest has been answered. An empty manifest is an answer;
+/// a manifest still in flight is not, and a grant must not be read as refused before it lands.
+pub(crate) fn manifest_ready() -> bool {
+    let session = session_key();
+    session.is_some() && with(|rt| rt.manifest_for == session)
 }
 
 /// The bridge's lifecycle.
@@ -867,14 +909,7 @@ async fn boot_inner() -> Result<(), String> {
     // stops at the choice instead of sending a manifest request the server must refuse
     // (measured 400 `active_tenant_required`, #1546).
     let ready = with(|rt| rt.status == Status::SignedIn && rt.tenant.is_some());
-    if ready {
-        if let Err(message) = load_manifest().await {
-            if with(|rt| rt.status) == Status::SignedOut {
-                touch();
-                return Ok(());
-            }
-            return Err(message);
-        }
+    if ready && load_manifest().await? {
         let _ = refresh_decisions().await;
     }
     touch();
@@ -969,6 +1004,8 @@ async fn refresh_me_flow(retry: MeRetry) -> Result<(), String> {
     if credentialless {
         with(|rt| {
             rt.status = Status::SignedOut;
+            // Reached by a boot or an explicit "Try again": the earlier notice is answered.
+            rt.error = None;
             rt.principal = None;
             rt.principal_id = None;
             rt.memberships.clear();
@@ -979,7 +1016,13 @@ async fn refresh_me_flow(retry: MeRetry) -> Result<(), String> {
         return Ok(());
     }
     let sent = sent_session();
-    let reply = request("GET", "/api/me", &build_headers(&sent, &[]), None).await?;
+    let epoch = session_epoch();
+    let reply = request("GET", "/api/me", &build_headers(&sent, &[]), None).await;
+    // Signed out while the identity read ran: its answer must not sign the player back in.
+    if session_epoch() != epoch {
+        return Ok(());
+    }
+    let reply = reply?;
     if reply.status == 401 {
         let renewable = with(|rt| rt.token.is_some() || rt.refresh_token.is_some())
             || !session_get(REFRESH_KEY).is_empty();
@@ -1151,24 +1194,33 @@ async fn refresh_me_flow(retry: MeRetry) -> Result<(), String> {
     Ok(())
 }
 
-/// `GET /api/actions`: the role-filtered manifest, cached for the page's life.
-async fn load_manifest() -> Result<(), String> {
+/// `GET /api/actions`: the role-filtered manifest, cached for the page's life. `Ok(false)`
+/// means the session it was asked for has ended or was replaced: neither its answer nor its
+/// failure says anything about the session the player holds now.
+async fn load_manifest() -> Result<bool, String> {
     let Some(session) = session_key() else {
-        return Ok(());
+        return Ok(false);
     };
+    let generation = with(|rt| {
+        rt.manifest_generation += 1;
+        rt.manifest_generation
+    });
     let extra = vec![("accept".to_string(), "application/json".to_string())];
-    let reply = request_authenticated("GET", "/api/actions", &extra, None).await?;
+    let reply = request_authenticated("GET", "/api/actions", &extra, None).await;
+    if session_key().as_ref() != Some(&session) || with(|rt| rt.manifest_generation) != generation {
+        return Ok(false);
+    }
+    let reply = reply?;
     if reply.status != 200 {
         return Err(format!("/api/actions answered {}", reply.status));
     }
     let entries = manifest::parse(&reply.body);
-    if session_key().as_ref() == Some(&session) {
-        with(|rt| {
-            rt.manifest = entries;
-            rt.error = None;
-        });
-    }
-    Ok(())
+    with(|rt| {
+        rt.manifest = entries;
+        rt.manifest_for = Some(session);
+        rt.error = None;
+    });
+    Ok(true)
 }
 
 /// `decisions.list`: the read model the panel shows and a write refetches.
@@ -1274,9 +1326,9 @@ pub fn sign_in() {
 /// The primary write: `decisions.create` with the manifest's Idempotency-Key rule, then the
 /// read model refetch and the live subscription on the new record's topic.
 pub fn create_decision() {
-    if with(|rt| rt.status) != Status::SignedIn {
+    let Some(session) = session_key() else {
         return;
-    }
+    };
     spawn_local(async move {
         let name = "decisions.create";
         let needs_key = with(|rt| manifest::needs_idempotency_key(&rt.manifest, name));
@@ -1298,6 +1350,10 @@ pub fn create_decision() {
             if needs_key { Some(key.as_str()) } else { None },
         )
         .await;
+        // The record belongs to the session that wrote it, never to the one that replaced it.
+        if session_key().as_ref() != Some(&session) {
+            return;
+        }
         match result {
             Ok(output) => {
                 let decision = Decision {
@@ -1320,7 +1376,9 @@ pub fn create_decision() {
                     rt.selected = Some(decision.clone());
                 });
                 let _ = refresh_decisions().await;
-                let _ = subscribe(&decision.id).await;
+                if session_key().as_ref() == Some(&session) {
+                    let _ = subscribe(&decision.id).await;
+                }
             }
             Err(problem) => with(|rt| rt.problem = Some(problem)),
         }
@@ -1335,6 +1393,10 @@ pub fn create_decision() {
 pub fn end_session(notice: Option<&str>) {
     close_stream();
     with(|rt| {
+        rt.session_epoch += 1;
+        // An in-flight `decisions.list` must not land its rows after the session ended.
+        rt.read_generation += 1;
+        rt.manifest_for = None;
         rt.token = None;
         rt.refresh_token = None;
         rt.principal = None;
@@ -1423,6 +1485,7 @@ pub fn choose_tenant(tenant_id: &str) {
         // Invalidate any in-flight `refresh_decisions` for the previous tenant so its answer
         // cannot land in the newly cleared read model.
         rt.read_generation += 1;
+        rt.manifest_for = None;
         rt.manifest.clear();
         rt.decisions.clear();
         rt.selected = None;
@@ -1443,20 +1506,17 @@ pub fn choose_tenant(tenant_id: &str) {
     });
     touch();
     spawn_local(async move {
-        if let Err(message) = load_manifest().await {
-            if with(|rt| rt.status) != Status::SignedOut {
-                with(|rt| {
-                    rt.status = Status::Error;
-                    rt.error = Some(message);
-                    rt.manifest.clear();
-                });
+        match load_manifest().await {
+            Ok(true) => {
+                let _ = refresh_decisions().await;
             }
-        } else {
-            with(|rt| {
-                rt.status = Status::SignedIn;
-                rt.error = None;
-            });
-            let _ = refresh_decisions().await;
+            // Signed out, or another workspace was chosen: that flow owns the state.
+            Ok(false) => return,
+            Err(message) => with(|rt| {
+                rt.status = Status::Error;
+                rt.error = Some(message);
+                rt.manifest.clear();
+            }),
         }
         touch();
     });
@@ -1465,9 +1525,9 @@ pub fn choose_tenant(tenant_id: &str) {
 /// The `If-Match` write: `decisions.update` on the record the create produced, at the version
 /// the read model holds. A stale version is refused `412` and shown verbatim.
 pub fn edit_decision() {
-    if with(|rt| rt.status) != Status::SignedIn {
+    let Some(session) = session_key() else {
         return;
-    }
+    };
     spawn_local(async move {
         let Some(decision) = with(|rt| rt.selected.clone()) else {
             with(|rt| {
@@ -1483,6 +1543,9 @@ pub fn edit_decision() {
         let title = edit_title(&decision.title);
         let input = json!({ "id": decision.id, "title": title });
         let result = invoke("decisions.update", input, Some(decision.version), None).await;
+        if session_key().as_ref() != Some(&session) {
+            return;
+        }
         match result {
             Ok(output) => {
                 let updated = Decision {
@@ -1664,15 +1727,17 @@ fn recover_stream() {
         return;
     }
     with(|rt| rt.sse_auth = next);
+    let session = session_key();
     spawn_local(async move {
         let sent = SentSession {
             token: sent_token,
             tenant: with(|rt| rt.tenant.clone()),
         };
+        // Reopen only for the session that lost it, and never over a stream that replaced it.
         if recover_session(&sent).await.is_ok()
-            && with(|rt| {
-                rt.status == Status::SignedIn && rt.sse_topic.as_deref() == Some(topic.as_str())
-            })
+            && session.is_some()
+            && session_key() == session
+            && with(|rt| rt.sse_handle.is_none() && rt.sse_topic.as_deref() == Some(topic.as_str()))
         {
             let _ = open_stream(&topic, Some(&last_id));
             touch();

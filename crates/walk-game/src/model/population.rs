@@ -412,8 +412,9 @@ impl Population {
 
 /// A deep link selects a tenant station before sign-in finishes and its population lands.
 /// Keep that selection until the reads settle, then drop it if the record is not there.
-pub fn keep_selection(rooms: &[Room], id: &str, settled: bool) -> bool {
-    rooms.iter().any(|room| room.id == id) || (!settled && dynamic_kind(id).is_some())
+/// `ended` means the session it was selected in is over: its station never carries over.
+pub fn keep_selection(rooms: &[Room], id: &str, settled: bool, ended: bool) -> bool {
+    rooms.iter().any(|room| room.id == id) || (!settled && !ended && dynamic_kind(id).is_some())
 }
 
 #[cfg(test)]
@@ -422,9 +423,15 @@ mod tests {
 
     #[test]
     fn a_deep_linked_station_survives_until_its_population_settles() {
-        assert!(keep_selection(&[], "project:p-1", false));
-        assert!(!keep_selection(&[], "project:p-1", true));
-        assert!(!keep_selection(&[], "not-a-room", false));
+        assert!(keep_selection(&[], "project:p-1", false, false));
+        assert!(!keep_selection(&[], "project:p-1", true, false));
+        assert!(!keep_selection(&[], "not-a-room", false, false));
+    }
+
+    #[test]
+    fn a_station_never_outlives_the_session_it_was_selected_in() {
+        assert!(!keep_selection(&[], "project:p-1", false, true));
+        assert!(!keep_selection(&[], "position:u-1", true, true));
     }
 
     use serde_json::json;

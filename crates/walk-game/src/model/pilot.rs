@@ -16,6 +16,67 @@ impl Outcome {
             Self::SignIn => "Back at sign-in. No private records shown.",
         }
     }
+
+    /// What this outcome does to the ArchiMate, BPMN or UML view of the contract.
+    pub fn link(self, diagram: usize) -> &'static str {
+        match (diagram, self) {
+            (0, Self::Workspace) => "All services active. Token signing serves Verify identity.",
+            (0, _) => "Affected: Account access and Authentication. Token signing is idle.",
+            (1, Self::Workspace) => "Yes branch taken. Issue session.",
+            (1, Self::SignIn) => "No branch taken. Sign in again.",
+            (1, _) => "No branch taken. Deny access.",
+            (_, Self::Workspace) => "The signer returns one session token.",
+            _ => "Token signing suppressed. The signer receives no request.",
+        }
+    }
+
+    /// The symbol a diagram opens on: the service or branch this outcome reaches.
+    pub fn focus(self, diagram: usize) -> usize {
+        match (diagram, self) {
+            (0, Self::Workspace) => 5,
+            (1, Self::Workspace) => 2,
+            (0 | 1, _) => 3,
+            _ => 1,
+        }
+    }
+
+    /// How a layered-view element takes part. Rows run business, application,
+    /// technology, with the realized service on the right.
+    pub fn role(self, element: usize) -> Role {
+        match (self, element) {
+            (Self::Workspace, _) => Role::Active,
+            (_, 1 | 3) => Role::Affected,
+            (_, 4 | 5) => Role::Idle,
+            _ => Role::Active,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    Active,
+    Affected,
+    Idle,
+}
+
+/// The mark on a scenario's evidence card.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stamp {
+    Pending,
+    Evidence,
+    Verified,
+    Failed,
+}
+
+impl Stamp {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Pending => "PENDING",
+            Self::Evidence => "EVIDENCE",
+            Self::Verified => "VERIFIED",
+            Self::Failed => "FAILED",
+        }
+    }
 }
 
 enum Example {
@@ -197,26 +258,82 @@ pub fn schedule(delay: bool) -> [Slot; TASKS.len()] {
     slots
 }
 
+/// The staged run lights three clauses, then lands one stamp per scenario.
+const CLAUSES: u8 = 3;
+const BEATS: u8 = CLAUSES + CASES.len() as u8;
+
 /// Three denial cases have recorded evidence. Simulating the full suite adds
 /// the positive sign-in. Schedule changes are independent of verification.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct Pilot {
     simulated: bool,
+    /// The current beat of a staged run, or zero at rest.
+    beat: u8,
     pub delay: bool,
 }
 
 impl Pilot {
-    pub fn toggle_suite(&mut self) {
-        self.simulated = !self.simulated;
+    /// Start a staged run. An instant run, or a second press, goes to the result.
+    pub fn run(&mut self, instant: bool) {
+        self.simulated = instant || self.running();
+        self.beat = u8::from(!self.simulated);
+    }
+
+    pub fn reset(&mut self) {
+        self.simulated = false;
+        self.beat = 0;
+    }
+
+    pub fn advance(&mut self) {
+        if self.beat == BEATS {
+            self.beat = 0;
+            self.simulated = true;
+        } else if self.running() {
+            self.beat += 1;
+        }
     }
 
     pub fn simulated(self) -> bool {
         self.simulated
     }
 
+    pub fn running(self) -> bool {
+        self.beat > 0
+    }
+
+    /// The clause being read on this beat.
+    pub fn reading(self) -> Option<usize> {
+        (1..=CLAUSES)
+            .contains(&self.beat)
+            .then(|| usize::from(self.beat - 1))
+    }
+
+    /// The scenario whose stamp lands on this beat.
+    pub fn landing(self) -> Option<usize> {
+        self.beat.checked_sub(CLAUSES + 1).map(usize::from)
+    }
+
+    pub fn lit(self, step: usize) -> bool {
+        !self.running() || step < usize::from(self.beat)
+    }
+
     pub fn outcome(self, index: usize) -> Option<Outcome> {
         let case = CASES.get(index)?;
-        (self.simulated || index != 0).then(|| case.example.simulate())
+        let observed = if self.running() {
+            self.landing().is_some_and(|last| index <= last)
+        } else {
+            self.simulated || index != 0
+        };
+        observed.then(|| case.example.simulate())
+    }
+
+    pub fn stamp(self, index: usize) -> Stamp {
+        match self.outcome(index) {
+            None => Stamp::Pending,
+            Some(seen) if seen != CASES[index].expected => Stamp::Failed,
+            Some(_) if self.simulated || self.running() => Stamp::Verified,
+            Some(_) => Stamp::Evidence,
+        }
     }
 
     pub fn passed(self) -> usize {
@@ -243,10 +360,22 @@ impl Pilot {
         let week = schedule(self.delay)[4].start + 1;
         let action = if self.verified() {
             "Quality cleared   /   Finish the branch guide"
+        } else if self.running() {
+            "Quality checking   /   Contract suite running"
         } else {
             "Quality pending   /   Run all cases in Gherkin"
         };
         format!("PILOT W{week}   /   {action}")
+    }
+
+    /// The release decision shared by the schedule and strategy views.
+    pub fn gate(self) -> String {
+        format!(
+            "QUALITY GATE   {}   /   {} OF {} PASSED",
+            if self.verified() { "RELEASED" } else { "HELD" },
+            self.passed(),
+            CASES.len()
+        )
     }
 }
 
@@ -262,7 +391,7 @@ mod tests {
         assert_eq!(pilot.outcome(2), Some(Outcome::ContactSupport));
         assert_eq!(pilot.outcome(3), Some(Outcome::SignIn));
         assert_eq!(pilot.progress(3), 75);
-        pilot.toggle_suite();
+        pilot.run(true);
         assert_eq!(pilot.outcome(0), Some(Outcome::Workspace));
         assert!(pilot.verified());
         assert_eq!(pilot.progress(3), 100);
@@ -273,12 +402,82 @@ mod tests {
     fn quality_reset_keeps_the_schedule_change() {
         let mut pilot = Pilot::default();
         assert!(pilot.status().contains("PILOT W9"));
-        pilot.toggle_suite();
+        pilot.run(true);
         pilot.delay = true;
         assert!(pilot.status().contains("PILOT W11   /   Quality cleared"));
-        pilot.toggle_suite();
+        pilot.reset();
         assert!(!pilot.verified());
         assert!(pilot.status().contains("PILOT W11   /   Quality pending"));
+    }
+
+    #[test]
+    fn a_staged_run_lights_clauses_then_lands_each_stamp() {
+        let mut pilot = Pilot::default();
+        assert_eq!(pilot.stamp(0), Stamp::Pending);
+        assert_eq!(pilot.stamp(2), Stamp::Evidence);
+        pilot.run(false);
+        for step in 0..3 {
+            assert_eq!(pilot.reading(), Some(step));
+            assert!(pilot.lit(step) && !pilot.lit(step + 1));
+            assert_eq!(pilot.passed(), 0);
+            pilot.advance();
+        }
+        for case in 0..CASES.len() {
+            assert_eq!(pilot.landing(), Some(case));
+            assert_eq!(pilot.passed(), case + 1);
+            assert_eq!(pilot.stamp(case), Stamp::Verified);
+            pilot.advance();
+        }
+        assert!(pilot.simulated() && !pilot.running() && pilot.verified());
+        let settled = pilot;
+        pilot.advance();
+        assert!(pilot == settled);
+        pilot.reset();
+        assert!(pilot == Pilot::default());
+    }
+
+    #[test]
+    fn a_second_press_skips_to_the_result() {
+        let mut staged = Pilot::default();
+        staged.run(false);
+        staged.advance();
+        staged.run(false);
+        let mut instant = Pilot::default();
+        instant.run(true);
+        assert!(staged == instant && staged.verified());
+    }
+
+    #[test]
+    fn the_quality_gate_follows_the_suite_and_ignores_the_delay() {
+        let mut pilot = Pilot::default();
+        assert_eq!(pilot.gate(), "QUALITY GATE   HELD   /   3 OF 4 PASSED");
+        pilot.delay = true;
+        assert!(pilot.gate().contains("HELD"));
+        pilot.run(true);
+        assert_eq!(pilot.gate(), "QUALITY GATE   RELEASED   /   4 OF 4 PASSED");
+        pilot.reset();
+        assert!(pilot.gate().contains("HELD") && pilot.delay);
+    }
+
+    #[test]
+    fn a_locked_account_reaches_every_diagram() {
+        let locked = CASES[2].expected;
+        assert_eq!(locked.focus(1), 3);
+        assert!(locked.link(1).contains("Deny access"));
+        assert!(locked.link(2).contains("suppressed"));
+        let roles = [0, 1, 2, 3, 4, 5].map(|i| locked.role(i));
+        assert_eq!(
+            roles,
+            [
+                Role::Active,
+                Role::Affected,
+                Role::Active,
+                Role::Affected,
+                Role::Idle,
+                Role::Idle
+            ]
+        );
+        assert!((0..6).all(|i| Outcome::Workspace.role(i) == Role::Active));
     }
 
     #[test]

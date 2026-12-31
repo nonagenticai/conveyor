@@ -89,6 +89,7 @@ impl Plugin for ShellPlugin {
                 (
                     hud::sync,
                     hud::sync_prompt,
+                    hud::mission::sync,
                     hud::sync_clock,
                     settings::sync,
                     settings::repaint,

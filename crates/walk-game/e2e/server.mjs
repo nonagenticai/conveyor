@@ -36,7 +36,7 @@ const types = {
 
 const compress = promisify(gzip);
 const packedAssets = new Set([
-  "/pkg/walk_game_bg.wasm", "/pkg/walk_game.js", "/boot.js", "/platform.js", "/game.css",
+  "/pkg/walk_game_bg.wasm", "/pkg/walk_game.js", "/boot.js", "/platform.js", "/audio.js", "/game.css",
   "/assets/models/demo-maya.glb", "/assets/models/demo-sam.glb", "/assets/models/demo-monitor.glb",
 ]);
 const compressed = new Map();

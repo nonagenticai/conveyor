@@ -4,7 +4,10 @@ use crate::{
     building::{materials::Art, scene::ROOM_HEIGHT},
     model::{
         layout::{GLASS_Z, SLAB_W},
-        sky::{SkyFade, weather::daylight},
+        sky::{
+            SkyFade,
+            weather::{daylight, inscatter},
+        },
     },
 };
 use bevy::{light::EnvironmentMapLight, pbr::DistanceFog, prelude::*};
@@ -13,6 +16,8 @@ use bevy::{light::EnvironmentMapLight, pbr::DistanceFog, prelude::*};
 pub(crate) struct Lighting {
     pub night: SkyFade,
     pub rain: SkyFade,
+    /// The blends last written to the scene; nothing is written until then.
+    applied: Option<(f32, f32)>,
 }
 
 /// Original intensity survives reversals and newly furnished floors.
@@ -37,10 +42,9 @@ pub(super) fn update(
     mut fog: Query<&mut DistanceFog>,
     mut lamps: Query<(&CeilingLamp, &mut PointLight)>,
     art: Res<Art>,
+    city: Option<Res<super::environment::City>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let before = lighting.night.blend();
-    let was_wet = lighting.rain.blend();
     lighting.night.advance(time.delta_secs());
     lighting.rain.advance(time.delta_secs());
     let wet = lighting.rain.blend();
@@ -102,14 +106,15 @@ pub(super) fn update(
         }
     }
     for (lamp, mut light) in &mut lamps {
-        let intensity = lamp.0 * (1. + 0.34 * t + 0.12 * wet);
+        let intensity = lamp.0 * (1. + 1.15 * t + 0.12 * wet);
         if light.intensity != intensity {
             light.intensity = intensity;
         }
     }
-    if before == t && was_wet == wet {
+    if lighting.applied == Some((t, wet)) {
         return;
     }
+    lighting.applied = Some((t, wet));
     let blend = |a: Color, b: Color| a.to_linear().mix(&b.to_linear(), t);
     for mut light in &mut sun {
         light.illuminance = daylight.sun_lux;
@@ -120,7 +125,11 @@ pub(super) fn update(
             )
             .into();
     }
-    ambient.color = blend(Color::srgb(0.62, 0.77, 0.94), Color::srgb(0.37, 0.53, 1.)).into();
+    // After dark the ceiling and pale walls carry the fixtures' light round
+    // the room. Keep it cooler than the lamps but not saturated blue, so
+    // faces, cloth and stone all hold their colour and form.
+    ambient.color = blend(Color::srgb(0.62, 0.77, 0.94), Color::srgb(0.70, 0.76, 0.98)).into();
+    ambient.brightness = 168. + 300. * t;
     for mut haze in &mut fog {
         haze.color = blend(Color::srgb(0.91, 0.62, 0.47), Color::srgb(0.07, 0.11, 0.27))
             .mix(
@@ -129,31 +138,54 @@ pub(super) fn update(
             )
             .into();
         haze.falloff = bevy::pbr::FogFalloff::Linear {
-            start: 40. - 26. * wet,
-            end: 400. - 270. * wet,
+            start: 60. - 46. * wet,
+            end: 900. - 760. * wet,
         };
-        haze.directional_light_color =
-            blend(Color::srgb(1., 0.75, 0.5), Color::srgb(0.16, 0.26, 0.6))
-                .mix(
-                    &blend(Color::srgb(0.46, 0.55, 0.67), Color::srgb(0.08, 0.16, 0.36)),
-                    wet,
-                )
-                .into();
+        // Choose what the haze adds around the sun, not what multiplies it.
+        let scattered = blend(
+            Color::linear_rgb(0.55, 0.26, 0.09),
+            Color::linear_rgb(0.01, 0.02, 0.05),
+        )
+        .mix(
+            &blend(
+                Color::linear_rgb(0.10, 0.11, 0.12),
+                Color::linear_rgb(0.008, 0.014, 0.03),
+            ),
+            wet,
+        );
+        let [r, g, b] = inscatter(
+            [scattered.red, scattered.green, scattered.blue],
+            daylight.sun_lux,
+        );
+        haze.directional_light_color = Color::linear_rgb(r, g, b);
     }
-    for (handle, dusk, night) in [
-        (&art.city, Color::WHITE, Color::srgb(0.19, 0.3, 0.64)),
-        (&art.facade, Color::WHITE, Color::srgb(0.28, 0.41, 0.66)),
-        (&art.windows, Color::BLACK, Color::linear_rgb(2.4, 2.1, 1.8)),
-    ] {
+    // The sky plate, the district and its lamps.
+    let mut sky = blend(Color::WHITE, Color::srgb(0.24, 0.35, 0.66));
+    sky.red *= 1. - 0.74 * wet;
+    sky.green *= 1. - 0.5 * wet;
+    sky.blue *= 1. - 0.22 * wet;
+    let paint = |materials: &mut Assets<StandardMaterial>, handle, color: LinearRgba| {
         if let Some(mut material) = materials.get_mut(handle) {
-            let mut color = blend(dusk, night);
-            if handle == &art.city {
-                color.red *= 1. - 0.74 * wet;
-                color.green *= 1. - 0.5 * wet;
-                color.blue *= 1. - 0.22 * wet;
-            }
             material.base_color = color.into();
         }
+    };
+    paint(&mut materials, &art.city, sky);
+    if let Some(city) = city {
+        // Rain takes the warmth out of the walls before it darkens them.
+        let walls = blend(Color::WHITE, Color::linear_rgb(0.13, 0.17, 0.30)).mix(
+            &blend(
+                Color::linear_rgb(0.56, 0.68, 0.84),
+                Color::linear_rgb(0.10, 0.13, 0.22),
+            ),
+            wet,
+        );
+        paint(&mut materials, &city.daylight, walls);
+        let shine = (0.26 + 0.9 * t + 0.2 * wet).min(1.2);
+        paint(
+            &mut materials,
+            &city.glow,
+            LinearRgba::rgb(shine, shine, shine),
+        );
     }
 }
 

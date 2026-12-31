@@ -218,10 +218,9 @@ pub(super) fn sync() {
                         let output = value.get("output").cloned().unwrap_or(value);
                         state.set_load(aux, Load::Ready(output));
                     }
-                    None => state.set_load(
-                        aux,
-                        Load::Failed(format!("the demo has no rows for {action}")),
-                    ),
+                    None => {
+                        state.set_load(aux, Load::Failed(super::demo::missing(&Default::default())))
+                    }
                 }
             } else if runtime::granted(action) {
                 let generation = state.bump(aux);
@@ -311,11 +310,13 @@ pub(super) fn submit(forms: &mut Forms) {
         return;
     }
     state::touch();
-    let path = format!("/meetings/{meeting}");
+    let Some(sent) = state::sent() else {
+        return;
+    };
     spawn_local(async move {
         let input = json!({"meeting_id": meeting, "approval_id": approval, "title": title});
         let result = runtime::invoke_action("meetings.minutes_publish", input, None, None).await;
-        if state::open_path().as_deref() != Some(path.as_str()) {
+        if !sent.current() {
             return;
         }
         match result {
@@ -368,11 +369,13 @@ fn close_meeting() {
         return;
     }
     state::touch();
-    let path = format!("/meetings/{meeting}");
+    let Some(sent) = state::sent() else {
+        return;
+    };
     spawn_local(async move {
         let input = json!({"meeting_id": meeting});
         let result = runtime::invoke_action("meetings.close", input, None, None).await;
-        if state::open_path().as_deref() != Some(path.as_str()) {
+        if !sent.current() {
             return;
         }
         match result {

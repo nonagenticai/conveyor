@@ -13,17 +13,38 @@ pub struct Face {
     /// values spread them. This is independent of smiling.
     pub rounding: f32,
     pub brow_tilt: f32,
+    /// How far the open lids rest over the iris. An eye held wide open with
+    /// white above it reads as a stare, whatever the rest of the face does.
+    pub ease: f32,
+}
+
+/// Fixational drift between the larger glances: a new, tiny offset a few
+/// times a second, held still in between. Under one degree either way.
+fn tremor(clock: f32, seed: usize) -> Vec2 {
+    let beat = clock * 2.3 + (seed % 251) as f32 * 0.37;
+    let step = |n: f32| {
+        let noise = |k: f32| ((n * k + (seed % 97) as f32).sin() * 4375.85).fract();
+        Vec2::new(noise(12.99), noise(78.23) * 0.6) * 0.013
+    };
+    let n = beat.floor();
+    // Unequal holds, so the eyes never tick like a clock.
+    let hold = 0.25 + 0.5 * (n * 7.31).sin().abs();
+    if beat - n < hold {
+        step(n)
+    } else {
+        step(n + 0.5)
+    }
 }
 
 impl Face {
     /// The cheek pushes the lower lid up before the upper lid follows.
     /// A full blink always closes to the same point, even mid-smile.
     pub fn lower_lid(&self) -> f32 {
-        self.blink + (1. - self.blink) * self.smile * 0.37
+        self.blink + (1. - self.blink) * (self.smile * 0.37 + self.ease * 0.25)
     }
 
     pub fn upper_lid(&self) -> f32 {
-        self.blink + (1. - self.blink) * self.smile * 0.085
+        self.blink + (1. - self.blink) * (self.smile * 0.085 + self.ease)
     }
 
     /// Small paired fixations, with opposite inward yaw for near targets.
@@ -89,6 +110,13 @@ impl Face {
         // Eyes lead the listening head dip. Brows lift first, then relax
         // as the mouth corners lift on the answering nod.
         let warmth = 0.72 + 0.28 * character;
+        let glance = glance + tremor(clock, seed) * (1. - blink);
+        // The upper lid rides down with the eye and lifts with the brow. A
+        // slow drift keeps a resting face from setting like a mask.
+        let drift = (clock * 0.31 + character * 6.).sin();
+        let ease = (0.17 + 0.03 * drift + 0.9 * glance.y.max(0.)) * (1. - 0.45 * greeting)
+            - 0.05 * attention;
+        let content = (0.13 + 0.05 * (clock * 0.23 + character * 9.).sin()) * (1. - attention);
         let smile = 0.19 + 0.61 * pulse(turn, 0., 2.) + 0.62 * acknowledge;
         // Shape the corners slightly ahead of each syllable. Suppress the
         // spread on a broad smile to keep the cheeks within the skin.
@@ -100,8 +128,12 @@ impl Face {
             glance: glance + Vec2::Y * (0.085 * glance_down * attention),
             blink,
             jaw: phrase * syllable * attention,
-            smile: (warmth * (greeting * 0.85 + attention * smile)).min(1.),
-            brow: (greeting + attention * (0.12 + 0.74 * phrase + 0.81 * listen)).min(1.),
+            smile: (warmth * (content + greeting * 0.85 + attention * smile)).min(1.),
+            ease: ease.clamp(0.04, 0.3),
+            brow: (0.05 * drift.max(0.)
+                + greeting
+                + attention * (0.12 + 0.74 * phrase + 0.81 * listen))
+                .min(1.),
         }
     }
 }
@@ -201,9 +233,33 @@ mod tests {
     fn fixations_hold_then_return_to_centre() {
         let gaze = Gaze::default();
         let eye = |t, attention| Face::sample(t, 0, 0., attention, 0., false).eye(&gaze, 1.);
-        assert_eq!(eye(1., 0.), eye(1.7, 0.));
+        // Still to within the drift that keeps a fixation alive.
+        let still = |a: Vec2, b: Vec2| a.distance(b) < 0.032;
+        assert!(still(eye(1., 0.), eye(1.7, 0.)));
         assert!(eye(1., 0.).x > eye(1., 1.).x);
         assert!(eye(2.6, 1.).y > 0.);
-        assert_eq!(eye(10.7, 0.), Vec2::ZERO);
+        assert!(still(eye(10.7, 0.), Vec2::ZERO));
+    }
+
+    #[test]
+    fn a_resting_face_has_relaxed_lids_and_living_eyes() {
+        for seed in [0, 7, 3456] {
+            let (mut blinks, mut closed, mut moves) = (0, false, 0);
+            let mut before = Vec2::ZERO;
+            for i in 0..3600 {
+                let face = Face::sample(i as f32 / 60., seed, 0., 0., 0., true);
+                // Never wide open, never sleepy, and not a blank mouth.
+                assert!((0.1..=1.).contains(&face.upper_lid()));
+                assert!(face.blink > 0. || face.upper_lid() < 0.36);
+                assert!(face.smile > 0.04 && face.smile < 0.25);
+                blinks += usize::from(face.blink > 0.5 && !closed);
+                closed = face.blink > 0.5;
+                let eye = face.eye(&Gaze::default(), 1.);
+                moves += usize::from(eye.distance(before) > 0.003);
+                before = eye;
+            }
+            assert!((12..=20).contains(&blinks), "{blinks} blinks a minute");
+            assert!((90..900).contains(&moves), "{moves} saccades a minute");
+        }
     }
 }

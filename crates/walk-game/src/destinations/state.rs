@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use wasm_bindgen_futures::spawn_local;
 
 use crate::destinations::screens::{self, ActionSpec, BoardSpec, ScreenSpec, WriteSpec};
+use crate::platform::problem::Problem;
 use crate::platform::runtime;
 use crate::ui::schema::{FieldSpec, fields_from_schema};
 
@@ -172,6 +173,8 @@ pub struct State {
     /// The manifest length the reads were fetched against (a sign-in reloads them).
     pub manifest_len: usize,
     session_key: Option<(String, String)>,
+    /// Whether the open screen was filled from the local samples.
+    demo: bool,
     read_request: u64,
 }
 
@@ -198,6 +201,7 @@ impl State {
             seen_frames: 0,
             manifest_len: 0,
             session_key: None,
+            demo: false,
             read_request: 0,
         }
     }
@@ -263,9 +267,45 @@ pub fn manifest_len() -> usize {
     with(|state| state.manifest_len)
 }
 
+/// Whether the screen was opened for another session or source. A guest whose sign-in fails
+/// keeps no session key either way, so the source is compared too: the samples must leave.
 pub fn session_changed() -> bool {
     let session = runtime::session_key();
-    with(|state| state.session_key != session)
+    let demo = is_demo();
+    with(|state| state.session_key != session || state.demo != demo)
+}
+
+/// The screen and session a request was sent for. Its answer is applied only while both still
+/// stand, so a reply that outlives a workspace change or a sign-out says nothing to the next.
+#[derive(Clone)]
+pub(super) struct Sent {
+    generation: u64,
+    session: Option<(String, String)>,
+}
+
+/// Stamps a request from the open screen; `None` when no screen is open, or when the screen
+/// still shows a session that has already been replaced.
+pub(super) fn sent() -> Option<Sent> {
+    if session_changed() {
+        return None;
+    }
+    with(|state| {
+        Some(Sent {
+            generation: state.open.as_ref()?.generation,
+            session: state.session_key.clone(),
+        })
+    })
+}
+
+impl Sent {
+    /// Whether the request's own screen and session still stand.
+    pub(super) fn current(&self) -> bool {
+        self.same_session() && !stale(self.generation)
+    }
+
+    fn same_session(&self) -> bool {
+        runtime::session_key() == self.session
+    }
 }
 
 /// The open screen's catalog row.
@@ -310,6 +350,7 @@ pub fn open(path: &str) -> bool {
     };
     let reads = spec.read_specs();
     let session = runtime::session_key();
+    let demo = is_demo();
     super::meetings::panel::reset();
     super::council::reset();
     super::search::reset();
@@ -327,6 +368,7 @@ pub fn open(path: &str) -> bool {
         state.live_topic = None;
         state.action = None;
         state.session_key = session;
+        state.demo = demo;
         state.subscribed = None;
         state.open = Some(Open {
             path: path.to_string(),
@@ -420,14 +462,15 @@ fn set_read(generation: u64, request: u64, index: usize, status: ReadStatus) {
 /// Fetches every read block sequentially, so a dependent input can resolve against the
 /// outputs above it.
 pub fn load_reads(generation: u64) {
-    let Some((specs, params)) = with(|state| {
+    let Some((screen, params)) = with(|state| {
         state
             .open
             .as_ref()
-            .map(|open| (open.spec.read_specs(), open.params.clone()))
+            .map(|open| (open.spec.clone(), open.params.clone()))
     }) else {
         return;
     };
+    let specs = screen.read_specs();
     let manifest_len = runtime::manifest_len();
     let request = with(|state| {
         state.read_request += 1;
@@ -458,6 +501,13 @@ pub fn load_reads(generation: u64) {
                 return;
             }
             if demo {
+                // A link to a record the samples do not hold is missing as a whole: its
+                // tenant-wide reads would otherwise dress an unknown record up as a real one.
+                if !super::demo::known(&screen.path, &params) {
+                    let label = super::demo::missing(&params);
+                    set_read(generation, request, index, ReadStatus::Failed(label));
+                    continue;
+                }
                 if spec.is_action() {
                     match super::demo::read_for_route(&spec.action, &params) {
                         // The read model holds the action's OUTPUT, exactly as `invoke` unwraps
@@ -470,7 +520,7 @@ pub fn load_reads(generation: u64) {
                             generation,
                             request,
                             index,
-                            ReadStatus::Failed(format!("the demo has no rows for {}", spec.action)),
+                            ReadStatus::Failed(super::demo::missing(&BTreeMap::new())),
                         ),
                     }
                     continue;
@@ -496,7 +546,7 @@ pub fn load_reads(generation: u64) {
                         generation,
                         request,
                         index,
-                        ReadStatus::Failed(format!("the demo has no rows for {}", path)),
+                        ReadStatus::Failed(super::demo::missing(&BTreeMap::new())),
                     ),
                 }
                 continue;
@@ -730,16 +780,15 @@ pub fn write_form() -> Option<ActionForm> {
 /// destructive write without one (the shell's words, verbatim), then invokes. A success
 /// refetches the reads and subscribes to the record's topic; a refusal is kept verbatim.
 pub fn submit_write(mut object: Value) {
+    let Some(sent) = sent() else {
+        return;
+    };
+    // Only a described form can have been filled in: an object validated before the screen was
+    // reopened for another session finds a form that is still loading, and goes nowhere.
     let Some((write, destructive)) = with(|state| {
-        state.open.as_ref().and_then(|open| {
-            let write = open.spec.write.clone()?;
-            let destructive = state
-                .write
-                .as_ref()
-                .map(|form| form.destructive)
-                .unwrap_or(write.destructive);
-            Some((write, destructive))
-        })
+        let write = state.open.as_ref()?.spec.write.clone()?;
+        let form = state.write.as_ref()?;
+        (form.describe == DescribeStatus::Ready).then_some((write, form.destructive))
     }) else {
         return;
     };
@@ -782,9 +831,12 @@ pub fn submit_write(mut object: Value) {
     });
     let approval = (!approval.trim().is_empty()).then_some(approval);
     spawn_local(async move {
-        match runtime::invoke_action(&write.action, object, None, approval.as_deref()).await {
+        let result = runtime::invoke_action(&write.action, object, None, approval.as_deref()).await;
+        if !settle(&sent, result.is_ok()) {
+            return;
+        }
+        match result {
             Ok(output) => {
-                with(|state| state.writes += 1);
                 set_outcome(Some(format!("{} succeeded", write.action)));
                 let topic = subscribe_topic(&write, &output);
                 if let Some(topic) = topic
@@ -801,6 +853,14 @@ pub fn submit_write(mut object: Value) {
             Err(problem) => set_outcome(Some(problem.text())),
         }
     });
+}
+
+/// Counts a write that landed for this session, and says whether its answer may still be shown.
+fn settle(sent: &Sent, landed: bool) -> bool {
+    if landed && sent.same_session() {
+        with(|state| state.writes += 1);
+    }
+    sent.current()
 }
 
 /// The topic a successful write follows: the catalog's template (`$id` from the output), or
@@ -894,9 +954,16 @@ pub fn board_action(spec: &ActionSpec, row: &Value) {
         });
         return;
     }
+    let Some(sent) = sent() else {
+        return;
+    };
     let name = spec.action.clone();
     spawn_local(async move {
-        match runtime::describe(&name).await {
+        let result = runtime::describe(&name).await;
+        if !sent.current() || !board_is(&name, &row_id) {
+            return;
+        }
+        match result {
             Ok(value) => {
                 let mut fields = fields_from_schema(value.get("input").unwrap_or(&Value::Null));
                 // The row supplies the id; asking the player to type it would be a lie.
@@ -907,9 +974,7 @@ pub fn board_action(spec: &ActionSpec, row: &Value) {
                     .unwrap_or("write")
                     .to_string();
                 with(|state| {
-                    if let Some(board) = state.board.as_mut()
-                        && board.action == name
-                    {
+                    if let Some(board) = state.board.as_mut() {
                         board.form.describe = DescribeStatus::Ready;
                         board.form.fields = fields;
                         board.form.destructive = board.destructive || effect == "destructive";
@@ -946,6 +1011,34 @@ pub fn board_cancel() {
     touch();
 }
 
+/// Whether the open sheet is still the one a request was sent from.
+fn board_is(action: &str, row_id: &str) -> bool {
+    with(|state| {
+        state
+            .board
+            .as_ref()
+            .is_some_and(|board| board.action == action && board.row_id == row_id)
+    })
+}
+
+/// Applies one board write's answer: the outcome goes to the sheet that sent it, and a
+/// success or a stale version refetches the board.
+fn board_settled(sent: &Sent, board: &BoardAction, result: Result<Value, Problem>) {
+    if !settle(sent, result.is_ok()) {
+        return;
+    }
+    let (outcome, reload) = match result {
+        Ok(_) => (format!("{} succeeded", board.action), true),
+        Err(problem) => (problem.text(), problem.status == 412),
+    };
+    if board_is(&board.action, &board.row_id) {
+        set_board_outcome(Some(outcome));
+    }
+    if reload {
+        refetch();
+    }
+}
+
 /// Records the board action's outcome. It is painted in place (like the screen write's), so a
 /// refusal never rebuilds the panel and never clears the typed values.
 fn set_board_outcome(outcome: Option<String>) {
@@ -962,6 +1055,9 @@ pub fn board_pick_lane(lane_id: &str) {
         set_board_outcome(Some("The demo does not model this action.".to_string()));
         return;
     }
+    let Some(sent) = sent() else {
+        return;
+    };
     let Some((board, input)) = with(|state| {
         let board = state.board.clone()?;
         let target = board.move_to.clone()?;
@@ -978,20 +1074,8 @@ pub fn board_pick_lane(lane_id: &str) {
         }
     });
     spawn_local(async move {
-        match runtime::invoke_action(&board.action, input, board.if_match, None).await {
-            Ok(_) => {
-                with(|state| state.writes += 1);
-                set_board_outcome(Some(format!("{} succeeded", board.action)));
-                refetch();
-            }
-            Err(problem) => {
-                let stale = problem.status == 412;
-                set_board_outcome(Some(problem.text()));
-                if stale {
-                    refetch();
-                }
-            }
-        }
+        let result = runtime::invoke_action(&board.action, input, board.if_match, None).await;
+        board_settled(&sent, &board, result);
     });
 }
 
@@ -1002,7 +1086,7 @@ pub fn board_submit(mut object: Value) {
         set_board_outcome(Some("The demo does not model this action.".to_string()));
         return;
     }
-    let Some(board) = board_action_state() else {
+    let (Some(sent), Some(board)) = (sent(), board_action_state()) else {
         return;
     };
     let approval = object
@@ -1030,22 +1114,9 @@ pub fn board_submit(mut object: Value) {
     });
     let approval = (!approval.trim().is_empty()).then_some(approval);
     spawn_local(async move {
-        match runtime::invoke_action(&board.action, input, board.if_match, approval.as_deref())
-            .await
-        {
-            Ok(_) => {
-                with(|state| state.writes += 1);
-                set_board_outcome(Some(format!("{} succeeded", board.action)));
-                refetch();
-            }
-            Err(problem) => {
-                let stale = problem.status == 412;
-                set_board_outcome(Some(problem.text()));
-                if stale {
-                    refetch();
-                }
-            }
-        }
+        let result =
+            runtime::invoke_action(&board.action, input, board.if_match, approval.as_deref()).await;
+        board_settled(&sent, &board, result);
     });
 }
 
@@ -1318,7 +1389,7 @@ pub fn action_close() {
 /// Submits the open action: the base prefill fills only keys the player did not type, then the
 /// demo store or the live bridge answers. A success refetches; a refusal is kept verbatim.
 pub fn action_submit(mut object: Value) {
-    let Some(action_state) = action_state() else {
+    let (Some(sent), Some(action_state)) = (sent(), action_state()) else {
         return;
     };
     if let (Some(base), Some(map)) = (action_state.input.as_object(), object.as_object_mut()) {
@@ -1370,12 +1441,25 @@ pub fn action_submit(mut object: Value) {
     let action = action_state.spec.action.clone();
     let if_match = action_state.if_match;
     spawn_local(async move {
-        match runtime::invoke_action(&action, object, if_match, approval.as_deref()).await {
+        let result = runtime::invoke_action(&action, object, if_match, approval.as_deref()).await;
+        if !sent.current() {
+            return;
+        }
+        let open = with(|state| {
+            state
+                .action
+                .as_ref()
+                .is_some_and(|open| open.spec.action == action)
+        });
+        match result {
             Ok(_) => {
-                set_action_outcome(None);
+                if open {
+                    set_action_outcome(None);
+                }
                 refetch();
             }
-            Err(problem) => set_action_outcome(Some(problem.text())),
+            Err(problem) if open => set_action_outcome(Some(problem.text())),
+            Err(_) => {}
         }
     });
 }
@@ -1425,9 +1509,16 @@ pub fn console_select(action: &str) {
         state.revision += 1;
     });
     touch();
+    let Some(sent) = sent() else {
+        return;
+    };
     let action = action.to_string();
     spawn_local(async move {
-        match runtime::describe(&action).await {
+        let result = runtime::describe(&action).await;
+        if !sent.current() || !console_is(&action) {
+            return;
+        }
+        match result {
             Ok(value) => {
                 let fields = fields_from_schema(value.get("input").unwrap_or(&Value::Null));
                 let effect = value
@@ -1464,17 +1555,27 @@ pub fn console_state() -> Option<ActionForm> {
     with(|state| state.console.clone())
 }
 
+/// Whether the console still shows the action a request was sent for.
+fn console_is(action: &str) -> bool {
+    with(|state| {
+        state
+            .console
+            .as_ref()
+            .is_some_and(|form| form.action == action)
+    })
+}
+
 /// Submits the console's selected action (any manifest action, schema-rendered).
 pub fn console_submit(mut object: Value) {
     if is_demo() {
         console_outcome(Some("The demo does not model this action.".to_string()));
         return;
     }
-    let Some(form) = console_state() else {
+    let (Some(sent), Some(form)) = (sent(), console_state()) else {
         return;
     };
     let action = form.action.clone();
-    if action.is_empty() {
+    if action.is_empty() || form.describe != DescribeStatus::Ready {
         return;
     }
     let approval = object
@@ -1496,9 +1597,12 @@ pub fn console_submit(mut object: Value) {
     });
     let approval = (!approval.trim().is_empty()).then_some(approval);
     spawn_local(async move {
-        match runtime::invoke_action(&action, object, None, approval.as_deref()).await {
+        let result = runtime::invoke_action(&action, object, None, approval.as_deref()).await;
+        if !settle(&sent, result.is_ok()) || !console_is(&action) {
+            return;
+        }
+        match result {
             Ok(output) => {
-                with(|state| state.writes += 1);
                 console_outcome(Some(format!("{action} succeeded")));
                 // A media action answers `{job_id}`: its outputs are run artefacts behind the
                 // job, so the destination reads them next. A direct action (produce.speech,
@@ -1541,7 +1645,7 @@ fn load_artefacts(job_id: String) {
         touch();
         return;
     }
-    let Some(generation) = with(|state| state.open.as_ref().map(|open| open.generation)) else {
+    let Some(sent) = sent() else {
         return;
     };
     with(|state| {
@@ -1556,10 +1660,10 @@ fn load_artefacts(job_id: String) {
     spawn_local(async move {
         let path = format!("/api/jobs/{job_id}/artefacts");
         let result = runtime::get_json(&path).await;
+        if !sent.current() {
+            return;
+        }
         with(|state| {
-            if state.open.as_ref().map(|open| open.generation) != Some(generation) {
-                return;
-            }
             let Some(artefacts) = state.artefacts.as_mut() else {
                 return;
             };
@@ -1596,6 +1700,9 @@ pub fn download_artefact(index: usize) {
         set_download_outcome(Some("the demo has no artefacts".to_string()));
         return;
     }
+    let Some(sent) = sent() else {
+        return;
+    };
     let Some((job_id, name)) = with(|state| {
         let artefacts = state.artefacts.as_ref()?;
         let ArtefactsStatus::Ready(rows) = &artefacts.status else {
@@ -1613,7 +1720,11 @@ pub fn download_artefact(index: usize) {
     set_download_outcome(None);
     let path = format!("/api/jobs/{job_id}/artefacts/{}", percent_segment(&name));
     spawn_local(async move {
-        match runtime::download_artefact(&path, &name).await {
+        let result = runtime::download_artefact(&path, &name).await;
+        if !sent.current() {
+            return;
+        }
+        match result {
             Ok(()) => set_download_outcome(Some(format!("saved {name}"))),
             Err(problem) => set_download_outcome(Some(problem.text())),
         }

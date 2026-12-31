@@ -67,6 +67,8 @@ pub(in crate::destinations) struct Preserved {
     /// The instance path the preserved state belongs to. A different path is a different screen:
     /// everything resets.
     open: Option<String>,
+    /// The session it belongs to: text typed in one workspace never seeds another's form.
+    session: Option<(String, String)>,
     /// Where the panel was scrolled (the root `ScrollPosition`'s y offset).
     scroll: f32,
     /// Typed values, by form key then field name.
@@ -79,9 +81,10 @@ impl Preserved {
         self.drafts.get(key).cloned().unwrap_or_default()
     }
 
-    /// Whether this state survives a rebuild onto `path`: the same instance, or none yet.
-    fn keeps(&self, path: Option<&str>) -> bool {
-        self.open.as_deref() == path
+    /// Whether this state survives a rebuild onto `path`: the same instance in the same
+    /// session, or none yet.
+    fn keeps(&self, path: Option<&str>, session: Option<&(String, String)>) -> bool {
+        self.open.as_deref() == path && self.session.as_ref() == session
     }
 }
 
@@ -181,13 +184,14 @@ pub(in crate::destinations) fn sync(
     // Refresh). Wait for the reads and rebuild once. The first open and a different screen
     // still rebuild at once: the loading panel is theirs to draw.
     let path = state::open_path();
+    let session = runtime::session_key();
     // Two reasons not to rebuild onto the same screen while the player is mid-act: a read in
     // flight (the empty table clamps the scroll) and a field holding focus (the rebuild
     // despawns it, and the keystrokes after it land nowhere — measured: a convene title typed
     // between two stream ticks vanished). The panel waits; the next sync rebuilds once.
     let typing = focus.get().is_some_and(|entity| inputs.get(entity).is_ok());
     if !existing.is_empty()
-        && preserved.keeps(path.as_deref())
+        && preserved.keeps(path.as_deref(), session.as_ref())
         && !door_moved
         && (!state::reads_settled() || typing)
     {
@@ -204,9 +208,10 @@ pub(in crate::destinations) fn sync(
     // the player's place — the one thing this struct exists to protect.
     let mut next = Preserved {
         open: path.clone(),
+        session: session.clone(),
         ..Default::default()
     };
-    if !door_moved && preserved.keeps(path.as_deref()) {
+    if !door_moved && preserved.keeps(path.as_deref(), session.as_ref()) {
         // The tracker, not the live component: the wheel never bumps the revision that wakes
         // this sync, and a loading refetch clamps the ScrollArea to zero against the empty
         // table — the component at rebuild time is a clamp, not the player's place.
@@ -224,7 +229,7 @@ pub(in crate::destinations) fn sync(
     // would take the ScrollArea with it, and a fresh spawn's clamp against an un-laid-out
     // content box pins the player's scroll to zero before the real content height exists —
     // the place the scenario promises to keep is lost on the rebuild, not on the refetch.
-    let same_path = !existing.is_empty() && preserved.keeps(path.as_deref());
+    let same_path = !existing.is_empty() && preserved.keeps(path.as_deref(), session.as_ref());
     *preserved = next;
     seen.pending_restore = true;
     let kept_root = existing.iter().next();
@@ -643,7 +648,12 @@ fn spawn(
                 runtime::sign_in();
             });
             crate::shell::showcase::launcher(commands, root, tokens, "dest.showcase", &spec.path);
-            if let Some((title, example)) = super::demo::brief::brief(&spec.path) {
+            let params = state::open_params();
+            if !super::demo::known(&spec.path, &params) {
+                spawn_missing(commands, root, tokens, spec, &params);
+                return;
+            }
+            if let Some((title, example)) = super::demo::brief::brief(&spec.path, &params) {
                 let card = overview::card(commands, root, tokens, tokens.accent_secondary);
                 style::spawn_line(commands, card, tokens, TextRole::Subtitle, title);
                 style::spawn_line(commands, card, tokens, TextRole::Body, example);
@@ -948,6 +958,40 @@ fn meeting_chair_recorded() -> bool {
         .unwrap_or_default();
     let principal = runtime::with(|rt| rt.principal_id().map(str::to_owned));
     crate::model::council::recorded_chair(attendance, principal.as_deref())
+}
+
+/// A guest link to a record the samples do not hold: say so, and offer the list it belongs to.
+fn spawn_missing(
+    commands: &mut Commands,
+    root: Entity,
+    tokens: &Tokens,
+    spec: &ScreenSpec,
+    params: &BTreeMap<String, String>,
+) {
+    let line = style::spawn_line(
+        commands,
+        root,
+        tokens,
+        TextRole::Body,
+        super::demo::missing(params),
+    );
+    commands
+        .entity(line)
+        .insert(UiKey::new("dest.demo.missing"));
+    let list = super::demo::list_route(&spec.path);
+    let back = button::spawn_button(
+        commands,
+        root,
+        tokens,
+        &ButtonSpec {
+            key: "dest.demo.list".to_string(),
+            label: "Back to the list".to_string(),
+            kind: ButtonKind::Default,
+        },
+    );
+    commands
+        .entity(back)
+        .observe(move |_: On<Activate>| navigate(&list));
 }
 
 /// Whether an action is available to draw. The demo answers the actions its store models, so
@@ -2433,9 +2477,16 @@ fn set_storyboard_outcome(outcome: Option<String>) {
 /// Sends one review action through the platform bridge. A success (and a stale `412`, whose
 /// lock the panel no longer holds) refreshes the read; a refusal is kept verbatim.
 fn run_storyboard_action(action: &'static str, input: Value, success: String, refresh: bool) {
+    let Some(sent) = state::sent() else {
+        return;
+    };
     set_storyboard_outcome(None);
     spawn_local(async move {
-        match runtime::invoke_action(action, input, None, None).await {
+        let result = runtime::invoke_action(action, input, None, None).await;
+        if !sent.current() {
+            return;
+        }
+        match result {
             Ok(_) => {
                 state::with(|state| {
                     state.writes += 1;
@@ -2642,8 +2693,11 @@ mod tests {
     #[test]
     fn preserved_state_is_per_instance() {
         let mut preserved = Preserved::default();
-        assert!(preserved.keeps(None), "an empty panel keeps its emptiness");
-        assert!(!preserved.keeps(Some("/card/a")));
+        assert!(
+            preserved.keeps(None, None),
+            "an empty panel keeps its emptiness"
+        );
+        assert!(!preserved.keeps(Some("/card/a"), None));
 
         preserved.open = Some("/card/a".to_string());
         preserved.scroll = 240.0;
@@ -2652,9 +2706,17 @@ mod tests {
             [("title".to_string(), "half a word".to_string())].into(),
         );
 
-        assert!(preserved.keeps(Some("/card/a")));
-        assert!(!preserved.keeps(Some("/card/b")));
-        assert!(!preserved.keeps(None), "closing the screen keeps nothing");
+        assert!(preserved.keeps(Some("/card/a"), None));
+        assert!(!preserved.keeps(Some("/card/b"), None));
+        let other = ("tenant-b".to_string(), "u-1".to_string());
+        assert!(
+            !preserved.keeps(Some("/card/a"), Some(&other)),
+            "another session keeps nothing"
+        );
+        assert!(
+            !preserved.keeps(None, None),
+            "closing the screen keeps nothing"
+        );
         assert_eq!(preserved.drafts_for("dest.a.write")["title"], "half a word");
         assert!(preserved.drafts_for("dest.b.write").is_empty());
     }

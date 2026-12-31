@@ -1,14 +1,188 @@
 {
-  "project":{"id":"meridian","key":"MER","name":"Meridian access","status":"active","meta":{"phase":"Pilot","evidence":"3 of 4 scenarios passed"},"boards":[{"id":"access","name":"Access delivery"}]},
-  "board":{"board":{"id":"access","project_id":"meridian","name":"Access delivery"},"lists":[
-    {"list":{"id":"ready","name":"Ready","wip_limit":3},"card_count":1},
-    {"list":{"id":"building","name":"In progress","wip_limit":1},"card_count":1},
-    {"list":{"id":"done","name":"Verified","wip_limit":4},"card_count":1}
-  ]},
-  "cards":[
-    {"id":"813","name":"User authentication","list_id":"building","card_type_code":"story","status":"active","version":3,"task_lists":[{"tasks":[{"name":"Locked account","done":true},{"name":"Verify sign-in","done":false,"status":"blocked","blocker":"Awaiting pilot review"}]}]},
-    {"id":"814","name":"Recovery guide","list_id":"ready","card_type_code":"task","status":"planned","version":1},
-    {"id":"812","name":"Access policy","list_id":"done","card_type_code":"task","status":"done","version":2}
+  "projects": [
+    {
+      "id": "meridian",
+      "key": "MER",
+      "name": "Meridian access",
+      "status": "active",
+      "meta": {
+        "phase": "Pilot",
+        "evidence": "3 of 4 scenarios passed"
+      },
+      "boards": [
+        {
+          "id": "access",
+          "name": "Access delivery"
+        }
+      ]
+    },
+    {
+      "id": "onboarding",
+      "key": "ONB",
+      "name": "Branch onboarding",
+      "status": "paused",
+      "meta": {
+        "phase": "Rehearsal",
+        "evidence": "1 of 3 packages verified"
+      },
+      "boards": [
+        {
+          "id": "branch",
+          "name": "Branch onboarding delivery"
+        }
+      ]
+    }
   ],
-  "issues":[{"number":813,"title":"Verify member sign-in","state":"open"},{"number":812,"title":"Approve access policy","state":"closed"}]
+  "boards": [
+    {
+      "board": {
+        "id": "access",
+        "project_id": "meridian",
+        "name": "Access delivery"
+      },
+      "lists": [
+        {
+          "list": {
+            "id": "ready",
+            "name": "Ready",
+            "wip_limit": 3
+          },
+          "card_count": 1
+        },
+        {
+          "list": {
+            "id": "building",
+            "name": "In progress",
+            "wip_limit": 1
+          },
+          "card_count": 1
+        },
+        {
+          "list": {
+            "id": "done",
+            "name": "Verified",
+            "wip_limit": 4
+          },
+          "card_count": 1
+        }
+      ]
+    },
+    {
+      "board": {
+        "id": "branch",
+        "project_id": "onboarding",
+        "name": "Branch onboarding delivery"
+      },
+      "lists": [
+        {
+          "list": {
+            "id": "branch-ready",
+            "name": "Planned",
+            "wip_limit": 4
+          },
+          "card_count": 1
+        },
+        {
+          "list": {
+            "id": "branch-building",
+            "name": "Rehearsing",
+            "wip_limit": 2
+          },
+          "card_count": 1
+        },
+        {
+          "list": {
+            "id": "branch-done",
+            "name": "Accepted",
+            "wip_limit": 6
+          },
+          "card_count": 1
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "813",
+      "name": "User authentication",
+      "list_id": "building",
+      "card_type_code": "story",
+      "status": "active",
+      "version": 3,
+      "task_lists": [
+        {
+          "tasks": [
+            {
+              "name": "Locked account",
+              "done": true
+            },
+            {
+              "name": "Verify sign-in",
+              "done": false,
+              "status": "blocked",
+              "blocker": "Awaiting pilot review"
+            }
+          ]
+        }
+      ],
+      "board_id": "access"
+    },
+    {
+      "id": "814",
+      "name": "Recovery guide",
+      "list_id": "ready",
+      "card_type_code": "task",
+      "status": "planned",
+      "version": 1,
+      "board_id": "access"
+    },
+    {
+      "id": "812",
+      "name": "Access policy",
+      "list_id": "done",
+      "card_type_code": "task",
+      "status": "done",
+      "version": 2,
+      "board_id": "access"
+    },
+    {
+      "id": "821",
+      "name": "Branch guide",
+      "list_id": "branch-ready",
+      "card_type_code": "story",
+      "status": "planned",
+      "version": 1,
+      "board_id": "branch"
+    },
+    {
+      "id": "822",
+      "name": "Support desk rehearsal",
+      "list_id": "branch-done",
+      "card_type_code": "task",
+      "status": "done",
+      "version": 4,
+      "board_id": "branch"
+    },
+    {
+      "id": "823",
+      "name": "Printed recovery card",
+      "list_id": "branch-building",
+      "card_type_code": "task",
+      "status": "active",
+      "version": 2,
+      "board_id": "branch"
+    }
+  ],
+  "issues": [
+    {
+      "number": 813,
+      "title": "Verify member sign-in",
+      "state": "open"
+    },
+    {
+      "number": 812,
+      "title": "Approve access policy",
+      "state": "closed"
+    }
+  ]
 }

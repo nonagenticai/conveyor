@@ -23,6 +23,7 @@ use crate::destinations::plugin::PendingStationDestination;
 use crate::model::building::ZoneFilter;
 use crate::model::building::{Building, carpet_colour, hex_to_srgb};
 use crate::model::character_motion::attention::{Turn, Welcome};
+use crate::model::character_motion::identity::{self, Identity};
 use crate::model::collision::{Aabb2, CollisionMap, WALL_THICKNESS};
 use crate::model::layout::{
     COLUMN_CLEARANCE, COLUMN_SOLID, COLUMN_XS, COLUMN_Z, CORD_SOLID, GLASS_Z, PLANTER_SOLID,
@@ -31,7 +32,10 @@ use crate::model::layout::{
 use crate::model::navigation::ClickWalk;
 use crate::model::picking::{HoverTarget, Spot, highlighted_spot, tooltip_text};
 pub(crate) use crate::model::routine::FloorRoutine;
-use crate::model::seating::{PlayerSeat, SEATED_DROP, SeatAssignment, SeatCandidate, seat_plan};
+use crate::model::routine::commute::Errand;
+use crate::model::seating::{
+    PlayerSeat, SEATED_DROP, SeatAssignment, SeatCandidate, SeatingPhase, seat_plan,
+};
 use crate::model::simulation::{Press, Presses, WallClock};
 use crate::model::targeting;
 use crate::model::traversal::{
@@ -121,9 +125,11 @@ pub(crate) struct WorkstationDevice {
 pub(crate) struct SeatedAgent {
     pub assignment: SeatAssignment,
     swivel: [Entity; 2],
-    /// The current sit height, blended toward `SEATED_DROP` while seated and back to 0
-    /// otherwise; the figure's local y is `-drop`.
+    /// The current sit height in the figure's own units, blended toward `settle` while seated
+    /// and back to 0 otherwise; the figure's local y is `-drop` times its stature.
     pub drop: f32,
+    /// How far this person's hips are above the chair.
+    settle: f32,
 }
 
 /// One floor's material lookups that depend on the building's palette.
@@ -287,6 +293,19 @@ pub fn furnish(
         })
         .collect();
     let seats = seat_plan(&candidates);
+    // Cast the whole floor in layout order, so neighbours never dress alike.
+    let ids: Vec<_> = plan
+        .stations
+        .iter()
+        .map(|station| {
+            let body = colleague_body(station);
+            (
+                identity::actor_id(&station.room, &station.agent),
+                Vec2::new(body.x, body.z),
+            )
+        })
+        .collect();
+    let looks = identity::cast(ids.iter().map(|(id, at)| (id.as_str(), *at)));
     for (index, station) in plan.stations.iter().enumerate() {
         let occupant = seats[index].clone().map(|assignment| {
             let swivel = furniture.chair(parent, art, assignment.seat.x, assignment.seat.y, false);
@@ -294,6 +313,7 @@ pub fn furnish(
                 assignment,
                 swivel,
                 drop: 0.,
+                settle: SEATED_DROP,
             }
         });
         // A vacant desk retains its chair and display without a fictitious holder.
@@ -304,7 +324,14 @@ pub fn furnish(
         {
             continue;
         }
-        spawn_figure(parent, station, level, index, occupant);
+        spawn_figure(
+            parent,
+            station,
+            level,
+            index,
+            looks[index].clone(),
+            occupant,
+        );
     }
 
     spawn_lift(parent, &cube, &plane, art, colliders, level, Shaft::Main);
@@ -898,36 +925,7 @@ fn spawn_shell(
 /// stairs and neighbouring floors never draw overlapping translucent vistas.
 pub(crate) fn spawn_city(commands: &mut Commands, meshes: &mut Assets<Mesh>, art: &Art) {
     let plane = meshes.add(Plane3d::default());
-    let cube = meshes.add(Cuboid::new(1., 1., 1.));
-    // Two staggered streets leave a sunset sight line down the middle.
-    // The dark roof caps cover the cube's repeated top-face window texture.
-    for (x, z, width, height) in [
-        (-64., 72., 17., 42.),
-        (-40., 84., 19., 57.),
-        (-19., 65., 14., 32.),
-        (16., 92., 18., 39.),
-        (39., 78., 15., 49.),
-        (63., 74., 17., 36.),
-        (-29., 39., 13., 28.),
-        (-8., 48., 12., 20.),
-        (24., 44., 14., 31.),
-    ] {
-        let roof = height - 14.;
-        for (mat, y, w, h) in [
-            (&art.windows, roof - height * 0.5, width + 0.02, height),
-            (&art.facade, roof - height * 0.5, width, height),
-            (&art.ground, roof, width + 0.3, 0.55),
-            (&art.ground, roof + 1., width * 0.52, 2.),
-        ] {
-            commands.spawn((
-                Mesh3d(cube.clone()),
-                MeshMaterial3d(mat.clone()),
-                Transform::from_xyz(x, y, z).with_scale(Vec3::new(w, h, w)),
-                Pickable::IGNORE,
-                NotShadowCaster,
-            ));
-        }
-    }
+    // `world::environment` builds the towers on this skyline.
     // The city beyond the glass and the ground far below it, both unlit. The plane's base
     // geometry lies in XZ with its normal up, so the backdrop turns it to face the room.
     commands.spawn((
@@ -1638,16 +1636,31 @@ fn spawn_figure(
     station: &super::Station,
     level: u32,
     index: usize,
-    seat: Option<SeatedAgent>,
+    look: Identity,
+    mut seat: Option<SeatedAgent>,
 ) {
     let maya = index.is_multiple_of(2);
     let body = colleague_body(station);
+    let routine = FloorRoutine::new(Vec2::new(body.x, body.z), index + level as usize * 13);
+    let mut at = Vec3::new(body.x, 0., body.z);
+    if let Some(agent) = &mut seat {
+        agent.settle = identity::settle(maya, look.height);
+        // The floor opens at work: most people are already in their chairs.
+        if routine.opens_seated(&agent.assignment) {
+            agent.assignment.phase = SeatingPhase::Seated;
+            agent.drop = agent.settle;
+            let chair = agent.assignment.seat;
+            at = Vec3::new(chair.x, -agent.drop * look.height, chair.y);
+        }
+    }
     let mut figure = parent.spawn((
-        Transform::from_xyz(body.x, 0.0, body.z)
-            .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
+        Transform::from_translation(at)
+            .with_rotation(Quat::from_rotation_y(std::f32::consts::PI))
+            .with_scale(Vec3::splat(look.height)),
         Visibility::default(),
         Turn::default(),
-        FloorRoutine::new(Vec2::new(body.x, body.z), index + level as usize * 13),
+        routine,
+        look,
         FigureMarker {
             phase: index as f32 * 0.71,
             level,
@@ -2398,6 +2411,7 @@ pub(crate) fn update_seating(
         ),
         Without<Avatar>,
     >,
+    passers: Query<&Transform, (With<Errand>, Without<Avatar>, Without<FigureMarker>)>,
 ) {
     let Ok(visitor) = avatar.single() else { return };
     let here = visitor.translation.xz();
@@ -2430,6 +2444,9 @@ pub(crate) fn update_seating(
         if figure.level == active.level {
             routine.reserve(&mut traffic, agent.map(|a| a.assignment.seat));
         }
+    }
+    for passer in &passers {
+        traffic.occupy(passer.translation.xz());
     }
     for (entity, figure, mut transform, mut routine, agent) in &mut figures {
         if figure.level != active.level {
@@ -2482,12 +2499,12 @@ pub(crate) fn update_seating(
                 );
             }
             let target = if seated.assignment.seated() {
-                SEATED_DROP
+                seated.settle
             } else {
                 0.
             };
             seated.drop += (target - seated.drop) * blend;
-            transform.translation.y = -seated.drop;
+            transform.translation.y = -seated.drop * transform.scale.y;
         }
         routine.stride = position - transform.translation.xz();
         transform.translation.x = position.x;

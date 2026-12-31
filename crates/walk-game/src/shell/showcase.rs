@@ -18,11 +18,35 @@ use crate::ui::{
     tokens::Tokens,
 };
 use bevy::{
+    ecs::system::SystemParam,
+    input_focus::{FocusCause, InputFocus},
     prelude::*,
+    ui::Pressed,
     ui_widgets::{Activate, ScrollArea},
 };
+use wasm_bindgen::prelude::wasm_bindgen;
 
 const KEY: &str = "showcase";
+/// The length of one beat in the staged contract run, in seconds.
+const BEAT: f32 = 0.32;
+
+// A cached MediaQueryList follows OS preference changes during play.
+#[wasm_bindgen]
+extern "C" {
+    type MotionQuery;
+    #[wasm_bindgen(js_namespace = window, js_name = matchMedia, catch)]
+    fn motion_query(query: &str) -> Result<MotionQuery, wasm_bindgen::JsValue>;
+    #[wasm_bindgen(method, getter)]
+    fn matches(this: &MotionQuery) -> bool;
+}
+
+thread_local! {
+    static REDUCE: Option<MotionQuery> = motion_query("(prefers-reduced-motion: reduce)").ok();
+}
+
+fn reduced_motion() -> bool {
+    REDUCE.with(|query| query.as_ref().is_none_or(MotionQuery::matches))
+}
 
 #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
 enum View {
@@ -57,7 +81,8 @@ pub(crate) struct Showcase {
     step: usize,
     pilot: crate::model::pilot::Pilot,
     diagram: usize,
-    element: usize,
+    /// The inspected symbol, or none to follow the pilot's outcome.
+    element: Option<usize>,
     task: usize,
     critical: bool,
     strategy: usize,
@@ -128,7 +153,7 @@ pub(crate) fn launcher(
                 ModalSpec {
                     key: KEY,
                     title: "MERIDIAN   /   LOCAL DEMO".into(),
-                    width: 1140.,
+                    width: 1360.,
                 },
             );
             commands
@@ -163,6 +188,52 @@ pub(crate) fn launcher(
 #[derive(Component)]
 pub(super) struct Content;
 
+/// What the board needs beyond the view state: its pictures, the run's clock
+/// and the focus to carry across a rebuild.
+#[derive(SystemParam)]
+pub(super) struct Playback<'w, 's> {
+    time: Res<'w, Time>,
+    images: ResMut<'w, Assets<Image>>,
+    focus: ResMut<'w, InputFocus>,
+    keys: Query<'w, 's, (Entity, &'static UiKey)>,
+    pressed: Query<'w, 's, (), With<Pressed>>,
+    stamps: Query<'w, 's, (Entity, &'static mut bdd::Landing, &'static mut UiTransform)>,
+    art: Local<'s, Option<bdd::Art>>,
+    clock: Local<'s, f32>,
+    refocus: Local<'s, Option<String>>,
+}
+
+impl Playback<'_, '_> {
+    /// A rebuild replaces the focused control. Give focus to its successor.
+    fn restore_focus(&mut self) {
+        let Some(key) = self.refocus.take() else {
+            return;
+        };
+        let lost = self.focus.get().is_none_or(|e| !self.keys.contains(e));
+        if lost && let Some((e, _)) = self.keys.iter().find(|(_, k)| k.0 == key) {
+            self.focus.set(e, FocusCause::Auto);
+        }
+    }
+
+    fn advance(&mut self, commands: &mut Commands, state: &mut ResMut<Showcase>) {
+        let delta = self.time.delta_secs();
+        bdd::land(delta, &mut self.stamps, commands);
+        if !state.pilot.running() {
+            *self.clock = 0.;
+            return;
+        }
+        *self.clock = (*self.clock + delta).min(BEAT);
+        // A rebuild under a held pointer would swallow its click.
+        if *self.clock >= BEAT && self.pressed.is_empty() {
+            *self.clock = 0.;
+            state.pilot.advance();
+            if let Some(step) = state.pilot.reading() {
+                state.step = step;
+            }
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn sync(
     mut commands: Commands,
@@ -174,10 +245,12 @@ pub(super) fn sync(
     canvas: Query<Entity, With<Canvas>>,
     scroll: Query<&ScrollPosition, With<Content>>,
     mut previous: Local<Option<(Showcase, bool)>>,
+    mut playback: Playback,
 ) {
     if !stack.is_open(KEY) {
         if previous.take().is_some() {
             *state = default();
+            *playback.refocus = None;
         }
         return;
     }
@@ -186,6 +259,8 @@ pub(super) fn sync(
         return;
     }
     let Ok(parent) = canvas.single() else { return };
+    playback.restore_focus();
+    playback.advance(&mut commands, &mut state);
     let compact = windows.single().is_ok_and(|w| w.width() / scale.0 < 1136.);
     if !theme.is_changed()
         && previous
@@ -206,6 +281,11 @@ pub(super) fn sync(
         default()
     };
     *previous = Some((state.clone(), compact));
+    *playback.refocus = playback
+        .focus
+        .get()
+        .and_then(|e| playback.keys.get(e).ok())
+        .map(|(_, key)| key.0.clone());
     commands.entity(parent).despawn_children();
     let tokens = &theme.tokens;
     let tabs = commands
@@ -295,28 +375,33 @@ pub(super) fn sync(
         },
     );
     if matches!(state.view, View::Strategy | View::Schedule) {
-        let status = style::spawn_line(
-            &mut commands,
-            body,
-            tokens,
-            style::TextRole::Body,
-            state.pilot.status(),
-        );
-        commands.entity(status).insert((
-            UiKey::new("showcase.pilot"),
-            TextColor(style::color(if state.pilot.verified() {
-                tokens.success
-            } else {
-                tokens.sunset
-            })),
-        ));
+        let ink = TextColor(style::color(if state.pilot.verified() {
+            tokens.success
+        } else {
+            tokens.sunset
+        }));
+        for (key, role, line) in [
+            ("pilot", style::TextRole::Body, state.pilot.status()),
+            ("gate", style::TextRole::Subtitle, state.pilot.gate()),
+        ] {
+            let e = style::spawn_line(&mut commands, body, tokens, role, line);
+            commands
+                .entity(e)
+                .insert((UiKey::new(format!("showcase.{key}")), ink));
+        }
     }
     let draw = match state.view {
         View::Library => library,
         View::Strategy => strategy::draw,
         View::Schedule => gantt::draw,
         View::Architecture => architecture::draw,
-        View::Contract => bdd::draw,
+        View::Contract => {
+            let art = playback
+                .art
+                .get_or_insert_with(|| bdd::Art::new(&mut playback.images));
+            bdd::draw(&mut commands, body, tokens, compact, &state, art);
+            return;
+        }
     };
     draw(&mut commands, body, tokens, compact, &state);
     style::spawn_line(

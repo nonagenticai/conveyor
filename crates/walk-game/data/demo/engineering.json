@@ -243,32 +243,6 @@
       "version": 1
     }
   ],
-  "boards.get": [
-    {
-      "list": {
-        "id": "ready",
-        "name": "Ready",
-        "wip_limit": 3
-      },
-      "card_count": 1
-    },
-    {
-      "list": {
-        "id": "building",
-        "name": "In progress",
-        "wip_limit": 1
-      },
-      "card_count": 1
-    },
-    {
-      "list": {
-        "id": "done",
-        "name": "Verified",
-        "wip_limit": 4
-      },
-      "card_count": 1
-    }
-  ],
   "coach.list": [
     {
       "id": "coach-813-1",
@@ -410,6 +384,13 @@
       "kind": "application",
       "status": "review",
       "model_id": "models-813-2"
+    },
+    {
+      "id": "model-views-813-3",
+      "name": "Session messages",
+      "kind": "sequence",
+      "status": "draft",
+      "model_id": "models-813-3"
     }
   ],
   "requirements.list": [
@@ -548,6 +529,18 @@
       "source": "contract 813",
       "gold_provenance": "reviewed",
       "eval_id": "evals-813-1"
+    },
+    {
+      "id": "eval-cases-813-5",
+      "ordinal": 1,
+      "input": "Member reads the recovery guide",
+      "tags": [
+        "guide"
+      ],
+      "split": "dev",
+      "source": "contract 814",
+      "gold_provenance": "draft",
+      "eval_id": "evals-813-2"
     }
   ],
   "eval_runs.list": [
@@ -568,6 +561,15 @@
       "round": 2,
       "case_count": 4,
       "eval_id": "evals-813-1"
+    },
+    {
+      "id": "eval-runs-813-3",
+      "variant": "Guide v2",
+      "mode": "replay",
+      "status": "queued",
+      "round": 1,
+      "case_count": 1,
+      "eval_id": "evals-813-2"
     }
   ],
   "eval_audits.list": [
@@ -584,6 +586,13 @@
       "oracle_score": 0.5,
       "null_score": 0.25,
       "eval_id": "evals-813-1"
+    },
+    {
+      "id": "audit-814",
+      "status": "queued",
+      "oracle_score": 0.5,
+      "null_score": 0.5,
+      "eval_id": "evals-813-2"
     }
   ],
   "benchmark_suites.list": [
@@ -711,7 +720,7 @@
         "executor_kind": "agent",
         "version": 1,
         "created_at": "2026-12-10T14:05:51Z",
-        "card_id": "9b1d7e53-0a2c-4f8d-b3e9-5c4a2d1f7b68"
+        "card_id": "821"
       }
     },
     {
@@ -726,7 +735,7 @@
         "executor_kind": "agent",
         "version": 1,
         "created_at": "2026-12-07T21:33:17Z",
-        "card_id": "4e8a2f19-6c3d-4b7a-8e25-1f9c0d3a6b74"
+        "card_id": "812"
       }
     },
     {
@@ -741,7 +750,7 @@
         "executor_kind": "agent",
         "version": 1,
         "created_at": "2026-12-08T07:19:44Z",
-        "card_id": "4e8a2f19-6c3d-4b7a-8e25-1f9c0d3a6b74"
+        "card_id": "812"
       }
     },
     {
@@ -756,7 +765,7 @@
         "executor_kind": "agent",
         "version": 1,
         "created_at": "2026-12-05T12:56:29Z",
-        "card_id": "c7f1a9b4-3e2d-4c8a-a6f5-0b9e8d7c6a52"
+        "card_id": "822"
       }
     },
     {
@@ -771,7 +780,7 @@
         "executor_kind": "agent",
         "version": 1,
         "created_at": "2026-12-06T16:22:09Z",
-        "card_id": "5a2b8c41-9d6e-4f0a-b7c3-8e1f4d2a9b63"
+        "card_id": "823"
       }
     },
     {
@@ -786,7 +795,7 @@
         "executor_kind": "agent",
         "version": 1,
         "created_at": "2026-12-11T06:48:33Z",
-        "card_id": "5a2b8c41-9d6e-4f0a-b7c3-8e1f4d2a9b63"
+        "card_id": "823"
       }
     }
   ],

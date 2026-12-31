@@ -62,6 +62,7 @@ pub(super) fn reset() {
         let generation = state.load_generation.wrapping_add(1);
         *state = ImproveState {
             load_generation: generation,
+            detail_generation: state.detail_generation.wrapping_add(1),
             ..default()
         };
     });
@@ -196,6 +197,7 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
             *state = ImproveState {
                 session: Some(session.clone()),
                 load_generation: generation,
+                detail_generation: state.detail_generation.wrapping_add(1),
                 ..default()
             };
         }

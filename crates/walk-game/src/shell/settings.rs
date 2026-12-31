@@ -4,6 +4,7 @@ use bevy::input_focus::AutoFocus;
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, ScrollArea};
 
+use crate::model::soundscape::{Channel, SoundSettings};
 use crate::ui::render::focus::UiKey;
 use crate::ui::render::style::{self, TextRole};
 use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
@@ -19,6 +20,10 @@ const NOTICES_KEY: &str = "notices";
 
 #[derive(Component)]
 pub(super) struct StatusLine;
+
+/// The printed level of one sound channel.
+#[derive(Component)]
+pub(super) struct LevelLine(Channel);
 
 pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut ModalStack) {
     if stack.is_open(KEY) {
@@ -65,6 +70,7 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
         })
         .id();
     commands.entity(body).add_child(buttons);
+    spawn_levels(commands, body, tokens);
     for (keys, action) in [
         ("WASD / Shift", "Walk / jog"),
         ("Drag / Left or Right", "Orbit the camera"),
@@ -72,6 +78,7 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
         ("C / tap view", "Hide controls / bring them back"),
         ("Pinch / wheel", "Adjust zoom with controls hidden"),
         ("E / Esc", "Interact / close or cancel"),
+        ("U", "Mute / restore the sound"),
         ("M / F3 / I", "Building map / directory / inbox"),
         ("Ctrl or Cmd + Shift + P", "Command search"),
         ("F / Page Up or Down", "Lift stops / select a floor"),
@@ -186,6 +193,7 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
     let lighting = add("hud.lighting", "Dusk / night  L");
     let rain = add("hud.rain", "Rain  Y");
     let lab = add("hud.lab", "UI lab  F2");
+    let mute = add("sound.mute", "Mute  U");
 
     commands
         .entity(reset)
@@ -220,6 +228,11 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
             }
         },
     );
+    commands
+        .entity(mute)
+        .observe(|_: On<Activate>, mut sound: ResMut<SoundSettings>| {
+            sound.muted = !sound.muted;
+        });
     for (button, weather) in [(lighting, false), (rain, true)] {
         commands.entity(button).observe(
             move |_: On<Activate>,
@@ -269,7 +282,8 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
         },
     );
     for action in [
-        view, reset, contrast, zoom_out, zoom_in, notices, clean, orbit, lighting, rain, lab, close,
+        view, reset, contrast, zoom_out, zoom_in, notices, clean, orbit, lighting, rain, lab, mute,
+        close,
     ] {
         commands
             .entity(action)
@@ -283,6 +297,60 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
             modal::close_modal(&mut commands, &mut stack, KEY);
         },
     );
+}
+
+/// The four sound levels, each with its two step buttons.
+fn spawn_levels(commands: &mut Commands, body: Entity, tokens: &Tokens) {
+    let grid = commands
+        .spawn(Node {
+            flex_shrink: 0.,
+            flex_wrap: FlexWrap::Wrap,
+            row_gap: Val::Px(6.0),
+            ..style::row_node(tokens)
+        })
+        .id();
+    commands.entity(body).add_child(grid);
+    for channel in Channel::ALL {
+        let group = commands
+            .spawn(Node {
+                min_width: Val::Px(220.),
+                flex_grow: 1.,
+                flex_basis: Val::Percent(45.),
+                width: Val::Auto,
+                ..style::row_node(tokens)
+            })
+            .id();
+        commands.entity(grid).add_child(group);
+        let mut nudge = |label: &str, slug: &str, up: bool| {
+            let button = button::spawn_button(
+                commands,
+                group,
+                tokens,
+                &ButtonSpec {
+                    key: format!("sound.{}.{slug}", channel.key()),
+                    label: label.into(),
+                    kind: ButtonKind::Default,
+                },
+            );
+            commands
+                .entity(button)
+                .observe(move |_: On<Activate>, mut sound: ResMut<SoundSettings>| {
+                    sound.nudge(channel, up);
+                })
+                .entry::<Node>()
+                .and_modify(|mut node| {
+                    node.min_width = Val::Px(44.);
+                    node.min_height = Val::Px(44.);
+                });
+        };
+        nudge("-", "down", false);
+        nudge("+", "up", true);
+        let line = style::spawn_line(commands, group, tokens, TextRole::Label, "");
+        commands.entity(line).insert((
+            LevelLine(channel),
+            UiKey::new(format!("sound.{}", channel.key())),
+        ));
+    }
 }
 
 /// Opens the nested notices modal over Controls (#3527 BGG.5). Each entry names its served
@@ -419,8 +487,16 @@ pub(super) fn sync(
     config: Res<UiConfig>,
     scale: Res<UiScale>,
     boom: Res<Boom>,
+    sound: Res<SoundSettings>,
     mut lines: Query<&mut Text, With<StatusLine>>,
+    mut levels: Query<(&LevelLine, &mut Text), Without<StatusLine>>,
 ) {
+    for (level, mut line) in &mut levels {
+        let text = sound.describe(level.0);
+        if line.0 != text {
+            line.0 = text;
+        }
+    }
     for mut line in &mut lines {
         let view = if boom.first_person {
             "First person"
@@ -432,7 +508,11 @@ pub(super) fn sync(
         } else {
             "Standard contrast"
         };
-        let text = format!("{view}  /  {contrast}  /  {:.0}% zoom", scale.0 * 100.0);
+        let muted = if sound.muted { "  /  Muted" } else { "" };
+        let text = format!(
+            "{view}  /  {contrast}  /  {:.0}% zoom{muted}",
+            scale.0 * 100.0
+        );
         if line.0 != text {
             line.0 = text;
         }

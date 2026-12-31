@@ -12,7 +12,7 @@ impl Cuts {
     pub(super) fn fit(
         &mut self,
         part: &str,
-        seed: usize,
+        cut: usize,
         instance: &mut Mesh3d,
         meshes: &mut Assets<Mesh>,
     ) {
@@ -23,8 +23,7 @@ impl Cuts {
         };
         // Keep the original close crop and long ponytail in rotation, plus six authored
         // silhouettes per model (#3527 BGG.4).
-        let cut = (seed >> 4) % 7;
-        if cut == 0 {
+        if cut == 0 || cut > self.sam.len() {
             return;
         }
         let styles = if maya { &mut self.maya } else { &mut self.sam };
@@ -91,15 +90,15 @@ fn crop(p: Vec3, cut: usize) -> Vec3 {
     let crown = ramp((p.y - 1.677) / 0.097);
     let front = ramp((p.z + 0.030) / 0.155);
     match cut {
-        1 => p + crown * Vec3::new(0.13 * p.x, 0.009 + 0.041 * front, -0.027 * front),
+        1 => p + crown * Vec3::new(0.05 * p.x, 0.006 + 0.030 * front, -0.022 * front),
         2 | 3 => {
             let side = if cut == 2 { 1. } else { -1. };
             let part = ramp((0.055 + side * p.x) / 0.089);
             let sweep = front * (0.25 + 0.75 * part);
             p + crown
                 * Vec3::new(
-                    0.14 * p.x + side * 0.026 * sweep,
-                    0.009 + 0.028 * sweep,
+                    0.06 * p.x + side * 0.022 * sweep,
+                    0.006 + 0.021 * sweep,
                     0.013 * sweep,
                 )
         }
@@ -114,8 +113,8 @@ fn crop(p: Vec3, cut: usize) -> Vec3 {
             let side = ramp((0.05 + p.x) / 0.12);
             p + crown
                 * Vec3::new(
-                    0.18 * p.x + 0.030 * side,
-                    0.012 + 0.010 * front,
+                    0.05 * p.x + 0.018 * side,
+                    0.008 + 0.010 * front,
                     0.016 * front * side,
                 )
         }

@@ -1,7 +1,32 @@
 //! Fictional Meridian examples for catalog routes without a read block.
-//! Match catalog templates only, never interpolate a visitor's route or input.
-pub fn brief(path: &str) -> Option<(&'static str, &'static str)> {
+//! Match catalog templates and the bundled names below only, never interpolate a visitor's
+//! route or input.
+use std::collections::BTreeMap;
+
+/// The studio tools with a bundled example.
+pub const TOOLS: [&str; 3] = ["storyboard", "voiceover", "captions"];
+/// The cards with a bundled edit.
+pub const EDITS: [&str; 2] = ["813", "814"];
+
+/// The example for a route, or `None` when the samples hold no such tool or edit.
+pub fn brief(
+    path: &str,
+    params: &BTreeMap<String, String>,
+) -> Option<(&'static str, &'static str)> {
+    let named = |key: &str| params.get(key).map(String::as_str);
     Some(match path {
+        "/studio/:tool" if named("tool") == Some("voiceover") => (
+            "Voiceover  /  Branch tour, take 02",
+            "Take 02 runs 43 seconds against a 45-second cut. The line on account recovery is one beat late. Read it again from 00:21 and keep the pause before the support link.",
+        ),
+        "/studio/:tool" if named("tool") == Some("captions") => (
+            "Captions  /  Branch tour, English",
+            "Eighteen captions are timed. Caption 09 stays up for one second and needs two. Spell out the support desk's name instead of its abbreviation.",
+        ),
+        "/studio/edit/:card_id" if named("card_id") == Some("814") => (
+            "Edit notes  /  Recovery guide, cut 01",
+            "00:00  Open on the locked account notice.  00:06  Show the support desk card.  00:18  Hold on the recovery steps.  00:30  End on the first successful sign-in.",
+        ),
         "/copilot" => (
             "Pilot briefing  /  What could delay launch?",
             "Meridian needs one more sign-in check before Quality can approve Contract #813. Ask Identity for the successful login trace. Enablement can finish the branch guide in parallel.",
@@ -14,11 +39,11 @@ pub fn brief(path: &str) -> Option<(&'static str, &'static str)> {
             "Production slate  /  First day at Meridian",
             "The 45-second branch tour has approved copy and six storyboard frames. Voiceover and captions are ready. The editor still needs the recovery shot before the final accessibility review.",
         ),
-        "/studio/:tool" => (
+        "/studio/:tool" if named("tool") == Some("storyboard") => (
             "Storyboard  /  Frame 04 of 06",
             "At 00:22, cut from the locked account notice to the recovery link. Hold for four seconds. Caption the route to branch support and keep the sample planner's address outside the frame.",
         ),
-        "/studio/edit/:card_id" => (
+        "/studio/edit/:card_id" if named("card_id") == Some("813") => (
             "Edit notes  /  Branch tour, cut 03",
             "00:00  Welcome at the branch.  00:08  Open the workspace.  00:22  Insert the missing recovery shot.  00:26  Review the private plan.  00:45  End on the support link.",
         ),

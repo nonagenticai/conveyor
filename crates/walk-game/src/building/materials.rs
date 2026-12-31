@@ -72,8 +72,6 @@ pub struct Art {
     pub cove: Handle<StandardMaterial>,
     /// The far city backdrop (unlit).
     pub city: Handle<StandardMaterial>,
-    pub(crate) windows: Handle<StandardMaterial>,
-    pub(crate) facade: Handle<StandardMaterial>,
     /// The ground far below the building (unlit).
     pub ground: Handle<StandardMaterial>,
     /// Plant foliage.
@@ -496,7 +494,7 @@ impl Art {
                 .map(signs::FloorSigns::image_count)
                 .sum::<usize>();
         let garden = materials.add(vertical_garden(images));
-        let image_count = 21 + prints.len() + signs_count;
+        let image_count = 19 + prints.len() + signs_count;
 
         // A warm, honed stone: the texture carries the slabs and the joints, so the tint is the
         // stone's own colour at mostly full strength rather than a grey multiplied down.
@@ -606,7 +604,9 @@ impl Art {
         let glass = materials.add(StandardMaterial {
             // The curtain wall must not mirror the bright interior over the exterior: the
             // LOOK-3 browser pass measured the sunset washed to white at reflectance 0.75.
-            base_color: Color::srgba(0.70, 0.78, 0.84, 0.10),
+            // A pale pane in direct sun is itself lit and veils the view, so the tint is dark:
+            // it only takes a little light out of what lies behind.
+            base_color: Color::srgba(0.10, 0.13, 0.15, 0.08),
             metallic: 0.0,
             perceptual_roughness: 0.08,
             reflectance: 0.28,
@@ -635,24 +635,6 @@ impl Art {
         let city = materials.add(StandardMaterial {
             base_color: Color::WHITE,
             base_color_texture: Some(city_tex),
-            unlit: true,
-            ..default()
-        });
-        let windows = materials.add(StandardMaterial {
-            base_color_texture: Some(images.add(image(
-                128,
-                256,
-                art::office_windows(),
-                true,
-                false,
-            ))),
-            base_color: Color::BLACK,
-            alpha_mode: AlphaMode::Add,
-            unlit: true,
-            ..default()
-        });
-        let facade = materials.add(StandardMaterial {
-            base_color_texture: Some(images.add(image(128, 256, art::facade(), true, false))),
             unlit: true,
             ..default()
         });
@@ -756,8 +738,6 @@ impl Art {
             &dark_metal,
             &fabric,
             &city,
-            &facade,
-            &windows,
             &garden,
             &contact,
             &fins,
@@ -816,8 +796,6 @@ impl Art {
             screen,
             cove,
             city,
-            facade,
-            windows,
             ground,
             plant,
             ceramic,

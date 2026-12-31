@@ -3,6 +3,8 @@
 pub mod attention;
 pub mod face;
 pub mod hair;
+pub mod identity;
+pub mod limb;
 pub mod presentation;
 
 use bevy_math::Vec2;
@@ -137,6 +139,13 @@ pub fn clip_phase(index: usize, phase: f32) -> f32 {
 fn pulse(time: f32, start: f32, end: f32) -> f32 {
     let u = ((time - start) / (end - start)).clamp(0.0, 1.0);
     16.0 * u * u * (1.0 - u) * (1.0 - u)
+}
+
+/// Reach a pose, stay in it, then let go. A pulse only touches its peak, so
+/// a hand that follows one never seems to arrive.
+fn hold(time: f32, start: f32, end: f32) -> f32 {
+    let x = ((time - start).min(end - time) / 0.62).clamp(0., 1.);
+    x * x * (3. - 2. * x)
 }
 
 /// The keyed neck and head joints share the turn with the procedural eyes.
@@ -330,34 +339,46 @@ impl Balance {
 }
 
 /// Extra motion between conversations. Each colleague scans one side of the
-/// room, shifts weight and briefly checks their wrist or loosens a shoulder.
-/// The head leads the torso, and the hand drops before the eyes return.
+/// room, shifts weight and briefly checks their wrist, settles a pair of
+/// headphones or loosens a shoulder. The head leads the torso, and the hand
+/// drops before the eyes return.
 #[derive(Default)]
 pub struct IdlePose {
     pub yaw: f32,
     pub twist: f32,
     pub shift: f32,
+    /// Weight of [`limb::Hold::Watch`] on the left arm.
     pub check: f32,
+    /// Weight of [`limb::Hold::Headphones`] on the right arm.
+    pub adjust: f32,
     pub glance_down: f32,
     pub shrug: f32,
 }
 
 impl IdlePose {
-    pub fn sample(time: f32, seed: usize, weight: f32) -> Self {
+    pub fn sample(time: f32, seed: usize, weight: f32, headphones: bool) -> Self {
         let pace = 0.87 + ((seed >> 5) % 29) as f32 * 0.01;
-        let t = (time * pace + (seed % 181) as f32 * 0.1) % 18.5;
+        let clock = time * pace + (seed % 181) as f32 * 0.1;
+        let t = clock % 18.5;
+        // Raised hands are punctuation. Rest through most rounds, so standing
+        // still is a weight shift and a look around far more than a gesture.
+        let round = (clock / 18.5) as usize + seed;
         let side = if seed & 4 == 0 { 1.0 } else { -1.0 };
         let scan = |t| side * (pulse(t, 0.2, 4.1) - 0.72 * pulse(t, 8.6, 11.6));
-        let watch = if seed.is_multiple_of(2) { weight } else { 0.0 };
-        let check = watch * pulse(t, 4.5, 7.7);
-        let glance_down = watch * pulse(t, 4.85, 8.0);
+        let when = |habit: bool| if habit { weight } else { 0. };
+        let watch = when(seed.is_multiple_of(2) && round % 4 == if headphones { 3 } else { 1 });
+        let check = watch * hold(t, 4.6, 7.4);
+        let glance_down = watch * hold(t, 4.4, 7.3);
+        let adjust = when(headphones && round % 4 == 1) * hold(t, 5.0, 7.6);
         Self {
             yaw: 0.53 * weight * scan(t) + 0.34 * glance_down,
             twist: 0.22 * weight * scan(t - 0.32),
             shift: weight * side * (pulse(t, 1.0, 9.0) - pulse(t, 10.1, 18.3)),
             check,
+            adjust,
             glance_down,
-            shrug: (weight - watch) * pulse(t, 5.2, 7.2) + weight * pulse(t, 13.2, 14.5),
+            shrug: (weight - watch - adjust).max(0.) * pulse(t, 5.2, 7.2)
+                + weight * pulse(t, 13.2, 14.5),
         }
     }
 }
@@ -730,27 +751,34 @@ mod performance_tests {
 
     #[test]
     fn gestures_release_and_only_watch_wearers_check_time() {
-        let mut checks = 0;
-        for i in 0..250 {
+        let (mut checks, mut adjusts, mut still) = (0, 0, 0);
+        for i in 0..1000 {
             let time = i as f32 * 0.1;
-            let pose = IdlePose::sample(time, 2, 1.);
+            let pose = IdlePose::sample(time, 2, 1., true);
+            // One hand at a time, and mostly neither.
+            assert!(pose.check == 0. || pose.adjust == 0.);
+            still += usize::from(pose.check + pose.adjust == 0.);
+            adjusts += usize::from(pose.adjust > 0.9);
             if pose.check > 0.9 {
                 checks += 1;
                 assert!(pose.glance_down > 0.5);
             }
-            assert_eq!(IdlePose::sample(time, 1, 1.).check, 0.);
-            let muted = IdlePose::sample(time, 2, 0.);
+            let bare = IdlePose::sample(time, 1, 1., false);
+            assert_eq!([bare.check, bare.adjust], [0.; 2]);
+            let muted = IdlePose::sample(time, 2, 0., true);
             assert_eq!(
                 [
                     muted.shift,
                     muted.yaw,
                     muted.twist,
                     muted.check,
+                    muted.adjust,
                     muted.shrug
                 ],
-                [0.; 5]
+                [0.; 6]
             );
         }
+        assert!(adjusts > 0 && still > 850, "{adjusts} {still}");
         assert!(checks > 0);
     }
 }

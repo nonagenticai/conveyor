@@ -26,6 +26,19 @@
         "review_at": "2027-02-28T00:00:00Z",
         "retired_reason": "",
         "version": 1
+      },
+      {
+        "id": "t3",
+        "programme_id": "2f6b1c40-5a3d-4e18-9b72-0c4d8e1f6a02",
+        "number": 1,
+        "name": "Branch rehearsal",
+        "state": "planned",
+        "entry_criteria": {},
+        "exit_criteria": {},
+        "baseline_ref": null,
+        "review_at": "2027-01-29T00:00:00Z",
+        "retired_reason": "",
+        "version": 1
       }
     ],
     "next_cursor": null

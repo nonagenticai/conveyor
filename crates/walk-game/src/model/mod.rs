@@ -11,6 +11,8 @@ pub mod camera;
 pub mod chain;
 pub mod character_motion;
 pub mod collision;
+pub mod contract_art;
+pub mod contract_board;
 pub mod council;
 pub mod handoff;
 #[cfg(any(test, target_arch = "wasm32"))]
@@ -21,6 +23,7 @@ pub mod layout;
 pub mod lift;
 pub mod locomotion;
 pub mod messages;
+pub mod mission;
 pub mod navigation;
 pub mod observations;
 pub mod picking;
@@ -42,6 +45,8 @@ pub mod seating;
 pub mod simulation;
 pub mod sky;
 pub mod skycube;
+#[cfg(any(test, target_arch = "wasm32"))]
+pub mod soundscape;
 pub mod staffing;
 pub mod targeting;
 pub mod tenant_floor;

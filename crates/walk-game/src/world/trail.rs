@@ -3,7 +3,7 @@
 mod badge;
 
 use crate::building::materials::image;
-use crate::model::{navigation::ClickWalk, traversal::floor_base};
+use crate::model::{mission::Mission, navigation::ClickWalk, traversal::floor_base};
 use bevy::{light::NotShadowCaster, prelude::*};
 
 use super::{ActiveFloor, Avatar};
@@ -108,9 +108,11 @@ pub(super) fn setup(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn place(
     active: Res<ActiveFloor>,
     walk: Res<ClickWalk>,
+    mission: Res<Mission>,
     time: Res<Time>,
     clean: Res<super::CleanView>,
     player: Query<&Transform, With<Avatar>>,
@@ -120,6 +122,12 @@ pub(super) fn place(
         (Without<Avatar>, Without<Camera3d>),
     >,
 ) {
+    // The player's own route wins. Otherwise show the way to the objective,
+    // which never steers the walker.
+    let (walk, to_lift) = match mission.trail() {
+        Some(guide) if walk.target(active.level).is_none() && !walk.guiding() => guide,
+        _ => (&*walk, walk.guiding()),
+    };
     let target = walk.target(active.level).filter(|_| !clean.active);
     let (Ok(player), Some(goal)) = (player.single(), target) else {
         for (_, _, mut visible) in &mut guides {
@@ -132,7 +140,7 @@ pub(super) fn place(
     // Point along the exit aisle. Keep the corner and destination readable
     // by suppressing ordinary arrows under each marker.
     let route = walk.directions(active.level, origin);
-    let marker = route.and_then(|route| sign::next(route, goal, walk.guiding()));
+    let marker = route.and_then(|route| sign::next(route, goal, to_lift));
     let bend = route
         .and_then(|cue| cue.bend)
         .filter(|b| (0.50..=10.).contains(&b.distance) && b.point.distance(goal) > 0.85);

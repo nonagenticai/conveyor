@@ -9,6 +9,7 @@
 /// disc in the reflections and the light that casts the shadows cannot drift apart.
 pub const SUN_EULER: (f32, f32, f32) = (-0.35, -0.6, 0.0);
 
+pub mod vault;
 pub mod weather;
 
 /// A 3-vector as `[x, y, z]`, so this module stays free of Bevy types.

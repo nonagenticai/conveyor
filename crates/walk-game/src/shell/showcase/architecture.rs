@@ -2,7 +2,7 @@
 //! explanations are local. Selecting a symbol changes only the inspector.
 use super::Showcase;
 use crate::look::CondensedFont;
-use crate::model::pilot::{CASES, Outcome};
+use crate::model::pilot::{CASES, Outcome, Role};
 use crate::ui::{
     render::{
         focus::UiKey,
@@ -115,6 +115,18 @@ const EXPIRY: &[Item] = &[
         "The session expired. The portal asks the member to sign in again.",
     ),
 ];
+const LOCKED_PROCESS: &[Item] = &[
+    PROCESS[0],
+    (
+        "Valid?",
+        "The credentials match, but the account is locked. The gateway takes the No branch.",
+    ),
+    PROCESS[2],
+    (
+        "Deny access",
+        "The portal withholds the session and offers account recovery. No token is requested.",
+    ),
+];
 const EXPIRED_PROCESS: &[Item] = &[
     (
         "Check session",
@@ -175,7 +187,7 @@ pub(super) fn draw(
             .entity(tab)
             .observe(move |_: On<Activate>, mut view: ResMut<Showcase>| {
                 view.diagram = i;
-                view.element = 0;
+                view.element = None;
             });
     }
     let case = &CASES[state.bdd];
@@ -211,10 +223,10 @@ pub(super) fn draw(
         Outcome::ContactSupport => RECOVERY,
         Outcome::SignIn => EXPIRY,
     };
-    let process = if outcome == Outcome::SignIn {
-        EXPIRED_PROCESS
-    } else {
-        PROCESS
+    let process = match outcome {
+        Outcome::SignIn => EXPIRED_PROCESS,
+        Outcome::ContactSupport => LOCKED_PROCESS,
+        _ => PROCESS,
     };
     let (heading, items, height) = match diagram {
         0 => ("Layered view   /   Realization and serving", LAYERS, 286.),
@@ -222,7 +234,14 @@ pub(super) fn draw(
         _ if signed => ("Sequence   /   Successful sign-in", sequence, 310.),
         _ => ("Sequence   /   No token requested", sequence, 190.),
     };
-    style::spawn_line(commands, parent, tokens, TextRole::Eyebrow, heading);
+    let link = style::spawn_line(
+        commands,
+        parent,
+        tokens,
+        TextRole::Subtitle,
+        format!("{heading}   /   {}", outcome.link(diagram)),
+    );
+    commands.entity(link).insert(UiKey::new("demo.arch.link"));
     let root = commands
         .spawn((
             Node {
@@ -236,16 +255,20 @@ pub(super) fn draw(
         ))
         .id();
     commands.entity(parent).add_child(root);
-    let selected = state.element.min(items.len() - 1);
+    let selected = state
+        .element
+        .unwrap_or_else(|| outcome.focus(diagram))
+        .min(items.len() - 1);
     let mut chart = Chart {
         commands,
         root,
         items,
         selected,
         compact,
+        marks: Vec::new(),
     };
     match diagram {
-        0 => chart.layers(signed),
+        0 => chart.layers(outcome),
         1 => chart.process(signed),
         _ => chart.sequence(signed),
     }
@@ -275,6 +298,7 @@ struct Chart<'a, 'w, 's> {
     items: &'static [Item],
     selected: usize,
     compact: bool,
+    marks: Vec<Entity>,
 }
 
 fn bounds(x: f32, y: f32, width: Val, h: f32) -> Node {
@@ -347,9 +371,12 @@ impl Chart<'_, '_, '_> {
                 BackgroundColor::default(),
                 BorderColor::default(),
             ))
-            .observe(move |_: On<Activate>, mut view: ResMut<Showcase>| view.element = i)
+            .observe(move |_: On<Activate>, mut view: ResMut<Showcase>| {
+                view.element = Some(i);
+            })
             .id();
         self.commands.entity(self.root).add_child(e);
+        self.marks.push(e);
         if gateway {
             let mut transform = centered();
             transform.rotation = Rot2::degrees(45.);
@@ -423,7 +450,45 @@ impl Chart<'_, '_, '_> {
             .insert((transform, BorderColor::all(ink)));
     }
 
-    fn layers(&mut self, signed: bool) {
+    /// A denied outcome marks the services it reaches. The theme owns a
+    /// button's border, so the mark is a halo and a tag.
+    fn mark(&mut self, i: usize, role: Role) {
+        let Some(&e) = self.marks.get(i) else { return };
+        let label = match role {
+            Role::Active => return,
+            Role::Affected => {
+                self.commands.entity(e).insert(BoxShadow::new(
+                    ROSE.with_alpha(0.8),
+                    px(0.),
+                    px(0.),
+                    px(2.),
+                    px(10.),
+                ));
+                "AFFECTED"
+            }
+            Role::Idle => "IDLE",
+        };
+        let (ink, fill) = if role == Role::Idle {
+            (INK, Color::srgb(0.24, 0.28, 0.36))
+        } else {
+            (Color::srgb(0.12, 0.02, 0.07), ROSE)
+        };
+        let tag = self.text(e, label, ink, 12.);
+        self.commands.entity(tag).insert((
+            UiKey::new(format!("demo.arch.role.{i}")),
+            BackgroundColor(fill),
+            Node {
+                position_type: PositionType::Absolute,
+                top: px(-9.),
+                right: px(18.),
+                padding: UiRect::horizontal(px(6.)),
+                ..default()
+            },
+        ));
+    }
+
+    fn layers(&mut self, outcome: Outcome) {
+        let signed = outcome == Outcome::Workspace;
         for (i, (ink, left, right)) in [
             (GOLD, "BUSINESS PROCESS", "BUSINESS SERVICE"),
             (CYAN, "APPLICATION FUNCTION", "APPLICATION SERVICE"),
@@ -471,6 +536,7 @@ impl Chart<'_, '_, '_> {
                     ink,
                     kind,
                 );
+                self.mark(i * 2 + j, outcome.role(i * 2 + j));
             }
         }
     }

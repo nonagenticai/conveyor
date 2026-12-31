@@ -20,6 +20,10 @@ fn plate_width(name: &str) -> f32 {
 }
 /// The head anchor in figure-local space — above a 1.7–1.8 m figure.
 const HEAD: Vec3 = Vec3::new(0.0, 1.9, 0.0);
+/// Name the few colleagues within speaking range. Job alerts and the chosen colleague show
+/// at any distance; other names would pile up over the signs on the far wall.
+const NEARBY: f32 = 8.5;
+const NEARBY_PLATES: usize = 4;
 /// The player's plate wears a brighter ink; both carry a shadow so they read over any floor.
 const YOU_INK: Color = Color::srgb(0.98, 0.95, 0.82);
 const NAME_INK: Color = Color::srgb(0.96, 0.98, 0.99);
@@ -172,10 +176,20 @@ pub(super) fn nameplates(
                 .total_cmp(&eye.distance_squared(b.4))
         })
     });
+    let you = avatar.single().ok().map(|(_, pose, _)| pose.translation);
+    let mut background = 0;
     let mut occupied: Vec<Rect> = Vec::new();
     let wanted: Vec<_> = wanted
         .into_iter()
         .filter_map(|(entity, name, key, player, head)| {
+            // A second line is a role or a job alert, never an idle background name.
+            let idle = !player && focus != Some(entity) && room.is_none() && !name.contains('\n');
+            if idle
+                && (background == NEARBY_PLATES
+                    || you.is_some_and(|you| you.xz().distance(head.xz()) > NEARBY))
+            {
+                return None;
+            }
             let point = camera.world_to_viewport(camera_transform, head).ok()? / zoom;
             if point.min_element() < 0. || point.x > viewport.x || point.y > viewport.y {
                 return None;
@@ -216,6 +230,7 @@ pub(super) fn nameplates(
                 }
             }
             occupied.push(area.inflate(2.));
+            background += usize::from(idle);
             Some((entity, name, key, player, area))
         })
         .collect();
@@ -392,6 +407,25 @@ mod tests {
             (0.0..1280.0).contains(&left) && (0.0..720.0).contains(&top),
             "the plate sits inside the viewport: ({left}, {top})"
         );
+    }
+
+    #[test]
+    fn only_colleagues_within_speaking_range_are_named() {
+        let mut app = app_with_camera();
+        app.world_mut()
+            .spawn((Avatar, Transform::from_xyz(0.0, 0.0, 2.0)));
+        for (name, z) in [("Near Desk", -1.0), ("Far Wall", -12.0)] {
+            app.world_mut()
+                .spawn((marker(name, 0), Transform::from_xyz(1.5, 0.0, z)));
+        }
+        app.update();
+        let mut query = app.world_mut().query::<&Text>();
+        let plates: Vec<_> = query
+            .iter(app.world_mut())
+            .map(|text| text.0.clone())
+            .collect();
+        assert!(plates.iter().any(|name| name == "Near Desk"), "{plates:?}");
+        assert!(!plates.iter().any(|name| name == "Far Wall"), "{plates:?}");
     }
 
     #[test]

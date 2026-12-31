@@ -9,11 +9,13 @@
 
 mod activity;
 mod air_traffic;
+pub(crate) mod audio;
 mod boulevard;
 mod camera;
 pub(crate) mod character;
 mod clean_view;
 mod contact;
+mod contract_board;
 pub(crate) mod environment;
 mod handoff;
 mod seat_collab;
@@ -261,7 +263,7 @@ impl Plugin for WorldPlugin {
         app.world_mut()
             .resource_mut::<Time<Virtual>>()
             .set_max_delta(MAX_FRAME_DELTA);
-        app.add_plugins(MeshPickingPlugin)
+        app.add_plugins((MeshPickingPlugin, audio::AudioPlugin))
             .insert_resource(Time::<Fixed>::from_duration(STEP))
             .insert_resource(BuildingData(Building::load()))
             .init_resource::<ActiveFloor>()
@@ -352,6 +354,23 @@ impl Plugin for WorldPlugin {
             .add_systems(Startup, (trail::setup, contact::setup))
             .add_systems(Update, contact::attach)
             .add_systems(Update, trail::place)
+            .init_resource::<crate::model::mission::Mission>()
+            .init_resource::<contract_board::BoardVisit>()
+            .add_systems(
+                FixedUpdate,
+                contract_board::claim.before(input::apply_presses),
+            )
+            .add_systems(
+                Update,
+                (
+                    contract_board::offer
+                        .after(input::interact)
+                        .before(crate::shell::hud::sync_prompt),
+                    contract_board::track,
+                    contract_board::sync.after(scene::apply_floor_change),
+                )
+                    .chain(),
+            )
             .add_systems(
                 Startup,
                 (character::load, scene::build_art, scene::setup).chain(),
@@ -391,6 +410,7 @@ impl Plugin for WorldPlugin {
                     seat_route::arrive,
                     crate::building::scene::update_seating,
                     crate::building::scene::update_player_seat,
+                    character::commuters::circulate,
                     handoff::review::depart,
                     character::drive_avatar,
                     input::interact,

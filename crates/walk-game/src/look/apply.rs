@@ -123,12 +123,21 @@ pub fn upgrade_textures(
     if let Some(set) = library.floor.as_mut()
         && apply_set(
             set,
-            &[(&art.floor, Color::srgb(0.96, 0.94, 0.91))],
+            // Honed stone in full sun: low enough that the lit patches keep their
+            // chips and joints instead of reaching white.
+            &[(&art.floor, Color::srgb(0.78, 0.755, 0.72))],
             &mut images,
             &mut materials,
         )
     {
         applied_maps += 3;
+        // The chips scatter the sun; a polished film would put a white glare
+        // patch at the player's feet.
+        if let Some(mut floor) = materials.get_mut(&art.floor)
+            && floor.reflectance != 0.36
+        {
+            floor.reflectance = 0.36;
+        }
     }
     if let Some(set) = library.plaster.as_mut()
         && apply_set(

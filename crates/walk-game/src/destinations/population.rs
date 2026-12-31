@@ -61,10 +61,15 @@ pub(crate) fn staffing_snapshot() -> Rc<Staffing> {
     })
 }
 pub(crate) fn loading() -> bool {
-    with(|n| n.loading || n.requested)
+    let Some(session) = runtime::session_key() else {
+        return false;
+    };
+    with(|n| n.session.as_ref() != Some(&session) || n.loading || n.requested)
 }
 pub(crate) fn refresh() {
-    with(|n| n.requested = true)
+    if runtime::session_key().is_some() {
+        with(|n| n.requested = true)
+    }
 }
 
 pub(crate) fn focus_station(id: &str) -> Option<u32> {
@@ -107,8 +112,31 @@ fn current(session: &Session, generation: u64) -> bool {
         && with(|n| n.generation == generation && n.grants == grants())
 }
 
+/// Settles the snapshot's flags however its task ends. A task that stops early (the session
+/// left and came back between two frames) would otherwise leave the floor loading for good.
+struct Flight {
+    generation: u64,
+    finished: bool,
+}
+impl Drop for Flight {
+    fn drop(&mut self) {
+        with(|n| {
+            if n.generation == self.generation {
+                n.fetching = false;
+                n.loading = false;
+                n.requested |= !self.finished;
+                n.dirty = true;
+            }
+        });
+    }
+}
+
 fn start(session: Session, generation: u64) {
     spawn_local(async move {
+        let mut flight = Flight {
+            generation,
+            finished: false,
+        };
         // Independent paged reads run together. Neither holds the runtime borrow across an await.
         let mut hierarchy = std::pin::pin!(super::portfolio_tree::load(&session));
         let mut staffing = std::pin::pin!(super::staffing::load(&session));
@@ -210,7 +238,7 @@ fn start(session: Session, generation: u64) {
                 n.dirty = true;
             });
         }
-        with(|n| n.fetching = false);
+        flight.finished = true;
     });
 }
 
@@ -277,6 +305,7 @@ pub(crate) fn sync(
         None
     };
     let launch = with(|n| {
+        let ended = n.session.is_some() && n.session != session;
         if n.session != session || n.grants != grants {
             *n = Network {
                 session: session.clone(),
@@ -315,11 +344,16 @@ pub(crate) fn sync(
             }
             let settled = n.session.is_some() && !n.fetching && !n.requested;
             if let Some(id) = selection.room.clone() {
-                selection.room = keep_selection(&building.0.rooms, &id, settled).then_some(id);
+                selection.room =
+                    keep_selection(&building.0.rooms, &id, settled, ended).then_some(id);
             }
             n.dirty = false;
         }
         let session = session?;
+        // Before the manifest lands every grant reads as refused: wait for it.
+        if !runtime::manifest_ready() {
+            return None;
+        }
         if !n.requested && (n.fetching || frames == n.frames || now < n.next_refresh) {
             return None;
         }

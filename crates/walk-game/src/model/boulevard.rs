@@ -1,7 +1,36 @@
 //! Two independently paced lanes along the B3 windows. Distances are metres.
+pub(crate) mod city;
+pub(crate) mod panels;
+pub(crate) mod shops;
+pub(crate) mod vehicle;
+
 pub(crate) const LANES: [f32; 2] = [14.10, 17.];
-pub(crate) const SPACING: [f32; 8] = [0., 11., 26., 35., 54., 68., 80., 97.];
-const LOOP: f32 = 112.;
+pub(crate) const SPACING: [f32; 12] = [
+    0., 11., 26., 35., 54., 68., 80., 97., 113., 129., 141., 160.,
+];
+const LOOP: f32 = 176.;
+/// The carriageway starts beyond the office slab, which ends at 12.6, and
+/// the pavement beyond the kerb: two level surfaces never share an edge.
+pub(crate) const ROAD: (f32, f32) = (12.62, 18.285);
+pub(crate) const PAVEMENT: (f32, f32) = (18.555, 21.31);
+pub(crate) const PAVEMENT_TOP: f32 = 0.11;
+/// Lamp standards share the kerb line, in front of the shop canopies.
+pub(crate) const LAMP_Z: f32 = 18.61;
+pub(crate) const LAMP_XS: [f32; 11] = [-66., -54., -42., -30., -18., -6., 6., 18., 30., 42., 54.];
+
+/// Ease a figure or car in and out at the ends of its run, where it wraps.
+fn presence(x: f32, half: f32, ramp: f32) -> f32 {
+    let t = ((half - x.abs()) / ramp).clamp(0.001, 1.);
+    t * (2. - t)
+}
+
+pub(crate) fn car_presence(x: f32) -> f32 {
+    presence(x, LOOP * 0.5, 5.)
+}
+
+pub(crate) fn walker_presence(x: f32) -> f32 {
+    presence(x, 36., 1.4)
+}
 
 pub(crate) fn position(lane: usize, offset: f32, seconds: f32) -> f32 {
     let (speed, phase, direction) = if lane == 0 {
@@ -45,6 +74,34 @@ mod tests {
                 assert!(xs[0] + 72. - xs[3] > 1.);
             }
         }
+    }
+
+    #[test]
+    fn lamps_clear_the_traffic_the_walkers_and_the_canopy() {
+        let [near, _] = FOOTPATH;
+        assert!(LAMP_Z + 0.06 < near - 0.35);
+        const { assert!(LAMP_Z - 0.06 > LANES[1] + 1.) };
+        const { assert!(LAMP_Z + 0.06 < 18.7) };
+        assert!(ROAD.0 > super::super::layout::SLAB_Z + super::super::layout::SLAB_D);
+        assert!(PAVEMENT.0 >= ROAD.1 && near > PAVEMENT.0);
+        assert!(PAVEMENT.1 > SHOP_FRONT);
+    }
+
+    #[test]
+    fn traffic_never_pops_at_the_wrap() {
+        for lane in 0..2 {
+            let mut last = position(lane, 0., 0.);
+            for tick in 1..4000 {
+                let x = position(lane, 0., tick as f32 / 60.);
+                if (x - last).abs() > 1. {
+                    assert!(car_presence(x) < 0.1 && car_presence(last) < 0.1);
+                }
+                last = x;
+            }
+        }
+        assert_eq!(car_presence(0.), 1.);
+        assert_eq!(walker_presence(-20.), 1.);
+        assert!(walker_presence(36.) > 0.);
     }
 
     #[test]

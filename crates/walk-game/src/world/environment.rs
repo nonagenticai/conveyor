@@ -21,6 +21,7 @@ use bevy::render::render_resource::{
     Extent3d, TextureDimension, TextureFormat, TextureViewDescriptor, TextureViewDimension,
 };
 
+use crate::model::boulevard::panels::{Panels, vary};
 use crate::model::sky;
 use crate::model::traversal::{LIFT_WIDTH, Shaft};
 
@@ -327,209 +328,351 @@ pub(super) struct LiftSpill {
 #[derive(Component)]
 pub(super) struct Train;
 
-/// The nearer skyline ends at z=54 and the next street starts at z=58.
-/// A single track in that gap gives the sunset depth as the train passes
-/// behind the nearer towers. Merge every carriage and light into one draw.
+/// The two materials the whole district shares. `daylight` follows the sky
+/// and `glow` is everything outside that shines, including the lit windows.
+#[derive(Resource)]
+pub(super) struct City {
+    pub daylight: Handle<StandardMaterial>,
+    pub glow: Handle<StandardMaterial>,
+}
+
+pub(super) fn upload(meshes: &mut Assets<Mesh>, panels: Panels) -> Mesh3d {
+    let mesh = Mesh::new(
+        PrimitiveTopology::TriangleList,
+        RenderAssetUsages::RENDER_WORLD,
+    )
+    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, panels.points)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, panels.colors)
+    .with_computed_flat_normals();
+    Mesh3d(meshes.add(mesh))
+}
+
+/// Fixed panels in world space. The colours carry the light: nothing casts.
+pub(super) fn scenery(
+    meshes: &mut Assets<Mesh>,
+    panels: Panels,
+    material: &Handle<StandardMaterial>,
+) -> impl Bundle {
+    (
+        upload(meshes, panels),
+        MeshMaterial3d(material.clone()),
+        NotShadowCaster,
+        Pickable::IGNORE,
+    )
+}
+
+const STEEL: Vec3 = Vec3::new(0.10, 0.115, 0.14);
+const STONE: Vec3 = Vec3::new(0.40, 0.345, 0.285);
+const CEDAR: Vec3 = Vec3::new(0.40, 0.20, 0.095);
+const LAMP: [f32; 4] = [1.5, 0.80, 0.34, 1.];
+
+/// The district, its railway and the planted terrace. A single track runs
+/// between the terrace block and the towers behind it, so the train gives
+/// the sunset depth as it passes.
 pub(super) fn spawn_viaduct(
     commands: &mut Commands,
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<StandardMaterial>,
 ) {
+    let daylight = materials.add(StandardMaterial {
+        unlit: true,
+        ..default()
+    });
+    // Draw behind the glass and the rain, which also blend. Fog would add
+    // its own colour to the black surround of every additive panel.
+    let glow = materials.add(StandardMaterial {
+        unlit: true,
+        fog_enabled: false,
+        cull_mode: None,
+        alpha_mode: AlphaMode::Add,
+        depth_bias: -400.,
+        ..default()
+    });
+    let (mut city, mut lights) = crate::model::boulevard::city::build();
+    let mut viaduct = |x: f32, y: f32, z: f32, size: [f32; 3], colour: Vec3| {
+        city.solid(Vec3::new(x, y + 11., z + 56.), size.into(), colour);
+    };
+    // The deck in bays, its parapets, and hammerhead piers beneath.
+    for i in 0..24 {
+        let x = i as f32 * 12. - 138.;
+        let tone = 0.9 + 0.2 * vary(i, 0, 5);
+        viaduct(x, -0.46, 0., [11.94, 0.92, 3.2], STONE * tone);
+        viaduct(x, 0.16, -1.62, [11.94, 0.62, 0.14], STONE * tone * 1.15);
+        viaduct(x, -0.04, -1.72, [12., 0.1, 0.16], STEEL);
+    }
+    for i in -5..=5 {
+        let x = i as f32 * 24. + 10.;
+        viaduct(x, -5.9, 0., [1.35, 10.4, 2.2], STONE * 0.82);
+        viaduct(x, -1.23, 0., [4.8, 0.76, 2.5], STONE * 0.92);
+        viaduct(x, -1.86, 0., [2.9, 0.52, 2.4], STONE * 0.86);
+        // Catenary masts.
+        viaduct(x, 2.6, 1.5, [0.16, 5., 0.16], STEEL);
+        viaduct(x, 4.8, 0.7, [0.1, 0.1, 1.7], STEEL);
+    }
+    terrace(&mut city, &mut lights);
+    // Cars waiting beside the terrace, one mesh with everything else.
+    for (i, (x, z, turns)) in crate::model::boulevard::city::parked()
+        .into_iter()
+        .enumerate()
+    {
+        let colour = [
+            [0.42, 0.43, 0.45],
+            [0.09, 0.13, 0.20],
+            [0.34, 0.07, 0.055],
+            [0.55, 0.53, 0.48],
+            [0.05, 0.055, 0.065],
+        ][i % 5];
+        let car = crate::model::boulevard::vehicle::build(colour, i % 3 == 0, false);
+        city.append(&car, Vec3::new(x, -0.03, z), turns);
+    }
+    // The cabins are open shapes with visible insides.
+    if let Some(mut finish) = materials.get_mut(&daylight) {
+        finish.cull_mode = None;
+    }
+    commands.spawn(scenery(meshes, city, &daylight));
+    commands.spawn(scenery(meshes, lights, &glow));
+    spawn_train(commands, meshes, materials);
+    commands.insert_resource(City { daylight, glow });
+}
+
+/// A planted roof terrace over the shops. Coordinates are local to it.
+fn terrace(city: &mut Panels, lights: &mut Panels) {
+    use crate::look::apply::{PALMS, TERRACE_HEIGHT};
+    use crate::model::boulevard::shops::SHOP_BACK;
+
+    let origin = Vec3::new(0., TERRACE_HEIGHT, 35.);
+    let mut add = |x: f32, y: f32, z: f32, w: f32, h: f32, d: f32, colour: Vec3| {
+        city.solid(origin + Vec3::new(x, y, z), Vec3::new(w, h, d), colour);
+    };
+    let mut lamp = |x: f32, y: f32, z: f32, w: f32, h: f32, d: f32| {
+        lights.block(origin + Vec3::new(x, y, z), Vec3::new(w, h, d), LAMP);
+    };
+    // The block behind the shops, then the projecting deck over them.
+    let back = SHOP_BACK - origin.z;
+    add(
+        0.,
+        -1.7,
+        (16. + back) * 0.5,
+        64.,
+        2.4,
+        16. - back,
+        STONE * 0.7,
+    );
+    add(0., -0.44, 0., 64.6, 0.24, 32.6, STONE);
+    add(0., -0.44, -16.34, 64.7, 0.3, 0.1, STEEL);
+    for side in [-1., 1.] {
+        for i in 0..9 {
+            // Shallow pilasters give the flank walls a rhythm of shadow.
+            let z = back + 1. + i as f32 * 3.2;
+            add(side * 32.08, -1.65, z, 0.24, 2.3, 0.5, STONE);
+        }
+    }
+    // Porcelain slabs across the whole deck, with a paler path joining the
+    // palms, the tower entrance and the timber lounges.
+    let path = |x: f32, z: f32| {
+        (z + 6.9).abs() < 1.1
+            || (z - 4.).abs() < 1.1
+            || (((x + 8.).abs() < 1.1 || (x - 7.).abs() < 1.1) && z.abs() < 6.)
+    };
+    for i in 0..46 {
+        for j in 0..23 {
+            let x = (i as f32 - 22.5) * 1.4;
+            let z = (j as f32 - 11.) * 1.4;
+            let tone = 0.88 + 0.24 * vary(i, j, 13);
+            let slab = if path(x, z) {
+                Vec3::new(0.50, 0.44, 0.36)
+            } else {
+                Vec3::new(0.27, 0.25, 0.235)
+            };
+            add(x, -0.305, z, 1.375, 0.03, 1.375, slab * tone);
+        }
+    }
+    let leaf = |i: usize, seed: usize| {
+        Vec3::new(0.085, 0.17, 0.065).lerp(Vec3::new(0.20, 0.27, 0.09), vary(i, 7, seed))
+    };
+    // Raised beds: recessed plinth, broad coping and grasses of several
+    // heights. Kept low so the passing train stays in view.
+    for (bed, (x, z, _, _)) in PALMS.into_iter().enumerate() {
+        let z = z - origin.z;
+        add(x, -0.18, z, 5.2, 0.26, 3.8, STEEL);
+        for side in [-1., 1.] {
+            add(x, 0.09, z + side * 1.83, 5.35, 0.31, 0.26, STONE * 1.35);
+            add(x + side * 2.545, 0.09, z, 0.26, 0.31, 3.4, STONE * 1.35);
+        }
+        add(x, 0.05, z, 4.86, 0.24, 3.42, Vec3::new(0.10, 0.07, 0.045));
+        for i in 0..64 {
+            let (dx, dz) = (vary(i, 0, bed) - 0.5, vary(i, 1, bed) - 0.5);
+            let h = 0.22 + 0.5 * vary(i, 2, bed).powi(2);
+            let w = 0.22 + 0.2 * vary(i, 3, bed);
+            add(
+                x + dx * 4.5,
+                0.17 + h * 0.5,
+                z + dz * 3.1,
+                w,
+                h,
+                w * 0.8,
+                leaf(i, bed),
+            );
+        }
+        lamp(x, -0.03, z - 1.93, 4.6, 0.03, 0.03);
+    }
+    for (spot, (x, z)) in [(-2., -1.5), (-16., -11.2), (15., -11.2)]
+        .into_iter()
+        .enumerate()
+    {
+        // A slatted canopy over a boarded deck and two facing benches. The
+        // narrow amber strips sit just below the front and rear beams.
+        for board in 0..22 {
+            let dz = (board as f32 - 10.5) * 0.25;
+            let tone = 0.78 + 0.4 * vary(board, spot, 19);
+            add(x, -0.24, z + dz, 7.8, 0.13, 0.235, CEDAR * tone * 0.8);
+        }
+        for side in [-1., 1.] {
+            let beam = z + side * 2.3;
+            for dx in [-3.35, 3.35] {
+                add(x + dx, 1.1, beam, 0.16, 2.6, 0.16, STEEL);
+                add(x + dx, -0.12, beam, 0.34, 0.1, 0.34, STEEL);
+            }
+            add(x, 2.47, beam, 7.52, 0.23, 0.2, STEEL * 1.2);
+            lamp(x, 2.335, beam, 6.4, 0.035, 0.09);
+            let seat = x + side * 1.92;
+            add(seat, 0.0, z, 0.48, 0.34, 2.85, STEEL * 0.7);
+            for slat in 0..4 {
+                let dx = (slat as f32 - 1.5) * 0.195;
+                add(seat + dx, 0.24, z, 0.17, 0.07, 3.24, CEDAR * 1.25);
+            }
+            for cushion in [-1.05, 0., 1.05] {
+                let felt = Vec3::new(0.46, 0.42, 0.36) * (0.9 + 0.1 * cushion);
+                add(seat, 0.34, z + cushion, 0.72, 0.14, 1., felt);
+                add(
+                    seat + side * 0.33,
+                    0.62,
+                    z + cushion,
+                    0.16,
+                    0.46,
+                    0.98,
+                    felt,
+                );
+            }
+            let bed = x + side * 3.45;
+            add(bed, 0.13, z, 0.83, 0.53, 4.2, STEEL);
+            for i in 0..18 {
+                let dz = (i as f32 - 8.5) * 0.23;
+                let h = 0.35 + 0.45 * vary(i, spot, 23);
+                let dx = 0.2 * (vary(i, spot, 24) - 0.5);
+                add(
+                    bed + dx,
+                    0.4 + h * 0.5,
+                    z + dz,
+                    0.5,
+                    h,
+                    0.25,
+                    leaf(i, spot + 40),
+                );
+            }
+        }
+        for i in -9..=9 {
+            let tone = 0.85 + 0.3 * vary(i as usize & 31, spot, 29);
+            add(x + i as f32 * 0.40, 2.68, z, 0.1, 0.2, 5.55, CEDAR * tone);
+        }
+        add(x, 0.0, z, 0.4, 0.34, 1.4, STEEL);
+        add(x, 0.21, z, 1.0, 0.07, 2.0, STONE * 1.4);
+        lamp(x, 0.32, z + 0.4, 0.13, 0.15, 0.13);
+    }
+    // Clear balustrades: the edges and posts are drawn, the panes left open.
+    let rail = Vec3::new(0.34, 0.44, 0.47);
+    for side in [-1., 1.] {
+        let z = side * 15.8;
+        add(0., -0.22, z, 64., 0.20, 0.16, STEEL);
+        add(0., 0.79, z, 64., 0.05, 0.08, rail);
+        add(side * 32., 0.79, 0., 0.08, 0.05, 31.6, rail);
+        for i in -16..=16 {
+            add(i as f32 * 2., 0.30, z, 0.045, 1.0, 0.06, rail);
+        }
+        for i in -7..=7 {
+            add(side * 32., 0.27, i as f32 * 2., 0.06, 1.05, 0.045, rail);
+        }
+    }
+    let posts = [-30., -21., -12., -3., 6., 15., 24., 30.];
+    for x in posts {
+        add(x, 0.02, -15.45, 0.18, 0.66, 0.18, STEEL);
+        lamp(x, 0.39, -15.45, 0.2, 0.09, 0.2);
+    }
+    for x in posts {
+        let floor = origin + Vec3::new(x, -0.283, -14.6);
+        lights.pool(floor, 2.1, 1.3, Vec3::new(0.34, 0.18, 0.07));
+    }
+    // Pools under the canopies and beside each palm.
+    for (x, z, wide, deep) in [
+        (-2., -1.5, 4.4, 3.4),
+        (-16., -11.2, 4.4, 3.4),
+        (15., -11.2, 4.4, 3.4),
+    ]
+    .into_iter()
+    .chain(PALMS.map(|(x, z, _, _)| (x, z - origin.z - 2.3, 3.2, 1.2)))
+    {
+        // Just above the boards, which stand proud of the paving.
+        let floor = origin + Vec3::new(x, -0.165, z);
+        lights.pool(floor, wide, deep, Vec3::new(0.38, 0.20, 0.08));
+    }
+}
+
+fn spawn_train(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<StandardMaterial>,
+) {
+    let mut train = Panels::default();
+    let shell = Vec3::new(0.30, 0.32, 0.35);
+    train.solid(Vec3::Y * 0.32, Vec3::new(36., 0.64, 1.98), STEEL * 0.5);
+    for car in [-12.4, 0., 12.4] {
+        train.solid(Vec3::new(car, 1.55, 0.), Vec3::new(12., 2.36, 2.5), shell);
+        train.solid(Vec3::new(car, 2.82, 0.), Vec3::new(10.8, 0.2, 2.28), STEEL);
+        train.solid(
+            Vec3::new(car + 2., 3., 0.),
+            Vec3::new(2.6, 0.24, 1.5),
+            STEEL,
+        );
+        let stripe = Vec3::new(0.62, 0.13, 0.075);
+        train.solid(
+            Vec3::new(car, 0.92, -1.26),
+            Vec3::new(12., 0.13, 0.04),
+            stripe,
+        );
+        for pane in 0..8 {
+            let x = car + (pane as f32 - 3.5) * 1.42;
+            let warm = [0.72, 0.92, 0.84][pane % 3];
+            train.block(
+                Vec3::new(x, 1.86, -1.26),
+                Vec3::new(1.19, 0.98, 0.04),
+                [warm, warm * 0.65, warm * 0.34, 1.],
+            );
+            // Seat backs and a few passengers against the light.
+            for seat in 0..2 {
+                let rider = 0.2 + 0.3 * vary(pane, seat, car as i32 as usize & 63);
+                train.block(
+                    Vec3::new(x - 0.28 + seat as f32 * 0.55, 1.37 + rider * 0.5, -1.285),
+                    Vec3::new(0.25, rider, 0.012),
+                    [0.10, 0.065, 0.05, 1.],
+                );
+            }
+        }
+    }
+    for (x, colour) in [(-18., [1.4, 0.04, 0.02, 1.]), (18., [2.4, 2.1, 1.75, 1.])] {
+        train.block(
+            Vec3::new(x, 1.18, -1.29),
+            Vec3::new(0.7, 0.28, 0.06),
+            colour,
+        );
+    }
     let finish = materials.add(StandardMaterial {
         unlit: true,
         ..default()
     });
-    let block = |x, y, z, width, height, depth, colour: [f32; 4]| {
-        let mesh = Mesh::from(Cuboid::new(width, height, depth)).translated_by(Vec3::new(x, y, z));
-        let colours = vec![colour; mesh.count_vertices()];
-        mesh.with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours)
-    };
-    let steel = [0.028, 0.036, 0.055, 1.];
-    let shadow = [0.009, 0.014, 0.026, 1.];
-    let mut bridge = block(0., -0.46, 0., 400., 0.92, 3.2, shadow);
-    bridge
-        .merge(&block(0., -0.12, -1.61, 400., 0.22, 0.05, steel))
-        .expect("indexed viaduct");
-    for i in -8..=7 {
-        let x = i as f32 * 24. + 10.;
-        bridge
-            .merge(&block(x, -12.5, 0., 1.35, 25., 2.2, shadow))
-            .expect("indexed pier");
-        bridge
-            .merge(&block(x, -1.23, 0., 4.8, 0.76, 2.5, steel))
-            .expect("indexed cap");
-    }
-    commands.spawn((
-        Mesh3d(meshes.add(bridge)),
-        MeshMaterial3d(finish.clone()),
-        Transform::from_xyz(0., 11., 56.),
-        NotShadowCaster,
-        Pickable::IGNORE,
-    ));
-    // The trees are rooted in a planted roof terrace. Extend the podium to
-    // street level so basement windows also see a continuous building face.
-    use crate::look::apply::{PALMS, TERRACE_HEIGHT};
-    let stone = [0.09, 0.077, 0.062, 1.];
-    let leaves = [0.022, 0.058, 0.036, 1.];
-    let lamp = [1.1, 0.56, 0.21, 1.];
-    let recess = crate::model::boulevard::SHOP_FRONT - 19.;
-    let mut podium = block(0., -8.5, recess / 2., 64., 16., 32. - recess, steel);
-    let mut add = |part: Mesh| podium.merge(&part).expect("indexed terrace");
-    add(block(0., -0.44, 0., 64.6, 0.24, 32.6, stone));
-    for level in 0..4 {
-        let y = -2.35 - 3.85 * level as f32;
-        add(block(0., y, -16.03 + recess, 63.8, 2.4, 0.08, shadow));
-        for bay in -15..=15 {
-            let x = 2. * bay as f32;
-            add(block(x, y, -16.10 + recess, 0.16, 2.55, 0.18, stone));
-            if (bay * 7 + level * 3) % 5 == 0 {
-                add(block(
-                    x + 0.97,
-                    y + 0.1,
-                    -16.09 + recess,
-                    1.75,
-                    1.92,
-                    0.04,
-                    [0.37, 0.21, 0.098, 1.],
-                ));
-            }
-        }
-    }
-    // Two bands of paving join the palms, the tower entrance and the
-    // timber lounges. The exposed stone between slabs acts as the joint.
-    let paver = [0.23, 0.195, 0.154, 1.];
-    let cedar = [0.23, 0.098, 0.038, 1.];
-    let sage = [0.065, 0.136, 0.055, 1.];
-    let glass_edge = [0.19, 0.32, 0.36, 1.];
-    for z in [-6.9, 4.] {
-        for i in -7..=7 {
-            add(block(i as f32 * 2.8, -0.30, z, 2.74, 0.07, 2.1, paver));
-        }
-    }
-    for x in [-8., 7.] {
-        for i in 0..4 {
-            add(block(
-                x,
-                -0.30,
-                -4.74 + i as f32 * 2.18,
-                2.1,
-                0.07,
-                2.12,
-                paver,
-            ));
-        }
-    }
-    add(block(-8., -0.30, 5.5, 2.1, 0.07, 0.85, paver));
-    // Raised beds have a recessed plinth, broad coping and tufts of
-    // contrasting foliage. Kept low so the passing train stays in view.
-    for (x, z, _, _) in PALMS {
-        let z = z - 35.;
-        add(block(x, -0.18, z, 5.2, 0.26, 3.8, steel));
-        add(block(x, 0.09, z, 5.35, 0.31, 3.92, paver));
-        add(block(x, 0.26, z, 4.94, 0.38, 3.56, leaves));
-        for (dx, dz, h) in [(-1.6, -0.92, 0.48), (1.35, 0.75, 0.69), (0.9, -1.02, 0.34)] {
-            add(block(x + dx, 0.42, z + dz, 1.42, h, 1.08, sage));
-        }
-    }
-    for (x, z) in [(-2., -1.5), (-16., -11.2), (15., -11.2)] {
-        // A slatted canopy, a matching deck and two facing benches. The
-        // narrow amber strips sit just below the front and rear beams.
-        add(block(x, -0.24, z, 7.8, 0.21, 5.5, cedar));
-        for side in [-1., 1.] {
-            let beam = z + side * 2.3;
-            for dx in [-3.35, 3.35] {
-                add(block(x + dx, 1.15, beam, 0.19, 2.64, 0.19, steel));
-            }
-            add(block(x, 2.47, beam, 7.52, 0.23, 0.24, steel));
-            add(block(x, 2.34, beam, 6.4, 0.045, 0.13, lamp));
-            let seat = x + side * 1.92;
-            add(block(seat, 0.02, z, 0.48, 0.32, 2.85, shadow));
-            add(block(seat, 0.29, z, 0.79, 0.22, 3.24, paver));
-            add(block(seat + side * 0.35, 0.56, z, 0.18, 0.59, 3.24, cedar));
-            let bed = x + side * 3.45;
-            add(block(bed, 0.13, z, 0.83, 0.53, 4.2, steel));
-            add(block(bed, 0.55, z, 0.75, 0.55, 4.05, leaves));
-        }
-        for i in -6..=6 {
-            add(block(x + i as f32 * 0.60, 2.68, z, 0.25, 0.23, 5.55, cedar));
-        }
-        add(block(x, 0.03, z, 0.68, 0.34, 1.75, steel));
-        add(block(x, 0.26, z, 1.1, 0.12, 2.1, paver));
-    }
-    // Draw the edges and fixing channels of clear balustrades, leaving
-    // the panes open rather than adding a second translucent draw.
-    for side in [-1., 1.] {
-        let z = side * 15.8;
-        add(block(0., -0.22, z, 64., 0.20, 0.16, steel));
-        add(block(0., 0.79, z, 64., 0.07, 0.09, glass_edge));
-        add(block(side * 32., 0.79, 0., 0.09, 0.07, 31.6, glass_edge));
-        for i in -8..=8 {
-            add(block(i as f32 * 4., 0.30, z, 0.06, 1.03, 0.08, glass_edge));
-        }
-        for i in -3..=3 {
-            add(block(
-                side * 32.,
-                0.25,
-                i as f32 * 4.,
-                0.08,
-                1.13,
-                0.06,
-                glass_edge,
-            ));
-        }
-    }
-    for x in [-30., -21., -12., -3., 6., 15., 24., 30.] {
-        add(block(x, 0.12, -15.8, 0.25, 1.05, 0.25, shadow));
-        add(block(x, 0.65, -15.8, 0.26, 0.18, 0.26, lamp));
-    }
-    commands.spawn((
-        Mesh3d(meshes.add(podium)),
-        MeshMaterial3d(finish.clone()),
-        Transform::from_xyz(0., TERRACE_HEIGHT, 35.),
-        NotShadowCaster,
-        Pickable::IGNORE,
-    ));
-
-    let mut train = block(0., 0.32, 0., 36., 0.64, 1.98, shadow);
-    for car in [-12.4, 0., 12.4] {
-        let mut add = |part: Mesh| train.merge(&part).expect("indexed carriage");
-        add(block(car, 1.55, 0., 12., 2.36, 2.5, steel));
-        add(block(car, 2.82, 0., 10.8, 0.2, 2.28, shadow));
-        add(block(
-            car,
-            0.92,
-            -1.26,
-            12.,
-            0.13,
-            0.04,
-            [0.66, 0.12, 0.07, 1.],
-        ));
-        for pane in 0..8 {
-            let x = car + (pane as f32 - 3.5) * 1.42;
-            let warm = [0.72, 0.92, 0.84][pane % 3];
-            add(block(
-                x,
-                1.86,
-                -1.26,
-                1.19,
-                0.98,
-                0.04,
-                [warm, warm * 0.65, warm * 0.34, 1.],
-            ));
-        }
-    }
-    for (x, colour) in [(-18., [1.4, 0.04, 0.02, 1.]), (18., [2.4, 2.1, 1.75, 1.])] {
-        train
-            .merge(&block(x, 1.18, -1.29, 0.7, 0.28, 0.06, colour))
-            .expect("indexed running lights");
-    }
     commands.spawn((
         Train,
-        Mesh3d(meshes.add(train)),
-        MeshMaterial3d(finish),
+        scenery(meshes, train, &finish),
         Transform::from_xyz(-36., 11., 56.),
-        NotShadowCaster,
-        Pickable::IGNORE,
     ));
 }
 

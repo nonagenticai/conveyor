@@ -1,8 +1,10 @@
 //! GLB character rigs with idle, walk and jog transitions driven by actual movement.
 
+pub(super) mod commuters;
 mod features;
 mod hair;
 mod headphones;
+mod props;
 mod wardrobe;
 
 use bevy::animation::AnimatedBy;
@@ -12,10 +14,15 @@ use bevy::prelude::*;
 use bevy::world_serialization::WorldAssetRoot;
 
 use crate::building::scene::{FigureMarker, FloorRoutine, WorkstationDevice};
+use crate::model::character_motion::{
+    identity::{self, Eyewear, Identity},
+    limb::{Grip, Hold, Limb},
+};
 use crate::model::locomotion::{
     Gait, JOG_SPEED,
     feet::{LowerBody, Step},
 };
+use crate::model::routine::{Activity, commute::Errand};
 use crate::model::seating::SEATED_DROP;
 
 use super::{Avatar, input::Motion, travel::Travel};
@@ -73,6 +80,11 @@ pub(crate) struct ActorAnimation {
     arms: [ArmPose; 2],
     lean: f32,
     stair_pitch: f32,
+    /// Placed hands, left then right, and how far each has taken over.
+    raised: [(Limb, f32); 2],
+    grip: Grip,
+    girth: f32,
+    headphones: bool,
     face: motion::face::Face,
     tail: motion::hair::Tail,
     reaction: motion::Reaction,
@@ -82,6 +94,18 @@ pub(crate) struct ActorAnimation {
     chest: Vec3,
     sit: f32,
     figure: Option<Entity>,
+}
+
+/// Someone who is only passing through. They animate like the cast but are
+/// not one of the floor's stations, so the published counts leave them out.
+#[derive(Component)]
+pub(crate) struct Passerby;
+
+/// A street walker's own small pose layer over the relaxed walk.
+#[derive(Component)]
+pub(crate) struct StreetWalker {
+    umbrella: bool,
+    girth: f32,
 }
 
 #[derive(Resource, Default)]
@@ -166,7 +190,12 @@ pub fn attach_players(
     roots: Query<(Entity, &AnimatedBy), Without<AnimationGraphHandle>>,
     parents: Query<&ChildOf>,
     avatars: Query<(), With<Avatar>>,
-    figures: Query<&FigureMarker>,
+    people: Query<(
+        &DemoModel,
+        &Identity,
+        Option<&FigureMarker>,
+        Option<&Errand>,
+    )>,
     pedestrians: Query<&super::boulevard::Pedestrian>,
 ) {
     for (entity, animated_by) in &roots {
@@ -187,21 +216,37 @@ pub fn attach_players(
                         .repeat()
                         .set_speed(ped.speed / 1.35)
                         .set_seek_time(ped.phase * rig.durations[1]);
-                    commands
-                        .entity(entity)
-                        .insert((player, AnimationGraphHandle(rig.graph.clone())));
+                    let look = identity::street(ped.phase);
+                    commands.entity(entity).insert((
+                        player,
+                        AnimationGraphHandle(rig.graph.clone()),
+                        StreetWalker {
+                            umbrella: look.carries_umbrella(),
+                            girth: look.girth,
+                        },
+                    ));
                 }
                 break;
             }
-            let figure = figures.get(ancestor).ok();
             let avatar = avatars.contains(ancestor);
-            if !avatar && figure.is_none() {
+            let person = people.get(ancestor).ok().filter(|_| !avatar);
+            if !avatar && person.is_none() {
                 continue;
             }
-            if figure.is_some() {
+            if person.is_some() {
                 figure_root = Some(ancestor);
             }
-            let rig = if figure.is_some_and(|figure| figure.maya) {
+            let look = person.map_or_else(Identity::player, |row| row.1.clone());
+            let phase = person.map_or(0., |(_, _, figure, errand)| {
+                figure
+                    .map(|figure| figure.phase)
+                    .or(errand.map(|errand| errand.number as f32 * 1.13))
+                    .unwrap_or_default()
+            });
+            if person.is_some_and(|row| row.3.is_some()) {
+                commands.entity(entity).insert(Passerby);
+            }
+            let rig = if person.is_some_and(|row| matches!(row.0, DemoModel::Maya)) {
                 &walk.staff
             } else {
                 &walk.player
@@ -213,11 +258,11 @@ pub fn attach_players(
                     ActorAnimation {
                         avatar,
                         nodes: rig.nodes.clone(),
-                        phase: figure.map_or(0.0, |figure| figure.phase),
+                        phase,
                         figure: figure_root,
                         lower: default(),
                         gait: default(),
-                        seed: style_seed(figure),
+                        seed: look.seed,
                         idle: default(),
                         greeting: 0.,
                         welcome: default(),
@@ -231,6 +276,10 @@ pub fn attach_players(
                         arms: Default::default(),
                         lean: 0.,
                         stair_pitch: 0.,
+                        raised: default(),
+                        grip: default(),
+                        girth: look.girth,
+                        headphones: look.headphones,
                         face: default(),
                         tail: default(),
                         reaction: default(),
@@ -270,7 +319,8 @@ pub fn track_status(
     character: Res<Character>,
     gltfs: Res<Assets<Gltf>>,
     walk: Res<CharacterWalk>,
-    players: Query<&AnimationPlayer>,
+    players: Query<&AnimationPlayer, Without<Passerby>>,
+    passing: Query<(), With<Passerby>>,
     targets: Query<&AnimatedBy, With<bevy::animation::AnimationTargetId>>,
     mut status: ResMut<CharacterStatus>,
 ) {
@@ -278,9 +328,10 @@ pub fn track_status(
     status.clip = walk.player.is_some();
     status.graph = status.clip;
     status.players = players.iter().count();
-    status.targets = targets.iter().count();
-    status.wired = targets
-        .iter()
+    // The same people in all three counts: the walker and the stations' cast.
+    let targets = || targets.iter().filter(|target| !passing.contains(target.0));
+    status.targets = targets().count();
+    status.wired = targets()
         .filter(|target| players.contains(target.0))
         .count();
     status.elapsed = players
@@ -299,6 +350,7 @@ pub(super) fn drive_avatar(
     seat: Res<crate::building::scene::PlayerSeatDrop>,
     prompt: Res<super::WorldPrompt>,
     figures: Query<(&Transform, &FigureMarker, &FloorRoutine), Without<Avatar>>,
+    errands: Query<(&Transform, &Errand), (Without<Avatar>, Without<FigureMarker>)>,
     floor: Res<super::ActiveFloor>,
     roots: Query<&super::FloorRoot>,
     devices: Query<(&WorkstationDevice, &Transform, &ChildOf), Without<Avatar>>,
@@ -378,16 +430,23 @@ pub(super) fn drive_avatar(
     });
     for (mut actor, mut player) in &mut players {
         let agent = actor.figure.and_then(|id| seated.get(id).ok());
-        let drop = if actor.avatar {
+        // A tall colleague settles further than a short one to meet the chair.
+        let sunk = if actor.avatar {
             seat.drop
         } else {
             agent.map_or(0.0, |a| a.drop)
         };
-        actor.sit = (drop / SEATED_DROP).clamp(0., 1.);
+        actor.sit = (sunk / SEATED_DROP).clamp(0., 1.);
         let engaged = actor.figure.is_some() && actor.figure == prompt.speaking;
 
         let colleague = actor.figure.and_then(|id| figures.get(id).ok());
-        let stride = colleague.map_or(0.0, |(_, _, routine)| routine.stride.length());
+        let errand = actor.figure.and_then(|id| errands.get(id).ok());
+        let stride = colleague
+            .map(|(_, _, routine)| routine.stride)
+            .or(errand.map(|(_, errand)| errand.stride))
+            .unwrap_or_default()
+            .length();
+        let chatting = errand.filter(|(_, errand)| errand.chatting() && !errand.walking());
         let welcoming = prompt.speaking.is_none()
             && colleague.is_some_and(|(_, marker, routine)| {
                 marker.level == floor.level && routine.welcoming
@@ -407,27 +466,35 @@ pub(super) fn drive_avatar(
         let talking = if walker {
             prompt.speaking.is_some() && !moving && !seat.occupied
         } else {
-            engaged || exchange.is_some()
+            engaged || exchange.is_some() || chatting.is_some()
         };
+        // Friends take the two halves of a visit's conversation.
+        let listener = walker || chatting.is_some_and(|(_, errand)| errand.number % 2 == 1);
         actor.attention += (f32::from(talking) - actor.attention) * blend;
         actor
             .reaction
-            .advance_with_exchange(talking, walker, seed, dt, exchange);
+            .advance_with_exchange(talking, listener, seed, dt, exchange);
         actor.face = motion::face::Face::sample(
             time.elapsed_secs(),
             seed,
             actor.greeting,
             actor.attention,
             actor.reaction.elapsed,
-            exchange.map_or(walker, |cue| cue.listening),
+            exchange.map_or(listener, |cue| cue.listening),
         );
         let (body, pace) = if walker {
             (&*avatar, speed)
         } else if let Some((figure, _, _)) = colleague {
             (figure, stride / dt.max(0.001))
+        } else if let Some((body, _)) = errand {
+            (body, stride / dt.max(0.001))
         } else {
             continue;
         };
+        // Everything below the root is measured in the person's own metres:
+        // someone short takes more steps to cover the same floor.
+        let stature = body.scale.y.max(0.5);
+        let pace = pace / stature;
         let forward = body.rotation * Vec3::Z;
         actor.chest = actor.breathing.advance(seed, pace, dt);
         actor.balance.advance(forward.x.atan2(forward.z), pace, dt);
@@ -448,7 +515,7 @@ pub(super) fn drive_avatar(
             if walker {
                 distance + seat_distance
             } else {
-                stride
+                stride / stature
             },
             dt.min(0.1),
             stairs,
@@ -481,6 +548,9 @@ pub(super) fn drive_avatar(
             }
         });
         let (offset, drop) = exchange.map_or((offset, drop), |cue| (cue.offset, cue.drop));
+        let (offset, drop) = chatting.map_or((offset, drop), |(_, errand)| {
+            (errand.facing.normalize_or_zero() * 0.9, 0.)
+        });
         let local = body.rotation.inverse() * Vec3::new(offset.x, 0., offset.y);
         // While stepping aside the feet face the gap. Track the passer
         // from the corner of the eye until they go behind the shoulder.
@@ -497,7 +567,8 @@ pub(super) fn drive_avatar(
             .map(|point| {
                 let eye = if maya { 1.553 } else { 1.656 } - SEATED_DROP * actor.sit;
                 let position = body.translation.xz();
-                body.rotation.inverse() * (point - Vec3::new(position.x, eye, position.y))
+                let eye = eye * stature;
+                body.rotation.inverse() * (point - Vec3::new(position.x, eye, position.y)) / stature
             });
         let turn = actor.reaction.elapsed;
         actor.presentation.advance(screen, walker, turn, dt);
@@ -516,22 +587,46 @@ pub(super) fn drive_avatar(
             agent.assignment.pace.pace() == crate::model::simulation::Pace::Working
         });
         actor.working += (f32::from(working && !engaged && !welcoming) - actor.working) * blend;
-        actor.desk = motion::DeskPose::sample(time.elapsed_secs(), seed, actor.working * actor.sit);
+        let clock = time.elapsed_secs();
+        let wanted = if engaged {
+            Activity::Rest
+        } else if let Some((_, _, routine)) = colleague {
+            routine.activity(seed, clock, actor.sit > 0.5)
+        } else {
+            errand.map_or(Activity::Rest, |(_, errand)| errand.activity(clock))
+        };
+        actor.grip.advance(wanted, Activity::sip(seed, clock), dt);
+        let held = actor.grip.weight();
+        actor.desk = motion::DeskPose::sample(clock, seed, actor.working * actor.sit * (1. - held));
         let idle_weight = actor.resting
             * (1. - actor.stride_weight)
             * (1. - actor.sit)
             * (1. - actor.greeting)
             * (1. - actor.attention)
-            * (1. - actor.gaze.focus);
-        actor.idle = motion::IdlePose::sample(time.elapsed_secs(), actor.seed, idle_weight);
+            * (1. - actor.gaze.focus)
+            * (1. - held);
+        actor.idle = motion::IdlePose::sample(clock, actor.seed, idle_weight, actor.headphones);
+        // Solve a placed hand only while it is on its way to or from there.
+        let place = |hold: Hold, side: usize, weight: f32| {
+            if weight > 0. {
+                (hold.solve(maya, side), weight)
+            } else {
+                (Limb::default(), 0.)
+            }
+        };
+        let right = match actor.grip.limb(maya) {
+            Some(limb) if held > 0. => (limb, held),
+            _ => place(Hold::Headphones, 1, actor.idle.adjust),
+        };
+        actor.raised = [place(Hold::Watch, 0, actor.idle.check), right];
         {
             let actor = &mut *actor;
             actor.lower.solve(Step {
                 gait: &actor.gait,
                 maya,
-                position: body.translation.xz(),
+                position: body.translation.xz() / stature,
                 yaw: forward.x.atan2(forward.z),
-                sit: actor.sit,
+                sit: sunk / SEATED_DROP,
                 pivot: actor.balance.pivot,
                 idle_shift: actor.idle.shift,
                 stairs,
@@ -643,7 +738,6 @@ impl ArmPose {
         } else {
             0.
         };
-        let check = if side == 0 { actor.idle.check } else { 0. };
         let gesture = actor.reaction.hands[side] * actor.resting;
         let open = actor.reaction.palms[side] * actor.resting;
         let emphasis = gesture + wave;
@@ -653,14 +747,12 @@ impl ArmPose {
         let reach = 0.38 * sit + 0.18 * work + 0.23 * emphasis - 0.11 * relaxed
             + 0.08 * mouse
             + 0.04 * shift
-            + 0.46 * check
             + 0.26 * wave
             + 0.08 * shrug;
         let bend = 0.87 * sit + 0.12 * work + 0.035 * typing - 0.12 * mouse
             + (1.0 - 0.62 * sit) * emphasis
             + 0.23 * relaxed
             - 0.06 * shift
-            + 1.18 * check
             + 0.35 * wave
             + 0.4 * shrug;
         // The GLBs' clavicle Y axes and upper-arm Z axes are mirrored.
@@ -701,7 +793,7 @@ impl ArmPose {
             elbow: Quat::from_rotation_x(-release * tuck)
                 * Quat::from_axis_angle(elbow_axis.normalize(), -bend),
             wrist: mirror * (0.09 * typing + 0.17 * (open + wave) + wave * actor.welcome.wrist),
-            palm: mirror * (open + wave - check),
+            palm: mirror * (open + wave),
         }
     }
 }
@@ -710,17 +802,41 @@ impl ArmPose {
 /// Facial joints are unkeyed children of the head, so set absolute offsets.
 pub(super) fn pose_actors(
     time: Res<Time>,
+    lighting: Res<super::lighting::Lighting>,
     actors: Query<&ActorAnimation>,
+    street: Query<&StreetWalker>,
     mut joints: Query<(&AnimatedBy, &Name, &mut Transform)>,
+    mut objects: Query<(&props::Held, &mut Visibility)>,
 ) {
+    // Umbrellas go up once it is properly raining, not at the first drop.
+    let shelter = ((lighting.rain.blend() - 0.25) * 4.).clamp(0., 1.);
+    for (object, mut visibility) in &mut objects {
+        let shown = if object.item == props::Item::Umbrella {
+            shelter > 0.5
+        } else {
+            actors
+                .get(object.owner)
+                .is_ok_and(|actor| object.item.used_in(actor.grip.object()))
+        };
+        visibility.set_if_neq(if shown {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
+    }
+    let sheltered = (shelter > 0.).then(|| Hold::Umbrella.solve(false, 1));
     for (owner, name, mut joint) in &mut joints {
+        let name = name.as_str();
         let Ok(actor) = actors.get(owner.0) else {
+            if let Ok(walker) = street.get(owner.0) {
+                pose_walker(walker, name, sheltered, shelter, &mut joint);
+            }
             continue;
         };
-        let name = name.as_str();
         let side = usize::from(name.ends_with("_r"));
         let leg = actor.lower.legs[side];
         let arm = actor.arms[side];
+        let (placed, reach) = actor.raised[side];
         let mirror = if side == 0 { 1.0 } else { -1.0 };
         match name {
             "hair_upper" => joint.rotation = actor.tail.upper(),
@@ -788,6 +904,7 @@ pub(super) fn pose_actors(
                     + actor.reaction.nod
                     + actor.presentation.head.y
                     + actor.desk.down
+                    + actor.grip.head()
                     - 0.72 * actor.reaction.lean
                     - actor.attention * 0.04
                     + actor.sit * (0.12 * actor.working - 0.10);
@@ -807,8 +924,10 @@ pub(super) fn pose_actors(
                             - 0.68 * arm.swing.chest_roll * arm.stride,
                     );
             }
+            // Widen the waist, then hand the ribs back their own size.
+            "spine_01" => joint.scale *= Vec3::new(actor.girth, 1., actor.girth),
             "spine_03" => {
-                joint.scale *= actor.chest;
+                joint.scale *= actor.chest / Vec3::new(actor.girth, 1., actor.girth);
                 let shift = 0.032
                     * (time.elapsed_secs() * 0.7 + actor.phase).sin()
                     * actor.resting
@@ -841,12 +960,14 @@ pub(super) fn pose_actors(
             // before posing its child, preserving elbow and wrist targets.
             "upperarm_l" | "upperarm_r" => {
                 joint.rotation = (arm.shoulder * joint.rotation * arm.sleeve_roll)
-                    .slerp(arm.moving_shoulder, arm.stride + arm.point);
+                    .slerp(arm.moving_shoulder, arm.stride + arm.point)
+                    .slerp(placed.upper, reach);
             }
             "lowerarm_l" | "lowerarm_r" => {
                 joint.rotation =
                     (arm.sleeve_roll.inverse() * arm.elbow * joint.rotation * arm.cuff_roll)
-                        .slerp(arm.moving_elbow, arm.stride + arm.point);
+                        .slerp(arm.moving_elbow, arm.stride + arm.point)
+                        .slerp(placed.lower, reach);
             }
             "hand_l" | "hand_r" => {
                 // Turn resting palms toward the thigh and soften into the
@@ -856,7 +977,8 @@ pub(super) fn pose_actors(
                     * Quat::from_rotation_z(arm.wrist)
                     * joint.rotation
                     * Quat::from_rotation_y(0.43 * arm.palm - 0.34 * mirror * relaxed))
-                .slerp(arm.moving_wrist, arm.stride + arm.point);
+                .slerp(arm.moving_wrist, arm.stride + arm.point)
+                .slerp(placed.hand, reach);
             }
             // Relax the curved second knuckles when presenting an open palm.
             "index_02_l" | "index_02_r" | "middle_02_l" | "middle_02_r" | "ring_02_l"
@@ -864,6 +986,8 @@ pub(super) fn pose_actors(
                 joint.rotation = Quat::from_rotation_x(
                     arm.swing.curl * arm.stride + 0.13 * actor.desk.typing[side]
                         - 0.31 * arm.palm.abs()
+                        // Close round a phone or a cup, but not the head.
+                        + if side == 1 { 0.45 * actor.grip.weight() } else { 0. }
                         + arm.point
                             * if name.starts_with("index") {
                                 -0.43
@@ -895,12 +1019,38 @@ pub(super) fn pose_actors(
     }
 }
 
+/// Street walkers keep the clip's stride. Only their build and, in the rain,
+/// one arm differ from it.
+fn pose_walker(
+    walker: &StreetWalker,
+    name: &str,
+    umbrella: Option<Limb>,
+    weight: f32,
+    joint: &mut Transform,
+) {
+    let limb = umbrella.filter(|_| walker.umbrella);
+    let mut raise = |pick: fn(Limb) -> Quat| {
+        if let Some(limb) = limb {
+            joint.rotation = joint.rotation.slerp(pick(limb), weight);
+        }
+    };
+    match name {
+        "upperarm_r" => raise(|limb| limb.upper),
+        "lowerarm_r" => raise(|limb| limb.lower),
+        "hand_r" => raise(|limb| limb.hand),
+        // Set, not multiplied: a walker whose clip is paused must not keep growing.
+        "spine_01" => joint.scale = Vec3::new(walker.girth, 1., walker.girth),
+        "spine_03" => joint.scale = Vec3::new(walker.girth, 1., walker.girth).recip(),
+        _ => {}
+    }
+}
+
 /// Reuse a bounded set of material variants across floors. Keep the hair masks
 /// and strand detail and leave the original shared materials and skin intact.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn dress_actors(
     mut commands: Commands,
-    joints: Query<(Entity, &Name, &ChildOf), Added<AnimatedBy>>,
+    joints: Query<(Entity, &Name, &ChildOf, &AnimatedBy), Added<AnimatedBy>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut accessories: Local<Option<Accessories>>,
     mut cuts: Local<hair::Cuts>,
@@ -918,49 +1068,70 @@ pub(super) fn dress_actors(
         Added<MeshMaterial3d<StandardMaterial>>,
     >,
     parents: Query<&ChildOf>,
-    actors: Query<Option<&FigureMarker>, With<DemoModel>>,
+    actors: Query<ActorRow, Or<(With<DemoModel>, With<super::boulevard::Pedestrian>)>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut wardrobe: Local<
         std::collections::HashMap<(AssetId<StandardMaterial>, usize), Handle<StandardMaterial>>,
     >,
 ) {
-    for (entity, name, parent) in &joints {
-        if !matches!(name.as_str(), "head" | "hand_l") {
+    for (entity, name, parent, owner) in &joints {
+        if !matches!(name.as_str(), "head" | "hand_l" | "hand_r" | "spine_03") {
             continue;
         }
-        let Some(figure) = actor_for_mesh(parent, &parents, &actors) else {
+        let Some(Look { person, maya, role }) = actor_for_mesh(parent, &parents, &actors) else {
             continue;
         };
-        let style = portrait_seed(figure);
         let kit = accessories.get_or_insert_with(|| Accessories::new(&mut meshes, &mut materials));
-        if name.as_str() == "head" && figure.is_some_and(|_| style % 3 == 1) {
-            kit.glasses(
-                &mut commands,
-                entity,
-                figure.is_some_and(|f| f.maya),
-                style & 256 != 0,
-            );
-        } else if name.as_str() == "head" && (style >> 7).is_multiple_of(4) {
-            commands.entity(entity).with_child((
-                Mesh3d(kit.headphones.clone()),
-                MeshMaterial3d(kit.enamel.clone()),
-                headphones::fit(figure.is_some_and(|f| f.maya), style),
-                Pickable::IGNORE,
-                bevy::light::NotShadowCaster,
-            ));
-        } else if name.as_str() == "hand_l" && style.is_multiple_of(2) {
-            kit.watch(&mut commands, entity);
+        let props = &kit.props;
+        match name.as_str() {
+            "head" if person.eyewear != Eyewear::None => {
+                kit.glasses(&mut commands, entity, maya, person.eyewear == Eyewear::Wire)
+            }
+            "head" if person.headphones => {
+                commands.entity(entity).with_child((
+                    Mesh3d(kit.headphones.clone()),
+                    MeshMaterial3d(kit.enamel.clone()),
+                    headphones::fit(maya, person.cut),
+                    Pickable::IGNORE,
+                    bevy::light::NotShadowCaster,
+                ));
+            }
+            "hand_l" if person.watch => kit.watch(&mut commands, entity),
+            "hand_r" if matches!(role, Role::Staff | Role::Passing) => {
+                props.hand(&mut commands, entity, owner.0, maya);
+            }
+            "spine_03" => {
+                if person.lanyard && matches!(role, Role::Staff | Role::Passing) {
+                    props.lanyard(&mut commands, entity, maya);
+                }
+                if person.bag && matches!(role, Role::Passing | Role::Street) {
+                    props.pack(&mut commands, entity, maya);
+                }
+                if role == Role::Street && person.carries_umbrella() {
+                    props.umbrella(&mut commands, entity, owner.0, person.seed);
+                }
+            }
+            _ => {}
         }
     }
-    const LEATHER: [[u8; 3]; 3] = [[37, 36, 44], [72, 43, 30], [49, 32, 35]];
-    const TROUSERS: [[u8; 3]; 4] = [[34, 45, 64], [68, 61, 58], [50, 55, 60], [90, 83, 72]];
+    const LEATHER: [[u8; 3]; identity::SHOES] = [[37, 36, 44], [72, 43, 30], [49, 32, 35]];
+    const TROUSERS: [[u8; 3]; identity::TROUSERS] = [
+        [34, 45, 64],
+        [68, 61, 58],
+        [50, 55, 60],
+        [90, 83, 72],
+        [128, 110, 86],
+        [52, 42, 58],
+    ];
     // Linear multipliers preserve the shape and transparency of each hair card.
-    const HAIR: [[f32; 3]; 5] = [
+    const HAIR: [[f32; 3]; identity::HAIRS] = [
         [1.0, 0.96, 0.90],
         [2.4, 1.15, 0.78],
         [0.64, 0.74, 0.92],
         [3.7, 3.9, 4.5],
         [4.6, 2.8, 1.6],
+        [3.1, 1.0, 0.55],
+        [1.6, 1.3, 1.05],
     ];
     for (parent, name, mut mesh, mut surface) in &mut surfaces {
         // Fit each shared skinned primitive once, before applying wardrobe
@@ -1005,31 +1176,32 @@ pub(super) fn dress_actors(
             }
             fitted.insert(mesh.id());
         }
-        let Some(figure) = actor_for_mesh(parent, &parents, &actors) else {
+        let Some(Look { person, maya, role }) = actor_for_mesh(parent, &parents, &actors) else {
             continue;
         };
-        let seed = portrait_seed(figure);
-        cuts.fit(part, seed, &mut mesh, &mut meshes);
+        cuts.fit(part, person.cut, &mut mesh, &mut meshes);
         let skin = matches!(
             part,
             "Maya | anatomical body.body" | "Sam | anatomical body.body"
         );
-        if matches!(
-            part,
-            "Sam | anatomical body.eyebrow001" | "Maya | anatomical body.eyebrow006"
-        ) && let Some(actor) = figure
-        {
-            faces.brows(actor.maya, seed, &mut mesh, &mut meshes);
+        if role != Role::Player {
+            if matches!(
+                part,
+                "Sam | anatomical body.eyebrow001" | "Maya | anatomical body.eyebrow006"
+            ) {
+                faces.brows(maya, person.brows, &mut mesh, &mut meshes);
+            } else if skin {
+                faces.fit(maya, person.face, &mut mesh, &mut meshes);
+            }
         }
-        if skin && let Some(actor) = figure {
-            faces.fit(actor.maya, seed, &mut mesh, &mut meshes);
-        }
-        const TINTS: [[f32; 3]; 5] = [
+        const TINTS: [[f32; 3]; identity::SKINS] = [
             [1., 1., 1.],
             [0.86, 0.72, 0.62],
             [0.57, 0.40, 0.33],
             [1.08, 1.03, 1.],
             [0.40, 0.27, 0.23],
+            [0.74, 0.56, 0.46],
+            [0.96, 0.86, 0.78],
         ];
         let (palette, index) = match name.0.as_str() {
             "Maya | anatomical body.low-poly" | "Sam | anatomical body.low-poly" => {
@@ -1041,27 +1213,22 @@ pub(super) fn dress_actors(
                 }
                 continue;
             }
-            _ if skin => (&[][..], (seed >> 17) % TINTS.len()),
+            _ if skin => (&[][..], person.skin),
             "Maya | plum satin full-length top" | "Sam | original top" => {
-                let top = if figure.is_some() {
-                    1 + seed % (wardrobe::DYES.len() - 1)
-                } else {
-                    0
-                };
-                (&wardrobe::DYES[..], top)
+                (&wardrobe::DYES[..], person.outfit)
             }
             "Maya | charcoal tailored trousers" | "Sam | original bottom" => {
-                (&TROUSERS[..], (seed >> 6) % TROUSERS.len())
+                (&TROUSERS[..], person.trousers)
             }
             "Maya | anatomical body.shoes03" | "Sam | anatomical body.shoes01" => {
-                (&LEATHER[..], (seed >> 9) % LEATHER.len())
+                (&LEATHER[..], person.shoes)
             }
             "Sam | anatomical body.short01"
             | "Maya | anatomical body.ponytail01"
             | "Sam | fine hair roots"
             | "Maya | fine hair roots"
             | "Sam | anatomical body.eyebrow001"
-            | "Maya | anatomical body.eyebrow006" => (&[][..], (seed >> 12) % HAIR.len()),
+            | "Maya | anatomical body.eyebrow006" => (&[][..], person.hair),
             _ => continue,
         };
         let key = (surface.id(), index);
@@ -1091,35 +1258,55 @@ pub(super) fn dress_actors(
     }
 }
 
-fn actor_for_mesh<'a>(
+type ActorRow = (
+    Option<&'static DemoModel>,
+    Option<&'static Identity>,
+    Has<Avatar>,
+    Option<&'static super::boulevard::Pedestrian>,
+);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Role {
+    Player,
+    Staff,
+    Passing,
+    Street,
+}
+
+struct Look {
+    person: Identity,
+    maya: bool,
+    role: Role,
+}
+
+/// Who wears this mesh or joint, found through the nearest actor above it.
+fn actor_for_mesh(
     parent: &ChildOf,
     parents: &Query<&ChildOf>,
-    actors: &'a Query<Option<&FigureMarker>, With<DemoModel>>,
-) -> Option<Option<&'a FigureMarker>> {
+    actors: &Query<ActorRow, Or<(With<DemoModel>, With<super::boulevard::Pedestrian>)>>,
+) -> Option<Look> {
     let mut root = parent.parent();
     loop {
-        if let Ok(figure) = actors.get(root) {
-            return Some(figure);
+        if let Ok((model, person, avatar, pedestrian)) = actors.get(root) {
+            let maya = matches!(model, Some(DemoModel::Maya));
+            let (person, role) = if avatar {
+                (Identity::player(), Role::Player)
+            } else if let Some(walker) = pedestrian {
+                (identity::street(walker.phase), Role::Street)
+            } else {
+                // The monitor shares the model component but nobody wears it.
+                let person = person?.clone();
+                let role = if person.passing {
+                    Role::Passing
+                } else {
+                    Role::Staff
+                };
+                (person, role)
+            };
+            return Some(Look { person, maya, role });
         }
         root = parents.get(root).ok()?.parent();
     }
-}
-
-fn style_seed(figure: Option<&FigureMarker>) -> usize {
-    figure.map_or(0, |f| {
-        f.name.bytes().fold(0_u32, |hash, byte| {
-            hash.wrapping_mul(31).wrapping_add(u32::from(byte))
-        }) as usize
-    })
-}
-
-/// Sequentially numbered colleagues share most bits of the name hash.
-/// Spread those bits across the portrait choices without changing idle
-/// timing, gestures or the player's original (zero) style.
-fn portrait_seed(figure: Option<&FigureMarker>) -> usize {
-    let seed = style_seed(figure) as u32;
-    let mixed = (seed ^ (seed >> 16)).wrapping_mul(0x9e37_79b9);
-    (mixed ^ (mixed >> 16)) as usize
 }
 
 /// Rigid accessories follow the animated joints. Shared geometry and materials
@@ -1132,11 +1319,13 @@ pub(super) struct Accessories {
     headphones: Handle<Mesh>,
     enamel: Handle<StandardMaterial>,
     face: Handle<StandardMaterial>,
+    props: props::Props,
 }
 
 impl Accessories {
     fn new(meshes: &mut Assets<Mesh>, materials: &mut Assets<StandardMaterial>) -> Self {
         Self {
+            props: props::Props::new(meshes, materials),
             cube: meshes.add(Cuboid::new(1.0, 1.0, 1.0)),
             rims: [false, true].map(|wire| meshes.add(Self::spectacles(wire))),
             headphones: meshes.add(headphones::build()),

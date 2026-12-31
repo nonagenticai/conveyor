@@ -7,7 +7,7 @@ use bevy::input_focus::InputFocus;
 use bevy::prelude::*;
 use bevy::text::EditableText;
 use bevy::ui_widgets::Activate;
-use serde_json::{Value, json};
+use serde_json::Value;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::model::search::{self as model, Filters};
@@ -48,49 +48,6 @@ pub(super) fn reset() {
             ..default()
         }
     });
-}
-
-/// Search only the bundled records and only the text the hit can display.
-/// Never route a demo query through the platform bridge.
-fn demo_hits(query: &str) -> Vec<Value> {
-    let needle = query.to_lowercase();
-    let mut hits = Vec::new();
-    for (action, arm, kind) in [
-        ("requirements.list", "governed_asset", "requirement"),
-        ("governed_assets.list", "governed_asset", "asset"),
-        (
-            "architecture.repository_search",
-            "governed_asset",
-            "artifact",
-        ),
-        ("", "card", "card"),
-        ("catalogues.list", "catalogue_entry", "catalogue"),
-        ("job_catalogue.list", "catalogue_entry", "job"),
-    ] {
-        let data = if arm == "card" {
-            super::demo::read_get("/api/boards/access/cards")
-        } else {
-            super::demo::read_output(action)
-        };
-        let Some(data) = data else { continue };
-        for row in super::screens::rows(data.get("output").unwrap_or(&data)) {
-            let hit = json!({
-                "entity_type": arm, "id": row["id"],
-                "kind": row.get("card_type_code").or_else(||row.get("artifact_kind")).and_then(Value::as_str).unwrap_or(kind),
-                "title": row.get("title").or_else(||row.get("name")),
-                "key": row.get("key").or_else(||row.get("id")), "status": row["status"],
-            });
-            let text =
-                format!("{} {}", model::hit_title(&hit), model::hit_detail(&hit)).to_lowercase();
-            if needle.split_whitespace().all(|word| text.contains(word)) {
-                hits.push(hit);
-                if hits.len() == 50 {
-                    return hits;
-                }
-            }
-        }
-    }
-    hits
 }
 
 /// Draws the search form and the settled result, if any.
@@ -304,7 +261,7 @@ pub(super) fn poll(inputs: Query<&EditableText>, mut focus: ResMut<InputFocus>) 
             state.draft = raw;
             state.notice = None;
             state.result = match validated {
-                Ok(query) => Some(Ok(demo_hits(&query))),
+                Ok(query) => Some(Ok(super::demo::search(&query))),
                 Err(notice) => {
                     state.notice = Some(notice);
                     None

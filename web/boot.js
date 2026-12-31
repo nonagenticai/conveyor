@@ -91,13 +91,16 @@ async function start() {
   stage("Loading the game");
   // Start the large transfer alongside both small modules. Pass the untouched
   // response to wasm-bindgen for streaming compilation, without a second fetch.
-  const [platform, game, response] = await Promise.all([
+  const [platform, audio, game, response] = await Promise.all([
     import("./platform.js"),
+    // A game without sound still plays. The Rust side skips an absent module.
+    import("./audio.js").catch((error) => console.warn("Sound unavailable", error)),
     import("./pkg/walk_game.js"),
     fetch(new URL("./pkg/walk_game_bg.wasm", import.meta.url)),
   ]);
   if (!response.ok) throw new Error(`Game download failed (HTTP ${response.status})`);
   window.__platform = platform;
+  window.__audio = audio;
   const {
     default: init,
     run,
@@ -141,6 +144,9 @@ async function start() {
     // The destination screen's read-only facts: the open screen, every read's status,
     // the write's schema state and outcome (the e2e destinations spec reads it).
     destinations: () => JSON.parse(destinations_json()),
+    // The synthesiser's read-only facts: the context's state, the audible layers and how many
+    // footsteps have sounded (the e2e audio spec reads it).
+    audio: () => audio?.snapshot() ?? { state: "unavailable" },
   };
 
   stage("Opening the building");

@@ -210,13 +210,13 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     # web/assets carries the rigged character the game spawns; without it the deployed host
     # answers 404 for the glb and the avatar never appears (LOOK-2's P5).
     && mkdir -p /out/site/game \
-    && cp -a web/index.html web/platform.js web/boot.js web/game.css web/assets web/pkg \
+    && cp -a web/index.html web/platform.js web/audio.js web/boot.js web/game.css web/assets web/pkg \
          /out/site/game/
 
 # Preserve the identity representation for clients without gzip. The game
 # host streams these sidecars without recompressing on every cold start.
 RUN gzip -n -9 -k -f /out/site/game/pkg/walk_game_bg.wasm /out/site/game/pkg/walk_game.js \
-        /out/site/game/boot.js /out/site/game/platform.js /out/site/game/game.css \
+        /out/site/game/boot.js /out/site/game/platform.js /out/site/game/audio.js /out/site/game/game.css \
         /out/site/game/assets/models/*.glb
 
 # The PATH binaries above are what cargo-leptos must use; it creates this directory only when

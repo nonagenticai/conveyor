@@ -15,7 +15,8 @@
         "Product",
         "Delivery"
       ],
-      "scope_kind": "project"
+      "scope_kind": "project",
+      "scope_id": "meridian"
     },
     {
       "id": "qa",
@@ -28,6 +29,56 @@
         "Delivery",
         "Access lead"
       ]
+    },
+    {
+      "id": "guide",
+      "title": "Branch guide owner",
+      "status": "active",
+      "scope_kind": "project",
+      "scope_id": "onboarding",
+      "chain": [
+        "Operations",
+        "Enablement"
+      ]
+    },
+    {
+      "id": "s1",
+      "title": "Chief architect",
+      "status": "active",
+      "scope_kind": "tenant",
+      "chain": [
+        "Architecture"
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Delivery lead",
+      "status": "open",
+      "scope_kind": "tenant",
+      "chain": [
+        "Product",
+        "Delivery"
+      ]
+    },
+    {
+      "id": "programme-lead",
+      "title": "Programme manager",
+      "status": "active",
+      "scope_kind": "programme",
+      "scope_id": "22222222-2222-4222-8222-222222222222",
+      "chain": [
+        "Product"
+      ]
+    },
+    {
+      "id": "reliability-lead",
+      "title": "Reliability manager",
+      "status": "active",
+      "scope_kind": "programme",
+      "scope_id": "2f6b1c40-5a3d-4e18-9b72-0c4d8e1f6a02",
+      "chain": [
+        "Operations"
+      ]
     }
   ],
   "authority.list": [
@@ -37,6 +88,20 @@
       "allowed": true,
       "max_effect": "review",
       "position_id": "lead"
+    },
+    {
+      "action": "cards.verify",
+      "decision_class": "quality",
+      "allowed": true,
+      "max_effect": "write",
+      "position_id": "qa"
+    },
+    {
+      "action": "documents.publish",
+      "decision_class": "delivery",
+      "allowed": false,
+      "max_effect": "review",
+      "position_id": "guide"
     }
   ],
   "raci.list": [
@@ -54,13 +119,40 @@
       "title": "User authentication",
       "kind": "work_package",
       "status": "in_progress",
-      "card_id": "813"
+      "card_id": "813",
+      "project_id": "meridian"
     },
     {
       "id": "814",
       "title": "Recovery guide",
       "kind": "deliverable",
-      "status": "planned"
+      "status": "planned",
+      "card_id": "814",
+      "project_id": "meridian"
+    },
+    {
+      "id": "821",
+      "title": "Branch guide",
+      "kind": "work_package",
+      "status": "planned",
+      "card_id": "821",
+      "project_id": "onboarding"
+    },
+    {
+      "id": "822",
+      "title": "Support desk rehearsal",
+      "kind": "work_package",
+      "status": "done",
+      "card_id": "822",
+      "project_id": "onboarding"
+    },
+    {
+      "id": "823",
+      "title": "Printed recovery card",
+      "kind": "deliverable",
+      "status": "in_progress",
+      "card_id": "823",
+      "project_id": "onboarding"
     }
   ],
   "procedures.list": [
@@ -84,7 +176,14 @@
     {
       "kind": "schedule",
       "taken_at": "2026-12-04",
-      "approved_by": "Access lead"
+      "approved_by": "Access lead",
+      "project_id": "meridian"
+    },
+    {
+      "kind": "scope",
+      "taken_at": "2026-12-02",
+      "approved_by": "Branch guide owner",
+      "project_id": "onboarding"
     }
   ],
   "registers.list": [
@@ -92,7 +191,15 @@
       "kind": "risk",
       "code": "R-08",
       "title": "Pilot blocked by late access review",
-      "status": "open"
+      "status": "open",
+      "project_id": "meridian"
+    },
+    {
+      "kind": "issue",
+      "code": "I-03",
+      "title": "Two branches lack a recovery desk",
+      "status": "open",
+      "project_id": "onboarding"
     }
   ],
   "cards.spec_get": [
@@ -221,6 +328,299 @@
           ]
         }
       ]
+    },
+    {
+      "spec": {
+        "story_persona": "Access lead",
+        "story_benefit": "protect private projects",
+        "story_action": "agree who may sign in",
+        "dor": {
+          "independent": {
+            "met": true,
+            "evidence": "Policy approved"
+          },
+          "negotiable": {
+            "met": true,
+            "evidence": "Wording can change"
+          },
+          "valuable": {
+            "met": true,
+            "evidence": "Protect private projects"
+          },
+          "estimable": {
+            "met": true,
+            "evidence": "One week estimated"
+          },
+          "small": {
+            "met": true,
+            "evidence": "One branch"
+          },
+          "testable": {
+            "met": true,
+            "evidence": "One acceptance example"
+          }
+        }
+      },
+      "scenarios": [
+        {
+          "key": "S812.1",
+          "name": "Policy approved",
+          "verify": "@verify=S812.1",
+          "given": [
+            "a draft access policy"
+          ],
+          "when": [
+            "the review board meets"
+          ],
+          "then": [
+            "the policy is approved"
+          ]
+        }
+      ],
+      "card_id": "812",
+      "dod": [
+        {
+          "scenario": "S812.1",
+          "verified": true,
+          "evidence": [
+            {
+              "run_id": "sample-S812.1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spec": {
+        "story_persona": "Locked-out member",
+        "story_benefit": "return to my work",
+        "story_action": "follow the recovery guide",
+        "dor": {
+          "independent": {
+            "met": true,
+            "evidence": "Recover an account"
+          },
+          "negotiable": {
+            "met": true,
+            "evidence": "Wording can change"
+          },
+          "valuable": {
+            "met": true,
+            "evidence": "Return to my work"
+          },
+          "estimable": {
+            "met": true,
+            "evidence": "One week estimated"
+          },
+          "small": {
+            "met": true,
+            "evidence": "One branch"
+          },
+          "testable": {
+            "met": true,
+            "evidence": "One acceptance example"
+          }
+        }
+      },
+      "scenarios": [
+        {
+          "key": "S814.1",
+          "name": "Recover an account",
+          "verify": "@verify=S814.1",
+          "given": [
+            "my account is locked"
+          ],
+          "when": [
+            "I follow the guide"
+          ],
+          "then": [
+            "I can sign in again"
+          ]
+        }
+      ],
+      "card_id": "814",
+      "dod": [
+        {
+          "scenario": "S814.1",
+          "verified": false,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "spec": {
+        "story_persona": "Branch starter",
+        "story_benefit": "find my workspace on day one",
+        "story_action": "follow the branch guide",
+        "dor": {
+          "independent": {
+            "met": true,
+            "evidence": "First day"
+          },
+          "negotiable": {
+            "met": true,
+            "evidence": "Wording can change"
+          },
+          "valuable": {
+            "met": true,
+            "evidence": "Find my workspace on day one"
+          },
+          "estimable": {
+            "met": true,
+            "evidence": "One week estimated"
+          },
+          "small": {
+            "met": true,
+            "evidence": "One branch"
+          },
+          "testable": {
+            "met": true,
+            "evidence": "One acceptance example"
+          }
+        }
+      },
+      "scenarios": [
+        {
+          "key": "S821.1",
+          "name": "First day",
+          "verify": "@verify=S821.1",
+          "given": [
+            "I start at a branch"
+          ],
+          "when": [
+            "I follow the guide"
+          ],
+          "then": [
+            "I reach my workspace"
+          ]
+        }
+      ],
+      "card_id": "821",
+      "dod": [
+        {
+          "scenario": "S821.1",
+          "verified": false,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "spec": {
+        "story_persona": "Support agent",
+        "story_benefit": "help a member quickly",
+        "story_action": "rehearse a recovery call",
+        "dor": {
+          "independent": {
+            "met": true,
+            "evidence": "Recovery call"
+          },
+          "negotiable": {
+            "met": true,
+            "evidence": "Wording can change"
+          },
+          "valuable": {
+            "met": true,
+            "evidence": "Help a member quickly"
+          },
+          "estimable": {
+            "met": true,
+            "evidence": "One week estimated"
+          },
+          "small": {
+            "met": true,
+            "evidence": "One branch"
+          },
+          "testable": {
+            "met": true,
+            "evidence": "One acceptance example"
+          }
+        }
+      },
+      "scenarios": [
+        {
+          "key": "S822.1",
+          "name": "Recovery call",
+          "verify": "@verify=S822.1",
+          "given": [
+            "a member is locked out"
+          ],
+          "when": [
+            "they call the desk"
+          ],
+          "then": [
+            "access returns in ten minutes"
+          ]
+        }
+      ],
+      "card_id": "822",
+      "dod": [
+        {
+          "scenario": "S822.1",
+          "verified": true,
+          "evidence": [
+            {
+              "run_id": "sample-S822.1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spec": {
+        "story_persona": "Branch manager",
+        "story_benefit": "help without a screen",
+        "story_action": "keep a printed recovery card",
+        "dor": {
+          "independent": {
+            "met": true,
+            "evidence": "Printed card"
+          },
+          "negotiable": {
+            "met": true,
+            "evidence": "Wording can change"
+          },
+          "valuable": {
+            "met": true,
+            "evidence": "Help without a screen"
+          },
+          "estimable": {
+            "met": true,
+            "evidence": "One week estimated"
+          },
+          "small": {
+            "met": true,
+            "evidence": "One branch"
+          },
+          "testable": {
+            "met": true,
+            "evidence": "One acceptance example"
+          }
+        }
+      },
+      "scenarios": [
+        {
+          "key": "S823.1",
+          "name": "Printed card",
+          "verify": "@verify=S823.1",
+          "given": [
+            "the network is down"
+          ],
+          "when": [
+            "I read the card"
+          ],
+          "then": [
+            "I know who to call"
+          ]
+        }
+      ],
+      "card_id": "823",
+      "dod": [
+        {
+          "scenario": "S823.1",
+          "verified": false,
+          "evidence": []
+        }
+      ]
     }
   ],
   "positions.list": [
@@ -237,6 +637,13 @@
       "status": "active",
       "scope_kind": "project",
       "scope_id": "meridian"
+    },
+    {
+      "id": "guide",
+      "title": "Branch guide owner",
+      "status": "active",
+      "scope_kind": "project",
+      "scope_id": "onboarding"
     }
   ],
   "tenants.get": [
@@ -326,6 +733,17 @@
         "version": 2,
         "status": "approved"
       }
+    },
+    {
+      "id": "recovery",
+      "key": "MER-03",
+      "title": "Recover an account",
+      "draft": {
+        "id": "recovery",
+        "version": 1,
+        "status": "draft"
+      },
+      "approved": null
     }
   ],
   "storyboards.get": [
@@ -371,6 +789,35 @@
         }
       ],
       "id": "onboarding"
+    },
+    {
+      "status": "draft",
+      "version": 1,
+      "lock_version": 1,
+      "key": "MER-03",
+      "title": "Recover an account",
+      "scenes": [
+        {
+          "title": "Support desk",
+          "panels": [
+            {
+              "shot_number": 1,
+              "shot_size": "Medium",
+              "duration_seconds": 5,
+              "action_description": "Jon reads the locked account notice",
+              "vo_lines": [
+                {
+                  "text": "Locked out? The support desk can help.",
+                  "seconds": 3,
+                  "voice_pack": "Demo",
+                  "speed": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "id": "recovery"
     }
   ],
   "capability_domains.list": [
