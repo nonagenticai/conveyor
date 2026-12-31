@@ -120,7 +120,7 @@ mod tests {
     #[test]
     fn addresses_identifiers_and_keys_are_left_out() {
         for (hidden, message) in [
-            ("internal", "cannot reach http://git.internal:3000/x now"),
+            ("example", "cannot reach http://git.example:3000/x now"),
             ("10.0.0.7", "refused by 10.0.0.7 today"),
             ("ghs_16C7e42F292c", "sent ghs_16C7e42F292c69 there"),
             ("who@example.com", "owned by who@example.com"),

@@ -1640,7 +1640,7 @@ async fn a_refused_push_says_why_without_the_services_answer() {
         // The same status as a moved head, but the head did not move.
         (
             StatusCode::CONFLICT,
-            "Not now, says http://git.internal:3000/x",
+            "Not now, says http://git.example:3000/x",
             "github_api_error: Not now, says […]",
         ),
         (
@@ -1664,7 +1664,7 @@ async fn a_refused_push_says_why_without_the_services_answer() {
             "{said}"
         );
         assert!(said.contains(shown), "{said}");
-        assert!(!said.contains("internal:3000"), "{said}");
+        assert!(!said.contains("git.example"), "{said}");
         assert!(!said.contains("CODING_OUTPUT_REPOS"), "{said}");
         assert!(a.pushed().is_empty());
         a.closed_workspaces();
