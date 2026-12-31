@@ -83,7 +83,7 @@ async fn migrate_creates_the_python_schema() {
     // 0001 baseline + 0002 data-only backfill + 0003 fr-test unlimited plans + 0004 FR retirement
     // + 0005 plan entitlements and large-model plan + 0006 byo_mode retirement defaults
     // + 0007 byo_mode contract drop + 0008 the 1B standard cap and the unlimited plans
-    // + 0009 the paid-only add-on storage and the claude-code grant.
+    // + 0009 the paid-only add-on storage, which grants nothing.
     assert_eq!(applied(&database.pool).await, 9);
 
     // The schema lock matches the migrated schema's post-0007 shape: no byo_mode column or

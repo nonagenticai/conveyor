@@ -1,9 +1,9 @@
 //! The paid-only add-on storage: one `license_addon` row per licence add-on.
 //!
-//! Migration 0009 grants `paid-addon` at 1,000,000,000 tokens/month to every licence on a
-//! `claude-code` plan and appends `inference-router:paid-addon` to that plan's entitlements. The
-//! plan entitlement is the gate: an add-on row is only exposed on introspection and billed
-//! (provision / reconcile / plan-change pushes) when the licence's plan carries the entitlement.
+//! Migration 0009 creates the table and grants nothing: no plan carries
+//! `inference-router:paid-addon` and no licence has a row until one is granted on purpose. Both are
+//! needed: a row is only exposed on introspection and billed (provision / reconcile / plan-change
+//! pushes) when the licence's plan also carries the entitlement.
 
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -16,8 +16,6 @@ pub const PAID_ADDON_SCOPE: &str = "paid";
 pub const PAID_ADDON_ENTITLEMENT: &str = "inference-router:paid-addon";
 /// The billing-side scope marking the separate paid-only budget row.
 pub const PAID_ONLY_BUDGET_SCOPE: &str = "paid_only";
-/// The monthly paid-only cap in tokens.
-pub const PAID_ADDON_CAP_TOKENS: i64 = 1_000_000_000;
 
 /// One `license_addon` row as introspection and metering read it.
 #[derive(Debug, Clone, sqlx::FromRow, PartialEq, Eq)]
