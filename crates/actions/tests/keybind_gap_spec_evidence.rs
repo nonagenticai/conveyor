@@ -456,16 +456,13 @@ fn spec_10_6_1_redis_bus_is_nudge_never_record() {
 #[test]
 fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
     let root = repo_root();
-    // At the 2026-12-29 record (snapshot 8098254717) each of these receipts re-run at the
-    // snapshot is honestly red: T1, T2 and T11 sit in planned tranches and their
-    // artefact-standard detail names project_in_unauthorised_tranche:<KEY>; their rework detail
-    // leads with the open std-delivery-work-package-spec-*:<KEY> packages (the list is truncated
-    // after the first entries). T0's tranche 0 was authorised on 2026-12-29, so its
-    // artefact-standard names the open std-togaf-architecture-artifact-instance-*:T0 packages
-    // and its rework names the std-delivery-work-package-spec-*:T0 packages and
-    // work_package_dor_unmet:T0. The gate aggregates them. T2's manifest also pins closed
-    // against the reopened active row.
-    const POST_RESET_SHA: &str = "8098254717528539a201b79e0de1bae95d448602";
+    // At the 2026-12-30 record (snapshot 8d5494d8dd) each receipt is measured at the snapshot:
+    // T1, T2 and T11 are honestly red in planned tranches; their artefact-standard detail names
+    // project_in_unauthorised_tranche:<KEY> and their rework detail names
+    // project_in_unauthorised_tranche:<KEY> among its open P0/P1 packages. T0's tranche 0 is
+    // authorised and its artefact-standard and rework checks pass; its receipt is still red on
+    // T0-scope-coverage and the gate. The gate aggregates the failures.
+    const POST_RESET_SHA: &str = "8d5494d8dd919e56a472a8fb45180325251dfb4c";
     for key in ["T0", "T1", "T2", "T11"] {
         let receipt = read_json(&format!("docs/evidence/rework/{key}.json"));
         assert_receipt(&receipt, key);
@@ -480,17 +477,6 @@ fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
             .iter()
             .find(|check| check["id"].as_str() == Some(rework_id.as_str()))
             .unwrap_or_else(|| panic!("{key}: rework check present"));
-        let (artefact_gap, rework_gap) = if key == "T0" {
-            (
-                "std-togaf-architecture-artifact-instance-".to_string(),
-                "work_package_dor_unmet:T0".to_string(),
-            )
-        } else {
-            (
-                format!("project_in_unauthorised_tranche:{key}"),
-                "std-delivery-work-package-spec-".to_string(),
-            )
-        };
         assert_eq!(
             receipt["snapshot"]["git_sha"].as_str(),
             Some(POST_RESET_SHA),
@@ -507,28 +493,54 @@ fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
                 .is_some_and(|failures| !failures.is_empty()),
             "{key}: receipt records its post-reset failures"
         );
-        assert_eq!(
-            artefact_standard["result"].as_str(),
-            Some("fail"),
-            "{key}: artefact-standard check fails on the post-reset tranche gap"
-        );
-        assert!(
-            artefact_standard["detail"]
-                .as_str()
-                .is_some_and(|detail| detail.contains(artefact_gap.as_str())),
-            "{key}: artefact-standard detail names {artefact_gap}"
-        );
-        assert_eq!(
-            rework["result"].as_str(),
-            Some("fail"),
-            "{key}: rework check fails on the post-reset tranche gap"
-        );
-        assert!(
-            rework["detail"]
-                .as_str()
-                .is_some_and(|detail| detail.contains(rework_gap.as_str())),
-            "{key}: rework detail names {rework_gap}"
-        );
+        if key == "T0" {
+            assert_eq!(
+                artefact_standard["result"].as_str(),
+                Some("pass"),
+                "T0: artefact-standard check passes in the authorised tranche 0"
+            );
+            assert!(
+                artefact_standard["detail"]
+                    .as_str()
+                    .is_some_and(|detail| detail.contains("no open standard artefact package")),
+                "T0: artefact-standard detail records no open package"
+            );
+            assert_eq!(
+                rework["result"].as_str(),
+                Some("pass"),
+                "T0: rework check passes with no unresolved P0/P1 package"
+            );
+            assert!(
+                rework["detail"]
+                    .as_str()
+                    .is_some_and(|detail| detail.contains("no unresolved P0/P1 package")),
+                "T0: rework detail records no unresolved P0/P1 package"
+            );
+        } else {
+            let gap = format!("project_in_unauthorised_tranche:{key}");
+            assert_eq!(
+                artefact_standard["result"].as_str(),
+                Some("fail"),
+                "{key}: artefact-standard check fails on the post-reset tranche gap"
+            );
+            assert!(
+                artefact_standard["detail"]
+                    .as_str()
+                    .is_some_and(|detail| detail.contains(gap.as_str())),
+                "{key}: artefact-standard detail names {gap}"
+            );
+            assert_eq!(
+                rework["result"].as_str(),
+                Some("fail"),
+                "{key}: rework check fails on the post-reset tranche gap"
+            );
+            assert!(
+                rework["detail"]
+                    .as_str()
+                    .is_some_and(|detail| detail.contains(gap.as_str())),
+                "{key}: rework detail names {gap}"
+            );
+        }
         assert!(
             root.join(format!("acceptance/programme/{key}.toml"))
                 .is_file()
