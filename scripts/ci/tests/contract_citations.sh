@@ -131,7 +131,7 @@ elif scenario == "CONF.2":
     mig_0136 = read("migrations/0136_benefit_plan_structures.sql")
     check("T1:" in mig_0044.splitlines()[0] if mig_0044 else False,
           "migrations/0044_plan_spine.sql is not headed T1")
-    check("#1591 (T10" in mig_0136 or "T10" in mig_0136.splitlines()[0], 
+    check("#1591 (T10" in mig_0136 or "T10" in mig_0136.splitlines()[0],
           "migrations/0136_benefit_plan_structures.sql does not name T10")
     for table in ("benefit_profile", "benefit_link", "benefit_transition"):
         check(re.search(rf"CREATE TABLE\s+{table}\b", mig_0044) is not None,
