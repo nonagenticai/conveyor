@@ -3645,6 +3645,84 @@ async fn a_later_yes_lifts_an_earlier_no() {
     assert_eq!(root_runs_for(&pg, &seeded, &card, PUBLISHING_KEY).await, 1);
 }
 
+/// `@verify=COACHHO.50` — a person lifts a block: by starting the card, or with a yes to the question
+/// the coach asks instead of a remedy the block refuses. An automatic start does not.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_person_lifts_a_block() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    for asked in [false, true] {
+        let card = create_card(&running, &board, &active, "feature", "blocked").await;
+        let defect = interrupted_by(&pg, &seeded, &running, &card, PUBLISHING_KEY).await;
+        let other = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
+        let (status, body) = triage(&running, defect, "conveyor_defect", 0.95).await;
+        assert_eq!(status, 200, "{body}");
+        let (status, body) = remedy(&running, defect, Some("block")).await;
+        assert_eq!(status, 201, "{body}");
+        let refused = engine_starts(&pg, &seeded, &card, FAILING_KEY)
+            .await
+            .expect_err("an automatic start of a blocked card");
+        assert_eq!(refused.code, "coach_blocked", "{}", refused.detail);
+
+        if asked {
+            let (class, detail) = derive_retry(&pg, &seeded, &running, other).await;
+            assert_eq!(class, "ask", "{detail}");
+            let gate = &detail["effect"]["gate"];
+            assert_eq!(gate, &json!("coach.ask_owner"), "{detail}");
+            let question = pending_gates(&pg, &seeded, &card).await[0].0;
+            let (status, body) = answers(&running, question, "approve").await;
+            assert_eq!(status, 200, "{body}");
+        } else {
+            start(&running, &card, FAILING_KEY, json!({})).await;
+        }
+        assert_eq!(
+            root_runs_for(&pg, &seeded, &card, FAILING_KEY).await,
+            2,
+            "asked: {asked}"
+        );
+        let refusal = conveyor_store::coach::dispatch_refusal_tx(
+            &mut pg.super_pool.acquire().await.expect("connection"),
+            seeded.tenant,
+            Uuid::parse_str(&card).expect("card"),
+        )
+        .await
+        .expect("the card's hold");
+        assert!(refusal.is_none(), "nothing holds the card: {refusal:?}");
+    }
+}
+
+/// `@verify=COACHHO.51` — a block that came after the question voids the yes: a person is asked again,
+/// and the yes to that question starts the work.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_yes_from_before_a_block_asks_again() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "blocked later").await;
+    let asked = interrupted_by(&pg, &seeded, &running, &card, PUBLISHING_KEY).await;
+    let defect = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    let (class, detail) = derive_retry(&pg, &seeded, &running, asked).await;
+    assert_eq!(class, "ask", "{detail}");
+    let (status, body) = triage(&running, defect, "conveyor_defect", 0.95).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = remedy(&running, defect, Some("block")).await;
+    assert_eq!(status, 201, "{body}");
+
+    let question = pending_gates(&pg, &seeded, &card).await[0].0;
+    let (status, body) = answers(&running, question, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    let runs = root_runs_for(&pg, &seeded, &card, PUBLISHING_KEY).await;
+    assert_eq!(runs, 1, "the yes was given before the block");
+    let gates = pending_gates(&pg, &seeded, &card).await;
+    assert_eq!(gates.len(), 1, "{gates:?}");
+    assert_eq!(gates[0].1, "coach.ask_owner");
+    let (status, body) = answers(&running, gates[0].0, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    let runs = root_runs_for(&pg, &seeded, &card, PUBLISHING_KEY).await;
+    assert_eq!(runs, 2, "the later yes counts");
+}
+
 /// `@verify=COACHHO.30` — a yes starts the work the question named, once, and a second answer starts
 /// nothing. It holds for a person's answer and for an agent's.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
