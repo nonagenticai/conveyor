@@ -1588,9 +1588,62 @@ mod tests {
     use serde_json::json;
 
     use super::{
-        architecture_track, closure_outputs, closure_review_items_are_none,
-        closure_review_open_items,
+        OUTPUT_STANDARD, architecture_track, class_for, closure_outputs,
+        closure_review_items_are_none, closure_review_open_items, mandatory_artefacts,
     };
+
+    /// @verify=ARCHCLS.2 — the gate asks an architecture project for every document of the
+    /// `programme` class, the baseline and change control included.
+    #[test]
+    fn an_architecture_project_owes_the_programme_set() {
+        let project = conveyor_domain::Project {
+            id: uuid::Uuid::nil(),
+            key: "ARCH-TEST".to_owned(),
+            name: "An architecture project".to_owned(),
+            description: String::new(),
+            status: "active".to_owned(),
+            programme_id: None,
+            portfolio_id: uuid::Uuid::nil(),
+            project_type_code: None,
+            phase_code: None,
+            owner_user_id: None,
+            repo_url: None,
+            meta: json!({"track": "architecture"}),
+            parent_project_id: None,
+            version: conveyor_domain::Version::INITIAL,
+        };
+        let standard: serde_json::Value =
+            serde_json::from_str(OUTPUT_STANDARD).expect("the standard");
+        let class = class_for(&standard, &project).expect("an architecture class");
+        assert_eq!(class["name"], "architecture");
+
+        let (documents, change_control, baseline) = mandatory_artefacts(&project, true);
+        assert!(change_control, "change control is owed");
+        assert!(baseline, "the project baseline is owed");
+        let programme = standard["classes"]
+            .as_array()
+            .expect("classes")
+            .iter()
+            .find(|class| class["name"] == "programme")
+            .expect("the programme class");
+        for category in ["now", "closure"]
+            .into_iter()
+            .flat_map(|field| programme[field].as_array().expect("a category list"))
+            .filter_map(serde_json::Value::as_str)
+        {
+            // Typed rows (the two flags above) and the Phase-G records are not documents here.
+            if matches!(
+                category,
+                "change-control" | "project-baseline" | "delivery-contract" | "compliance-review"
+            ) {
+                continue;
+            }
+            assert!(
+                documents.iter().any(|document| document == category),
+                "{category} is not asked for: {documents:?}"
+            );
+        }
+    }
 
     #[test]
     fn the_adm_track_follows_the_owner_tailoring() {

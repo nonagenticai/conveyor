@@ -284,6 +284,75 @@ mod tests {
         assert_eq!(archived.name, "archived");
     }
 
+    /// @verify=ARCHCLS.4 — an archived measurement is history on every track.
+    #[test]
+    fn an_archived_architecture_project_stays_archived() {
+        let archived = class_for(&facts(&[
+            ("track", "architecture"),
+            ("measured_status", "archived"),
+        ]))
+        .expect("an archived project");
+        assert_eq!(archived.name, "archived");
+        let live = class_for(&facts(&[
+            ("track", "architecture"),
+            ("measured_status", "proposed"),
+        ]))
+        .expect("an architecture project");
+        assert_eq!(live.name, "architecture");
+    }
+
+    /// @verify=ARCHCLS.5 — the class takes the `programme` set and selects no other project.
+    #[test]
+    fn the_architecture_class_changes_no_other_project() {
+        let sorted = |mut values: Vec<String>| {
+            values.sort();
+            values
+        };
+        let architecture = class_for(&facts(&[("track", "architecture")])).expect("the class");
+        let programme = class_for(&facts(&[("track", "programme")])).expect("the class");
+        assert_eq!(architecture.name, "architecture");
+        assert_eq!(sorted(architecture.now), sorted(programme.now));
+        assert_eq!(architecture.closure, programme.closure);
+
+        for (selected, expected) in [
+            (vec![("track", "programme")], Some("programme")),
+            (vec![("key", "P0"), ("track", "programme")], Some("p0")),
+            (vec![("key", "SPEC-V2")], Some("spec")),
+            (vec![("key", "T9"), ("track", "v2")], Some("t9")),
+            (
+                vec![("track", "v2"), ("measured_status", "proposed")],
+                Some("v2-proposed"),
+            ),
+            (vec![("track", "v2")], Some("v2-built")),
+            (
+                vec![("track", "v1"), ("measured_status", "partial")],
+                Some("v1-active"),
+            ),
+            (vec![("track", "v1")], Some("v1-built")),
+            (
+                vec![("key", "M0"), ("track", "merqi")],
+                Some("merqi-definition"),
+            ),
+            (
+                vec![("track", "merqi"), ("measured_status", "proposed")],
+                Some("merqi-proposed"),
+            ),
+            (vec![("track", "merqi")], Some("merqi-built")),
+            (vec![("track", "agent")], None),
+            (vec![("track", "content")], None),
+            (vec![("track", "maturity")], None),
+            (vec![("track", "web")], None),
+        ] {
+            assert_eq!(
+                class_for(&facts(&selected))
+                    .map(|class| class.name)
+                    .as_deref(),
+                expected,
+                "{selected:?}"
+            );
+        }
+    }
+
     #[test]
     fn aliases_map_to_the_canonical_names() {
         assert_eq!(
