@@ -2195,6 +2195,38 @@ def online_sequencing_context(explicit: dict | None) -> dict:
     return sequencing_context(DEFAULT_SEQUENCING_SOURCE) or {}
 
 
+def with_named_package(
+    repo: str, body: str, open_issues: list[dict] | None, issue_state=None, issue_labels=None
+) -> list[dict] | None:
+    """The open queue plus the work-package anchor that the unit's Package row names.
+
+    The queue holds the open `unit` issues; an anchor carries `work-package` and usually not
+    `unit`, so it is looked up by its number (from the bundle when that answers the facts).
+    A lookup that fails adds nothing, and the row stays refused.
+    """
+    declared = (contract.package_declaration(body) or "").strip().strip("`").strip()
+    link = contract.PACKAGE_LINK_RE.match(declared)
+    if open_issues is None or not link:
+        return open_issues
+    number = int(link.group(1))
+    if any(int(item.get("number", -1)) == number for item in open_issues):
+        return open_issues
+    if issue_state and issue_labels:
+        is_open, labels = issue_state(number) == "open", issue_labels(number)
+    elif os.environ.get("BOARD_OPEN_UNITS_JSON", "").strip():
+        return open_issues
+    else:
+        try:
+            row = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
+        except (RuntimeError, json.JSONDecodeError):
+            return open_issues
+        is_open = row.get("state") == "open" and "pull_request" not in row
+        labels = contract.normalize_labels(row.get("labels"))
+    if is_open and contract.WORK_PACKAGE_LABEL in labels:
+        return [*open_issues, {"number": number}]
+    return open_issues
+
+
 def readiness_verdict(
     repo: str,
     raw: dict,
@@ -2205,6 +2237,7 @@ def readiness_verdict(
     claim: bool = False,
     branch_ref: str | None = None,
     issue_state=None,
+    issue_labels=None,
 ) -> tuple[int, list[str], str]:
     """The forward-only readiness verdict over one issue payload: (code, gaps, message).
 
@@ -2214,6 +2247,7 @@ def readiness_verdict(
     (a task issue may not own a branch/PR); `branch_ref` feeds a `wp/<key>-<wp8>-<slug>`
     branch's work-package identity into the same checks as the anchor issue's `wp:` labels.
     `issue_state` answers blocker states offline (`--bundle`); absent, they are read with `gh`.
+    `issue_labels` does the same for the issue that the Package row names.
     """
     number = raw["number"]
     label_names = contract.normalize_labels(raw.get("labels"))
@@ -2280,7 +2314,7 @@ def readiness_verdict(
         require_produced_gates=require_produced_gates,
         strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
         require_package=created >= contract.QUEUE_GUARD_SINCE,
-        open_issues=open_issues,
+        open_issues=with_named_package(repo, body, open_issues, issue_state, issue_labels),
         current=number,
         issue_state=acceptance_state if require_produced_gates else None,
         tranche_table=tranche_kwargs.get("tranche_table"),
@@ -2483,6 +2517,7 @@ def check_dor(
                 open_issues=bundle.open_units() if guarded else None,
                 sequencing=sequencing,
                 issue_state=bundle.issue_state,
+                issue_labels=bundle.issue_labels,
             )
         except (contract_bundle.MissingFact, ValueError) as error:
             print(f"board: bundle refused: {error}", file=sys.stderr)
