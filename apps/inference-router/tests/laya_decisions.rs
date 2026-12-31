@@ -44,15 +44,16 @@ async fn migrated() -> common::TestDb {
 
 fn gate_config(laya_url: &str) -> Config {
     let map: HashMap<String, String> = [
-        ("INFERENCE_ROUTER_LAYA_MODE", "enforce".to_owned()),
-        ("INFERENCE_ROUTER_LAYA_URL", laya_url.to_owned()),
+        ("INFERENCE_ROUTER_LAYA_MODE", "enforce"),
+        ("INFERENCE_ROUTER_LAYA_URL", laya_url),
         (
             "INFERENCE_ROUTER_LAYA_LICENCE_TOKEN",
-            "test-licence-token".to_owned(),
+            "test-licence-token",
         ),
-        ("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "5000".to_owned()),
+        ("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "5000"),
     ]
     .into_iter()
+    .map(|(key, value)| (key.to_owned(), value.to_owned()))
     .collect();
     Config::from_lookup(|key| map.get(key).cloned()).expect("config parses")
 }
