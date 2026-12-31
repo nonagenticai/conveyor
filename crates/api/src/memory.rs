@@ -250,6 +250,8 @@ pub struct RequestMemory {
     pause: Duration,
     grace: Duration,
     reserved: Duration,
+    /// How long the rest of a refused body may go on, and how long it may stay silent.
+    discard: (Duration, Duration),
 }
 
 impl Default for RequestMemory {
@@ -266,12 +268,20 @@ impl RequestMemory {
             pause,
             grace,
             reserved: RESERVED_GRACE,
+            discard: (DISCARD_TIME, DISCARD_PAUSE),
         }
     }
 
     /// The same, where a body keeps its reservation for `reserved` before its pace counts.
     pub fn with_reservation(mut self, reserved: Duration) -> Self {
         self.reserved = reserved;
+        self
+    }
+
+    /// The same, where the rest of a refused body is read for `time`, or until it is silent for
+    /// `pause`.
+    pub fn with_discard(mut self, time: Duration, pause: Duration) -> Self {
+        self.discard = (time, pause);
         self
     }
 
@@ -638,11 +648,11 @@ impl ClaimedBody {
 }
 
 /// Read what still arrives of a refused body and throw it away, for a limited time.
-async fn discard(mut rest: BodyDataStream) {
-    let end = tokio::time::Instant::now() + DISCARD_TIME;
+async fn discard(mut rest: BodyDataStream, (time, pause): (Duration, Duration)) {
+    let end = tokio::time::Instant::now() + time;
     loop {
         let now = tokio::time::Instant::now();
-        let silence = end.min(now + DISCARD_PAUSE);
+        let silence = end.min(now + pause);
         let part = std::future::poll_fn(|context| Pin::new(&mut rest).poll_next(context));
         if now >= end
             || !matches!(
@@ -743,7 +753,7 @@ pub(crate) async fn claim_bodies(
     if let Some(rest) = rest {
         // The handler has ended, so what it had read is gone.
         claim.0.release();
-        discard(rest).await;
+        discard(rest, state.memory.discard).await;
     }
     match stop {
         // The handler saw a body that broke off; this is why.

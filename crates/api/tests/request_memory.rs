@@ -53,6 +53,17 @@ fn unfinished(parts: usize) -> (Body, Arc<AtomicBool>) {
     (Body::from_stream(body), polled)
 }
 
+/// Longer than any test takes.
+const LONG: Duration = Duration::from_secs(600);
+
+/// The books of a process whose clocks all run longer than a test, so that a body ends only when
+/// its client ends it.
+fn patient() -> RequestMemory {
+    RequestMemory::with_times(LONG, LONG)
+        .with_reservation(LONG)
+        .with_discard(LONG, LONG)
+}
+
 struct Fixture {
     pg: support::Pg,
     running: support::Running,
@@ -60,9 +71,17 @@ struct Fixture {
 }
 
 async fn fixture() -> Fixture {
+    fixture_with(RequestMemory::default()).await
+}
+
+async fn fixture_with(memory: RequestMemory) -> Fixture {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    let running = support::Running::start(&pg).await;
+    let mut state = conveyor_api::AppState::connect(support::config(&pg))
+        .await
+        .expect("AppState");
+    state.memory = Arc::new(memory);
+    let running = support::Running::start_with_state(state).await;
     Fixture {
         pg,
         running,
@@ -149,15 +168,7 @@ impl Fixture {
     }
 
     fn hold(&self, claims: &[(Pool, u128, usize)]) -> Vec<Claim> {
-        let memory = &self.running.state.memory;
-        claims
-            .iter()
-            .map(|(pool, tenant, mib)| {
-                memory
-                    .hold(*pool, Holder::Tenant(Uuid::from_u128(*tenant)), mib * MIB)
-                    .expect("there is room")
-            })
-            .collect()
+        hold(&self.running.state.memory, claims)
     }
 
     /// A bound telegram route whose caller presents `gateway`.
@@ -206,6 +217,18 @@ impl Fixture {
     async fn wait_for(&self, what: &str, done: impl Fn(usize) -> bool) {
         wait_until(&self.running.state.memory, what, done).await;
     }
+}
+
+/// Claim this many MiB of a pool for each of these tenants.
+fn hold(memory: &Arc<RequestMemory>, claims: &[(Pool, u128, usize)]) -> Vec<Claim> {
+    claims
+        .iter()
+        .map(|(pool, tenant, mib)| {
+            memory
+                .hold(*pool, Holder::Tenant(Uuid::from_u128(*tenant)), mib * MIB)
+                .expect("there is room")
+        })
+        .collect()
 }
 
 fn used(memory: &RequestMemory) -> usize {
@@ -880,7 +903,7 @@ async fn the_reservations_of_one_tenant_leave_room_for_another() {
 /// @verify=REQMEM.29
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_client_that_is_still_sending_gets_the_early_answer() {
-    let fixture = fixture().await;
+    let fixture = fixture_with(patient()).await;
     let response = fixture
         .post(INVOKE, "dev:alice", " ".repeat(16 * MIB + 1))
         .await;
@@ -922,7 +945,7 @@ async fn a_client_that_is_still_sending_gets_the_early_answer() {
 /// What a refused body has claimed is free before its client has stopped sending.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_refused_body_claims_nothing_while_it_goes_on() {
-    let fixture = fixture().await;
+    let fixture = fixture_with(patient()).await;
     let state = fixture.running.state.clone();
     let _held = fixture.hold(&[(Pool::General, 1, 512), (Pool::General, 2, 125)]);
     let before = fixture.used();
@@ -948,4 +971,57 @@ async fn a_refused_body_claims_nothing_while_it_goes_on() {
     drop(part);
     let (status, answer) = request.await.expect("the request ends");
     assert_eq!(status, 503, "{answer}");
+}
+
+/// The rest of a refused body is read for a limited time, and not at all once it is silent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_body_is_answered_before_its_client_ends_it() {
+    let fixture = fixture().await;
+    let parts = std::iter::repeat_with(|| Ok::<_, Infallible>(Bytes::from_static(b" ")));
+    let endless = tokio_stream::iter(parts).throttle(Duration::from_millis(1));
+    for (what, body, time, pause) in [
+        ("endless", Body::from_stream(endless), Duration::ZERO, LONG),
+        ("silent", unfinished(1).0, LONG, Duration::ZERO),
+    ] {
+        let mut state = fixture.running.state.clone();
+        state.memory = Arc::new(RequestMemory::with_times(LONG, LONG).with_discard(time, pause));
+        let _held = hold(
+            &state.memory,
+            &[
+                (Pool::General, 1, 512),
+                (Pool::General, 2, 128),
+                (Pool::Spare, 1, 16),
+                (Pool::Spare, 2, 16),
+            ],
+        );
+        let answer = watched_body::post(&state, INVOKE, &ALICE, body);
+        let (status, answer) = tokio::time::timeout(Duration::from_secs(60), answer)
+            .await
+            .unwrap_or_else(|_| panic!("the {what} body is never answered"));
+        assert_eq!(status, 503, "{what}: {answer}");
+    }
+}
+
+/// An upload that breaks off inside a field the route does not know is refused for that field,
+/// although its file is complete. The same upload with its end gets past the fields.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_upload_that_breaks_off_in_an_unknown_field_is_refused() {
+    let fixture = fixture().await;
+    let path = format!("/api/authoring/intakes/{}/sources", Uuid::from_u128(7));
+    let headers = [
+        ALICE[0],
+        ("content-type", "multipart/form-data; boundary=part"),
+    ];
+    let broken = "--part\r\ncontent-disposition: form-data; name=\"file\"; filename=\"a.txt\"\r\n\
+                  content-type: text/plain\r\n\r\nhello\r\n\
+                  --part\r\ncontent-disposition: form-data; name=\"note\"\r\n\r\nbreaks off";
+    let whole = format!("{broken}\r\n--part--\r\n");
+    let state = &fixture.running.state;
+    let (status, answer) = watched_body::post(state, &path, &headers, Body::from(broken)).await;
+    assert_eq!(status, 400, "{answer}");
+    let detail = answer["detail"].as_str().unwrap_or_default();
+    assert!(detail.starts_with("unreadable field"), "{answer}");
+
+    let (status, answer) = watched_body::post(state, &path, &headers, Body::from(whole)).await;
+    assert_eq!(status, 404, "there is no such intake: {answer}");
 }
