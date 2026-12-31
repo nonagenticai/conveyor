@@ -3107,6 +3107,300 @@ async fn a_remedy_whose_effect_fails_is_not_marked_remedied() {
     assert_eq!(class.as_deref(), Some("transient"));
 }
 
+// ── #4593 — which reruns the coach starts by itself ───────────────────────────────────────
+
+/// Fail `key` on a new card, triage it `transient` with confidence and let the coach derive its
+/// remedy. Returns the card, the interruption, the remedy's class and its recorded detail.
+async fn confident_retry(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    running: &support::Running,
+    (board, active): (&str, &str),
+    key: &str,
+) -> (String, Uuid, String, Value) {
+    let card = create_card(running, board, active, "feature", key).await;
+    let interruption = interrupted_by(pg, seeded, running, &card, key).await;
+    let (class, detail) = derive_retry(pg, seeded, running, interruption).await;
+    (card, interruption, class, detail)
+}
+
+/// Triage an interruption `transient` with confidence and let the coach derive its remedy.
+async fn derive_retry(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    running: &support::Running,
+    interruption: Uuid,
+) -> (String, Value) {
+    let (status, body) = triage(running, interruption, "transient", 0.95).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = remedy(running, interruption, None).await;
+    assert_eq!(status, 201, "{body}");
+    (
+        text(output(&body), "remedy_class"),
+        remedy_detail(pg, seeded, interruption).await,
+    )
+}
+
+/// The remedy asked a person instead of starting `key` again, and says why.
+async fn assert_a_person_decides(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    (card, key): (&str, &str),
+    (class, detail): (&str, &Value),
+    why: &str,
+) {
+    assert_eq!(class, "ask", "{key}: {detail}");
+    assert_eq!(
+        root_runs_for(pg, seeded, card, key).await,
+        1,
+        "{key}: only the failed run exists"
+    );
+    assert_eq!(
+        detail["effect"]["gate"],
+        json!("coach.ask_owner"),
+        "{key}: {detail}"
+    );
+    let fallback = &detail["fallback_from"];
+    assert_eq!(fallback["remedy_class"], json!("retry"), "{key}: {detail}");
+    let reason = fallback["reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("coach.rerun_needs_person") && reason.contains(why),
+        "{key}: the record names why a person decides: {detail}"
+    );
+    let gates = pending_gates(pg, seeded, card).await;
+    assert_eq!(gates.len(), 1, "{key}: one question: {gates:?}");
+    assert_eq!(gates[0].1, "coach.ask_owner", "{key}: {gates:?}");
+}
+
+/// `@verify=COACHHO.21` — a person decides whether a process that publishes, spends, deletes or
+/// contacts someone runs again, however sure the coach is of its diagnosis.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rerun_that_acts_outside_the_board_asks_a_person() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let sop = publish_sop(&running, "coach.test.acting").await;
+    for (action, kind, template) in [
+        (
+            "documents.publish",
+            "computed",
+            json!({"id": MISSING_CARD, "publish": true}),
+        ),
+        (
+            "media.generate_video",
+            "wait",
+            json!({"prompt": "a conveyor belt"}),
+        ),
+        ("cards.archive", "computed", json!({"id": "{{card.id}}"})),
+        (
+            "youtube.upload",
+            "wait",
+            json!({"document_id": MISSING_CARD, "title": "A video", "privacy": "public"}),
+        ),
+    ] {
+        let key = format!("coach-test.acting-{action}");
+        publish_failing_before(
+            &running,
+            &key,
+            &sop,
+            json!({"kind": kind, "action": action, "input_template": template}),
+        )
+        .await;
+        let (card, _, class, detail) =
+            confident_retry(&pg, &seeded, &running, (&board, &active), &key).await;
+        assert_a_person_decides(&pg, &seeded, (&card, &key), (&class, &detail), action).await;
+    }
+}
+
+/// `@verify=COACHHO.22` — a process that only reads and does listed internal work starts again by
+/// itself, and nobody is asked.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rerun_of_internal_work_starts_by_itself() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let sop = publish_sop(&running, "coach.test.internal").await;
+    for (action, template) in [
+        ("cards.get", json!({"id": "{{card.id}}"})),
+        (
+            "cards.comment",
+            json!({"id": "{{card.id}}", "body": "done"}),
+        ),
+    ] {
+        let key = format!("coach-test.internal-{action}");
+        publish_failing_before(
+            &running,
+            &key,
+            &sop,
+            json!({"action": action, "input_template": template}),
+        )
+        .await;
+        let (card, _, class, detail) =
+            confident_retry(&pg, &seeded, &running, (&board, &active), &key).await;
+        assert_eq!(class, "retry", "{action}: {detail}");
+        assert_eq!(
+            root_runs_for(&pg, &seeded, &card, &key).await,
+            2,
+            "{action}"
+        );
+        assert!(
+            pending_gates(&pg, &seeded, &card).await.is_empty(),
+            "{action}: nobody is asked"
+        );
+    }
+}
+
+/// `@verify=COACHHO.23` — a person decides when the engine cannot tell what the rerun would do. The
+/// version that would start is the one judged, not the version that failed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rerun_the_engine_cannot_classify_asks_a_person() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let lanes = (board.as_str(), active.as_str());
+    let sop = publish_sop(&running, "coach.test.unclassified").await;
+
+    // A step whose card nobody knows before the run.
+    let key = "coach-test.unclassified-step";
+    publish_failing_before(
+        &running,
+        key,
+        &sop,
+        json!({
+            "action": "cards.move",
+            "input_template": {"id": MISSING_CARD, "list_id": "{{board.lists.done}}"},
+        }),
+    )
+    .await;
+    let (card, _, class, detail) = confident_retry(&pg, &seeded, &running, lanes, key).await;
+    assert_a_person_decides(&pg, &seeded, (&card, key), (&class, &detail), "not known").await;
+
+    // The version that failed only read; the one published since then publishes.
+    let key = "coach-test.newer-version";
+    let reads = json!({"action": "cards.get", "input_template": {"id": "{{card.id}}"}});
+    publish_failing_before(&running, key, &sop, reads).await;
+    let card = create_card(&running, &board, &active, "feature", key).await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, key).await;
+    let publishes = json!({
+        "action": "documents.publish",
+        "input_template": {"id": MISSING_CARD, "publish": true},
+    });
+    publish_failing_before(&running, key, &sop, publishes).await;
+    let (class, detail) = derive_retry(&pg, &seeded, &running, interruption).await;
+    assert_a_person_decides(
+        &pg,
+        &seeded,
+        (&card, key),
+        (&class, &detail),
+        "documents.publish",
+    )
+    .await;
+
+    // No published version is left to read.
+    let key = "coach-test.no-version";
+    let process = publish_process(
+        &running,
+        key,
+        "cards.get",
+        &sop,
+        json!({"id": MISSING_CARD}),
+    )
+    .await;
+    let card = create_card(&running, &board, &active, "feature", key).await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, key).await;
+    act(&running, "processes.retire", json!({"process_id": process})).await;
+    let (class, detail) = derive_retry(&pg, &seeded, &running, interruption).await;
+    assert_a_person_decides(
+        &pg,
+        &seeded,
+        (&card, key),
+        (&class, &detail),
+        "no published version",
+    )
+    .await;
+}
+
+/// `@verify=COACHHO.24` — naming the retry in the call does not replace the question: the call is
+/// refused, nothing starts, and the interruption stays open for the derived remedy, which asks.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_named_retry_that_needs_a_person_is_refused() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "named retry").await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, PUBLISHING_KEY).await;
+    let (status, body) = triage(&running, interruption, "transient", 0.95).await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, body) = remedy(&running, interruption, Some("retry")).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], json!("coach.rerun_needs_person"), "{body}");
+    assert_eq!(root_runs_for(&pg, &seeded, &card, PUBLISHING_KEY).await, 1);
+    assert_eq!(remedy_count(&pg, &seeded, interruption).await, 0);
+
+    let (status, body) = remedy(&running, interruption, None).await;
+    assert_eq!(status, 201, "{body}");
+    let class = text(output(&body), "remedy_class");
+    let detail = remedy_detail(&pg, &seeded, interruption).await;
+    assert_a_person_decides(
+        &pg,
+        &seeded,
+        (&card, PUBLISHING_KEY),
+        (&class, &detail),
+        "documents.publish",
+    )
+    .await;
+}
+
+/// `@verify=COACHHO.25` — a move that would start the card type's own process follows the same
+/// rule: the card stays where it is until a person decides.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_move_that_starts_outside_work_needs_a_person() {
+    const CARD_TYPE: &str = "development_feature_new";
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the catalogue vocabulary");
+    conveyor_store::process_seed::apply_type(&pg.runtime, seeded.tenant, CARD_TYPE)
+        .await
+        .expect("the card type's processes publish");
+    let (board, active, waiting) = board_lanes(&pg, &seeded).await;
+    sqlx::query(
+        "UPDATE catalogue_entry SET meta = $2
+          WHERE tenant_id = $1 AND kind = 'project_type' AND code = 'coach_fixture'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(json!({"matrix": {CARD_TYPE: {
+        "active": ["active", "waiting"],
+        "waiting": ["active", "waiting"]
+    }}}))
+    .execute(&pg.super_pool)
+    .await
+    .expect("the card type's matrix");
+    conveyor_actions::board::matrix::clear_cache_for(seeded.tenant);
+
+    let card = create_card(&running, &board, &active, CARD_TYPE, "moved back").await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    let waiting = Uuid::parse_str(&waiting).expect("the waiting lane");
+    assert_eq!(card_lane(&pg, &seeded, &card).await, waiting);
+    let (status, body) = triage(&running, interruption, "transient", 0.95).await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, body) = remedy(&running, interruption, Some("move")).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], json!("coach.rerun_needs_person"), "{body}");
+    let started = format!("{CARD_TYPE}.DOING");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains(&started)),
+        "{body}"
+    );
+    assert_eq!(root_runs_for(&pg, &seeded, &card, &started).await, 0);
+    assert_eq!(card_lane(&pg, &seeded, &card).await, waiting);
+}
+
 // ── T4 — the seeded process, end to end ───────────────────────────────────────────────────
 
 /// One local stub server (the inference router and laya are process-global env keys).
