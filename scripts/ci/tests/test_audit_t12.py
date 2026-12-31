@@ -37,7 +37,7 @@ GATE_SCRIPT = ROOT / "scripts" / "check-t12-loop-gate.py"
 PACK = ROOT / "docs" / "design"
 OUTPUTS_JS = PACK / "docs" / "outputs.js"
 CHECK_OUTPUTS = PACK / "scripts" / "check-outputs.cjs"
-FORBIDDEN_OWNERS = {"conveyor-e2e"}
+FORBIDDEN_OWNERS = {"FR Test", "conveyor-e2e"}
 PLACEHOLDER = re.compile(r"\b(TODO|TBD|FIXME|PLACEHOLDER|COMING SOON|lorem ipsum)\b", re.I)
 
 
@@ -297,7 +297,7 @@ class OutputProvenanceTests(unittest.TestCase):
                 self.assertTrue(entry["gate"], entry)
                 self.assertRegex(entry["commit"], r"^[0-9a-f]{40}$")
                 self.assertEqual(entry["commit"], manifest_sha)
-                self.assertNotIn(entry["owner"], (None, "", "conveyor-e2e",))
+                self.assertNotIn(entry["owner"], (None, "", "FR Test", "conveyor-e2e"))
                 self.assertTrue(entry["page_exists"])
                 self.assertEqual(entry["placeholder_markers"], [])
         for flag in (
@@ -330,7 +330,7 @@ class OutputProvenanceTests(unittest.TestCase):
         bad_commit[0]["provenance"]["commit"] = ""
         self.assertTrue(output_problems(bad_commit, {"o1": good}))
         bad_owner = copy.deepcopy(fixtures)
-        bad_owner[0]["provenance"]["owner"] = "conveyor-e2e"
+        bad_owner[0]["provenance"]["owner"] = "FR Test"
         self.assertTrue(output_problems(bad_owner, {"o1": good}))
         self.assertTrue(output_problems(fixtures, {"o1": "<main>TODO placeholder</main>"}))
         self.assertTrue(output_problems(fixtures, {"o1": "<main>Too short.</main>"}))
