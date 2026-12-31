@@ -20,7 +20,7 @@
 //! **Generation reuses the declared transports.** A regenerate selects the capability the
 //! clip's media document was produced by (`meta.studio.source`: `image_gen`, `video_gen` or
 //! `tts`) and calls the same transport `studio.media_generate` calls — `providers::generate_image`
-//! / `generate_video` / `providers::generate_speech` — under the tenant's registered destination
+//! / `generate_studio_video` / `providers::generate_speech` — under the tenant's registered destination
 //! and sealed credential. The request carries that clip's generation parameters (a prompt, or the
 //! narration text/voice/speed) and exactly one generation call is made; the replacement document
 //! is stored and bound in the same revision. No new provider, credential or executor kind is

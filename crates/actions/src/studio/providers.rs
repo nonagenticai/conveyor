@@ -8,7 +8,7 @@
 //! `card_id`, role and provenance). The selector and the bin link are local, transactional legs
 //! beside the remote one, which no passthrough action can express — the same shape as
 //! `captions.rs` and `integrations/video.rs`. The video leg **is** that transport:
-//! [`crate::integrations::video::generate_video`] is called directly, so the submit → poll →
+//! [`crate::integrations::video::generate_studio_video`] is called directly, so the submit → poll →
 //! result contract exists exactly once.
 //!
 //! **Destination resolution** is the canonical v2 registry row alone (`conveyor#3209`): the
