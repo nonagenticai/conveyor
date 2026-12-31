@@ -1296,4 +1296,43 @@ fn an_unchecked_pack_stops_the_pass() {
     assert!(refused.contains("public-pack"), "{refused}");
     assert!(check_public_pack(&data, &data).is_err());
     std::fs::remove_dir(&data).expect("remove the data directory");
+    // The record worker and the console publisher must pass through the check, not merely ship
+    // it: deleting either call turns this test red.
+    let active = |path: &str| -> String {
+        let text = std::fs::read_to_string(root.join(path)).expect(path);
+        text.lines()
+            .filter(|line| !line.trim_start().starts_with("//"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let in_order = |name: &str, source: &str, steps: &[&str]| {
+        let mut after = 0;
+        for step in steps {
+            let found = source[after..]
+                .find(*step)
+                .unwrap_or_else(|| panic!("{name}: `{step}` is not reached in order"));
+            after += found + step.len();
+        }
+    };
+    in_order(
+        "record_worker::generate",
+        &active("apps/server/src/record_worker.rs"),
+        &[
+            "fn generate(",
+            "snapshot(root, database_url, slug, &work.path)?;",
+            "check_public_pack(root, &work.path.join(\"data\"))?;",
+            "publish_record(root, &work.path, &docs_dir, &pages_dir)?;",
+        ],
+    );
+    in_order(
+        "publish::run",
+        &active("apps/server/src/publish.rs"),
+        &[
+            "pub async fn run(",
+            "snapshot::run_with_pool(",
+            "crate::record_worker::check_public_pack(&root, &temp.0.join(\"data\"))",
+            "let files = collect_pack(&temp.0)",
+            "let outcome = publish(",
+        ],
+    );
 }

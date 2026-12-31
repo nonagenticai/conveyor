@@ -121,6 +121,53 @@ if [ "$rc" -ne 1 ] || [[ "$out" != *'`organisation::organisation_json_tx`: colum
 else
   echo "ok: PUBPROJ.5 a column in another module is refused"
 fi
+
+# refuses_in_module NAME FILE ANCHOR REPLACEMENT EXPECTED — patch one module file in a fresh
+# copy of the store sources; the check must exit 1 and name the query and column.
+refuses_in_module() {
+  local name="$1" file="$2" anchor="$3" replacement="$4" expected="$5"
+  local dir="$tmp/modules-$RANDOM-$RANDOM" out rc=0
+  cp -R "$ROOT/crates/store/src" "$dir"
+  if ! python3 - "$dir/$file" "$anchor" "$replacement" <<'PY'
+import sys
+path, anchor, replacement = sys.argv[1:]
+text = open(path, encoding="utf-8").read()
+if text.count(anchor) != 1:
+    sys.exit(f"the anchor occurs {text.count(anchor)} times: {anchor}")
+open(path, "w", encoding="utf-8").write(text.replace(anchor, replacement))
+PY
+  then
+    echo "FAIL: PUBPROJ.5 $name: the mutation did not apply"
+    fail=1
+    return
+  fi
+  out="$(python3 "$CHECK" --modules "$dir")" || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *"$expected"* ]]; then
+    echo "FAIL: PUBPROJ.5 $name: exit $rc, expected 1 and: $expected"
+    fail=1
+  else
+    echo "ok: PUBPROJ.5 $name is refused"
+  fi
+}
+
+# The whole card-text query of public_rows::scope_tx is read past `IS NOT DISTINCT FROM`,
+# including its own expressions and every column after that predicate.
+# shellcheck disable=SC2016
+{
+refuses_in_module "a column in the card text query" public_rows.rs \
+  "s.story_action, s.story_benefit, s.feature, s.dor::text," \
+  "s.story_action, s.story_benefit, s.feature, s.dor::text, s.secret_note," \
+  '`public_rows::scope_tx`: column `secret_note AS published_text` is not reviewed'
+refuses_in_module "a column after the DISTINCT FROM card predicate" public_rows.rs \
+  "(p.meta -> 'test_row') IS NOT DISTINCT FROM 'true'::jsonb AS is_test," \
+  "(p.meta -> 'test_row') IS NOT DISTINCT FROM 'true'::jsonb AS is_test,
+                c.secret_column AS extra_text," \
+  '`public_rows::scope_tx`: column `secret_column AS extra_text` is not reviewed'
+refuses_in_module "a telephone number in the card text query" public_rows.rs \
+  "c.meta ->> 'plan', s.story_persona," \
+  "c.meta ->> 'plan', c.meta ->> 'phone_number' AS phone_number, s.story_persona," \
+  '`public_rows::scope_tx`: `phone_number` is not a reviewed identifier'
+}
 }
 
 # PUBPROJ.6 — one filtered pack, then one defect at a time. Names are invented.

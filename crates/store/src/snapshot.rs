@@ -1516,10 +1516,6 @@ pub async fn snapshot_tx(
     let bound_nodes = ids_where(&wbs_nodes, "id", |_| true);
     retain_ids(&mut wbs_dependencies, "from", &bound_nodes);
     retain_ids(&mut wbs_dependencies, "to", &bound_nodes);
-    let withheld_nodes = withhold_plan_nodes(&mut wbs_nodes, &public_cards, &tied.private);
-    tied.private.extend(withheld_cards.iter().cloned());
-    tied.private.extend(withheld_runs.iter().cloned());
-    tied.private.extend(withheld_nodes.iter().cloned());
     // A published output is public because it belongs to the programme. A document with no
     // project is a tenant-level note the tenant chose to publish, and stays. An output of work the
     // pack does not describe is that work's. The output pages, the byte route and the live check
@@ -1540,8 +1536,14 @@ pub async fn snapshot_tx(
     document_ids.retain(|id| !withheld_documents.contains(id));
     let public_documents: HashSet<String> = document_ids.iter().map(ToString::to_string).collect();
     retain_ids(&mut documents, "id", &public_documents);
+    // Withheld work enters `private` before plan nodes are judged, so a node of a public card
+    // that names a withheld card, run or document loses its text too.
+    tied.private.extend(withheld_cards.iter().cloned());
+    tied.private.extend(withheld_runs.iter().cloned());
     tied.private
         .extend(withheld_documents.iter().map(ToString::to_string));
+    let withheld_nodes = withhold_plan_nodes(&mut wbs_nodes, &public_cards, &tied.private);
+    tied.private.extend(withheld_nodes.iter().cloned());
     // The registers, benefits, requirements, stakeholder profiles, baselines and governed assets
     // carry authored text. A row with no project is programme-level and stays; the others follow
     // their project, as the documents do.
@@ -1601,15 +1603,32 @@ pub async fn snapshot_tx(
         linked.extend(found);
     }
     tied.linked = linked;
-    // A row that names withheld work is withheld, and so is a row that names that row. Each pass
-    // withholds at least one more row, so the loop ends.
+    // A row that names withheld work is withheld, and so is a row that names that row. Plan
+    // nodes are rows too. Each pass withholds at least one more row, so the loop ends.
     loop {
         let mut changed = false;
         for rows in authored_rows!() {
             changed |= withhold_tied(rows, &mut tied);
         }
+        changed |= withhold_tied(&mut wbs_nodes, &mut tied);
         if !changed {
             break;
+        }
+    }
+    // A checklist or work-package spec attached to a public card can name work that is only
+    // withheld here (a withheld node, run, document or row beside leads); that derived text
+    // follows the withheld row and carries nothing.
+    for card in cards.as_array_mut().into_iter().flatten() {
+        if card["withheld"] == true {
+            continue;
+        }
+        if names_withheld(&card["task_lists"], &tied) {
+            card["task_lists"] = json!([]);
+        }
+        if names_withheld(&card["spec"], &tied)
+            && let Some(object) = card.as_object_mut()
+        {
+            object.remove("spec");
         }
     }
     // What follows is about rows, not only about the plan: a row that kept its text is a link too.

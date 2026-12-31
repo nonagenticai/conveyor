@@ -1991,6 +1991,66 @@ async fn a_row_beside_leads_needs_a_link_to_the_plan() {
     put(&db, &f, approval, "Plan node approval", &[bound, node]).await;
     put(&db, &f, approval, "Vastergard-approval", &[bound, bound]).await;
     let user = put(&db, &f, ACCOUNT, "planner@example.com", &[]).await;
+    let contract = "INSERT INTO architecture_contract (tenant_id, project_id, kind, phase_code,
+                                                       title, body)
+         VALUES ($1, $2, 'delivery_contract', 'a', $3,
+                 jsonb_build_object('links', jsonb_build_object('node', $4::uuid)))
+         RETURNING id";
+    let plan_contract: Uuid = sqlx::query_scalar(contract)
+        .bind(f.tenant.as_uuid())
+        .bind(bound)
+        .bind("Plan contract")
+        .bind(node)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("a plan contract");
+    let hidden_contract: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract (tenant_id, project_id, kind, phase_code, title)
+         VALUES ($1, $2, 'delivery_contract', 'a', $3) RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(bound)
+    .bind("Vastergard-contract")
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("a contract beside leads without a link");
+    let review = "INSERT INTO architecture_compliance_review (tenant_id, project_id, contract_id,
+                                                               level, findings, reviewed_by)
+         VALUES ($1, $2, $3, 'compliant', jsonb_build_array($4::text), $5) RETURNING id";
+    let plan_review: Uuid = sqlx::query_scalar(review)
+        .bind(f.tenant.as_uuid())
+        .bind(bound)
+        .bind(plan_contract)
+        .bind("Plan review")
+        .bind(user)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("a plan review");
+    let hidden_review: Uuid = sqlx::query_scalar(review)
+        .bind(f.tenant.as_uuid())
+        .bind(bound)
+        .bind(hidden_contract)
+        .bind("Vastergard-review")
+        .bind(user)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("a review of the unlinked contract");
+    put(
+        &db,
+        &f,
+        approval,
+        "Plan contract approval",
+        &[bound, plan_contract],
+    )
+    .await;
+    put(
+        &db,
+        &f,
+        approval,
+        "Vastergard-contract-approval",
+        &[bound, hidden_contract],
+    )
+    .await;
     put(
         &db,
         &f,
@@ -2032,8 +2092,11 @@ async fn a_row_beside_leads_needs_a_link_to_the_plan() {
         "Plan brief",
         "Plan risk",
         "Plan artifact",
+        "Plan contract",
+        "Plan review",
         "Plan approval",
         "Plan node approval",
+        "Plan contract approval",
         "Plan copy",
         "Project BOUND",
     ] {
@@ -2044,6 +2107,22 @@ async fn a_row_beside_leads_needs_a_link_to_the_plan() {
         .map(|(at, _)| text[at..].split('"').next().unwrap_or_default())
         .collect();
     assert_eq!(found, [""; 0], "text beside leads without a link");
+    assert_eq!(
+        row_of(&data.architecture["contracts"], plan_contract)["title"],
+        "Plan contract"
+    );
+    assert_eq!(
+        row_of(&data.architecture["contracts"], hidden_contract)["withheld"],
+        true
+    );
+    assert_eq!(
+        row_of(&data.architecture["compliance_reviews"], plan_review)["findings"],
+        serde_json::json!(["Plan review"])
+    );
+    assert_eq!(
+        row_of(&data.architecture["compliance_reviews"], hidden_review)["withheld"],
+        true
+    );
     // The other rows of the project are counted.
     let items = data.msp["register_items"].as_array().expect("items");
     assert_eq!(items.len(), 3, "{items:?}");
@@ -2387,4 +2466,193 @@ async fn a_person_is_named_only_when_they_are_a_member() {
             assert_eq!(row[name], shown, "{row}");
         }
     }
+}
+
+/// #4599 review F3 — a public card's plan node, checklist and work-package spec lose derived
+/// text that names withheld work, and a clean node, checklist and card keep theirs. Names are
+/// invented.
+#[tokio::test]
+async fn withheld_work_leaves_no_text_in_plan_nodes_or_card_parts() {
+    let (db, f) = fixture().await;
+    let tenant = f.tenant.as_uuid();
+    // A card whose type is off the allow-list is withheld, so its id must not surface in any
+    // derived text.
+    let hidden_card = card_on(
+        &db,
+        f.tenant,
+        f.bound_board,
+        "support_ticket",
+        "Quillon Vastergard",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+
+    let node = "INSERT INTO wbs_node (tenant_id, kind, title, project_id, card_id, parent_id)
+         VALUES ($1, 'work_package', $2, $3, $4, $5) RETURNING id";
+    let public_node: Uuid = sqlx::query_scalar(node)
+        .bind(tenant)
+        .bind("Public package")
+        .bind(f.bound_project)
+        .bind(Some(f.bound_card))
+        .bind(None::<Uuid>)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("public node");
+    let named_node: Uuid = sqlx::query_scalar(node)
+        .bind(tenant)
+        .bind(format!("Serve {hidden_card}"))
+        .bind(f.bound_project)
+        .bind(Some(f.bound_card))
+        .bind(None::<Uuid>)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("node naming withheld work");
+    let child_node: Uuid = sqlx::query_scalar(node)
+        .bind(tenant)
+        .bind("Call Quillon Vastergard")
+        .bind(f.bound_project)
+        .bind(None::<Uuid>)
+        .bind(Some(named_node))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("node below the withheld one");
+
+    // A checklist on a public card that names the withheld card, and a clean checklist.
+    let task_card = card_on(
+        &db,
+        f.tenant,
+        f.bound_board,
+        "development_chore",
+        "Task card",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+    let task_list: Uuid = sqlx::query_scalar(
+        "INSERT INTO task_list (tenant_id, card_id, name, position)
+         VALUES ($1, $2, $3, 0) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(task_card)
+    .bind(format!("Call {hidden_card}"))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("task list");
+    sqlx::query(
+        "INSERT INTO task (tenant_id, task_list_id, name, position)
+         VALUES ($1, $2, 'Follow up', 0)",
+    )
+    .bind(tenant)
+    .bind(task_list)
+    .execute(&db.super_pool)
+    .await
+    .expect("task");
+    let clean_card = card_on(
+        &db,
+        f.tenant,
+        f.bound_board,
+        "development_chore",
+        "Clean card",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+    let clean_list: Uuid = sqlx::query_scalar(
+        "INSERT INTO task_list (tenant_id, card_id, name, position)
+         VALUES ($1, $2, 'Steps', 0) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(clean_card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("clean task list");
+    sqlx::query(
+        "INSERT INTO task (tenant_id, task_list_id, name, position)
+         VALUES ($1, $2, 'Do it', 0)",
+    )
+    .bind(tenant)
+    .bind(clean_list)
+    .execute(&db.super_pool)
+    .await
+    .expect("clean task");
+
+    // A card whose verified DoD evidence names the withheld card.
+    let spec_card = card_on(
+        &db,
+        f.tenant,
+        f.bound_board,
+        "development_chore",
+        "Spec card",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+    let mut tx = store::begin_scoped(&db.owner, f.tenant)
+        .await
+        .expect("scoped tx");
+    store::work_package_spec::upsert_tx(
+        &mut tx,
+        f.tenant,
+        spec_card,
+        &store::work_package_spec::NewWorkPackageSpec {
+            story_persona: "a programme owner".to_owned(),
+            story_action: "read the work package's spec".to_owned(),
+            story_benefit: "the record shows the delivery standard".to_owned(),
+            feature: SPEC_FEATURE.to_owned(),
+            dor: serde_json::json!({}),
+        },
+    )
+    .await
+    .expect("insert the work-package spec");
+    tx.commit().await.expect("commit the spec");
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, card_id, project_id, status, scenario_keys,
+                          work_package_spec_version)
+         VALUES ($1, $2, $3, 'succeeded', ARRAY['the-spec-is-published']::text[],
+                 (SELECT version FROM work_package_spec WHERE tenant_id = $1 AND card_id = $2))
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(spec_card)
+    .bind(f.bound_project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the succeeded run");
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, card_id, gate, kind, status, meta)
+         VALUES ($1, $2, 'card_done', 'gate', 'approved', $3)",
+    )
+    .bind(tenant)
+    .bind(spec_card)
+    .bind(serde_json::json!({
+        "evidence": [{
+            "scenario": "the-spec-is-published",
+            "run_id": run.to_string(),
+            "note": hidden_card.to_string(),
+        }],
+        "evidence_source": "executed",
+    }))
+    .execute(&db.super_pool)
+    .await
+    .expect("the approved card_done gate");
+
+    let data = snapshot(&db, f.tenant).await;
+    let text = everything(&data);
+    assert!(
+        !text.contains("Quillon Vastergard"),
+        "withheld work is named in derived text"
+    );
+    assert_eq!(row_of(&data.msp["wbs_nodes"], public_node)["title"], "Public package");
+    for id in [named_node, child_node] {
+        let row = row_of(&data.msp["wbs_nodes"], id);
+        assert!(row["title"].is_null(), "{row}");
+        assert_eq!(row["withheld"], true, "{row}");
+    }
+    assert_withheld(&row_of(&data.work["cards"], task_card));
+    assert_withheld(&row_of(&data.work["cards"], spec_card));
+    let clean = row_of(&data.work["cards"], clean_card);
+    assert_eq!(clean["name"], "Clean card", "{clean}");
+    assert_eq!(clean["task_lists"][0]["name"], "Steps", "{clean}");
+    assert_eq!(clean["task_lists"][0]["tasks"][0]["name"], "Do it", "{clean}");
 }

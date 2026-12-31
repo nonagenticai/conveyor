@@ -241,7 +241,17 @@ pub async fn scope_tx(
                 concat_ws(' ', c.name, c.meta ->> 'unit_key', c.meta ->> 'rework_key',
                           c.meta ->> 'rule', c.meta ->> 'severity', c.meta ->> 'issue',
                           c.meta ->> 'process_key', c.meta ->> 'plan', s.story_persona,
-                          s.story_action, s.story_benefit, s.feature, s.dor::text)
+                          s.story_action, s.story_benefit, s.feature, s.dor::text,
+                          (SELECT string_agg(tl.name, ' ') FROM task_list tl
+                            WHERE tl.card_id = c.id AND tl.tenant_id = c.tenant_id),
+                          (SELECT string_agg(tk.name, ' ') FROM task tk
+                             JOIN task_list tl ON tl.id = tk.task_list_id
+                              AND tl.tenant_id = tk.tenant_id
+                            WHERE tl.card_id = c.id AND tl.tenant_id = c.tenant_id),
+                          (SELECT a.meta::text FROM approval a
+                            WHERE a.tenant_id = c.tenant_id AND a.card_id = c.id
+                              AND a.gate = 'card_done' AND a.status = 'approved'
+                            ORDER BY a.created_at DESC, a.id DESC LIMIT 1))
                     AS published_text
            FROM card c
            JOIN card_type t ON t.id = c.card_type_id AND t.tenant_id = c.tenant_id
@@ -366,8 +376,12 @@ pub async fn withheld_documents_tx(
     }
     if !beside_leads.is_empty() {
         let texts: Vec<(Uuid, String)> = sqlx::query_as(
-            "SELECT id, concat_ws(' ', title, unit, body, meta::text) FROM document
-              WHERE tenant_id = $1 AND id = ANY($2)",
+            "SELECT d.id, concat_ws(' ', d.title, d.unit, d.body, d.meta::text,
+                                     p.title, p.unit, p.body, p.meta::text)
+               FROM document d
+               LEFT JOIN document p
+                      ON p.id = d.parent_document_id AND p.tenant_id = d.tenant_id
+              WHERE d.tenant_id = $1 AND d.id = ANY($2)",
         )
         .bind(tenant.as_uuid())
         .bind(&beside_leads)
@@ -379,6 +393,26 @@ pub async fn withheld_documents_tx(
                 .filter(|(_, text)| ids_in(text).any(|id| scope.withholds(id)))
                 .map(|(id, _)| *id),
         );
+    }
+    // An attachment follows its parent document: its parent's text was read with its own, and a
+    // parent withheld here takes every attachment with it.
+    loop {
+        let mut changed = false;
+        for row in &owned {
+            if withheld.contains(&row.id) {
+                continue;
+            }
+            if row
+                .parent_id
+                .is_some_and(|parent| withheld.contains(&parent))
+            {
+                withheld.insert(row.id);
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
     }
     Ok(withheld)
 }

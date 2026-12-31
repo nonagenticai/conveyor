@@ -1345,6 +1345,38 @@ async fn withheld_work_is_not_served_at_its_own_address() {
     let pool = conveyor_store::connect(&pg.runtime_url)
         .await
         .expect("the runtime pool");
+    // A lead-project parent output whose own text names the card that becomes withheld, and an
+    // attachment of it whose own text is clean.
+    let programme_project: Uuid = sqlx::query_scalar(
+        "SELECT b.project_id FROM board b JOIN card c ON c.board_id = b.id WHERE c.id = $1",
+    )
+    .bind(work.cards[0])
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the programme project");
+    let leak_parent: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, title, body, category, kind, status,
+                               publishable, published_at)
+         VALUES ($1, $2, 'Leak parent', $3, 'project-brief', 'document', 'active', true, now())
+         RETURNING id",
+    )
+    .bind(work.tenant)
+    .bind(programme_project)
+    .bind(format!("Notes about {}", work.cards[0]))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the lead-project parent output");
+    let leak_attachment: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, parent_document_id, kind, status, object_key,
+                               content_hash, meta)
+         VALUES ($1, 'b.pdf', $2, 'attachment', 'active', 'attachments/b', repeat('b', 64),
+                 '{\"content_type\": \"application/pdf\"}') RETURNING id",
+    )
+    .bind(work.tenant)
+    .bind(leak_parent)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the attachment of the parent output");
     let change = async |sql: &'static str, id: Uuid| {
         let changed = sqlx::query(sql)
             .bind(id)
@@ -1376,10 +1408,36 @@ async fn withheld_work_is_not_served_at_its_own_address() {
         (statuses, exported)
     };
 
+    let leak = async || {
+        let page = get(&running, &format!("/design/docs/output-{leak_parent}.html"))
+            .await
+            .status()
+            .as_u16();
+        let attachment = get(&running, &format!("/design/docs/attachment-{leak_attachment}"))
+            .await
+            .status()
+            .as_u16();
+        let export = conveyor_pack::export::build(&pool, seeded.tenant)
+            .await
+            .expect("the export");
+        let text: String = export.map().into_values().collect();
+        (page, attachment, text.contains("Leak parent"))
+    };
+
     assert_eq!(served().await, (vec![200, 200, 415], [true, true]));
+    assert_eq!(
+        leak().await,
+        (200, 415, true),
+        "the parent output and its attachment start public"
+    );
     // A lead on the programme board: its output and the attachment go, the other stays.
     change(TO_LEAD, work.cards[0]).await;
     assert_eq!(served().await, (vec![404, 200, 404], [false, true]));
+    assert_eq!(
+        leak().await,
+        (404, 404, false),
+        "the attachment follows the withheld parent document"
+    );
     // The standalone project becomes customer work; its card keeps a public type.
     change(
         "INSERT INTO erp_contract (tenant_id, project_id, title)

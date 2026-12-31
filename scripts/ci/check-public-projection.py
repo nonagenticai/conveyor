@@ -177,7 +177,14 @@ def projected(sql: str) -> tuple[set[str], list[str]]:
                 current = tokens[stop]
                 if current == ")" and depth == 0:
                     break
-                if current.upper() in {"FROM", "UNION"} and depth == 0:
+                # `IS [NOT] DISTINCT FROM` is an expression operator, not the FROM clause.
+                distinct_from = (
+                    current.upper() == "FROM"
+                    and stop >= 2
+                    and tokens[stop - 1].upper() == "DISTINCT"
+                    and tokens[stop - 2].upper() in {"IS", "NOT"}
+                )
+                if current.upper() in {"FROM", "UNION"} and depth == 0 and not distinct_from:
                     break
                 depth += (current == "(") - (current == ")")
                 stop += 1
