@@ -992,14 +992,16 @@ pub async fn materialise_agenda_tx(
         match kind {
             "approval" => {
                 // Only approvals a meeting can decide: a development gate (run-scoped or
-                // project-scoped) is decided through `approvals.decide`, and a work-package
-                // `card_done` gate through its close chain, so an agenda never lists either.
+                // project-scoped) and a question of the coach are decided through
+                // `approvals.decide`, and a work-package `card_done` gate through its close
+                // chain, so an agenda never lists any of them.
                 let rows: Vec<(Uuid, Value)> = sqlx::query_as(
                     "SELECT a.id, a.meta
                        FROM approval a
                       WHERE a.tenant_id = $1
                         AND a.status = 'pending'
                         AND a.kind <> 'development'
+                        AND a.gate <> ALL($4::text[])
                         AND NOT (
                              a.gate = $3
                              AND a.card_id IS NOT NULL
@@ -1025,6 +1027,7 @@ pub async fn materialise_agenda_tx(
                 .bind(tenant.as_uuid())
                 .bind(limit)
                 .bind(crate::approval::CARD_DONE_GATE)
+                .bind(crate::coach::ASK_GATES)
                 .fetch_all(&mut *conn)
                 .await?;
                 for (approval_id, meta) in rows {
@@ -1210,14 +1213,17 @@ pub async fn agenda_add_tx(
             });
         }
         // A gate the meeting cannot decide is never put on its agenda: a development gate
-        // (run-scoped or project-scoped) is decided only through `approvals.decide`, and a
-        // work-package `card_done` gate only through its close chain.
+        // (run-scoped or project-scoped) and a question of the coach are decided only through
+        // `approvals.decide`, and a work-package `card_done` gate only through its close chain.
         if kind == "development" {
             return Err(MeetingStoreError::Unprocessable {
                 code: "development_gate_meeting_unsupported",
                 detail: "a development gate is decided through approvals.decide, not a meeting"
                     .into(),
             });
+        }
+        if crate::coach::is_ask_gate(&gate) {
+            return Err(coach_ask_unsupported());
         }
         if gate == crate::approval::CARD_DONE_GATE
             && let Some(card_id) = card_id
@@ -1290,6 +1296,14 @@ pub async fn agenda_add_tx(
     )
     .await?;
     Ok(item)
+}
+
+/// The refusal of a coach question, on an agenda and in a decision (#4593).
+fn coach_ask_unsupported() -> MeetingStoreError {
+    MeetingStoreError::Unprocessable {
+        code: "coach_ask_meeting_unsupported",
+        detail: "a coach question is answered through approvals.decide, not a meeting".into(),
+    }
 }
 
 // The helper takes the row's fields directly; grouping them would only move the tuple.
@@ -2701,6 +2715,10 @@ pub async fn close_item_tx(
                              meeting"
                         .into(),
                 });
+            }
+            // An item from before this rule can still be deferred, so its meeting can close.
+            if crate::coach::is_ask_gate(&gate) {
+                return Err(coach_ask_unsupported());
             }
         }
     }

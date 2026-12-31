@@ -996,6 +996,15 @@ pub const ASK_GATE: &str = "coach.ask";
 /// The coach's question that only a person may decide (#4593).
 pub const ASK_OWNER_GATE: &str = "coach.ask_owner";
 
+/// Both of the coach's questions. Who may answer one depends on what the card's next run may do
+/// and on who asked, so `approvals.decide` is their only route (#4593).
+pub const ASK_GATES: [&str; 2] = [ASK_GATE, ASK_OWNER_GATE];
+
+/// Whether `gate` carries a question of the coach.
+pub fn is_ask_gate(gate: &str) -> bool {
+    ASK_GATES.contains(&gate)
+}
+
 /// Every interruption one ask carries: the one that opened it and each that joined, also through
 /// an ask that expired into it.
 pub async fn asked_interruptions_tx(

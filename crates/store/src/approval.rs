@@ -171,6 +171,10 @@ pub enum ApprovalStoreError {
     /// decided only through `approvals.decide`.
     #[error("a development gate is decided through approvals.decide, not a meeting")]
     DevelopmentGateMeetingUnsupported,
+    /// A meeting tried to resolve a question of the coach; it is answered only through
+    /// `approvals.decide`.
+    #[error("a coach question is answered through approvals.decide, not a meeting")]
+    CoachAskMeetingUnsupported,
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -2218,6 +2222,10 @@ pub async fn record_meeting_decisions_tx(
     // `approvals.decide` is the only one.
     if row.kind == "development" {
         return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
+    }
+    // #4593: who may answer a question of the coach is checked in `approvals.decide`.
+    if crate::coach::is_ask_gate(&row.gate) {
+        return Err(ApprovalStoreError::CoachAskMeetingUnsupported);
     }
     for seat in rows {
         sqlx::query(

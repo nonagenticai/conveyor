@@ -2006,6 +2006,385 @@ async fn an_escalated_repeat_leaves_the_open_ask_holding_the_card() {
     assert!(body.to_string().contains("coach_ask_pending"), "{body}");
 }
 
+// ── #4593 — a meeting does not answer the coach's questions ──────────────────────────────
+
+/// Invoke one action as the signed-in person; anything but a success fails the test.
+async fn act(running: &support::Running, action: &str, input: Value) -> Value {
+    let (status, body) = running.invoke(action, TOKEN, input, None, None, None).await;
+    assert!((200..300).contains(&status), "{action}: {status} {body}");
+    output(&body).clone()
+}
+
+/// One open question of each kind: `(coach.ask, coach.ask_owner)`.
+async fn both_asks(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    running: &support::Running,
+    board: &str,
+    active: &str,
+) -> [Uuid; 2] {
+    publish_ask_processes(running).await;
+    let mut asks = Vec::new();
+    for (key, gate) in [
+        (FAILING_KEY, "coach.ask"),
+        (PUBLISHING_KEY, "coach.ask_owner"),
+    ] {
+        let card = create_card(running, board, active, "feature", gate).await;
+        let interruption = interrupted_by(pg, seeded, running, &card, key).await;
+        let effect = ask(pg, seeded, running, interruption).await;
+        assert_eq!(effect["gate"], json!(gate), "{effect}");
+        asks.push(
+            asked_of(pg, seeded, interruption)
+                .await
+                .expect("the open question"),
+        );
+    }
+    [asks[0], asks[1]]
+}
+
+/// A pending approval any meeting may decide.
+async fn ordinary_approval(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions)
+         VALUES ($1, 'meeting_test', 'meeting', 'pending', 1) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the ordinary approval")
+}
+
+/// Open a meeting whose agenda takes up to `limit` pending approvals; return its id.
+async fn open_meeting(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    running: &support::Running,
+    lane: &str,
+    limit: i64,
+) -> Uuid {
+    let export = conveyor_store::seed::catalogue_export().expect("the catalogue export");
+    let meeting: Vec<_> = export
+        .card_types
+        .into_iter()
+        .filter(|card_type| card_type.code == "meeting")
+        .collect();
+    assert_eq!(meeting.len(), 1, "the catalogue carries the meeting type");
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    conveyor_store::catalogue::import_card_types_tx(&mut tx, seeded.tenant, &meeting)
+        .await
+        .expect("import the meeting card type");
+    tx.commit().await.expect("commit the card type");
+    let scheduled = act(
+        running,
+        "meetings.schedule",
+        json!({
+            "title": "A meeting over approvals",
+            "list_id": lane,
+            "meeting_type_key": "coach_test_board",
+            "convener_kind": "app_user",
+            "convener_id": seeded.user_id,
+            "policy": {
+                "name": "Board",
+                "decision_rule": "majority",
+                "quorum": 1,
+                "agenda_sources": [{"kind": "approval", "limit": limit}],
+                "required_participation": [],
+                "evidence_minimum": 0,
+            },
+        }),
+    )
+    .await;
+    let id = text(&scheduled, "id");
+    act(running, "meetings.open", json!({"meeting_id": id})).await;
+    Uuid::parse_str(&id).expect("the meeting id")
+}
+
+/// The meeting's agenda: `(item, what it is about)`, in order.
+async fn agenda_of(pg: &support::Pg, seeded: &support::Seeded, meeting: Uuid) -> Vec<(Uuid, Uuid)> {
+    sqlx::query_as(
+        "SELECT id, resolved_id FROM meeting_agenda_item
+          WHERE tenant_id = $1 AND meeting_id = $2 ORDER BY sequence",
+    )
+    .bind(seeded.tenant_id)
+    .bind(meeting)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the agenda")
+}
+
+/// An approval's status and how many decisions it holds.
+async fn approval_state(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    approval: Uuid,
+) -> (String, i64) {
+    sqlx::query_as(
+        "SELECT a.status, (SELECT count(*) FROM approval_decision d
+                            WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id)
+           FROM approval a WHERE a.tenant_id = $1 AND a.id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the approval")
+}
+
+/// Take the caller's own seat and approve one agenda item.
+async fn approve_item(
+    running: &support::Running,
+    seeded: &support::Seeded,
+    meeting: Uuid,
+    item: Uuid,
+) {
+    act(
+        running,
+        "meetings.position",
+        json!({
+            "meeting_id": meeting,
+            "agenda_item_id": item,
+            "participant_kind": "app_user",
+            "participant_id": seeded.user_id,
+            "stance": "approve",
+            "surface": "web",
+        }),
+    )
+    .await;
+}
+
+/// Seat the caller as an accepted member.
+async fn take_seat(running: &support::Running, seeded: &support::Seeded, meeting: Uuid) {
+    act(
+        running,
+        "meetings.invite",
+        json!({
+            "meeting_id": meeting,
+            "participant_kind": "app_user",
+            "participant_id": seeded.user_id,
+            "seat": "member",
+        }),
+    )
+    .await;
+    act(
+        running,
+        "meetings.respond",
+        json!({
+            "meeting_id": meeting,
+            "participant_kind": "app_user",
+            "participant_id": seeded.user_id,
+            "response": "accepted",
+        }),
+    )
+    .await;
+}
+
+/// `@verify=COACHHO.17` — the agenda query leaves out both of the coach's questions, and they take
+/// no place from the approvals a meeting may decide.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_meeting_agenda_leaves_out_coach_questions() {
+    let (pg, running, seeded) = fixture().await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let asks = both_asks(&pg, &seeded, &running, &board, &active).await;
+    let ordinary = ordinary_approval(&pg, &seeded).await;
+
+    let decidable: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM approval
+          WHERE tenant_id = $1 AND status = 'pending' AND NOT id = ANY($2)
+          ORDER BY created_at, id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(asks.to_vec())
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the approvals a meeting may decide");
+    assert_eq!(decidable.last(), Some(&ordinary), "the newest approval");
+
+    // The questions are older than the ordinary approval, so a query that counted them would
+    // reach the limit before it.
+    let limit = i64::try_from(decidable.len()).expect("a small count");
+    let meeting = open_meeting(&pg, &seeded, &running, &active, limit).await;
+    let about: Vec<Uuid> = agenda_of(&pg, &seeded, meeting)
+        .await
+        .into_iter()
+        .map(|(_, about)| about)
+        .collect();
+    assert_eq!(about, decidable, "the questions are {asks:?}");
+}
+
+/// `@verify=COACHHO.18` — adding one of the coach's questions by hand is refused by name.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_coach_question_cannot_be_added_to_an_agenda() {
+    let (pg, running, seeded) = fixture().await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    // Opened first, so the agenda is empty whatever its query takes.
+    let meeting = open_meeting(&pg, &seeded, &running, &active, 20).await;
+    for approval in both_asks(&pg, &seeded, &running, &board, &active).await {
+        let (status, body) = running
+            .invoke(
+                "meetings.agenda_add",
+                TOKEN,
+                json!({
+                    "meeting_id": meeting,
+                    "resolved_kind": "approval",
+                    "resolved_id": approval,
+                    "evidence_refs": [],
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "{body}");
+        assert_eq!(
+            body["type"],
+            json!("coach_ask_meeting_unsupported"),
+            "{body}"
+        );
+    }
+    let agenda = agenda_of(&pg, &seeded, meeting).await;
+    assert!(agenda.is_empty(), "nothing was added: {agenda:?}");
+}
+
+/// `@verify=COACHHO.19` — a question that is on an agenda already is not decided there: the close
+/// and the decision writer both refuse, the question stays open, and the item can be deferred so
+/// the meeting can still end.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_meeting_does_not_decide_a_coach_question() {
+    let (pg, running, seeded) = fixture().await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let meeting = open_meeting(&pg, &seeded, &running, &active, 20).await;
+    take_seat(&running, &seeded, meeting).await;
+    let asks = both_asks(&pg, &seeded, &running, &board, &active).await;
+    let via = json!({"surface": "meeting", "channel": "web", "meeting_id": meeting});
+    for (approval, sequence) in asks.into_iter().zip(1_i32..) {
+        let item: Uuid = sqlx::query_scalar(
+            "INSERT INTO meeting_agenda_item
+                 (tenant_id, meeting_id, sequence, resolved_kind, resolved_id)
+             VALUES ($1, $2, $3, 'approval', $4) RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(meeting)
+        .bind(sequence)
+        .bind(approval)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("an item from before the rule");
+        approve_item(&running, &seeded, meeting, item).await;
+
+        let close = json!({"meeting_id": meeting, "agenda_item_id": item});
+        let (status, body) = running
+            .invoke("meetings.close_item", TOKEN, close, None, None, None)
+            .await;
+        assert_eq!(status, 422, "{body}");
+        assert_eq!(
+            body["type"],
+            json!("coach_ask_meeting_unsupported"),
+            "{body}"
+        );
+
+        let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scoped tx");
+        let refused = conveyor_store::approval::record_meeting_decisions_tx(
+            &mut tx,
+            seeded.tenant,
+            approval,
+            &[conveyor_store::approval::MeetingDecisionRow {
+                approver_id: Some(seeded.user_id),
+                job_binding_id: None,
+                participant_kind: "human",
+                decision: "approve",
+                note: "decided in a meeting",
+                via: &via,
+                decided_by_kind: "human",
+            }],
+            true,
+        )
+        .await;
+        assert!(
+            matches!(
+                refused,
+                Err(conveyor_store::approval::ApprovalStoreError::CoachAskMeetingUnsupported)
+            ),
+            "the decision writer refuses: {refused:?}"
+        );
+        // Committed, so a row written before the refusal would show.
+        tx.commit().await.expect("commit");
+        assert_eq!(
+            approval_state(&pg, &seeded, approval).await,
+            ("pending".to_owned(), 0),
+            "the question stays open"
+        );
+
+        let deferred = act(
+            &running,
+            "meetings.defer",
+            json!({
+                "meeting_id": meeting,
+                "agenda_item_id": item,
+                "reason": "answered through approvals.decide",
+            }),
+        )
+        .await;
+        assert_eq!(deferred["outcome"], json!("deferred"), "{deferred}");
+    }
+    // No item holds the meeting open any more; only its minutes are missing.
+    let (status, body) = running
+        .invoke(
+            "meetings.close",
+            TOKEN,
+            json!({"meeting_id": meeting}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], json!("minutes_not_published"), "{body}");
+}
+
+/// `@verify=COACHHO.20` — beside an open question of the coach, a meeting still takes up and
+/// decides an ordinary approval.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_meeting_still_decides_an_ordinary_approval() {
+    let (pg, running, seeded) = fixture().await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let asks = both_asks(&pg, &seeded, &running, &board, &active).await;
+    let ordinary = ordinary_approval(&pg, &seeded).await;
+    let meeting = open_meeting(&pg, &seeded, &running, &active, 20).await;
+    take_seat(&running, &seeded, meeting).await;
+    let agenda = agenda_of(&pg, &seeded, meeting).await;
+    assert!(
+        agenda.iter().all(|(_, about)| !asks.contains(about)),
+        "no question of the coach: {agenda:?}"
+    );
+    let (item, _) = *agenda
+        .iter()
+        .find(|(_, about)| *about == ordinary)
+        .expect("the ordinary approval is on the agenda");
+
+    approve_item(&running, &seeded, meeting, item).await;
+    let closed = act(
+        &running,
+        "meetings.close_item",
+        json!({"meeting_id": meeting, "agenda_item_id": item}),
+    )
+    .await;
+    assert_eq!(closed["approval_status"], json!("approved"), "{closed}");
+    assert_eq!(
+        approval_state(&pg, &seeded, ordinary).await,
+        ("approved".to_owned(), 1)
+    );
+    for approval in asks {
+        assert_eq!(
+            approval_state(&pg, &seeded, approval).await,
+            ("pending".to_owned(), 0)
+        );
+    }
+}
+
 // ── REMEDY.1 / REMEDY.2 — the implied remedy must be one the interruption can carry (#1645) ──
 
 /// `@verify=REMEDY.1` — a transient triage on a flow interruption routes to a remedy it can
