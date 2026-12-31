@@ -815,6 +815,7 @@ jobs:
           set -euo pipefail
           python3 scripts/ci/tests/test_queue_alarm.py
           python3 scripts/ci/tests/queue-heal.py
+          python3 scripts/ci/tests/test_merge_flow_hold.py
           bash scripts/ci/tests/queue_batch.sh
 
       - name: BPMN process census fixtures
