@@ -3399,6 +3399,92 @@ async fn a_move_that_starts_outside_work_needs_a_person() {
     );
     assert_eq!(root_runs_for(&pg, &seeded, &card, &started).await, 0);
     assert_eq!(card_lane(&pg, &seeded, &card).await, waiting);
+
+    // The same move by a person starts it.
+    let (status, view) = running
+        .invoke("cards.get", TOKEN, json!({"id": card}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let etag = format!("\"{}\"", output(&view)["card"]["version"]);
+    let (status, body) = running
+        .invoke(
+            "cards.move",
+            TOKEN,
+            json!({"id": card, "list_id": active}),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(root_runs_for(&pg, &seeded, &card, &started).await, 1);
+}
+
+/// `@verify=COACHHO.26` — a pull of the board would start work on a card that waits in intake, and
+/// nobody knows beforehand which: a person decides, and an agent may not answer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_repull_of_a_card_in_intake_asks_a_person() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, _active, _waiting) = board_lanes(&pg, &seeded).await;
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let intake = conveyor_store::list::insert_list_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::list::NewList::new(
+            Uuid::parse_str(&board).expect("board"),
+            "Intake",
+            Decimal::from(2),
+            ListKind::Intake,
+        ),
+    )
+    .await
+    .expect("the intake lane")
+    .id;
+    tx.commit().await.expect("commit the intake lane");
+
+    let card = create_card(
+        &running,
+        &board,
+        &intake.to_string(),
+        "feature",
+        "waits in intake",
+    )
+    .await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    assert_eq!(card_lane(&pg, &seeded, &card).await, intake);
+    let (status, body) = triage(&running, interruption, "job_defect", 0.95).await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, body) = remedy(&running, interruption, Some("repull")).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], json!("coach.rerun_needs_person"), "{body}");
+    let (status, body) = remedy(&running, interruption, None).await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(text(output(&body), "remedy_class"), "ask");
+    let detail = remedy_detail(&pg, &seeded, interruption).await;
+    assert_eq!(
+        detail["fallback_from"]["remedy_class"],
+        json!("repull"),
+        "{detail}"
+    );
+    assert_eq!(
+        detail["effect"]["gate"],
+        json!("coach.ask_owner"),
+        "{detail}"
+    );
+    let jobs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job
+          WHERE tenant_id = $1 AND kind = 'wip.pull' AND payload->>'board_id' = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&board)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the re-pull jobs");
+    assert_eq!(jobs, 0, "no pull is queued");
 }
 
 // ── T4 — the seeded process, end to end ───────────────────────────────────────────────────

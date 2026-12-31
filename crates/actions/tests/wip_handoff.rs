@@ -518,6 +518,40 @@ async fn wip_pull_hands_ready_work_package_to_delivery_run() {
     running.shutdown().await;
 }
 
+/// @verify=COACHHO.27 — a card with an open coach question is not delivered: the pull records why it
+/// waits, and starts no run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_card_with_an_open_coach_question_is_not_delivered() {
+    let (pg, running, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let binding = seed_binding(&pg, seeded.tenant).await.to_string();
+    let (_project, board, intake, _active) = project_board_and_lanes(&running).await;
+    let card = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;
+    let (status, spec) = put_spec(&running, &card, ready_dor()).await;
+    assert_eq!(status, 200, "{spec}");
+    let mut ask = conveyor_store::approval::NewApproval::new("coach.ask_owner", "human_approval");
+    ask.card_id = Some(Uuid::parse_str(&card).expect("card"));
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    conveyor_store::approval::insert_approval_tx(&mut tx, seeded.tenant, &ask)
+        .await
+        .expect("the open question");
+    tx.commit().await.expect("commit the question");
+
+    let outcome = wip_pull(&pg, seeded.tenant, &board).await;
+    assert!(outcome.pending >= 1, "the card waits: {outcome:?}");
+    assert!(
+        runs_for_card(&pg, seeded.tenant_id, &card).await.is_empty(),
+        "no run starts while the question is open"
+    );
+    let view = cards_get(&running, &card).await;
+    let delivery = &output(&view)["card"]["meta"]["delivery"];
+    assert_eq!(delivery["state"], "pending", "{view}");
+    assert_eq!(delivery["reason"], "coach_ask_pending", "{view}");
+    running.shutdown().await;
+}
+
 /// @verify=WIPHANDOFF.2 — an INVEST-unready work-package card is left visibly pending.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn wip_pull_leaves_invest_unready_work_package_pending() {
