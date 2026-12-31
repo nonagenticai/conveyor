@@ -2860,7 +2860,8 @@ pub(crate) async fn invoke_destination(
             } else {
                 body = Some(call.arguments);
             }
-            // The check reads the address and body that are sent (#4607).
+            // The check reads the address and body that are sent (#4607). It runs on the final request,
+            // after any parameters are placed in the address, and nothing changes either afterwards.
             crate::protected_merge::guard_request(
                 pool,
                 ctx.tenant,
