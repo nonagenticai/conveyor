@@ -648,7 +648,7 @@ async fn an_agent_account_approves_a_contract_under_a_delegation() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_migration_registers_the_listed_accounts() {
     let pg = support::Pg::fresh().await;
-    let sql = include_str!("../../../migrations/0339_register_agent_account.sql");
+    let sql = include_str!("../../../migrations/0341_register_agent_account.sql");
     // Every account the migration lists: one quoted id on a line of its own.
     let listed: Vec<Uuid> = sql
         .lines()
