@@ -1289,17 +1289,17 @@ async fn the_authors_of_a_change_cannot_approve_it() {
         .expect("give the reviewer an address");
     f.approve_as(support::REVIEWER, &target(HEAD)).await;
     let by = |email: &str, message: &str| vec![(email.to_owned(), message.to_owned())];
-    let lane = || by("lane@dev.invalid", "a change");
+    let lane = |count: usize| vec![by("lane@dev.invalid", "a change").remove(0); count];
     let coauthored = "a change\n\nCo-authored-by: R. Viewer <reviewer@dev.invalid>";
     for (what, commits, opener) in [
         ("author", by("reviewer@dev.invalid", "a change"), ""),
         ("co-author", by("lane@dev.invalid", coauthored), ""),
         (
             "author of the last of many",
-            [lane().repeat(120), by("REVIEWER@dev.invalid", "last")].concat(),
+            [lane(120), by("REVIEWER@dev.invalid", "last")].concat(),
             "",
         ),
-        ("opener", lane(), "reviewer@dev.invalid"),
+        ("opener", lane(1), "reviewer@dev.invalid"),
     ] {
         f.stub.set(|state| {
             state.commits = commits;
@@ -1312,14 +1312,14 @@ async fn the_authors_of_a_change_cannot_approve_it() {
 
     // A list that is not whole, or cannot be read, proves nothing.
     f.stub.set(|state| {
-        state.commits = lane().repeat(251);
+        state.commits = lane(251);
         state.opener = String::new();
     });
     let (status, refused) = f.merge_as(ALICE, Some(HEAD)).await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(refused["type"], json!("dev_gate_unreadable"), "{refused}");
     f.stub.set(|state| {
-        state.commits = lane();
+        state.commits = lane(1);
         state.commits_status = 500;
     });
     let (status, refused) = f.merge_as(ALICE, Some(HEAD)).await;
@@ -1357,4 +1357,63 @@ async fn a_gateway_commit_to_a_protected_branch_is_refused() {
         assert_eq!(status, 200, "{path} on {branch}: {written}");
         assert_eq!(f.stub.take_writes().len(), 1);
     }
+}
+
+/// @verify=PROTMERGE.12 — a model reads a conversation, so a merge that its history quotes is not
+/// one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_conversation_that_quotes_a_merge_reaches_the_model() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("migrations/9.sql")]).await;
+    support::register_service_endpoint(&f.pg, f.seeded.tenant, "llm_medium", &f.stub.base, None)
+        .await;
+    let merge = json!({"op": "pulls_merge", "repo": SITE, "pull_number": 7}).to_string();
+    let request = InvokeRequest {
+        credential_alias: None,
+        action: "inference.chat".to_owned(),
+        input: json!({"messages": [
+            {"role": "user", "content": "mutation { mergePullRequest(input: {}) { id } }"},
+            {"role": "assistant", "content": "", "tool_calls": [{
+                "id": "c1", "type": "function",
+                "function": {"name": "github__pulls_merge", "arguments": merge},
+            }]},
+            {"role": "user", "content": "and now?"},
+        ]}),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: f.seeded.user_id,
+        actor_kind: "user".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: Authority::Role,
+        request_id: Some("rid-conversation".to_owned()),
+        trace_id: Some("trace-conversation".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: Some(conveyor_actions::UsageContext {
+            caller_kind: conveyor_domain::inference::CallerKind::Other,
+            run_id: None,
+            run_step_id: None,
+            conversation_turn_id: None,
+            eval_run_id: None,
+            benchmark_case_id: None,
+            call_role: None,
+            prompt_ref: None,
+            prompt_version: None,
+            prompt_sha256: None,
+            correlation_id: None,
+        }),
+    };
+    // The stub is no model, so what it answers does not matter here; what reached it does.
+    let answer = invoke(&f.pg.runtime, registry(), f.seeded.tenant, request).await;
+    if let Err(error) = &answer {
+        assert_ne!(error.code, "dev_gate_protected", "{}", error.detail);
+    }
+    let writes = f.stub.take_writes();
+    assert_eq!(writes.len(), 1, "the call reached the model: {writes:?}");
+    assert!(
+        writes[0].1.to_string().contains("pulls_merge"),
+        "{writes:?}"
+    );
 }

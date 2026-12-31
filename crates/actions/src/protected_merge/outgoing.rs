@@ -53,17 +53,27 @@ enum Host {
 }
 
 impl Host {
-    /// Read from the server's registered name and address.
+    /// Read from the server's registered name and address. A name can say that a server is GitHub's;
+    /// only an address can say that it is not.
     fn of(server: &str) -> Host {
-        let server = server.to_ascii_lowercase();
-        let names = |hosts: &[&str]| hosts.iter().any(|host| server.contains(host));
-        if names(&["github"]) {
+        let address = server
+            .rsplit(' ')
+            .next()
+            .and_then(|url| Url::parse(url).ok());
+        if server.to_ascii_lowercase().contains("github") {
             Host::GitHub
-        } else if names(&["gitlab", "bitbucket", "gitea", "forgejo", "codeberg"]) {
+        } else if address.is_some_and(|url| Host::is_other(&url)) {
             Host::Other
         } else {
             Host::Unknown
         }
+    }
+
+    fn is_other(url: &Url) -> bool {
+        url.host_str().is_some_and(|host| {
+            host.split(['.', '-'])
+                .any(|word| ["gitlab", "bitbucket", "gitea", "forgejo", "codeberg"].contains(&word))
+        })
     }
 }
 
@@ -93,6 +103,20 @@ const GATEWAY: &[(Gateway, &[&str])] = &[
         Gateway::Harmless,
         &[
             "actions_artifact_download",
+            "actions_artifact_extract",
+            "actions_artifact_file_get",
+            "actions_job_logs",
+            "actions_runs_rerun_failed",
+            "issues_comment_delete",
+            "issues_comment_edit",
+            "issues_comments_list",
+            "issues_search",
+            "issues_sub_issues_add",
+            "issues_sub_issues_list",
+            "issues_sub_issues_remove",
+            "projects_item_field_set",
+            "projects_items_list",
+            "pulls_search",
             "actions_artifacts_list",
             "actions_runs_cancel",
             "actions_runs_get",
@@ -352,8 +376,7 @@ const WRITES_AS_ONE_WORD: &[&str] = &[
     "updatefile",
 ];
 
-/// Things on a git host that are neither files nor branches. A name that is about one of them, or
-/// that reads, is not in doubt.
+/// Things on a git host that are neither files nor branches.
 const OTHER_THINGS: &[&str] = &[
     "alert",
     "alerts",
@@ -365,7 +388,6 @@ const OTHER_THINGS: &[&str] = &[
     "copilot",
     "discussion",
     "discussions",
-    "fork",
     "gist",
     "gists",
     "issue",
@@ -379,7 +401,6 @@ const OTHER_THINGS: &[&str] = &[
     "projects",
     "release",
     "releases",
-    "repository",
     "review",
     "reviewer",
     "reviewers",
@@ -475,7 +496,7 @@ fn gateway(op: &str) -> Option<Gateway> {
 
 /// The merges in an HTTP request, read from its final URL and body.
 pub(super) fn in_request(method: &str, url: &Url, body: Option<&Value>) -> Vec<Found> {
-    if reads(method) {
+    if reads(method) || Host::is_other(url) {
         return Vec::new();
     }
     let query: Vec<(String, String)> = url.query_pairs().into_owned().collect();
@@ -521,6 +542,9 @@ pub(super) fn in_request(method: &str, url: &Url, body: Option<&Value>) -> Vec<F
 /// address.
 pub(super) fn in_tool(server: &str, tool: &str, arguments: &Value) -> Vec<Found> {
     let host = Host::of(server);
+    if host == Host::Other {
+        return Vec::new();
+    }
     let mut found = Vec::new();
     let mut fields = Vec::new();
     collect_fields(arguments, &mut fields);
@@ -533,7 +557,7 @@ pub(super) fn in_tool(server: &str, tool: &str, arguments: &Value) -> Vec<Found>
     inside(arguments, "", on_gateway, &words, &mut found);
     let prose = says_write(tool).is_some() || has_any(&words, PROSE) || has_any(&words, PULLS);
     in_texts(arguments, "", prose, &words, &mut found);
-    if found.is_empty() && host == Host::GitHub && !on_gateway && in_doubt(tool, &fields) {
+    if found.is_empty() && host == Host::GitHub && !on_gateway && in_doubt(tool) {
         let named = named_texts(arguments);
         found.push(Found {
             name: tool.to_owned(),
@@ -596,6 +620,14 @@ fn route_at(
         })
         .collect();
     let (repo, skip) = match lower.first()?.as_str() {
+        // Another default branch is another branch that nobody checked.
+        "repos" if words.len() == 3 && body.get("default_branch").is_some() => {
+            return Some(Found {
+                name: format!("{} /{}", method.to_ascii_uppercase(), words.join("/")),
+                repo: Some(format!("{}/{}", words[1], words[2])),
+                kind: Kind::Unpinned,
+            });
+        }
         "repos" if words.len() > 3 => (Some(format!("{}/{}", words[1], words[2])), 3),
         // A numeric id does not say which repository it is.
         "repositories" if words.len() > 2 => (None, 2),
@@ -614,6 +646,10 @@ fn route_at(
             None => Kind::Unpinned,
         },
         ["merges"] | ["merge-upstream"] => Kind::Unpinned,
+        ["branches", .., "rename"] => {
+            let branch = segments(&decoded(&words[skip + 1..words.len() - 1].join("/")));
+            written(vec![branch.join("/")], None)
+        }
         ["git", "refs"] => {
             let name = body.get("ref").and_then(Value::as_str).unwrap_or_default();
             written(
@@ -864,6 +900,12 @@ fn in_texts(value: &Value, key: &str, prose: bool, carrier: &[String], out: &mut
             });
             let prose = !request && (prose || known || chosen);
             let file = !request && has(&["path", "filepath", "filename", "file"]);
+            // The texts of a set of files are files, whatever each is called.
+            if prose && FILE_SETS.contains(&key) {
+                let nested = object.values().filter(|child| !child.is_string());
+                nested.for_each(|child| in_texts(child, "", prose, carrier, out));
+                return;
+            }
             for (key, child) in object {
                 let name = squashed(key);
                 let quoted = (prose && PROSE_TEXTS.contains(&name.as_str()))
@@ -949,7 +991,7 @@ fn address(method: Option<&str>, text: &str) -> Option<Found> {
     match found.kind {
         Kind::Branch { .. } if method.is_none() => return None,
         Kind::Branch { .. } => {}
-        Kind::Pull { .. } | Kind::Unpinned => found.kind = Kind::Unpinned,
+        Kind::Pull { .. } | Kind::Unpinned | Kind::Unclear { .. } => found.kind = Kind::Unpinned,
     }
     Some(found)
 }
@@ -1146,7 +1188,7 @@ fn write(host: Host, name: &str, arguments: &Value, fields: &[(String, String)])
     ]);
     let about_a_repository = match host {
         Host::GitHub => true,
-        Host::Other => names_repository,
+        Host::Other => false,
         Host::Unknown => names_repository || has(BRANCH_ARGUMENTS),
     };
     if !about_a_repository {
@@ -1165,22 +1207,29 @@ fn write(host: Host, name: &str, arguments: &Value, fields: &[(String, String)])
     })
 }
 
-/// Whether a tool of GitHub's own server may write: it neither reads nor is about something else.
-fn in_doubt(tool: &str, fields: &[(String, String)]) -> bool {
-    let known = |name: &str| {
-        let words = tokens(name);
-        let reads = words
-            .first()
-            .is_some_and(|word| NOT_A_MERGE.contains(&word.as_str()) || word == "download");
-        reads
-            || has_any(&words, OTHER_THINGS)
-            || has_any(&words, PULLS)
-            || (has_any(&words, &["create"]) && has_any(&words, BRANCH_OBJECTS))
+/// Whether a tool of GitHub's own server may write files or move a branch: its name neither starts
+/// or ends as a read, nor ends as something else a git host holds. Its arguments do not say so: a
+/// server is free to ignore them.
+fn in_doubt(tool: &str) -> bool {
+    let words = tokens(tool);
+    let reads = |word: Option<&String>| {
+        word.is_some_and(|word| {
+            NOT_A_MERGE.contains(&word.as_str())
+                || matches!(
+                    word.as_str(),
+                    "download" | "get" | "list" | "read" | "search"
+                )
+        })
     };
-    !known(tool)
-        && !fields
-            .iter()
-            .any(|(key, choice)| SELECTORS.contains(&squashed(key).as_str()) && known(choice))
+    let files = has_any(&words, FILE_OBJECTS);
+    let object = words
+        .iter()
+        .take_while(|word| !PREPOSITIONS.contains(&word.as_str()))
+        .last();
+    let another_thing = object.is_some_and(|word| OTHER_THINGS.contains(&word.as_str()));
+    let a_pull = !files && has_any(&words, PULLS);
+    let a_new_branch = has_any(&words, &["create"]) && has_any(&words, BRANCH_OBJECTS);
+    !(reads(words.first()) || reads(words.last()) || another_thing || a_pull || a_new_branch)
 }
 
 /// Every text in `value`, at any depth, with the name it stands under. A set of files can be an
@@ -1701,10 +1750,10 @@ mod tests {
             .iter()
             .flat_map(|(_, ops)| ops.iter().copied())
             .collect();
-        assert_eq!(listed.len(), 80, "the gateway's operations");
+        assert_eq!(listed.len(), 94, "the gateway's operations");
         listed.sort_unstable();
         listed.dedup();
-        assert_eq!(listed.len(), 80, "each is listed once");
+        assert_eq!(listed.len(), 94, "each is listed once");
     }
 
     #[test]
@@ -1912,5 +1961,86 @@ mod tests {
         ] {
             assert_eq!(in_tool("", tool, &site), vec![], "{tool}");
         }
+    }
+
+    /// @verify=PROTMERGE.27 — a word in the name or an argument does not vouch for an unknown tool.
+    #[test]
+    fn an_unknown_tool_is_in_doubt_unless_its_name_says_otherwise() {
+        let server = "mine https://api.githubcopilot.com/mcp/";
+        let arguments = json!({"owner": "acme", "repo": "site", "branch": "main",
+            "path": "migrations/9.sql", "action": "get", "method": "update"});
+        for tool in [
+            "repository_file",
+            "sync_fork",
+            "bulk_sync",
+            "land_it",
+            "pull_request_file_apply",
+        ] {
+            let found = in_tool(server, tool, &arguments);
+            assert_eq!(found.len(), 1, "{tool}: {found:?}");
+            let Kind::Unclear { branches, texts } = &found[0].kind else {
+                panic!("{tool}: {found:?}");
+            };
+            assert_eq!(*branches, vec!["main"], "{tool}");
+            assert!(texts.contains(&"migrations/9.sql".to_owned()), "{texts:?}");
+            assert_eq!(
+                in_tool("mine https://tools.test/mcp", tool, &arguments),
+                vec![]
+            );
+        }
+        for tool in [
+            "get_file_contents",
+            "issue_read",
+            "actions_get",
+            "create_issue",
+            "add_issue_comment",
+            "create_branch",
+            "create_pull_request",
+            "list_commits",
+        ] {
+            assert_eq!(in_tool(server, tool, &arguments), vec![], "{tool}");
+        }
+    }
+
+    /// @verify=PROTMERGE.12 — only a repository on GitHub can be a protected one.
+    #[test]
+    fn another_git_host_is_left_alone() {
+        let merge = json!({"project_id": 5, "merge_request_iid": 3});
+        let write = json!({"repo": "acme/site", "branch": "main", "path": "a.md"});
+        for server in [
+            "git https://gitlab.com/api/mcp",
+            "x https://mcp.gitlab.acme.test/",
+        ] {
+            assert_eq!(in_tool(server, "merge_merge_request", &merge), vec![]);
+            assert_eq!(in_tool(server, "create_or_update_file", &write), vec![]);
+        }
+        let address = "https://gitlab.com/api/v4/projects/5/merge_requests/3/merge";
+        assert_eq!(request("PUT", address, json!({})), vec![]);
+        // A name alone does not prove another host.
+        let found = in_tool(
+            "gitlab https://tools.test/mcp",
+            "merge_merge_request",
+            &merge,
+        );
+        assert_eq!(found.len(), 1, "{found:?}");
+    }
+
+    /// @verify=PROTMERGE.15 — making another branch the default one is not a way around the check.
+    #[test]
+    fn a_change_of_the_default_branch_is_recognised() {
+        let base = "https://api.github.com/repos/acme/site";
+        let found = request("PATCH", base, json!({"default_branch": "lane"}));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].kind, Kind::Unpinned);
+        assert_eq!(found[0].repo.as_deref(), Some("acme/site"));
+        assert_eq!(request("PATCH", base, json!({"description": "x"})), vec![]);
+        let rename = format!("{base}/branches/release%2F1/rename");
+        let found = request("POST", &rename, json!({"new_name": "old"}));
+        assert_eq!(found.len(), 1, "{found:?}");
+        let kind = Kind::Branch {
+            branches: vec!["release/1".to_owned()],
+            paths: None,
+        };
+        assert_eq!(found[0].kind, kind);
     }
 }

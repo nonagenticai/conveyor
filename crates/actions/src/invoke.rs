@@ -4907,7 +4907,12 @@ async fn invoke_external(
                     object.insert("stream".to_owned(), Value::Bool(true));
                 }
             }
-            guard_merge(&refused, sources, method, &url, &mut body).await?;
+            if call.captures_usage {
+                // The body is a conversation: a merge in it is a quotation of one, sent to a model.
+                guard_merge(&refused, sources, method, &url, &mut None).await?;
+            } else {
+                guard_merge(&refused, sources, method, &url, &mut body).await?;
+            }
             if job_kind.is_some() {
                 job_input = body.clone();
             }
