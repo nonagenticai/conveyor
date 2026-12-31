@@ -616,6 +616,22 @@ async fn agent_round(
         }
     }
     finish_step(ctx, at, "succeeded", &record).await?;
+    let text = |key: &str| record.get(key).and_then(Value::as_str);
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    store::workflow::run::set_step_provenance_tx(
+        &mut tx,
+        ctx.tenant,
+        ctx.run_id,
+        at,
+        1,
+        text("prompt_sha256"),
+        text("model_ref"),
+    )
+    .await
+    .map_err(db)?;
+    tx.commit().await.map_err(db)?;
     Ok(round)
 }
 
