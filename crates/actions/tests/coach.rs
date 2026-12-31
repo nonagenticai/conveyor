@@ -3421,7 +3421,7 @@ async fn a_move_that_starts_outside_work_needs_a_person() {
 }
 
 /// `@verify=COACHHO.26` — a pull of the board would start work on a card that waits in intake, and
-/// nobody knows beforehand which: a person decides, and an agent may not answer.
+/// nobody knows beforehand which: a person decides.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_repull_of_a_card_in_intake_asks_a_person() {
     let (pg, running, seeded) = fixture().await;

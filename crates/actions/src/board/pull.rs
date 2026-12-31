@@ -41,7 +41,7 @@ pub struct PullOutcome {
     pub limit: Option<i32>,
     /// Cards moved to active.
     pub moved: usize,
-    /// Cards the matrix refused (logged, never a job failure).
+    /// Cards the matrix refused (logged, never a job failure), and cards the coach holds in intake.
     pub skipped: usize,
     /// Moved non-start cards handed to a delivery run.
     pub started: usize,
@@ -102,6 +102,7 @@ pub async fn wip_pull(
         WipSlots::Remaining(remaining) => i64::from(remaining),
     };
     let mut selected = Vec::new();
+    let mut held = 0;
     if slots > 0 {
         let page = store::card::card_page_in_list_tx(
             &mut tx,
@@ -109,14 +110,32 @@ pub async fn wip_pull(
             board_id,
             Some(intake.list.id),
             None,
-            slots.min(200),
+            200,
         )
         .await
         .map_err(|error| store_error(error, action))?;
-        selected = page
-            .into_iter()
-            .map(|record| (record.card.id, record.card.version.get(), record.position))
-            .collect::<Vec<_>>();
+        let wanted = usize::try_from(slots).unwrap_or(usize::MAX);
+        for record in page {
+            if selected.len() >= wanted {
+                break;
+            }
+            // A card the coach blocks or asks about keeps its place in intake and takes no slot; a
+            // pull after the answer finds it there (#4593).
+            match crate::process::runs::ensure_coach_admits_tx(
+                &mut tx,
+                tenant,
+                record.card.id,
+                action,
+            )
+            .await
+            {
+                Ok(()) => {
+                    selected.push((record.card.id, record.card.version.get(), record.position));
+                }
+                Err(error) if error.status >= 500 => return Err(error),
+                Err(_) => held += 1,
+            }
+        }
     }
     tx.commit().await.map_err(|error| {
         tracing::error!(%error, "wip.pull: commit the selection");
@@ -126,6 +145,7 @@ pub async fn wip_pull(
     let mut outcome = PullOutcome {
         busy,
         limit,
+        skipped: held,
         ..PullOutcome::default()
     };
     let restore_lane = RestoreLane {

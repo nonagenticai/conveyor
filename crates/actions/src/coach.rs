@@ -409,6 +409,8 @@ fn remedy_cannot_apply(error: &ActionError) -> bool {
             // An earlier ask holds the card: a retry waits for the same answer (#4593).
             | "coach_ask_pending"
             | RERUN_NEEDS_PERSON
+            // The version that was judged is no longer the published one.
+            | "process.not_published"
             | crate::board::matrix::MOVE_REFUSED
     )
 }
@@ -654,23 +656,30 @@ struct Ask {
     joined: bool,
 }
 
+/// Why the coach asks.
+struct AskReason<'a> {
+    /// The coach's own reason, in the question's words.
+    why: &'a str,
+    /// Why the remedy this ask replaces was a person's to decide, when it was.
+    owner_only: Option<String>,
+}
+
 /// Open the one approval that carries this interruption's question, or join the one already open
 /// on the card.
 ///
 /// The card row is locked first, so two interruptions cannot both find no open ask. A question
-/// for the owner never joins an ask an agent may answer; the reverse is safe. `owner_reason` is why
-/// the remedy this ask replaces was a person's to decide, when it was.
+/// for the owner never joins an ask an agent may answer; the reverse is safe.
 async fn open_or_join_ask_tx(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
     interruption: &store::coach::CoachInterruption,
     card_name: &str,
     project_id: Uuid,
-    why: &str,
-    owner_reason: Option<String>,
+    reason: AskReason<'_>,
     wait: Duration,
 ) -> Result<Ask, ActionError> {
-    let owner_only = match owner_reason {
+    let why = reason.why;
+    let owner_only = match reason.owner_only {
         Some(reason) => Some(reason),
         None => owner_only_tx(&mut *conn, ctx.tenant, interruption).await?,
     };
@@ -845,8 +854,7 @@ async fn apply_effect_tx(
     ctx: &HandlerCtx,
     interruption: &store::coach::CoachInterruption,
     remedy_class: &str,
-    why: &str,
-    owner_reason: Option<String>,
+    reason: AskReason<'_>,
     ask_wait: Duration,
 ) -> Result<Value, ActionError> {
     if remedy_class == "note" {
@@ -1022,8 +1030,7 @@ async fn apply_effect_tx(
                 interruption,
                 &card.name,
                 board.project_id,
-                why,
-                owner_reason,
+                reason,
                 ask_wait,
             )
             .await?;
@@ -2213,8 +2220,10 @@ async fn coach_remedy(
         &ctx,
         &interruption,
         remedy_class,
-        why,
-        None,
+        AskReason {
+            why,
+            owner_only: None,
+        },
         policy.ask_wait,
     )
     .await;
@@ -2245,25 +2254,24 @@ async fn coach_remedy(
                 );
             }
             remedy_class = "ask";
-            let (why, owner_reason) = if error.code == RERUN_NEEDS_PERSON {
-                (
-                    "its work may act outside the board, or cannot be classified, so a person \
-                     decides whether it runs again",
-                    Some(error.detail),
-                )
+            let reason = if error.code == RERUN_NEEDS_PERSON {
+                AskReason {
+                    why: "its work may act outside the board, or cannot be classified, so a \
+                          person decides whether it runs again",
+                    owner_only: Some(error.detail),
+                }
             } else {
-                (
-                    "the remedy its diagnosis implies cannot be applied to this card",
-                    None,
-                )
+                AskReason {
+                    why: "the remedy its diagnosis implies cannot be applied to this card",
+                    owner_only: None,
+                }
             };
             apply_effect_tx(
                 &mut *tx,
                 &ctx,
                 &interruption,
                 remedy_class,
-                why,
-                owner_reason,
+                reason,
                 policy.ask_wait,
             )
             .await?

@@ -518,8 +518,8 @@ async fn wip_pull_hands_ready_work_package_to_delivery_run() {
     running.shutdown().await;
 }
 
-/// @verify=COACHHO.27 — a card with an open coach question is not delivered: the pull records why it
-/// waits, and starts no run.
+/// @verify=COACHHO.27 — a card with an open coach question is not delivered: it keeps its place in
+/// intake, and the pull after the answer delivers it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_card_with_an_open_coach_question_is_not_delivered() {
     let (pg, running, seeded) = fixture().await;
@@ -534,21 +534,33 @@ async fn a_card_with_an_open_coach_question_is_not_delivered() {
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scope");
-    conveyor_store::approval::insert_approval_tx(&mut tx, seeded.tenant, &ask)
+    let ask = conveyor_store::approval::insert_approval_tx(&mut tx, seeded.tenant, &ask)
         .await
         .expect("the open question");
     tx.commit().await.expect("commit the question");
 
     let outcome = wip_pull(&pg, seeded.tenant, &board).await;
-    assert!(outcome.pending >= 1, "the card waits: {outcome:?}");
     assert!(
         runs_for_card(&pg, seeded.tenant_id, &card).await.is_empty(),
         "no run starts while the question is open"
     );
-    let view = cards_get(&running, &card).await;
-    let delivery = &output(&view)["card"]["meta"]["delivery"];
-    assert_eq!(delivery["state"], "pending", "{view}");
-    assert_eq!(delivery["reason"], "coach_ask_pending", "{view}");
+    assert!(outcome.skipped >= 1, "the card is held: {outcome:?}");
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &card).await, "intake");
+
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            TOKEN,
+            json!({"approval_id": ask.id, "decision": "approve", "note": "go on"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    wip_pull(&pg, seeded.tenant, &board).await;
+    assert_eq!(card_lane(&pg, seeded.tenant_id, &card).await, "active");
+    assert_eq!(runs_for_card(&pg, seeded.tenant_id, &card).await.len(), 1);
     running.shutdown().await;
 }
 
