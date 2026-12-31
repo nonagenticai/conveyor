@@ -5,8 +5,8 @@
 //! that it merges. Only a merge that carries its head in `sha` can be pinned; every other one is
 //! reported as [`Kind::Unpinned`], which a protected repository refuses by name.
 //!
-//! Recognition reads the request as it is sent. A tool whose name, address and arguments do not say
-//! that it merges cannot be recognised here.
+//! Recognition reads the request as it is sent: its method and address, the documents in it, and the
+//! name and arguments of a tool.
 
 use serde_json::{Map, Value};
 use url::Url;

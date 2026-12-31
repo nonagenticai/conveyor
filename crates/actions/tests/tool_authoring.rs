@@ -1715,7 +1715,7 @@ async fn promotion_is_not_an_admin_toggle() {
     assert_eq!(promoted["review_approval_id"], review_id.to_string());
 }
 
-/// @verify=PROTMERGE.6 — a registered tool that is GitHub's merge route waits for the
+/// A registered tool that is GitHub's merge route waits for the
 /// protected-path approval like every other merge (#4607).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_registered_tool_cannot_merge_a_protected_change() {
