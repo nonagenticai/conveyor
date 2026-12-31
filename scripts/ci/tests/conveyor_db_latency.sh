@@ -251,7 +251,13 @@ gstart = store.find("pub async fn get_published_output_body_tx")
 gend = store.find("pub async fn hydrate_published_output_bodies_tx", gstart)
 get_body = store[gstart:gend] if gstart != -1 and gend != -1 else ""
 hstart = gend if gend != -1 else -1
-hend = store.find("pub async fn update_document_tx", hstart) if hstart != -1 else -1
+ends = []
+if hstart != -1:
+    for marker in ("pub async fn update_document_tx", "pub async fn published_output_exists_tx"):
+        at = store.find(marker, hstart)
+        if at != -1:
+            ends.append(at)
+hend = min(ends) if ends else -1
 hydrate = store[hstart:hend] if hstart != -1 and hend != -1 else ""
 if not get_body:
     problems.append("get_published_output_body_tx not found in crates/store/src/document.rs")
