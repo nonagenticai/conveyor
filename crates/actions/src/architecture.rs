@@ -2545,6 +2545,18 @@ async fn architecture_reviews_record(
             ));
         }
     };
+    // H6 (anchor #4725): a compliance review with no findings must list what was checked with
+    // its evidence; only an empty review is refused. A typed Phase-H outcome names what the
+    // review records and is not an empty review.
+    if input.outcome.is_none()
+        && crate::programme::compliance_review_is_empty(&input.findings, &evidence)
+    {
+        return Err(ActionError::new(
+            422,
+            "review_empty",
+            "a compliance review with no findings must list what was checked with its evidence",
+        ));
+    }
     let new = NewReview {
         project_id: input.project_id,
         contract_id: input.contract_id,
