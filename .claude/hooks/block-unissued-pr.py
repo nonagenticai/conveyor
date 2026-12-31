@@ -74,7 +74,7 @@ from typing import NoReturn
 REPO = "nonagenticai/conveyor"
 HEAD_RE = re.compile(r"^issue/[0-9]+-.+")
 # The work-package head shape of ADR 0043: `wp/<project-key>-<wp8>-<slug>` where wp8 is the
-# first 8 hex characters of the WBS work_package node UUID. Mirrors
+# last 8 hex characters (`short_id` there) of the WBS work_package node UUID. Mirrors
 # `scripts/ci/work_package_lineage.py:WP_BRANCH_RE` (the canonical parser).
 WP_HEAD_RE = re.compile(
     r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"

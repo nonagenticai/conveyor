@@ -19,7 +19,7 @@ THE RULES
 - One PR per WBS `work_package` node: a second PR naming the same `wp:<uuid>` is refused
   `duplicate_work_package_pr`; a task issue (label `task`) with its own branch/PR is refused
   `task_pr_forbidden` / `task_branch_forbidden`.
-- Branch `wp/<project-key>-<wp8>-<slug>` (wp8 = first 8 hex of the node id); a legacy
+- Branch `wp/<project-key>-<wp8>-<slug>` (wp8 = `short_id`, the last 8 hex of the node id); a legacy
   `issue/<n>-<slug>` resolves only through an anchor issue carrying `wp:<uuid>`.
 - The PR body carries the four delivery artefacts (story, Gherkin with unique `@verify` ids,
   INVEST DoR, per-scenario DoD with filled evidence and the declared `Verify:` command).
@@ -176,13 +176,40 @@ def _uuid_in(raw: str | None) -> str | None:
     return text if UUID_RE.match(text) else None
 
 
+def short_id(wp_id: str) -> str:
+    """The 8 characters that a branch name shows of a package id: its last 8.
+
+    The first 8 are the time of creation, so packages that were made together share them. This is the
+    one definition of `<wp8>`; scripts, hooks and documents refer to it.
+    """
+    return wp_id.strip().lower()[-8:]
+
+
+def branch_fits(branch: dict[str, Any] | None, wp_id: str) -> bool:
+    """Whether a parsed `wp/` branch may be the branch of this package: a lookup, never a proof."""
+    if not branch or branch.get("kind") != "wp":
+        return False
+    if branch.get("wp_id"):
+        return branch["wp_id"].lower() == wp_id.strip().lower()
+    return branch["wp8"].lower() == short_id(wp_id)
+
+
+def branch_contradicts(branch: dict[str, Any], wp_id: str) -> bool:
+    """Whether a `wp/` branch cannot belong to the package that its record names by full id.
+
+    Branches from before 2026-12-31 show the first 8 characters. The record already decided which
+    package it is, so that older form is no contradiction. It never finds a package by itself.
+    """
+    return not branch_fits(branch, wp_id) and (
+        bool(branch.get("wp_id")) or branch["wp8"].lower() != wp_id.strip().lower()[:8])
+
+
 def parse_branch(ref: str) -> dict[str, Any] | None:
     """Parse a work-package, project/tranche roll-up or legacy unit branch ref; None otherwise."""
     text = (ref or "").strip()
     match = WP_BRANCH_RE.match(text)
     if match:
-        # `wp8` is a hint for people: most packages share it with another one. Only a branch that
-        # carries the full id, `wp/<project-key>-<uuid>-<slug>`, names its package by itself.
+        # `wp8` is a hint for people (`short_id`). Only a branch that carries the full id, `wp/<project-key>-<uuid>-<slug>`, names its package by itself.
         full = UUID_IN_RE.match(f"{match.group('wp8')}-{match.group('slug')}")
         return {
             "kind": "wp",
@@ -556,7 +583,7 @@ def resolve_work_package(
         )
     elif branch["kind"] == "tranche":
         pass  # a tranche roll-up PR carries no work-package identity; its base rule lives in branch_model
-    elif branch["kind"] == "wp" and wp_id and not wp_id.lower().startswith(branch["wp8"].lower()):
+    elif branch["kind"] == "wp" and wp_id and branch_contradicts(branch, wp_id):
         gaps.append(
             Gap(
                 "branch_identity_mismatch",
@@ -1055,11 +1082,13 @@ def _wp_ids_of_pr(
                     ids.append(value)
     branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
     if branch and branch["kind"] == "wp" and not ids:
-        # The full id in the branch, or the one full id in the body that fits the branch.
-        found = {branch["wp_id"]} if branch["wp_id"] else {
-            value.lower() for value in UUID_IN_RE.findall(_string(pr.get("body")))
-            if value.lower().startswith(branch["wp8"])
-        }
+        # The full id in the branch, or the one full id in the body that belongs to the branch. The body
+        # decides, so a branch from before 2026-12-31 with the first 8 characters counts here as well.
+        said = {value.lower() for value in UUID_IN_RE.findall(_string(pr.get("body")))}
+        found = (
+            {branch["wp_id"]} if branch["wp_id"] else {value for value in said if branch_fits(branch, value)}
+            or {value for value in said if not branch_contradicts(branch, value)}
+        )
         if len(found) == 1:
             ids.extend(found)
     return ids

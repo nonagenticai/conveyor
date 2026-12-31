@@ -69,7 +69,7 @@ One bounded read per item, in order:
 
 ```bash
 gh issue view <anchor> --json number,state,labels,body,milestone
-git ls-remote --heads origin "wp/<project-key>-<wp8>-*"
+git ls-remote --heads origin "wp/<project-key>-<wp8>-*"   # wp8 = last 8 of the id; look for its first 8 too, older branches show those
 git ls-remote --heads origin "issue/<anchor>-*"
 gh pr list --state all --search "wp:<uuid>"
 git log origin/main --grep "wp:<uuid>" --oneline -5

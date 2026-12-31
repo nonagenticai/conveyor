@@ -43,10 +43,10 @@ cat >"$tmp/anchors.json" <<'JSON'
               {"name": "wp:b9e20b7d-9223-5649-b4a8-8c8900d7ae4c"}]},
   {"number": 3862, "state": "OPEN",
    "labels": [{"name": "work-package"}, {"name": "ARCH-BIZ"},
-              {"name": "wp:aaaaaaaa-0000-0000-0000-000000000000"}]},
+              {"name": "wp:aaaaaaaa-0000-0000-0000-0000bbbbbbbb"}]},
   {"number": 3900, "state": "CLOSED",
    "labels": [{"name": "work-package"}, {"name": "T0"},
-              {"name": "wp:01234567-0000-0000-0000-000000000000"}]}
+              {"name": "wp:01234567-0000-0000-0000-000089abcdef"}]}
 ]
 JSON
 
@@ -57,7 +57,7 @@ cat >"$tmp/seq-planned.json" <<'JSON'
   "projects": [{"id": "p1", "key": "ARCH-BIZ", "meta": {"tranche": 0}}],
   "wbs_nodes": [
     {"id": "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c", "project_id": "p1", "kind": "work_package", "status": "open"},
-    {"id": "aaaaaaaa-0000-0000-0000-000000000000", "project_id": "p1", "kind": "work_package", "status": "open"}
+    {"id": "aaaaaaaa-0000-0000-0000-0000bbbbbbbb", "project_id": "p1", "kind": "work_package", "status": "open"}
   ],
   "project_baselines": [],
   "wbs_dependencies": [],
@@ -72,7 +72,7 @@ cat >"$tmp/seq-authorised.json" <<'JSON'
   "projects": [{"id": "p1", "key": "ARCH-BIZ", "meta": {"tranche": 0}}],
   "wbs_nodes": [
     {"id": "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c", "project_id": "p1", "kind": "work_package", "status": "open"},
-    {"id": "aaaaaaaa-0000-0000-0000-000000000000", "project_id": "p1", "kind": "work_package", "status": "open"}
+    {"id": "aaaaaaaa-0000-0000-0000-0000bbbbbbbb", "project_id": "p1", "kind": "work_package", "status": "open"}
   ],
   "project_baselines": [
     {"id": "b1", "project_id": "p1", "kind": "scope", "approved_by": "owner",
@@ -88,7 +88,7 @@ WPC="python3 scripts/ci/work_package_claim.py"
 # ---- WPC.1 the claim instrument resolves a wp/ branch to its open anchor --------------------
 if runs WPC.1; then
   w1_fail=0
-  out="$($WPC --ref wp/ARCH-BIZ-b9e20b7d-example --anchors "$tmp/anchors.json" \
+  out="$($WPC --ref wp/ARCH-BIZ-00d7ae4c-example --anchors "$tmp/anchors.json" \
     --sequencing "$tmp/seq-planned.json" --json)"
   rc=$?
   [ "$rc" -eq 0 ] || w1_fail=1
@@ -99,7 +99,7 @@ if runs WPC.1; then
   rc=$?
   [ "$rc" -eq 1 ] || w1_fail=1
   printf '%s' "$out" | grep -q 'no work-package anchor issue' || w1_fail=1
-  out="$($WPC --ref wp/T0-01234567-example --anchors "$tmp/anchors.json" \
+  out="$($WPC --ref wp/T0-89abcdef-example --anchors "$tmp/anchors.json" \
     --sequencing "$tmp/seq-planned.json" --json)"
   rc=$?
   [ "$rc" -eq 1 ] || w1_fail=1
@@ -110,12 +110,12 @@ fi
 # ---- WPC.2 the sequencing gate when a unique authorised tranche is in force -----------------
 if runs WPC.2; then
   w2_fail=0
-  out="$($WPC --ref wp/ARCH-BIZ-b9e20b7d-example --anchors "$tmp/anchors.json" \
+  out="$($WPC --ref wp/ARCH-BIZ-00d7ae4c-example --anchors "$tmp/anchors.json" \
     --sequencing "$tmp/seq-authorised.json" --json)"
   rc=$?
   [ "$rc" -eq 0 ] || w2_fail=1
   printf '%s' "$out" | grep -q '"ready": true' || w2_fail=1
-  out="$($WPC --ref wp/ARCH-BIZ-aaaaaaaa-example --anchors "$tmp/anchors.json" \
+  out="$($WPC --ref wp/ARCH-BIZ-bbbbbbbb-example --anchors "$tmp/anchors.json" \
     --sequencing "$tmp/seq-authorised.json" --json)"
   rc=$?
   [ "$rc" -eq 1 ] || w2_fail=1
@@ -177,7 +177,7 @@ def pr_case(guard, head, closes, base=None):
 def wp_pr_cases():
     guard = load("block_unissued_pr", "block-unissued-pr.py")
     failures = []
-    if pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", 4000, base="project/ARCH-BIZ"):
+    if pr_case(guard, "wp/ARCH-BIZ-00d7ae4c-example", 4000, base="project/ARCH-BIZ"):
         failures.append("wp with its anchor refused")
     if pr_case(guard, "issue/4001-x", 4001):
         failures.append("legacy task head refused")
@@ -195,14 +195,14 @@ def wp_claim_cases():
     ready = json.dumps({"schema": "work-package-claim/v1", "ready": True, "gaps": []})
     os.environ["DOR_OVERRIDE_LOG"] = os.path.join(os.environ["TMPDIR_FOR_CASES"], "dor.log")
     os.environ["WP_CLAIM_JSON"] = not_ready
-    ok, _ = guard.decide("git switch -c wp/ARCH-BIZ-b9e20b7d-example", root)
+    ok, _ = guard.decide("git switch -c wp/ARCH-BIZ-00d7ae4c-example", root)
     if ok:
         failures.append("wp not-ready denied")
-    ok, _ = guard.decide('DOR_OVERRIDE="owner said so" git switch -c wp/ARCH-BIZ-b9e20b7d-example', root)
+    ok, _ = guard.decide('DOR_OVERRIDE="owner said so" git switch -c wp/ARCH-BIZ-00d7ae4c-example', root)
     if not ok:
         failures.append("wp override allowed")
     os.environ["WP_CLAIM_JSON"] = ready
-    ok, _ = guard.decide("git switch -c wp/ARCH-BIZ-b9e20b7d-example", root)
+    ok, _ = guard.decide("git switch -c wp/ARCH-BIZ-00d7ae4c-example", root)
     if not ok:
         failures.append("wp ready allowed")
     os.environ.pop("WP_CLAIM_JSON", None)
@@ -213,11 +213,11 @@ def wp_cap_cases():
     guard = load("block_over_cap_lane", "block-over-cap-lane.py")
     failures = []
     os.environ["WIP_LANE_COUNT"] = str(guard.LANE_CAP)
-    ok, _ = guard.decide("git switch -c wp/ARCH-BIZ-b9e20b7d-example", root)
+    ok, _ = guard.decide("git switch -c wp/ARCH-BIZ-00d7ae4c-example", root)
     if ok:
         failures.append("wp at cap denied")
     os.environ["WIP_LANE_COUNT"] = str(guard.LANE_CAP - 1)
-    ok, _ = guard.decide("git switch -c wp/ARCH-BIZ-b9e20b7d-example", root)
+    ok, _ = guard.decide("git switch -c wp/ARCH-BIZ-00d7ae4c-example", root)
     if not ok:
         failures.append("wp below cap allowed")
     os.environ.pop("WIP_LANE_COUNT", None)
@@ -281,10 +281,10 @@ import sys
 sys.path.insert(0, os.getcwd() + "/scripts/ci")
 import board
 refs = board.wp_lane_refs(
-    ["wp/ARCH-BIZ-b9e20b7d-example", "issue/1-x", "automation/x"],
-    [{"head": "wp/T0-01234567-example", "closes": []}],
+    ["wp/ARCH-BIZ-00d7ae4c-example", "issue/1-x", "automation/x"],
+    [{"head": "wp/T0-89abcdef-example", "closes": []}],
 )
-assert refs == ["wp/ARCH-BIZ-b9e20b7d-example", "wp/T0-01234567-example"], refs
+assert refs == ["wp/ARCH-BIZ-00d7ae4c-example", "wp/T0-89abcdef-example"], refs
 PY
   if [ "$w4_fail" -eq 0 ]; then ok WPC.4; else bad WPC.4; fi
 fi

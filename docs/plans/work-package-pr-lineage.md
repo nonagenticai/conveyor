@@ -152,8 +152,9 @@ board does not write programme state.
 
 ### 2.2 Work-package PR shape
 
-- **Branch:** `wp/<project-key>-<wp8>-<slug>` where `wp8` is the first 8 hex characters of the
-  WBS node UUID (e.g. `wp/T0-01a20255-the-16-internal-actions`). Transitional form: a legacy
+- **Branch:** `wp/<project-key>-<wp8>-<slug>` where `wp8` is the last 8 hex characters of the
+  WBS node UUID, `work_package_lineage.short_id` (e.g. `wp/PLATFORM-790e988d-tranche-route`). Branches from
+  before 2026-12-31 show the first 8, which many packages share; their full id is in their record. Transitional form: a legacy
   `issue/<anchor>-<slug>` branch whose anchor issue carries `wp:<uuid>` on the same project is
   accepted until the anchor migrates.
 - **One branch, many commits:** one commit per task/slice/defect; commits are pushed to the
@@ -181,7 +182,8 @@ board does not write programme state.
 - **Task issue:** `T<tranche> - <TrancheName> - <PROJECT-KEY> - <ProjectName> - WP<index> -
   <WPName> - IS<index> - <IssueName> - <wp8>`.
 - **PR:** the same identity followed by the PR description and `<wp8>`.
-- `<wp8>` is the first 8 hex characters of the WBS `work_package` UUID; the full UUID stays in the
+- In a title `<wp8>` is for display only and stays the first 8 hex characters of the WBS `work_package`
+  UUID (a branch name shows the last 8, §2.2); the full UUID stays in the
   `wp:<uuid>` label and the body. A task carries no UUID of its own, so it reuses its work
   package's `<wp8>`.
 - **WP index** is per project, ordered by (parent phase `position`, work-package `position`,

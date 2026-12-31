@@ -69,7 +69,7 @@ one PR of its project and its branch. Many packages share the 8 characters, so a
 when the full id of its anchor is the same:
 
 ```bash
-git ls-remote --heads origin "wp/*-<wp8>-*"
+git ls-remote --heads origin "wp/*-<wp8>-*"   # wp8 = last 8 of the id; look for its first 8 too, older branches show those
 gh pr list --state all --search "wp:<uuid>"
 ```
 

@@ -34,9 +34,12 @@ goes into `main`.
 - **A work package has no PR of its own.** It lands on `project/<KEY>` as commits, one per task, slice or
   defect, or from a branch `wp/<project-key>-<wp8>-<slug>` that is merged into it and pushed. A new PR
   from a `wp/` branch is refused `package_pr_retired`. One opened before 2026-12-31T11:00:00Z may finish.
-- **The full live `wp:<uuid>` identifies a package.** `wp8`, its first 8 characters, is shared by many
-  packages and proves nothing. When it fits more than one open anchor, the claim check asks for the full
-  id in the branch name: `wp/<project-key>-<uuid>-<slug>`. Older branches and anchors can carry an id of
+- **The full live `wp:<uuid>` identifies a package.** `wp8` in a branch name is its last 8
+  characters (`work_package_lineage.short_id`): it finds a package and proves nothing. The first 8 are the
+  time of creation, which most packages share. A branch from before 2026-12-31 that shows them keeps
+  working only through the full id in its record: the PR body, a `wp:<uuid>` label or the closed anchor.
+  When `wp8` fits more than one open anchor, the claim check asks for the full id in the branch name:
+  `wp/<project-key>-<uuid>-<slug>`. Older branches and anchors can carry an id of
   the A3 plan. The engine does not know it, and the project PR is refused `package_id_replaced`.
 - **Anchor issue.** The work package's anchor issue carries the `work-package` label and its
   `wp:<uuid>` label (the `wbs_node(kind='work_package')` id from `docs/design/data/msp.json`,

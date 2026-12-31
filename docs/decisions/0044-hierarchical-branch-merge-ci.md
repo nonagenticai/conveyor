@@ -73,7 +73,8 @@ main                              ← receives completed tranches only (merge qu
      ``### `wp:<full uuid>` <title>`` each, with the package's `@verify` scenarios (§ Amendment).
    - **The full live id identifies a package.** The first 8 characters are a timestamp that packages
      created together share: 335 of the 352 open packages share them with another. So `wp8` in a branch
-     name is a hint for people. A branch may carry the full id: `wp/<KEY>-<uuid>-<slug>`.
+     name is the last 8 characters, which no two open packages share, and it is still only a hint: a
+     decision reads the full id. An older branch with the first 8 works through the full id in its record. A branch may carry the full id: `wp/<KEY>-<uuid>-<slug>`.
    - **Scope and acceptance come from the newest published record**, not from the snapshot a branch
      pins. `scripts/ci/live_record.py` reads that record and refuses one that `publish-pack.yml` did not
      publish from `main`.

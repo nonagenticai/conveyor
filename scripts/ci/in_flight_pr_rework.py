@@ -70,6 +70,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import work_package_lineage as lineage  # noqa: E402  (the one short-id rule)
 import wp_titles  # noqa: E402  (the one readable title model)
 
 SCHEMA = "in-flight-pr-rework/v1"
@@ -184,6 +185,7 @@ def parse_branch(ref: str) -> dict[str, Any]:
             "kind": "wp",
             "project_key": match.group("project"),
             "wp8": match.group("wp8"),
+            "wp_id": (lineage.parse_branch(text) or {}).get("wp_id"),
             "slug": match.group("slug"),
             "raw": text,
         }
@@ -401,12 +403,12 @@ def _resolve_work_package(
         add(node["id"], "wp_label")
 
     if branch["kind"] == "wp" and not candidates:
-        # The branch carries 8 characters, which several packages share: it never outvotes a full id.
+        # The branch shows the last 8 characters: it finds a package, but never outvotes a full id.
         branch_project = project or branch["project_key"]
         hits = [
             wp
             for wp in index["wps_by_project"].get(branch_project, [])
-            if wp["id"].startswith(branch["wp8"])
+            if lineage.branch_fits(branch, wp["id"])
         ]
         for wp in hits:
             add(wp["id"], "wp_branch")
@@ -461,7 +463,7 @@ def _resolve_work_package(
 
 def _branch_gap(branch: dict[str, Any], wp_id: str | None) -> str | None:
     if branch["kind"] == "wp":
-        if wp_id and not wp_id.lower().startswith(branch["wp8"].lower()):
+        if wp_id and lineage.branch_contradicts(branch, wp_id):
             return (
                 f"branch_identity_mismatch: branch {branch['raw']} carries wp8 "
                 f"{branch['wp8']} but the work package is {wp_id}"
@@ -469,7 +471,7 @@ def _branch_gap(branch: dict[str, Any], wp_id: str | None) -> str | None:
         return None
     if branch["kind"] == "legacy_issue":
         expected = (
-            f"wp/<project-key>-{wp_id[:8].lower()}-<slug>"
+            f"wp/<project-key>-{lineage.short_id(wp_id)}-<slug>"
             if wp_id
             else "wp/<project-key>-<wp8>-<slug>"
         )

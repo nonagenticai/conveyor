@@ -31,7 +31,7 @@ REPO, HEAD_SHA, BASE_SHA = "nonagenticai/conveyor", "a" * 40, "b" * 40
 FLOW = Path(".github/workflows/ci-public.yml").read_text(encoding="utf-8")
 LIVE, MADE = "9" * 40, "2027-01-04T08:00:00Z"
 # A1 and A2 share their first 8 characters, as 335 of the 352 open packages do.
-A1, A2, B1 = "11111111-2222-4333-8444-555555555555", "11111111-9999-4333-8444-555555555555", "33333333-2222-4333-8444-555555555555"
+A1, A2, B1 = "11111111-2222-4333-8444-555500000a01", "11111111-9999-4333-8444-555500000a02", "33333333-2222-4333-8444-555500000b01"
 TITLES = {A1: "first", A2: "second", B1: "third"}
 failed = False
 
@@ -108,6 +108,7 @@ KEY = {A1: "ALPHA", A2: "ALPHA", B1: "BETA"}
 
 
 def wp_branch(wp):
+    """The older form of the name, with the first 8 characters: every package PR that may still finish has it."""
     return f"wp/{KEY[wp]}-{wp[:8]}-{TITLES[wp]}"
 
 
@@ -526,7 +527,8 @@ OLD_RULE = re.compile(
     r"work[ -]package\s*=\s*one\s+PR|one\s+(open\s+)?PR\s+per\s+(work[ -])?package|(exactly\s+)?one\s+PR\s+per\s+work[ -]package|"
     r"project\s+has\s+one\s+open\s+PR\s+at\s+a\s+time|"
     r"accepted\s+on\s+its\s+own\s+(merged\s+)?PR", re.I)
-NAMES_IT = ("test_rollup_scenarios.py", "test_owner_decisions_2026_12_29.py",
+# wp_anchor_issues.py still reads the A3 plan and changes together with that; until then its label text is old.
+NAMES_IT = ("test_rollup_scenarios.py", "scripts/ci/wp_anchor_issues.py", "test_owner_decisions_2026_12_29.py",
             "owner-decisions-2026-12-29.md")  # the last two are the decision of 29 December
 HISTORY = ("archive/", "docs/evidence/", "docs/design/", "docs/research/")
 
@@ -593,8 +595,26 @@ def scenario_12():
     check("a branch name with 8 characters accepts nothing", gaps == ["acceptance_pr_wrong_wp"], gaps)
     anchors = [{"number": n, "state": "OPEN", "labels": ["work-package", "ALPHA", f"wp:{wp}"]} for n, wp in ((41, A1), (42, A2))]
     both = work_package_claim.verdict(wp_branch(A1), anchors)
-    check("8 characters that fit two anchors claim neither, and both are named",
-          not both["ready"] and both["wp_id"] is None and A1 in str(both["gaps"]) and A2 in str(both["gaps"]), both)
+    check("the first 8 characters claim nothing, and the message gives the right names",
+          not both["ready"] and both["wp_id"] is None and all(f"wp/ALPHA-{wp[-8:]}-<slug>` (`wp:{wp}`)" in str(both["gaps"]) for wp in (A1, A2)), both)
+    one = work_package_claim.verdict(wp_branch(A1), anchors[:1])
+    check("not even when they fit a single package", not one["ready"] and one["wp_id"] is None, one)
+    table = {"projects": [{"key": "ALPHA", "id": "p"}], "wbs_nodes": [{"id": wp, "kind": "work_package", "project_id": "p"} for wp in (A1, A2)]}
+    for number, wp in ((41, A1), (42, A2)):
+        ref = f"wp/ALPHA-{lineage.short_id(wp)}-x"
+        one = work_package_claim.verdict(ref, anchors)
+        check(f"the last 8 characters claim #{number}, whose first 8 are shared", one["ready"] and one["anchor"] == number and one["wp_id"] == wp, one)
+        found = sequencing.wp_ids_from_branch(ref, table)
+        check(f"and the record gives the package of #{number}", found == [wp], found)
+        check("the older name finds nothing in the record", sequencing.wp_ids_from_branch(wp_branch(wp), table) == [])
+        for name, branch in (("older", wp_branch(wp)), ("new", ref)):
+            told = lineage._wp_ids_of_pr({"head_ref": branch, "body": f"work package {wp}"})
+            check(f"the full id in the body decides for a branch with the {name} name", told == [wp], told)
+    told = lineage._wp_ids_of_pr({"head_ref": wp_branch(A1), "body": f"{A1} and {A2}"})
+    check("a body with two fitting ids decides nothing for the older name", told == [], told)
+    twins = [{**anchors[0]}, {**anchors[1], "labels": ["work-package", "ALPHA", f"wp:99999999-9999-4333-8444-555500000a01"]}]
+    both = work_package_claim.verdict(f"wp/ALPHA-{lineage.short_id(A1)}-x", twins)
+    check("last 8 characters that fit two anchors claim neither", not both["ready"] and "name the full id" in str(both["gaps"]), both)
     for number, wp in ((41, A1), (42, A2)):
         one = work_package_claim.verdict(f"wp/ALPHA-{wp}-x", anchors)
         check(f"the full id in the branch name claims #{number}", one["ready"] and one["anchor"] == number and one["wp_id"] == wp, one)
