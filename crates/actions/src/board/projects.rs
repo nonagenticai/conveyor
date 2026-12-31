@@ -882,22 +882,36 @@ pub(crate) async fn start_project_tx(
     // with no ceiling. A project override in `meta.limits.cost_budget_usd` is validated; an
     // invalid stored value is a typed 422 refusal, never silently defaulted.
     let inputs = project_start_inputs(&mut *tx, ctx.tenant, project_id, &project.meta).await?;
-    let started = crate::process::runs::process_runs_start(
-        &mut *tx,
-        ctx.clone(),
-        ProcessRunStartIn {
-            card_id,
-            process_id: None,
-            process_key: Some(START_PROCESS_KEY.to_owned()),
-            inputs,
-            parent_run_id: None,
-            step_id: None,
-            workflow_step_id: None,
-            job_binding_id: None,
-            release_hash: None,
-        },
-    )
-    .await;
+    // #4593: a handoff follows from something else a person or the engine did, so it never lifts
+    // the hold of the coach's question; only an explicit execute may.
+    let held = match mode {
+        StartProjectMode::Handoff => {
+            crate::process::runs::ensure_coach_admits_tx(&mut *tx, ctx.tenant, card_id, action)
+                .await
+        }
+        StartProjectMode::Execute => Ok(()),
+    };
+    let started = match held {
+        Err(error) => Err(error),
+        Ok(()) => {
+            crate::process::runs::process_runs_start(
+                &mut *tx,
+                ctx.clone(),
+                ProcessRunStartIn {
+                    card_id,
+                    process_id: None,
+                    process_key: Some(START_PROCESS_KEY.to_owned()),
+                    inputs,
+                    parent_run_id: None,
+                    step_id: None,
+                    workflow_step_id: None,
+                    job_binding_id: None,
+                    release_hash: None,
+                },
+            )
+            .await
+        }
+    };
     match started {
         Ok(output) => {
             let run_id = Uuid::parse_str(&output.value.id).map_err(|error| {

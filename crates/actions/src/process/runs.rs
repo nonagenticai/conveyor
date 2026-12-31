@@ -330,8 +330,9 @@ async fn ask_pending(
 
 /// [`ensure_coach_admits_tx`] for a new root run, which also knows who starts it.
 ///
-/// A person's own start lifts an earlier no, because the no holds the card for a person. An open
-/// question is answered, never started past. The engine carrying out a yes
+/// A person's own start lifts an earlier no, because the no holds the card for a person; a model
+/// that works for that person does not ([`crate::coach::answer::is_person`]). An open question is
+/// answered, never started past. The engine carrying out a yes
 /// ([`crate::coach::answer::ACTION`]) has made its own check of the card's questions.
 pub(crate) async fn ensure_coach_admits_start_tx(
     tx: &mut PgConnection,
@@ -343,21 +344,26 @@ pub(crate) async fn ensure_coach_admits_start_tx(
         Ok(()) => return Ok(()),
         Err(error) => error,
     };
-    let person = ctx.actor_kind == "user" && ctx.channel.is_none();
     match refused.code {
         "coach_ask_pending" if ctx.action == crate::coach::answer::ACTION => Ok(()),
-        "coach_answered_no" if person => store::coach::release_refused_asks_tx(
-            tx,
-            ctx.tenant,
-            card_id,
-            None,
-            &serde_json::json!({ "by": ctx.actor_id, "action": action }),
-        )
-        .await
-        .map_err(|error| {
-            tracing::error!(error = %error, action, "coach remedy: lift the no");
-            ActionError::internal()
-        }),
+        "coach_answered_no" if crate::coach::answer::is_person(ctx) => {
+            let failed = |error: String| {
+                tracing::error!(error, action, "coach remedy: lift the no");
+                ActionError::internal()
+            };
+            store::card::lock_card_tx(&mut *tx, ctx.tenant, card_id)
+                .await
+                .map_err(|error| failed(error.to_string()))?;
+            store::coach::release_refused_asks_tx(
+                tx,
+                ctx.tenant,
+                card_id,
+                None,
+                &serde_json::json!({ "by": ctx.actor_id, "action": action }),
+            )
+            .await
+            .map_err(|error| failed(error.to_string()))
+        }
         _ => Err(refused),
     }
 }

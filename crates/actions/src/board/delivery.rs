@@ -257,7 +257,7 @@ pub(crate) async fn handoff_delivery(
 /// card. When the lookup fails (a database error, or no start card resolves) it logs and falls
 /// back to the card-type check, so the real start card can never be admitted by mistake while a
 /// second card of the same type still goes through delivery admission.
-async fn is_project_start_card_tx(
+pub(crate) async fn is_project_start_card_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
     record: &CardRecord,

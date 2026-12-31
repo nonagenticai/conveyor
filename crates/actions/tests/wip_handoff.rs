@@ -778,6 +778,53 @@ async fn every_start_of_a_card_respects_the_coach_question() {
     running.shutdown().await;
 }
 
+/// The start card `projects.create` put on the board.
+async fn start_card_of(pg: &support::Pg, seeded: &support::Seeded, board: &str) -> Uuid {
+    sqlx::query_scalar(
+        "SELECT c.id FROM card c
+           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+          WHERE c.tenant_id = $1 AND c.board_id = $2 AND t.code = 'project_start_request_analysis'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(board).expect("board"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the project's start card")
+}
+
+/// @verify=COACHHO.43 — resuming a project does not start a card a person said no to; the project
+/// says why its start waits.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn resuming_a_project_leaves_its_held_start_card() {
+    let (pg, running, seeded) = fixture().await;
+    let (project, board, _intake, _active) = project_board_and_lanes(&running).await;
+    let start_card = start_card_of(&pg, &seeded, &board).await.to_string();
+    let question = open_question(&pg, seeded.tenant, &start_card).await;
+    answer(&running, question, "reject").await;
+    support::publish_start_process(&running, TOKEN).await;
+    for action in ["projects.pause", "projects.activate"] {
+        let (status, body) = running
+            .invoke(action, TOKEN, json!({"id": &project}), None, None, None)
+            .await;
+        assert_eq!(status, 200, "{action}: {body}");
+    }
+    assert!(
+        runs_for_card(&pg, seeded.tenant_id, &start_card)
+            .await
+            .is_empty(),
+        "the held card has no run"
+    );
+    let meta: Value =
+        sqlx::query_scalar("SELECT meta FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&project).expect("project"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the project");
+    assert!(meta.to_string().contains("coach_answered_no"), "{meta}");
+    running.shutdown().await;
+}
+
 /// @verify=COACHHO.36 — a held start card is named as the reason its project's start waits; the
 /// other cards of the board are still pulled.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -786,16 +833,7 @@ async fn a_held_start_card_does_not_stop_the_board() {
     seed_delivery_card_type(&pg, &seeded).await;
     let binding = seed_binding(&pg, seeded.tenant).await.to_string();
     let (project, board, intake, _active) = project_board_and_lanes(&running).await;
-    let start_card: Uuid = sqlx::query_scalar(
-        "SELECT c.id FROM card c
-           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
-          WHERE c.tenant_id = $1 AND c.board_id = $2 AND t.code = 'project_start_request_analysis'",
-    )
-    .bind(seeded.tenant_id)
-    .bind(Uuid::parse_str(&board).expect("board"))
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("the project's start card");
+    let start_card = start_card_of(&pg, &seeded, &board).await;
     let question = open_question(&pg, seeded.tenant, &start_card.to_string()).await;
     answer(&running, question, "reject").await;
     let card = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;

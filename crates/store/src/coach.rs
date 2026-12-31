@@ -1000,6 +1000,55 @@ pub async fn queued_ask_tx(
     Ok(queued)
 }
 
+/// Record on every queued ask of a card that this run used its yes.
+pub async fn settle_queued_asks_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    run_id: Uuid,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object('outcome',
+                    jsonb_build_object('state', 'started', 'run_id', $5::uuid)),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND card_id = $2 AND status = 'approved'
+            AND gate IN ($3, $4) AND meta->'outcome'->>'state' = 'queued'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
+    .bind(run_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Lock the cards whose ask is due to expire, before the sweep locks the asks themselves.
+///
+/// Whoever opens, joins or answers an ask locks the card first and the approval second; the sweep
+/// follows the same order.
+pub async fn lock_cards_of_due_asks_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "SELECT 1 FROM card
+          WHERE tenant_id = $1 AND id IN (
+                SELECT card_id FROM approval
+                 WHERE tenant_id = $1 AND status = 'pending' AND gate = $2
+                   AND expires_at <= now())
+          ORDER BY id
+            FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(ASK_GATE)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// Record on an answered ask what its answer did.
 pub async fn record_answer_outcome_tx(
     conn: &mut PgConnection,
@@ -1021,14 +1070,14 @@ pub async fn record_answer_outcome_tx(
     Ok(())
 }
 
-/// The card's newest root run, whatever its state.
+/// The card's newest root run and its state: a run that has succeeded since is a change too.
 pub async fn latest_root_run_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
-) -> Result<Option<Uuid>, CoachStoreError> {
-    let run = sqlx::query_scalar(
-        "SELECT id FROM run
+) -> Result<Option<(Uuid, String)>, CoachStoreError> {
+    let run = sqlx::query_as(
+        "SELECT id, status FROM run
           WHERE tenant_id = $1 AND card_id = $2 AND parent_run_id IS NULL
           ORDER BY created_at DESC, id DESC
           LIMIT 1",

@@ -640,7 +640,7 @@ async fn process_reason_tx(
 /// A process can be published again, and an agent can be granted more actions, while the ask
 /// waits. The refusal leaves the ask open: a person may answer it, and when nobody does its
 /// expiry hands it to the owner.
-pub(crate) async fn ensure_agent_may_answer_tx(
+async fn ensure_agent_may_answer_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     approval_id: Uuid,
@@ -664,6 +664,42 @@ pub(crate) async fn ensure_agent_may_answer_tx(
             format!("only a person may answer this ask now: {reason}"),
         )),
     }
+}
+
+/// Whether this caller may answer the approval, when it is a question of the coach.
+///
+/// The card is locked before the approval, in the order in which an ask is opened and joined. A
+/// model that works in a person's name does not answer for that person. What an ask may set in
+/// motion can change while it waits, so a machine's answer is checked against today's process.
+pub(crate) async fn ensure_may_answer_tx(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    approval_id: Uuid,
+    as_person: bool,
+) -> Result<(), ActionError> {
+    let Some(record) = store::approval::get_approval_tx(&mut *conn, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| store_failure("coach: read the approval", error))?
+        .filter(|record| store::coach::is_ask_gate(&record.approval.gate))
+    else {
+        return Ok(());
+    };
+    if as_person && answer::is_by_model(ctx) {
+        return Err(ActionError::new(
+            403,
+            "human_only_gate",
+            "a person answers this question of the coach in their own name",
+        ));
+    }
+    if let Some(card_id) = record.approval.card_id {
+        store::card::lock_card_tx(&mut *conn, ctx.tenant, card_id)
+            .await
+            .map_err(|error| store_failure("coach: lock the card", error))?;
+    }
+    if !as_person && record.approval.gate == ASK_GATE {
+        ensure_agent_may_answer_tx(conn, ctx.tenant, approval_id).await?;
+    }
+    Ok(())
 }
 
 /// The approval an ask waits on.

@@ -7,6 +7,7 @@
 //! person is asked again. A no holds the card until a person starts it or answers a later question
 //! with yes ([`store::coach::dispatch_refusal_tx`]).
 
+use conveyor_domain::inference::CallerKind;
 use conveyor_domain::{ListKind, TenantId};
 use conveyor_store as store;
 use serde_json::{Value, json};
@@ -31,6 +32,26 @@ const PULL: &str = "pull";
 /// Nothing to start: the card only becomes free for its next run.
 const RELEASE: &str = "release";
 
+/// Whether a model makes this call in somebody's name.
+///
+/// A model's tool call in a person's conversation carries that person's identity and the turn it
+/// was made in. It counts as the person's only when they confirmed it, which names an approval.
+pub(crate) fn is_by_model(ctx: &HandlerCtx) -> bool {
+    ctx.approval_id.is_none()
+        && ctx.usage.as_ref().is_some_and(|usage| {
+            usage.conversation_turn_id.is_some()
+                || matches!(
+                    usage.caller_kind,
+                    CallerKind::Copilot | CallerKind::AgentRun
+                )
+        })
+}
+
+/// Whether a person makes this call in their own session.
+pub(crate) fn is_person(ctx: &HandlerCtx) -> bool {
+    ctx.actor_kind == "user" && ctx.channel.is_none() && !is_by_model(ctx)
+}
+
 /// The one piece of work a question is about, and the facts a yes to it rests on.
 pub(super) async fn asked_for_tx(
     conn: &mut PgConnection,
@@ -42,9 +63,12 @@ pub(super) async fn asked_for_tx(
         .await
         .map_err(|error| store_failure("coach: read the card's lane", error))?
         .ok_or_else(|| ActionError::resource_not_found("list"))?;
+    // A project's start card runs its process where it lies; the board's pull starts nothing on it.
+    let pulled = lane.kind == ListKind::Intake
+        && !crate::board::delivery::is_project_start_card_tx(&mut *conn, tenant, card).await;
     let mut process_key = None;
     let work = match interruption.failed_run_id {
-        _ if lane.kind == ListKind::Intake => PULL,
+        _ if pulled => PULL,
         None => RELEASE,
         Some(run_id) => {
             process_key = store::run::process_key_of_run_tx(&mut *conn, tenant, run_id)
@@ -140,13 +164,59 @@ async fn basis_tx(
     }))
 }
 
-/// What a process would do: its version, its steps and what their agents may call.
+/// What a process would do: its version, what the agents of its steps may call, and the same for
+/// every process or workflow it calls. A call names its target by key and starts the version that
+/// is published by then.
 async fn process_basis_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     card: &store::card::CardRecord,
     process: &store::process::ProcessRecord,
 ) -> Result<Value, ActionError> {
+    let (agents, mut calls) = steps_basis_tx(&mut *conn, tenant, card, process).await?;
+    let mut called = serde_json::Map::new();
+    while let Some(key) = calls.pop() {
+        if called.contains_key(&key) {
+            continue;
+        }
+        let child = store::process::published_by_key_tx(&mut *conn, tenant, &key)
+            .await
+            .map_err(|error| store_failure("coach: read a called process", error))?;
+        let basis = if let Some(child) = child {
+            let (agents, further) = steps_basis_tx(&mut *conn, tenant, card, &child).await?;
+            calls.extend(further);
+            json!({ "id": child.id, "agents": agents })
+        } else {
+            match store::workflow::workflow::get_published_by_key_tx(&mut *conn, tenant, &key).await
+            {
+                Ok(workflow) => {
+                    calls.extend(
+                        workflow.definition["nodes"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|node| node["procedure_key"].as_str())
+                            .map(str::to_owned),
+                    );
+                    json!({ "id": workflow.id })
+                }
+                Err(store::workflow::workflow::WorkflowStoreError::NotFound) => Value::Null,
+                Err(error) => return Err(store_failure("coach: read a called workflow", error)),
+            }
+        };
+        called.insert(key, basis);
+    }
+    Ok(json!({ "id": process.id, "agents": agents, "calls": called }))
+}
+
+/// The agents of a published version's steps, and the keys its steps call. The steps themselves do
+/// not change, so the version's id stands for them.
+async fn steps_basis_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card: &store::card::CardRecord,
+    process: &store::process::ProcessRecord,
+) -> Result<(Vec<Value>, Vec<String>), ActionError> {
     let executor = match crate::process::runs::resolve_start_context(
         &mut *conn,
         tenant,
@@ -164,11 +234,15 @@ async fn process_basis_tx(
         .await
         .map_err(|error| store_failure("coach: read the process's steps", error))?;
     let mut agents = Vec::new();
-    for step in steps.iter().filter(|step| step.kind == "agent") {
-        agents.push(agent_basis_tx(&mut *conn, tenant, step.process_agent_id.or(executor)).await?);
+    let mut calls = Vec::new();
+    for step in steps {
+        if step.kind == "agent" {
+            let agent = step.process_agent_id.or(executor);
+            agents.push(agent_basis_tx(&mut *conn, tenant, agent).await?);
+        }
+        calls.extend(step.child_process_key);
     }
-    // A published version's steps do not change, so its id stands for them.
-    Ok(json!({ "id": process.id, "agents": agents }))
+    Ok((agents, calls))
 }
 
 /// What an agent is and may call; `null` for no agent.
@@ -272,10 +346,6 @@ pub(crate) async fn apply_yes_tx(
     let Some(card) = locked_card_tx(&mut *tx, ctx.tenant, card_id).await? else {
         return Ok(());
     };
-    let changed = changed_since_tx(&mut *tx, ctx.tenant, &card, asked_for).await?;
-    if !changed.is_empty() {
-        return ask_again_tx(tx, ctx.tenant, record, &card, changed).await;
-    }
     let work = asked_for["work"].as_str().unwrap_or(RELEASE);
     if work != RELEASE
         && let Some(live) = store::run::live_run_for_card_tx(&mut *tx, ctx.tenant, card_id)
@@ -290,6 +360,10 @@ pub(crate) async fn apply_yes_tx(
                 live.id
             ),
         ));
+    }
+    let changed = changed_since_tx(&mut *tx, ctx.tenant, &card, asked_for).await?;
+    if !changed.is_empty() {
+        return ask_again_tx(tx, ctx.tenant, record, &card, changed).await;
     }
     ensure_yes_counts_tx(&mut *tx, ctx, record, card_id).await?;
     // The engine does the work, not whoever answered.
@@ -489,18 +563,9 @@ pub(crate) async fn settle_pull_tx(
     card_id: Uuid,
     run_id: Uuid,
 ) -> Result<(), ActionError> {
-    match queued_ask_tx(&mut *tx, tenant, card_id).await? {
-        Some(record) => {
-            record_outcome_tx(
-                tx,
-                tenant,
-                record.approval.id,
-                &json!({ "state": "started", "run_id": run_id }),
-            )
-            .await
-        }
-        None => Ok(()),
-    }
+    store::coach::settle_queued_asks_tx(tx, tenant, card_id, run_id)
+        .await
+        .map_err(|error| store_failure("coach: record the pull", error))
 }
 
 /// The answered question whose pull has not happened yet, when the card has one.

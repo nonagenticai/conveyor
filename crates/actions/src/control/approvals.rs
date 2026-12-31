@@ -184,16 +184,14 @@ async fn approvals_decide(
     } else {
         decider_kind(&ctx.actor_kind)
     };
-    // #4593: what an ask may set in motion can change while it waits, so a machine's answer is
-    // checked against today's process, not the one the ask was opened on.
-    if decided_by_kind != DeciderKind::Human
-        && store::approval::get_approval_tx(&mut *tx, ctx.tenant, input.approval_id)
-            .await
-            .map_err(|error| decide_error(error, "approvals.decide"))?
-            .is_some_and(|record| record.approval.gate == crate::coach::ASK_GATE)
-    {
-        crate::coach::ensure_agent_may_answer_tx(&mut *tx, ctx.tenant, input.approval_id).await?;
-    }
+    // #4593: who may answer a question of the coach, and the card it is about, locked first.
+    crate::coach::ensure_may_answer_tx(
+        &mut *tx,
+        &ctx,
+        input.approval_id,
+        decided_by_kind == DeciderKind::Human,
+    )
+    .await?;
     let decision = Decision {
         approver_id: ctx.actor_id,
         kind: kind.stored(),

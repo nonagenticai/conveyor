@@ -2123,6 +2123,9 @@ async fn card_claim(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<
 /// are written in the same transaction as the writes.
 async fn approval_expire(pool: &PgPool, tenant: TenantId, app_key: &str) -> Result<(), JobFailure> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
+    store::coach::lock_cards_of_due_asks_tx(&mut tx, tenant)
+        .await
+        .map_err(retryable)?;
     let expired = store::approval::expire_due_ids_tx(&mut tx, tenant)
         .await
         .map_err(retryable)?;
