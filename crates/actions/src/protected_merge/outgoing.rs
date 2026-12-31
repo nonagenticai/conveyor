@@ -566,11 +566,7 @@ pub(super) fn in_tool(server: &str, tool: &str, arguments: &Value) -> Vec<Found>
     let on_gateway = squashed(tool).ends_with("githubcall");
     let words = tokens(tool);
     found.extend(write(host, tool, arguments, &fields));
-    found.extend(
-        arguments
-            .as_object()
-            .and_then(|output| delivery(output, None)),
-    );
+    found.extend(arguments.as_object().and_then(delivery));
     inside(arguments, "", on_gateway, &words, &mut found);
     let prose = says_write(tool).is_some() || has_any(&words, PROSE) || has_any(&words, PULLS);
     in_texts(arguments, "", prose, &words, &mut found);
@@ -863,11 +859,7 @@ fn general_document(
             out.push(unpinned(tool.to_owned(), repository(&fields)));
         }
         out.extend(write(Host::Unknown, tool, arguments, &fields));
-        out.extend(
-            arguments
-                .as_object()
-                .and_then(|output| delivery(output, None)),
-        );
+        out.extend(arguments.as_object().and_then(delivery));
     }
     out.extend(deliveries(object));
     let document = DOCUMENTS
@@ -903,6 +895,14 @@ fn general_document(
         if op_is_classed && name == "op" {
             continue;
         }
+        // A command line is no name, unless it runs GitHub's own command.
+        let mut parts = choice.split_whitespace();
+        if squashed(name) == "command"
+            && parts.clone().nth(1).is_some()
+            && !parts.any(|part| part == "gh")
+        {
+            continue;
+        }
         if fields.is_empty() {
             collect_fields(&Value::Object(object.clone()), &mut fields);
         }
@@ -934,15 +934,22 @@ fn deliveries(input: &Map<String, Value>) -> Vec<Found> {
         .into_iter()
         .chain(several.into_iter().flatten())
         .filter_map(Value::as_object)
-        .filter_map(|output| delivery(output, paths.clone()))
+        .filter_map(|output| delivery_to(output, paths.clone()))
         .collect()
 }
 
-/// The write of one delivery, which commits `paths` to its `branch`. The service takes a branch
-/// only under the `branch_prefix` beside it; without a branch it makes a new one.
-fn delivery(output: &Map<String, Value>, paths: Option<Vec<String>>) -> Option<Found> {
+/// The write of a call that is a delivery itself. Its `branch_prefix` tells it from other calls,
+/// and the service takes a branch only under that prefix.
+fn delivery(call: &Map<String, Value>) -> Option<Found> {
+    call.get("branch_prefix")?;
+    delivery_to(call, None)
+}
+
+/// The write of one delivery, which commits `paths` to its `branch`; without a branch it makes a
+/// new one.
+fn delivery_to(output: &Map<String, Value>, paths: Option<Vec<String>>) -> Option<Found> {
     let text = |name: &str| output.get(name).and_then(Value::as_str).map(str::trim);
-    text("branch_prefix")?;
+    text("repo")?;
     let branch = text("branch").filter(|branch| !branch.is_empty())?;
     // Another root changes where the files land, and pruning deletes files that are not listed.
     let whole = output.get("root").is_none_or(Value::is_null)
@@ -1345,11 +1352,14 @@ fn write(host: Host, name: &str, arguments: &Value, fields: &[(String, String)])
     if ends_as("commit") && !names_repository && has(&["workspaceid"]) {
         return None;
     }
-    // A push names the local branch too, where it says which remote one it writes.
+    // A push names the local branch too, where it says which remote one it writes. Its base is
+    // where a new branch starts, not what it writes.
     let mut targets = named.clone();
-    if ends_as("push") && has(&["remotebranch", "remoteref"]) {
+    if ends_as("push") {
+        let remote = has(&["remotebranch", "remoteref"]);
         targets.retain(|(key, _)| {
-            !matches!(key.as_str(), "branch" | "branchname" | "ref" | "refname")
+            let local = matches!(key.as_str(), "branch" | "branchname" | "ref" | "refname");
+            !((remote && local) || BASE_ARGUMENTS.contains(&key.as_str()))
         });
     }
     Some(Found {

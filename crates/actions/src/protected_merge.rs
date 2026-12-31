@@ -107,19 +107,45 @@ fn unreadable(status: u16, detail: impl std::fmt::Display) -> ActionError {
     )
 }
 
-/// A GitHub or credential failure as a refusal: a fault that may pass is a 503, the rest a 409.
-fn unreadable_from(error: ActionError) -> ActionError {
-    let detail = error.detail;
-    if error.status >= 500 {
-        return unreadable(503, format!("{detail}; try again"));
+/// What a repository needs when its credential does not open or does not reach far enough.
+const CREDENTIAL: &str = "give the repository a credential that can read its pull requests and \
+                          branches (`repositories.update`)";
+
+/// What a failed read of GitHub says, with 503 for a fault that may pass and 409 for one that a
+/// person has to correct.
+fn diagnosed(error: GitHubError) -> (u16, String) {
+    let status = match &error {
+        GitHubError::Forbidden { status: 403, body } => {
+            // GitHub answers an exhausted rate limit with a 403 too.
+            if body.to_ascii_lowercase().contains("rate limit") {
+                503
+            } else {
+                409
+            }
+        }
+        GitHubError::Unavailable
+        | GitHubError::Unauthorized
+        | GitHubError::NotFound { .. }
+        | GitHubError::Credential(_) => 409,
+        _ => 503,
+    };
+    (status, crate::blog::github_failure(ACTION, error).detail)
+}
+
+/// A failed read of GitHub as a refusal that says what to do about it.
+fn unread(error: GitHubError) -> ActionError {
+    // GitHub answered, but not with one whole list of one head; the answer says what to do.
+    if let GitHubError::Validation { status: 409, body } = error {
+        return unreadable(409, body);
     }
-    unreadable(
-        409,
-        format!(
-            "{detail}; check the pull request or branch it names, and that the repository's \
-             credential can read it (`repositories.update`)"
-        ),
-    )
+    let gone = matches!(error, GitHubError::NotFound { .. });
+    let (status, detail) = diagnosed(error);
+    let next = match (status, gone) {
+        (503, _) => "try again".to_owned(),
+        (_, true) => format!("check the number or name, or {CREDENTIAL}"),
+        _ => CREDENTIAL.to_owned(),
+    };
+    unreadable(status, format!("{detail}; {next}"))
 }
 
 fn database(error: impl std::fmt::Display) -> ActionError {
@@ -150,7 +176,7 @@ struct Candidate {
     patterns: Option<Vec<String>>,
     default_branch: String,
     /// The repository's own client, or why there is none: only a lookup needs it.
-    github: Result<GitHub, (u16, String)>,
+    github: Result<GitHub, String>,
     /// What GitHub says the stored name is, once it was asked.
     identity: Option<RepositoryIdentity>,
 }
@@ -159,7 +185,7 @@ impl Candidate {
     fn github(&self) -> Result<&GitHub, ActionError> {
         self.github
             .as_ref()
-            .map_err(|(status, detail)| unreadable(*status, detail))
+            .map_err(|detail| unreadable(409, detail))
     }
 
     fn patterns(&self) -> Result<&[String], ActionError> {
@@ -314,7 +340,7 @@ async fn candidates_tx(
             .ok_or_else(|| unreadable(409, "the repository row is gone"))?;
         let github = crate::blog::repository_client(&mut *conn, tenant, sources, &record, ACTION)
             .await
-            .map_err(|error| (if error.status >= 500 { 503 } else { 409 }, error.detail));
+            .map_err(|error| format!("{}; {CREDENTIAL}", error.detail));
         candidates.push(Candidate {
             stored,
             patterns,
@@ -341,21 +367,23 @@ async fn identified(
             same.push(candidate);
             continue;
         }
-        let unknown = |error: ActionError| {
+        let unknown = |(status, detail): (u16, String)| {
             unreadable(
-                if error.status >= 500 { 503 } else { 409 },
+                status,
                 format!(
                     "{} has protected paths, and it could not be established whether {} is the \
-                     same repository under another name ({}); give {0} a credential that can read \
+                     same repository under another name ({detail}); give {0} a credential that can read \
                      it (`repositories.update`), or register it again under its current address",
                     candidate.stored.slug(),
                     wanted.slug(),
-                    error.detail
                 ),
             )
         };
-        let failed = |error| unknown(crate::blog::github_failure(ACTION, error));
-        let github = candidate.github().map_err(unknown)?;
+        let failed = |error| unknown(diagnosed(error));
+        let github = candidate
+            .github
+            .as_ref()
+            .map_err(|detail| unknown((409, detail.clone())))?;
         let stored = github
             .repository_identity(&candidate.stored)
             .await
@@ -404,7 +432,7 @@ async fn protected(
     let github = same
         .remove(0)
         .github
-        .map_err(|(status, detail)| unreadable(status, detail))?;
+        .map_err(|detail| unreadable(409, detail))?;
     Ok(Some(Protected {
         repo: wanted,
         names,
@@ -415,17 +443,11 @@ async fn protected(
 
 /// Read the pull request's whole change from GitHub and keep the protected paths it touches.
 async fn touched(protected: &Protected, merge: Merge<'_>) -> Result<Touched, ActionError> {
-    let failed = |error| match error {
-        // GitHub answered, and the answer is not a whole list of one head: asking again
-        // cannot fix the first, and the second needs a merge of the new head.
-        GitHubError::Validation { status: 409, body } => unreadable(409, body),
-        other => unreadable_from(crate::blog::github_failure(ACTION, other)),
-    };
     let change = protected
         .github
         .pull_change(&protected.repo, merge.number)
         .await
-        .map_err(failed)?;
+        .map_err(unread)?;
     if let Some(expected) = merge.head
         && !expected.eq_ignore_ascii_case(&change.head_sha)
     {
@@ -452,7 +474,7 @@ async fn touched(protected: &Protected, merge: Merge<'_>) -> Result<Touched, Act
             .github
             .pull_authors(&protected.repo, merge.number)
             .await
-            .map_err(failed)?
+            .map_err(unread)?
     };
     Ok(Touched {
         authors,
@@ -833,7 +855,6 @@ async fn is_protected(
     if branches.iter().any(|branch| is_default(candidate, branch)) {
         return Ok(true);
     }
-    let failed = |error| unreadable_from(crate::blog::github_failure(ACTION, error));
     let github = candidate.github()?;
     let current = match &candidate.identity {
         Some(identity) => identity.default_branch.clone(),
@@ -841,7 +862,7 @@ async fn is_protected(
             github
                 .repository_identity(repo)
                 .await
-                .map_err(failed)?
+                .map_err(unread)?
                 .default_branch
         }
     };
@@ -852,7 +873,7 @@ async fn is_protected(
         if github
             .branch_is_protected(repo, branch)
             .await
-            .map_err(failed)?
+            .map_err(unread)?
         {
             return Ok(true);
         }
@@ -973,6 +994,43 @@ mod tests {
         assert_eq!(patterns(&json!([" a/** "])), Some(vec!["a/**".to_owned()]));
         for bad in [json!(null), json!({}), json!(["a", 1]), json!([" "])] {
             assert_eq!(patterns(&bad), None, "{bad}");
+        }
+    }
+
+    /// @verify=PROTMERGE.11 — only a fault that may pass asks for another try.
+    #[test]
+    fn a_failed_read_says_if_another_try_helps() {
+        let forbidden = |status, body: &str| GitHubError::Forbidden {
+            status,
+            body: body.to_owned(),
+        };
+        for (error, status, next) in [
+            (GitHubError::Unauthorized, 409, "repositories.update"),
+            (
+                forbidden(403, "Resource not accessible"),
+                409,
+                "repositories.update",
+            ),
+            (
+                forbidden(403, "API rate limit exceeded"),
+                503,
+                "; try again",
+            ),
+            (forbidden(502, "bad gateway"), 503, "; try again"),
+            (
+                GitHubError::Transport("timed out".to_owned()),
+                503,
+                "; try again",
+            ),
+            (
+                GitHubError::NotFound { what: "branch" },
+                409,
+                "check the number or name",
+            ),
+        ] {
+            let refused = unread(error);
+            assert_eq!(refused.status, status, "{}", refused.detail);
+            assert!(refused.detail.contains(next), "{}", refused.detail);
         }
     }
 
