@@ -1186,7 +1186,7 @@ async fn insert_baseline_fixture(pool: &PgPool) -> BaselineFixture {
         "proof-digest",
     ));
 
-    sqlx::raw_sql(&sql)
+    sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
         .execute(pool)
         .await
         .expect("insert the INFLIGHTREADS baseline fixture");
