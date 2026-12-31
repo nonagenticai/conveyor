@@ -861,11 +861,33 @@ import sys
 sys.path.insert(0, "scripts/ci")
 import issue_contract as c
 
-sys.exit(0 if c.OPEN_PREREQUISITE_UNITS == {4593, 4628, 4630, 4633} else 1)
+four = {4593, 4628, 4630, 4633}
+earlier = {3733, 3734, 3735, 3736, 3737, 3788, 4290, 4675}
+sys.exit(0 if c.OPEN_PREREQUISITE_UNITS == four and c.PHASE_R_GATE_REPAIR_UNITS == four | earlier else 1)
 PY
     okx=0
-    bad "SEQEX.1 the units that may go ahead of open prerequisites are not exactly #4593, #4628, #4630 and #4633"
+    bad "SEQEX.1 a unit was added to or removed from the two lists: open prerequisites are for #4593, #4628, #4630 and #4633 only"
   fi
+  # An unlisted unit in the active tranche is refused for its open prerequisite and nothing else.
+  while IFS='|' read -r wp needle; do
+    labels_file "$tmp/ex-labels-open.json" unit "wp:$wp"
+    for n in 9001 4607 4622 4735; do
+      ex_claim "$n" "$tmp/ex-claim.md" "$tmp/ex-labels-open.json" "$later"
+      if [ "$rc" -ne 1 ] || [[ "$out" != *"$needle"* ]] || [[ "$out" == *"not the authorised active tranche"* ]]; then
+        okx=0
+        bad "SEQEX.1 board.py did not refuse the unlisted unit #$n for the open prerequisite of $wp (rc=$rc): $out"
+      fi
+      ex_pr "$n" "$tmp/ex-pr-$n.md" "issue/$n-fixture" main "$tmp/ex-labels-open.json" "$tmp/ex-prs-none.json"
+      if [ "$rc" -ne 1 ] || [[ "$out" != *"unit_unsequenced"* ]] || [[ "$out" != *"$needle"* ]] \
+        || [[ "$out" == *"not the authorised active tranche"* ]]; then
+        okx=0
+        bad "SEQEX.1 pr_contract.py did not refuse the unlisted unit #$n for the open prerequisite of $wp (rc=$rc): $out"
+      fi
+    done
+  done <<'EOF'
+wp-blocked|not accepted
+wp-needs-open|of prerequisite project OPENPRE
+EOF
   # Open prerequisites, direct and through a project: passed for the four units, on both checks;
   # refused for #3788, which is on the tranche list only.
   while IFS='|' read -r wp needle; do

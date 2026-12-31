@@ -1638,7 +1638,7 @@ OPEN_PREREQUISITE_UNITS = frozenset({4593, 4628, 4630, 4633})
 
 
 def open_prerequisites_allowed(issue_number) -> bool:
-    """Whether this unit issue may go ahead of `needs` prerequisites that are not accepted yet."""
+    """Whether this unit issue may go ahead of `needs` prerequisites whose status is still `open`."""
     try:
         return int(issue_number) in OPEN_PREREQUISITE_UNITS
     except (TypeError, ValueError):
