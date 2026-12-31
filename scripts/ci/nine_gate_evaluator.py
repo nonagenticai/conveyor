@@ -906,8 +906,9 @@ def _closure_engine_composition(
         gate_row = snap.approval_by_id(gate_id) or {}
         gate_meta = gate_row.get("meta") if isinstance(gate_row.get("meta"), dict) else {}
         gate_decisions = snap.decisions(gate_id)
-        # A person decides a closure: the label alone does not show who did, so the account
-        # behind the decision is read as well (#4616).
+        # By default, until the tenant setting of #4717 exists, a closure needs a person's
+        # approval: the label alone does not show who did, so the account behind the decision is
+        # read as well (#4616).
         dk = _load_decider_kind()
         accounts = dk.account_kinds(people=work.get("people") or [])
         persons = {
@@ -927,7 +928,8 @@ def _closure_engine_composition(
             ) or ["none"]
             problems.append(
                 f"the closure gate {gate_id} carries {len(persons)} of {required} "
-                f"approvals by a person (decisions recorded: {', '.join(recorded)})"
+                f"approvals by a person (by default until the tenant setting of #4717 exists; "
+                f"decisions recorded: {', '.join(recorded)})"
             )
         problems.extend(
             _closure_decision_problems(

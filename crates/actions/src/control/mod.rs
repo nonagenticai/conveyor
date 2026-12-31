@@ -347,13 +347,6 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
         error @ store::ApprovalStoreError::ClosureGateReserved { .. } => {
             ActionError::new(422, "closure_gate_internal", format!("{action:?}: {error}"))
         }
-        store::ApprovalStoreError::ClosurePersonRequired { gate } => ActionError::new(
-            403,
-            "closure_person_required",
-            format!(
-                "{action:?}: gate {gate:?} requires a person's own logged-in decision, not a machine or the admin command"
-            ),
-        ),
         store::ApprovalStoreError::ExecutorGateHumanOnly => ActionError::new(
             403,
             "executor_gate_requires_human",

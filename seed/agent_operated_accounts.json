@@ -1,0 +1,21 @@
+{
+  "schema": "agent-operated-accounts/v1",
+  "description": "Accounts that AI agents or automated tests operate. A decision through one of these accounts is never a person's, whatever the account row's kind or the stored decision label says. Read by crates/store (include_str!) and scripts/ci/decider_kind.py.",
+  "accounts": [
+    {
+      "id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "display_name": "conveyor-approver",
+      "why": "The distinct approver seat used by AI agents (conveyor-gate-approver MCP credential and scripts/decide-gates.py) to decide gates under a standing delegation. Used by agents, so its decisions are never a person's."
+    },
+    {
+      "id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "display_name": "conveyor-e2e",
+      "why": "The automated end-to-end test sign-in account. It is a machine account operated by test harnesses, so its decisions are never a person's."
+    },
+    {
+      "id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "display_name": "FR Test",
+      "why": "Owner ruling 2026-12-31: only live Claude sessions may use the FR Test account, so its decisions stored as human are not a person's either."
+    }
+  ]
+}
