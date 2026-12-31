@@ -580,3 +580,150 @@ fn a_non_empty_checker_accepts_an_agent_that_reports_a_refusal() {
     let report = agent_output("The card is not readable: 403.", &[("cards.get", true)]);
     assert!(agent_checker_verdict(CheckerRule::NonEmpty, &report).accepted);
 }
+
+/// A router whose first turn comments on the card and whose next turn answers `answer`. While
+/// `down` is set, the turn after a tool call answers 503. Every first turn words the comment
+/// differently, as a model that is asked again does.
+async fn commenting_router(
+    card: &str,
+    answer: &'static str,
+) -> (String, Arc<std::sync::atomic::AtomicBool>) {
+    use axum::response::IntoResponse as _;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    let down = Arc::new(AtomicBool::new(true));
+    let first_turns = Arc::new(AtomicUsize::new(0));
+    let state = (down.clone(), first_turns, card.to_owned());
+    let app = axum::Router::new().route(
+        "/api/chat/completions",
+        axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
+            let (down, first_turns, card) = state.clone();
+            async move {
+                let after_a_tool = body["messages"].as_array().is_some_and(|messages| {
+                    messages.iter().any(|message| message["role"] == "tool")
+                });
+                let message = if !after_a_tool {
+                    let turn = first_turns.fetch_add(1, Ordering::SeqCst);
+                    let arguments = json!({"id": card, "body": format!("triage {turn}")});
+                    json!({
+                        "role": "assistant",
+                        "content": Value::Null,
+                        "tool_calls": [{
+                            "id": "call-1",
+                            "type": "function",
+                            "function": {
+                                "name": "cards.comment",
+                                "arguments": arguments.to_string()
+                            }
+                        }]
+                    })
+                } else if down.load(Ordering::SeqCst) {
+                    return axum::http::StatusCode::SERVICE_UNAVAILABLE.into_response();
+                } else {
+                    json!({"role": "assistant", "content": answer})
+                };
+                axum::Json(json!({
+                    "id": "chatcmpl-commenting",
+                    "choices": [{"index": 0, "message": message, "finish_reason": "stop"}],
+                    "usage": {"total_tokens": 3}
+                }))
+                .into_response()
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, down)
+}
+
+/// @verify=AGCHK.4 — the write is in the attempt's first pass, and only the second pass is in the
+/// step's output.
+///
+/// A 5xx after the write makes the job run the agent again under the same attempt. The first
+/// turn's stored answer normally replays, but it is kept for 24 hours only and `runs.resume`
+/// re-enters the same attempt at any later time. The model is then asked again, words the call
+/// differently, and the tool's key refuses it, so the last pass shows a refused call and no write.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_checker_never_reruns_a_step_whose_earlier_pass_wrote() {
+    let _env = LAYA_ENV.lock().await;
+    for (rule, answer) in [
+        ("tools_accepted", "The call was refused, so I stopped."),
+        ("non_empty", " "),
+    ] {
+        let (pg, running, seeded) = fixture().await;
+        let card = board_card_and_lane(&running).await;
+        let (router, down) = commenting_router(&card, answer).await;
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+        let (capability, agent) = seed_agent(&pg, &seeded).await;
+        sqlx::query(
+            "UPDATE capability_agent SET allowed_actions = ARRAY['cards.comment'] WHERE id = $1",
+        )
+        .bind(agent)
+        .execute(&pg.super_pool)
+        .await
+        .expect("allow the write");
+        let sop = publish_sop(&running, json!({"kind": "checker", "rule": rule})).await;
+        let run =
+            published_and_started(&pg, &seeded, &running, &sop, capability, agent, &card).await;
+
+        let failure = conveyor_actions::process::step::execute_step(
+            &pg.runtime,
+            seeded.tenant,
+            "conveyor",
+            Uuid::parse_str(&run).expect("run id"),
+            1,
+            1,
+        )
+        .await
+        .expect_err("the router fails after the write");
+        assert!(failure.retryable, "{}", failure.message);
+
+        // The first turn's stored answer has passed its replay window; the tool's has not.
+        let expired = sqlx::query(
+            "UPDATE idempotency_key SET expires_at = now() - interval '1 second'
+              WHERE tenant_id = $1 AND key LIKE '%:turn1'",
+        )
+        .bind(seeded.tenant_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("expire the stored turn")
+        .rows_affected();
+        assert_eq!(expired, 1, "{rule}: one stored first turn");
+        down.store(false, std::sync::atomic::Ordering::SeqCst);
+
+        execute(&pg, &seeded, &run, 1, 1).await;
+
+        let (last_pass,): (Value,) = sqlx::query_as(
+            "SELECT output->'tool_calls' FROM run_step
+              WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+        )
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&run).expect("run id"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the recorded calls");
+        assert_eq!(last_pass[0]["is_error"], json!(true), "{rule}: {last_pass}");
+        let comments: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM action_invocation
+              WHERE tenant_id = $1 AND action = 'cards.comment' AND outcome = 'ok'",
+        )
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("comment count");
+        assert_eq!(comments, 1, "{rule}: the first pass wrote");
+
+        let (status, _, error) = step_row(&pg, &seeded, &run, 1, 1).await.expect("attempt 1");
+        assert_eq!(status, "succeeded", "{rule}: {error:?}");
+        assert_eq!(
+            attempt_count(&pg, &seeded, &run).await,
+            1,
+            "{rule}: a step that wrote is not rerun"
+        );
+    }
+}
