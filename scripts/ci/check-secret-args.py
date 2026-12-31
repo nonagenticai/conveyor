@@ -15,8 +15,10 @@ Allowed: the environment (`TOKEN=... cmd`, `.env(...)`, `env=`), standard input,
 the NAME of a variable without its value (`docker run -e TOKEN`).
 
 The places that exist and are not repaired yet are in `secret-args.allow`: `path | count | reason`.
-The list only shrinks: a file with more places than its count is refused, a count that is too high
-is refused until it is lowered, and `--base REF` refuses a file or a count that REF does not have.
+The list only shrinks: a missing list file is refused, a file with more places than its count is
+refused, and a count that is too high is refused until it is lowered. `--base REF` also refuses a
+file or a count that REF does not have, and a place whose line REF does not have: one place cannot
+replace another, and whoever changes the line of a listed place repairs it.
 
 NOT seen, by construction. Read this before you cite a green run:
   * a secret in a variable whose name does not say so (`.arg(url)`, `cmd "$x"`), without a secret
@@ -50,7 +52,7 @@ SKIP_PARTS = frozenset({"tests", "test", "testdata", "fixtures", "benches", "arc
 
 SECRET_NAME = re.compile(
     r"(?:^|_)(?:(?:database|db|postgres|pg|redis|migrate|listen)_url|dsn|password|passwd|passphrase"
-    r"|secret|token|bearer|(?:api|private|secret|access|signing)_key|connection_string|credentials?)$",
+    r"|secret|token|bearer|(?:api|private|secret|access|signing)_key|connection_string|credentials?)$|^(?:pgpassword|mysql_pwd)$",
     re.I,
 )
 OPTION = (
@@ -65,9 +67,11 @@ SHELL_VAR = re.compile(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)(?!:?\+)[^}]*\}|([A-Za-z
 POINTER_NAME = re.compile(r"_(?:file|path|name|env|var|dir)$", re.I)
 #: A text without any of these words cannot hold a finding.
 WORTH_READING = re.compile(
-    r"url|uri|dsn|passw|passphrase|secret|token|bearer|key|connection|credential|://", re.I
+    r"url|uri|dsn|passw|mysql_pwd|passphrase|secret|token|bearer|key|connection|credential|://", re.I
 )
 VARIABLE_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
+#: The password variables of the database clients, given to a child with a value (`env PGPASSWORD=x psql`).
+CLIENT_PASSWORD = re.compile(r"^(PGPASSWORD|MYSQL_PWD)=.")
 
 BUILTINS = frozenset(
     "echo printf [ [[ test export local readonly declare typeset : return exit read set unset cd "
@@ -291,7 +295,8 @@ def scan_shell(path: str, text: str, line: int = 1, functions: frozenset[str] = 
                 found.extend(Finding(path, number, "shell", item.what) for item in inner)
                 if inner:
                     continue
-            names = secret_vars(word.live)
+            client = CLIENT_PASSWORD.match(word.text) if index else None
+            names = [client.group(1)] if client else secret_vars(word.live)
             if names and words[0].text not in functions:
                 found.append(Finding(path, number, "value", names[0]))
             elif ADDRESS.search(word.text):
@@ -409,8 +414,9 @@ def scan_code(path: str, text: str, rust: bool) -> list[Finding]:
                 inline = re.findall(r"\{([A-Za-z_][\w.]*)", item.text) if item.formatted else []
                 names = [n for n in inline if SECRET_NAME.search(n.rsplit(".", 1)[-1])]
                 looked_up = re.search(r"(?:environ\s*\[|environ\.get\(|getenv\(|var\()\s*$", code[start : item.start])
-                if names:
-                    add(item.start, "value", names[0])
+                client = CLIENT_PASSWORD.match(item.text)
+                if names or client:
+                    add(item.start, "value", names[0] if names else client.group(1))
                 elif looked_up and SECRET_NAME.search(item.text):
                     add(item.start, "value", item.text)
                 elif secret_vars(item.text):
@@ -525,6 +531,27 @@ def verdict(found: list[Finding], allowed: dict[str, int], base: dict[str, int] 
     return failures
 
 
+def replaced(root: Path, base: str, found: list[Finding], allowed: dict[str, int]) -> list[str]:
+    """The places in listed files whose form, name and line text the base does not have."""
+
+    def keys(items: list[Finding], text: str) -> list[tuple[Finding, tuple[str, str, str]]]:
+        lines = text.split("\n")
+        return [(item, (item.form, item.what, lines[item.line - 1].strip())) for item in items]
+
+    failures: list[str] = []
+    for path in sorted(allowed):
+        here = [item for item in found if item.path == path]
+        if not here:
+            continue
+        before = git(root, "show", f"{base}:{path}").stdout.decode(errors="replace")
+        left = Counter(key for _, key in keys(scan_text(path, before), before))
+        for item, key in keys(here, (root / path).read_text(encoding="utf-8", errors="replace")):
+            if left[key] < 1:
+                failures.append(f"  {path}:{item.line}: {item.form}: {item.what}: this place is not on the base")
+            left[key] -= 1
+    return failures
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Refuse a secret on a child's command line.")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
@@ -538,7 +565,10 @@ def main() -> int:
             print(f"{item.path}:{item.line}: {item.form}: {item.what}")
         return 0
     allow = args.allow or args.root / ALLOW
-    allowed, errors = parse_allow(allow.read_text(encoding="utf-8") if allow.is_file() else "")
+    if not allow.is_file():
+        print(f"{allow}: the list is missing; keep the file, also when no place is left", file=sys.stderr)
+        return 2
+    allowed, errors = parse_allow(allow.read_text(encoding="utf-8"))
     if errors:
         print("\n".join(f"{allow}: {error}" for error in errors), file=sys.stderr)
         return 2
@@ -551,6 +581,8 @@ def main() -> int:
         # A base without the list is the commit before this check existed.
         base = parse_allow(shown.stdout.decode())[0] if shown.returncode == 0 else None
     failures = verdict(found, allowed, base)
+    if base is not None:
+        failures += replaced(args.root, args.base, found, allowed)
     if failures:
         print("\n".join(failures))
         print("REFUSED: pass connection settings and secrets to a child process through its environment,")
