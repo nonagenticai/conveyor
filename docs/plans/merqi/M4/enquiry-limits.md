@@ -23,6 +23,9 @@ false name could bury the real person's message in a card nobody reads again. In
 has its own card and its own `card.created` event, and the card's `earlier_lead_card_id` names the
 newest earlier card from that address. A person decides whether they belong together.
 
+A lead card that is qualified becomes a `crm_lead`: the same card, with its reference and message
+(`acceptance/handover.md`). Opening a sales opportunity still needs a handover and an accountable seat.
+
 A name is one line: line breaks and control characters become a space, so a name cannot imitate
 another field.
 

@@ -13,6 +13,18 @@ Source: `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` (M4.3) and
   snapshotting the score, threshold, band, criteria, evidence, normalised address, source and
   consent state. A suppressed address is refused `409 lead_suppressed` with no row.
   `lead.qualification_get` returns the latest qualification for a card.
+- **A qualified prospect becomes a CRM lead (#4654).** When the band is `qualified` and the card is
+  of type `lead`, the same card becomes a `crm_lead` in the transaction that writes the
+  qualification row, with one `card.updated` event (and its webhooks) that shows the type before and
+  after. Its id, board, lane, name, message, meta and capture record stay as they are; its version
+  goes up by one. An unqualified result changes nothing on the card. A repeat adds a qualification
+  row but no second conversion or event, and a later unqualified result leaves the card a
+  `crm_lead` that `lead.handover` refuses. `sdr.qualify` does the same. Cards qualified before this
+  change stay `lead` until they are qualified again.
+- **Not yet a sales opportunity.** `opportunity.create` still needs a handover and a typed `lead` row
+  with an accountable seat and `qualified = true`. Only the campaign and go-to-market actions write
+  that row, for the card they create. No action adds it to an existing card, so a prospect from the
+  website cannot be opened as an opportunity yet, even after its handover.
 - **Handover (`lead.handover`)** requires a qualification in the `qualified` band, current
   `consent_to_contact = true`, and an address not on `email_suppression` (re-checked at handover).
   The owner must be an active tenant member (`422 owner_not_member` otherwise). The first handover
@@ -54,6 +66,12 @@ Feature: a qualified lead becomes one evidence-backed handover record
     When lead.qualify runs
     Then the action is refused with 409 lead_suppressed
     And no lead_qualification row is written
+
+  @verify=WP.WEBSITE-PROSPECTS.2
+  Scenario: a prospect is qualified into a CRM lead
+    Given a recorded prospect
+    When the owner qualifies the prospect
+    Then a CRM lead carries the prospect and its qualification outcome
 
   @verify=LEAD-HAND.1
   Scenario: a qualified consented lead becomes exactly one handover record with card evidence
@@ -102,6 +120,7 @@ Feature: a qualified lead becomes one evidence-backed handover record
 - `crates/actions/tests/lead_qualification_handover.rs::qualification_scores_weighted_criteria` — LEAD-QUAL.1
 - `crates/actions/tests/lead_qualification_handover.rs::qualification_refuses_invalid_rule` — LEAD-QUAL.2
 - `crates/actions/tests/lead_qualification_handover.rs::qualification_refuses_suppressed_address` — LEAD-QUAL.3
+- `crates/actions/tests/website_prospects.rs::a_qualified_prospect_is_a_crm_lead_with_its_outcome` — WP.WEBSITE-PROSPECTS.2
 - `crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence` — LEAD-HAND.1
 - `crates/actions/tests/lead_qualification_handover.rs::handover_refusals_leave_no_rows_or_card_change` — LEAD-HAND.2
 - `crates/actions/tests/lead_qualification_handover.rs::handover_is_idempotent` — LEAD-HAND.3

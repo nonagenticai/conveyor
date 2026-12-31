@@ -3,7 +3,11 @@
 //!
 //! `lead.qualify` scores weighted criteria deterministically (`floor(100 * passed_weight /
 //! total_weight)`), stores an append-only `lead_qualification` snapshot and refuses a suppressed
-//! address. `lead.handover` requires a qualified, consented, unsuppressed lead and an active
+//! address. A `lead` card whose score reaches the threshold becomes a `crm_lead` card in the same
+//! transaction: the same card, in the same lane, with one `card.updated` event. An unqualified
+//! score never changes the card, and a card that is already a `crm_lead` stays one. Opening a sales
+//! opportunity still needs a handover and a typed lead with an accountable seat, which
+//! qualification does not make. `lead.handover` requires a qualified, consented, unsuppressed lead and an active
 //! tenant-member owner; it writes exactly one immutable `lead_handover` row, updates the card
 //! meta and adds a card comment carrying the evidence. There is no outbound send, CRM sync or
 //! external transport in this unit.
@@ -11,6 +15,7 @@
 use std::collections::BTreeSet;
 
 use chrono::{DateTime, Utc};
+use conveyor_domain::Code;
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -355,6 +360,143 @@ fn score_criteria(
     ))
 }
 
+/// The outcome of one weighted rule, ready to record.
+pub(crate) struct ScoredRule {
+    pub(crate) score: i16,
+    pub(crate) threshold: i16,
+    pub(crate) band: String,
+    pub(crate) criteria: Value,
+    pub(crate) evidence: Value,
+}
+
+/// Record one qualification and, when it is qualified, make a `lead` card a `crm_lead` card.
+///
+/// `lead.qualify` and `sdr.qualify` both record through here. The card row stays locked until the
+/// caller commits, so of two concurrent qualifications only one converts the card.
+pub(crate) async fn record_qualification_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card_id: Uuid,
+    rule: ScoredRule,
+    action: &str,
+) -> Result<store::lead_handover::QualificationRecord, ActionError> {
+    // The type comes before the card lock: creating it can wait for another transaction that is
+    // creating it too, and that one may want this card.
+    let crm_lead = if rule.band == store::lead_handover::BAND_QUALIFIED {
+        Some(crm_lead_type_tx(&mut *tx, ctx, action).await?)
+    } else {
+        None
+    };
+    if !store::card::lock_card_tx(&mut *tx, ctx.tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+    {
+        return Err(ActionError::resource_not_found("card"));
+    }
+    let card = require_lead_card(&mut *tx, ctx, card_id, action).await?;
+    let (address, source, consent_to_contact) =
+        resolve_lead_facts(&mut *tx, ctx, card_id, action).await?;
+    if store::lead_handover::is_suppressed_tx(&mut *tx, ctx.tenant, &address)
+        .await
+        .map_err(|error| store_error(error, action))?
+    {
+        return Err(ActionError::new(
+            409,
+            "lead_suppressed",
+            "the lead address is on the suppression list",
+        ));
+    }
+    let record = store::lead_handover::insert_qualification_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::lead_handover::NewQualification {
+            card_id,
+            score: rule.score,
+            threshold: rule.threshold,
+            band: rule.band.as_str(),
+            criteria: rule.criteria,
+            evidence: rule.evidence,
+            address: &address,
+            source: &source,
+            consent_to_contact,
+            created_by: recording_user(ctx),
+        },
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+
+    if let Some(crm_lead) = crm_lead
+        && card.card_type_code != store::campaign::LEAD_CARD_TYPE_CODE
+    {
+        let updated = store::card::set_card_type_tx(
+            &mut *tx,
+            ctx.tenant,
+            card_id,
+            crm_lead,
+            card.card.version,
+        )
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "card_conflict",
+                "the card changed while the qualification was being recorded",
+            )
+        })?;
+        card_event(
+            &mut *tx,
+            ctx,
+            &updated,
+            CARD_UPDATED,
+            json!({
+                "card_id": card_id,
+                "changed": ["card_type_code"],
+                "qualification_id": record.id,
+                "qualification_band": record.band,
+            }),
+            card_json(&updated),
+            card_json(&card),
+        )
+        .await?;
+    }
+    Ok(record)
+}
+
+/// The id of the tenant's `crm_lead` card type, created when the tenant has none yet.
+async fn crm_lead_type_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    action: &str,
+) -> Result<Uuid, ActionError> {
+    let code = Code::parse(store::campaign::LEAD_CARD_TYPE_CODE).map_err(|error| {
+        tracing::error!(%error, action, "parse the crm_lead card type code");
+        ActionError::internal()
+    })?;
+    store::board::ensure_card_type_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::board::NewCardType::new(code, "CRM lead"),
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, action, "ensure the crm_lead card type");
+        ActionError::internal()
+    })?;
+    let card_type = store::board::get_card_type_by_code_tx(
+        &mut *tx,
+        ctx.tenant,
+        store::campaign::LEAD_CARD_TYPE_CODE,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, action, "read the crm_lead card type");
+        ActionError::internal()
+    })?
+    .ok_or_else(ActionError::internal)?;
+    Ok(card_type.id)
+}
+
 /// Score and qualify a lead card.
 #[crate::action(
     name = "lead.qualify",
@@ -375,37 +517,20 @@ async fn lead_qualify(
     let action = "lead.qualify";
     let threshold = input.threshold.unwrap_or(DEFAULT_THRESHOLD);
     let (score, threshold, band, criteria, evidence) = score_criteria(&input.criteria, threshold)?;
-    let _card = require_lead_card(&mut *tx, &ctx, input.card_id, action).await?;
-    let (address, source, consent_to_contact) =
-        resolve_lead_facts(&mut *tx, &ctx, input.card_id, action).await?;
-    if store::lead_handover::is_suppressed_tx(&mut *tx, ctx.tenant, &address)
-        .await
-        .map_err(|error| store_error(error, action))?
-    {
-        return Err(ActionError::new(
-            409,
-            "lead_suppressed",
-            "the lead address is on the suppression list",
-        ));
-    }
-    let record = store::lead_handover::insert_qualification_tx(
+    let record = record_qualification_tx(
         &mut *tx,
-        ctx.tenant,
-        &store::lead_handover::NewQualification {
-            card_id: input.card_id,
+        &ctx,
+        input.card_id,
+        ScoredRule {
             score,
             threshold,
-            band: band.as_str(),
+            band,
             criteria,
             evidence,
-            address: &address,
-            source: &source,
-            consent_to_contact,
-            created_by: recording_user(&ctx),
         },
+        action,
     )
-    .await
-    .map_err(|error| store_error(error, action))?;
+    .await?;
     Ok(HandlerOutput::created(qualification_out(record)))
 }
 
