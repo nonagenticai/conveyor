@@ -844,7 +844,8 @@ async fn a_publication_given_to_an_agent_role_is_published_on_its_decision() {
 }
 
 /// Why a gate stays with a person: the phrase that covers it, from the approved change or from the
-/// list of fixed gates in the issue of the same unit (#4717).
+/// list of fixed gates in the issue of the same unit (#4717), or the earlier unit that already
+/// left the decision to a person.
 const PAYMENT: &str = "gates for real payments";
 const ERASURE: &str = "gates for erasing for good";
 const SETTING: &str = "only a person of the tenant can change this setting";
@@ -852,8 +853,12 @@ const SETTING: &str = "only a person of the tenant can change this setting";
 /// say whether it is the first time, so every one of these stays with a person.
 const PERSONAL_DATA: &str = "personal-data erasure";
 const VISIBLE: &str = "first-time external visibility";
-/// Decided by a person before the setting existed; the change keeps existing behaviour.
-const BEFORE: &str = "the rule of #4616 stays as it is";
+/// From conveyor#3326, and on the issue's list of fixed gates.
+const GATE_SET: &str = "a repository's gate set is changed by a person (#3326)";
+/// From #2779, part P3.
+const STRATEGY: &str = "strategy claims and the brand identity are approved by a person (#2779)";
+/// From conveyor#3423: a machine proposes, a person accepts.
+const RESEARCH: &str = "research acts are accepted by a person (#3423)";
 
 /// Every gate that stays with a person, with the phrase that covers it.
 const FIXED_GATES: [(&str, &str); 61] = [
@@ -904,26 +909,38 @@ const FIXED_GATES: [(&str, &str); 61] = [
     ("content.newsletter_send", VISIBLE),
     ("development_projects.deploy_gate", VISIBLE),
     ("approval_policies.set", SETTING),
-    ("dev.gate_set_set", BEFORE),
-    ("strategy.claim.approve", BEFORE),
-    ("strategy.brand_identity.approve", BEFORE),
-    ("research.protocol.lock", BEFORE),
-    ("research.observation.accept", BEFORE),
-    ("research.observation.supersede", BEFORE),
-    ("research.claim.accept", BEFORE),
-    ("research.claim.supersede", BEFORE),
-    ("research.screening.complete", BEFORE),
-    ("research.output.publish", BEFORE),
-    ("research.output.signoff", BEFORE),
-    ("research.extraction.accept", BEFORE),
-    ("research.appraisal.judge", BEFORE),
+    ("dev.gate_set_set", GATE_SET),
+    ("strategy.claim.approve", STRATEGY),
+    ("strategy.brand_identity.approve", STRATEGY),
+    ("research.protocol.lock", RESEARCH),
+    ("research.observation.accept", RESEARCH),
+    ("research.observation.supersede", RESEARCH),
+    ("research.claim.accept", RESEARCH),
+    ("research.claim.supersede", RESEARCH),
+    ("research.screening.complete", RESEARCH),
+    ("research.output.publish", RESEARCH),
+    ("research.output.signoff", RESEARCH),
+    ("research.extraction.accept", RESEARCH),
+    ("research.appraisal.judge", RESEARCH),
     ("storyboards.asset_delete", ERASURE),
     ("storyboards.snapshot_delete", ERASURE),
 ];
 
-/// Deletions by name that open no gate. The rule on names covers them, so that a deletion added
-/// later stays with a person until somebody decides otherwise.
-const DELETIONS_WITHOUT_A_GATE: [&str; 2] = ["music.delete", "service_endpoint.delete"];
+/// Deletions by name that open no gate of their own: each has the effect `write` and names no
+/// approval target. The rule on names covers them, so that a deletion added later stays with a
+/// person until somebody decides otherwise. It has a consequence only where the scope's autonomy
+/// ceiling asks for an approval of every write: that approval is a person's.
+const DELETIONS_WITHOUT_A_GATE: [&str; 4] = [
+    // Removes a working copy in the coding service for good, with what was not pushed from it.
+    // The coding agents hold it, and only the tool broker reaches it.
+    "coding_workspaces.delete",
+    // Removes a branch on GitHub; the coding service refuses the default and protected branches.
+    "github.branches_delete",
+    // Retires a track; the row stays.
+    "music.delete",
+    // Removes the registration of a service and its stored token.
+    "service_endpoint.delete",
+];
 
 /// Gates outside the fixed list: a decision under an owner's delegation is accepted as a rule's,
 /// as before the setting existed.
@@ -1675,11 +1692,17 @@ async fn every_gate_that_stays_with_a_person_is_covered_by_the_change() {
     for (gate, phrase) in FIXED_GATES {
         assert!(always_person(gate), "{gate} stays with a person: {phrase}");
     }
-    for name in registry().names() {
-        let covered = FIXED_GATES.iter().any(|(gate, _)| *gate == name)
-            || DELETIONS_WITHOUT_A_GATE.contains(&name);
-        assert_eq!(always_person(name), covered, "{name}");
-    }
+    // Every difference is reported at once, in both directions.
+    let differences: Vec<&str> = registry()
+        .names()
+        .into_iter()
+        .filter(|name| {
+            let covered = FIXED_GATES.iter().any(|(gate, _)| gate == name)
+                || DELETIONS_WITHOUT_A_GATE.contains(name);
+            always_person(name) != covered
+        })
+        .collect();
+    assert!(differences.is_empty(), "{differences:?}");
 
     let (pg, running, seeded) = fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;

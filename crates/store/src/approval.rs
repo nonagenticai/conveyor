@@ -2371,6 +2371,10 @@ enum RecordedMaker {
 /// work the engine knows: there it is enough that a card, a run or whoever asked is named. An
 /// account the record does not name is not found here, and a closure whose record names nobody is
 /// not told apart from one made by somebody else.
+///
+/// So an agent role may still decide a closure gate whose record names no maker, and a question
+/// whose record names only who asked it. The requester and every maker the record does name are
+/// refused.
 async fn recorded_maker_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
