@@ -1413,10 +1413,13 @@ async fn withheld_work_is_not_served_at_its_own_address() {
             .await
             .status()
             .as_u16();
-        let attachment = get(&running, &format!("/design/docs/attachment-{leak_attachment}"))
-            .await
-            .status()
-            .as_u16();
+        let attachment = get(
+            &running,
+            &format!("/design/docs/attachment-{leak_attachment}"),
+        )
+        .await
+        .status()
+        .as_u16();
         let export = conveyor_pack::export::build(&pool, seeded.tenant)
             .await
             .expect("the export");

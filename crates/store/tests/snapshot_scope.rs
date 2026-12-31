@@ -2643,7 +2643,10 @@ async fn withheld_work_leaves_no_text_in_plan_nodes_or_card_parts() {
         !text.contains("Quillon Vastergard"),
         "withheld work is named in derived text"
     );
-    assert_eq!(row_of(&data.msp["wbs_nodes"], public_node)["title"], "Public package");
+    assert_eq!(
+        row_of(&data.msp["wbs_nodes"], public_node)["title"],
+        "Public package"
+    );
     for id in [named_node, child_node] {
         let row = row_of(&data.msp["wbs_nodes"], id);
         assert!(row["title"].is_null(), "{row}");
@@ -2654,5 +2657,8 @@ async fn withheld_work_leaves_no_text_in_plan_nodes_or_card_parts() {
     let clean = row_of(&data.work["cards"], clean_card);
     assert_eq!(clean["name"], "Clean card", "{clean}");
     assert_eq!(clean["task_lists"][0]["name"], "Steps", "{clean}");
-    assert_eq!(clean["task_lists"][0]["tasks"][0]["name"], "Do it", "{clean}");
+    assert_eq!(
+        clean["task_lists"][0]["tasks"][0]["name"], "Do it",
+        "{clean}"
+    );
 }
