@@ -133,3 +133,18 @@ test("a gate's question keeps its line breaks", async ({ page }) => {
   await expect(question).toBeVisible();
   await expect.poll(async () => (await question.innerText()).split("\n").length).toBe(3);
 });
+
+test("a change gate without its question is not offered for a decision", async ({ page }) => {
+  await page.route("**/api/actions/approvals.list/invocations", (route: any) =>
+    json(route, { items: [{ ...GATE, gate: "change", kind: "pm" }], next_cursor: null }),
+  );
+  await page.route("**/api/actions/approval_policies.get/invocations", (route: any) =>
+    json(route, POLICY),
+  );
+
+  await page.goto("/approvals");
+  const row = page.locator(".approval-row");
+  await expect(row.getByText("The question of this gate is missing")).toBeVisible();
+  await expect(row.getByRole("button", { name: "Approve", exact: true })).toBeDisabled();
+  await expect(row.getByRole("button", { name: "Reject", exact: true })).toBeDisabled();
+});

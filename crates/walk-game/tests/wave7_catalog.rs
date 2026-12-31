@@ -319,4 +319,14 @@ fn the_wave7_card_surface_parses() {
     );
     assert_eq!(decide.if_match_key, None, "approvals.decide: no If-Match");
     assert!(!decide.destructive, "approvals.decide is not destructive");
+    // Anchor #4725: a person decides on the gate's own question, so the row shows it.
+    let columns: Vec<(&str, &str)> = reads[2]
+        .columns
+        .iter()
+        .map(|column| (column.label.as_str(), column.key.as_str()))
+        .collect();
+    assert!(
+        columns.contains(&("Question", "description")),
+        "/card/:card_id: the approvals read shows the question"
+    );
 }

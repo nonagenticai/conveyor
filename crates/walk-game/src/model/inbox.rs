@@ -281,6 +281,22 @@ mod tests {
     }
 
     #[test]
+    fn a_change_gate_without_its_question_offers_no_decision() {
+        // Anchor #4725: the approval covers the ids the question names.
+        let mut change: Approval = serde_json::from_value(json!({
+            "id": "change-1", "gate": "change", "allowed_decisions": ["approve", "reject"]
+        }))
+        .unwrap();
+        for description in [None, Some(" \n".to_owned())] {
+            change.description = description;
+            assert!(change.offered_decisions().is_empty());
+            assert!(change.answer("approve", "").is_err());
+        }
+        change.description = Some("Approve the scope move.\n- id-1: deliverable".into());
+        assert_eq!(change.offered_decisions(), ["approve", "reject"]);
+    }
+
+    #[test]
     fn notifications_round_trip_the_live_payloads() {
         // Captured 2026-12-08 from POST /api/actions/notifications.list/invocations on the
         // live dev server: the pending row a `messages.send` fan-out leaves, and the delivered

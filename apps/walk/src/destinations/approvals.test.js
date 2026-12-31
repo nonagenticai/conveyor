@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { makeCtx, allText, findButton, click } from "./test-dom.js";
+import { makeCtx, allText, findButton, click, texts } from "./test-dom.js";
 import { render } from "./approvals.js";
 
 test("a request-only principal sees the write and the named missing read", async () => {
@@ -33,4 +33,40 @@ test("no action is the honest planned gate", async () => {
   const { element, title } = await render(ctx);
   assert.equal(title, "Approvals is planned");
   assert.match(allText(element), /approvals\.list is not in this role's manifest/);
+});
+
+// #4725: a person decides on the gate's own question, so the row shows it, one line per id.
+const QUESTION = [
+  "Approve the scope move. The approval covers these ids:",
+  '- 00000000-0000-4000-8000-000000000001: deliverable "First"',
+  '- 00000000-0000-4000-8000-000000000002: deliverable "Second"',
+];
+
+/** @param {any} approval */
+function listing(approval) {
+  return makeCtx(["approvals.list", "approvals.decide"], {
+    invoke: () => ({ output: { items: [{ id: "gate-1", kind: "pm", status: "pending", ...approval }] } }),
+  });
+}
+
+test("a gate's question is shown line by line beside its decision", async () => {
+  const { element } = await render(listing({ gate: "change", description: QUESTION.join("\n") }));
+  const shown = texts(element);
+  for (const line of QUESTION) assert.ok(shown.includes(line), line);
+  assert.ok(findButton(element, "Approve"));
+  assert.ok(findButton(element, "Reject"));
+});
+
+test("a change gate without its question is not offered for a decision", async () => {
+  for (const description of [undefined, null, " \n"]) {
+    const { element } = await render(listing({ gate: "change", description }));
+    assert.equal(findButton(element, "Approve"), null);
+    assert.equal(findButton(element, "Reject"), null);
+    assert.match(allText(element), /The question of this gate is missing/);
+  }
+});
+
+test("another gate without a question keeps its decision", async () => {
+  const { element } = await render(listing({ gate: "procedures.publish" }));
+  assert.ok(findButton(element, "Approve"));
 });

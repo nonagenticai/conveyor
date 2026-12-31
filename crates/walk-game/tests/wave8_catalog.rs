@@ -285,6 +285,17 @@ fn the_wave8_approval_surfaces_parse_in_parity_order() {
     assert_eq!(reads[0].action, "approvals.list");
     assert_eq!(reads[1].action, "approval_policies.list");
 
+    // Anchor #4725: a person decides on the gate's own question, so the row shows it.
+    let columns: Vec<(&str, &str)> = reads[0]
+        .columns
+        .iter()
+        .map(|column| (column.label.as_str(), column.key.as_str()))
+        .collect();
+    assert!(
+        columns.contains(&("Question", "description")),
+        "/approvals: the approvals read shows the question"
+    );
+
     // Approve and Reject are the same action with a fixed decision, keyed by the row's id.
     assert_eq!(
         row_action_order(&reads[0]),
