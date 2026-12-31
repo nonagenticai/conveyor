@@ -324,6 +324,8 @@ async fn evidence_keeps_references_only() {
         {"kind": "baseline", "id": id},
         {"path": "docs/example/file.md"},
         {"evidence": [{"sha": sha}, ["#12"]]},
+        "withheld",
+        "withheld",
     ]);
     let board = f
         .approval("architecture_board", &json!({"evidence": raw}))

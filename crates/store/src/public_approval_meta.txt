@@ -11,9 +11,10 @@
 #   scenario    the scenario key or `@verify` id of the definition-of-done row it stands in
 #
 # A `meta` or `via` value with another form is published as the word `withheld`: the checks that read
-# the field must not find it absent. An evidence item of a definition-of-done row is published as
-# `withheld` when a `dod` field in it has another form, or when nothing of it may be public.
-# Everywhere else the value is dropped.
+# the field must not find it absent. An item of an evidence list is published as `withheld` when
+# nothing of it may be public, and in a definition-of-done row also when a `dod` field in it has
+# another form. A demo credit has two marks more: `placeholder` for a placeholder text, and null for
+# an item that a check refuses for its shape. A field inside an evidence item is dropped.
 
 # approval.meta. The closure checks compare the target; an absent target would pass them.
 meta target target

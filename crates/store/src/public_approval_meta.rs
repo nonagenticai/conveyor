@@ -85,13 +85,42 @@ pub(crate) fn publish_reviewed_via(rows: &mut Value) {
     });
 }
 
-/// Keep the references of each demo credit, and mark a placeholder text.
+/// Keep the references of each demo credit, and mark a placeholder text. A credit without any
+/// reference has no evidence.
 pub(crate) fn publish_reviewed_evidence(rows: &mut Value) {
     each_row(rows, |row| {
         if let Some(evidence) = row.get_mut("evidence") {
-            *evidence = references(evidence, true).unwrap_or_else(|| json!([]));
+            *evidence = match &*evidence {
+                Value::Array(items) => {
+                    let items: Vec<Value> = items.iter().map(credit).collect();
+                    if items.iter().all(|item| item == WITHHELD) {
+                        json!([])
+                    } else {
+                        Value::Array(items)
+                    }
+                }
+                item => match credit(item) {
+                    public if public == WITHHELD => json!([]),
+                    public => public,
+                },
+            };
         }
     });
+}
+
+/// The public form of one item of a demo credit. A check refuses an item without any text, so such
+/// an item never gains one here: it is published as null, which every check of a credit refuses.
+fn credit(item: &Value) -> Value {
+    let has_text = |item: &Value| {
+        let text = |value: &Value| value.as_str().is_some_and(|text| !text.trim().is_empty());
+        text(item) || item.as_object().is_some_and(|item| item.values().any(text))
+    };
+    let public = references(item, true).unwrap_or_else(|| json!(WITHHELD));
+    if has_text(&public) && !has_text(item) {
+        Value::Null
+    } else {
+        public
+    }
 }
 
 /// Keep the references of each definition-of-done row, with the scenario it verifies. The caller
@@ -181,7 +210,13 @@ fn reviewed_fields(group: &str, value: &Value) -> Value {
                 let public = match value {
                     Value::Null => return None,
                     Value::String(text) if text.is_empty() => return None,
-                    _ if form == "evidence" => references(value, false)?,
+                    Value::Array(items) if form == "evidence" => items
+                        .iter()
+                        .map(|item| references(item, false).unwrap_or_else(|| json!(WITHHELD)))
+                        .collect(),
+                    _ if form == "evidence" => {
+                        references(value, false).unwrap_or_else(|| json!(WITHHELD))
+                    }
                     _ => reviewed(group, field, value).unwrap_or_else(|| json!(WITHHELD)),
                 };
                 Some((field.clone(), public))

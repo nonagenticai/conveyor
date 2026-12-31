@@ -194,6 +194,31 @@ def appmeta_6():
     assert not check.is_reference("withheld") and not check.is_reference("placeholder")
 
 
+def typed():
+    """The reader in t10_live_governance.sh that refuses an untyped evidence item."""
+    text = (ROOT / "scripts/ci/tests/t10_live_governance.sh").read_text()
+    source = re.search(r"^def typed_evidence\(.*?(?=^\S)", text.split("PY'\n", 1)[-1], re.M | re.S)
+    assert source, "the typed-evidence reader is found"
+
+    class Refused(Exception):
+        pass
+
+    def require(condition, message):
+        if not condition:
+            raise Refused(message)
+
+    space = {"require": require, "CheckFailure": Refused}
+    exec(source[0], space)
+
+    def accepts(evidence):
+        try:
+            return space["typed_evidence"](evidence)
+        except Refused:
+            return False
+
+    return accepts
+
+
 def demo(evidence):
     """The verdict of the demo-credit check on one published credit."""
     verify = sys.modules.get("verify_project") or load(
@@ -239,10 +264,13 @@ def appmeta_7():
             return [grow(depth - 1) for _ in range(dice.randint(0, 3))]
         return {dice.choice(names): grow(depth - 1) for _ in range(dice.randint(0, 3))}
 
-    refused = [evidence for evidence in (grow(4) for _ in range(20000)) if not demo(evidence)]
-    assert len(refused) > 1000, "the shapes reach the refusal"
-    for evidence in refused:
-        assert not demo(RULE.demo(evidence)), f"a refused credit passes: {evidence}"
+    shapes = [grow(4) for _ in range(20000)]
+    shapes += [[ROW, item] for item in (None, "", " ", {}, 5, {"id": None}, {"note": 5}, SENTENCE)]
+    for reader in (demo, typed()):
+        refused = [evidence for evidence in shapes if not reader(evidence)]
+        assert 1000 < len(refused) < len(shapes) - 1000, "the shapes reach both answers"
+        for evidence in refused:
+            assert not reader(RULE.demo(evidence)), f"a refused credit passes: {evidence}"
     # Without the mark the placeholder disappears and the reference beside it passes.
     with mutated("names_placeholder", lambda _value: False):
         assert all(demo(RULE.demo(e)) for e in placeholders[:4]), "the mark keeps the credit refused"

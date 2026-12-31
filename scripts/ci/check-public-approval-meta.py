@@ -117,13 +117,12 @@ class Rule:
             form = self.form(group, name)
             if form is None or item is None or item == "":
                 continue
-            if form == "evidence":
-                public = self.references(item)
+            if form == "evidence" and isinstance(item, list):
+                kept[name] = [self.marked(self.references(value)) for value in item]
+            elif form == "evidence":
+                kept[name] = self.marked(self.references(item))
             else:
-                public = self.field(group, name, item)
-                public = WITHHELD if public is MISSING else public
-            if public is not MISSING:
-                kept[name] = public
+                kept[name] = self.marked(self.field(group, name, item))
         return kept
 
     def references(self, value: Any, mark: bool = False) -> Any:
@@ -159,9 +158,23 @@ class Rule:
     def via(self, value: Any) -> Any:
         return self.fields("via", value)
 
+    @staticmethod
+    def marked(public: Any) -> Any:
+        return WITHHELD if public is MISSING else public
+
     def demo(self, value: Any) -> Any:
-        kept = self.references(value, mark=True)
-        return [] if kept is MISSING else kept
+        """The evidence of one demo credit; without any reference it is empty."""
+        if not isinstance(value, list):
+            public = self.credit(value)
+            return [] if public == WITHHELD else public
+        items = [self.credit(item) for item in value]
+        return [] if all(item == WITHHELD for item in items) else items
+
+    def credit(self, item: Any) -> Any:
+        """One item. A check refuses an item without any text, so such an item never gains one
+        here: it is published as null, which every check of a credit refuses."""
+        public = self.marked(self.references(item, mark=True))
+        return None if has_text(public) and not has_text(item) else public
 
     def dod(self, row: dict[str, Any], scenarios: Any) -> dict[str, Any]:
         """One definition-of-done row as the projection writes it."""
@@ -202,6 +215,11 @@ class Rule:
 
 def is_reference(text: str) -> bool:
     return any(form.fullmatch(text) for form in REFERENCES)
+
+
+def has_text(item: Any) -> bool:
+    values = item.values() if isinstance(item, dict) else [item]
+    return any(isinstance(value, str) and value.strip() for value in values)
 
 
 def names_placeholder(value: Any) -> bool:
