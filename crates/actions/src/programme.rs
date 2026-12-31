@@ -632,9 +632,11 @@ pub(crate) async fn assert_project_can_close(
     let since = reopened_at(&project);
     let gate = crate::pm::latest_gate_tx(&mut *tx, tenant, project_id, "closure", since).await?;
     // A standalone project with no closure decision keeps the #302 output gate only. Once a
-    // closure gate exists (the PM's route), it governs the close even for a standalone project.
+    // closure gate exists, it governs the close even for a standalone project, and one that is
+    // still undecided refuses the close although it names no closure asset.
     if project.programme_id.is_none() && gate.is_none() {
-        return Ok(());
+        return crate::pm::refuse_pending_closure_gate_tx(&mut *tx, tenant, project_id, since)
+            .await;
     }
     if project.programme_id.is_some() {
         spine_store::assert_project_tranche_authorised_tx(&mut *tx, tenant, project_id)
@@ -768,6 +770,13 @@ pub(crate) async fn assert_project_can_close(
                 "the closure asset named by the gate does not exist",
             )
         })?;
+    if asset.kind != conveyor_domain::AssetKind::Closure || asset.project_id != Some(project_id) {
+        return Err(ActionError::new(
+            409,
+            "closure_asset_missing",
+            "the asset named by the closure gate is not a closure of this project",
+        ));
+    }
     if asset.status != AssetStatus::Approved {
         return Err(ActionError::new(
             409,

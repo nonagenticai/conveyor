@@ -11,7 +11,7 @@ use support::close::*;
 use uuid::Uuid;
 
 /// Register the account behind `subject` as `kind`.
-async fn register(pg: &support::Pg, subject: &str, kind: &str) {
+pub(crate) async fn register(pg: &support::Pg, subject: &str, kind: &str) {
     let updated = sqlx::query("UPDATE app_user SET kind = $2 WHERE oidc_subject = $1")
         .bind(subject)
         .bind(kind)
@@ -129,7 +129,7 @@ async fn policy_names(pg: &support::Pg, seeded: &support::Seeded, action: &str, 
 }
 
 /// Every decision row of a gate, whole.
-async fn decision_rows(pg: &support::Pg, gate: Uuid) -> Vec<Value> {
+pub(crate) async fn decision_rows(pg: &support::Pg, gate: Uuid) -> Vec<Value> {
     sqlx::query_scalar(
         "SELECT to_jsonb(d) FROM approval_decision d WHERE d.approval_id = $1 ORDER BY d.id",
     )
@@ -139,7 +139,7 @@ async fn decision_rows(pg: &support::Pg, gate: Uuid) -> Vec<Value> {
     .expect("read the decision rows")
 }
 
-async fn closure_gate(pg: &support::Pg, project: &str) -> Uuid {
+pub(crate) async fn closure_gate(pg: &support::Pg, project: &str) -> Uuid {
     sqlx::query_scalar(
         "SELECT id FROM approval WHERE project_id = $1::uuid AND gate = 'closure'
           ORDER BY created_at DESC, id DESC LIMIT 1",
@@ -150,7 +150,7 @@ async fn closure_gate(pg: &support::Pg, project: &str) -> Uuid {
     .expect("the closure gate")
 }
 
-async fn close_approval(
+pub(crate) async fn close_approval(
     pg: &support::Pg,
     running: &support::Running,
     seeded: &support::Seeded,
@@ -167,7 +167,11 @@ async fn close_approval(
     .await
 }
 
-async fn close_with(running: &support::Running, project: &str, approval: Uuid) -> (u16, Value) {
+pub(crate) async fn close_with(
+    running: &support::Running,
+    project: &str,
+    approval: Uuid,
+) -> (u16, Value) {
     running
         .invoke_approved(
             "projects.close",
@@ -803,6 +807,27 @@ async fn record_closure(pg: &support::Pg, project: &str, gate: Uuid, case: &Clos
             .execute(&pg.super_pool)
             .await
             .expect("a newer closure gate");
+        }
+        // A closure gate as `approvals.request` could store it before it was refused there.
+        "newer_stray_gate" | "newer_stray_gate_rejected" | "newer_empty_asset_gate" => {
+            let (status, asset) = match event {
+                "newer_stray_gate" => ("pending", json!({})),
+                "newer_stray_gate_rejected" => ("rejected", json!({})),
+                _ => ("pending", json!({"closure_asset_id": ""})),
+            };
+            sqlx::query(
+                "INSERT INTO approval
+                     (tenant_id, project_id, gate, kind, status, requested_by, meta, created_at)
+                 SELECT tenant_id, project_id, gate, kind, $2, requested_by,
+                        $3::jsonb || jsonb_build_object('newer_than', id), now()
+                   FROM approval WHERE id = $1",
+            )
+            .bind(gate)
+            .bind(status)
+            .bind(asset)
+            .execute(&pg.super_pool)
+            .await
+            .expect("a newer closure gate without an asset");
         }
         other => panic!("{}: unknown event {other}", case.case),
     }

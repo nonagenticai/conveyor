@@ -484,6 +484,26 @@ def _load_verify_project():
     return module
 
 
+def _closing_gates(approvals: list[dict]) -> list[dict]:
+    """The approvals without the closure gates that the engine does not count.
+
+    `latest_gate_tx` (crates/actions/src/pm/mod.rs) leaves out a closure gate that names no closure
+    asset: it cannot close a project, so it does not hide the gate that can. A rejected one counts,
+    because a person refused the closure. As in SQL, only an absent or null value is no asset; an
+    empty text is a value.
+    """
+
+    def counts(gate: dict) -> bool:
+        meta = gate.get("meta") if isinstance(gate.get("meta"), dict) else {}
+        return (
+            str(gate.get("gate")) != "closure"
+            or str(gate.get("status")) == "rejected"
+            or meta.get("closure_asset_id") is not None
+        )
+
+    return [gate for gate in approvals if counts(gate)]
+
+
 def _closure_gate_problem(ct: Any, project: dict, approvals: list[dict]) -> str | None:
     """The engine reads the newest closure gate since the last reopening, whatever its status."""
     since = (project.get("meta") or {}).get("reopened_at")
@@ -673,8 +693,9 @@ def _closure_engine_composition(
     ]
 
     # 3. closure gate: distinct approver, a person's decision, approved closure asset, delegation
-    gate = ct.closure_gate_result(project_id, approvals, decisions)
-    current = _closure_gate_problem(ct, row, approvals)
+    closing = _closing_gates(approvals)
+    gate = ct.closure_gate_result(project_id, closing, decisions)
+    current = _closure_gate_problem(ct, row, closing)
     if current:
         problems.append(current)
     elif not gate.ok:
@@ -729,6 +750,8 @@ def _closure_engine_composition(
         if asset is None:
             problems.append("the closure gate names no closure asset in the snapshot")
         else:
+            if str(asset.get("kind")) != "closure" or str(asset.get("project_id")) != str(row.get("id")):
+                problems.append(f"the asset {asset_id} is not a closure of this project")
             if str(asset.get("status") or "") != "approved":
                 problems.append(
                     f"the closure asset {asset_id} is {asset.get('status') or 'unknown'}, not approved"

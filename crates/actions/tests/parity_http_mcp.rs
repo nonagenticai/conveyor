@@ -1916,6 +1916,11 @@ async fn seed_parity_register(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uui
 /// UPDATE would seed a state neither principal could have produced, and would stop proving the
 /// action's precondition.
 async fn seed_pm_approved_gate(pg: &support::Pg, ctx: &Ctx, project: Uuid, gate: &str) {
+    let mut meta = json!({ "description": format!("Approve the {gate} gate") });
+    if gate == "closure" {
+        // A closure gate names its asset. This one does not exist: `pm.close` refuses it.
+        meta["closure_asset_id"] = json!(Uuid::now_v7());
+    }
     let approval = scoped(pg, ctx, async move |conn| {
         store::approval::insert_approval_tx(
             conn,
@@ -1926,7 +1931,7 @@ async fn seed_pm_approved_gate(pg: &support::Pg, ctx: &Ctx, project: Uuid, gate:
                 kind: "pm".to_owned(),
                 required_decisions: 1,
                 requested_by: Some(ctx.alice_user),
-                meta: json!({ "description": format!("Approve the {gate} gate") }),
+                meta,
                 ..store::approval::NewApproval::new(gate, "pm")
             },
         )
@@ -10596,7 +10601,7 @@ fn pm_samples() -> Vec<Sample> {
             expecting(sample, 201)
         },
         {
-            // A prepared project whose closure gate is APPROVED but names no closure asset:
+            // A prepared project whose closure gate is APPROVED but names an absent asset:
             // U4's close gate refuses `closure_asset_missing` before the status moves. The
             // refusal is the parity; the conformant close has its own suite (`programme_close`).
             let mut sample = plain("pm.close", json!({}), None);

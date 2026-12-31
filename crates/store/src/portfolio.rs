@@ -694,12 +694,29 @@ pub async fn first_project_of_programme_tx(
 const PROGRAMME_COLUMNS: &str = "id, portfolio_id, value_stream_id, name, status, owner_user_id, \
                                  shared_config, version, created_at, updated_at";
 
+/// A programme status as it is stored: trimmed and lower case, so ` Closed ` is `closed` for every
+/// condition that compares it.
+pub fn programme_status(status: &str) -> String {
+    status.trim().to_lowercase()
+}
+
 /// Insert a programme inside the caller's transaction.
+///
+/// A programme is not created closed: a new one has no closure asset, so the closure conditions
+/// [`update_programme_tx`] checks cannot hold.
 pub async fn create_programme_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     input: &NewProgrammeRow,
 ) -> Result<ProgrammeRecord, PortfolioStoreError> {
+    let status = input.status.as_deref().map(programme_status);
+    if status.as_deref() == Some("closed") {
+        return Err(PortfolioStoreError::Closure(
+            crate::spine::PlanStoreError::Illegal(
+                conveyor_domain::spine::PlanError::ClosureAssetMissing,
+            ),
+        ));
+    }
     ensure_optional_parent_tx(&mut *conn, tenant, Parent::AppUser, input.owner_user_id).await?;
     let portfolio_id = match input.portfolio_id {
         Some(id) => {
@@ -735,7 +752,7 @@ pub async fn create_programme_tx(
         .bind(portfolio_id)
         .bind(value_stream_id)
         .bind(&input.name)
-        .bind(&input.status)
+        .bind(&status)
         .bind(input.owner_user_id)
         .bind(&input.shared_config)
         .fetch_one(&mut *conn)
@@ -782,9 +799,10 @@ pub async fn update_programme_tx(
             current: current.version,
         });
     }
-    // A `closed` status is a transition, not an editable field: the same closure conditions the
-    // dedicated close runs must hold before the status can move, and the refusal writes nothing.
-    if patch.status.as_deref() == Some("closed") {
+    // A `closed` status is a transition, not an editable field: the closure conditions
+    // must hold before the status can move, and the refusal writes nothing.
+    let status = patch.status.as_deref().map(programme_status);
+    if status.as_deref() == Some("closed") {
         crate::spine::assert_programme_can_close_tx(&mut *conn, tenant, id)
             .await
             .map_err(PortfolioStoreError::Closure)?;
@@ -829,7 +847,7 @@ pub async fn update_programme_tx(
         .bind(tenant.as_uuid())
         .bind(id)
         .bind(patch.name.as_deref())
-        .bind(patch.status.as_deref())
+        .bind(status.as_deref())
         .bind(patch.owner_user_id)
         .bind(patch.shared_config.as_ref())
         .bind(patch.portfolio_id)
