@@ -137,9 +137,10 @@ tool meets the same rule as one opened with `gh`.
 
 | Head | Admitted to `main` when | Refused as |
 |---|---|---|
-| `tranche/<n>-<slug>` | it carries `Rolls-up: tranche <n>` and the tranche is complete; it is a branch of this repository | `rollup_marker_missing`, `tranche_incomplete`, `tranche_fork_forbidden` |
+| `tranche/<n>-<slug>` | it carries `Rolls-up: tranche <n>` and the tranche is complete; it is a branch of this repository; its name is the tranche's name in the record (`Tranche 0` → `tranche/0-tranche-0`); each commit that `main` lacks comes from a merged project PR of this tranche or a merged `sync/<n>-main` (`tranche_commits.py`) | `rollup_marker_missing`, `tranche_incomplete`, `tranche_fork_forbidden`, `tranche_name_wrong`, `tranche_stray_commit`, `tranche_foreign_project` |
 | `issue/<n>-<slug>` | until that moment; after it, only as an urgent fix | `tranche_route_only` |
 | `fix/<slug>` | it comes from the fork of a person who cannot write to this repository, or it is an urgent fix | `fix_branch_reserved` |
+| `publish/design-*` | never. The console's `publish.design` job makes it, but the pack is a build output that `publish-pack.yml` publishes from `main` | `publish_branch_retired` |
 | `automation/`, `dependabot/` | the bot that owns the prefix opened it. The route admits a registry refresh, but it changes only documentation, so `pr_contract.py` still refuses it (#4575) | `automation_head_forbidden`, `docs_only_pr` |
 
 - **The time of the check counts, not the age of the work.** The start is `ROUTE_SINCE` in
@@ -173,12 +174,22 @@ tool meets the same rule as one opened with `gh`.
   <how to take it back, one sentence at least>
   ```
 
-  The reviewer writes `Urgent-review: agreed <the same full commit id>` in a comment on the issue or the PR,
-  or approves that commit in a review. A push makes the agreement void: it needs a new one for the new head.
-  Before the PR exists, the comment goes on the issue. A comment from an account outside this repository does
-  not count.
-  What the check cannot see: that the PR solves one problem rests on the reviewer. When the author and
-  the reviewer use one login, that the reviewer is independent rests on trust, and the log says so.
+  The reviewer writes a comment of its own on the issue or the PR, or a review of that commit, with these
+  three lines:
+
+  ```markdown
+  Urgent-review: agreed <the same full commit id>
+  Reviewed-by: <agent role>, session <id>
+  Checked: <what was checked, in one line>
+  ```
+
+  A push makes the agreement void: it needs a new one for the new head. Before the PR exists, the comment
+  goes on the issue. A comment of `github-actions[bot]`, of another bot or app, or of an account outside this
+  repository does not count. An approval without these lines does not count either.
+
+  **Independence is not checked.** All sessions share one login, so CI cannot see whether the reviewer is
+  another session than the author, or whether the named role and session are true. Nor does it check that the
+  PR solves one problem. The log and each refusal say that independence is not checked.
 
   Such a repair waits for no open project PR, no tranche and no package before it. The rest holds: its work
   package exists and is in the approved scope, and the contract of the issue applies. The project PR still
@@ -741,9 +752,10 @@ protocol:
   published, active rows, and the publish path renders each one to static HTML.
 - **Feedback** is a `feedback`-labelled GitHub issue. The console can intake it into a project's
   intake lane (`cards.create` carrying `meta.issue`); the issue itself is not modified.
-- **Publish** enqueues `publish.design`, which rebuilds the pack and opens a pull request on the
-  homepage repository. The button never merges: the PR is the human gate, and the public site is
-  deployed by the homepage pipeline.
+- **Publish** enqueues `publish.design`, which rebuilds the pack and opens a pull request from
+  `publish/design-*`. That PR is refused (`publish_branch_retired`): the pack is a build output, and
+  `publish-pack.yml` publishes it from `main`. The last such PR is from 2026-11-20. Until the job is
+  changed, run `publish-pack.yml` instead of the button.
 - the GitHub issue is still the unit and the pushed branch is still the claim; a card created
   from the console carries `meta.issue` and is a view of the unit, never a substitute for it;
 - the console cannot open a delivery PR, merge, or edit a label — those stay the protocol above;

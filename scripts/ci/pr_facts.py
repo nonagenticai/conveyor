@@ -221,8 +221,10 @@ def urgent_review(repo: str, pull: dict) -> dict | None:
         number = int(named["n"])
     return {"url": named["url"], "number": number, "login": row["user"]["login"], "text": row.get("body") or "",
             "state": row.get("state"), "commit": row.get("commit_id"),
-            # Anybody can comment on a public repository; an app only where it is installed.
-            "insider": row.get("author_association") in ("OWNER", "MEMBER", "COLLABORATOR") or row["user"]["type"] == "Bot"}
+            # Any workflow can write as `github-actions[bot]`, so what an app or a bot writes is no review.
+            "automation": row["user"]["type"] != "User" or row["user"]["login"].endswith("[bot]") or bool(row.get("performed_via_github_app")),
+            # Anybody can comment on a public repository.
+            "insider": row.get("author_association") in ("OWNER", "MEMBER", "COLLABORATOR")}
 
 
 def collect(repo: str, number: int) -> dict:

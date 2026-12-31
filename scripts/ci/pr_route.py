@@ -13,11 +13,16 @@ WHICH BRANCH MAY TARGET MAIN
   issue/ or fix/       an urgent fix: `Urgent-fix: <reason>` in the pull request body, and the same
                        line in the body of an issue it closes. The issue keeps the record. The body also
                        has a `## Undo` section and a line `Urgent-review: <full head commit id> <link>`.
-                       The link is a comment on this pull request or its issue with the line
-                       `Urgent-review: agreed <the same id>`, or an approving review of that commit. A
-                       push makes both void. Such a fix also waits for no project PR and no tranche or
-                       package that comes first; the rest of the issue's contract still applies.
+                       The link is a comment or review of its own on this pull request or its issue, with
+                       these lines: `Urgent-review: agreed <the same id>`, `Reviewed-by: <agent role>,
+                       session <id>` and `Checked: <what was checked>`. A push makes it void. A comment of
+                       an automation account does not count. NOT CHECKED: whether the reviewer is
+                       independent. Sessions share one login, so this script cannot know it. Such a fix also
+                       waits for no project PR and no tranche or package that comes first; the rest of the
+                       issue's contract still applies.
   automation/, dependabot/   opened by the bot that owns the prefix
+  publish/design-*     never: the console's old way to publish the design pack. publish-pack.yml publishes it
+                       from main to `design-pack-live`, and the files of the pack are not kept on a branch
 
 THE MERGE QUEUE. A pull request's own run may be days old, so its green says nothing about today. The
 `checks` job runs `--queue` before the queue merges. The commit under test can contain more than one
@@ -48,6 +53,9 @@ WRITERS = {"admin", "maintain", "write"}
 URGENT_WAY = ("an urgent fix states `Urgent-fix: <reason>` in the PR body and in the issue it closes, with a `## Undo` "
               "section and `Urgent-review: <full head commit id> <link to the reviewer's comment>`")
 UNDO_RE = re.compile(r"^#{2,4}[ \t]+Undo\b[^\n]*\n(?P<text>.*?)(?=^#{1,4}[ \t]|\Z)", re.I | re.M | re.S)
+REVIEWED_BY_RE = re.compile(r"^[ \t]*Reviewed-by:[ \t]*(?P<role>[^\s<,][^<,\n]*?)[ \t]*,[ \t]*session[ \t]+(?P<session>[A-Za-z0-9][\w.:-]{3,})[ \t]*$", re.I | re.M)
+CHECKED_RE = re.compile(r"^[ \t]*Checked:[ \t]*(?P<what>[^\s<].*?)[ \t]*$", re.I | re.M)
+NOT_INDEPENDENT = "NOT checked: whether the reviewer is independent of the author, because sessions share one login"
 AGREED_RE = re.compile(r"^[ \t]*Urgent-review:[ \t]*agreed[ \t]+(?:at[ \t]+)?([0-9a-f]{40})[ \t]*$", re.I | re.M)
 ISSUE_HEAD_RE = re.compile(r"^issue/(\d+)-.")
 QUEUE_REF_RE = re.compile(r"^(?:refs/heads/)?gh-readonly-queue/(?P<base>.+)/pr-(?P<n>\d+)-[0-9a-f]{7,40}$")
@@ -117,21 +125,28 @@ def urgent_fix(facts: dict) -> tuple[bool, str]:
     elif named and not review:
         gaps.append("the comment that `Urgent-review:` names is not in this repository")
     elif named:
-        agreed = sha in AGREED_RE.findall(pr_facts.live_text(review["text"])) and (review["state"], review["commit"]) in ((None, None), ("COMMENTED", sha))
+        text = pr_facts.live_text(review["text"])
+        agreed = sha in AGREED_RE.findall(text) and (review["state"], review["commit"]) in (
+            (None, None), ("COMMENTED", sha), ("APPROVED", sha))
+        who, checked = REVIEWED_BY_RE.search(text), CHECKED_RE.search(text)
         if review["number"] not in {pull["number"], *(row["number"] for row in facts["closing_issues"])}:
             gaps.append(f"the reviewer's comment belongs to #{review['number']}, not to this PR or an issue it closes")
-        elif not agreed and (review["state"], review["commit"]) != ("APPROVED", sha):
+        elif review["automation"]:
+            gaps.append(f"{review['login']}, who agreed, is an automation account, and any workflow can write as one")
+        elif not agreed:
             gaps.append(f"{review['url']} does not say `Urgent-review: agreed {sha}`")
+        elif not who:
+            gaps.append(f"{review['url']} does not say who reviewed: `Reviewed-by: <agent role>, session <id>`")
+        elif not checked or len(checked["what"]) < MIN_REASON:
+            gaps.append(f"{review['url']} does not say what was checked: `Checked: <what was checked>`")
         elif not review["insider"]:
             gaps.append(f"{review['login']}, who agreed, is an account from outside this repository")
     if gaps:
-        return False, "; `Urgent-fix:` is stated, but " + "; ".join(gaps)
-    author, reviewer = pull["user"]["login"], review["login"]
-    trust = ("; one login wrote both the PR and the review, so that the reviewer is independent rests on trust"
-             if author.lower() == reviewer.lower() else "")
+        return False, "; `Urgent-fix:` is stated, but " + "; ".join(gaps) + f". {NOT_INDEPENDENT}"
     return True, (
-        f"urgent fix by {author} for issue #{issue['number']}: {reason}; {reviewer} agreed at {sha} ({review['url']}){trust}; "
-        "the undo is in the PR; that it solves one problem rests on the reviewer; waived: the branch rule, one PR per project, "
+        f"urgent fix by {pull['user']['login']} for issue #{issue['number']}: {reason}; {review['login']} wrote that {who['role']}, "
+        f"session {who['session']}, agreed at {sha} ({review['url']}) and checked: {checked['what']}; {NOT_INDEPENDENT}; "
+        "NOT checked: that it solves one problem; the undo is in the PR; waived: the branch rule, one PR per project, "
         "and the order of the tranches and packages")
 
 
@@ -162,6 +177,12 @@ def route(facts: dict) -> tuple[list[str], list[str]]:
             if pull["user"]["login"] in owners:
                 return [], []
             return [f"`automation_head_forbidden`: `{prefix}` belongs to {', '.join(sorted(owners))}; {way_in()}"], []
+    if ref.startswith("publish/design-"):
+        return [
+            f"`publish_branch_retired`: `{ref}` is the console's old way to publish the design pack (`publish.design`). The pack is a "
+            "build output: publish-pack.yml publishes it from main to `design-pack-live`, and git ignores its files. Close this PR and "
+            "run publish-pack.yml"
+        ], []
     said = ""
     if ref.startswith(("issue/", "fix/")):
         urgent, said = urgent_fix(facts)

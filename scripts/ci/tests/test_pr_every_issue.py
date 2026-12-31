@@ -301,7 +301,7 @@ def scenario_4():
 
 
 def scenario_5():
-    rollup = {"head": "project/ALPHA", "base": "tranche/0-x"}
+    rollup = {"head": "project/ALPHA", "base": "tranche/0-tranche-0"}
     listed = f"\n## Parts and acceptance criteria\n\n### `wp:{WP}` the package\n\n{scenario(1)}\n"
     marked = "Rolls-up: project ALPHA\nCloses #1\n\n" + part(1) + listed
     code, out = judge(marked, [ANCHOR], **rollup)

@@ -60,6 +60,8 @@ import functools
 import json
 import re
 import sys
+import unicodedata
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -186,6 +188,26 @@ def _tranche_row(record: dict[str, Any], number: int) -> dict[str, Any] | None:
         if lineage._int_value(row.get("number")) == number:
             return row
     return None
+
+
+def tranche_branch(row: dict[str, Any]) -> str | None:
+    """The one branch of a tranche: its number and its name in the record. None without a name."""
+    name = unicodedata.normalize("NFKD", str(row.get("name") or "")).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return f"tranche/{lineage._int_value(row.get('number'))}-{slug}" if slug else None
+
+
+def tranche_name_gaps(record: dict[str, Any], branch: dict[str, Any]) -> list[Gap]:
+    """Why a tranche branch is not the branch of a tranche in the record."""
+    row = _tranche_row(record, branch["number"])
+    if row is None:
+        return [Gap("unknown_tranche", f"{branch['ref']}: tranche {branch['number']} is not in the programme record")]
+    want = tranche_branch(row)
+    if want == branch["ref"]:
+        return []
+    if want is None:
+        return [Gap("tranche_name_missing", f"tranche {branch['number']} has no name in the record, so its branch cannot be known; give it one")]
+    return [Gap("tranche_name_wrong", f"tranche {branch['number']} is {row['name']!r} in the record, so its one branch is {want}, not {branch['ref']}")]
 
 
 def tranche_projects(record: dict[str, Any], number: int) -> list[dict[str, Any]]:
@@ -335,6 +357,10 @@ def pr_target_gaps(head_ref: str, base_ref: str, record: Any = None) -> list[Gap
                     f"legacy issue branch {head['ref']} targets main, not {base['ref']}",
                 )
             )
+    if norm is not None:
+        for side in (head, base):
+            if side["kind"] == "tranche":
+                gaps += tranche_name_gaps(norm, side)
     return _dedupe(gaps)
 
 
@@ -506,19 +532,32 @@ def project_scope_gaps(record: Any, project_key: str) -> list[Gap]:
                     "approved scope baseline; completeness cannot be proven",
                 )
             ]
+        rows = [node for node in norm["wbs_nodes"] if isinstance(node, dict)]
+        kinds = Counter(str(node.get("kind")) for node in rows if str(node.get("project_id")) == str(project.get("id")))
+        if kinds:
+            return _behind_plan(project_key) or [
+                Gap(
+                    "project_no_work_packages",
+                    f"the record of project {project_key} (id {project.get('id')}) is wrong: its work breakdown has "
+                    f"{', '.join(f'{count} {kind}' for kind, count in sorted(kinds.items()))} and no work package, so "
+                    "nothing in it can be delivered or accepted. Add its work packages to the record, take and approve "
+                    "a scope baseline, and let publish-pack.yml publish the record",
+                )
+            ]
         # The plan and the live record give some projects different ids (REMED, PROMPT-PARTS). A
         # project is found by its key and its packages by the id beside that key, in one record.
         known = {str(row.get("id")) for row in norm["projects"]}
-        strays = sorted(
-            {str(node.get("project_id")) for node in norm["wbs_nodes"] if isinstance(node, dict)} - known
-        )
+        strays = {str(node.get("project_id")): node for node in rows
+                  if node.get("kind") == "work_package" and str(node.get("project_id")) not in known}
         if strays:
+            named = ", ".join(f"{name} ({strays[name].get('title') or 'untitled'})" for name in sorted(strays)[:3])
             return [
                 Gap(
                     "project_ids_disagree",
-                    f"project {project_key} has id {project.get('id')} here and no work package names "
-                    f"that id, while packages name {', '.join(strays[:3])}, which is no project here; "
-                    "the plan and the live record are mixed, so read one snapshot",
+                    f"project {project_key} has id {project.get('id')} in the record, and nothing in the work breakdown "
+                    f"names that id. {len(strays)} other project id(s) in the work breakdown belong to no project: {named}. "
+                    "Either this file mixes the plan with the live record, so read one snapshot, or the record has the "
+                    "packages under a wrong project id or has none for this project, so correct it there",
                 )
             ]
         return _behind_plan(project_key) or [
@@ -1185,8 +1224,8 @@ def _self_test() -> int:
     """Minimal in-process smoke test (the full matrix is scripts/ci/tests/branch_model.sh)."""
     record = {
         "tranches": [
-            {"number": 1, "state": "closed", "depends_on_tranches": []},
-            {"number": 2, "state": "authorised", "depends_on_tranches": [1], "projects": ["T1"]},
+            {"number": 1, "name": "Tranche 1", "state": "closed", "depends_on_tranches": []},
+            {"number": 2, "name": "Tranche 2", "state": "authorised", "depends_on_tranches": [1], "projects": ["T1"]},
         ],
         "projects": [
             {"id": "p1", "key": "T1", "status": "active", "tranche": 2},

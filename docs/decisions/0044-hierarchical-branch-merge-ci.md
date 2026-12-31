@@ -61,7 +61,10 @@ main                              ← receives completed tranches only (merge qu
 1. **Branch topology and PR target.**
    - `tranche/<n>-<slug>` (e.g. `tranche/2-tranche-2`) is cut from `main` when the tranche is the
      unique authorised active tranche (or when a closed tranche is being assembled for its single
-     final merge). Its roll-up PR targets `main`.
+     final merge). Its roll-up PR targets `main`. The name is the tranche's name in the record, so
+     there is one branch per tranche (`tranche_name_wrong`). The PR brings nothing but merged project
+     PRs of this tranche and merged syncs; any other commit is refused by name
+     (`tranche_stray_commit`, `scripts/ci/tranche_commits.py`).
    - `project/<KEY>` (e.g. `project/T1`, the project key from the programme record) is cut from the
      tranche branch of the project's tranche. Work packages land on it as commits, or from a
      `wp/<project-key>-<wp8>-<slug>` branch that needs no PR: it takes in the project, that exact

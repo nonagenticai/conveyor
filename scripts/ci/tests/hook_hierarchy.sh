@@ -75,9 +75,9 @@ COMPLETE_BODY = (
 # project UNKNOWN is not in the record.
 RECORD = {
     "tranches": [
-        {"number": 0, "state": "planned", "depends_on_tranches": []},
-        {"number": 1, "state": "planned", "depends_on_tranches": [0]},
-        {"number": 2, "state": "planned", "depends_on_tranches": [0, 1]},
+        {"number": 0, "name": "Tranche 0", "state": "planned", "depends_on_tranches": []},
+        {"number": 1, "name": "Tranche 1", "state": "planned", "depends_on_tranches": [0]},
+        {"number": 2, "name": "Tranche 2", "state": "planned", "depends_on_tranches": [0, 1]},
     ],
     "projects": [
         {"id": "p0", "key": "ZZT0", "status": "active", "tranche": 0},
@@ -173,7 +173,7 @@ def urgent_repairs() -> bool:
                            CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([row or {"number": 71, "head_ref": "project/ALPHA", "base_ref": "tranche/2-x"}])):
                 allowed, why = decide_allow(pr_guard, f"gh pr create --head {head} --base {base} --body '{body}'")
             logged = log.read_text() if log.exists() else ""
-        good = allowed and "#39" in logged and "not yet checked" in logged if word is None else not allowed and word in why and not logged
+        good = allowed and "#39" in logged and "not yet checked" in logged and "never checked: whether the reviewer is independent" in logged if word is None else not allowed and word in why and not logged
         ok &= check("HBM.1", label, good, f"{why[:120]} | {logged}")
 
     dup = "duplicate_work_package_pr"

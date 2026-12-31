@@ -222,7 +222,7 @@ class Sync(unittest.TestCase):
 
     def test_pr_contract_admits_it(self):
         """@verify=SYNC.3"""
-        for base, want in (("tranche/3-x", 0), ("main", 1)):
+        for base, want in (("tranche/3-tranche-3", 0), ("main", 1)):
             pull = {"head": {"ref": "sync/3-main", "sha": "a" * 40}, "base": {"ref": base}, "body": "", "number": 1,
                     "created_at": "2027-01-04T07:00:00Z"}
             facts = {"schema": pr_facts.SCHEMA, "repo": "o/r", "pull_request": pull, "changed_files": ["docs/x.md"], "commits": [],
@@ -253,7 +253,16 @@ class Sync(unittest.TestCase):
 
         code, out = plan()
         self.assertEqual(code, 0, out)
-        self.assertEqual(json.loads((self.dir / "plan/plan.json").read_text()), {"required": {}, "sync": True})
+        # `prove` copies the digest from the plan into the attested record, for a sync as for any other PR,
+        # so a plan without one ends that step with a KeyError.
+        pull = {"head": {"ref": "sync/3-main"}, "base": {"ref": "tranche/3-x"}, "body": ""}
+        digest = rollup_scenarios.list_digest("o/r", pull)
+        self.assertEqual(json.loads((self.dir / "plan/plan.json").read_text()), {"required": {}, "sync": True, "list_digest": digest})
+        attested = self.dir / "attested.json"
+        attested.write_text(json.dumps({"scenarios": [{"id": "MAIN.1", "passed": True}]}))
+        with contextlib.redirect_stdout(io.StringIO()):
+            proved = rollup_scenarios.prove(argparse.Namespace(plan=str(self.dir / "plan/plan.json"), attested=str(attested)))
+        self.assertEqual((proved, json.loads(attested.read_text())["list_digest"]), (0, digest))
         code, out = plan("tranche/4-x")
         self.assertEqual((code, "sync_tranche_mismatch" in out), (1, True), out)
         self.commit("smuggled", {"new": "x\n"})

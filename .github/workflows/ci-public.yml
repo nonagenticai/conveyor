@@ -574,6 +574,7 @@ jobs:
           python3 -I scripts/ci/tests/test_pr_route.py
           bash scripts/ci/tests/rollup_scenarios.sh
           python3 scripts/ci/tests/test_sync_main.py
+          python3 -I scripts/ci/tests/test_tranche_commits.py
 
       - name: programme structure rules
         run: bash scripts/ci/tests/programme_structure_rules.sh
@@ -2844,7 +2845,13 @@ jobs:
               # read the newest published record: a branch can pin only an older one (#4626).
               python3 scripts/ci/live_record.py --repo "$REPO" --out "$work/live-record"
               python3 scripts/ci/branch_model.py rollup --record "$work/live-record" \
-                --head "$HEAD_REF" --base "$BASE_REF" --body "$work/pr.md" ;;
+                --head "$HEAD_REF" --base "$BASE_REF" --body "$work/pr.md"
+              if [ "${HEAD_REF%%/*}" = tranche ]; then
+                # Nothing but accepted work and main: a stray commit is refused by name.
+                git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+                python3 scripts/ci/tranche_commits.py --repo "$REPO" --tranche "$HEAD_REF" --head "$HEAD_SHA" \
+                  --main refs/remotes/origin/main --record "$work/live-record"
+              fi ;;
             sync/*)
               # Main into its tranche: no commit and no change of its own (#4626).
               python3 scripts/ci/branch_model.py target --record docs/design/data \

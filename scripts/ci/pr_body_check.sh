@@ -68,7 +68,7 @@ elif "/pulls/4185" in args:
 elif "/issues/comments/7" in args:
     print(json.dumps({"user": {"login": "reviewer", "type": "User"}, "author_association": "MEMBER",
                       "issue_url": "https://api.github.com/repos/nonagenticai/conveyor/issues/4185",
-                      "body": f"Urgent-review: agreed {sha}"}))
+                      "body": f"Urgent-review: agreed {sha}\nReviewed-by: fixture-reviewer, session 0000\nChecked: that this fixture is whole"}))
 elif "/issues/4185" in args:
     print(json.dumps({"number": 4185, "state": "open", "labels": [], "created_at": "2026-12-02T00:00:00Z",
                       "body": text("issue_body.md")}))

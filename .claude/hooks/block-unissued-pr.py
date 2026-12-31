@@ -38,7 +38,8 @@ test pin; `CONVEYOR_PR_ISSUES_JSON` alone runs the hook offline with an empty op
 An urgent repair is the exception (`scripts/ci/pr_route.py`): `issue/<n>-<slug>` to main with
 `Urgent-fix: <reason>` in the body and in issue <n>, a `## Undo` section and an `Urgent-review:` line. It
 does not wait for the project PR. This hook checks the text and logs it in `~/.claude/urgent-fix-audit.log`
-(`URGENT_FIX_AUDIT_LOG`); whether the reviewer agreed at the head is judged in CI.
+(`URGENT_FIX_AUDIT_LOG`); whether the reviewer agreed at the head is judged in CI. Nothing
+checks that the reviewer is independent.
 
 The heading rule is measured 2026-12-12: seven PRs (#2332, #2349, #2350, #2351, #2355, #2366,
 #2370) red on `pr-contract` for a body missing those sections while the advisory PR template
@@ -781,7 +782,7 @@ def _log_urgent(head: str, number: int, body: str) -> None:
     try:
         with open(path, "a", encoding="utf-8") as log:
             log.write(f"{dt.datetime.now(dt.timezone.utc).isoformat()} {head} repairs #{number}: {reason}; not yet checked: "
-                      "the reviewer's comment and the head commit (CI does that)\n")
+                      "the reviewer's comment and the head commit (CI does that); never checked: whether the reviewer is independent\n")
     except OSError:
         pass
 

@@ -154,11 +154,11 @@ def links(*numbers):
 def world():
     """What GitHub says about the packages that are merged. It lists no closed issue below main."""
     return {
-        f"repos/{REPO}/pulls/12": merged(12, "project/ALPHA", "tranche/0-start", project_body(), "2" * 40),
+        f"repos/{REPO}/pulls/12": merged(12, "project/ALPHA", "tranche/0-tranche-0", project_body(), "2" * 40),
         f"repos/{REPO}/pulls/13": merged(13, wp_branch(B1), "project/BETA", f"Closes #23\nwork package {B1}", "3" * 40),
         f"repos/{REPO}/issues/23": issue(23, OWN[B1], state="closed"),
         "graphql/12": links(), "graphql/13": links(),
-        f"repos/{REPO}/pulls?state=closed&base=tranche/0-start&per_page=100": [],
+        f"repos/{REPO}/pulls?state=closed&base=tranche/0-tranche-0&per_page=100": [],
         f"repos/{REPO}/pulls?state=closed&base=project/ALPHA&per_page=100": []}
 
 
@@ -278,11 +278,11 @@ def contract(row, issues, others=(), files=("scripts/ci/x.py",), known=None, rec
 
 
 ALL = {f"FIX.{n}": "pass" for n in range(1, 5)}
-ALPHA = ("project/ALPHA", "tranche/0-start", project_body())
+ALPHA = ("project/ALPHA", "tranche/0-tranche-0", project_body())
 # No package of ALPHA is accepted before its project PR has merged.
 WAITING = {"A1": "open", "A2": "open"}
 BEFORE = "2026-12-31T09:18:54Z"  # #4693, the last package PR that was open when the rule changed
-TRANCHE = ("tranche/0-start", "main", "Rolls-up: tranche 0")
+TRANCHE = ("tranche/0-tranche-0", "main", "Rolls-up: tranche 0")
 
 
 def rollup(head, base, marker, rec=None, results=None, change=None):
@@ -376,7 +376,7 @@ def scenario_5():
     same = project_body({A1: ["FIX.1"], A2: ["FIX.1"]})
     refused_list("two packages that share their one scenario: the first is refused", f"package_scenario_shared`: work package {A1}", same)
     refused_list("and so is the second", f"package_scenario_shared`: work package {A2}", same)
-    both = ("project/ALPHA", "tranche/0-start", project_body({A1: OWN[A1], A2: [*OWN[A2], "FIX.1"]}))
+    both = ("project/ALPHA", "tranche/0-tranche-0", project_body({A1: OWN[A1], A2: [*OWN[A2], "FIX.1"]}))
     code, out = rollup(*both, rec=record(**WAITING))
     check("a shared scenario may support a package that has its own", code == 0 and "2 package(s)" in out, out)
     code, out = rollup(*both, rec=record(**WAITING), results={**ALL, "FIX.3": "fail"})
@@ -455,14 +455,14 @@ def scenario_6():
 def scenario_7():
     for head, base, marker, want in (
         ("project/ALPHA", "main", project_body(), "wrong_base"),
-        ("tranche/0-start", "project/ALPHA", "Rolls-up: tranche 0", "wrong_base"),
-        ("project/ALPHA", "tranche/0-start", project_body()[24:], "rollup_marker_missing"),
-        ("project/ALPHA", "tranche/0-start", "<!-- Rolls-up: project ALPHA -->" + project_body()[24:], "rollup_marker_missing"),
-        ("project/GAMMA", "tranche/0-start", "Rolls-up: project GAMMA", "unknown_project"),
+        ("tranche/0-tranche-0", "project/ALPHA", "Rolls-up: tranche 0", "wrong_base"),
+        ("project/ALPHA", "tranche/0-tranche-0", project_body()[24:], "rollup_marker_missing"),
+        ("project/ALPHA", "tranche/0-tranche-0", "<!-- Rolls-up: project ALPHA -->" + project_body()[24:], "rollup_marker_missing"),
+        ("project/GAMMA", "tranche/0-tranche-0", "Rolls-up: project GAMMA", "unknown_project"),
     ):
         code, out = rollup(head, base, marker)
         check(f"{head} to {base} with {marker[:32]!r}: {want}", code == 1 and want in out, out)
-    code, out = unit("Closes #31" + dod("FIX.7"), [issue(31, ["FIX.7"])], base="tranche/0-start")
+    code, out = unit("Closes #31" + dod("FIX.7"), [issue(31, ["FIX.7"])], base="tranche/0-tranche-0")
     check("a package PR may not skip its project branch", code == 1 and "wrong_base" in out, out)
 
 
@@ -481,7 +481,7 @@ def classify(head, base, changed):
 
 
 def scenario_8():
-    for head, base in ((wp_branch(A1), "project/ALPHA"), ("project/ALPHA", "tranche/0-start"), ("tranche/0-start", "main")):
+    for head, base in ((wp_branch(A1), "project/ALPHA"), ("project/ALPHA", "tranche/0-tranche-0"), ("tranche/0-tranche-0", "main")):
         for changed in ("docs/x.md", "docs/evidence/x.json"):
             code, skipped, out = classify(head, base, changed)
             check(f"only {changed}, {head} to {base}: the tests run", code == 0 and not skipped, out)
@@ -521,7 +521,7 @@ def trees(merge="t" * 40):
 
 
 def digest(body):
-    return rollup_scenarios.list_digest(REPO, pull(12, "project/ALPHA", "tranche/0-start", body))
+    return rollup_scenarios.list_digest(REPO, pull(12, "project/ALPHA", "tranche/0-tranche-0", body))
 
 
 def attested_rows(body=None, **change):
@@ -729,7 +729,7 @@ def scenario_14():
         ("PROMPT-PARTS", "8d12c895-ded5-5b52-9701-229c02ffd0c7", "01a2c509-fa81-7844-9788-22b5113c1276"),
     ):
         text = json.dumps(record()).replace("id-ALPHA", live).replace('"ALPHA"', f'"{key}"')
-        way = (f"project/{key}", "tranche/0-start", project_body().replace("ALPHA", key))
+        way = (f"project/{key}", "tranche/0-tranche-0", project_body().replace("ALPHA", key))
         code, out = rollup(*way, rec=json.loads(text), change=lambda known, key=key: known.update(
             {f"repos/{REPO}/pulls?state=closed&base=project/{key}&per_page=100": []}))
         check(f"{key} is found by its key under its live id", code == 0 and "2 package(s)" in out, out)
@@ -739,6 +739,15 @@ def scenario_14():
         code, out = rollup(*way, rec=mixed)
         check(f"{key} with its plan id beside live packages is refused, both ids named",
               code == 1 and "project_ids_disagree" in out and plan in out and live in out, out)
+    # As the live record has 2013-THE-RESEARCHER-TOOL-SCHEMAS: phases and a deliverable, no work package, beside
+    # packages of a project that is gone. The message must say what is wrong, and with which project.
+    bare = record()
+    bare["wbs_nodes"] = [{**row, "kind": "phase"} if row["project_id"] == "id-ALPHA" else row for row in bare["wbs_nodes"]]
+    bare["wbs_nodes"].append({**bare["wbs_nodes"][-1], "id": "77777777-0000-7000-8000-000000000000", "project_id": "id-GONE"})
+    code, out = rollup(*ALPHA, rec=bare)
+    check("a project whose record has no work package is told what the record has and what to add",
+          code == 1 and "project_no_work_packages" in out and "id-ALPHA" in out and "2 phase and no work package" in out
+          and "id-GONE" not in out and "Add its work packages" in out, out)
 
 
 def scenario_17():
@@ -749,7 +758,7 @@ def scenario_17():
     text = json.dumps(record(**WAITING)).replace('"ALPHA"', '"S00"').replace(json.dumps(TITLES[A1]), json.dumps(old["title"]))
     body = project_body().replace("ALPHA", "S00")
     no_prs = {f"repos/{REPO}/pulls?state=closed&base=project/S00&per_page=100": []}
-    way = ("project/S00", "tranche/0-start")
+    way = ("project/S00", "tranche/0-tranche-0")
     code, out = rollup(*way, body.replace(A1, old["id"]), rec=json.loads(text))
     check("an id of the plan is refused, and the live id is named",
           code == 1 and "package_id_replaced" in out and old["id"] in out and f"its live id is {A1}" in out, out)
@@ -806,7 +815,7 @@ def scenario_17():
     code, out = contract(pull(50, "automation/issue-registry-1", "main", "no issue"), [])
     check("an ordinary PR to main that closes no issue still passes there", code == 0, out)
     done = subprocess.run([sys.executable, "-I", "scripts/ci/branch_model.py", "rollup", "--record", "docs/plans/architecture/a3-remediation-plan.json",
-                           "--head", "project/S00", "--base", "tranche/0-start"], capture_output=True, text=True)
+                           "--head", "project/S00", "--base", "tranche/0-tranche-0"], capture_output=True, text=True)
     check("the plan is no record of what is accepted or in scope", done.returncode == 1 and "record_not_published" in done.stdout, done.stdout + done.stderr)
 
 
@@ -824,7 +833,8 @@ def ready_issue(number, tranche, extra="", labels=("unit",)):
 SMALL = SB / "tree"  # these cases need no search through the tests of the whole repository
 SMALL.mkdir(exist_ok=True)
 REVIEW = f"https://github.com/{REPO}/pull/50#issuecomment-900"
-AGREED = {"url": REVIEW, "number": 50, "login": "reviewer", "text": f"Urgent-review: agreed {HEAD_SHA}", "state": None, "commit": None, "insider": True}
+AGREED = {"url": REVIEW, "number": 50, "login": "reviewer", "state": None, "commit": None, "automation": False, "insider": True,
+          "text": f"Urgent-review: agreed {HEAD_SHA}\nReviewed-by: conveyor-reviewer, session 0a1b2c3d\nChecked: the diff and the failing request"}
 
 
 def urgent(number, why=WHY):
@@ -860,7 +870,7 @@ def scenario_15():
                          ("without the undo", {"body": urgent(31).replace("## Undo", "## Notes")}), ("without a reviewer", {"agreed": None}),
                          ("with a review of another commit", {"body": urgent(31).replace(HEAD_SHA, "c" * 40)}),
                          ("from a package branch", {"head": wp_branch(A2), "base": "project/ALPHA"}),
-                         ("from a project branch", {"head": "project/ALPHA", "base": "tranche/0-start"})):
+                         ("from a project branch", {"head": "project/ALPHA", "base": "tranche/0-tranche-0"})):
         out = said(later, **change)
         check(f"but it does {name}", "unit_unsequenced" in out, out)
 
@@ -868,7 +878,7 @@ def scenario_15():
     def other(number, head, body="", base="main", labels=()):
         return pull(number, head, base, body, labels=[{"name": name} for name in labels])
 
-    project, wp_pr = other(51, "project/ALPHA", project_body(), "tranche/0-start"), other(52, wp_branch(A2), f"work package {A2}", "project/ALPHA")
+    project, wp_pr = other(51, "project/ALPHA", project_body(), "tranche/0-tranche-0"), other(52, wp_branch(A2), f"work package {A2}", "project/ALPHA")
     second = other(53, "issue/32-y", urgent(32), labels=("ALPHA",))
     known = {f"repos/{REPO}/issues/31": ready_issue(31, 0, WHY, ("unit", f"wp:{A2}")), f"repos/{REPO}/issues/32": ready_issue(32, 0, WHY, ("unit", "ALPHA"))}
     dup = "duplicate_work_package_pr"
@@ -883,16 +893,16 @@ def scenario_15():
             ("a repair", second, {}, False), ("a repair that its issue does not record", second, {f"repos/{REPO}/issues/32": ready_issue(32, 0, "", ("unit", "ALPHA"))}, True),
             ("a repair whose issue cannot be read", second, {f"repos/{REPO}/issues/32": None}, True), ("an ordinary issue PR", other(53, "issue/32-y", "Closes #32", labels=("ALPHA",)), {}, True)):
         answers = {key: value for key, value in {**known, **change}.items() if value is not None}
-        code, out = contract(pull(50, "project/ALPHA", "tranche/0-start", project_body() + "\nCloses #41\n"), [anchor], rec=record(**WAITING), opened=[opened], known=answers, tree=SMALL)
+        code, out = contract(pull(50, "project/ALPHA", "tranche/0-tranche-0", project_body() + "\nCloses #41\n"), [anchor], rec=record(**WAITING), opened=[opened], known=answers, tree=SMALL)
         check(f"the project PR beside {name} is {'refused' if want else 'admitted'}", (dup in out) == want, out)
 
 
 def scenario_19():
     """A tranche closes the issues of its projects: GitHub closes them only from a PR into main."""
-    done = {**merged(12, "project/ALPHA", "tranche/0-start", project_body() + "\nCloses #41\nCloses #42\n", "2" * 40)}
+    done = {**merged(12, "project/ALPHA", "tranche/0-tranche-0", project_body() + "\nCloses #41\nCloses #42\n", "2" * 40)}
     old = merged(13, wp_branch(A1), "project/ALPHA", "Closes #31", "3" * 40)
-    sync = merged(14, "sync/0-main", "tranche/0-start", "Closes #99", "4" * 40)
-    INTO = f"repos/{REPO}/pulls?state=closed&base=tranche/0-start&per_page=100"
+    sync = merged(14, "sync/0-main", "tranche/0-tranche-0", "Closes #99", "4" * 40)
+    INTO = f"repos/{REPO}/pulls?state=closed&base=tranche/0-tranche-0&per_page=100"
     known = {PACKAGE_ANCHORS: [], f"repos/{REPO}/pulls?state=closed&base=project/ALPHA&per_page=100": [old, pull(15, wp_branch(A2), "project/ALPHA", "Closes #98", state="closed")],
              **{f"repos/{REPO}/issues/{n}": issue(n, state=state) for n, state in ((31, "open"), (41, "open"), (42, "closed"))}}
     anchor, unit_issue = issue(41, labels=("work-package", "ALPHA", f"wp:{A1}")), issue(31, ["FIX.7"], ("unit", "ALPHA"))
@@ -900,7 +910,7 @@ def scenario_19():
     def said(closes, others=(done, sync), **change):
         issues = [row for row in (anchor, unit_issue, issue(77, ["FIX.9"])) if row["number"] in closes]
         body = "Rolls-up: tranche 0\n\n" + "".join(f"Closes #{n}\n" for n in closes)
-        return contract(pull(50, "tranche/0-start", "main", body), issues, known={**known, INTO: list(others), **change}, rec=record(), tree=SMALL)
+        return contract(pull(50, "tranche/0-tranche-0", "main", body), issues, known={**known, INTO: list(others), **change}, rec=record(), tree=SMALL)
 
     code, out = said((41, 31))
     check("a tranche PR that closes the issues of its projects passes, without their evidence again", code == 0, out)
@@ -924,7 +934,7 @@ def scenario_16():
     old["tranches"][0]["state"] = "planned"
     old["projects"] = [row for row in old["projects"] if row["key"] != "BETA"]
 
-    def way(want, name, row, now, issues=(), files=("scripts/ci/tests/fixture.sh",), others=()):
+    def way(want, name, row, now, issues=(), files=("scripts/ci/tests/fixture.sh",), others=(), stray=False):
         tree = Path(tempfile.mkdtemp(dir=SB))
         (tree / "docs/design/data").mkdir(parents=True)
         (tree / "docs/design/data/msp.json").write_text(json.dumps(old), encoding="utf-8")
@@ -936,6 +946,24 @@ def scenario_16():
         known.update({f"repos/{REPO}/issues/{entry['number']}": entry for entry in issues})
         known[f"repos/{REPO}/pulls?state=open&per_page=100"] = []
         known[f"repos/{REPO}/pulls?state=closed&base={row['base']['ref']}&per_page=100"] = list(others)
+        tip = HEAD_SHA
+        if row["head"]["ref"].startswith("tranche/"):
+            # The step reads the commits of the tranche: here the one of project ALPHA, and perhaps one more.
+            def git(*args):
+                return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.hooksPath=/dev/null", *args],
+                                      cwd=tree, check=True, capture_output=True, text=True).stdout.strip()
+            git("init", "-q", "-b", "main")
+            git("commit", "-q", "--allow-empty", "-m", "start")
+            git("remote", "add", "origin", str(tree))
+            git("switch", "-q", "-c", row["head"]["ref"])
+            git("commit", "-q", "--allow-empty", "-m", "project ALPHA (#12)")
+            tip = git("rev-parse", "HEAD")
+            known[f"repos/{REPO}/pulls?state=closed&base={row['head']['ref']}&per_page=100"] = [
+                merged(12, "project/ALPHA", row["head"]["ref"], project_body(), tip)]
+            known[PACKAGE_ANCHORS] = []
+            if stray:
+                git("commit", "-q", "--allow-empty", "-m", "pushed by hand")
+                tip = git("rev-parse", "HEAD")
         (SB / "gh.json").write_text(json.dumps(known), encoding="utf-8")
         (tree / "bin").mkdir()
         # The runner's clock, for every script a step starts.
@@ -954,7 +982,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
 """, encoding="utf-8")
         (tree / "bin/python3").chmod(0o755)
         env = {**GH_ENV, "PATH": f"{tree / 'bin'}:{GH_ENV['PATH']}", "REPO": REPO, "PR_NUMBER": str(row["number"]),
-               "HEAD_REF": row["head"]["ref"], "BASE_REF": row["base"]["ref"], "RUNNER_TEMP": str(tree),
+               "HEAD_REF": row["head"]["ref"], "HEAD_SHA": tip, "BASE_REF": row["base"]["ref"], "RUNNER_TEMP": str(tree),
                "GITHUB_WORKSPACE": str(tree)}
         said = ""
         codes = []
@@ -962,7 +990,8 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             done = subprocess.run(["bash", "-c", text], cwd=tree, env=env, capture_output=True, text=True)
             codes.append(done.returncode)
             said += f"[{done.returncode}] {done.stdout}{done.stderr}\n"
-        good = codes == [0, 0, 0] if want is None else codes[0] == 1 and codes[1] == 1 and want in said
+        # The other two jobs read the record and the issues; only the first one reads the commits.
+        good = codes == [0, 0, 0] if want is None else codes[0] == 1 and (stray or codes[1] == 1) and want in said
         check(name, good, said[-2500:])
 
     def package_pr(wp, number):
@@ -998,6 +1027,7 @@ As a maintainer, I want the package on its project branch, so that it is accepte
     way(None, "the project PR that lists them all enters the tranche, before any acceptance", pull(50, *ALPHA), record(**WAITING, B1="open"))
     way("tranche_incomplete", "the tranche waits for its last project", pull(50, *TRANCHE), record(B1="open"))
     way(None, "the finished tranche enters main, whatever main pins", pull(50, *TRANCHE), record())
+    way("pushed by hand) is not on main", "a finished tranche with one commit pushed by hand is refused, by name", pull(50, *TRANCHE), record(), stray=True)
 
 
 def scenario_18():

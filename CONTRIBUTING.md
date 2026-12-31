@@ -39,7 +39,8 @@ account is a person's and has no write access here. The repository's own agent s
 [`CLAUDE.md`](CLAUDE.md) and
 [`03-DELIVERY.md`](docs/plans/03-DELIVERY.md#which-branch-may-target-main) instead. Some sessions
 act under a maintainer's account, so CI cannot tell a maintainer from a session. It refuses a `fix/`
-branch from either, unless it is an urgent fix with a recorded reason, a reviewer and an undo.
+branch from either, unless it is an urgent fix with a recorded reason, a reviewer
+and an undo. CI does not check that such a reviewer is independent.
 
 Anything that changes behaviour or adds a feature starts from a report or a unit issue. A maintainer
 triages an accepted report into a `unit` issue — the full contract, with the definition of ready,

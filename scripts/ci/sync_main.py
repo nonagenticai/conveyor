@@ -73,10 +73,10 @@ def judge(base: str, head: str, main: str) -> tuple[list[str], list[str]]:
     return gaps, sorted(conflicts)
 
 
-def annotate(level: str, text: str) -> None:
+def annotate(level: str, text: str, title: str = "sync-main") -> None:
     # A file name is untrusted text: escape it so that it cannot start a workflow command.
     safe = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-    print(f"::{level} title=sync-main::{safe}")
+    print(f"::{level} title={title}::{safe}")
 
 
 def main(argv: list[str] | None = None) -> int:

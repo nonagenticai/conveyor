@@ -67,13 +67,13 @@ def status(wp: str) -> str:
 t1_needs = {"needs": ["T0"]} if needs_mode == "project" else {}
 record = {
     "tranches": [
-        {"id": "tr1", "number": 1, "state": "closed", "depends_on_tranches": [],
+        {"id": "tr1", "number": 1, "name": "Tranche 1", "state": "closed", "depends_on_tranches": [],
          "authorised_at": "2026-11-18T00:00:00+00:00", "authorisation_review_id": "rev1",
          "entry_criteria": "x", "exit_criteria": "y"},
-        {"id": "tr2", "number": 2, "state": "authorised", "depends_on_tranches": [1],
+        {"id": "tr2", "number": 2, "name": "Tranche 2", "state": "authorised", "depends_on_tranches": [1],
          "authorised_at": "2026-12-21T00:00:00+00:00", "authorisation_review_id": "rev2",
          "entry_criteria": "x", "exit_criteria": "y"},
-        {"id": "tr3", "number": 3, "state": "planned", "depends_on_tranches": [2],
+        {"id": "tr3", "number": 3, "name": "Tranche 3", "state": "planned", "depends_on_tranches": [2],
          "entry_criteria": "x", "exit_criteria": "y"},
     ],
     "tranche_reviews": [

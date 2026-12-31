@@ -38,9 +38,13 @@ UNDO = "## Undo\n\nRevert the merge commit; no data changes.\n"
 FULL = f"Closes #12\n{WHY}\nUrgent-review: {SHA} {LINK}\n\n{UNDO}"
 
 
-def review(login="reviewer", text=f"Urgent-review: agreed {SHA}", **change):
+WHO = "Reviewed-by: conveyor-reviewer, session 0a1b2c3d\nChecked: the diff, the failing request and the rollback at this commit"
+AGREED = f"Urgent-review: agreed {SHA}\n{WHO}"
+
+
+def review(login="reviewer", text=AGREED, **change):
     """What GitHub says about the comment the PR points to."""
-    return {"url": LINK, "number": 50, "login": login, "text": text, "state": None, "commit": None, "insider": True, **change}
+    return {"url": LINK, "number": 50, "login": login, "text": text, "state": None, "commit": None, "automation": False, "insider": True, **change}
 
 
 # The same script, with the clock of the runner set. The clock is not a flag or a variable of the
@@ -110,6 +114,10 @@ def scenario_1():
            permission="read")
     for head in ("wp/A-11111111-x", "project/ALPHA", "lane/x", "publish/x", "tranche-0"):
         expect(f"{head} is refused", 1, "tranche_route_only", head=head)
+    for now in (BEFORE, AFTER):
+        expect(f"the console's publish/design- branch is refused by name ({now})", 1, "publish_branch_retired", head="publish/design-20261120-115239-01a1f8cd", now=now)
+    got, out = admit(head="publish/design-7")
+    check("and it names the way that publishes the pack", "run publish-pack.yml" in out and "tranche_route_only" not in out, out)
     expect("a tranche roll-up is admitted here and judged by branch_model", 0, head="tranche/0-x")
     for source in ("guest/conveyor", None):
         expect(f"a tranche/ branch of {source} is not a roll-up", 1, "tranche_fork_forbidden", head="tranche/0-x", source=source)
@@ -287,7 +295,7 @@ def scenario_6():
     def said(name, code, word, body=FULL, agreed=review(), head="issue/12-login", **kwargs):
         expect(name, code, word, head=head, issues=recorded, body=body, agreed=agreed, **kwargs)
 
-    said("a reviewer at the exact head and an undo are enough", 0, f"reviewer agreed at {SHA}")
+    said("a reviewer at the exact head and an undo are enough", 0, f"agreed at {SHA}")
     for name, body in (("no undo section", FULL.replace(UNDO, "")), ("an empty undo section", FULL.replace("Revert the merge commit; no data changes.", "")),
                        ("an undo of one word", FULL.replace("Revert the merge commit; no data changes.", "revert")),
                        ("the undo as a placeholder", FULL.replace("Revert the merge commit; no data changes.", "<how to go back to the state before>")),
@@ -296,30 +304,61 @@ def scenario_6():
     said("an undo that is only a command counts", 0, "urgent fix by", body=FULL.replace("Revert the merge commit; no data changes.", "```\ngit revert <merge commit>\n```"))
     said("no reviewer line is refused", 1, "Urgent-review", body=FULL.replace("Urgent-review:", "Reviewed:"), agreed=None)
     said("a short commit id is refused", 1, "Urgent-review", body=FULL.replace(SHA, SHA[:10]), agreed=None)
-    said("a push after the review makes it void", 1, "is not the current head", body=FULL.replace(SHA, "b" * 40), agreed=review(text=f"Urgent-review: agreed {'b' * 40}"))
-    said("a new id in the PR does not renew the review", 1, "does not say", agreed=review(text=f"Urgent-review: agreed {'b' * 40}"))
-    said("a comment that refuses is no agreement", 1, "does not say", agreed=review(text=f"Urgent-review: refused {SHA}"))
-    said("a comment that quotes the line in code is no agreement", 1, "does not say", agreed=review(text=f"`Urgent-review: agreed {SHA}`"))
+    said("a push after the review makes it void", 1, "is not the current head", body=FULL.replace(SHA, "b" * 40), agreed=review(text=AGREED.replace(SHA, "b" * 40)))
+    said("a new id in the PR does not renew the review", 1, "does not say", agreed=review(text=AGREED.replace(SHA, "b" * 40)))
+    said("a comment that refuses is no agreement", 1, "does not say", agreed=review(text=AGREED.replace("agreed", "refused")))
+    said("a comment that quotes the line in code is no agreement", 1, "does not say", agreed=review(text=f"`Urgent-review: agreed {SHA}`\n{WHO}"))
     said("a comment on another PR is refused", 1, "belongs to", agreed=review(number=51))
-    said("a comment on the issue counts", 0, "reviewer agreed", agreed=review(number=12))
-    said("an approving review at this commit counts", 0, "reviewer agreed", agreed=review(text="", state="APPROVED", commit=SHA))
-    said("an approving review of another commit does not", 1, "does not say", agreed=review(text="", state="APPROVED", commit="b" * 40))
+    said("a comment on the issue counts", 0, "agreed at", agreed=review(number=12))
+    said("an approving review at this commit with the same lines counts", 0, "agreed at", agreed=review(state="APPROVED", commit=SHA))
+    said("an approving review without a text does not", 1, "does not say", agreed=review(text="", state="APPROVED", commit=SHA))
+    said("an approving review of another commit does not", 1, "does not say", agreed=review(state="APPROVED", commit="b" * 40))
+    said("a dismissed review does not", 1, "does not say", agreed=review(state="DISMISSED", commit=SHA))
+    for name, text, word in (
+        ("without who reviewed", AGREED.replace("Reviewed-by", "By"), "who reviewed"),
+        ("with a role and no session", AGREED.replace(", session 0a1b2c3d", ""), "who reviewed"),
+        ("with the placeholder for the reviewer", AGREED.replace("conveyor-reviewer, session 0a1b2c3d", "<agent role>, session <id>"), "who reviewed"),
+        ("without what was checked", AGREED.split("\nChecked")[0], "what was checked"),
+        ("with one word for what was checked", AGREED.split("Checked:")[0] + "Checked: all", "what was checked"),
+        ("with the placeholder for what was checked", AGREED.split("Checked:")[0] + "Checked: <what was checked, in one line>", "what was checked"),
+    ):
+        said(f"an agreement {name} is refused", 1, word, agreed=review(text=text))
+    for login in ("github-actions[bot]", "nonagenticai-claude[bot]"):
+        said(f"an agreement of {login} is refused", 1, "is an automation account", agreed=review(login=login, automation=True, insider=True))
     said("a review that asks for changes is no agreement", 1, "does not say", agreed=review(state="CHANGES_REQUESTED", commit=SHA))
     said("the word of an account from outside does not count", 1, "from outside", agreed=review(insider=False))
-    said("one login for both is reported as trust, not as proof", 0, "rests on trust", agreed=review(login=OWNER["login"]))
-    said("that it is one problem is left to the reviewer, and said", 0, "one problem rests on the reviewer")
+    open_question = "NOT checked: whether the reviewer is independent"
+    said("one login for both: the log says that independence is not checked", 0, open_question, agreed=review(login=OWNER["login"]))
+    said("two logins: the log says the same", 0, open_question)
+    said("a refusal says it too", 1, open_question, agreed=review(text="fine"))
+    said("the log names the role, the session and what was checked", 0,
+         "conveyor-reviewer, session 0a1b2c3d, agreed at " + SHA)
+    said("the log repeats what was checked", 0, "checked: the diff, the failing request")
+    said("that it is one problem is not checked, and the log says so", 0, "NOT checked: that it solves one problem")
     said("the log says that the order of the tranches does not hold", 0, "the order of the tranches")
     got, out = admit(head="issue/12-login", issues=recorded, body=FULL, agreed=review())
-    check("two logins are not called trust", got == 0 and "rests on trust" not in out, out)
+    check("nothing calls the review proven or independent", got == 0 and "proven" not in out and out.count("independent") == 1, out)
     for head in ("wp/A-11111111-x", "project/ALPHA", "lane/x"):
         said(f"{head} never qualifies", 1, "tranche_route_only", head=head)
     # The comment is read from GitHub, not from the PR.
     change = {"body": FULL, "head": "issue/12-login"}
     where = f"repos/{REPO}/issues/comments/900"
-    row = {"user": {"login": "reviewer", "type": "User"}, "author_association": "NONE", "body": f"Urgent-review: agreed {SHA}", "issue_url": f"https://api.github.com/repos/{REPO}/issues/50"}
+    row = {"user": {"login": "reviewer", "type": "User"}, "author_association": "NONE", "body": AGREED, "issue_url": f"https://api.github.com/repos/{REPO}/issues/50"}
     code, out, facts, _ = collected(**change, extra={where: row, f"repos/{REPO}/issues/12": issue()})
     check("the facts hold what GitHub says about the comment", code == 0 and facts["urgent_review"]["login"] == "reviewer" and facts["urgent_review"]["number"] == 50
           and facts["urgent_review"]["insider"] is False, out)
+    for name, extra, want in (
+        ("a person's comment is no automation", {}, False),
+        ("github-actions[bot] is automation, whatever its association", {"user": {"login": "github-actions[bot]", "type": "Bot"}, "author_association": "MEMBER"}, True),
+        ("a bot login of another type is automation", {"user": {"login": "x[bot]", "type": "User"}}, True),
+        ("an organisation is automation", {"user": {"login": "nonagenticai", "type": "Organization"}}, True),
+        ("a comment that an app wrote under a person's name is automation", {"performed_via_github_app": {"id": 1}}, True),
+    ):
+        code, out, facts, _ = collected(**change, extra={where: {**row, **extra}, f"repos/{REPO}/issues/12": issue()})
+        check(name, code == 0 and facts["urgent_review"]["automation"] is want, out)
+    bot = {**row, "user": {"login": "github-actions[bot]", "type": "Bot"}, "author_association": "NONE"}
+    code, out, facts, _ = collected(**change, extra={where: bot, f"repos/{REPO}/issues/12": issue()})
+    check("a bot is no insider for being a bot", code == 0 and facts["urgent_review"]["insider"] is False, out)
     code, out, _, _ = collected(**change, extra={f"repos/{REPO}/issues/12": issue()})
     check("a comment that does not exist refuses", code == 2 and "Urgent-review" in out, out)
 
@@ -370,8 +409,8 @@ def scenario_5():
     code, out = contract("issue/12-batch-9", "x")
     check("\"batch\" in the name does not admit a docs-only PR", code == 1 and "docs_only_pr" in out, out)
     record = SB / "record.json"
-    record.write_text(json.dumps({"tranches": [{"id": "tr0", "number": 0, "state": "authorised"}], "projects": [{"id": "p1", "key": "ALPHA", "status": "active", "meta": {"tranche": 0}}], "wbs_nodes": []}))
-    for head, base in (("project/ALPHA", "tranche/0-x"), ("tranche/0-x", "main")):
+    record.write_text(json.dumps({"tranches": [{"id": "tr0", "number": 0, "name": "Tranche 0", "state": "authorised"}], "projects": [{"id": "p1", "key": "ALPHA", "status": "active", "meta": {"tranche": 0}}], "wbs_nodes": []}))
+    for head, base in (("project/ALPHA", "tranche/0-tranche-0"), ("tranche/0-tranche-0", "main")):
         path = SB / "contract.json"
         contract(head, "<!-- Rolls-up: tranche 0 -->", base)
         done = subprocess.run([sys.executable, "scripts/ci/pr_contract.py", "--facts", str(path), "--record", str(record)],

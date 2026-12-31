@@ -96,10 +96,10 @@ import json, sys
 out, t1_state = sys.argv[1], sys.argv[2]
 record = {
     "tranches": [
-        {"id": "tr1", "number": 1, "state": t1_state, "depends_on_tranches": []},
-        {"id": "tr2", "number": 2, "state": "authorised", "depends_on_tranches": [1],
+        {"id": "tr1", "number": 1, "name": "Tranche 1", "state": t1_state, "depends_on_tranches": []},
+        {"id": "tr2", "number": 2, "name": "Tranche 2", "state": "authorised", "depends_on_tranches": [1],
          "projects": ["T1", "T2"]},
-        {"id": "tr3", "number": 3, "state": "planned", "depends_on_tranches": [2],
+        {"id": "tr3", "number": 3, "name": "Tranche 3", "state": "planned", "depends_on_tranches": [2],
          "projects": ["T3"]},
     ],
     "projects": [
