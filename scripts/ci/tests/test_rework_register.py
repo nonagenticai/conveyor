@@ -15,7 +15,8 @@
 @verify=RWR.14 "not calculated" is never read as "none open": it closes no project and clears no card
 @verify=RWR.15 the baseline checks of the archived audit report again, and stop nothing
 
-Offline: a small fixture snapshot; no design pack, database or network.
+Offline: a small fixture snapshot and fixed ledgers, so that a finding or an expired waiver in the
+repository's own ledgers turns no pull request red; no design pack, database or network.
 Run: python3 -I scripts/ci/tests/test_rework_register.py
 """
 
@@ -153,6 +154,31 @@ BROKEN = {
         register(covers={"projects": ["RED"]}), "does not cover 1 project"
     ),
 }
+
+
+FINDING = {
+    "id": "report-only-fixture", "standard": "MSP", "spec": "§8.3", "severity": "P1",
+    "title": "fixture", "problem": "fixture", "evidence": [{"source": "fixture"}],
+    "acceptance": "python3 fixture.py", "owner_project": "RED",
+}
+WAIVER = {
+    "accepted_by": "fixture", "accepted_at": "2020-01-01", "decision_ref": "fixture",
+    "expires": "2020-01-02", "reason": "fixture",
+}
+# The ledgers the rules read, by their place in the repository.
+LEDGERS = {
+    "docs/evidence/v1-conformance-findings.json": {"findings": [{**FINDING, "id": "fixed-fixture"}]},
+    "docs/evidence/conformance-baseline.json": {"entries": []},
+    "docs/evidence/rework-apply.json": {},
+    **{f"docs/evidence/record-{wave}/deep-review-findings.json": {"findings": []}
+       for wave in ("w3", "w4", "w5")},
+}
+
+
+def fix_ledgers(root: Path) -> None:
+    for name, document in LEDGERS.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(json.dumps(document), encoding="utf-8")
 
 
 class Fixture(unittest.TestCase):
@@ -301,6 +327,26 @@ class Producer(Fixture):
     def setUp(self) -> None:
         super().setUp()
         self.producer = load("derive_rework_register", SCRIPTS / "derive_rework_register.py")
+        self.named = {
+            path.resolve() for pattern in self.producer.REPOSITORY_INPUTS
+            for path in ROOT.glob(pattern)
+        }
+        ledgers = self.base / "ledgers"
+        fix_ledgers(ledgers)
+        for patch in (
+            mock.patch.multiple(
+                self.producer, **{name: self.fixed(ledgers, getattr(self.producer, name))
+                                  for name in ("V1_FINDINGS", "BASELINE", "DEEP_REVIEWS")}),
+            mock.patch.object(self.producer.rules, "_load_rework_receipt", lambda: ({}, set())),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    @staticmethod
+    def fixed(ledgers: Path, real: Path | tuple[Path, ...]) -> Path | tuple[Path, ...]:
+        if isinstance(real, tuple):
+            return tuple(Producer.fixed(ledgers, path) for path in real)
+        return ledgers / real.relative_to(ROOT)
 
     def test_rwr3_a_register_is_derived_and_a_closed_gap_leaves_it(self) -> None:
         derived, report, known = self.producer.derive(self.data)
@@ -350,7 +396,8 @@ class Producer(Fixture):
         fresh = sealed(
             register(packages=[package("fresh", "RED")], summary={"packages": 1}), self.INPUTS
         )
-        derive = mock.Mock(return_value=(copy.deepcopy(fresh), {"gaps": []}, set()))
+        report = {"gaps": [], "snapshot": SNAPSHOT}
+        derive = mock.Mock(return_value=(copy.deepcopy(fresh), report, set()))
         with mock.patch.multiple(
             self.producer, PACK=self.data, LEDGER=self.ledger,
             GAP_REPORT=self.base / "gaps.json", derive=derive,
@@ -366,11 +413,28 @@ class Producer(Fixture):
 
     def test_rwr4_a_valid_register_is_kept(self) -> None:
         self.write(self.data / "rework.json", sealed(register(), self.INPUTS))
+        self.write(self.base / "gaps.json", {"gaps": [], "snapshot": SNAPSHOT})
         for _ in range(2):
             outcome, derive = self.ensure()
             self.assertTrue(outcome.startswith("kept"), outcome)
             derive.assert_not_called()
             self.assertEqual(self.installed(), "mandatory_artefacts:RED")
+
+    def test_rwr4_a_kept_register_has_its_own_gap_report(self) -> None:
+        for label, report in (
+            ("missing", None),
+            ("not calculated", {"state": "not_calculated", "reason": "x", "snapshot": SNAPSHOT}),
+            ("foreign", {"gaps": [], "snapshot": {**SNAPSHOT, "git_sha": "b" * 40}}),
+        ):
+            with self.subTest(label):
+                self.write(self.data / "rework.json", sealed(register(), self.INPUTS))
+                (self.base / "gaps.json").unlink(missing_ok=True)
+                if report:
+                    self.write(self.base / "gaps.json", report)
+                self.assertTrue(self.ensure()[0].startswith("derived"))
+                written = json.loads((self.base / "gaps.json").read_text())
+                self.assertEqual(written, {"gaps": [], "snapshot": SNAPSHOT})
+                self.assertTrue(self.ensure()[0].startswith("kept"))
 
     def test_rwr4_changed_inputs_replace_a_register_that_is_whole(self) -> None:
         for label, inputs in (
@@ -416,10 +480,7 @@ class Producer(Fixture):
         self.producer.derive(self.data)
         active = False
         root = self.producer.ROOT.resolve()
-        named = {
-            str(path.resolve())
-            for pattern in self.producer.REPOSITORY_INPUTS for path in root.glob(pattern)
-        }
+        named = {str(path) for path in self.named}
         repository = {
             path for path in opened
             if path.startswith(f"{root}/") and "__pycache__" not in path and Path(path).is_file()
@@ -428,6 +489,8 @@ class Producer(Fixture):
         }
         self.assertIn(str(root / "governance/conformance.json"), repository)
         self.assertEqual(repository - named, set())
+        # The fixtures stand in for these, so the recording above cannot see them.
+        self.assertLessEqual({(ROOT / name).resolve() for name in LEDGERS}, self.named)
 
     def test_rwr4_every_broken_register_is_replaced(self) -> None:
         for label, (document, _) in BROKEN.items():
@@ -498,6 +561,29 @@ class Producer(Fixture):
                     variant.write_text(source.replace(old, new), encoding="utf-8")
                     with self.assertRaisesRegex(READER.RegisterError, needle):
                         self.producer.snapshot_patterns()
+
+    def test_rwr14_a_long_reason_is_masked_before_it_is_cut(self) -> None:
+        secret = "fixture" + "word"
+        for size in range(330, 420, 3):
+            url = f"postgres://svc:{secret}@db.example/x "
+            failed = subprocess.CompletedProcess([], 1, stdout="", stderr=url + "e" * size)
+            with mock.patch.object(self.producer.subprocess, "run", return_value=failed):
+                with self.assertRaises(READER.RegisterError) as caught:
+                    self.producer.standards_findings(self.data, self.base, None, self.base / "f")
+            reason = self.producer.public_reason(caught.exception)
+            self.assertNotIn(secret, reason)
+            self.assertLessEqual(len(reason), 400)
+            self.assertIn("standards findings failed (exit 1)", reason)
+
+    def test_rwr14_settle_quotes_nothing_from_an_unusable_file(self) -> None:
+        mail = "someone" + "@example.org"
+        for document in (register(schema=mail), "{" + mail, register(git_sha=mail)):
+            self.write(self.data / "rework.json", document)
+            errors = io.StringIO()
+            with contextlib.redirect_stderr(errors):
+                settled = READER.settle(self.data, self.data / "rework.json", None, "")
+            self.assertEqual(settled["state"], "not_calculated")
+            self.assertNotIn(mail, json.dumps(settled) + errors.getvalue())
 
     def test_rwr5_a_value_the_mask_misses_stops_the_publish(self) -> None:
         with mock.patch.object(self.producer, "mask", lambda value, _: value):
@@ -641,15 +727,6 @@ class Standards(Fixture):
             (self.data / name).unlink()
 
 
-FINDING = {
-    "id": "report-only-fixture", "standard": "MSP", "spec": "§8.3", "severity": "P1",
-    "title": "fixture", "problem": "fixture", "evidence": [{"source": "fixture"}],
-    "acceptance": "python3 fixture.py", "owner_project": "RED",
-}
-WAIVER = {
-    "accepted_by": "fixture", "accepted_at": "2020-01-01", "decision_ref": "fixture",
-    "expires": "2020-01-02", "reason": "fixture",
-}
 # Every step of the build that is not about the register; the real ones need the whole record.
 OTHER_STEPS = (
     "scripts/verify-claims.py", "scripts/build-coverage.py", "scripts/build-v2-coverage.py",
@@ -687,8 +764,20 @@ files += [entry(p, "../docs/" + p.relative_to(out.parent / "docs").as_posix())
 '''
 
 
+def copy_repository(root: Path, inputs: tuple[str, ...]) -> None:
+    for pattern in (
+        *inputs, "scripts/*.py", "scripts/ci/*.py", "scripts/ci/*.sh", "scripts/templates/*",
+        "scripts/ci/tests/test_rework_register.py", "docs/design/scripts/*",
+    ):
+        for source in ROOT.glob(pattern):
+            target = root / source.relative_to(ROOT)
+            if source.is_file() and not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
+
+
 class ReportOnly(Fixture):
-    """The real build and publish scripts over a copy of the repository's own rule inputs.
+    """The real build and publish scripts over a copy of the repository, with fixed ledgers.
 
     Only the steps in OTHER_STEPS and the `conveyor` binary are stand-ins.
     """
@@ -699,15 +788,8 @@ class ReportOnly(Fixture):
         cls.addClassCleanup(holder.cleanup)
         cls.template = Path(holder.name) / "repository"
         inputs = load("derive_rework_register", SCRIPTS / "derive_rework_register.py").REPOSITORY_INPUTS
-        for pattern in (
-            *inputs, "scripts/*.py", "scripts/ci/*.py", "scripts/ci/*.sh", "scripts/templates/*",
-            "docs/design/scripts/*",
-        ):
-            for source in ROOT.glob(pattern):
-                target = cls.template / source.relative_to(ROOT)
-                if source.is_file() and not target.exists():
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(source, target)
+        copy_repository(cls.template, inputs)
+        fix_ledgers(cls.template)
         for name in OTHER_STEPS:
             (cls.template / name).parent.mkdir(parents=True, exist_ok=True)
             (cls.template / name).write_text("")
@@ -926,6 +1008,101 @@ class ReportOnly(Fixture):
         )
         self.assertNotEqual(done.returncode, 0)
         self.assertNotIn("is cleared", done.stdout)
+
+
+class OtherReaders(Fixture):
+    """Everything else that reads the register or its gap report."""
+
+    REASON = "the finding x waiver expired"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.gaps = self.base / "gaps.json"
+        document = READER.not_calculated(self.data, self.REASON)
+        self.write(self.gaps, READER.gaps_not_calculated(document))
+        self.write(self.data / "rework.json", document)
+
+    def test_rwr14_the_choice_documents_show_it(self) -> None:
+        documents = load("publish_choice_documents_rwr", SCRIPTS / "publish-choice-documents.py")
+        self.write(self.data / "msp.json", {
+            "tranches": [{"id": "t0", "number": 0}], "tranche_reconciliation": [{"number": 0}]})
+        programme = json.loads((self.data / "programme.json").read_text())
+        programme["projects"].append({"id": "p0", "key": "P0", "name": "P", "meta": {}})
+        self.write(self.data / "programme.json", programme)
+
+        def summary() -> str:
+            plans = documents.build_plans(documents.load_snapshot(self.data, self.gaps))
+            return next(p["body"] for p in plans if p["category"] == "tranche-summary")
+
+        self.assertIn(f"The audit findings are not calculated: {self.REASON}", summary())
+        self.assertNotIn("No exception is recorded", summary())
+        self.write(self.gaps, {"gaps": []})
+        self.assertIn("No exception is recorded", summary())
+
+    def test_rwr14_the_choice_analysis_refuses_it(self) -> None:
+        analysis = load("build_choice_analysis_rwr", SCRIPTS / "build-choice-analysis.py")
+        with self.assertRaisesRegex(analysis.SeedError, f"not calculated: {self.REASON}"):
+            analysis.load_inputs(self.data, self.gaps, None, self.gaps)
+        self.write(self.gaps, {"gaps": [FINDING]})
+        self.assertEqual(analysis.read_gaps(self.gaps), [FINDING])
+
+    def test_rwr14_the_tranche_review_evidence_refuses_it(self) -> None:
+        self.write(self.data / "msp.json", {
+            "programme_baselines": [
+                {"id": "b", "programme_id": "p-id", "kind": "boundary", "approved_by": "x"}],
+            "benefit_profiles": [{"id": "f", "programme_id": "p-id"}],
+            "register_items": [{"id": "r", "kind": "risk", "project_id": "red-id"}],
+        })
+        programme = json.loads((self.data / "programme.json").read_text())
+        self.write(self.data / "programme.json", {**programme, "programme": programme["programme"][0]})
+        command = [
+            sys.executable, "docs/evidence/tranche-review/inputs/tranche-12/evidence.py",
+            str(self.data), "--members", "RED", "--audit", str(self.gaps),
+        ]
+        done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
+        self.assertEqual((done.returncode, done.stdout), (2, ""))
+        self.assertIn(f"not calculated: {self.REASON}", done.stderr)
+        self.write(self.gaps, {"gaps": [], "snapshot": SNAPSHOT})
+        done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_rwr14_the_safe_tranche_checks_refuse_it(self) -> None:
+        text = (SCRIPTS / "ci/tests/safet_tranches_15_17.sh").read_text(encoding="utf-8")
+        source = text[text.index("def load_rework()"):]
+        shipped = json.loads((self.data / "rework.json").read_text())
+
+        def require(condition: object, message: str) -> None:
+            if not condition:
+                raise AssertionError(message)
+
+        scope = {"require": require, "load_json": lambda _: shipped}
+        exec(source[:source.index("\n\n\n")], scope)
+        with self.assertRaisesRegex(AssertionError, f"not calculated: {self.REASON}"):
+            scope["load_rework"]()
+        shipped = register()
+        self.assertEqual(scope["load_rework"](), shipped)
+
+
+class RepositoryLedgers(unittest.TestCase):
+    def test_rwr12_a_repository_ledger_turns_no_pull_request_red(self) -> None:
+        """This suite is a required check: it must pass whatever the repository's ledgers say."""
+        holder = tempfile.TemporaryDirectory(prefix="rwr-ledgers-")
+        self.addCleanup(holder.cleanup)
+        root = Path(holder.name).resolve() / "repository"
+        inputs = load("derive_rework_register", SCRIPTS / "derive_rework_register.py").REPOSITORY_INPUTS
+        copy_repository(root, inputs)
+        name = "docs/evidence/v1-conformance-findings.json"
+        ledger = json.loads((root / name).read_text())
+        ledger["findings"].append({**FINDING, "waiver": WAIVER})
+        (root / name).write_text(json.dumps(ledger))
+        (root / "docs/evidence/rework-apply.json").write_text("{")
+        done = subprocess.run(
+            [sys.executable, "scripts/ci/tests/test_rework_register.py", "Producer",
+             "ReportOnly.test_rwr12_a_rule_that_never_ends_is_stopped",
+             "ReportOnly.test_rwr12_working_rules_replace_any_register_on_every_path"],
+            cwd=root, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr[-3000:])
 
 
 class Baseline(unittest.TestCase):
