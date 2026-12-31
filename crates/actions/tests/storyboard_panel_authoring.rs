@@ -281,6 +281,11 @@ async fn panel_image_is_generated_and_attached() {
         .await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(host.hits(), 1, "one render, one charge");
+    assert_eq!(
+        support::media_purchases(&pg, seeded.tenant_id).await,
+        [("image_gen".to_owned(), "image".to_owned(), Some(1.0))],
+        "the render is ledgered"
+    );
     assert_eq!(host.body()["prompt"], json!("a lighthouse at dusk"));
     assert_eq!(host.body()["size"], json!("512x512"));
     assert_eq!(host.body()["seed"], json!(7));

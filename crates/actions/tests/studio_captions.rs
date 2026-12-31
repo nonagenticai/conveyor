@@ -30,11 +30,13 @@ use uuid::Uuid;
 /// The credential the tenant seals under `asr.token`; long enough to be found in any leak.
 const ASR_TOKEN: &str = "asr-token-c4a9e17b";
 
-/// A 44-byte WAV header with no samples (the store's `audio/wav` check reads RIFF/WAVE).
+/// A two-second silent WAV (the store's `audio/wav` check reads RIFF/WAVE).
 fn wav() -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(44);
+    // Two seconds of silence at the byte rate below.
+    const DATA: u32 = 96_000;
+    let mut bytes = Vec::with_capacity(44 + DATA as usize);
     bytes.extend_from_slice(b"RIFF");
-    bytes.extend_from_slice(&36u32.to_le_bytes());
+    bytes.extend_from_slice(&(36 + DATA).to_le_bytes());
     bytes.extend_from_slice(b"WAVEfmt ");
     bytes.extend_from_slice(&16u32.to_le_bytes());
     bytes.extend_from_slice(&1u16.to_le_bytes()); // PCM
@@ -44,7 +46,8 @@ fn wav() -> Vec<u8> {
     bytes.extend_from_slice(&2u16.to_le_bytes()); // block align
     bytes.extend_from_slice(&16u16.to_le_bytes()); // bits
     bytes.extend_from_slice(b"data");
-    bytes.extend_from_slice(&0u32.to_le_bytes());
+    bytes.extend_from_slice(&DATA.to_le_bytes());
+    bytes.resize(44 + DATA as usize, 0);
     bytes
 }
 
@@ -558,6 +561,11 @@ async fn transcription_uses_the_tenants_asr_destination_and_stores_the_cues() {
         .expect("studio.caption_transcribe succeeds");
     assert_eq!(transcribed.status, 201, "{:?}", transcribed.body);
     assert_eq!(fx.asr.hits(), 1, "exactly one transcription");
+    assert_eq!(
+        support::media_purchases(&fx.pg, fx.alice.tenant_id).await,
+        [("asr".to_owned(), "second".to_owned(), Some(2.0))],
+        "the transcription is ledgered by the media's length"
+    );
     assert_eq!(
         fx.asr.recorder.paths(),
         vec!["POST /api/transcribe".to_owned()],

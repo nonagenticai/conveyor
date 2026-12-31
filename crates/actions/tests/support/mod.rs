@@ -2683,6 +2683,19 @@ pub async fn register_service_endpoint(
     .expect("register the tenant service endpoint");
 }
 
+/// The tenant's media purchases as the ledger holds them: surface, commercial unit and measured
+/// units, oldest first.
+pub async fn media_purchases(pg: &Pg, tenant_id: Uuid) -> Vec<(String, String, Option<f64>)> {
+    sqlx::query_as(
+        "SELECT model, usage_unit, usage_units::float8 FROM inference_call
+          WHERE tenant_id = $1 AND usage_unit IS NOT NULL ORDER BY created_at, id",
+    )
+    .bind(tenant_id)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the media purchases")
+}
+
 /// Seal one tenant secret directly, the way `service_endpoint.set` or the admin mint writes it.
 pub async fn seal_tenant_secret(pg: &Pg, tenant: TenantId, name: &str, value: &str) {
     let mut tx = begin_scoped(&pg.runtime, tenant)

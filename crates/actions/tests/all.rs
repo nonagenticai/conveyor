@@ -1005,6 +1005,8 @@ mod studio_clip_ops;
 mod studio_collab;
 #[path = "studio_generate.rs"]
 mod studio_generate;
+#[path = "studio_ledger.rs"]
+mod studio_ledger;
 #[path = "studio_loudness.rs"]
 mod studio_loudness;
 #[path = "studio_media.rs"]
