@@ -1310,6 +1310,9 @@ mod tests {
                 // conveyor#4595: enquiries over a soft limit are held for review
                 // (0340_lead_held_enquiry.sql).
                 (340, "lead held enquiry".to_owned()),
+                // conveyor#4618: an undecided held enquiry expires after 90 days
+                // (0342_lead_held_enquiry_expiry.sql).
+                (342, "lead held enquiry expiry".to_owned()),
                 // RQ-13 (MSP-3): a new campaign needs its programme and project, and neither can
                 // be removed; rows from before 0281 stay usable
                 // (0345_campaign_anchor_guard.sql; renumbered from 0340).

@@ -200,10 +200,48 @@ fn limits_note(output: &Value) -> String {
             .map_or_else(|| "—".to_owned(), |number| number.to_string())
     };
     format!(
-        "Limits in 24 hours: {} per address, {} per source, {} in total. The default numbers are estimates, not measurements; an administrator can change them under lead_intake in the tenant settings. Held enquiries stay here until somebody decides.",
+        "Limits in 24 hours: {} per address, {} per source, {} in total. The default numbers are estimates, not measurements; an administrator can change them under lead_intake in the tenant settings. An enquiry nobody decides is kept for 90 days; from day 60 this screen and the inbox announce it. It is deleted after 90 days only when automatic deletion is switched on (CONVEYOR_LEAD_RETENTION_APPLY), at least 7 days after a dated notice; while the switch is off (the default) nothing is deleted automatically.",
         limit("per_address_daily"),
         limit("per_source_daily"),
         limit("per_tenant_daily"),
+    )
+}
+
+/// The website's extra fields, one `name: value` per entry. Rendered as text, never as markup.
+fn held_details(row: &Value) -> Vec<String> {
+    row.get("details")
+        .and_then(Value::as_object)
+        .map(|details| {
+            details
+                .iter()
+                .map(|(key, value)| format!("{key}: {}", value.as_str().unwrap_or_default()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The warning about undecided enquiries that have waited the retention period; `None` when none
+/// has. The server omits `expires_from` (and sends no date anywhere) while automatic deletion is
+/// switched off: then the screen says so instead of promising a deletion. With the switch on the
+/// server sends the first deletion date and the notice names it.
+fn expiry_notice(output: &Value) -> Option<String> {
+    let count = output
+        .get("expiring_total")
+        .and_then(Value::as_u64)
+        .filter(|count| *count > 0)?;
+    Some(
+        match output
+            .get("expires_from")
+            .and_then(Value::as_str)
+            .and_then(|time| time.get(..10))
+        {
+            Some(day) => format!(
+                "{count} of these have waited 60 days or longer and will be deleted automatically, the first on {day} (UTC). Release the ones you want to keep."
+            ),
+            None => format!(
+                "{count} of these have waited 60 days or longer. Nothing is deleted automatically."
+            ),
+        },
     )
 }
 
@@ -236,7 +274,10 @@ fn HeldEnquiriesPanel() -> impl IntoView {
             return;
         }
         if decision == "dismiss" {
-            let question = format!("Erase {} selected? They cannot be brought back.", ids.len());
+            let question = format!(
+                "Erase {} selected? They cannot be brought back. Two kinds of copy stay: database backups made earlier, until they are replaced, and text the copilot already quoted, in its conversation, its proposals and the notices that ask for approval.",
+                ids.len()
+            );
             let confirmed = web_sys::window()
                 .is_some_and(|window| window.confirm_with_message(&question).unwrap_or(false));
             if !confirmed {
@@ -259,7 +300,7 @@ fn HeldEnquiriesPanel() -> impl IntoView {
                         .count();
                     if earlier > 0 {
                         refusal.set(Some(format!(
-                            "{earlier} had already been decided and kept that decision."
+                            "{earlier} had already been decided or deleted, and did not change."
                         )));
                     }
                     first_page();
@@ -328,6 +369,9 @@ fn HeldEnquiriesPanel() -> impl IntoView {
                         )}
                     </p>
                     <p class="muted" data-testid="sales-held-limits">{limits_note(&output)}</p>
+                    {expiry_notice(&output).map(|text| view! {
+                        <p role="status" data-testid="sales-held-expiry"><strong>{text}</strong></p>
+                    })}
                     <div class="formrow" style="flex-wrap:wrap;align-items:flex-end">
                         <label class="filter">
                             <span>"Order"</span>
@@ -443,7 +487,18 @@ fn HeldEnquiriesPanel() -> impl IntoView {
                                             </td>
                                             <td>{name}</td>
                                             <td>{field_text(row, "address")}</td>
-                                            <td>{field_text(row, "message")}</td>
+                                            <td>
+                                                {field_text(row, "message")}
+                                                <div class="muted mono" data-testid="sales-held-reference">
+                                                    "Reference: "{field_text(row, "reference")}
+                                                </div>
+                                                {held_details(row)
+                                                    .into_iter()
+                                                    .map(|line| view! {
+                                                        <div class="muted" data-testid="sales-held-detail">{line}</div>
+                                                    })
+                                                    .collect_view()}
+                                            </td>
                                             <td>{field_text(row, "source")}</td>
                                             <td>{held_reason(row)}</td>
                                             <td class="muted mono">{field_text(row, "created_at")}</td>

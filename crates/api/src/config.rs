@@ -240,6 +240,10 @@ pub struct Config {
     pub admin_user_issuers: Vec<String>,
     /// `CONVEYOR_ADMIN_USER_ROLES` — portal realm roles accepted for the forwarded human.
     pub admin_user_roles: Vec<String>,
+    /// `CONVEYOR_LEAD_RETENTION_APPLY` — whether the held-enquiry retention job may delete
+    /// (#4618). Off unless deliberately set truthy; off counts and logs what it would delete
+    /// and sends undated advisory notices instead.
+    pub lead_retention_apply: bool,
 }
 
 impl Config {
@@ -272,6 +276,7 @@ impl Config {
                 .as_ref()
                 .map(|secret| secret.expose().to_owned()),
             github_api_base: self.github_api_base.clone(),
+            lead_retention_apply: self.lead_retention_apply,
         }
     }
 
@@ -454,6 +459,9 @@ impl Config {
             admin_door_role,
             admin_user_issuers,
             admin_user_roles,
+            lead_retention_apply: conveyor_actions::lead_held::parse_retention_apply(
+                get(conveyor_actions::lead_held::RETENTION_APPLY_ENV).as_deref(),
+            ),
         })
     }
 
@@ -879,6 +887,33 @@ mod tests {
             .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
             .collect();
         Config::from_lookup(|k| map.get(k).cloned())
+    }
+
+    #[test]
+    fn the_lead_retention_switch_is_off_unless_exactly_truthy() {
+        assert!(!cfg(&[]).unwrap().lead_retention_apply, "absent is off");
+        assert!(
+            !cfg(&[("CONVEYOR_LEAD_RETENTION_APPLY", "")])
+                .unwrap()
+                .lead_retention_apply,
+            "empty is off"
+        );
+        for bad in [" ", "0", "false", "no", "off", "ture", "aply", "yes1", "2"] {
+            assert!(
+                !cfg(&[("CONVEYOR_LEAD_RETENTION_APPLY", bad)])
+                    .unwrap()
+                    .lead_retention_apply,
+                "{bad:?} must leave the switch off"
+            );
+        }
+        for good in ["1", "true", "TRUE", " yes ", " on "] {
+            assert!(
+                cfg(&[("CONVEYOR_LEAD_RETENTION_APPLY", good)])
+                    .unwrap()
+                    .lead_retention_apply,
+                "{good:?} must switch it on"
+            );
+        }
     }
 
     #[test]

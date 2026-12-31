@@ -65,10 +65,10 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
     `principle_derivation` and `principle_realization` (33 AP-01..AP-33 entries each, grounded in
     the PF-1 v5 catalogue snapshot and the P0 preliminary derivation/realization views); served
     from the snapshot, no live row claimed.
-  * Phase C (ADMC.5): the measured committed-HEAD state (423 tables, 13 contexts, 5314 columns,
-    28 core entities, 2022 glossary terms, 13 tenancy_allowlist, 410 force-RLS, 1134 FK
-    relationships on 385 entities, lifecycle 263/149/11, 334 committed migration files ending 0340,
-    migrate.rs pin 340, HEAD 68cb69f25a) and three prepared diagram artefacts under the seeded
+  * Phase C (ADMC.5): the measured committed-HEAD state (423 tables, 13 contexts, 5315 columns,
+    28 core entities, 2023 glossary terms, 13 tenancy_allowlist, 410 force-RLS, 1134 FK
+    relationships on 385 entities, lifecycle 263/149/11, 336 committed migration files ending 0345,
+    migrate.rs pin 345, HEAD 68cb69f25a) and three prepared diagram artefacts under the seeded
     c/hld types `conceptual_data` (10 entries CD-01..CD-10), `logical_data` (12 entries
     LD-01..LD-12) and `data_dissemination` (10 entries DD-01..DD-10: 7 external stores + 3
     rules), each entry source-grounded; plus the seeded mandatory `data_entity_catalog` catalogue
@@ -179,10 +179,10 @@ MODEL_COUNT_PROSE_RE = re.compile(
     r"(\d+)\s+elements\s*[/,]\s*(\d+)\s+relationships\s*[/,]\s*(\d+)\s+views"
 )
 C_MEASURED = {
-    "tables": 423, "contexts": 13, "columns": 5314, "core_entities": 28, "glossary_terms": 2022,
+    "tables": 423, "contexts": 13, "columns": 5315, "core_entities": 28, "glossary_terms": 2023,
     "tenancy_allowlist": 13, "force_rls_tables": 410, "fk_relationships": 1134,
-    "entities_with_fk": 385, "external_stores": 7, "committed_migration_files": 334,
-    "highest_version": 340, "migrate_rs_pin": 340,
+    "entities_with_fk": 385, "external_stores": 7, "committed_migration_files": 336,
+    "highest_version": 345, "migrate_rs_pin": 345,
 }
 C_CONTEXT_COUNTS = {"delivery": 58, "spine": 46, "work": 89, "knowledge": 99, "architecture": 39,
                     "inference": 29, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
@@ -1426,7 +1426,7 @@ def main() -> int:
     f_gap2 = next((g for g in f_gaps if isinstance(g, dict) and g.get("id") == "ADM-F-GAP-02"), None)
     if f_gap2 is not None:
         ft = str(f_gap2.get("text", ""))
-        for needle in ("68cb69f25a", "0340_lead_held_enquiry.sql", "lead held enquiry", "340"):
+        for needle in ("68cb69f25a", "0345_campaign_anchor_guard.sql", "campaign anchor guard", "345"):
             if needle not in ft:
                 errors.append(f"phase_f ADM-F-GAP-02 text lacks the current ledger fact {needle!r}")
     forbidden_live_keys(phase_f, "phase_f", errors)
@@ -1921,10 +1921,10 @@ def main() -> int:
         for field in ("measured_at", "measurement", "highest_committed_migration", "next_free_committed_id", "note", "source"):
             if not isinstance(c_ms.get(field), str) or not c_ms[field].strip():
                 errors.append(f"phase_c.measured_state missing {field}")
-        if c_ms.get("highest_committed_migration") != "migrations/0340_lead_held_enquiry.sql":
-            errors.append("phase_c.measured_state.highest_committed_migration must be 0340_lead_held_enquiry.sql")
-        if c_ms.get("next_free_committed_id") != "0341":
-            errors.append("phase_c.measured_state.next_free_committed_id must be 0341")
+        if c_ms.get("highest_committed_migration") != "migrations/0345_campaign_anchor_guard.sql":
+            errors.append("phase_c.measured_state.highest_committed_migration must be 0345_campaign_anchor_guard.sql")
+        if c_ms.get("next_free_committed_id") != "0346":
+            errors.append("phase_c.measured_state.next_free_committed_id must be 0346")
         if c_ms.get("lifecycle") != C_LIFECYCLE:
             errors.append(f"phase_c.measured_state.lifecycle is {c_ms.get('lifecycle')!r}, expected {C_LIFECYCLE}")
         if c_ms.get("classification_counts") != C_CLASSIFICATION:
@@ -1959,8 +1959,8 @@ def main() -> int:
             errors.append(f"phase_c {ckey}: purpose/scope still calls migrations untracked")
         if ckey in ("conceptual_data", "logical_data") and "68cb69f25a" not in blob:
             errors.append(f"phase_c {ckey}: purpose/scope does not state committed HEAD 68cb69f25a")
-        if not (ROOT / "migrations/0340_lead_held_enquiry.sql").is_file():
-            errors.append("committed migration 0340_lead_held_enquiry.sql is missing")
+        if not (ROOT / "migrations/0345_campaign_anchor_guard.sql").is_file():
+            errors.append("committed migration 0345_campaign_anchor_guard.sql is missing")
         c_migrate_text = read_text(ROOT / MIGRATE_REL, errors, MIGRATE_REL)
         if not re.search(r'\(\s*288,\s*"capability domain vocabulary"', c_migrate_text):
             errors.append(f"{MIGRATE_REL}: migration 288 pin is missing")
@@ -1969,11 +1969,11 @@ def main() -> int:
         review_text = read_text(ROOT / C_REVIEW_REL, errors, C_REVIEW_REL)
         review_norm = " ".join(review_text.split())
         for needle in (
-            "423 tables in 13 bounded contexts", "5314 columns and 28 core entities",
-            "2022 glossary terms", "1134 foreign-key relationships on 385 entities",
+            "423 tables in 13 bounded contexts", "5315 columns and 28 core entities",
+            "2023 glossary terms", "1134 foreign-key relationships on 385 entities",
             "263 mutable / 149 append-only / 11 configuration lifecycle classes",
             "13 `tenancy_allowlist` tables (410 force-RLS, 13 none)",
-            "334 migration files", "0340_lead_held_enquiry.sql",
+            "336 migration files", "0345_campaign_anchor_guard.sql",
         ):
             if needle not in review_norm:
                 errors.append(f"{C_REVIEW_REL}: missing the committed measurement statement {needle!r}")
@@ -2316,8 +2316,8 @@ def main() -> int:
     ):
         for gap in gaps_list:
             if isinstance(gap, dict) and gap.get("id") == gid:
-                if "migrations/0340_lead_held_enquiry.sql" not in str(gap.get("source", "")):
-                    errors.append(f"{label} gap {gid}: source does not cite the highest committed migration 0340")
+                if "migrations/0345_campaign_anchor_guard.sql" not in str(gap.get("source", "")):
+                    errors.append(f"{label} gap {gid}: source does not cite the highest committed migration 0337")
     payload_text = json.dumps(data, ensure_ascii=False)
     for stale_range in ("0258–265", "0258–0265", "0258–0266"):
         if stale_range in payload_text:
@@ -2359,7 +2359,7 @@ def main() -> int:
             "architecture_soi_missing",
             "architecture_review_missing",
             "architecture_artifact_model_stale",
-            "0340_lead_held_enquiry.sql",
+            "0345_campaign_anchor_guard.sql",
             "0285_phase_d_technology_artifact_types.sql",
             "P-tranche-16",
             "plan | do | check | act",
@@ -2374,7 +2374,7 @@ def main() -> int:
             "`logical_data`",
             "`data_dissemination`",
             "423 tables",
-            "5314 columns",
+            "5315 columns",
             "ADM-P-GAP-01",
             "ADM-C-GAP-01",
             "Phase B — Business Architecture",
@@ -2481,7 +2481,7 @@ def main() -> int:
         f"{len(cs_entries)} candidate_solutions entries; Phase H {len(triggers)} change triggers, CHG-01, prepared "
         "request_for_architecture; Phase A prepared Statement of Architecture Work, "
         f"{len(sh_entries)} stakeholder_map entries (11 authored edges), {len(rq_entries)} requirements_catalog entries; "
-        f"Phase F {len(f_entries)} implementation_migration_plan entries (migration 337 measured, 4 gaps); "
+        f"Phase F {len(f_entries)} implementation_migration_plan entries (migration 345 measured, 4 gaps); "
         f"Phase G {len(g_entries)} compliance_review entries (6 compliance levels, PT-2 prepared acts, 7 gaps); "
         "Preliminary live-adopted adm_profile conveyor-software-delivery v3 cited, 34 terminology terms, "
         "architecture capability project plan 5 projects / 11 milestones / 28 work packages, and 3 mandatory "

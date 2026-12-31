@@ -417,3 +417,54 @@ test("@verify=LEADLIM.11 held enquiries are paged, ordered and decided in bulk",
     decision: "dismiss",
   });
 });
+
+test("@verify=LEADRET.7 @verify=LEADRET.11 the Sales screen warns before held enquiries are deleted and shows their extra fields as text", async ({ page }) => {
+  let expiring = 2;
+  await stubAction(page, "sdr.policy_get", 200, { output: POLICY_OUTPUT });
+  await stubAction(page, "lead.handover_list", 200, { output: { items: [] } });
+  await stubAction(page, "strategy.icp_list", 200, { output: { items: [] } });
+  await page.route("**/api/actions/lead.held_list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          items: [
+            {
+              id: "00000000-0000-0000-0000-000000000001",
+              address: "reader@example.com",
+              source: "merqi-site",
+              name: "Reader",
+              message: "Still waiting",
+              reference: "00000000-0000-5000-8000-0000000000aa",
+              details: { company: "Reader Ltd", phone: "<b>+31 20 000 0000</b>" },
+              reason: "source_limit",
+              created_at: "2026-10-01T09:00:00Z",
+            },
+          ],
+          held_total: 3,
+          held_ceiling: 2500,
+          limits: { per_address_daily: 5, per_source_daily: 100, per_tenant_daily: 200 },
+          expiring_total: expiring,
+          ...(expiring > 0 ? { expires_from: "2026-12-30T09:00:00Z" } : {}),
+        },
+      }),
+    }),
+  );
+
+  await page.goto("/sales");
+  const notice = page.getByTestId("sales-held-expiry");
+  await expect(notice).toContainText("2 of these have waited 60 days or longer");
+  await expect(notice).toContainText("the first on 2026-12-30");
+
+  // LEADRET.11: the website's extra fields are readable, as text and never as markup.
+  const details = page.getByTestId("sales-held-detail");
+  await expect(details).toHaveText(["company: Reader Ltd", "phone: <b>+31 20 000 0000</b>"]);
+  // The reference a sender may quote.
+  await expect(page.getByTestId("sales-held-reference")).toHaveText("Reference: 00000000-0000-5000-8000-0000000000aa");
+
+  expiring = 0;
+  await page.reload();
+  await expect(page.getByTestId("sales-held-table")).toContainText("Still waiting");
+  await expect(notice).toHaveCount(0);
+});

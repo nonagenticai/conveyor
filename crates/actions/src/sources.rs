@@ -25,6 +25,10 @@ pub struct IntegrationSources {
     pub github_read_token: Option<String>,
     /// `CONVEYOR_GITHUB_API_BASE` — the GitHub API base; the tests point it at a stub.
     pub github_api_base: String,
+    /// `CONVEYOR_LEAD_RETENTION_APPLY` — whether the held-enquiry retention job may delete
+    /// (#4618). Off unless deliberately set truthy; the Sales screen reads it to decide whether
+    /// the notice carries a deletion date, and the sweep uses it to decide whether to delete.
+    pub lead_retention_apply: bool,
 }
 
 impl IntegrationSources {
@@ -42,6 +46,9 @@ impl IntegrationSources {
         Self {
             github_read_token: get("GITHUB_READ_TOKEN").filter(|value| !value.trim().is_empty()),
             github_api_base: api.trim().trim_end_matches('/').to_owned(),
+            lead_retention_apply: crate::lead_held::parse_retention_apply(
+                get(crate::lead_held::RETENTION_APPLY_ENV).as_deref(),
+            ),
         }
     }
 
@@ -57,6 +64,7 @@ impl Default for IntegrationSources {
         Self {
             github_read_token: None,
             github_api_base: Self::DEFAULT_GITHUB_API.to_owned(),
+            lead_retention_apply: false,
         }
     }
 }
@@ -69,6 +77,7 @@ impl std::fmt::Debug for IntegrationSources {
                 &self.github_read_token.as_ref().map(|_| "<redacted>"),
             )
             .field("github_api_base", &self.github_api_base)
+            .field("lead_retention_apply", &self.lead_retention_apply)
             .finish()
     }
 }
@@ -99,6 +108,28 @@ mod tests {
     }
 
     #[test]
+    fn the_retention_switch_defaults_off_and_follows_the_variable() {
+        assert!(
+            !IntegrationSources::from_lookup(|_| None).lead_retention_apply,
+            "off unless set"
+        );
+        assert!(
+            IntegrationSources::from_lookup(|key| match key {
+                "CONVEYOR_LEAD_RETENTION_APPLY" => Some("1".into()),
+                _ => None,
+            })
+            .lead_retention_apply
+        );
+        assert!(
+            !IntegrationSources::from_lookup(|key| match key {
+                "CONVEYOR_LEAD_RETENTION_APPLY" => Some("0".into()),
+                _ => None,
+            })
+            .lead_retention_apply
+        );
+    }
+
+    #[test]
     fn an_empty_token_is_none() {
         let sources = IntegrationSources::from_lookup(|key| match key {
             "GITHUB_READ_TOKEN" => Some("   ".into()),
@@ -112,6 +143,7 @@ mod tests {
         let sources = IntegrationSources {
             github_read_token: Some("ghp_secret_token_value".into()),
             github_api_base: IntegrationSources::DEFAULT_GITHUB_API.into(),
+            lead_retention_apply: false,
         };
         let debug = format!("{sources:?}");
         assert!(!debug.contains("ghp_secret_token_value"), "{debug}");

@@ -231,12 +231,12 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 are **computed, never stored** (§10.3, §4.7).
 
 Measured footprint (2026-12-26, HEAD `68cb69f25a`; `python3 -I scripts/check-data-architecture.py --root . --check` and
-`ls migrations/*.sql | wc -l`): **334 migration files** under `migrations/` through `0340_lead_held_enquiry.sql` (main's `0267`–`0279` keep their numbers; the research lane's block is `0290`–`0328`; the lane's block is `0280`–`0289` with `0330_sales_acceptance_invoice_bridge.sql`, `0331_tranche_reopen.sql` and `0332_wbs_dependency.sql` renumbered at the 2026-12-26 merges over main's `0329_turn_client_key.sql`, and `0333_surface_action_nonce.sql`–`0338_run_started_by.sql` renumbered above 0332 at the 2026-12-28 Batch A fold; `0289_produce_qc_result.sql` adds the direct `produce.qc` result read model, `0330_sales_acceptance_invoice_bridge.sql` links `erp_invoice` to `sales_contract_acceptance`, `0331_tranche_reopen.sql` adds `programme_tranche.authorisation_approval_id`, `0332_wbs_dependency.sql` adds the typed WBS dependency table, `0333_surface_action_nonce.sql` adds the surface action nonce table, `0334_portfolio_recommendation_truth.sql` adds recommendation truth, `0335_authoring_promote_provenance.sql` adds promotion provenance, `0336_slot_sync_replay.sql` adds slot-sync replay history and `0338_run_started_by.sql` raises the capability agent timeout bound); the catalogue
+`ls migrations/*.sql | wc -l`): **336 migration files** under `migrations/` through `0345_campaign_anchor_guard.sql` (main's `0267`–`0279` keep their numbers; the research lane's block is `0290`–`0328`; the lane's block is `0280`–`0289` with `0330_sales_acceptance_invoice_bridge.sql`, `0331_tranche_reopen.sql` and `0332_wbs_dependency.sql` renumbered at the 2026-12-26 merges over main's `0329_turn_client_key.sql`, and `0333_surface_action_nonce.sql`–`0338_run_started_by.sql` renumbered above 0332 at the 2026-12-28 Batch A fold; `0289_produce_qc_result.sql` adds the direct `produce.qc` result read model, `0330_sales_acceptance_invoice_bridge.sql` links `erp_invoice` to `sales_contract_acceptance`, `0331_tranche_reopen.sql` adds `programme_tranche.authorisation_approval_id`, `0332_wbs_dependency.sql` adds the typed WBS dependency table, `0333_surface_action_nonce.sql` adds the surface action nonce table, `0334_portfolio_recommendation_truth.sql` adds recommendation truth, `0335_authoring_promote_provenance.sql` adds promotion provenance, `0336_slot_sync_replay.sql` adds slot-sync replay history and `0338_run_started_by.sql` raises the capability agent timeout bound); the catalogue
 `docs/design/architecture/data-entities.json` derives **423 tables in 13 bounded contexts**, 28 core entities, **410 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
 `commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
 `gate_kind`, `host_registry`, `master_entity`, `platform_admin`, `signup_approvals`,
 `source_of_truth_matrix`, `tenant`, `worker_heartbeat`), 1134 foreign-key relationships across 385
-entities, 2022 glossary terms (a non-empty `glossary_term` on all 423 rows), and a lifecycle split of 263 mutable-in-place / 149 append-only / 11 configuration with
+entities, 2023 glossary terms (a non-empty `glossary_term` on all 423 rows), and a lifecycle split of 263 mutable-in-place / 149 append-only / 11 configuration with
 zero soft-delete tables. `coverage.json` attributes **151 table sightings across 32 projects**,
 **444 action declarations across 34 projects** and **57 module sightings across 34 projects**; a
 table sighting is a per-project attribution, not a deduplicated schema count. The full-scope review is
@@ -439,7 +439,7 @@ measurement in §5.3 is `to measure`.
    fresh live probe by this document remains `to measure`.
 2. Which seeded jobs are bound to a published immutable release, and which of the 21 `active` jobs
    have live runs.
-3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 423 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-28; `423 tables in 13 bounded contexts; 5314 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the tree — (423 tables; 334 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0340_lead_held_enquiry.sql`), while the **live** table count remains to measure.
+3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 423 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-28; `423 tables in 13 bounded contexts; 5315 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the tree — (423 tables; 336 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0345_campaign_anchor_guard.sql`), while the **live** table count remains to measure.
 4. Whether the 1548 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
@@ -447,7 +447,7 @@ measurement in §5.3 is `to measure`.
    retention.
 8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at HEAD: every catalogued
    table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
-   (423 tables; 334 migrations through `0340_lead_held_enquiry.sql`; 269 at `6b56c67aa7`).
+   (423 tables; 336 migrations through `0345_campaign_anchor_guard.sql`; 269 at `6b56c67aa7`).
 9. The measured architecture maturity score (the capability model's column is a target, not a
    measured value). The recorded baseline assessment exists — 2026-11-19, nine dimensions,
    `docs/plans/architecture/preliminary/architecture-maturity-model.md` §3 and

@@ -853,6 +853,8 @@ pub struct DeliveryOut {
     pub id: String,
     /// The message it delivers.
     pub message_id: String,
+    /// The text of that message.
+    pub body: String,
     /// `web | telegram | mcp`.
     pub channel_kind: String,
     /// The channel's address for this recipient.

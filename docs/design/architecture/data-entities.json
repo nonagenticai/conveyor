@@ -12166,13 +12166,19 @@
     },
     {
       "term": "lead_held_enquiry",
-      "definition": "The `lead_held_enquiry` table holds website enquiries that arrived over a limit until a person releases or dismisses them (#4595).",
+      "definition": "The `lead_held_enquiry` table holds website enquiries that arrived over a limit until a person releases or dismisses them, or until they are erased after 90 days without a decision (#4595, #4618).",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
     },
     {
       "term": "held_enquiry_id",
       "definition": "Identifier of the held enquiry a released lead capture came from.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "expiry_notice_at",
+      "definition": "When people were told that a held enquiry will be erased automatically.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
     },
@@ -52024,7 +52030,7 @@
       "created_in": "0340_lead_held_enquiry.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
-      "definition": "The `lead_held_enquiry` table holds website enquiries that arrived over a limit until a person releases or dismisses them (#4595).",
+      "definition": "The `lead_held_enquiry` table holds website enquiries that arrived over a limit until a person releases or dismisses them, or until they are erased after 90 days without a decision (#4595, #4618).",
       "glossary_term": "lead_held_enquiry",
       "owner": "conveyor-work-data-owner",
       "classification": "confidential",
@@ -52109,9 +52115,9 @@
           "default": "'held'",
           "constraints": [
             "check: ( (status = 'held' AND address IS NOT NULL AND content IS NOT NULL AND content_sha256 IS NOT NULL AND decided_at IS NULL) OR (status <> 'held' AND address IS NULL AND content IS NULL AND content_sha256 IS NULL AND decided_at IS NOT NULL) )",
-            "check: (status IN ('held', 'released', 'dismissed'))"
+            "check: (status IN ('held', 'released', 'dismissed', 'expired'))"
           ],
-          "definition": "held, released or dismissed.",
+          "definition": "held, released, dismissed or expired (erased after 90 days without a decision).",
           "glossary_term": "status",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
@@ -52125,7 +52131,7 @@
           "constraints": [
             "check: ( (status = 'held' AND address IS NOT NULL AND content IS NOT NULL AND content_sha256 IS NOT NULL AND decided_at IS NULL) OR (status <> 'held' AND address IS NULL AND content IS NULL AND content_sha256 IS NULL AND decided_at IS NOT NULL) )"
           ],
-          "definition": "Normalised sender address; cleared when the enquiry is decided.",
+          "definition": "Normalised sender address; cleared when the enquiry is decided or erased after 90 days.",
           "glossary_term": "address",
           "owner": "conveyor-work-data-owner",
           "classification": "confidential",
@@ -52139,7 +52145,7 @@
           "constraints": [
             "check: ( (status = 'held' AND address IS NOT NULL AND content IS NOT NULL AND content_sha256 IS NOT NULL AND decided_at IS NULL) OR (status <> 'held' AND address IS NULL AND content IS NULL AND content_sha256 IS NULL AND decided_at IS NOT NULL) )"
           ],
-          "definition": "The enquiry's name, message, details and target board; cleared when the enquiry is decided.",
+          "definition": "The enquiry's name, message, details and target board; cleared when the enquiry is decided or erased after 90 days.",
           "glossary_term": "content",
           "owner": "conveyor-work-data-owner",
           "classification": "confidential",
@@ -52153,7 +52159,7 @@
           "constraints": [
             "check: ( (status = 'held' AND address IS NOT NULL AND content IS NOT NULL AND content_sha256 IS NOT NULL AND decided_at IS NULL) OR (status <> 'held' AND address IS NULL AND content IS NULL AND content_sha256 IS NULL AND decided_at IS NOT NULL) )"
           ],
-          "definition": "Checksum that recognises an identical resend; cleared when the enquiry is decided.",
+          "definition": "Checksum that recognises an identical resend; cleared when the enquiry is decided or erased after 90 days.",
           "glossary_term": "enquiry_content_sha256",
           "owner": "conveyor-work-data-owner",
           "classification": "confidential",
@@ -52195,7 +52201,7 @@
           "constraints": [
             "check: ( (status = 'held' AND address IS NOT NULL AND content IS NOT NULL AND content_sha256 IS NOT NULL AND decided_at IS NULL) OR (status <> 'held' AND address IS NULL AND content IS NULL AND content_sha256 IS NULL AND decided_at IS NOT NULL) )"
           ],
-          "definition": "When the enquiry was released or dismissed.",
+          "definition": "When the enquiry was released, dismissed or erased automatically.",
           "glossary_term": "decided_at",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
@@ -52209,6 +52215,18 @@
           "constraints": [],
           "definition": "When the enquiry was received.",
           "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "expiry_notice_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "When people were told that the enquiry will be erased; erasure follows 7 days later at the earliest. Empty when nobody was told.",
+          "glossary_term": "expiry_notice_at",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

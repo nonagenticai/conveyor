@@ -605,6 +605,8 @@ mod large_solution_exclusion;
 mod lead_capture;
 #[path = "lead_qualification_handover.rs"]
 mod lead_qualification_handover;
+#[path = "lead_retention.rs"]
+mod lead_retention;
 #[path = "lean_corpus.rs"]
 mod lean_corpus;
 #[path = "ledger.rs"]

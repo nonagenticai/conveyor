@@ -47,7 +47,7 @@ use crate::tenants;
 /// `licence.sync` every 5 minutes keeps `app_licence.checked_at` inside the one-hour
 /// staleness window (`crates/auth`'s `LICENCE_MAX_AGE_SECS`) with twelve missed runs to
 /// spare — the licence extractor refuses a row older than that.
-pub const DEFAULT_SCHEDULES: [(&str, &str); 30] = [
+pub const DEFAULT_SCHEDULES: [(&str, &str); 31] = [
     ("event.prune", "15 3 * * *"),
     ("job.prune", "45 3 * * *"),
     // The three rules §6 stated and nothing produced until 0012: the invocation trace (30 d), terminal
@@ -113,6 +113,9 @@ pub const DEFAULT_SCHEDULES: [(&str, &str); 30] = [
     // minutes it starts the ready projects of the unique active tranche and requests (never
     // approves) the tranche review once every member project is complete.
     ("tranche.advance", "*/5 * * * *"),
+    // #4618: erase held website enquiries nobody decided in 90 days, and tell people that new
+    // ones wait. Every five minutes, so the first one is announced soon after it is held.
+    ("lead.held.sweep", "*/5 * * * *"),
 ];
 
 /// The furthest ahead the next-run search looks. Eight calendar years (8 × 366 days) covers

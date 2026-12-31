@@ -1,7 +1,8 @@
 # Limits on inbound website enquiries
 
 **Issue:** #4595 · **Code:** `crates/actions/src/lead.rs`, `crates/actions/src/lead_held.rs` ·
-**Schema:** `migrations/0340_lead_held_enquiry.sql` · **Screen:** Sales (`/sales`)
+**Schema:** `migrations/0340_lead_held_enquiry.sql`,
+`migrations/0342_lead_held_enquiry_expiry.sql` · **Screen:** Sales (`/sales`)
 
 A daily limit decides what an enquiry *triggers*, not whether it is recorded. Two cases are still
 refused, and the sender is told: the review list is full, or a field is too large.
@@ -38,7 +39,11 @@ another field.
 The three daily limits are tenant settings (`tenants.update_settings`, key `lead_intake`), each a
 whole number from 1 to 1,000. A wrong value or an unknown name is refused when it is saved; a wrong
 value stored earlier is read as the default. `tenants.update_settings` replaces the whole settings
-document, so send the other keys too. Raise `per_source_daily` before a campaign.
+document, so send the other keys too.
+
+**Before a campaign, raise both `per_source_daily` and `per_tenant_daily`.** The tenant limit counts
+every source together, so above 200 a higher source limit alone changes nothing: the enquiries are
+then held for the tenant limit.
 
 All three defaults are estimates. The Sales screen shows the numbers in force and says so.
 
@@ -46,13 +51,25 @@ All three defaults are estimates. The Sales screen shows the numbers in force an
 
 The Sales screen lists them 50 at a time, oldest or newest first, with a selection that is released
 or dismissed together. After a flood, newest first and the next page reach the real enquiries.
-The actions are `lead.held_list` and `lead.held_decide` (1 to 50 ids).
+The actions are `lead.held_list` and `lead.held_decide` (1 to 50 ids). Each row shows the message and
+the extra fields the website sent in `meta`, as plain text, so an enquiry with only a phone number is
+not empty.
+
+**People are told that enquiries wait.** Within about five minutes of the first held enquiry,
+everybody whose role may decide gets a notice in the console inbox with the number waiting and the
+first deletion date, and no personal data. There is at most one a day per tenant, and only when an
+enquiry was held since the last one. A second kind of notice announces deletion; see Retention. The
+inbox button shows no unread mark, so a person sees a notice on opening the inbox.
 
 - **Release** makes the enquiry a normal lead, with the time it was received in `received_at`. It
   does not count towards the day's limits.
 - **Dismiss** erases the address, name, message and details from the held row and from every stored
   reply, in one transaction. The row keeps the source, the reason, who decided and when. It cannot
-  be undone. It does not reach a database backup, or a copilot answer that already quoted the text.
+  be undone. It does not reach a database backup, or text the copilot already quoted: that stays in
+  the copilot conversation, in a proposal made from it, and in the notice that asks for approval.
+  The screen says so before it erases. Conveyor does not record which enquiry a quote came from, a
+  proposal's exact input is stored encrypted, and a proposal is the record of what a person was
+  asked to approve, so erasing by a text search would miss copies and damage that record.
 - An enquiry that was already decided keeps its first decision and does not stop the others.
 
 **Who can decide.** A held message is a stranger's text and may be written to steer a model.
@@ -71,9 +88,73 @@ restrict it further.
 carry the text, so it always answers directly (never through a stored asynchronous reply), and each
 decision deletes the tenant's stored replies of that list.
 
-**Retention.** An undecided enquiry, with its personal data, is kept without a time limit until
-#4618 lands; the Sales screen says so. Owner decision, 2026-12-30: delete it automatically after 90
-days, with a notice in conveyor from day 60. #4618 builds that.
+**Retention.** Owner decision, 2026-12-30: an undecided enquiry is deleted automatically after 90
+days of 24 hours from the time of receipt, announced from day 60 (#4618). The job `lead.held.sweep`
+runs every five minutes and does both. **Automatic deletion is behind an off-by-default switch:**
+`CONVEYOR_LEAD_RETENTION_APPLY`. Only a deliberately set truthy value (`1`, `true`, `yes` or `on`, trimmed, any case) turns it
+on; unset, empty, `0`, `false`, `off` or anything else (including a misspelled value) leaves it
+off.
+
+- **While the switch is off (the default) nothing is deleted.** The sweep only counts and logs
+  what it would delete (a count, never personal data: `lead: retention off, nothing deleted`) and
+  does not erase any enquiry. The day-60 inbox notice and the Sales screen still report how many
+  enquiries have waited the retention period, but they carry **no date** and say that nothing is
+  deleted automatically; the "waiting" notice also drops its deletion sentence. The advisory
+  notice is sent at most once a day per tenant and once for each enquiry that reaches day 60. It
+  does not set `expiry_notice_at` and never authorises a deletion later.
+- **While the switch is on,** the day-60 notice says how many enquiries will be deleted and the
+  first date, and the Sales screen shows the same. Everybody whose role may decide gets the same
+  in the inbox: at most once a day per tenant, and once for each enquiry.
+- **Never without a dated notice, and never on the strength of an off-mode one.** An enquiry is
+  deleted only 7 days or more after a notice that carried a date and set `expiry_notice_at`. One
+  that is already older than 90 days when the job first runs, or after the worker stood still, is
+  announced first and then kept for those 7 days. An enquiry that was only announced while the
+  switch was off has no `expiry_notice_at`: the first run with the switch on sends it a new dated
+  notice, deletes nothing on that run, and keeps it at least 7 days from that dated notice. The
+  dates shown take all this into account.
+- **When nobody can be told,** because no person who may decide has the web inbox open to them,
+  nothing is deleted, however old, and the server log warns at every run. The enquiry then stays
+  longer than 90 days until somebody can be told.
+- **Deleted (switch on only):** the address, name, message, details and content fingerprint, and
+  the stored replies of `lead.held_list`.
+- **Kept:** the row with its source, reason, time of receipt, time of the notice and time of
+  deletion, with the status `expired`, which tells it apart from a person's dismissal.
+- **Not reached:** a database backup made earlier (see below), and text the copilot already quoted,
+  as with a dismissal.
+- **Not affected:** released enquiries, which are lead cards, and dismissed ones, already erased.
+
+The switch is read by the server process (`CONVEYOR_LEAD_RETENTION_APPLY`) and reaches both the
+worker sweep and the `lead.held_list` action. The web screen is a browser application with no
+server environment: it shows the dated notice only when `expires_from` is present, and the
+no-date notice otherwise, so switching the variable changes the screen without any other setting.
+
+**Backups.** What is configured and what is measured are two things:
+
+- *Configured*, read in the `gitops-production` repository at `acf8eaf382` on 2026-12-30:
+  `scripts/host-configs/master/pg-dumpall-backup.sh` dumps the whole database cluster every night at
+  02:40 UTC (`systemd/pg-dumpall-backup.timer` beside it) to three places and keeps the newest 3
+  dumps in each (`RETENTION` defaults to 3). WAL archiving is off
+  (`postgres/conf.d/main/90-wal-archiving.conf`), so there is no older point to restore to. When
+  every run succeeds, erased text is therefore gone from the dumps after about 3 days.
+- *The count is dumps, not days.* A place is pruned only after a new dump has arrived there, so
+  while runs fail the old dumps stay.
+- *Not measured:* which dumps exist on the three places today, whether the installed script and its
+  settings equal the repository, and whether anyone made another copy by hand.
+
+A restored dump brings back enquiries that were erased after it was made. The job erases them again
+at its next run, or after a new notice if the dump is from before their notice. A dismissal made
+after the dump is lost: that enquiry waits for a decision again.
+
+**Rollback of #4618.** Its migration widens one constraint and adds one nullable column, so the
+previous release can serve the same database (`backward_compatible: true`).
+
+- The previous release does not know the job. Its worker marks each `lead.held.sweep` job as failed
+  (`unknown job kind`), so switch that schedule off (`schedule.enabled`) in every tenant while the
+  rollback lasts, and on again afterwards.
+- Meanwhile nothing is deleted or announced, so enquiries can pass 90 days. After the new release
+  returns they follow the rule above: first the notice, then 7 days.
+- Erased text does not come back. Rows that are `expired` stay readable for the previous release,
+  which treats them as already decided.
 
 ## What the sender's website learns
 
@@ -84,14 +165,18 @@ one-way hash that holds no time. Identical content within 24 hours gets the same
 The rest of the response is for the connector, not for the visitor: pass on only
 `output.capture_id`.
 
+**Staff can look the reference up.** The review list shows it, and a lead card has it in its
+`lead_reference` field; the lead's `card.created` event carries it as `capture_id`. A released
+enquiry keeps its reference. Two cases cannot be looked up: leads made before this change have no
+reference, and a dismissed enquiry is no longer in the list.
+
 ## What a website connector must do
 
 - Set `source` itself; never take it from the visitor.
 - Show the sender "received" for a `201`, and the `enquiry_not_recorded` text as it is.
 - Call `lead.capture` synchronously. A `202` means the call was accepted for later, not that the
   enquiry was received.
-- Pass on only `output.capture_id`, never the rest of the response. It is not the id in the review
-  list; for a lead, the `card.created` event carries the same value.
+- Pass on only `output.capture_id`, never the rest of the response.
 - Send everything, such as the conversation id and company, in the one call (`message`, `meta`).
   There is no card id to add notes, fields or links to.
 

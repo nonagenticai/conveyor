@@ -50,8 +50,11 @@ pub const MAX_MESSAGE_CHARS: usize = 10_000;
 pub const MAX_NAME_CHARS: usize = 200;
 /// The card meta key that names the newest earlier lead card from the same (unverified) address.
 pub const EARLIER_LEAD_META_KEY: &str = "earlier_lead_card_id";
+/// The card meta key that holds the reference the sender's website received, so staff can look up
+/// the one a sender quotes.
+pub const LEAD_REFERENCE_META_KEY: &str = "lead_reference";
 /// Card meta keys the action owns; the caller's `meta` cannot set them.
-const RESERVED_META_KEYS: [&str; 8] = [
+pub(crate) const RESERVED_META_KEYS: [&str; 9] = [
     "address",
     "source",
     "site",
@@ -60,6 +63,7 @@ const RESERVED_META_KEYS: [&str; 8] = [
     "consent_to_contact",
     "received_at",
     EARLIER_LEAD_META_KEY,
+    LEAD_REFERENCE_META_KEY,
 ];
 
 /// `lead.capture` input.
@@ -500,12 +504,13 @@ pub(crate) async fn record_enquiry(
     .await
     .map_err(|error| store_error(error, ctx.action))?;
     let received_at = released.map(|(_, received_at)| received_at);
-    let card_id = create_lead(&mut *tx, ctx, enquiry, received_at, earlier).await?;
-    let capture_id: Uuid = sqlx::query_scalar(
+    let capture_id = Uuid::now_v7();
+    let reference = public_reference(released.map_or(capture_id, |(held_id, _)| held_id));
+    let card_id = create_lead(&mut *tx, ctx, enquiry, reference, received_at, earlier).await?;
+    sqlx::query(
         "INSERT INTO lead_capture
-             (tenant_id, card_id, address, source, content_sha256, held_enquiry_id)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING id",
+             (tenant_id, card_id, address, source, content_sha256, held_enquiry_id, id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
     )
     .bind(ctx.tenant.as_uuid())
     .bind(card_id)
@@ -513,7 +518,8 @@ pub(crate) async fn record_enquiry(
     .bind(&enquiry.source)
     .bind(content_sha256)
     .bind(released.map(|(held_id, _)| held_id))
-    .fetch_one(&mut *tx)
+    .bind(capture_id)
+    .execute(&mut *tx)
     .await
     .map_err(|error| {
         tracing::error!(%error, "lead.capture: insert the capture row");
@@ -535,7 +541,7 @@ pub(crate) async fn record_enquiry(
             payload: json!({
                 "card_id": card_id,
                 "list_id": card.card.list_id,
-                "capture_id": public_reference(released.map_or(capture_id, |(held_id, _)| held_id)),
+                "capture_id": reference,
                 "source": &enquiry.source,
             }),
             data: serde_json::to_value(card_out(&card)).unwrap_or(Value::Null),
@@ -553,6 +559,7 @@ async fn create_lead(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     enquiry: &Enquiry,
+    reference: Uuid,
     received_at: Option<DateTime<Utc>>,
     earlier: Option<Uuid>,
 ) -> Result<Uuid, ActionError> {
@@ -574,6 +581,7 @@ async fn create_lead(
         .await
         .map_err(|error| store_error(error, ctx.action))?;
     let mut meta = content.meta.clone();
+    meta.insert(LEAD_REFERENCE_META_KEY.to_owned(), json!(reference));
     if let Some(received_at) = received_at {
         meta.insert("received_at".to_owned(), json!(received_at));
     }
