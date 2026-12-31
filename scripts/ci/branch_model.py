@@ -71,6 +71,8 @@ SCHEMA = "branch-model/v1"
 MAIN = "main"
 TRANCHE_BRANCH_RE = re.compile(r"^tranche/(?P<number>\d+)-(?P<slug>[a-z0-9][a-z0-9-]*)$")
 PROJECT_BRANCH_RE = re.compile(r"^project/(?P<key>[A-Za-z0-9][A-Za-z0-9._-]*)$")
+# Brings main into its tranche; `sync_main.py` proves that it carries nothing else.
+SYNC_BRANCH_RE = re.compile(r"^sync/(?P<number>\d+)-main$")
 TASK_BRANCH_RE = re.compile(r"^tasks?/(?P<rest>.+)$")
 ROLLUP_RE = re.compile(
     r"(?im)^\s*rolls-up:\s*(?P<kind>project|tranche)\s+(?P<value>[A-Za-z0-9._-]+)\s*$"
@@ -123,7 +125,7 @@ def parse_branch(ref: str) -> dict[str, Any] | None:
     """Parse a branch ref to its hierarchy level; None for any other shape.
 
     Kinds: `main`, `tranche` (number, slug), `project` (project_key), `wp` (project_key, wp8,
-    slug — ADR 0043), `legacy_issue` (issue, slug — grandfathered), `task` (a refused shape).
+    slug — ADR 0043), `sync` (number — main into its tranche), `legacy_issue` (issue, slug — grandfathered), `task` (a refused shape).
     """
     text = _strip_ref(ref)
     if not text:
@@ -141,6 +143,9 @@ def parse_branch(ref: str) -> dict[str, Any] | None:
     match = PROJECT_BRANCH_RE.match(text)
     if match:
         return {"kind": "project", "project_key": match.group("key"), "ref": text}
+    match = SYNC_BRANCH_RE.match(text)
+    if match:
+        return {"kind": "sync", "number": int(match.group("number")), "ref": text}
     match = TASK_BRANCH_RE.match(text)
     if match:
         return {"kind": "task", "rest": match.group("rest"), "ref": text}
@@ -150,6 +155,12 @@ def parse_branch(ref: str) -> dict[str, Any] | None:
     if parsed and parsed["kind"] == "legacy_issue":
         return {**parsed, "ref": text}
     return None
+
+
+def is_sync(head_ref: str, base_ref: str) -> bool:
+    """Whether this PR brings main into the tranche that its head names."""
+    head, base = parse_branch(head_ref), parse_branch(base_ref)
+    return bool(head and base) and head["kind"] == "sync" and base["kind"] == "tranche" and head["number"] == base["number"]
 
 
 def _normalise(record: Any) -> dict[str, Any]:
@@ -208,6 +219,8 @@ def expected_base(head_ref: str, record: Any = None) -> dict[str, Any] | None:
             if project is not None:
                 number = lineage.project_tranche_number(norm, project)
         return {"kind": "tranche", "number": number, "ref": "tranche/<n>-<slug>"}
+    if head["kind"] == "sync":
+        return {"kind": "tranche", "number": head["number"], "ref": f"tranche/{head['number']}-<slug>"}
     if head["kind"] == "tranche":
         return {"kind": "main", "ref": MAIN}
     if head["kind"] == "legacy_issue":
@@ -225,7 +238,7 @@ def pr_target_gaps(head_ref: str, base_ref: str, record: Any = None) -> list[Gap
             Gap(
                 "unknown_branch_shape",
                 f"branch {head_ref!r} is not tranche/<n>-<slug>, project/<KEY>, "
-                "wp/<project-key>-<wp8>-<slug>, main or legacy issue/<n>-<slug>",
+                "wp/<project-key>-<wp8>-<slug>, sync/<n>-main, main or legacy issue/<n>-<slug>",
             )
         )
     if base is None:
@@ -301,6 +314,11 @@ def pr_target_gaps(head_ref: str, base_ref: str, record: Any = None) -> list[Gap
                             f"{base['ref']} is tranche {base['number']}",
                         )
                     )
+    elif head["kind"] == "sync":
+        if base["kind"] != "tranche":
+            gaps.append(Gap("wrong_base", f"sync branch {head['ref']} must target tranche/{head['number']}-<slug>, not {base['ref']}"))
+        elif base["number"] != head["number"]:
+            gaps.append(Gap("sync_tranche_mismatch", f"sync branch {head['ref']} is for tranche {head['number']}, not {base['ref']}"))
     elif head["kind"] == "tranche":
         if base["kind"] != "main":
             gaps.append(
@@ -905,6 +923,13 @@ def merge_policy(head_ref: str) -> dict[str, Any] | None:
             "strict_up_to_date": True,
             "note": "no merge queue below main: the PR run validates the merged tree",
         }
+    if head["kind"] == "sync":
+        return {
+            "method": "merge",
+            "queue": False,
+            "strict_up_to_date": True,
+            "note": "a merge commit keeps the commits of main known in the tranche",
+        }
     if head["kind"] == "tranche":
         return {
             "method": "squash",
@@ -1019,6 +1044,21 @@ def ci_plan(head_ref: str, event: str) -> dict[str, Any]:
                     "merge_group_runs": 0,
                     "merge_queue": False,
                     "merge_method": "squash",
+                    "strict_up_to_date": True,
+                }
+            )
+        elif kind == "sync":
+            plan.update(
+                {
+                    "workflow": "ci-public.yml",
+                    "base": f"tranche/{head['number']}-<slug>",
+                    "suites": ["ci-public pull_request suite", "branch-model sync proof"],
+                    "required_contexts": list(ROLLUP_CONTEXTS),
+                    "budget_runs": 1,
+                    "fix_runs": 1,
+                    "merge_group_runs": 0,
+                    "merge_queue": False,
+                    "merge_method": "merge",
                     "strict_up_to_date": True,
                 }
             )

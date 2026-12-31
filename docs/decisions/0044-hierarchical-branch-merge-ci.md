@@ -71,6 +71,10 @@ main                              ← receives completed tranches only (merge qu
      is refused `duplicate_work_package_pr`, and a new PR from a `wp/` branch `package_pr_retired`.
    - **That PR lists every work package in scope** under `## Parts and acceptance criteria`, one
      ``### `wp:<full uuid>` <title>`` each, with the package's `@verify` scenarios (§ Amendment).
+   - **Main reaches a tranche through `sync/<n>-main` → `tranche/<n>-<slug>`**, the one PR that is merged
+     with a merge commit. A squash would give the tranche the text of main without its commits, so the
+     next sync and the way back to `main` would meet them again. It closes no issue and lists no package.
+     `sync_main.py` proves that it carries nothing of its own (§ Amendment).
    - **The full live id identifies a package.** The first 8 characters are a timestamp that packages
      created together share: 335 of the 352 open packages share them with another. So `wp8` in a branch
      name is the last 8 characters, which no two open packages share, and it is still only a hint: a
@@ -120,8 +124,8 @@ main                              ← receives completed tranches only (merge qu
    commit, BDD artefacts, `work_package_acceptance/v1` receipts) is retained;
    the PR that carries a package is the one of its project. The main ruleset (nine contexts + merge queue) is
    retained and applies to tranche→main PRs. New rulesets for `project/**` and `tranche/**`
-   carry the same contexts, strict up-to-date, squash-only, no merge
-   queue. `checks` refuses a project or tranche PR on which `branch-model` did not run and pass, so
+   carry the same contexts, strict up-to-date, no merge queue; squash for every PR, and a merge commit for a
+   sync into `tranche/**`. `checks` refuses a project or tranche PR on which `branch-model` did not run and pass, so
    that job needs no required context of its own. The rulesets are created by an ops step at the A4 boundary (settled 2026-12-29). The hooks,
    `scripts/ci/branch_model.py` and `scripts/ci/pr_contract.py` enforce these targets.
 
@@ -137,9 +141,8 @@ main                              ← receives completed tranches only (merge qu
    doubles the full runs the model exists to remove. With strict up-to-date and squash merge, the
    PR's `pull_request` run (on the PR merge ref) is exactly the merged tree, so no second run is
    needed. The queue stays where entries race and deploy happens: `main`.
-4. **Merge commits for the roll-ups.** Rejected: the repository disallows merge commits
-   (`allow_merge_commit=false`) and allows squash; squash gives one commit per project on
-   the tranche branch and one per tranche on `main`.
+4. **Merge commits for the roll-ups.** Rejected: squash gives one commit per project on the tranche
+   branch and one per tranche on `main`. Only a sync of `main` into a tranche uses a merge commit.
 5. **A PR per task.** Rejected: that is the PR-as-commit anti-pattern the owner direction forbids.
 6. **One PR for each work package into the project branch (the model of 2026-12-30).** Replaced on
    2026-12-31: each package paid a full CI run and waited for the one before it.
@@ -181,8 +184,8 @@ settled the four previously open owner decisions:
 1. **Branch names — as proposed:** `tranche/<n>-<slug>`, `project/<KEY>` and
    `wp/<project-key>-<wp8>-<slug>`. The tranche number and the project key are load-bearing; the
    slug is illustrative.
-2. **No merge queue below `main`:** strict up-to-date + squash merge below `main`; the main merge
-   queue (HEADGREEN/build-1 target) applies only to tranche→main PRs.
+2. **No merge queue below `main`:** strict up-to-date + squash merge below `main` (a merge commit for a
+   sync); the main merge queue (HEADGREEN/build-1 target) applies only to tranche→main PRs.
 3. **Rulesets:** the `project/**` and `tranche/**` rulesets are created by an ops step at the A4
    boundary, not by automation in a PR.
 4. **Adoption signer:** the programme owner signs the ADR adoption (owner direction,
@@ -230,8 +233,26 @@ judged on its evidence, and acceptance follows the merge.
 
 A cancelled package leaves the scope by a change request and a new approved scope baseline.
 
+**Sync of main into a tranche.** Cut `sync/<n>-main` from the tranche branch, run
+`git merge origin/main`, push it and open the PR. Merge it with a merge commit. The `branch-model` job
+runs `sync_main.py`, which refuses:
+
+| Refusal | What is wrong |
+|---|---|
+| `sync_foreign_commit` | a commit that is not a merge is neither on `main` nor in the tranche |
+| `sync_unreviewed_change` | a file differs from a clean merge although `main` and the tranche do not conflict there |
+| `sync_conflict_marker` | a conflict was committed without being resolved |
+| `sync_base_behind`, `sync_nothing_of_main` | the branch lacks the newest commit of the tranche, or brings nothing |
+| `wrong_base`, `sync_tranche_mismatch` | it does not go into the tranche that its name gives |
+
+A file that did conflict is accepted and printed as a warning, because a person chose its content: the
+reviewer reads those files. GitHub must allow merge commits for this, in the repository and in the rules
+on `tranche/**`. Both forbade them on 2026-12-31, and changing that is for the owner. The rules cannot
+allow the method for one kind of PR only, so squash for a project PR is then a rule without a check. A
+project PR merged the other way still passes `receipt`, which compares the trees.
+
 **Receipts.** No workflow runs on the merge commit of a project PR. The rules on `tranche/**` allow a
-squash merge of an up-to-date branch only, so the merge commit holds the tree that CI tested at the PR
+merge of an up-to-date branch only, so the merge commit holds the tree that CI tested at the PR
 head. `receipt` checks that on GitHub: the PR is merged, both trees are equal, and a successful run left
 a passing result for every scenario. It refuses otherwise (`receipt_pr_not_merged`,
 `receipt_tree_differs`, `receipt_record_missing`, `receipt_scenario_unproven`). Run it soon after the

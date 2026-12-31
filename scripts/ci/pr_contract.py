@@ -1273,7 +1273,7 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
     record, record_error = load_branch_record(args.record)
     every_issue = _judges_every_issue(pull.get("created_at"))
     # A batch is exempt from `docs_only_pr` because it lands several units, not because of its name.
-    exempt = head_ref.startswith(("project/", "tranche/")) or (
+    exempt = head_ref.startswith(("project/", "tranche/")) or branch_model.is_sync(head_ref, base_ref) or (
         is_batch_branch(head_ref) and (len(issues) > 1 or not every_issue)
     )
     pr_gaps = ([] if exempt else docs_only_pr_gaps(changed, None)) + branch_target_gaps(

@@ -573,6 +573,7 @@ jobs:
           python3 -I scripts/ci/tests/test_pr_every_issue.py
           python3 -I scripts/ci/tests/test_pr_route.py
           bash scripts/ci/tests/rollup_scenarios.sh
+          python3 scripts/ci/tests/test_sync_main.py
 
       - name: programme structure rules
         run: bash scripts/ci/tests/programme_structure_rules.sh
@@ -2609,6 +2610,10 @@ jobs:
             esac
             python3 scripts/ci/rollup_scenarios.py plan --repo "$REPO" --pr "$PR" \
               --record "$record" --out "$WORK/plan"
+            if [ "$(jq -r .sync "$WORK/plan/plan.json")" = "true" ]; then
+              echo "only commits of main, which were proven there: no scenario to attest"
+              exit 0
+            fi
             while IFS= read -r arg; do args+=("$arg"); done < "$WORK/plan/attest-args.txt"
           else
             gh pr view "$PR" --repo "$REPO" --json body --jq .body > "$WORK/pr.md"
@@ -2824,6 +2829,7 @@ jobs:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           set -euo pipefail
@@ -2839,6 +2845,14 @@ jobs:
               python3 scripts/ci/live_record.py --repo "$REPO" --out "$work/live-record"
               python3 scripts/ci/branch_model.py rollup --record "$work/live-record" \
                 --head "$HEAD_REF" --base "$BASE_REF" --body "$work/pr.md" ;;
+            sync/*)
+              # Main into its tranche: no commit and no change of its own (#4626).
+              python3 scripts/ci/branch_model.py target --record docs/design/data \
+                --head "$HEAD_REF" --base "$BASE_REF"
+              git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" \
+                "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
+              python3 -I scripts/ci/sync_main.py --base "refs/remotes/origin/$BASE_REF" \
+                --head "$HEAD_SHA" --main refs/remotes/origin/main ;;
             *)
               # A package PR from before the change of 2026-12-31, or a wrong target. A newer
               # package PR is refused: a project has one PR (ADR 0044).

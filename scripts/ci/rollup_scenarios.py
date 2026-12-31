@@ -46,6 +46,7 @@ import branch_model  # noqa: E402
 import issue_contract as contract  # noqa: E402
 import live_record  # noqa: E402
 import pr_facts  # noqa: E402
+import sync_main  # noqa: E402
 import work_package_lineage as lineage  # noqa: E402
 from scenario_attest import log_line  # noqa: E402
 
@@ -205,6 +206,10 @@ def plan(args: argparse.Namespace) -> int:
     required: dict[str, list[str]] = {}
     if head is None:
         sources, gaps = {}, [f"`unknown_branch_shape`: {head_ref} is no branch of the hierarchy"]
+    elif head["kind"] == "sync":
+        # It lists nothing. What it must prove is that all of it comes from main (`branch-model` too).
+        sources, gaps = {}, [f"`{gap.code}`: {gap.message}" for gap in branch_model.pr_target_gaps(head_ref, base_ref)]
+        gaps = gaps or sync_main.judge(f"refs/remotes/origin/{base_ref}", pull["head"]["sha"], "refs/remotes/origin/main")[0]
     elif rollup:
         # Only live_record.py writes this file: a pinned snapshot cannot stand in for the published one.
         made = json.loads((Path(args.record) / live_record.STAMP).read_text(encoding="utf-8"))["generated_at"]
@@ -222,13 +227,14 @@ def plan(args: argparse.Namespace) -> int:
         path = out / f"{name}.md"
         path.write_text(text, encoding="utf-8")
         arguments += ["--issue-body", str(path)]
-    if not rollup:
+    synced = head is not None and head["kind"] == "sync"
+    if not rollup and not synced:
         # A unit's PR carries a DoD row per scenario; a roll-up has no such table.
         (out / "pr.md").write_text(pull.get("body") or "", encoding="utf-8")
         arguments += ["--pr-body", str(out / "pr.md")]
     (out / "attest-args.txt").write_text("\n".join(arguments) + "\n", encoding="utf-8")
-    (out / "plan.json").write_text(json.dumps({"required": required}), encoding="utf-8")
-    print(log_line(f"{head_ref} -> {base_ref}: {len(required)} package(s), scenarios from {', '.join(sources)}"))
+    (out / "plan.json").write_text(json.dumps({"required": required, "sync": synced}), encoding="utf-8")
+    print(log_line(f"{head_ref} -> {base_ref}: {len(required)} package(s), scenarios from {', '.join(sources) or 'none, only main'}"))
     return 0
 
 

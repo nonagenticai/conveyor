@@ -80,6 +80,8 @@ WP_HEAD_RE = re.compile(
     r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
 )
 # The ADR 0044 hierarchy shapes (mirrors scripts/ci/branch_model.py:parse_branch).
+# Brings main into its tranche; CI proves with `scripts/ci/sync_main.py` that it carries nothing else.
+SYNC_HEAD_RE = re.compile(r"^sync/(?P<number>\d+)-main$")
 PROJECT_HEAD_RE = re.compile(r"^project/(?P<key>[A-Za-z0-9][A-Za-z0-9._-]*)$")
 TRANCHE_HEAD_RE = re.compile(r"^tranche/(?P<number>\d+)-(?P<slug>[a-z0-9][a-z0-9-]*)$")
 TASK_HEAD_RE = re.compile(r"^tasks?/")
@@ -502,12 +504,18 @@ def _hierarchy_denial(head: str, base: str, body: str) -> str | None:
         if marker is None or marker[0] != "tranche" or marker[1] != number:
             return _rollup_marker_denial(head, "tranche", number)
         return None
+    sync = SYNC_HEAD_RE.match(head)
+    if sync is not None:
+        into = TRANCHE_HEAD_RE.match(base)
+        if into is None or int(into.group("number")) != int(sync.group("number")):
+            return _wrong_base_denial(head, base, f"tranche/{sync.group('number')}-<slug>")
+        return None
     if HEAD_RE.match(head):
         if base != DEFAULT_BASE:
             return _wrong_base_denial(head, base, DEFAULT_BASE)
         return None
     return (
-        f"PR denied: head `{head}` must be `issue/<n>-<slug>`, `project/<KEY>` or `tranche/<n>-<slug>` "
+        f"PR denied: head `{head}` must be `issue/<n>-<slug>`, `project/<KEY>`, `tranche/<n>-<slug>` or `sync/<n>-main` "
         "(ADR 0044 hierarchy).\n"
         "The unit is a GitHub issue (issue-pickup creates the branch); a `lane/*` or "
         "`slice/*` PR is outside the delivery model.\n"
@@ -967,6 +975,9 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         hierarchy = _hierarchy_denial(head, base, body or "")
         if hierarchy is not None:
             return False, hierarchy
+
+        if SYNC_HEAD_RE.match(head):
+            return True, "a sync of main into its tranche"
 
         # A project has one PR (ADR 0044). A second open PR for a project
         # (another project/<KEY>, a wp/<KEY>-… sibling, or a transitional issue/<anchor> lane

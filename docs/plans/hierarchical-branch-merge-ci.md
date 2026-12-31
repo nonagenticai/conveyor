@@ -28,7 +28,7 @@ refusal.
 | A3 typed `needs` edges (WBS / project) | 3,155 / 203 | same |
 | Live required contexts on `main` | nine (`no-private-refs`, `image`, `secret-scan`, `service-image`, `walk-gate`, `web-gate`, `design-pack`, `checks-fast`, `checks`) | classic protection, verified 2026-12-27 |
 | Live `main` ruleset | 27178695 `merge_queue`, ALLGREEN/build-3 (HEADGREEN/build-1 target) | ADR 0043 decision 5 |
-| Repo merge methods | squash + rebase allowed, merge commit disallowed, auto-merge allowed | `repos/nonagenticai/conveyor` settings, 2026-12-27 |
+| Repo merge methods | squash + rebase allowed, merge commit disallowed (a sync into a tranche needs it: owner setting), auto-merge allowed | `repos/nonagenticai/conveyor` settings, 2026-12-27 |
 
 ADR 0043 made a work package one PR and a task a commit, but every work-package PR still targets
 `main` and waits in the single main merge queue behind unrelated projects. The owner direction of
@@ -51,6 +51,7 @@ main                                      receives completed tranches only (merg
 | tranche | `^tranche/(?P<number>\d+)-(?P<slug>[a-z0-9][a-z0-9-]*)$` | `main` when the tranche is the unique authorised active tranche (or being assembled for its final merge) | `main` (`Rolls-up: tranche <n>`) | the tranche |
 | project | `^project/(?P<key>[A-Za-z0-9][A-Za-z0-9._-]*)$` | the tranche branch of the project's tranche in the programme record | its tranche branch (`Rolls-up: project <KEY>`) | the project |
 | work package | `^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$` (ADR 0043) | `project/<KEY>` | none (`package_pr_retired`); merged into `project/<KEY>` and pushed | one work package |
+| sync | `^sync/(?P<number>\d+)-main$` | the tranche branch, with `origin/main` merged in | its own `tranche/<n>-<slug>`, no issue and no package list | one sync |
 | legacy issue | `^issue/(?P<issue>\d+)-(?P<slug>.+)$` | `main` | `main` | grandfathered in-flight |
 | task | `^tasks?/` | — | — | **refused** (`task_branch_forbidden`) |
 
@@ -171,6 +172,7 @@ harness BM.7 asserts it.
 | Work package into `project/<KEY>` | push of the merge | none | — | 0 | merge or commits, no PR |
 | Project PR | `pull_request` `project/<KEY>` → `tranche/<n>-<slug>` | `ci-public.yml` `pull_request` suite (`classify`, `checks-early`, `checks-fast`, affected `checks-shard`, `checks-doc`, `policy` incl. DCO, `design-pack`, `secret-scan`, `no-private-refs`, `pr-contract`, `scenario-attest`; `web`/`walk` path-gated) + `branch-model` roll-up check (`rollup_verdict`) | nine; `checks` holds `branch-model` | **1 PR run + at most 1 fix run** | squash; **no merge queue**; strict up-to-date; the PR run validates the merged tree |
 | Project merge | into `tranche/<n>-<slug>` | none extra | — | 0 | squash on green PR (up to date) |
+| Sync of main | `pull_request` `sync/<n>-main` → `tranche/<n>-<slug>` | `ci-public.yml` `pull_request` suite + `branch-model` with `sync_main.py` | nine; `checks` holds `branch-model` | 1 PR run | **merge commit**; no merge queue; strict up-to-date |
 | Tranche roll-up | `pull_request` `tranche/<n>-<slug>` → `main` | `ci-public.yml` `pull_request` suite + `branch-model` roll-up check + tranche exit gate | nine; `checks` holds `branch-model` | **1 PR run + at most 1 fix run** | main merge queue (HEADGREEN/build-1 target), squash |
 | Tranche merge | `merge_group` on `main` | one `merge_group` validation of the queued tree | the nine (queue-effective five) | **1 merge_group run** | queue squash onto `main` |
 | Main | `push: main` | existing main validation with proven-push skip | the nine | 1 push run | — |
@@ -238,7 +240,7 @@ harness BM.7 asserts it.
 | `scripts/ci/sequencing.py` | loads the sequencing record | expose `project_needs`/`tranche_order_gaps` via `branch_model` | `scripts/ci/sequencing.py` |
 | `03-DELIVERY.md` § integration branch policy | states the accepted ADR 0044 hierarchy (replacing "`main` is the single integration branch / long-lived tranche or project branches are not the default") | state the hierarchy, the roll-up ladder, the order and the per-level CI budget | `docs/plans/03-DELIVERY.md` (updated 2026-12-31) |
 | `conveyor-ci-flow` skill / `CLAUDE.md` | "Integration branch policy" / role line | updated to the hierarchy (2026-12-31) | `.claude/skills/conveyor-ci-flow/SKILL.md`, `CLAUDE.md` |
-| rulesets (GitHub, not a file) | new rulesets `project/**` and `tranche/**`: `pull_request` rule, required checks nine (`checks` holds `branch-model`), strict up-to-date, squash only, **no** `merge_queue` rule; restrict updates to the automation | created by an ops step at the A4 boundary (settled 2026-12-29) | GitHub repository rulesets |
+| rulesets (GitHub, not a file) | new rulesets `project/**` and `tranche/**`: `pull_request` rule, required checks nine (`checks` holds `branch-model`), strict up-to-date, squash (and a merge commit on `tranche/**`, for a sync), **no** `merge_queue` rule; restrict updates to the automation | created by an ops step at the A4 boundary (settled 2026-12-29) | GitHub repository rulesets |
 
 ## 8. Implemented in this unit vs deferred
 
@@ -293,7 +295,7 @@ boundary; the programme owner signs adoption) are settled.
 1. **Branch names — as proposed:** `tranche/<n>-<slug>`, `project/<KEY>`,
    `wp/<project-key>-<wp8>-<slug>`; the tranche number and project key are load-bearing, the slug
    illustrative.
-2. **No merge queue below `main`:** strict up-to-date + squash merge below `main`.
+2. **No merge queue below `main`:** strict up-to-date + squash merge below `main`; a merge commit for a sync.
 3. **Rulesets:** the `project/**` and `tranche/**` rulesets are created by an ops step at the A4
    boundary, not by automation in a PR.
 4. **Adoption signer:** the programme owner signs the ADR 0044 adoption (accepted 2026-12-29).

@@ -111,7 +111,7 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
   deterministic topological order.
 - **Per-level CI budget.** Task commits push to `wp/**` and run only the free `preflight.yml`
   compile loop. A project PR runs one `ci-public`
-  `pull_request` suite, with no merge queue, strict up-to-date and squash merge. A tranche→main PR runs one `pull_request` suite plus the main merge
+  `pull_request` suite, with no merge queue, strict up-to-date and squash merge. A `sync/<n>-main` PR runs the same suite and is merged with a merge commit. A tranche→main PR runs one `pull_request` suite plus the main merge
   queue (HEADGREEN/build-1) and one push-to-main validation. `project/**` and `tranche/**` have
   no push CI.
 - **Roll-up branch creation.** Creating `project/<KEY>` or `tranche/<n>-<slug>` is a roll-up
@@ -154,7 +154,9 @@ tool meets the same rule as one opened with `gh`.
      no commits of its own, otherwise a merge commit. A squash or a cherry-pick does not count: the
      branch stays behind `main`, and its next PR shows the changes of `main` as its own. A PR from
      `main` is refused `head_is_main`. The rules on `project/**` allow such a push: they forbid a force
-     push and a deletion.
+     push and a deletion. The rules on `tranche/**` want a PR: `sync/<n>-main` → `tranche/<n>-<slug>`,
+     merged with `gh pr merge <n> --merge`. It may carry only commits of `main`; `sync_main.py` refuses
+     any other commit or change and prints the files that a person merged by hand (ADR 0044).
      *Manual step:* the rules on `tranche/**` ask for a PR, so a maintainer pauses them for this push and
      puts them back.
      After a project has entered the tranche, the next project takes in the tranche in the same way,

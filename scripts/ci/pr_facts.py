@@ -193,6 +193,12 @@ def all_files(api: str, number: int, pull: dict) -> list[str]:
     return names
 
 
+def is_sync(pull: dict) -> bool:
+    import branch_model  # here, because a caller that only loads facts does not need it
+
+    return branch_model.is_sync(pull["head"]["ref"], pull["base"]["ref"])
+
+
 def collect(repo: str, number: int) -> dict:
     api = f"repos/{repo}"
     pull = gh_object("the pull request", f"{api}/pulls/{number}")
@@ -207,7 +213,9 @@ def collect(repo: str, number: int) -> dict:
     named = body_keywords(pull.get("body") or "", repo) + github_closing(repo, number)
     # A squash merge can take the title as the subject of its commit, where a keyword closes too.
     named += closing_keywords(pull.get("title") or "", repo)
-    for row in commits:
+    # The commits of a sync are those of main, where they closed their issues already. `sync_main.py`
+    # refuses any other commit, in the branch-model job.
+    for row in [] if is_sync(pull) else commits:
         named += closing_keywords(row["commit"]["message"], repo)
     unique = dict.fromkeys((where.lower(), issue) for where, issue in named)
     elsewhere = [f"{where}#{issue}" for where, issue in unique if where != repo.lower()]

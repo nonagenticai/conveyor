@@ -184,6 +184,9 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
 - `project/<KEY>` rolls up into `tranche/<n>-<slug>` with `Rolls-up: project <KEY>`; a tranche
   branch rolls up into `main` with `Rolls-up: tranche <n>`. A wrong base is refused `wrong_base`,
   a missing marker `rollup_marker_missing`, a task branch `task_branch_forbidden`.
+- Main reaches a tranche through `sync/<n>-main` → `tranche/<n>-<slug>`, merged with a **merge commit**
+  (`gh pr merge <n> --merge`), never squashed. It may carry only commits of `main`: `sync_main.py` refuses
+  any other commit or change, and prints the files that were merged by hand. Every other PR is squashed.
 - Roll-up ladder: a project rolls up only when its PR lists every scoped work package and every
   listed scenario passed at the head. Each package is accepted on that merge commit. A tranche
   rolls up only when every package is `accepted`, every project and every `depends_on_tranches` prerequisite is complete.

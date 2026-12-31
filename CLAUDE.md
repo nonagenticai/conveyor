@@ -17,6 +17,7 @@ checks are `scripts/ci/branch_model.py` and `scripts/ci/work_package_lineage.py`
   `tranche/<n>-<slug>` roll-up targets `main` and carries `Rolls-up: tranche <n>`. A wrong base
   is refused `wrong_base`, a missing marker `rollup_marker_missing`, a task branch
   `task_branch_forbidden`. `gh pr merge --squash` is allowed only when the PR base is not `main`.
+  `main` reaches a tranche through `sync/<n>-main`, merged with a merge commit (ADR 0044).
   Creating a `project/...`/`tranche/...` branch is a roll-up action, not a unit claim, and is
   excluded from the WIP lane count.
 - **The project PR lists every work package in scope**, under `## Parts and acceptance criteria`, one
