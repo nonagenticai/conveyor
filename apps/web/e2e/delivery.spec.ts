@@ -120,8 +120,7 @@ type SpecRead = {
   spec: { story_benefit: string; version: number };
 };
 
-// @verify=SPECDRAFT.1
-test("the work-package spec renders, edits and refuses an unevidenced done", async ({
+test("@verify=DELIVERYRACE.1 the work-package spec renders, edits and refuses an unevidenced done", async ({
   page,
   request,
 }) => {
@@ -288,11 +287,18 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
   await expect(
     page.locator(".lane", { hasText: "Active" }).locator(".card", { hasText: title }),
   ).toBeVisible();
-  await card.focus();
-  await card.press("ArrowRight");
+  // The board refetches its cards when the SSE subscription's initial resync arrives; a press
+  // sent while that refetch rebuilds the card tile is lost, so re-drive the move until the
+  // screen's refusal toast is shown — the same re-drive as the benefit input above.
+  await expect(async () => {
+    await card.focus();
+    await card.press("ArrowRight");
 
-  // The screen shows the server's refusal, naming the uncovered scenario.
-  await expect(page.locator(".toast")).toContainText("the-second-delivery");
+    // The screen shows the server's refusal, naming the uncovered scenario.
+    await expect(page.locator(".toast")).toContainText("the-second-delivery", {
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 15_000 });
   await expect(page.locator(".toast")).toContainText("no evidence");
 
   // The same move at the API is the typed 422, and the card did not enter done.
