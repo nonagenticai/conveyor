@@ -234,6 +234,10 @@ mod signup_portal_admin;
 mod sse_board;
 #[path = "sse_control.rs"]
 mod sse_control;
+#[path = "telegram_binding.rs"]
+mod telegram_binding;
+#[path = "telegram_inbound.rs"]
+mod telegram_inbound;
 #[path = "tenant_readiness.rs"]
 mod tenant_readiness;
 #[path = "tenant_rollup.rs"]
@@ -250,6 +254,8 @@ mod toolkit_publication;
 mod unit_readiness_parity;
 #[path = "version.rs"]
 mod version;
+#[path = "walk_auth_session.rs"]
+mod walk_auth_session;
 #[path = "web_hosts.rs"]
 mod web_hosts;
 #[path = "webhook_shape.rs"]

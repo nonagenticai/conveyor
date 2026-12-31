@@ -27,6 +27,8 @@ pub const SIGN_IN: &str = "platform.signin";
 pub const CREATE: &str = "platform.create";
 /// The `If-Match` write button.
 pub const EDIT: &str = "platform.edit";
+/// The sign-out button (#4430).
+pub const SIGN_OUT: &str = "platform.signout";
 
 /// Rebuilds the panel when the runtime changed.
 pub fn sync(
@@ -59,9 +61,16 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
             (Some((display, _)), Status::SignedIn) if !display.is_empty() => display.clone(),
             _ => match rt.status {
                 Status::Booting => "Connecting".to_string(),
-                Status::SignedOut => "Guest session".to_string(),
+                Status::SignedOut => {
+                    if rt.error.is_some() {
+                        "Signed out".to_string()
+                    } else {
+                        "Guest session".to_string()
+                    }
+                }
                 Status::TenantRequired => unreachable!(),
                 Status::SignedIn => "Signed in".to_string(),
+                Status::NoWorkspace => "No workspace membership".to_string(),
                 Status::Error => "Sign-in unavailable".to_string(),
             },
         };
@@ -72,15 +81,20 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
     // A short status and sign-in button fit next to the location. Keep
     // detailed errors, workspace choice and actions in the scrolling panel.
     let problem = runtime::with(|rt| rt.problem.as_ref().map(|problem| problem.text()));
-    let guest = status == Status::SignedOut && problem.is_none() && subtitle.is_none();
+    let notice = runtime::with(|rt| {
+        let status = rt.status;
+        rt.error
+            .clone()
+            .filter(|text| !text.is_empty() && status != Status::Booting)
+    });
+    let guest = status == Status::SignedOut && problem.is_none() && notice.is_none();
     let can_create = runtime::granted("decisions.create");
     let can_edit =
         runtime::granted("decisions.update") && runtime::with(|rt| rt.selected.is_some());
-    let identity_only = status == Status::SignedIn && !can_create && !can_edit;
+    let memberships = runtime::memberships();
     let compact_error =
         status == Status::Error && problem.is_none() && subtitle.is_none() && narrow && !tiny;
-    let beside_location =
-        compact_error || (guest || (identity_only && problem.is_none())) && narrow && !tiny;
+    let beside_location = compact_error || guest && narrow && !tiny;
     let title = if compact_error {
         "Can't sign in".to_string()
     } else {
@@ -178,10 +192,19 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
     if let Some(problem) = problem {
         style::spawn_line(commands, panel, tokens, TextRole::Hint, problem);
     }
-
-    if identity_only {
-        return;
+    if let Some(notice) = notice {
+        style::spawn_line(commands, panel, tokens, TextRole::Hint, notice);
     }
+    if status == Status::NoWorkspace {
+        style::spawn_line(
+            commands,
+            panel,
+            tokens,
+            TextRole::Hint,
+            "Your account is not a member of any workspace. Ask an administrator to add you, or sign out.",
+        );
+    }
+
     let mut button_row = style::row_node(tokens);
     button_row.flex_wrap = FlexWrap::Wrap;
     if horizontal {
@@ -217,6 +240,9 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
             commands
                 .entity(sign_in)
                 .observe(|_: On<Activate>| runtime::sign_in());
+            if status == Status::Error {
+                spawn_sign_out(commands, row, tokens);
+            }
         }
         Status::TenantRequired => {
             // One button per membership the server named; the rule re-checks the id, so the
@@ -246,6 +272,39 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
             }
         }
         Status::SignedIn => {
+            if memberships.len() > 1 {
+                // Workspace switcher (#4430): one button per membership, only when there is
+                // more than one; the active one is marked and every click names a real id.
+                for membership in &memberships {
+                    let label = if membership.name.is_empty() {
+                        membership.slug.clone()
+                    } else {
+                        membership.name.clone()
+                    };
+                    let current =
+                        runtime::with(|rt| rt.tenant.as_deref() == Some(membership.id.as_str()));
+                    let label = if current {
+                        format!("{label} (current)")
+                    } else {
+                        label
+                    };
+                    let key = format!("platform.tenant.{}", membership.slug);
+                    let id = membership.id.clone();
+                    let choose = button::spawn_button(
+                        commands,
+                        row,
+                        tokens,
+                        &ButtonSpec {
+                            key,
+                            label,
+                            kind: ButtonKind::Default,
+                        },
+                    );
+                    commands
+                        .entity(choose)
+                        .observe(move |_: On<Activate>| runtime::choose_tenant(&id));
+                }
+            }
             if can_create {
                 let create = button::spawn_button(
                     commands,
@@ -276,7 +335,29 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
                     .entity(edit)
                     .observe(|_: On<Activate>| runtime::edit_decision());
             }
+            spawn_sign_out(commands, row, tokens);
+        }
+        Status::NoWorkspace => {
+            spawn_sign_out(commands, row, tokens);
         }
         Status::Booting => {}
     }
+}
+
+/// Sign out is offered in every authenticated state (and the error state, where a dev cookie
+/// may still exist): the control ends both the local session and the IdP session.
+fn spawn_sign_out(commands: &mut Commands, row: Entity, tokens: &Tokens) {
+    let sign_out = button::spawn_button(
+        commands,
+        row,
+        tokens,
+        &ButtonSpec {
+            key: SIGN_OUT.to_string(),
+            label: "Sign out".to_string(),
+            kind: ButtonKind::Default,
+        },
+    );
+    commands
+        .entity(sign_out)
+        .observe(|_: On<Activate>| runtime::sign_out());
 }

@@ -179,6 +179,10 @@ too, with their original paths, so the live tree holds no dead CI scaffolding:
   (`scripts/ci/tests/fixtures/data-governance/*.json`), and `queue_sweep.sh` and the queue-sweep
   wiring in `ci_wiring.sh` (`scripts/ci/tests/test_queue_sweep.py`).
 
+- `gate-affected.sh` stopped running Rust tests (#4588): its two helpers
+  `scripts/ci/gate-nextest-split.sh` and `scripts/ci/gate-queue.sh` lost their last caller. Their
+  harnesses were archived earlier.
+
 ## Kept gates
 
 The product, contract and migration gates are unaffected: `policy` still runs

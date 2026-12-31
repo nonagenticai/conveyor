@@ -180,6 +180,25 @@ impl FromRequestParts<AppState> for OutputFence {
     }
 }
 
+/// The fence of the output route, whose path carries the output name beside the job id. Placed
+/// before the body, it settles the token before any of the upload is read.
+pub struct OutputFence;
+
+impl FromRequestParts<AppState> for OutputFence {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let Path((id, _name)) = Path::<(Uuid, String)>::from_request_parts(parts, state)
+            .await
+            .map_err(|rejection| ApiError::bad_request(rejection.body_text()))?;
+        fence(state, &parts.headers, id).await?;
+        Ok(Self)
+    }
+}
+
 fn bearer(headers: &HeaderMap) -> Option<&str> {
     headers
         .get(header::AUTHORIZATION)

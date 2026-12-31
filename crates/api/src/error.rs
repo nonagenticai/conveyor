@@ -51,7 +51,8 @@ pub struct ApiError {
     code: &'static str,
     detail: String,
     errors: Vec<FieldError>,
-    retry_after_secs: Option<u16>,
+    /// The `Retry-After` header value (seconds) for a 429/503 refusal that asks for a retry.
+    retry_after: Option<u64>,
 }
 
 impl ApiError {
@@ -62,8 +63,21 @@ impl ApiError {
             code,
             detail: detail.into(),
             errors: Vec::new(),
-            retry_after_secs: None,
+            retry_after: None,
         }
+    }
+
+    /// 429 — the caller must retry after `retry_after_secs`; sets `Retry-After`.
+    pub fn too_many_requests(retry_after_secs: u64) -> Self {
+        let mut error = Self::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            "rate_limited",
+            format!(
+                "the channel inbound rate limit is exhausted; retry after {retry_after_secs} seconds"
+            ),
+        );
+        error.retry_after = Some(retry_after_secs.max(1));
+        error
     }
 
     /// 400 — the request is malformed.
@@ -112,7 +126,7 @@ impl ApiError {
             "overloaded",
             "the service is handling too many large requests; try again shortly",
         );
-        error.retry_after_secs = Some(5);
+        error.retry_after = Some(5);
         error
     }
 
@@ -214,21 +228,17 @@ impl IntoResponse for ApiError {
             request_id: None,
             errors: self.errors,
         };
-        let mut response = (
-            self.status,
-            [(
-                header::CONTENT_TYPE,
-                HeaderValue::from_static("application/problem+json"),
-            )],
-            Json(problem),
-        )
-            .into_response();
-        if let Some(seconds) = self.retry_after_secs {
-            response
-                .headers_mut()
-                .insert(header::RETRY_AFTER, HeaderValue::from(seconds));
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/problem+json"),
+        );
+        if let Some(retry_after) = self.retry_after
+            && let Ok(value) = HeaderValue::from_str(&retry_after.to_string())
+        {
+            headers.insert(header::RETRY_AFTER, value);
         }
-        response
+        (self.status, headers, Json(problem)).into_response()
     }
 }
 

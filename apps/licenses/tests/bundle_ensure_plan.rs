@@ -468,6 +468,29 @@ async fn no_matching_plan_refuses_no_plan() {
     );
 }
 
+/// @verify=UNLIM.10 — a bundle ensure that names an uncapped plan gets the next plan, or none.
+#[tokio::test]
+async fn a_grant_only_plan_is_never_chosen() {
+    let db = seeded().await;
+    sold(&db).await;
+    requires(&db, APP, DEP_APP).await;
+    sqlx::query("UPDATE plan SET code = 'unlimited' WHERE id = ANY($1)")
+        .bind(vec![PLAN_PRO, DEP_PLAN])
+        .execute(&db.pool)
+        .await
+        .expect("plan codes");
+
+    let plan = plan_for(&db, KEY, &["unlimited", "basic"], None, None)
+        .await
+        .expect("plan");
+    let app = app_decision(&plan, "demo");
+    assert_eq!(app.action, AppAction::Insert);
+    assert_eq!(app.plan_code, "basic");
+    let dependency = app_decision(&plan, "workers");
+    assert_eq!(dependency.action, AppAction::Refuse);
+    assert_eq!(reason(dependency), RefuseReason::NoPlan);
+}
+
 #[tokio::test]
 async fn an_overlong_app_key_refuses_app_key_too_long() {
     let db = seeded().await;
