@@ -8244,7 +8244,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 240000,
+      "timeout_ms": 600000,
       "scopes": [
         "projects:write"
       ],
