@@ -176,3 +176,110 @@ test("@verify=PORT1.1 the portfolio metering panel renders programme spend and n
   await expect(page.getByTestId("portfolio-metering")).toHaveCount(0);
   await expect(page.getByTestId("portfolio-metering-panel")).not.toContainText("$0");
 });
+
+// #4649 PORTFOLIO422.1 — the unscoped Portfolio view opens in a workspace with a portfolio and
+// makes no 422 action call; the supplementary read is the walk screen's programmes.list.
+test("@verify=PORTFOLIO422.1 the unscoped Portfolio view opens with a portfolio and no 422 action call", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  await invoke(request, "portfolios.create", {
+    key: `e2e-pf-${tag}`,
+    name: `E2E portfolio ${tag}`,
+  });
+
+  const refused: string[] = [];
+  page.on("response", (response) => {
+    if (/\/api\/actions\/.+\/invocations$/.test(response.url()) && response.status() === 422) {
+      refused.push(`${response.url()} ${response.status()}`);
+    }
+  });
+
+  await page.goto("/portfolio");
+  await expect(page.getByTestId("portfolio-overview")).toBeVisible();
+  await expect(page.getByText("Loading…")).toHaveCount(0);
+
+  // The portfolio is shown, not an empty tenant.
+  await page.getByTestId("portfolio-tab-programme").click();
+  const portfoliosPanel = page.getByTestId("portfolio-programme");
+  await expect(
+    portfoliosPanel.getByRole("heading", { name: "Portfolios", exact: true }),
+  ).toBeVisible();
+  await expect(portfoliosPanel).not.toContainText("No first-class portfolios in this tenant yet.");
+  await expect(portfoliosPanel.locator("table").first().locator("tbody tr").first()).toBeVisible();
+
+  // The supplementary walk read is programmes.list, never a schema-refused programmes.get.
+  const reads = page.getByTestId("walk-reads");
+  await expect(reads.getByTestId("walk-read-row")).toContainText("programmes.list ·");
+  await expect(reads).not.toContainText("programmes.get");
+  expect(refused).toEqual([]);
+});
+
+// #4649 PORTFOLIO422.2 — the programme-scoped Portfolio view reads programmes.get with the
+// route's programme id, answered 200, and no action call is answered 422.
+test("@verify=PORTFOLIO422.2 the scoped Portfolio view reads programmes.get with the route's programme id", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Scoped portfolio programme ${tag}`,
+  });
+
+  const calls: { input: unknown; status: number }[] = [];
+  const refused: string[] = [];
+  page.on("response", (response) => {
+    const url = response.url();
+    if (!/\/api\/actions\/.+\/invocations$/.test(url)) return;
+    if (response.status() === 422) refused.push(`${url} ${response.status()}`);
+    if (url.endsWith("/api/actions/programmes.get/invocations")) {
+      const body = (response.request().postDataJSON() ?? {}) as { input?: unknown };
+      calls.push({ input: body.input, status: response.status() });
+    }
+  });
+
+  await page.goto(`/portfolio/${programme.id}`);
+  await expect(page.getByTestId("portfolio-overview")).toBeVisible();
+  await expect(page.getByText("Loading…")).toHaveCount(0);
+
+  const reads = page.getByTestId("walk-reads");
+  await expect(reads.getByTestId("walk-read-row")).toContainText("programmes.get · 1 row(s)");
+  expect(calls).toEqual([{ input: { id: programme.id }, status: 200 }]);
+  expect(refused).toEqual([]);
+});
+
+// #4649 PORTFOLIO422.3 — a programmes.get that still answers 422 shows the error with the field
+// named beside the rendered portfolio; the view never stays on Loading.
+test("@verify=PORTFOLIO422.3 a failing programmes.get shows the error state beside the rendered portfolio", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Failing portfolio programme ${tag}`,
+  });
+
+  await page.route("**/api/actions/programmes.get/invocations", async (route) => {
+    await route.fulfill({
+      status: 422,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "action-invalid-input",
+        title: "invalid action input",
+        status: 422,
+        detail: "the input does not match the action schema",
+        errors: [{ field: "id", code: "required", detail: "is required [required]" }],
+      }),
+    });
+  });
+
+  await page.goto(`/portfolio/${programme.id}`);
+  await expect(page.getByTestId("portfolio-overview")).toBeVisible();
+  await expect(page.getByText("Loading…")).toHaveCount(0);
+
+  const row = page.getByTestId("walk-reads").getByTestId("walk-read-row");
+  await expect(row).toContainText("programmes.get");
+  await expect(row).toContainText("the input does not match the action schema");
+  await expect(row).toContainText("id: is required");
+});
