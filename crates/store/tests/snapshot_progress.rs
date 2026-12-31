@@ -1217,10 +1217,10 @@ async fn insert_baseline_fixture(pool: &PgPool) -> BaselineFixture {
     }
 }
 
-/// Temporary baseline capture: runs the INFLIGHTREADS.3 fixture against the pre-change code
-/// and prints the action and snapshot progress documents for recording as expected fixtures.
+/// @verify=INFLIGHTREADS.3 — the action's and snapshot's progress documents are byte-identical
+/// to the documents recorded from baseline main (`8d5494d8dd`).
 #[tokio::test]
-async fn capture_baseline_progress_documents() {
+async fn the_progress_documents_equal_the_recorded_baseline() {
     let db = support::TestDb::fresh().await;
     let fx = insert_baseline_fixture(&db.super_pool).await;
     let mut tx = store::begin_scoped(&db.runtime, fx.tenant)
@@ -1239,17 +1239,514 @@ async fn capture_baseline_progress_documents() {
         .work["progress"]
         .clone();
     tx.rollback().await.expect("rollback the snapshot read");
-    eprintln!("INFLIGHTREADS_ACTION_BEGIN");
-    eprintln!(
-        "{}",
-        serde_json::to_string(&action).expect("serialize action")
+
+    // The fixture exercised every evidence rule the recorded document carries.
+    assert_eq!(
+        entry(&action, "card", fx.card_complete)["scenarios"],
+        json!({"evidenced": 2, "total": 2})
     );
-    eprintln!("INFLIGHTREADS_ACTION_END");
-    eprintln!("INFLIGHTREADS_SNAPSHOT_BEGIN");
-    eprintln!(
-        "{}",
-        serde_json::to_string(&snapshot).expect("serialize snapshot")
+    assert_eq!(
+        entry(&action, "card", fx.card_complete)["state"],
+        json!("completed")
     );
-    eprintln!("INFLIGHTREADS_SNAPSHOT_END");
-    panic!("baseline documents captured");
+    assert_eq!(
+        entry(&action, "card", fx.card_unproven_stale)["scenarios"],
+        json!({"evidenced": 0, "total": 1})
+    );
+    assert_eq!(
+        entry(&action, "card", fx.card_unproven_stale)["unproven"],
+        json!(1)
+    );
+    assert_eq!(
+        entry(&action, "card", fx.card_proof_valid)["scenarios"],
+        json!({"evidenced": 1, "total": 2})
+    );
+    assert_eq!(
+        entry(&action, "card", fx.card_proof_invalid)["unproven"],
+        json!(1)
+    );
+    assert_eq!(
+        entry(&action, "card", fx.card_invalid_spec)["specs"],
+        json!({"authored": 0, "total": 1})
+    );
+    assert_eq!(
+        entry(&action, "card", fx.card_missing_spec)["specs"],
+        json!({"authored": 0, "total": 1})
+    );
+    assert_eq!(
+        entry(&action, "card", fx.card_inconsistent_parent)["inconsistent"],
+        json!(1)
+    );
+    assert_eq!(
+        entry(&action, "card", fx.card_wbs_work_package)["specs"],
+        json!({"authored": 1, "total": 1})
+    );
+    assert_eq!(
+        entry(&action, "project", fx.project_empty)["state"],
+        json!("empty")
+    );
+    assert_eq!(
+        entry(&action, "programme", fx.programme_empty)["state"],
+        json!("empty")
+    );
+
+    let expected_action = include_str!("fixtures/inflightreads_action_baseline.json").trim_end();
+    let expected_snapshot =
+        include_str!("fixtures/inflightreads_snapshot_baseline.json").trim_end();
+    assert_eq!(
+        serde_json::to_string(&action).expect("serialize the action document"),
+        expected_action,
+        "the action progress document is byte-identical to the baseline"
+    );
+    assert_eq!(
+        serde_json::to_string(&snapshot).expect("serialize the snapshot document"),
+        expected_snapshot,
+        "the snapshot progress document is byte-identical to the baseline"
+    );
+}
+
+// ── statement counting from the driver's own events ──────────────────────────────────────
+
+use std::cell::RefCell;
+use std::collections::BTreeSet;
+use tracing::span::{Attributes, Id, Record};
+use tracing::{Event, Metadata, Subscriber};
+
+thread_local! {
+    static RECORDED_STATEMENTS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+struct StatementRecorder;
+
+#[derive(Default)]
+struct StatementSql {
+    text: Option<String>,
+}
+
+impl tracing::field::Visit for StatementSql {
+    fn record_str(&mut self, field: &tracing::field::Field, value: &str) {
+        if field.name() == "db.statement" {
+            self.text = Some(value.to_owned());
+        }
+    }
+
+    fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+        if field.name() == "db.statement" && self.text.is_none() {
+            self.text = Some(format!("{value:?}"));
+        }
+    }
+}
+
+impl Subscriber for StatementRecorder {
+    fn enabled(&self, metadata: &Metadata<'_>) -> bool {
+        metadata.target() == "sqlx::query"
+    }
+
+    fn new_span(&self, _span: &Attributes<'_>) -> Id {
+        Id::from_u64(1)
+    }
+
+    fn record(&self, _span: &Id, _values: &Record<'_>) {}
+
+    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
+
+    fn event(&self, event: &Event<'_>) {
+        if event.metadata().target() != "sqlx::query" {
+            return;
+        }
+        let mut visitor = StatementSql::default();
+        event.record(&mut visitor);
+        RECORDED_STATEMENTS.with(|recorded| {
+            recorded.borrow_mut().push(visitor.text.unwrap_or_default());
+        });
+    }
+
+    fn enter(&self, _span: &Id) {}
+
+    fn exit(&self, _span: &Id) {}
+}
+
+fn reset_statements() {
+    RECORDED_STATEMENTS.with(|recorded| recorded.borrow_mut().clear());
+}
+
+fn recorded_statements() -> Vec<String> {
+    RECORDED_STATEMENTS.with(|recorded| recorded.borrow().clone())
+}
+
+async fn progress_as(db: &support::TestDb, tenant: TenantId) -> Value {
+    let mut tx = store::begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope the progress read");
+    let progress = store::progress::work_progress_tenant_tx(&mut tx, tenant)
+        .await
+        .expect("the progress document");
+    tx.rollback().await.expect("rollback the progress read");
+    progress
+}
+
+async fn insert_many_work_packages(
+    pool: &PgPool,
+    seeded: &support::Seeded,
+    delivery: Uuid,
+    done: Uuid,
+) {
+    sqlx::query(
+        "INSERT INTO card (id, tenant_id, board_id, list_id, card_type_id, name, position, created_by) \
+         SELECT md5('many-card-' || i)::uuid, $1, $2, $3, $4, 'Many ' || i, 1024, $5 \
+           FROM generate_series(1, 1001) i",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.board)
+    .bind(done)
+    .bind(delivery)
+    .bind(seeded.user)
+    .execute(pool)
+    .await
+    .expect("the 1,001 work-package cards");
+    sqlx::query(
+        "INSERT INTO work_package_spec (id, tenant_id, card_id, story_persona, story_action, \
+         story_benefit, feature, dor) \
+         SELECT md5('many-spec-' || i)::uuid, $1, md5('many-card-' || i)::uuid, \
+                'a delivery team', 'the work package to carry its acceptance', \
+                'done is judged per scenario', $2, $3::jsonb \
+           FROM generate_series(1, 1001) i",
+    )
+    .bind(seeded.tenant)
+    .bind(FEATURE)
+    .bind(ready_dor().to_string())
+    .execute(pool)
+    .await
+    .expect("the 1,001 work-package specs");
+    sqlx::query(
+        "INSERT INTO run (id, tenant_id, card_id, project_id, status, scenario_keys, \
+         work_package_spec_version) \
+         SELECT md5('many-run-' || i)::uuid, $1, md5('many-card-' || i)::uuid, $2, 'succeeded', \
+                ARRAY[$3, $4]::text[], 1 \
+           FROM generate_series(1, 1001) i",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(FIRST_KEY)
+    .bind(SECOND_KEY)
+    .execute(pool)
+    .await
+    .expect("the 1,001 succeeded runs");
+    sqlx::query(
+        "INSERT INTO run_step (id, tenant_id, run_id, position, attempt, action, status, scenario_keys) \
+         SELECT md5('many-step-' || i)::uuid, $1, md5('many-run-' || i)::uuid, 1, 1, 'test', \
+                'succeeded', ARRAY[$2, $3]::text[] \
+           FROM generate_series(1, 1001) i",
+    )
+    .bind(seeded.tenant)
+    .bind(FIRST_KEY)
+    .bind(SECOND_KEY)
+    .execute(pool)
+    .await
+    .expect("the 1,001 succeeded steps");
+    sqlx::query(
+        "INSERT INTO proof (id, tenant_id, subject_type, subject_id, spec_name, spec_sha256, \
+         facts_canonical, facts_sha256, lean_source, theorem, trust, verdict, prover_identity, \
+         idempotency_key, link_grade, link, certificate_sha256) \
+         SELECT md5('many-proof-' || i)::uuid, $1, 'card', md5('many-card-' || i)::uuid, 'many', \
+                repeat('a', 64), '{}', repeat('b', 64), 'theorem t : True := by decide', 't', \
+                'kernel', 'proven', '{}'::jsonb, 'many-proof-' || i, 'assumed', '{}'::jsonb, \
+                md5('many-cert-a-' || i) || md5('many-cert-b-' || i) \
+           FROM generate_series(1, 1001) i",
+    )
+    .bind(seeded.tenant)
+    .execute(pool)
+    .await
+    .expect("the 1,001 cited certificates");
+    sqlx::query(
+        "INSERT INTO approval (id, tenant_id, card_id, gate, kind, status, meta) \
+         SELECT md5('many-gate-' || i)::uuid, $1, md5('many-card-' || i)::uuid, 'card_done', \
+                'gate', 'approved', \
+                jsonb_build_object('evidence', jsonb_build_array( \
+                    jsonb_build_object('scenario', $2, 'step_id', (md5('many-step-' || i)::uuid)::text), \
+                    jsonb_build_object('scenario', $3, 'run_id', (md5('many-run-' || i)::uuid)::text), \
+                    jsonb_build_object('scenario', $4, 'run_id', (md5('many-run-' || i)::uuid)::text), \
+                    jsonb_build_object('scenario', $2, 'proof_id', (md5('many-proof-' || i)::uuid)::text) \
+                )) \
+           FROM generate_series(1, 1001) i",
+    )
+    .bind(seeded.tenant)
+    .bind(FIRST_KEY)
+    .bind(SECOND_KEY)
+    .bind("V2")
+    .execute(pool)
+    .await
+    .expect("the 1,001 approved card_done gates");
+    sqlx::query(
+        "INSERT INTO card (id, tenant_id, board_id, list_id, card_type_id, name, position, created_by) \
+         SELECT md5('many-other-' || i)::uuid, $1, $2, $3, $4, 'Other ' || i, 2048, $5 \
+           FROM generate_series(1, 50) i",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.board)
+    .bind(seeded.list)
+    .bind(seeded.card_type)
+    .bind(seeded.user)
+    .execute(pool)
+    .await
+    .expect("the non-work-package cards");
+}
+
+/// @verify=INFLIGHTREADS.2 — the progress read stays within 14 statements for 1,001 packages.
+#[tokio::test]
+async fn progress_reads_stay_fixed_for_a_tenant_with_many_cards() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "progress-many").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("non-nil");
+    let delivery = delivery_type(&db.super_pool, seeded.tenant).await;
+    let done = lane(&db.super_pool, seeded.tenant, seeded.board, "done").await;
+    insert_many_work_packages(&db.super_pool, &seeded, delivery, done).await;
+    let wp_count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM card c \
+           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id \
+          WHERE c.tenant_id = $1 AND t.code = 'delivery'",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the work package count");
+    assert_eq!(
+        wp_count, 1001,
+        "the tenant carries more than 1,000 work packages"
+    );
+
+    let pool = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .min_connections(0)
+        .connect(&db.runtime_url)
+        .await
+        .expect("the counting pool");
+    sqlx::query_scalar::<_, i32>("SELECT 1")
+        .fetch_one(&pool)
+        .await
+        .expect("warm the counting pool");
+    let mut tx = store::begin_scoped(&pool, tenant)
+        .await
+        .expect("scope the progress read");
+    reset_statements();
+    let guard = tracing::subscriber::set_default(StatementRecorder);
+    let progress = store::progress::work_progress_tenant_tx(&mut *tx, tenant)
+        .await
+        .expect("the progress document");
+    let statements = recorded_statements();
+    drop(guard);
+    tx.rollback().await.expect("rollback the progress read");
+    assert!(
+        statements.len() <= 14,
+        "the progress read sent {} statements",
+        statements.len()
+    );
+    let unique: BTreeSet<&str> = statements.iter().map(String::as_str).collect();
+    assert_eq!(
+        unique.len(),
+        statements.len(),
+        "a statement was repeated for a further group of ids: {statements:#?}"
+    );
+    assert_eq!(
+        progress["portfolio"]["total"],
+        json!(1001),
+        "the many-card portfolio counts its roots: {progress}"
+    );
+    assert_eq!(
+        progress["portfolio"]["done"],
+        json!(1001),
+        "every evidenced work package counts done: {progress}"
+    );
+}
+
+/// @verify=INFLIGHTREADS.4 — another tenant's rows never count in the progress document.
+#[tokio::test]
+async fn another_tenants_rows_never_count_in_the_progress() {
+    let db = support::TestDb::fresh().await;
+    let a = support::seed_tenant(&db.super_pool, "cross-tenant-a").await;
+    let b = support::seed_tenant(&db.super_pool, "cross-tenant-b").await;
+    let tenant_a = TenantId::from_uuid(a.tenant).expect("non-nil A");
+    let tenant_b = TenantId::from_uuid(b.tenant).expect("non-nil B");
+    let delivery_a = delivery_type(&db.super_pool, a.tenant).await;
+    let delivery_b = delivery_type(&db.super_pool, b.tenant).await;
+    let done_a = lane(&db.super_pool, a.tenant, a.board, "done").await;
+    let done_b = lane(&db.super_pool, b.tenant, b.board, "done").await;
+    let card_a = work_package(&db.super_pool, &a, delivery_a, done_a, None, "Tenant A WP").await;
+    spec(&db.super_pool, a.tenant, card_a).await;
+    let card_b = work_package(&db.super_pool, &b, delivery_b, done_b, None, "Tenant B WP").await;
+    spec(&db.super_pool, b.tenant, card_b).await;
+
+    // Tenant B has its own valid evidence so its document counts completed work.
+    let run_b = run_row(
+        &db.super_pool,
+        b.tenant,
+        b.project,
+        card_b,
+        "succeeded",
+        &[FIRST_KEY, SECOND_KEY],
+    )
+    .await;
+    evidence(
+        &db.super_pool,
+        b.tenant,
+        card_b,
+        run_b,
+        &[FIRST_KEY, SECOND_KEY],
+    )
+    .await;
+
+    // Cross-tenant rows owned by B, naming A's card, A's spec digest and A's scenario.
+    let run_cross: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, card_id, project_id, status, scenario_keys, \
+         work_package_spec_version) \
+         VALUES ($1, $2, $3, 'succeeded', ARRAY[$4]::text[], 1) RETURNING id",
+    )
+    .bind(b.tenant)
+    .bind(card_a)
+    .bind(b.project)
+    .bind(FIRST_KEY)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the foreign-tenant run");
+    let step_cross: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, status, scenario_keys) \
+         VALUES ($1, $2, 1, 1, 'test', 'succeeded', ARRAY[$3]::text[]) RETURNING id",
+    )
+    .bind(b.tenant)
+    .bind(run_cross)
+    .bind(FIRST_KEY)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the foreign-tenant step");
+
+    let pinned = spec_sha256(
+        "a delivery team",
+        "the work package to carry its acceptance",
+        "done is judged per scenario",
+        FEATURE,
+        &ready_dor(),
+    );
+    let facts = json!({
+        "kind": "scenario_contract",
+        "spec_sha256": pinned,
+        "scenarios": [{"key": FIRST_KEY}],
+    });
+    let facts_canonical = canonical_json(&facts);
+    let facts_sha256 = content_hash(&Value::String(facts_canonical.clone()));
+    let new_proof = NewProof {
+        subject_type: "card".to_owned(),
+        subject_id: card_a,
+        spec_name: "the work package".to_owned(),
+        spec_sha256: pinned.clone(),
+        facts_canonical: facts_canonical.clone(),
+        facts_sha256: facts_sha256.clone(),
+        lean_source: "theorem t : True := by decide".to_owned(),
+        theorem: "t".to_owned(),
+        trust: ProofTrust::Kernel,
+        proven: true,
+        computation_time_ms: None,
+        prover_identity: json!({"toolchain": "test"}),
+        invocation_id: None,
+        idempotency_key: "cross-tenant-proof".to_owned(),
+        link_grade: LinkGrade::Assumed,
+        link: json!({}),
+    };
+    let mut conn = db
+        .super_pool
+        .acquire()
+        .await
+        .expect("a superuser connection for the foreign certificate");
+    let proof_cross = conveyor_store::proof::insert_tx(&mut conn, tenant_b, &new_proof)
+        .await
+        .expect("the foreign-tenant certificate");
+    drop(conn);
+
+    let evidence_a = json!([
+        {"scenario": FIRST_KEY, "run_id": run_cross.to_string()},
+        {"scenario": FIRST_KEY, "step_id": step_cross.to_string()},
+        {"scenario": FIRST_KEY, "proof_id": proof_cross.id.to_string()},
+    ]);
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, card_id, gate, kind, status, meta) \
+         VALUES ($1, $2, 'card_done', 'gate', 'approved', $3)",
+    )
+    .bind(a.tenant)
+    .bind(card_a)
+    .bind(json!({"evidence": evidence_a}))
+    .execute(&db.super_pool)
+    .await
+    .expect("the cross-tenant gate");
+
+    let doc_a = progress_as(&db, tenant_a).await;
+    let doc_b = progress_as(&db, tenant_b).await;
+
+    assert_eq!(
+        entry(&doc_a, "card", card_a)["scenarios"],
+        json!({"evidenced": 0, "total": 2}),
+        "the foreign tenant's run, step and certificate verify no scenario: {doc_a}"
+    );
+    assert_eq!(entry(&doc_a, "card", card_a)["unproven"], json!(1));
+    assert_eq!(entry(&doc_a, "card", card_a)["done"], json!(0));
+    assert_eq!(
+        entry(&doc_b, "card", card_b)["scenarios"],
+        json!({"evidenced": 2, "total": 2}),
+        "tenant B's own evidence verifies its own scenarios: {doc_b}"
+    );
+    assert_eq!(entry(&doc_b, "card", card_b)["done"], json!(1));
+    assert_eq!(entry(&doc_b, "card", card_b)["state"], json!("completed"));
+
+    assert_only_own_rows(
+        &doc_a,
+        card_a,
+        card_b,
+        a.project,
+        b.project,
+        a.programme,
+        b.programme,
+    );
+    assert_only_own_rows(
+        &doc_b,
+        card_b,
+        card_a,
+        b.project,
+        a.project,
+        b.programme,
+        a.programme,
+    );
+}
+
+fn assert_only_own_rows(
+    doc: &Value,
+    own_card: Uuid,
+    foreign_card: Uuid,
+    own_project: Uuid,
+    foreign_project: Uuid,
+    own_programme: Uuid,
+    foreign_programme: Uuid,
+) {
+    assert_eq!(
+        doc["card"].as_object().map(|map| map.len()),
+        Some(1),
+        "only this tenant's work packages are named"
+    );
+    assert!(doc["card"].get(own_card.to_string()).is_some());
+    assert!(doc["card"].get(foreign_card.to_string()).is_none());
+    assert_eq!(
+        doc["project"].as_object().map(|map| map.len()),
+        Some(1),
+        "only this tenant's project is named"
+    );
+    assert!(doc["project"].get(own_project.to_string()).is_some());
+    assert!(doc["project"].get(foreign_project.to_string()).is_none());
+    assert_eq!(
+        doc["programme"].as_object().map(|map| map.len()),
+        Some(1),
+        "only this tenant's programme is named"
+    );
+    assert!(doc["programme"].get(own_programme.to_string()).is_some());
+    assert!(
+        doc["programme"]
+            .get(foreign_programme.to_string())
+            .is_none()
+    );
 }
