@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-DATA — Project Registers · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-registers" data-provenance-version="1" data-provenance-hash="213c2e10666aad994a2af147a97162d2c499201edc7e8315d86faaec7efb8719" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ac-d9a0-711d-bfb2-776e94cf1dfb" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>project-registers</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>213c2e10666aad994a2af147a97162d2c499201edc7e8315d86faaec7efb8719</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ac-d9a0-711d-bfb2-776e94cf1dfb</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-DATA — Project registers</h1>
+<p>Project row <code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code> (<code>ARCH-DATA</code>, active, version 4, tranche 0, ADM
+phase c), scope baseline <code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code>. The 2026-12-29 closure acts recorded
+one live row of each kind (<code>ARCH-DATA-R1</code>, <code>ARCH-DATA-I1</code>, <code>ARCH-DATA-A1</code>, <code>ARCH-DATA-D1</code>) and the
+approved change <code>01a2c08e-1233-7900-8dc6-98b7ef2357e7</code> on the live record.</p>
+<h2>Risks</h2>
+<p>Measured risks from the full-scope data architecture review (<code>docs/plans/architecture/data-architecture-review.md</code>
+§4, findings <code>DA-R01</code>–<code>DA-R10</code>):</p>
+<ul>
+<li><code>DA-R01</code> metadata gaps; <code>DA-R02</code> lineage prose-only; <code>DA-R03</code> governance absent; <code>DA-R04</code> no
+master-data register; <code>DA-R05</code> external stores uncatalogued; <code>DA-R06</code> doc drift; <code>DA-R07</code> no
+data-management target; <code>DA-R08</code> lifecycle/retention heuristic; <code>DA-R09</code> indirect served-record
+provenance; <code>DA-R10</code> no data-quality/incident route.</li>
+</ul>
+<p>Live risk row recorded by the closure acts: <strong><code>ARCH-DATA-R1</code></strong> (<code>01a2c08d-589f-7031-8383-e328202137a9</code>) —
+"ARCH-DATA T0 delivery risk: the WBS work packages wait on the merged PR and the closure gate on
+tranche 0 authorisation" (<code>status: open</code>, <code>severity: medium</code>, <code>probability: medium</code>, <code>impact: 3</code>,
+<code>review_at: 2027-01-15</code>, owner <code>programme-manager</code>, requirement RQ-02). Body: the ARCH-DATA T0 work
+packages are accepted on the merged PR #4338 evidence; the programme-level closure gate needs tranche 0
+authorised and the tranche-0 exit gate needs every tranche-0 member receipt green; the project keeps the
+risk open and mitigates it by recording each acceptance with its typed evidence at the merge SHA.</p>
+<h2>Issues</h2>
+<ul>
+<li>Live issue row recorded by the closure acts: <strong><code>ARCH-DATA-I1</code></strong> (<code>01a2c08d-60a2-7f01-812e-e36b9c3d117d</code>)
+— "ARCH-DATA live record: the WBS work packages and deliverable are open until PR #4338 merges"
+(<code>status: open</code>, owner <code>programme-manager</code>, <code>review_at: 2027-01-15</code>). Before PR #4338 merged, the WBS
+work packages carried no accepted evidence; the acceptance is recorded with the typed
+<code>work_package_acceptance/v1</code> evidence (<code>pr_number: 4338</code>, <code>merge_sha</code>, per-scenario results) after the
+merge.</li>
+<li>Tracked work-package anchors: <strong>#3863</strong> (WP0 architecture contract and scope baseline), <strong>#3864</strong>
+(WP1 CON-05), <strong>#3865</strong> (WP2 CON-07), <strong>#3866</strong> (WP3 RQ-10), <strong>#3867</strong> (WP4 RQ-14).</li>
+<li>A4 recording-plan engine-surface gaps: <code>registry-tranches-reopen</code>, <code>surface-authorise-planned-genesis</code>,
+<code>surface-wbs-dependency</code>, <code>prerequisite-charter-gate</code>, <code>prerequisite-work-package-card</code>,
+<code>prerequisite-approval-distinct</code>, <code>prerequisite-tranche-change-ref</code>
+(<code>docs/plans/architecture/a4-acceptance-dossier.md</code>).</li>
+<li>Closure state: the five WBS work packages and the deliverable <code>01a2c09b-7ef4-761c-8ab0-9acbc552bcac</code>
+are accepted at the PR #4338 merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>; the demo credit is
+recorded; tranche 0 is authorised (state <code>authorised</code>, version 6, 2026-12-29T06:45:07Z). The re-probe of
+the receipts follows publication.</li>
+</ul>
+<h2>Assumptions</h2>
+<ul>
+<li>Postgres 19 migrations are forward-only; every tenant table carries <code>ENABLE</code>/<code>FORCE ROW LEVEL SECURITY</code> with a <code>tenant_isolation</code> policy on the tenant predicate.</li>
+<li>One service = one database = one database user (CON-07); secrets are per-service.</li>
+<li>Tenant policy and governance are rows, not code constants (RQ-10); tenancy is structural (RQ-14).</li>
+<li>API routes are unversioned (<code>/api/&lt;resource&gt;</code>).</li>
+<li>The database is the truth: the 21 active catalogue capabilities (<code>C-01…C-10</code>, <code>C-12…C-22</code>) are
+tenant-scoped <code>capability</code> rows, not a seed import.</li>
+<li>Live assumption row <strong><code>ARCH-DATA-A1</code></strong> (<code>01a2c08d-6843-7533-94c3-af8943c2b01a</code>) — "ARCH-DATA delivery
+assumption: the approved scope baseline covers the T0 work packages and the deliverable" (<code>status: open</code>,
+owner <code>programme-manager</code>): the approved frozen scope baseline <code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code>
+lists the work packages and deliverable delivered by PR #4338; the T0 acceptance amends no baseline scope
+beyond it.</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li>Live WBS <code>meta.dependencies</code>: <code>P3.M2.1</code> (#3159) is blocked-by #3148, #3147 and #3151, related
+#3100 and #3117. The A3 plan records typed <code>needs</code> edges; no live WBS dependency row existed at
+the 2026-12-28 read (A4 gap <code>surface-wbs-dependency</code>).</li>
+<li>Live dependency row <strong><code>ARCH-DATA-D1</code></strong> (<code>01a2c08d-6fb2-7464-9825-0ab1bf7d5b5d</code>) — "ARCH-DATA delivery
+dependency: the programme tranche 0 authorisation (U2 reset)" (<code>status: open</code>, owner <code>programme-manager</code>):
+ARCH-DATA is a tranche-0 project; its closure gate needs tranche 0 authorised by the programme's
+<code>tranche.reopen</code> act under the standing delegation. Tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> was
+<code>planned</code> at the 2026-12-28 read and is <code>authorised</code> (version 6) from 2026-12-29T06:45:07Z under the
+approved gate <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>.</li>
+<li>Related projects tracing C-22 and the four requirements: T11, C2, S03, T9.</li>
+</ul>
+<h2>Benefits</h2>
+<p>The A3 plan (<code>docs/plans/architecture/a3-remediation-plan.json</code>) records <code>benefits: []</code> for
+ARCH-DATA and the manifest <code>acceptance/programme/ARCH-DATA.toml</code> carries no benefit scope rows: the
+project declares no benefit rows, and no benefit realisation is claimed here. The capability
+delivered is <strong>C-22 Data architecture and ownership</strong> (<code>measurement_data</code>), objectives <code>GO-02</code>,
+<code>GO-12</code>, <code>GO-01</code>.</p>
+<h2>Changes</h2>
+<p>Change-control rule (<code>docs/plans/ARCH-DATA/change-control.md</code>): every change to the ARCH-DATA
+baseline is a recorded decision against the baseline; a change that is not a decision is not a
+change.</p>
+<table><thead><tr><th>Change</th><th>Status</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>01a2c08e-1233-7900-8dc6-98b7ef2357e7</code> — "Accept the ARCH-DATA T0 work packages and record the deliverable (PR #4338)"</td><td>approved through the <code>change</code> gate against scope baseline <code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code> (approval <code>01a2c08e-1327-705c-998c-c92695ac8721</code>, version 2)</td><td><code>changes.request</code> / <code>approvals.decide</code></td></tr>
+<tr><td>CR-A4-01 — programme re-baseline (includes ARCH-DATA)</td><td>prepared, <strong>unsigned</strong>; not recorded for ARCH-DATA</td><td><code>docs/plans/architecture/a4-acceptance-dossier.md</code> §3–§4</td></tr>
+<tr><td>OD-27 — five ARCH-* projects in tranche 0</td><td>decided 2026-12-27 (programme-level decision, not a baseline change)</td><td><code>docs/plans/architecture/owner-decisions-2026-12-27.md</code></td></tr>
+<tr><td>ARCH-DATA contract <code>01a2b65a-92f6-77ab-ab49-c9a7f39eaacb</code> approval</td><td>draft SoAW at the 2026-12-28 read; the live delivery contract is <code>01a2bdce-8687-7886-86ef-08d6220d688d</code> (v2), approved by Board decision <code>01a2bdce-948c-74ac-b72a-ee6975a8f48f</code></td><td><code>architecture.contracts_list</code></td></tr>
+<tr><td>ARCH-DATA scope baseline</td><td>approved <code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code>; schedule <code>01a2bbb5-24e4-764a-a875-81902e24433f</code>; cost <code>01a2bbb5-388a-7802-b4f5-0a801d5c84bd</code></td><td><code>pm.get</code> / <code>baselines.list</code></td></tr>
+</tbody></table>
+<p>Open change-control items from the committed pack: owner acceptance of CR-A4-01 remains unsigned; the
+charter gate per project, card per work_package, distinct-approver approval of the architecture contract and
+scope baseline approval are live (charter, the three baselines, the board-approved contract and the Phase-G
+review are recorded).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-DATA — Capability catalogue, data truth &amp; portfolio · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

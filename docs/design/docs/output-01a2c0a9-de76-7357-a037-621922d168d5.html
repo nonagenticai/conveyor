@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-PRELIM — Project Registers · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-registers" data-provenance-version="1" data-provenance-hash="9c877d1e857eb2b2b35d1be804f831df246d728a6d7697c14d497b4ed7ab4bbe" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ae-725c-7256-bf61-e2ac0151509d" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>project-registers</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9c877d1e857eb2b2b35d1be804f831df246d728a6d7697c14d497b4ed7ab4bbe</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ae-725c-7256-bf61-e2ac0151509d</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-PRELIM — project registers</h1>
+<p>Live project <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code> (key <code>ARCH-PRELIM</code>). The 2026-12-29 closure acts
+recorded one live row of each of the four kinds (<code>risk</code>, <code>issue</code>, <code>assumption</code>, <code>dependency</code>) and one
+approved change against the approved scope baseline <code>01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd</code>. Each
+section records the live row and the committed pack register.</p>
+<h2>Risks</h2>
+<table><thead><tr><th>Row</th><th>Risk</th><th>Owner</th><th>State</th></tr></thead><tbody>
+<tr><td>live <code>risk</code> row <code>ARCH-PRELIM-R1</code> (<code>01a2c08d-a209-7ebf-8dc7-a5aa3feef4bf</code>)</td><td>ARCH-PRELIM T0 delivery risk: the WBS work packages wait on the merged PR and the closure gate on tranche 0 authorisation</td><td>programme-manager</td><td>open; severity medium, probability medium, impact 3, review_at 2027-01-15, requirement RQ-02</td></tr>
+</tbody></table>
+<p>Body recorded: the T0 work packages are accepted on the merged PR #4338 evidence; the
+programme-level closure gate needs tranche 0 authorised and the tranche-0 exit gate needs every
+tranche-0 member receipt green; the project keeps the risk open and mitigates it by recording
+each acceptance with its typed evidence at the merge SHA.</p>
+<p>Pack draft risk register (<code>docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md</code> §3.1), with
+its state: R-PRELIM-1 baseline not approved — superseded, the three baselines are approved
+2026-12-28; R-PRELIM-2 no compliance review recorded — superseded, review
+<code>01a2bbb7-8237-7d5c-8594-82248cb1e536</code> recorded <code>consistent</code>; R-PRELIM-3 WBS not accepted — closed
+by the 2026-12-29 acceptance of the six work packages at the PR #4338 merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>; R-PRELIM-4 Design Board charter live-pending —
+superseded, charter asset <code>01a2bbb6-8bf9-78ee-9164-062582658c78</code> approved; R-PRELIM-5 artefact
+model bindings unbacked — open, 20/20 <code>model_binding: unbacked</code>.</p>
+<h2>Issues</h2>
+<table><thead><tr><th>Row</th><th>Issue</th><th>Owner</th><th>State</th></tr></thead><tbody>
+<tr><td>live <code>issue</code> row <code>ARCH-PRELIM-I1</code> (<code>01a2c08d-a9c8-7d2e-91ed-801d70bca91b</code>)</td><td>ARCH-PRELIM live record: the WBS work packages and deliverable are open until PR #4338 merges</td><td>programme-manager</td><td>open; review_at 2027-01-15</td></tr>
+</tbody></table>
+<p>Before PR #4338 merged, the WBS work packages carried no accepted evidence; the acceptance is
+recorded with the typed <code>work_package_acceptance/v1</code> evidence (pr_number 4338, merge_sha
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, per-scenario results) after the merge. The work-package
+anchors are #3871 (WP0 — architecture contract and scope baseline,
+<code>wp:7198601b-2eda-5630-ad9d-634b193e073e</code>) and #3872 (WP1 — Typed ADM artefacts and phase gates
+(D63) (RQ-02), <code>wp:cfdd6ef2-6ddf-57d0-8a4f-beb5d610b7ff</code>). The six live WBS work packages are
+accepted and the deliverable <code>01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9</code> is accepted at
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</p>
+<h2>Assumptions</h2>
+<table><thead><tr><th>Row</th><th>Assumption</th><th>Owner</th><th>State</th></tr></thead><tbody>
+<tr><td>live <code>assumption</code> row <code>ARCH-PRELIM-A1</code> (<code>01a2c08d-b1a2-76fa-a88f-e8cd606ca5dc</code>)</td><td>ARCH-PRELIM delivery assumption: the approved scope baseline covers the T0 work packages and the deliverable</td><td>programme-manager</td><td>open</td></tr>
+</tbody></table>
+<p>The approved frozen scope baseline <code>01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd</code> lists the work packages
+and deliverable delivered by PR #4338; the T0 acceptance amends no baseline scope beyond it.</p>
+<p>Pack draft assumptions: A-PRELIM-1 the live delivery contract <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code>
+is the compliance-review subject (held — review <code>01a2bbb7-8237-7d5c-8594-82248cb1e536</code> records it);
+A-PRELIM-2 the A4 re-baseline is accepted and recorded (the A4 owner acceptance remains unsigned);
+A-PRELIM-3 the offline harness proves the behavioural acceptance.</p>
+<h2>Dependencies</h2>
+<table><thead><tr><th>Row</th><th>Dependency</th><th>Owner</th><th>State</th></tr></thead><tbody>
+<tr><td>live <code>dependency</code> row <code>ARCH-PRELIM-D1</code> (<code>01a2c08d-b940-7d65-9654-b6dba936d76f</code>)</td><td>ARCH-PRELIM delivery dependency: the programme tranche 0 authorisation (U2 reset)</td><td>programme-manager</td><td>open</td></tr>
+</tbody></table>
+<p>ARCH-PRELIM is a tranche-0 project; its closure gate needs tranche 0 authorised by the
+programme's <code>tranche.reopen</code> act under the standing delegation. Tranche 0
+<code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> was <code>planned</code> at the 2026-12-28 read and is <code>authorised</code>
+(version 6) from 2026-12-29T06:45:07Z under the approved gate <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>.</p>
+<p>Pack dependency register: D-PRELIM-1 RQ-02 / C-02; D-PRELIM-2 tranche 0 (OD-27, 2026-12-27);
+D-PRELIM-3 governance baseline (P-BA-06, adopted 2026-12-19); D-PRELIM-4 RCDA practice (P-BA-07,
+adopted 2026-12-19); D-PRELIM-5 A4 acceptance (unsigned).</p>
+<h2>Benefits</h2>
+<p>None recorded: <code>benefits</code> is empty in the A3 plan project entry and in the contract bodies (draft
+SoAW <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code>; delivery contract
+<code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code>). No <code>benefit</code> register row exists for the project.</p>
+<h2>Changes</h2>
+<table><thead><tr><th>Row</th><th>Change</th><th>Baseline</th><th>State</th></tr></thead><tbody>
+<tr><td>live <code>change</code> row <code>01a2c08e-5055-7fdd-8f73-eb5eb350ed6a</code></td><td>Accept the ARCH-PRELIM T0 work packages and record the deliverable (PR #4338)</td><td>scope <code>01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd</code></td><td>approved through the <code>change</code> gate (approval <code>01a2c08e-5147-710c-8417-add9e7074ba2</code>, version 2)</td></tr>
+</tbody></table>
+<p>Recorded through <code>changes.request</code> and decided by the distinct approver
+<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> under the published standing delegation
+<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>. Impact: scope — accept the T0 work packages and the
+deliverable, no new scope beyond the approved baseline; schedule and cost — no change; risk —
+reduced.</p>
+<p>Also prepared, unsigned: CR-A4-01 (programme re-baseline accepted) in
+<code>docs/plans/architecture/a4-acceptance-dossier.md</code> §3; the owner acceptance is unsigned
+(<code>docs/plans/architecture/a4-owner-decision-request-2026-12-26.md</code> front-matter). No other change
+row was read back.</p>
+<h2>Links</h2>
+<ul>
+<li>WBS and baseline: <code>docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md</code></li>
+<li>Change control: <code>docs/plans/ARCH-PRELIM/change-control.md</code></li>
+<li>Evidence: <code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/ARCH-PRELIM/99-readback-pm.get.json</code></li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

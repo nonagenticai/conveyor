@@ -1,0 +1,4406 @@
+{
+  "agreement": {
+    "canonical_only": [
+      "std-delivery-acceptance-criteria-2013-the-researcher-tool-schemas",
+      "std-delivery-acceptance-criteria-blog-b-023-visual-management-visible-without-asking",
+      "std-delivery-acceptance-criteria-openplanner-v2-demo-package-asse-2",
+      "std-delivery-acceptance-criteria-process-flow-probe-2026-12-24",
+      "std-delivery-acceptance-criteria-prompt-parts",
+      "std-delivery-definition-of-done-2013-the-researcher-tool-schemas",
+      "std-delivery-definition-of-done-blog-b-023-visual-management-visible-without-asking",
+      "std-delivery-definition-of-done-openplanner-v2-demo-package-asse-2",
+      "std-delivery-definition-of-done-prompt-parts",
+      "std-delivery-definition-of-ready-2013-the-researcher-tool-schemas",
+      "std-delivery-definition-of-ready-blog-b-023-visual-management-visible-without-asking",
+      "std-delivery-definition-of-ready-openplanner-v2-demo-package-asse-2",
+      "std-delivery-definition-of-ready-prompt-parts",
+      "std-delivery-evidence-01a2c1aa-2ee9-7ec6-9678-2360eeb4f5d9",
+      "std-delivery-evidence-01a2c1aa-4501-7e3e-8d30-c562926821e8",
+      "std-delivery-evidence-01a2c1aa-5b16-720d-bcac-67dae3d837cc",
+      "std-delivery-evidence-01a2c1aa-710e-7252-b46e-9030c29e8a90",
+      "std-delivery-evidence-01a2c1aa-b205-7210-a705-4e8d26f40624",
+      "std-delivery-evidence-01a2c1aa-bbb7-7618-a939-0ffef378e707",
+      "std-delivery-evidence-01a2c1aa-c6d6-7837-be86-8eec925d6eb3",
+      "std-delivery-evidence-01a2c1aa-d091-7998-b160-3431429987a4",
+      "std-delivery-evidence-01a2c1aa-e6af-7937-b3ab-1fdd95650b4d",
+      "std-delivery-evidence-01a2c1aa-eb22-7a69-b13d-ea4a79f15f85",
+      "std-delivery-evidence-01a2c1ab-2702-73a7-b285-bae0abb04e04",
+      "std-delivery-evidence-01a2c1ab-3c73-7705-a4e7-16a477f6201a",
+      "std-delivery-evidence-01a2c1ab-5209-7561-92cb-22fba8af1229",
+      "std-delivery-evidence-01a2c1ac-05c3-7c20-92e8-2c37373b2ba1",
+      "std-delivery-evidence-01a2c1ac-1c0e-7e2f-9f62-d8144121d58b",
+      "std-delivery-evidence-01a2c1ac-3274-7b8a-9a62-1926a7af2a0e",
+      "std-delivery-evidence-01a2c1ad-8027-78d6-8a69-83a2af399ec5",
+      "std-delivery-evidence-01a2c1ad-9e48-7efb-a59a-51d69163a9d0",
+      "std-delivery-evidence-01a2c1ad-d0b4-72fc-8720-885d46e5e11c",
+      "std-delivery-evidence-01a2c1ad-d31e-7fcd-8143-8f1fda94cc90",
+      "std-delivery-evidence-01a2c1ad-e779-7fd5-8e5d-0fba9c9b3ab3",
+      "std-delivery-evidence-01a2c1ad-f23a-76ef-8b6b-2a2b1ba3deb4",
+      "std-delivery-evidence-01a2c1ae-0718-70f7-814e-6b6a3f920a23",
+      "std-delivery-evidence-01a2c1ae-1ac5-760d-a684-a9729095b3d2",
+      "std-delivery-evidence-01a2c1ae-2fbf-799d-9971-5ca0cfcdf1e4",
+      "std-delivery-evidence-01a2c1ae-43ee-74d7-b329-449e580ba03f",
+      "std-delivery-evidence-01a2c1ae-5bb4-72a9-8d28-03effca75dd1",
+      "std-delivery-evidence-01a2c1ae-7844-7478-b724-4e7d4ac2c367",
+      "std-delivery-evidence-01a2c1ae-8f5a-7bf7-b65e-9f90e04e0ad9",
+      "std-delivery-evidence-01a2c1ae-a51e-7529-884c-a2d05191f658",
+      "std-delivery-evidence-01a2c1ae-ba42-71f5-838d-d42d49afa6cd",
+      "std-delivery-evidence-01a2c1e4-9b2a-76b9-8622-1d97dd00b02d",
+      "std-delivery-evidence-01a2c215-d257-7747-8d0d-552e0e3965fb",
+      "std-delivery-evidence-01a2c220-dac9-7ee7-886a-888e88346ec3",
+      "std-delivery-evidence-01a2c239-ad15-7036-a2ba-9f8aa109981f",
+      "std-delivery-evidence-01a2c24f-34b2-76e6-b90f-723a7a16bf57",
+      "std-delivery-evidence-01a2c285-ee52-7028-a83e-fec29ca60601",
+      "std-delivery-evidence-01a2c288-fd23-7458-900b-e88139885d52",
+      "std-delivery-evidence-01a2c289-f394-7f05-9ffb-0a7260c8d096",
+      "std-delivery-evidence-01a2c28a-4496-768e-ba9a-ab6dd96eab96",
+      "std-delivery-evidence-01a2c28a-8837-7228-a32e-d04947d4d9e8",
+      "std-delivery-evidence-01a2c28a-cd72-7190-b241-69c4fc05b01b",
+      "std-delivery-evidence-01a2c28b-1489-74a8-879b-ab9dc6281b09",
+      "std-delivery-evidence-01a2c28b-57d0-77e9-9eb7-2fb1948f4845",
+      "std-delivery-evidence-01a2c28b-9b7c-7885-b68d-4ab85ae0bdf0",
+      "std-delivery-evidence-01a2c28b-e1bc-733f-9f34-6f98c439f4f9",
+      "std-delivery-evidence-01a2c28c-27b6-75ab-8ee5-374b5804a9f1",
+      "std-delivery-evidence-01a2c50a-01dd-7c94-aee6-d94517cbd5ad",
+      "std-delivery-evidence-01a2c50b-95cb-7160-92d1-1ca463a9e8c1",
+      "std-delivery-user-stories-2013-the-researcher-tool-schemas",
+      "std-delivery-user-stories-blog-b-023-visual-management-visible-without-asking",
+      "std-delivery-user-stories-openplanner-v2-demo-package-asse-2",
+      "std-delivery-user-stories-prompt-parts",
+      "std-delivery-work-package-spec-01a2aca0-92e6-7a4f-9de4-2d3c65f2b723",
+      "std-delivery-work-package-spec-01a2b300-f32c-7228-b2ae-b76604d4f8ff",
+      "std-delivery-work-package-spec-01a2c241-4c59-75a5-95a5-9367b4f502c3",
+      "std-delivery-work-package-spec-01a2c241-60c8-7687-bf79-a22959a0a51d",
+      "std-delivery-work-package-spec-01a2c241-754b-7d6b-971b-acaed761ca39",
+      "std-delivery-work-package-spec-01a2c241-89e9-70ca-a738-f0dadf538e86",
+      "std-delivery-work-package-spec-01a2c241-9e6f-7343-a97d-d234c07f3de9",
+      "std-delivery-work-package-spec-01a2c241-f626-77e3-b664-7538a679ae25",
+      "std-delivery-work-package-spec-01a2c242-0531-7876-afa0-cba3a6e84a23",
+      "std-delivery-work-package-spec-01a2c242-0531-7a7a-924f-49648d3d26d0",
+      "std-delivery-work-package-spec-01a2c242-08ac-766d-b3ec-fce0634dcab5",
+      "std-delivery-work-package-spec-01a2c242-18fc-7ae5-b894-3deefdb14373",
+      "std-delivery-work-package-spec-01a2c242-1acf-7a2a-bf57-855764a93e82",
+      "std-delivery-work-package-spec-01a2c242-1bbb-72c8-88f2-c0700478947c",
+      "std-delivery-work-package-spec-01a2c242-1d85-762d-ab97-281d64e48066",
+      "std-delivery-work-package-spec-01a2c242-2ee2-70a5-84be-cb2d17a14b77",
+      "std-delivery-work-package-spec-01a2c242-2ff2-7e06-aa4e-93ccb7f4a070",
+      "std-delivery-work-package-spec-01a2c242-3cae-7e31-b575-fca80ef1dd5d",
+      "std-delivery-work-package-spec-01a2c242-44d6-764b-90c2-7bf6c23ecd2c",
+      "std-delivery-work-package-spec-01a2c242-5129-7e32-bc0c-4bf9fa575cfe",
+      "std-delivery-work-package-spec-01a2c242-5954-749a-a318-5bbf12d05da5",
+      "std-delivery-work-package-spec-01a2c242-6dc8-7a89-8ff4-21f69f554133",
+      "std-delivery-work-package-spec-01a2c242-6ede-784c-bbe9-d9612ec9430d",
+      "std-delivery-work-package-spec-01a2c242-7394-7ca2-89c9-cce60f6905a6",
+      "std-delivery-work-package-spec-01a2c242-7cbd-73fa-b488-2c4781699045",
+      "std-delivery-work-package-spec-01a2c242-8309-78a8-b903-e09eac5b5aa3",
+      "std-delivery-work-package-spec-01a2c242-830d-7028-a393-3e93a2ff744e",
+      "std-delivery-work-package-spec-01a2c242-88d9-7be9-9fbf-00d210509c26",
+      "std-delivery-work-package-spec-01a2c242-9170-7547-84aa-fd2a55515a12",
+      "std-delivery-work-package-spec-01a2c242-9d8c-7294-8eeb-07e0e812aff4",
+      "std-delivery-work-package-spec-01a2c242-a634-70cc-b80d-65a9a4bc0b9c",
+      "std-delivery-work-package-spec-01a2c242-b44b-73db-98eb-10a0f72977f0",
+      "std-delivery-work-package-spec-01a2c242-bbce-72f8-9777-dfe34e251ae5",
+      "std-delivery-work-package-spec-01a2c242-c3a2-7c2e-8026-49cb7b167d2c",
+      "std-delivery-work-package-spec-01a2c242-c452-7ec3-9f80-1fac19beeb22",
+      "std-delivery-work-package-spec-01a2c242-d7d4-7afe-8000-0573de68a298",
+      "std-delivery-work-package-spec-01a2c242-d8b1-7789-bb16-bb99cd0ce252",
+      "std-delivery-work-package-spec-01a2c242-ea3b-7c9c-9344-9b08a5a18fbc",
+      "std-delivery-work-package-spec-01a2c242-ec35-7c6e-adbb-80a33d72f5e4",
+      "std-delivery-work-package-spec-01a2c242-edcc-76c8-8fa5-2228d259fb31",
+      "std-delivery-work-package-spec-01a2c242-f346-7366-af96-39ed66177827",
+      "std-delivery-work-package-spec-01a2c243-0077-7c90-a427-842f1119ebe6",
+      "std-delivery-work-package-spec-01a2c243-02b2-7bd6-ade3-71f3675207b8",
+      "std-delivery-work-package-spec-01a2c243-07d8-7bbb-b547-19aaee4c4713",
+      "std-delivery-work-package-spec-01a2c243-140d-7ff8-a9ad-0d1c04d94d38",
+      "std-delivery-work-package-spec-01a2c243-173f-7136-95f9-46ab743fa451",
+      "std-delivery-work-package-spec-01a2c243-1fdf-70d8-b1e4-7b94b73af407",
+      "std-delivery-work-package-spec-01a2c243-2a46-7770-87d1-770ad2909655",
+      "std-delivery-work-package-spec-01a2c243-3417-7eaa-9c06-b3cbc379dbdb",
+      "std-delivery-work-package-spec-01a2c243-381b-7599-a549-d5c42d3ca249",
+      "std-delivery-work-package-spec-01a2c243-3eb7-7d71-bc01-919d3f9bc88e",
+      "std-delivery-work-package-spec-01a2c243-482b-79ab-8c5f-d798a5df5d46",
+      "std-delivery-work-package-spec-01a2c243-52d0-708f-affb-78a29062b04a",
+      "std-delivery-work-package-spec-01a2c243-55be-7f0f-b293-e4faac77c1ad",
+      "std-delivery-work-package-spec-01a2c243-57fb-77dd-8e21-70f1c00c5758",
+      "std-delivery-work-package-spec-01a2c243-6d2f-733c-a30e-6e92daf4871d",
+      "std-delivery-work-package-spec-01a2c243-8968-77de-bf29-e17dc344cae6",
+      "std-delivery-work-package-spec-01a2c243-8b5d-7984-9250-5a1ea7eec9d8",
+      "std-delivery-work-package-spec-01a2c243-8b76-7865-83a1-da7152e37ee9",
+      "std-delivery-work-package-spec-01a2c243-a05a-7da2-a815-1cec869cb547",
+      "std-delivery-work-package-spec-01a2c243-a262-7fda-bff2-c7844a10f12f",
+      "std-delivery-work-package-spec-01a2c243-aa76-7c3d-a268-6536afd9c24d",
+      "std-delivery-work-package-spec-01a2c243-aa95-7e62-aaa8-ce3b9209467f",
+      "std-delivery-work-package-spec-01a2c243-b4dc-78a0-a9b4-d00b34006f71",
+      "std-delivery-work-package-spec-01a2c243-bf29-7a6c-be95-0ead17ca3121",
+      "std-delivery-work-package-spec-01a2c243-bfc1-7904-909f-b231721632a7",
+      "std-delivery-work-package-spec-01a2c243-c0e9-7512-a87f-21532eb33205",
+      "std-delivery-work-package-spec-01a2c243-d3eb-7e41-a783-3737278ceac8",
+      "std-delivery-work-package-spec-01a2c243-d676-7958-bc40-a0e70e71cea6",
+      "std-delivery-work-package-spec-01a2c243-e8e7-77b6-bdfb-2ce59bd3aa72",
+      "std-delivery-work-package-spec-01a2c243-eaf2-7d74-b5f1-0633bea0ad99",
+      "std-delivery-work-package-spec-01a2c243-eb8a-7908-a1b1-0b19c525a559",
+      "std-delivery-work-package-spec-01a2c243-ffac-748e-a7a6-2eadec13e216",
+      "std-delivery-work-package-spec-01a2c244-0a6b-7ff9-acd0-767fe32deb47",
+      "std-delivery-work-package-spec-01a2c244-142d-74c3-8fb8-25c7cf08d98e",
+      "std-delivery-work-package-spec-01a2c244-1f03-794f-a644-9858ce470f63",
+      "std-delivery-work-package-spec-01a2c244-239c-77f6-8265-fa939c09b2fc",
+      "std-delivery-work-package-spec-01a2c244-2943-7dc7-bb07-494da0225ea0",
+      "std-delivery-work-package-spec-01a2c244-2a68-74f1-a184-c41b217d50ed",
+      "std-delivery-work-package-spec-01a2c244-35ce-7f9d-bd3c-58bbe524e073",
+      "std-delivery-work-package-spec-01a2c244-4086-7c76-9752-76e97a10eb6c",
+      "std-delivery-work-package-spec-01a2c244-426a-7780-be49-60726a8e624a",
+      "std-delivery-work-package-spec-01a2c244-57a5-7455-a443-9f6498c941ad",
+      "std-delivery-work-package-spec-01a2c244-6099-71d8-8ab8-36f59f73ee24",
+      "std-delivery-work-package-spec-01a2c244-6c0c-7fb4-817e-4f0b9cc45d0d",
+      "std-delivery-work-package-spec-01a2c244-6d7b-729f-92da-3f7e5633f661",
+      "std-delivery-work-package-spec-01a2c244-7fe0-78e7-bc94-ffa5ac8afd57",
+      "std-delivery-work-package-spec-01a2c244-8214-72b8-807a-7149e739c913",
+      "std-delivery-work-package-spec-01a2c244-8c74-76c3-ab68-44e106e95cec",
+      "std-delivery-work-package-spec-01a2c244-953f-7c5c-9f98-789107e3624e",
+      "std-delivery-work-package-spec-01a2c244-9751-7d91-af68-e5b9f28bb9eb",
+      "std-delivery-work-package-spec-01a2c244-a258-7ea5-a638-452709ebd6d8",
+      "std-delivery-work-package-spec-01a2c244-ab8c-702a-8787-6663a103beb4",
+      "std-delivery-work-package-spec-01a2c244-acd9-7bb7-85b8-576d8ae4531a",
+      "std-delivery-work-package-spec-01a2c244-af0c-7179-a06a-cc9073b167df",
+      "std-delivery-work-package-spec-01a2c244-b90d-7919-b720-4d248c982c54",
+      "std-delivery-work-package-spec-01a2c244-c5ab-70d5-ac7c-fd1b33b4d90e",
+      "std-delivery-work-package-spec-01a2c244-c9bf-7c8d-b7ad-f6a3ff43d6a1",
+      "std-delivery-work-package-spec-01a2c244-e071-7007-81cf-962873035477",
+      "std-delivery-work-package-spec-01a2c244-e8d6-7cbd-b6bc-827b5ca50f5b",
+      "std-delivery-work-package-spec-01a2c244-f6b5-7102-b0ca-36eaff20857b",
+      "std-delivery-work-package-spec-01a2c244-f711-7929-97a7-73e9cfef8069",
+      "std-delivery-work-package-spec-01a2c245-0831-795f-9669-2f0dcc2e5e35",
+      "std-delivery-work-package-spec-01a2c245-09ce-7356-8095-18d82cde6fcb",
+      "std-delivery-work-package-spec-01a2c245-15ff-7343-87a1-89967ba44fe2",
+      "std-delivery-work-package-spec-01a2c245-1e10-7984-9a34-6dc2d29b9055",
+      "std-delivery-work-package-spec-01a2c245-2317-7613-a6c3-476fa9d47a0d",
+      "std-delivery-work-package-spec-01a2c245-3032-7000-a134-a3b5a8af63b6",
+      "std-delivery-work-package-spec-01a2c245-3088-7cd2-a0ca-febfda99989e",
+      "std-delivery-work-package-spec-01a2c245-3457-782a-9a28-80c3439df45e",
+      "std-delivery-work-package-spec-01a2c245-3926-734f-892e-ea06e1d7ea63",
+      "std-delivery-work-package-spec-01a2c245-4cfb-727d-a198-b5931947d99a",
+      "std-delivery-work-package-spec-01a2c245-5398-7c4c-89ba-7c2cb4e9b99d",
+      "std-delivery-work-package-spec-01a2c245-5c17-7ef0-9696-72e953df78d2",
+      "std-delivery-work-package-spec-01a2c245-71b3-7a91-adb7-86983cfe9e09",
+      "std-delivery-work-package-spec-01a2c245-8091-7d0e-b466-3ab94df97084",
+      "std-delivery-work-package-spec-01a2c245-82da-7583-92f4-4acc842ff2b1",
+      "std-delivery-work-package-spec-01a2c245-9450-7350-a63e-688359e597b4",
+      "std-delivery-work-package-spec-01a2c245-b2d0-701d-b81d-704ec4bd9086",
+      "std-delivery-work-package-spec-01a2c245-c24d-71c5-beff-9dc61153ac91",
+      "std-delivery-work-package-spec-01a2c245-cc30-7b10-9598-992c86388e99",
+      "std-delivery-work-package-spec-01a2c245-ee26-7d9c-9381-c25224bf2962",
+      "std-delivery-work-package-spec-01a2c245-fde1-709f-93de-cbdd2ba7cf66",
+      "std-delivery-work-package-spec-01a2c246-034d-7769-94f3-d8250f67a993",
+      "std-delivery-work-package-spec-01a2c246-072c-7d60-a2aa-6f0942851740",
+      "std-delivery-work-package-spec-01a2c246-17ad-7180-bb34-ebcbad326ad6",
+      "std-delivery-work-package-spec-01a2c246-23fe-712c-a7af-da2c04975701",
+      "std-delivery-work-package-spec-01a2c246-2dfc-7e82-9658-2aaf86c9d456",
+      "std-delivery-work-package-spec-01a2c246-30bf-7e41-a7a0-c47451f498f7",
+      "std-delivery-work-package-spec-01a2c246-45ed-7ef3-8f26-260fff585595",
+      "std-delivery-work-package-spec-01a2c246-5eb4-7bab-b56f-05484a5dcd11",
+      "std-delivery-work-package-spec-01a2c246-630e-7ec0-b836-0b6ff44b3802",
+      "std-delivery-work-package-spec-01a2c246-66a9-716d-82a3-0693b31c0bf0",
+      "std-delivery-work-package-spec-01a2c246-9a27-706b-9669-f498917bb651",
+      "std-delivery-work-package-spec-01a2c246-ae51-7650-ab64-4a341eb8d27f",
+      "std-delivery-work-package-spec-01a2c246-e61b-7757-9b63-aa51dd3ba130",
+      "std-delivery-work-package-spec-01a2c247-0013-7d0f-9469-128a58e52f90",
+      "std-delivery-work-package-spec-01a2c247-205b-7274-96c6-02802ab7763c",
+      "std-delivery-work-package-spec-01a2c247-209e-7440-96fe-1cae9c029526",
+      "std-delivery-work-package-spec-01a2c247-3b15-7274-a548-f1725e5369a6",
+      "std-delivery-work-package-spec-01a2c247-5074-7ced-b12c-cb41ab4cc004",
+      "std-delivery-work-package-spec-01a2c247-54d2-7314-a483-49390917e4b8",
+      "std-delivery-work-package-spec-01a2c247-779d-7a9e-a979-122ba0c2117f",
+      "std-delivery-work-package-spec-01a2c247-7ce0-7719-95e3-244c90c5011e",
+      "std-delivery-work-package-spec-01a2c247-9a6b-7d52-b915-a45f73c41357",
+      "std-delivery-work-package-spec-01a2c247-a442-7a3f-8cfe-f0f8efbc567f",
+      "std-delivery-work-package-spec-01a2c247-a6fb-7b5b-ad5b-5b322b11b9ac",
+      "std-delivery-work-package-spec-01a2c247-ab08-72e9-add5-19a4bf79e951",
+      "std-delivery-work-package-spec-01a2c247-cfd9-7cee-8f28-2239ecdeac5d",
+      "std-delivery-work-package-spec-01a2c247-dc20-7c64-a9fe-74d1f7077ee6",
+      "std-delivery-work-package-spec-01a2c247-eca3-756e-9cad-c11cbff06260",
+      "std-delivery-work-package-spec-01a2c247-f761-71e4-b54e-a462e42a30e9",
+      "std-delivery-work-package-spec-01a2c248-036c-7839-b7f3-cbc547ecd2af",
+      "std-delivery-work-package-spec-01a2c248-1522-755c-9ba8-98e286a14379",
+      "std-delivery-work-package-spec-01a2c248-1523-71a0-8188-27113122386c",
+      "std-delivery-work-package-spec-01a2c248-30b0-7c5a-91b7-d60c90cdad01",
+      "std-delivery-work-package-spec-01a2c248-3c07-7844-a1ec-9dc3a7a272f9",
+      "std-delivery-work-package-spec-01a2c248-4dd6-7804-961c-4bae2a8f99f4",
+      "std-delivery-work-package-spec-01a2c248-5107-7227-adcb-572b1864a946",
+      "std-delivery-work-package-spec-01a2c248-55e0-749d-827c-efe00b53806e",
+      "std-delivery-work-package-spec-01a2c248-65b9-76f5-b189-0f2d27d16b2f",
+      "std-delivery-work-package-spec-01a2c248-69d7-774c-bba4-c977d8b2ed94",
+      "std-delivery-work-package-spec-01a2c248-6aa6-78e9-bede-74e8fbf3b787",
+      "std-delivery-work-package-spec-01a2c248-6c4f-7fde-ad29-79d51cf6b584",
+      "std-delivery-work-package-spec-01a2c248-7f22-75e2-82d2-962cf289fcbd",
+      "std-delivery-work-package-spec-01a2c248-8625-7d1f-abf6-c48e8d5a9f4a",
+      "std-delivery-work-package-spec-01a2c248-8a29-7eee-9d67-776830b3aac9",
+      "std-delivery-work-package-spec-01a2c248-9491-7734-bbbd-376a48356d99",
+      "std-delivery-work-package-spec-01a2c248-ac89-7618-a825-0b520f2bed11",
+      "std-delivery-work-package-spec-01a2c248-acf5-793a-92a1-7d8e015fa124",
+      "std-delivery-work-package-spec-01a2c248-c04d-74f9-b682-09f7b1006c0f",
+      "std-delivery-work-package-spec-01a2c248-c210-7b0f-945a-6b1000f56c7b",
+      "std-delivery-work-package-spec-01a2c248-d746-73de-a0aa-64ea88b9f114",
+      "std-delivery-work-package-spec-01a2c248-df3b-75db-9b70-ef962a6b80a6",
+      "std-delivery-work-package-spec-01a2c248-ec5a-7c79-9eea-a83a8ddd62de",
+      "std-delivery-work-package-spec-01a2c249-0174-783b-b4e7-d0c2f1a3a295",
+      "std-delivery-work-package-spec-01a2c249-164a-7620-9ab7-9c5ca22f40c4",
+      "std-delivery-work-package-spec-01a2c249-2bca-7389-b1a1-6d333d45aa12",
+      "std-delivery-work-package-spec-01a2c249-4081-710e-a4b0-fb4b590e8c9e",
+      "std-delivery-work-package-spec-01a2c249-56c9-7ac5-8b1f-df59552acb40",
+      "std-delivery-work-package-spec-01a2c249-6b32-7530-a875-5945ff8ad349",
+      "std-delivery-work-package-spec-01a2c289-f394-7f05-9ffb-0a7260c8d096",
+      "std-delivery-work-package-spec-01a2c28a-4496-768e-ba9a-ab6dd96eab96",
+      "std-delivery-work-package-spec-01a2c28a-8837-7228-a32e-d04947d4d9e8",
+      "std-delivery-work-package-spec-01a2c28a-cd72-7190-b241-69c4fc05b01b",
+      "std-delivery-work-package-spec-01a2c28b-1489-74a8-879b-ab9dc6281b09",
+      "std-delivery-work-package-spec-01a2c28b-57d0-77e9-9eb7-2fb1948f4845",
+      "std-delivery-work-package-spec-01a2c28b-9b7c-7885-b68d-4ab85ae0bdf0",
+      "std-delivery-work-package-spec-01a2c28b-e1bc-733f-9f34-6f98c439f4f9",
+      "std-delivery-work-package-spec-01a2c28c-27b6-75ab-8ee5-374b5804a9f1",
+      "std-delivery-work-package-spec-01a2c51a-6083-7d57-8c03-eb3091a2227b",
+      "std-delivery-work-package-spec-01a2c51a-787d-7b74-a7bb-b5afaefe7ac2",
+      "std-delivery-work-package-spec-01a2c51a-9207-7c56-b1f2-df4b2df98459",
+      "std-delivery-work-package-spec-01a2c51a-a871-7748-91ec-2aa6df19e40b",
+      "std-delivery-work-package-spec-01a2c51c-f5a7-7898-9f95-f4b91fcecd2d",
+      "std-delivery-work-package-spec-01a2c51d-0c06-7838-b2cc-ef64c4fd9b58",
+      "std-delivery-work-package-spec-01a2c530-310d-75ae-bb92-3b579f532067",
+      "std-delivery-work-package-spec-01a2c531-53bf-799d-b58d-b3dfe659c430",
+      "std-delivery-work-package-spec-01a2c539-2813-7fed-9080-e51f4b47c40e",
+      "std-msp-benefit-evaluation-b-2013-the-researcher-tool-schemas",
+      "std-msp-benefit-evaluation-b-openplanner-v2-demo-package-asse",
+      "std-msp-benefit-evaluation-b-openplanner-v2-demo-package-asse-2",
+      "std-msp-benefit-evaluation-b-process-flow-probe-2026-12-24",
+      "std-msp-benefit-evaluation-b-prompt-parts",
+      "std-msp-benefit-profile-b-2013-the-researcher-tool-schemas",
+      "std-msp-benefit-profile-b-openplanner-v2-demo-package-asse",
+      "std-msp-benefit-profile-b-openplanner-v2-demo-package-asse-2",
+      "std-msp-benefit-profile-b-process-flow-probe-2026-12-24",
+      "std-msp-benefit-profile-b-prompt-parts",
+      "std-msp-benefit-transition-b-2013-the-researcher-tool-schemas",
+      "std-msp-benefit-transition-b-openplanner-v2-demo-package-asse",
+      "std-msp-benefit-transition-b-openplanner-v2-demo-package-asse-2",
+      "std-msp-benefit-transition-b-process-flow-probe-2026-12-24",
+      "std-msp-benefit-transition-b-prompt-parts",
+      "std-pmp-change-control-2013-the-researcher-tool-schemas",
+      "std-pmp-change-control-openplanner-v2-demo-package-asse-2",
+      "std-pmp-change-control-prompt-parts",
+      "std-pmp-closure-review-2013-the-researcher-tool-schemas",
+      "std-pmp-closure-review-arch-biz",
+      "std-pmp-closure-review-arch-data",
+      "std-pmp-closure-review-arch-model",
+      "std-pmp-closure-review-arch-prelim",
+      "std-pmp-closure-review-arch-principles",
+      "std-pmp-closure-review-blog-b-023-visual-management-visible-without-asking",
+      "std-pmp-closure-review-coding-drill",
+      "std-pmp-closure-review-openplanner-v2-demo-package-asse-2",
+      "std-pmp-closure-review-process-flow-probe-2026-12-24",
+      "std-pmp-closure-review-prompt-parts",
+      "std-pmp-closure-review-remed",
+      "std-pmp-inception-analysis-2013-the-researcher-tool-schemas",
+      "std-pmp-inception-analysis-blog-b-023-visual-management-visible-without-asking",
+      "std-pmp-inception-analysis-openplanner-v2-demo-package-asse-2",
+      "std-pmp-inception-analysis-prompt-parts",
+      "std-pmp-project-baseline-2013-the-researcher-tool-schemas",
+      "std-pmp-project-baseline-openplanner-v2-demo-package-asse-2",
+      "std-pmp-project-baseline-prompt-parts",
+      "std-pmp-project-brief-2013-the-researcher-tool-schemas",
+      "std-pmp-project-brief-blog-b-023-visual-management-visible-without-asking",
+      "std-pmp-project-brief-openplanner-v2-demo-package-asse-2",
+      "std-pmp-project-brief-process-flow-probe-2026-12-24",
+      "std-pmp-project-brief-prompt-parts",
+      "std-pmp-project-registers-2013-the-researcher-tool-schemas",
+      "std-pmp-project-registers-openplanner-v2-demo-package-asse-2",
+      "std-pmp-project-registers-process-flow-probe-2026-12-24",
+      "std-pmp-project-registers-prompt-parts",
+      "std-pmp-project-wbs-2013-the-researcher-tool-schemas",
+      "std-pmp-project-wbs-openplanner-v2-demo-package-asse-2",
+      "std-pmp-project-wbs-process-flow-probe-2026-12-24",
+      "std-pmp-project-wbs-prompt-parts",
+      "std-safe-epic-2013-the-researcher-tool-schemas",
+      "std-safe-epic-blog-programme",
+      "std-safe-epic-prompt-parts",
+      "std-spec-decision-01a2c1ab-2702-73a7-b285-bae0abb04e04",
+      "std-spec-decision-01a2c1ab-3c73-7705-a4e7-16a477f6201a",
+      "std-spec-decision-01a2c1ab-5209-7561-92cb-22fba8af1229",
+      "std-spec-decision-01a2c1ad-9e48-7efb-a59a-51d69163a9d0",
+      "std-togaf-architecture-analysis-2013-the-researcher-tool-schemas",
+      "std-togaf-architecture-analysis-blog-b-023-visual-management-visible-without-asking",
+      "std-togaf-architecture-analysis-openplanner-v2-demo-package-asse",
+      "std-togaf-architecture-analysis-openplanner-v2-demo-package-asse-2",
+      "std-togaf-architecture-analysis-process-flow-probe-2026-12-24",
+      "std-togaf-architecture-analysis-prompt-parts",
+      "std-togaf-architecture-analysis-remed",
+      "std-togaf-architecture-artifact-2013-the-researcher-tool-schemas",
+      "std-togaf-architecture-artifact-blog-b-023-visual-management-visible-without-asking",
+      "std-togaf-architecture-artifact-instance-01a2c241-05d5-7e81-964d-1db24577278a",
+      "std-togaf-architecture-artifact-instance-01a2c241-2c57-7118-abc4-f2db346a628e",
+      "std-togaf-architecture-artifact-instance-01a2c241-53c0-7f25-afd2-d3060e4e37f7",
+      "std-togaf-architecture-artifact-instance-01a2c241-bc4f-7a03-b088-a805c2575523",
+      "std-togaf-architecture-artifact-instance-01a2c241-ecbe-783b-a809-4fe477d7dfff",
+      "std-togaf-architecture-artifact-instance-01a2c242-522e-7c0c-a3fd-289065cc226c",
+      "std-togaf-architecture-artifact-instance-01a2c242-84ab-7d9e-9f29-9d7f9f8027ae",
+      "std-togaf-architecture-artifact-instance-01a2c242-b8b0-77c7-9421-1e1ec82952a7",
+      "std-togaf-architecture-artifact-instance-01a2c243-16bd-7679-b27d-32ebd8b01d18",
+      "std-togaf-architecture-artifact-instance-01a2c243-49e4-723f-99d5-e94f6a18e3fc",
+      "std-togaf-architecture-artifact-instance-01a2c243-7d87-7a30-a605-7c1e625c1f5f",
+      "std-togaf-architecture-artifact-instance-01a2c243-cc9a-7367-9c82-0c5b7838dfea",
+      "std-togaf-architecture-artifact-instance-01a2c24d-ced0-75a3-9f8a-046fa199402b",
+      "std-togaf-architecture-artifact-instance-01a2c24d-e72d-7ecf-84a9-74a44e37f0d8",
+      "std-togaf-architecture-artifact-instance-01a2c24d-ff44-7c7c-8c2b-3fdc4774f980",
+      "std-togaf-architecture-artifact-instance-01a2c24e-16e1-71f8-8c1f-8da996555a52",
+      "std-togaf-architecture-artifact-instance-01a2c24f-aca9-73fc-8d34-195f5e8577a5",
+      "std-togaf-architecture-artifact-instance-01a2c24f-adda-76be-880c-53c5cddac628",
+      "std-togaf-architecture-artifact-instance-01a2c24f-aec5-7c5f-9fc6-83534bf4e78f",
+      "std-togaf-architecture-artifact-instance-01a2c24f-bd94-77ec-8747-d6775ea24b9b",
+      "std-togaf-architecture-artifact-instance-01a2c24f-be52-78d9-a19c-8fb8f1ab8a41",
+      "std-togaf-architecture-artifact-instance-01a2c24f-beed-7ee8-b11e-b7899caf462f",
+      "std-togaf-architecture-artifact-instance-01a2c24f-cdbe-7409-a5b0-3590bcfa2f90",
+      "std-togaf-architecture-artifact-instance-01a2c24f-cef7-77b9-916b-568ae91fb0a9",
+      "std-togaf-architecture-artifact-instance-01a2c24f-d046-79db-ae4d-ffb45a5ae159",
+      "std-togaf-architecture-artifact-instance-01a2c24f-dd68-790e-8473-ea46623f7dbf",
+      "std-togaf-architecture-artifact-instance-01a2c24f-e064-7c80-95bf-74c7a5b97105",
+      "std-togaf-architecture-artifact-instance-01a2c24f-e070-7108-8f86-52356ddbba95",
+      "std-togaf-architecture-artifact-instance-01a2c24f-efb6-76c6-a811-eb438a064e3c",
+      "std-togaf-architecture-artifact-instance-01a2c24f-f208-7512-a3ad-4f4d271ce1aa",
+      "std-togaf-architecture-artifact-instance-01a2c24f-f425-7230-a424-43fa7b9e2d07",
+      "std-togaf-architecture-artifact-instance-01a2c250-00ec-7ba4-983e-cbb3d11ee9b4",
+      "std-togaf-architecture-artifact-instance-01a2c250-02c4-734d-888b-4f37fd801b1c",
+      "std-togaf-architecture-artifact-instance-01a2c250-0578-78d8-a256-3ff02feb7845",
+      "std-togaf-architecture-artifact-instance-01a2c250-118d-7fec-b941-b5a577009eed",
+      "std-togaf-architecture-artifact-instance-01a2c250-13a2-7ace-a0b9-77ec60a046da",
+      "std-togaf-architecture-artifact-instance-01a2c250-1790-7093-bf56-72dd43d693dd",
+      "std-togaf-architecture-artifact-instance-01a2c250-9be2-71aa-88b3-9a3a7f0192b8",
+      "std-togaf-architecture-artifact-instance-01a2c250-9cf8-77b3-9588-13f3a6b792fd",
+      "std-togaf-architecture-artifact-instance-01a2c250-a0d2-709f-bd7b-f631526f1ac4",
+      "std-togaf-architecture-artifact-instance-01a2c250-ac3a-78c2-aa59-ee4686e5de69",
+      "std-togaf-architecture-artifact-instance-01a2c250-ae17-7aea-989b-90d06ed1a26a",
+      "std-togaf-architecture-artifact-instance-01a2c250-afde-74e3-af00-7277971bb970",
+      "std-togaf-architecture-artifact-instance-01a2c250-bd9c-7f8b-9b53-424429789a23",
+      "std-togaf-architecture-artifact-instance-01a2c250-beaa-7789-8d84-57946683066a",
+      "std-togaf-architecture-artifact-instance-01a2c250-c23e-7842-a808-960a7ad868e9",
+      "std-togaf-architecture-artifact-instance-01a2c250-cf91-7510-9f09-10161c7a2e63",
+      "std-togaf-architecture-artifact-instance-01a2c250-d2bf-7863-8a55-467428e219fb",
+      "std-togaf-architecture-artifact-instance-01a2c250-d4c0-7c35-9c13-0f0dcd668113",
+      "std-togaf-architecture-artifact-instance-01a2c250-e25d-7b0e-97d6-286656267be6",
+      "std-togaf-architecture-artifact-instance-01a2c250-e56e-7357-adb8-fcf1ee837eff",
+      "std-togaf-architecture-artifact-instance-01a2c250-ea2b-7c9b-be2b-8f13bedbef40",
+      "std-togaf-architecture-artifact-instance-01a2c250-f2b5-7757-9412-ee648ce979ff",
+      "std-togaf-architecture-artifact-instance-01a2c250-f9b8-77ca-8b74-8e5c499a7f3d",
+      "std-togaf-architecture-artifact-instance-01a2c251-0486-7257-bbc6-2d7673fa88e1",
+      "std-togaf-architecture-artifact-instance-01a2c251-0976-7d7c-96d4-2ea1dd4c8c25",
+      "std-togaf-architecture-artifact-instance-01a2c251-4b9d-7d44-8fa1-69386dcbd7f6",
+      "std-togaf-architecture-artifact-instance-01a2c251-5b97-7bf1-aad4-f9bf5d08eed8",
+      "std-togaf-architecture-artifact-instance-01a2c251-709d-71ac-8173-29905c5a9df9",
+      "std-togaf-architecture-artifact-instance-01a2c251-8171-773f-8df3-5cb404aa7298",
+      "std-togaf-architecture-artifact-instance-01a2c251-8c5a-795c-8b3c-02ea6008964d",
+      "std-togaf-architecture-artifact-instance-01a2c251-9247-7d6e-b7f7-c35c63a59bbb",
+      "std-togaf-architecture-artifact-instance-01a2c251-9c38-7675-a3f7-27632dea9971",
+      "std-togaf-architecture-artifact-instance-01a2c251-a1d1-7b2f-b13c-a177353828a1",
+      "std-togaf-architecture-artifact-instance-01a2c251-b35e-7ba4-aeab-c1f8f7ec4697",
+      "std-togaf-architecture-artifact-instance-01a2c251-b812-78c0-b85b-da2135e1fe62",
+      "std-togaf-architecture-artifact-instance-01a2c251-bd53-77f2-9183-75e8fb644cc5",
+      "std-togaf-architecture-artifact-instance-01a2c251-c32e-702e-a27c-1a8454bdac3b",
+      "std-togaf-architecture-artifact-instance-01a2c251-d103-7c00-ab85-f0c9be63ccfe",
+      "std-togaf-architecture-artifact-instance-01a2c251-ed33-7462-b0d2-3c0213ab0437",
+      "std-togaf-architecture-artifact-instance-01a2c252-079a-7184-ba04-2d21bc3d9f91",
+      "std-togaf-architecture-artifact-instance-01a2c252-5eb4-766a-b15b-4a575c9080c2",
+      "std-togaf-architecture-artifact-instance-01a2c252-7f4a-7c1d-9d68-da65b64866ef",
+      "std-togaf-architecture-artifact-instance-01a2c252-93e5-7cd1-9f3c-8adaee59e8e9",
+      "std-togaf-architecture-artifact-instance-01a2c252-93e6-7317-bad7-defd90211692",
+      "std-togaf-architecture-artifact-instance-01a2c252-a9c0-7cea-8a67-4b6d0285b692",
+      "std-togaf-architecture-artifact-instance-01a2c252-a9c1-7f26-85a9-78ac66c1199b",
+      "std-togaf-architecture-artifact-instance-01a2c252-b56d-7787-96b8-d8506b9404b7",
+      "std-togaf-architecture-artifact-instance-01a2c252-c1bc-70eb-8ca1-8c80359902b6",
+      "std-togaf-architecture-artifact-instance-01a2c252-c8c7-7d95-b5a3-3fdfebde8a9b",
+      "std-togaf-architecture-artifact-instance-01a2c252-d286-7d8f-968c-e32cf09f8a68",
+      "std-togaf-architecture-artifact-instance-01a2c252-db6c-769d-881f-954f07f2ed8a",
+      "std-togaf-architecture-artifact-instance-01a2c252-eb9d-7ed7-b848-2975abbaaefc",
+      "std-togaf-architecture-artifact-instance-01a2c253-1617-789f-ae6b-145157e10278",
+      "std-togaf-architecture-artifact-instance-01a2c253-284a-7321-9dff-512b8cece320",
+      "std-togaf-architecture-artifact-instance-01a2c253-39fc-7b49-82c7-54f3c5f716bd",
+      "std-togaf-architecture-artifact-instance-01a2c253-3d45-781d-9205-3ef62b383391",
+      "std-togaf-architecture-artifact-instance-01a2c253-4996-7c1b-8088-9ab332d9ef44",
+      "std-togaf-architecture-artifact-instance-01a2c253-4cb3-7894-b1cd-dd2b9cadc633",
+      "std-togaf-architecture-artifact-instance-01a2c253-5385-7c3c-93b1-0f07f2ea8771",
+      "std-togaf-architecture-artifact-instance-01a2c253-5a83-73c2-90dd-bd0b70257c1e",
+      "std-togaf-architecture-artifact-instance-01a2c253-6480-7ab7-83d2-d40dbc0ef19c",
+      "std-togaf-architecture-artifact-instance-01a2c253-6b86-733f-add9-2824dde93ff0",
+      "std-togaf-architecture-artifact-instance-01a2c253-7671-711d-b790-583dc21ed2b3",
+      "std-togaf-architecture-artifact-instance-01a2c253-7d85-79e9-ae49-c818c34810e4",
+      "std-togaf-architecture-artifact-instance-01a2c253-86ed-7070-94d9-3f230d59d9d7",
+      "std-togaf-architecture-artifact-instance-01a2c253-8dc9-7036-a953-90f2a0f1037e",
+      "std-togaf-architecture-artifact-instance-01a2c253-9b62-7ee7-bb08-72b7a5f0308c",
+      "std-togaf-architecture-artifact-instance-01a2c253-9fd0-78ca-9e3d-375fd77391b4",
+      "std-togaf-architecture-artifact-instance-01a2c253-ab02-7b7a-ba74-cca5f030cc76",
+      "std-togaf-architecture-artifact-instance-01a2c253-b49a-7fb9-b0e0-c345997f6200",
+      "std-togaf-architecture-artifact-instance-01a2c253-bad1-7a29-8ab9-3c51abcb6fef",
+      "std-togaf-architecture-artifact-instance-01a2c253-c4fa-7287-adff-d0af5dad767d",
+      "std-togaf-architecture-artifact-instance-01a2c253-d81a-78a7-a332-305d077e9828",
+      "std-togaf-architecture-artifact-instance-01a2c253-e7b6-7bdb-8048-9ca8a7d6959b",
+      "std-togaf-architecture-artifact-instance-01a2c254-251a-7295-93fb-edfe8d9cf814",
+      "std-togaf-architecture-artifact-instance-01a2c254-3610-7406-80c9-5d6024f23f71",
+      "std-togaf-architecture-artifact-instance-01a2c254-47a7-7550-9a5d-d7a5ebf22e28",
+      "std-togaf-architecture-artifact-instance-01a2c254-4cd0-700a-b1a6-b362f618f0b9",
+      "std-togaf-architecture-artifact-instance-01a2c254-5a9b-70e0-827b-f871fc9d1beb",
+      "std-togaf-architecture-artifact-instance-01a2c254-5b7f-773c-b5b7-f9da748996b5",
+      "std-togaf-architecture-artifact-instance-01a2c254-5db4-7192-bfa4-d2d6d6c40fe4",
+      "std-togaf-architecture-artifact-instance-01a2c254-6ae4-7da0-9a0c-dab5192a4341",
+      "std-togaf-architecture-artifact-instance-01a2c254-6d6e-7a7f-883e-d253c910412e",
+      "std-togaf-architecture-artifact-instance-01a2c254-6fb6-722b-9bc2-7a4c18ce4887",
+      "std-togaf-architecture-artifact-instance-01a2c254-7be2-70ac-9bdc-0aa3f5769282",
+      "std-togaf-architecture-artifact-instance-01a2c254-7cc1-7105-ae7f-692f36dfe180",
+      "std-togaf-architecture-artifact-instance-01a2c254-7ec6-7b39-be2a-8ba64a7f0950",
+      "std-togaf-architecture-artifact-instance-01a2c254-8bdf-74ee-a24f-46ccbfa4fd90",
+      "std-togaf-architecture-artifact-instance-01a2c254-8ff0-704e-aeaf-be18ec60413e",
+      "std-togaf-architecture-artifact-instance-01a2c254-9d2b-746b-b5f9-11e71776d342",
+      "std-togaf-architecture-artifact-instance-01a2c254-ace6-77f3-ac23-2885ff0efefa",
+      "std-togaf-architecture-artifact-instance-01a2c254-bd06-7e42-923d-e0aee110ba7d",
+      "std-togaf-architecture-artifact-instance-01a2c254-e51d-7ee6-9b0d-68ceefbab732",
+      "std-togaf-architecture-artifact-instance-01a2c254-f500-78f3-9f97-6a19f34989b6",
+      "std-togaf-architecture-artifact-instance-01a2c255-0734-743d-b46f-0939d6dcc1cb",
+      "std-togaf-architecture-artifact-instance-01a2c255-160a-75f7-a60d-c595a9727c73",
+      "std-togaf-architecture-artifact-instance-01a2c255-1671-7a0f-a9b5-2484aff65ab5",
+      "std-togaf-architecture-artifact-instance-01a2c255-2621-7707-ad84-b8ef35081f36",
+      "std-togaf-architecture-artifact-instance-01a2c255-379f-7f8f-8811-9904dc3732ad",
+      "std-togaf-architecture-artifact-instance-01a2c255-4887-7938-90bf-1bed201887d9",
+      "std-togaf-architecture-artifact-instance-01a2c255-59e6-7e39-b659-c550050283e9",
+      "std-togaf-architecture-artifact-instance-01a2c255-6a39-7fbb-a6e5-bcd203cf0661",
+      "std-togaf-architecture-artifact-instance-01a2c255-7d38-70aa-824a-18726898f9ef",
+      "std-togaf-architecture-artifact-instance-01a2c256-3aa5-7de6-8de6-94c2455b7819",
+      "std-togaf-architecture-artifact-instance-01a2c256-532c-738e-9442-ff4b2e24ffb2",
+      "std-togaf-architecture-artifact-instance-01a2c256-7055-74a2-9841-148902a2a449",
+      "std-togaf-architecture-artifact-instance-01a2c256-8114-7dd2-9689-94de75708796",
+      "std-togaf-architecture-artifact-instance-01a2c275-f6dc-79ed-b5df-9883e9841e57",
+      "std-togaf-architecture-artifact-instance-01a2c277-59b6-748e-9a30-e89cfd924cc1",
+      "std-togaf-architecture-artifact-instance-01a2c278-3138-78db-b42d-f7efdaf4d45b",
+      "std-togaf-architecture-artifact-instance-01a2c279-07d8-72ab-b254-787a8f76498a",
+      "std-togaf-architecture-artifact-instance-01a2c27a-28f5-7c4a-891c-bf5e241cf671",
+      "std-togaf-architecture-artifact-instance-01a2c27b-01dc-79b5-9f81-aab4c26cb877",
+      "std-togaf-architecture-artifact-instance-01a2c290-679b-7adf-a9b7-24f86243b380",
+      "std-togaf-architecture-artifact-instance-01a2c291-230e-7208-8621-a436538d1528",
+      "std-togaf-architecture-artifact-instance-01a2c291-d38f-769f-9291-be4c9d67d710",
+      "std-togaf-architecture-artifact-instance-01a2c292-8801-7dd6-928f-8ac8125198f7",
+      "std-togaf-architecture-artifact-instance-01a2c293-50f0-74c0-bcf1-f8964b3502dd",
+      "std-togaf-architecture-artifact-instance-01a2c293-fdf5-75dc-a1fb-cb5fd04c11b4",
+      "std-togaf-architecture-artifact-instance-01a2c294-f03d-7ab0-b0a0-47b6de700454",
+      "std-togaf-architecture-artifact-instance-01a2c295-a43b-7a47-90a8-6dea7bdb7c87",
+      "std-togaf-architecture-artifact-instance-01a2c296-5158-7fe5-8ef5-42c1b708146b",
+      "std-togaf-architecture-artifact-instance-01a2c296-fe84-7e1f-8b4d-00425aa08384",
+      "std-togaf-architecture-artifact-instance-01a2c297-c908-7d3c-ae6e-79e24abcbc4c",
+      "std-togaf-architecture-artifact-instance-01a2c298-74dd-70c8-a02a-5287848adf16",
+      "std-togaf-architecture-artifact-instance-01a2c299-2a28-7940-9576-33cda95f35a1",
+      "std-togaf-architecture-artifact-instance-01a2c299-edc3-731e-9573-94df6060dea2",
+      "std-togaf-architecture-artifact-instance-01a2c29c-e7d1-766d-8b03-d179d2a59c6c",
+      "std-togaf-architecture-artifact-instance-01a2c29d-98fb-73f4-84e1-599de3ce2156",
+      "std-togaf-architecture-artifact-instance-01a2c29e-7179-70f6-ae1f-b79046ad0670",
+      "std-togaf-architecture-artifact-instance-01a2c29f-2b58-75c4-bdc0-5965a351a0b1",
+      "std-togaf-architecture-artifact-instance-01a2c2a0-271c-7161-94f8-9aab1d3f775a",
+      "std-togaf-architecture-artifact-instance-01a2c2a4-5a58-7064-b873-f642da55aefc",
+      "std-togaf-architecture-artifact-instance-01a2c2a5-0674-72ce-bba2-04e4728986ba",
+      "std-togaf-architecture-artifact-instance-01a2c2a5-bc1e-7995-ae3d-d5ac534d96bc",
+      "std-togaf-architecture-artifact-instance-01a2c2a6-8d20-7135-a4f6-92be7865ac62",
+      "std-togaf-architecture-artifact-instance-01a2c2a7-3d8f-7b30-b7dc-ed84d70c3082",
+      "std-togaf-architecture-artifact-instance-01a2c2a7-fe96-7787-9921-8b59102a679e",
+      "std-togaf-architecture-artifact-instance-01a2c2a8-b1df-707d-82ab-e38ab43bb239",
+      "std-togaf-architecture-artifact-instance-01a2c2a9-5c95-7c62-a8b0-3af56de863f8",
+      "std-togaf-architecture-artifact-instance-01a2c2aa-08f3-76e8-b901-c98c06e634b0",
+      "std-togaf-architecture-artifact-instance-01a2c2aa-ceff-7f44-b448-0d08029b7e51",
+      "std-togaf-architecture-artifact-instance-01a2c2ab-7974-7472-aa02-afc903290cb9",
+      "std-togaf-architecture-artifact-instance-01a2c51c-f386-7cec-b1d4-1cc0a298d2c0",
+      "std-togaf-architecture-artifact-instance-01a2c51d-0abe-76b1-87c6-f7bfa4a93fab",
+      "std-togaf-architecture-artifact-instance-01a2c51d-200e-73fa-97ab-0cb64b43743b",
+      "std-togaf-architecture-artifact-instance-01a2c53c-e679-7d2a-a6b9-9ea6c61157f3",
+      "std-togaf-architecture-artifact-instance-01a2c53d-1007-7c7d-8f49-bf739f32814b",
+      "std-togaf-architecture-artifact-instance-01a2c53d-3907-7aa7-ab3d-55162f1b796a",
+      "std-togaf-architecture-artifact-instance-01a2c53d-3d1e-7095-9dac-d20bb8730170",
+      "std-togaf-architecture-artifact-instance-01a2c53d-617f-78a6-bd5a-3788a7fdb681",
+      "std-togaf-architecture-artifact-instance-01a2c53d-6612-7176-8bb6-b05524d6b3f0",
+      "std-togaf-architecture-artifact-instance-01a2c53d-897a-7fa4-bc02-010f1dbd2816",
+      "std-togaf-architecture-artifact-instance-01a2c53d-8dc2-7d18-8dc8-66950bd6f663",
+      "std-togaf-architecture-artifact-instance-01a2c53d-b073-7831-aaab-277add8951f6",
+      "std-togaf-architecture-artifact-instance-01a2c53d-b4f4-70af-b779-03bab151064a",
+      "std-togaf-architecture-artifact-instance-01a2c53d-d8c2-7c57-b3fa-8b58b3d05b03",
+      "std-togaf-architecture-artifact-instance-01a2c53d-dc99-7fd8-b91c-0611680a66b9",
+      "std-togaf-architecture-artifact-instance-01a2c53e-00b3-745f-9f66-33b6ce96fbb5",
+      "std-togaf-architecture-artifact-instance-01a2c53e-04e3-7248-8801-70d2280996f9",
+      "std-togaf-architecture-artifact-instance-01a2c53e-2859-7fb7-966f-c771ba897d0d",
+      "std-togaf-architecture-artifact-instance-01a2c53e-2c34-7a8b-be09-ff645885206e",
+      "std-togaf-architecture-artifact-instance-01a2c53e-4fd7-7eea-9f93-ef27019ca20d",
+      "std-togaf-architecture-artifact-instance-01a2c53e-5403-7854-a570-2a43c4caf903",
+      "std-togaf-architecture-artifact-instance-01a2c53e-770d-7256-8175-c275754f1fc0",
+      "std-togaf-architecture-artifact-instance-01a2c53e-9ef0-7fb3-b643-7b87bd06022c",
+      "std-togaf-architecture-artifact-instance-01a2c53e-c64d-7b30-9946-a617c906c91f",
+      "std-togaf-architecture-artifact-instance-01a2c593-f1b7-76aa-9977-0e41d071f237",
+      "std-togaf-architecture-artifact-instance-01a2c598-975d-7290-97c2-102d8b551ca0",
+      "std-togaf-architecture-artifact-instance-01a2c5a1-98dd-7174-870f-803ff60758ae",
+      "std-togaf-architecture-artifact-instance-01a2c5a2-1084-74aa-ae13-a7cef6b39bab",
+      "std-togaf-architecture-artifact-openplanner-v2-demo-package-asse",
+      "std-togaf-architecture-artifact-openplanner-v2-demo-package-asse-2",
+      "std-togaf-architecture-artifact-process-flow-probe-2026-12-24",
+      "std-togaf-architecture-artifact-prompt-parts",
+      "std-togaf-architecture-artifact-remed",
+      "std-togaf-architecture-design-2013-the-researcher-tool-schemas",
+      "std-togaf-architecture-design-blog-b-023-visual-management-visible-without-asking",
+      "std-togaf-architecture-design-openplanner-v2-demo-package-asse",
+      "std-togaf-architecture-design-openplanner-v2-demo-package-asse-2",
+      "std-togaf-architecture-design-process-flow-probe-2026-12-24",
+      "std-togaf-architecture-design-prompt-parts",
+      "std-togaf-architecture-design-remed",
+      "std-togaf-benefits-diagram-2013-the-researcher-tool-schemas",
+      "std-togaf-benefits-diagram-openplanner-v2-demo-package-asse-2",
+      "std-togaf-benefits-diagram-prompt-parts",
+      "std-togaf-candidate-solutions-2013-the-researcher-tool-schemas",
+      "std-togaf-candidate-solutions-openplanner-v2-demo-package-asse-2",
+      "std-togaf-candidate-solutions-prompt-parts",
+      "std-togaf-compliance-review-2013-the-researcher-tool-schemas",
+      "std-togaf-compliance-review-blog-b-023-visual-management-visible-without-asking",
+      "std-togaf-compliance-review-openplanner-v2-demo-package-asse",
+      "std-togaf-compliance-review-openplanner-v2-demo-package-asse-2",
+      "std-togaf-compliance-review-process-flow-probe-2026-12-24",
+      "std-togaf-compliance-review-prompt-parts",
+      "std-togaf-compliance-review-remed",
+      "std-togaf-delivery-contract-2013-the-researcher-tool-schemas",
+      "std-togaf-delivery-contract-blog-b-023-visual-management-visible-without-asking",
+      "std-togaf-delivery-contract-openplanner-v2-demo-package-asse",
+      "std-togaf-delivery-contract-openplanner-v2-demo-package-asse-2",
+      "std-togaf-delivery-contract-process-flow-probe-2026-12-24",
+      "std-togaf-delivery-contract-prompt-parts",
+      "std-togaf-delivery-contract-remed",
+      "std-togaf-gap-analysis-2013-the-researcher-tool-schemas",
+      "std-togaf-gap-analysis-openplanner-v2-demo-package-asse-2",
+      "std-togaf-gap-analysis-prompt-parts",
+      "std-togaf-phase-a-2013-the-researcher-tool-schemas-a",
+      "std-togaf-phase-a-blog-b-023-visual-management-visible-without-asking-a",
+      "std-togaf-phase-a-openplanner-v2-demo-package-asse-2-a",
+      "std-togaf-phase-a-openplanner-v2-demo-package-asse-a",
+      "std-togaf-phase-a-process-flow-probe-2026-12-24-a",
+      "std-togaf-phase-a-prompt-parts-a",
+      "std-togaf-phase-a-remed-a",
+      "std-togaf-phase-b-2013-the-researcher-tool-schemas-b",
+      "std-togaf-phase-b-blog-b-023-visual-management-visible-without-asking-b",
+      "std-togaf-phase-b-openplanner-v2-demo-package-asse-2-b",
+      "std-togaf-phase-b-openplanner-v2-demo-package-asse-b",
+      "std-togaf-phase-b-process-flow-probe-2026-12-24-b",
+      "std-togaf-phase-b-prompt-parts-b",
+      "std-togaf-phase-b-remed-b",
+      "std-togaf-phase-c-2013-the-researcher-tool-schemas-c",
+      "std-togaf-phase-c-blog-b-023-visual-management-visible-without-asking-c",
+      "std-togaf-phase-c-openplanner-v2-demo-package-asse-2-c",
+      "std-togaf-phase-c-openplanner-v2-demo-package-asse-c",
+      "std-togaf-phase-c-process-flow-probe-2026-12-24-c",
+      "std-togaf-phase-c-prompt-parts-c",
+      "std-togaf-phase-c-remed-c",
+      "std-togaf-phase-d-2013-the-researcher-tool-schemas-d",
+      "std-togaf-phase-d-blog-b-023-visual-management-visible-without-asking-d",
+      "std-togaf-phase-d-openplanner-v2-demo-package-asse-2-d",
+      "std-togaf-phase-d-openplanner-v2-demo-package-asse-d",
+      "std-togaf-phase-d-process-flow-probe-2026-12-24-d",
+      "std-togaf-phase-d-prompt-parts-d",
+      "std-togaf-phase-d-remed-d",
+      "std-togaf-phase-e-2013-the-researcher-tool-schemas-e",
+      "std-togaf-phase-e-openplanner-v2-demo-package-asse-2-e",
+      "std-togaf-phase-e-prompt-parts-e",
+      "std-togaf-phase-f-2013-the-researcher-tool-schemas-f",
+      "std-togaf-phase-f-openplanner-v2-demo-package-asse-2-f",
+      "std-togaf-phase-f-prompt-parts-f",
+      "std-togaf-phase-g-2013-the-researcher-tool-schemas-g",
+      "std-togaf-phase-g-openplanner-v2-demo-package-asse-2-g",
+      "std-togaf-phase-g-prompt-parts-g",
+      "std-togaf-phase-h-2013-the-researcher-tool-schemas-h",
+      "std-togaf-phase-h-openplanner-v2-demo-package-asse-2-h",
+      "std-togaf-phase-h-prompt-parts-h",
+      "std-togaf-project-context-diagram-2013-the-researcher-tool-schemas",
+      "std-togaf-project-context-diagram-openplanner-v2-demo-package-asse-2",
+      "std-togaf-project-context-diagram-prompt-parts",
+      "std-togaf-request-for-architecture-work-2013-the-researcher-tool-schemas",
+      "std-togaf-request-for-architecture-work-openplanner-v2-demo-package-asse-2",
+      "std-togaf-request-for-architecture-work-prompt-parts",
+      "std-togaf-statement-of-architecture-work-2013-the-researcher-tool-schemas",
+      "std-togaf-statement-of-architecture-work-blog-b-023-visual-management-visible-without-asking",
+      "std-togaf-statement-of-architecture-work-openplanner-v2-demo-package-asse",
+      "std-togaf-statement-of-architecture-work-openplanner-v2-demo-package-asse-2",
+      "std-togaf-statement-of-architecture-work-process-flow-probe-2026-12-24",
+      "std-togaf-statement-of-architecture-work-prompt-parts",
+      "std-togaf-statement-of-architecture-work-remed",
+      "std-togaf-statement-of-intent-2013-the-researcher-tool-schemas",
+      "std-togaf-statement-of-intent-blog-b-023-visual-management-visible-without-asking",
+      "std-togaf-statement-of-intent-openplanner-v2-demo-package-asse",
+      "std-togaf-statement-of-intent-openplanner-v2-demo-package-asse-2",
+      "std-togaf-statement-of-intent-process-flow-probe-2026-12-24",
+      "std-togaf-statement-of-intent-prompt-parts",
+      "std-togaf-statement-of-intent-remed",
+      "std-togaf-waiver-2013-the-researcher-tool-schemas",
+      "std-togaf-waiver-blog-b-023-visual-management-visible-without-asking",
+      "std-togaf-waiver-openplanner-v2-demo-package-asse",
+      "std-togaf-waiver-openplanner-v2-demo-package-asse-2",
+      "std-togaf-waiver-process-flow-probe-2026-12-24",
+      "std-togaf-waiver-prompt-parts",
+      "std-togaf-waiver-remed"
+    ],
+    "fallback_count": 3290,
+    "fallback_only": [
+      "std-delivery-evidence-01a24255-5f16-77b0-babe-502652edd438",
+      "std-delivery-evidence-01a249bd-76d7-7a51-a4a7-3ab16d720ebb",
+      "std-delivery-evidence-01a249cb-e5d0-75b0-a70e-d8d5357942d9",
+      "std-delivery-evidence-01a249cc-489a-7256-8230-74e48fb74932",
+      "std-delivery-evidence-01a249cd-41e1-7ae3-a24e-2d2c9b39f107",
+      "std-delivery-evidence-01a249d0-6ac7-75f2-9270-f0e5a88c1913",
+      "std-delivery-evidence-01a249d3-3837-7562-8e2a-1568a2cff8fd",
+      "std-delivery-evidence-01a249db-1991-78c2-a196-a7a2b0cc7fe3",
+      "std-delivery-evidence-01a289fe-8fff-7788-a951-1fb76e4a1bc0",
+      "std-delivery-evidence-01a28b6a-397a-7a14-acea-a9eb49993ad9",
+      "std-delivery-evidence-01a28cb2-da9f-7f0f-a38a-b0f11226276e",
+      "std-delivery-evidence-01a28cb3-268b-7ca2-aa31-c7612a9ca543",
+      "std-delivery-evidence-01a28cb9-f001-7dd3-862c-fe42d25c8b16",
+      "std-delivery-evidence-01a28cba-39be-72ad-a5a3-6283553456e5",
+      "std-delivery-evidence-01a28cbe-3364-79cc-a18e-d19ccd65d0d7",
+      "std-delivery-evidence-01a28cbe-ff1a-7930-85f8-100841808fc1",
+      "std-delivery-evidence-01a28cc0-f56d-734f-9a96-a08a85155906",
+      "std-delivery-evidence-01a28cc1-b721-78de-9be8-e717619b4e5f",
+      "std-delivery-evidence-01a28cc3-3263-70fb-9593-eb88ce55fa3c",
+      "std-delivery-evidence-01a29009-51cd-7ef9-ba25-7cdb48fa887d",
+      "std-delivery-evidence-01a2921c-e940-755b-8fc6-27c7a6dbe40c",
+      "std-delivery-evidence-01a29244-322f-79a0-b4fa-ac29fefb8be0",
+      "std-delivery-evidence-01a2954c-3ceb-7ee9-ba6d-54063f2435a2",
+      "std-delivery-evidence-01a29780-25dc-75d5-bc1b-e8ea9765cf5f",
+      "std-delivery-evidence-01a297b7-f406-77e4-874e-043828a179ce",
+      "std-delivery-evidence-01a29d6c-0115-7ba7-a851-334d682c986a",
+      "std-delivery-evidence-01a29f24-2c00-7187-aac5-2151cdeb898c",
+      "std-delivery-evidence-01a2a384-4a58-7084-a672-379193f6ed52",
+      "std-delivery-evidence-01a2a7a0-59df-7ef6-bc24-4829c031f330",
+      "std-delivery-evidence-01a2b49c-87b6-75d9-ada7-3676dd5dccc5",
+      "std-delivery-evidence-01a2bb46-680d-7957-8a88-985d6eb83755",
+      "std-safe-epic-openplanner-v2-demo-package-asse",
+      "std-safe-epic-openplanner-v2-demo-package-asse-2",
+      "std-spec-decision-01a1f7fc-a653-7545-8fc3-0a5157569a12",
+      "std-spec-decision-01a1ff65-ef71-7ccb-96de-373594bc2670",
+      "std-spec-decision-01a1ffe9-2a40-715f-96cd-743a858d709a",
+      "std-spec-decision-01a1ffe9-3514-7a53-b44c-118fedc6bd5a",
+      "std-spec-decision-01a1ffe9-4a90-7c9e-bf88-afb3f1bf68fa",
+      "std-spec-decision-01a1ffe9-557f-7390-bc56-8d70f35106c5",
+      "std-spec-decision-01a1ffea-48b5-7eb2-ab4f-eb59d2670fac",
+      "std-spec-decision-01a1ffea-53c7-7da2-a240-7d2a6c6fe796",
+      "std-spec-decision-01a1ffea-6016-74b3-a32c-31e0e598c037",
+      "std-spec-decision-01a1ffea-6b7c-7b9d-9a97-d747bd6c91ac",
+      "std-spec-decision-01a1ffea-79b1-79e3-bfef-b22726135492",
+      "std-spec-decision-01a1ffea-85db-765e-8830-fa70cf58acdb",
+      "std-spec-decision-01a1ffea-e7c0-7e2f-b3c0-ecf72a9eb689",
+      "std-spec-decision-01a1ffeb-4900-7007-b262-2e7959803552",
+      "std-spec-decision-01a1ffeb-5445-733d-af3b-a320b82fe4d6",
+      "std-spec-decision-01a1ffeb-5fd8-7f91-adfd-fbe5716a699c",
+      "std-spec-decision-01a1ffeb-c188-7619-bc69-536eccded212",
+      "std-spec-decision-01a20e94-e189-7c48-8d7f-558a597c3e3d",
+      "std-spec-decision-01a20ea0-1c60-73e0-a721-bd1393c163d6",
+      "std-spec-decision-01a20ea0-428e-7b36-bdde-5501f8bc065f",
+      "std-spec-decision-01a20ea0-5518-79cb-8428-ea403f75dc48",
+      "std-spec-decision-01a20ea0-68b1-7746-93e1-ec8eb55e51f9",
+      "std-spec-decision-01a20ea0-7dec-79d0-b350-e193e9778941",
+      "std-spec-decision-01a20ea0-9042-78e8-9be4-a3842f009cdd",
+      "std-spec-decision-01a20ea0-a1e3-7a6a-bf14-6ba2e7a41824",
+      "std-spec-decision-01a20ea0-b47b-7938-9982-f833922870ba",
+      "std-spec-decision-01a20ea0-c9c2-77a1-9baa-806c333bdde7",
+      "std-spec-decision-01a20ea0-db1e-7b41-a59d-84c5995a0025",
+      "std-spec-decision-01a20ea0-ee73-737b-9ac1-c25795f7a4c1",
+      "std-spec-decision-01a20ea1-005d-7be4-b7f0-1ce50ef1da1a",
+      "std-spec-decision-01a20ea1-11f0-77f2-96b4-695afba6cd6f",
+      "std-spec-decision-01a20ea1-2407-79c1-b4e5-1ff61fb193ff",
+      "std-spec-decision-01a20ea1-35ca-7216-b651-5536876232c1",
+      "std-spec-decision-01a20ea1-4857-7ca8-ba91-331438b029e9",
+      "std-spec-decision-01a20ea1-5b8a-7f59-8170-332863a3f8ab",
+      "std-spec-decision-01a20ea1-6f5d-763d-a305-412877bd5215",
+      "std-spec-decision-01a20ea1-bffa-7f03-be5b-fd86f67298f9",
+      "std-spec-decision-01a20ea2-7289-7ae0-8ffb-4f1ed82ffb06",
+      "std-spec-decision-01a20ea3-33f8-7a27-af24-3aad4c6ead4b",
+      "std-spec-decision-01a20ea4-c06c-7076-b213-0943d803c7aa",
+      "std-spec-decision-01a20ea4-ddb8-7fac-935d-35b1b9f38e0b",
+      "std-spec-decision-01a20ea4-f760-7197-be5d-8fa4c66a0878",
+      "std-spec-decision-01a20ea5-1b58-74af-bb8f-58ff2858b376",
+      "std-spec-decision-01a20ea5-3d11-7b22-b559-62132086aa43",
+      "std-spec-decision-01a20ea5-551d-7341-a706-10ebcd1d9e58",
+      "std-spec-decision-01a20ea5-76ff-74c5-a164-88612df8fd84",
+      "std-spec-decision-01a20ea5-bf0a-7b18-9c51-7f3134cca866",
+      "std-spec-decision-01a20ea5-da38-7cef-ba05-f9b6ca2b4531",
+      "std-spec-decision-01a20ea5-ed79-7569-b955-18676e91c074",
+      "std-spec-decision-01a20ea6-ccef-78ca-a032-8ab99ff6b9ac",
+      "std-spec-decision-01a20ea7-26b6-7917-90cc-d4999a1a3ecd",
+      "std-spec-decision-01a20ea7-41c1-74af-bae8-7983a2ae8725",
+      "std-spec-decision-01a20ea7-6179-704e-be30-8e5b136c75ae",
+      "std-spec-decision-01a20ea7-7f91-7070-94e8-9a2e535d86bc",
+      "std-spec-decision-01a20ea7-96cf-7dcc-9d9c-9098b76cb9e6",
+      "std-spec-decision-01a20ea7-b144-7535-9c21-2f29e66a9fec",
+      "std-spec-decision-01a20ea7-c5aa-77c6-9d34-0b9d983ac9f9",
+      "std-spec-decision-01a20ea7-df7c-7859-97b6-58c42f972889",
+      "std-spec-decision-01a20ea7-f9c8-7902-9009-aa55c6cd4720",
+      "std-spec-decision-01a20ea8-2d38-7935-82a1-e8e59f3eba41",
+      "std-spec-decision-01a20ea8-615f-73f3-ac8e-a76c44abafc8",
+      "std-spec-decision-01a20ea8-79de-731e-9e97-f2f5686133a1",
+      "std-spec-decision-01a20ea8-9357-7f3b-9ba6-0b3d35aaf967",
+      "std-spec-decision-01a20ea8-b135-7150-865d-da3c4004f1fa",
+      "std-spec-decision-01a20ea8-c850-7f14-a9dc-d59510b51183",
+      "std-spec-decision-01a20ea8-e1b6-7727-8f0a-d48ad9ddef45",
+      "std-spec-decision-01a20ea8-f566-7bca-a05b-25cc82b8e677",
+      "std-spec-decision-01a20ea9-6886-7a28-9816-61cb7511464d",
+      "std-spec-decision-01a20ea9-86ac-7b43-9c57-1ec82e594d10",
+      "std-spec-decision-01a20ea9-9e98-795d-b63f-62f5686708d0",
+      "std-spec-decision-01a20ea9-b372-7abb-acff-fd5e35569273",
+      "std-spec-decision-01a20ea9-c8c1-7c18-a9b8-b518458924f2",
+      "std-spec-decision-01a20eaa-3c35-76ed-98e4-9239dfa1ad42",
+      "std-spec-decision-01a20eae-e9f9-702b-b4da-b357cbacba1d",
+      "std-spec-decision-01a20eaf-27a0-7e19-b1ee-25b8d036840c",
+      "std-spec-decision-01a20eaf-c65a-7006-947b-c797e02d5664",
+      "std-spec-decision-01a20eaf-f459-704f-9b34-b8c507da89cf",
+      "std-spec-decision-01a20eb0-2a99-7f16-b3d1-f5918ccc7c04",
+      "std-spec-decision-01a20eb2-5c5d-7293-9ff3-2981d61a4c62",
+      "std-spec-decision-01a20eb3-b334-7b52-8f90-bed50382f14d",
+      "std-spec-decision-01a20eb5-5662-79e4-8e07-ad7b474ed122",
+      "std-spec-decision-01a20eb6-324d-73c3-8093-6420223a08a6",
+      "std-spec-decision-01a20eb6-db93-7f7d-ba2a-7dbb6facb3c0",
+      "std-spec-decision-01a20eb7-1d98-71f8-8fd8-5399e15406fc",
+      "std-spec-decision-01a20eb7-7eaf-73c1-bd7b-ec9ec553cf79",
+      "std-spec-decision-01a20eb7-aa39-7f63-b4c2-7a3dd13a7812",
+      "std-spec-decision-01a20eb7-e465-732e-8c54-5c7d3b50ebe2",
+      "std-spec-decision-01a20eb8-4e77-7c88-a183-786df2565041",
+      "std-spec-decision-01a20eb9-bce9-7b06-84a8-45dd810cca86",
+      "std-spec-decision-01a20eb9-eec8-7b69-92a1-4df55f59d947",
+      "std-spec-decision-01a20eba-4534-7ab1-b638-3a370ca58657",
+      "std-spec-decision-01a20eba-c61a-7533-80cc-4affccab3bc1",
+      "std-spec-decision-01a20ebb-546e-7aca-9140-cc5f039830d6",
+      "std-spec-decision-01a20ebb-9122-7615-8d77-658edf780b5a",
+      "std-spec-decision-01a20ebb-b87c-78fe-bd82-9f111775a145",
+      "std-spec-decision-01a20ebb-ec72-71d4-aab5-13e95b8281be",
+      "std-spec-decision-01a20ebc-2b05-7916-b5bc-13e4a79ef488",
+      "std-spec-decision-01a20ebc-4ce9-7cfe-9a3d-5cda880f75c0",
+      "std-spec-decision-01a20ebc-b8ea-759e-b46b-6b1c07926fee",
+      "std-spec-decision-01a20ebd-ffc5-7e41-a444-fbe77c3695ff",
+      "std-spec-decision-01a20ebe-3702-7e13-9d41-6769936e7f57",
+      "std-spec-decision-01a20ebe-5aba-7a32-b4f3-f1e259dcaef0",
+      "std-spec-decision-01a20ebe-8868-7bac-b2ca-26b599f628e5",
+      "std-spec-decision-01a20ebe-ce7c-7607-89da-935db0042d50",
+      "std-spec-decision-01a20ebe-f762-7bcb-b5f3-646caed3ad36",
+      "std-spec-decision-01a20ebf-29ad-7dd3-b6e4-8fedc2f0569f",
+      "std-spec-decision-01a20ec0-bba7-7689-afae-f8595f7ed100",
+      "std-spec-decision-01a20ec1-2464-758c-8dc9-313fd07a5c1f",
+      "std-spec-decision-01a20ec1-3580-7796-a6d0-2777ce83143e",
+      "std-spec-decision-01a20ec1-b93a-7474-a810-ffc035ac2075",
+      "std-spec-decision-01a20ec1-ca28-74b1-9dd0-bdf569a70a7b",
+      "std-spec-decision-01a20ec1-db45-760f-b0fb-ca7fb4c51655",
+      "std-spec-decision-01a20ec2-d15d-72f4-9af1-2550fa957714",
+      "std-spec-decision-01a20ec3-388d-7378-b806-24c3968dcc3c",
+      "std-spec-decision-01a20ec3-6dc5-751c-9b83-503718cd52c5",
+      "std-spec-decision-01a20ec3-a755-767c-a85d-d65771c0db5f",
+      "std-spec-decision-01a20ec3-e81c-75e2-ba87-3b00b56d4563",
+      "std-spec-decision-01a20ec3-f935-79c6-8b96-2efdd43a111b",
+      "std-spec-decision-01a20ec4-0a3a-7f5d-a9dc-eb93f3fc0fab",
+      "std-spec-decision-01a20ec4-1b72-7738-9dc5-5e888f51c3bf",
+      "std-spec-decision-01a20ec4-2e24-7cbd-9214-3be8ec488e0e",
+      "std-spec-decision-01a20ec4-a08e-7dae-8ddf-1042c5cd40bd",
+      "std-spec-decision-01a20ec4-b1a7-7a73-bd5f-4366c08ba15a",
+      "std-spec-decision-01a20ec4-c256-7f47-94e0-51dfbfb55580",
+      "std-spec-decision-01a20ec4-d2f2-7dbc-a0c7-417e484a32f0",
+      "std-spec-decision-01a20ec4-e3d9-7eb8-aaa8-94a21359b3ff",
+      "std-spec-decision-01a20ec4-f4a9-7005-9cca-a040a5fb5244",
+      "std-spec-decision-01a20ec5-0b10-7f9f-a442-cfbca305abbb",
+      "std-spec-decision-01a20ec5-1d5d-797d-875e-d652d438a497",
+      "std-spec-decision-01a20ec5-2f92-7100-8f38-fb17db6361f7",
+      "std-spec-decision-01a20ec5-6d4b-7959-b5ff-3573d93a250e",
+      "std-spec-decision-01a20ec5-7e5d-7876-ae27-0f3ff6974f3d",
+      "std-spec-decision-01a20ec5-ac33-7aa2-8b2f-3d4aad38888d",
+      "std-spec-decision-01a20ec6-4bd3-721a-83b0-583890eaf590",
+      "std-spec-decision-01a20ec6-5e8d-75e8-8a95-8f9a0ac9cfb4",
+      "std-spec-decision-01a20ec6-7051-7732-bfc6-ecb52444c22e",
+      "std-spec-decision-01a20ec6-80ff-71d8-8f20-fc1e63c96932",
+      "std-spec-decision-01a20ec6-9269-72d1-8a63-6775ac126ba5",
+      "std-spec-decision-01a20ec6-a3cd-71f3-b03e-4563a87fa055",
+      "std-spec-decision-01a20ec6-b6ec-71ba-bd7c-bb52f13c5971",
+      "std-spec-decision-01a20ec6-edf8-7ae8-83c8-33de1b701015",
+      "std-spec-decision-01a20ec6-ff42-7acf-b0df-485530e8ad42",
+      "std-spec-decision-01a20ec7-1338-7289-a0cf-ab34c3293f26",
+      "std-spec-decision-01a20ec7-6cfc-7c43-b815-0430b805fd2b",
+      "std-spec-decision-01a20ec7-7e05-7233-b274-e31adb206497",
+      "std-spec-decision-01a20ec7-c91f-789a-9f63-b10314eb7a90",
+      "std-spec-decision-01a20ec7-ed7b-7753-b816-50a1defc6c60",
+      "std-spec-decision-01a20ec7-ff08-7b78-be24-66dbcb534893",
+      "std-spec-decision-01a20ec8-3681-7833-aaaa-6041d0b85829",
+      "std-spec-decision-01a20ec8-4982-75c9-8a20-752d808bb8ad",
+      "std-spec-decision-01a20ec8-5af5-701f-8f44-8de309dfd3b5",
+      "std-spec-decision-01a20ec8-8eb9-7ec4-b0bf-ea6056048201",
+      "std-spec-decision-01a20eca-541c-71ff-83b0-f7950d20c9db",
+      "std-spec-decision-01a20eca-6750-704b-a9d5-cafeb688f899",
+      "std-spec-decision-01a20eca-7872-7021-87d4-a7e99fce13ce",
+      "std-spec-decision-01a20eca-891b-7d4b-ba82-383bc7a988b9",
+      "std-spec-decision-01a20eca-dcb4-7891-b34e-0ac1dba6e01e",
+      "std-spec-decision-01a20ecb-11a3-7236-bdcf-673ed61d4cd7",
+      "std-spec-decision-01a20ecb-248e-72b8-a0d8-b91a7d309974",
+      "std-spec-decision-01a20ecb-350a-7a38-9e7e-a6c5c3613628",
+      "std-spec-decision-01a20ecb-4631-74e9-9ed6-5dd3ee42f1a9",
+      "std-spec-decision-01a20ecb-5756-784f-a3c1-f143eb9e2360",
+      "std-spec-decision-01a20ecb-6986-76da-ab05-e36db94e5c5e",
+      "std-spec-decision-01a20ecb-7ad0-72fb-8534-7b6d02fc4afe",
+      "std-spec-decision-01a20ecb-8b62-7079-8afd-fada64a1fd4a",
+      "std-spec-decision-01a20ecb-9c93-7897-84b3-aa9404cf69ef",
+      "std-spec-decision-01a20ecb-b1a9-7cd7-ac77-815b14ec4838",
+      "std-spec-decision-01a20ecb-e5e8-7b55-a4ad-295cef787802",
+      "std-spec-decision-01a20ecb-f69c-7474-8fc8-e2e0edbbb1ff",
+      "std-spec-decision-01a20ecc-0768-7146-bdf0-33c0148ae3b5",
+      "std-spec-decision-01a20ecc-29dd-75c9-9588-6625295909c5",
+      "std-spec-decision-01a20ecc-3a76-7211-84f3-0c0474aa1d1b",
+      "std-spec-decision-01a20ecc-4b72-70c8-ad2c-7226b528a80b",
+      "std-spec-decision-01a20ecc-6ca2-776b-86b3-032ad1346f71",
+      "std-spec-decision-01a20ecc-d4f9-7e42-b095-52d1c98c732e",
+      "std-spec-decision-01a20ecd-52be-7b22-88f3-c9eb3589309d",
+      "std-spec-decision-01a20ecd-63a1-7ff2-9b15-c9aadfbbe490",
+      "std-spec-decision-01a20ecd-b273-7743-8ab7-1ee1882e7ab8",
+      "std-spec-decision-01a20ecd-f959-7978-8d3d-68d6d168a218",
+      "std-spec-decision-01a20ece-0ad6-78fb-b5fa-c1f7c479371b",
+      "std-spec-decision-01a20ece-1c03-77ef-9fda-5ddfcaaefb9b",
+      "std-spec-decision-01a20ece-72bd-7f50-9291-8a6b2620f1b3",
+      "std-spec-decision-01a20ece-9589-7eb7-82fe-b8d7437e9f5e",
+      "std-spec-decision-01a20ece-c903-7ede-b49c-cf92976cbdc7",
+      "std-spec-decision-01a20ece-fc97-74f4-ba38-e614460a9e88",
+      "std-spec-decision-01a20ecf-0dd4-710a-aafc-76315a0297eb",
+      "std-spec-decision-01a20ecf-1fb0-706a-9b94-0e920db1b43c",
+      "std-spec-decision-01a20ecf-31ac-7fd4-80da-181178fdc457",
+      "std-spec-decision-01a20ecf-4313-7c4b-9363-3c686d2fbe68",
+      "std-spec-decision-01a20ecf-9b65-7b8f-8e97-833eb7a7be1f",
+      "std-spec-decision-01a20ecf-d070-77f6-bfe4-ae14c5ad442d",
+      "std-spec-decision-01a20ed0-05ff-73ec-9b53-1efb039345bc",
+      "std-spec-decision-01a20ed0-2919-7305-9c2c-b8e4ec6427ae",
+      "std-spec-decision-01a20ed0-3b42-725c-8972-720628f23e03",
+      "std-spec-decision-01a20ed0-4cbf-7a98-9609-e5c42a923402",
+      "std-spec-decision-01a20ed0-5dff-7589-ac9a-69d7c7a8d9ce",
+      "std-spec-decision-01a20ed0-6fdc-7f9a-b353-c31198bfca60",
+      "std-spec-decision-01a20ed0-8110-7263-8eec-a30072b7b90d",
+      "std-spec-decision-01a20ed0-d89d-73c7-b232-e4e426f0a056",
+      "std-spec-decision-01a20ed1-0ba5-75f5-992a-7a8be224274b",
+      "std-spec-decision-01a20ed1-3ecd-7701-a10d-dc9ba4759452",
+      "std-spec-decision-01a20ed1-6205-75bb-9155-b54b1eda4abd",
+      "std-spec-decision-01a20ed1-73a2-7bc6-9d21-34579634ce64",
+      "std-spec-decision-01a20ed1-84b5-7ad6-8786-645c8bc11074",
+      "std-spec-decision-01a20ed1-95f2-7292-adc5-99b719bc5ec9",
+      "std-spec-decision-01a20ed1-a80f-745d-9890-6b5da943a1e2",
+      "std-spec-decision-01a20ed1-b90c-709e-89cc-a609369b50f3",
+      "std-spec-decision-01a20ed2-0ff0-716a-b2a2-78d2dc34e789",
+      "std-spec-decision-01a20ed2-4364-7908-ae20-0ad5ff3231e2",
+      "std-spec-decision-01a20ed2-7669-7bd8-8571-b71f5e9a8f49",
+      "std-spec-decision-01a20ed2-9865-7cf2-b15f-163e542cde40",
+      "std-spec-decision-01a20ed2-a93d-7c36-aaa0-094253a39a27",
+      "std-spec-decision-01a20ed2-b9ed-7a71-920d-0c2014faf2c2",
+      "std-spec-decision-01a20ed2-cab7-7c73-8ac0-23206f492f7d",
+      "std-spec-decision-01a20ed2-db78-7da3-94c3-cf1b8f8dc49c",
+      "std-spec-decision-01a20ed3-3e88-7f71-a606-bb18cdb746fb",
+      "std-spec-decision-01a20ed3-eae6-76e5-bc0a-a163b19a3d18",
+      "std-spec-decision-01a20ed3-fc54-732e-a47b-34ab8e1a36ad",
+      "std-spec-decision-01a24268-b477-7035-9854-963a358722ea",
+      "std-spec-decision-01a24269-167e-7d2d-aa19-3eefdf4cfbb3",
+      "std-spec-decision-01a24269-ef92-7bb9-bef5-f07cc0c33ac5",
+      "std-spec-decision-01a28b6a-397a-7a14-acea-a9eb49993ad9",
+      "std-spec-decision-01a28cb2-da9f-7f0f-a38a-b0f11226276e",
+      "std-spec-decision-01a28cb9-f001-7dd3-862c-fe42d25c8b16",
+      "std-spec-decision-01a28cbe-3364-79cc-a18e-d19ccd65d0d7",
+      "std-spec-decision-01a28cc0-f56d-734f-9a96-a08a85155906",
+      "std-spec-decision-01a28cc3-3263-70fb-9593-eb88ce55fa3c",
+      "std-spec-decision-01a2a2f2-7cc0-7541-9e77-ed7f60b668c6",
+      "std-togaf-architecture-artifact-instance-01a2ac6c-0ee0-78f0-a178-58a43f4d13cd",
+      "std-togaf-architecture-artifact-instance-01a2ac6c-5217-7870-8f5d-ec2eeae7a64b",
+      "std-togaf-architecture-artifact-instance-01a2ac6c-9272-714d-8e8b-49b97dd226cc",
+      "std-togaf-architecture-artifact-instance-01a2c09e-e358-7302-8462-59347f81e984",
+      "std-togaf-architecture-artifact-instance-01a2c0aa-7669-7ac5-ae37-ef6f42034f82",
+      "std-togaf-architecture-artifact-instance-01a2c0aa-8733-7d07-953b-b78f6fe7c1dd",
+      "std-togaf-architecture-artifact-instance-01a2c0aa-b624-7f38-8e02-538a15cfaa2d",
+      "std-togaf-architecture-artifact-instance-01a2c0aa-ca31-7859-97b2-12b5f0ffd9e7",
+      "std-togaf-architecture-artifact-instance-01a2c0aa-dc47-7bc7-bf9e-eb076fe3ac53",
+      "std-togaf-architecture-artifact-instance-01a2c0ab-1af8-7401-8401-30856ca82092",
+      "std-togaf-architecture-artifact-instance-01a2c0ab-2b56-7613-9510-545e17056ec1",
+      "std-togaf-architecture-artifact-instance-01a2c0ab-3c6d-7ff4-8029-0a45f9ab9429"
+    ],
+    "lag": 0,
+    "live_count": 3652,
+    "ok": true,
+    "reason": "ok: the canonical record leads the export by 362 artefacts",
+    "schema": "record-agreement/v1"
+  },
+  "branch": "main",
+  "check_counts": {
+    "cancelled": 0,
+    "failure": 3,
+    "in-progress": 20,
+    "skipped": 42,
+    "success": 86,
+    "unknown": 0
+  },
+  "claims": {
+    "branch_count": 128,
+    "branches": [
+      {
+        "head_sha": "ee1b4f039a43fd21a956245a6ca45c76ae710990",
+        "issue": 915,
+        "ref": "issue/915-release-profile"
+      },
+      {
+        "head_sha": "a9a04f3fcaab2fe37b3b11bb7c1da708730d91b4",
+        "issue": 1163,
+        "ref": "issue/1163-acceptance-reaudit"
+      },
+      {
+        "head_sha": "686699c6d4ec2c7f63ae5e06b9bff9e90666d3f1",
+        "issue": 1923,
+        "ref": "issue/1923-run-gherkin"
+      },
+      {
+        "head_sha": "e8926dcbb0e516a14860c575914206a1c0eeda35",
+        "issue": 2379,
+        "ref": "issue/2379-codet-4-5-reaudit"
+      },
+      {
+        "head_sha": "41dab583bbc76c3d4ccc3a372f909ca4b609f594",
+        "issue": 2410,
+        "ref": "issue/2410-codet-8-reaudit"
+      },
+      {
+        "head_sha": "c0e7898433e12188199e6b3f018fbac9fef5f5d2",
+        "issue": 2440,
+        "ref": "issue/2440-provisioning-lsr-reaudit"
+      },
+      {
+        "head_sha": "3e654222d0d2a43c7bbd046dd0834732e41d9711",
+        "issue": 2453,
+        "ref": "issue/2453-m3-sales-reaudit"
+      },
+      {
+        "head_sha": "c52c642129b17bfed6d1d2316e9aa797afb435ed",
+        "issue": 2509,
+        "ref": "issue/2509-reseed-governance-reaudit"
+      },
+      {
+        "head_sha": "e93add857e7e4536fd66bf930955c05c3e4aa136",
+        "issue": 2546,
+        "ref": "issue/2546-ci-shard-split-reaudit"
+      },
+      {
+        "head_sha": "4248aa422fdfe6ce83a482f4e20c5f3ad53ad172",
+        "issue": 2549,
+        "ref": "issue/2549-claim-r2-r4-reaudit"
+      },
+      {
+        "head_sha": "7d11e48f85da4091601bbf06dff079230133a5ab",
+        "issue": 2554,
+        "ref": "issue/2554-consistency-spec-reaudit"
+      },
+      {
+        "head_sha": "427dae3db8873da975c40d4ba32024700f6c24de",
+        "issue": 2917,
+        "ref": "issue/2917-ruleset-headgreen"
+      },
+      {
+        "head_sha": "1849e5326fee27cd09608d4797ffd7a86594c5c0",
+        "issue": 3182,
+        "ref": "issue/3182-pf1-v5-page-successor"
+      },
+      {
+        "head_sha": "f4f155e4da9cf8115a77dd34a90e50b4a31e31ad",
+        "issue": 3350,
+        "ref": "issue/3350-snapshot-refresh-2026-12-25"
+      },
+      {
+        "head_sha": "8414248311b12335006ce277ec037d537f11f8b2",
+        "issue": 3723,
+        "ref": "issue/3723-wave2-acceptance-truth"
+      },
+      {
+        "head_sha": "ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13",
+        "issue": 3736,
+        "ref": "issue/3736-sequencing-conformance-rules"
+      },
+      {
+        "head_sha": "5f655f734b0328e2341447002e62d5b6c64263ce",
+        "issue": 3766,
+        "ref": "issue/3766-agent-plan-round"
+      },
+      {
+        "head_sha": "18c71701b0d26bf80b9c9ac68f9a96fff42b95ee",
+        "issue": 3767,
+        "ref": "issue/3767-agui-reasoning"
+      },
+      {
+        "head_sha": "a3e7c847c20e7659f26814cc2d49b234e14d1545",
+        "issue": 3769,
+        "ref": "issue/3769-router-judge"
+      },
+      {
+        "head_sha": "377aed06f4450a7fbe0a35710d6fb86d2c00cb8c",
+        "issue": 3770,
+        "ref": "issue/3770-portfolio-truthful"
+      },
+      {
+        "head_sha": "5390b8a44ab8d29eefac5ec922a0c9f978357c20",
+        "issue": 3771,
+        "ref": "issue/3771-media-promotion"
+      },
+      {
+        "head_sha": "af75287bc393f19af49e4c9a1be1ff2db683c7ff",
+        "issue": 3772,
+        "ref": "issue/3772-slot-sync-replay"
+      },
+      {
+        "head_sha": "f493eae92145151a5b2e225a75bf50382e0e152a",
+        "issue": 3817,
+        "ref": "issue/3817-live-refresh-2026-12-26"
+      },
+      {
+        "head_sha": "5530f1539ca44e3b91cee4d701398f0a284deb36",
+        "issue": 3832,
+        "ref": "issue/3832-work-package-ci-budget"
+      },
+      {
+        "head_sha": "308aa7607f7a1d8dd38cc1536cf49b23f8a3ae20",
+        "issue": 3834,
+        "ref": "issue/3834-work-package-lineage"
+      },
+      {
+        "head_sha": "48cd3118c90e296ce9e6f71f1022f6bd0c4cd677",
+        "issue": 3835,
+        "ref": "issue/3835-work-package-lineage-record"
+      },
+      {
+        "head_sha": "5d363e9d89881d29b0b4e13a298ce82a400b955e",
+        "issue": 3840,
+        "ref": "issue/3840-u2-post-reset-ledgers"
+      },
+      {
+        "head_sha": "83cbea6fa138355cd8722aad78b42264ad1c3cdd",
+        "issue": 3843,
+        "ref": "issue/3843-b023-external-uncited-classifier"
+      },
+      {
+        "head_sha": "49b2da72a9ae87395dc7c400e1e54136c709801c",
+        "issue": 3844,
+        "ref": "issue/3844-b023-review-fixer-guard"
+      },
+      {
+        "head_sha": "747ea2caf9e1da4db068ce6198e945e2da2767e0",
+        "issue": 3848,
+        "ref": "issue/3848-wp-lineage-session-contract"
+      },
+      {
+        "head_sha": "13b452b25cb32e18a83aaf735058fbdea55beff7",
+        "issue": 3849,
+        "ref": "issue/3849-issue-structure-rework"
+      },
+      {
+        "head_sha": "b631f37c037b3e70913d88f40550be560cbf91e9",
+        "issue": 3850,
+        "ref": "issue/3850-wp-anchor-issues"
+      },
+      {
+        "head_sha": "74cd8336ce2eecddbc06d56710e2176757974242",
+        "issue": 3851,
+        "ref": "issue/3851-in-flight-pr-rework"
+      },
+      {
+        "head_sha": "253ef885bcc261e9528ff761bddaec54dbea849e",
+        "issue": 3852,
+        "ref": "issue/3852-in-flight-lineage-map"
+      },
+      {
+        "head_sha": "c9491467ab2cda4bec3e085c5e6bb57791d4f7c4",
+        "issue": 3896,
+        "ref": "issue/3896-content-wp0-contract-baseline"
+      },
+      {
+        "head_sha": "a235281a9c02f7553ecf14daf9e1d16df40d813e",
+        "issue": 3897,
+        "ref": "issue/3897-content-wp1-video-render-deferred"
+      },
+      {
+        "head_sha": "45246e13cb68c5040204c2184c8448a01bcf6894",
+        "issue": 3905,
+        "ref": "issue/3905-m0-wp0-contract-baseline"
+      },
+      {
+        "head_sha": "2810cdef084c984747b6e497eb52b2ef4ee7841c",
+        "issue": 3938,
+        "ref": "issue/3938-p0-programme-definition-delivery"
+      },
+      {
+        "head_sha": "252814bf18cdf0a4575e7b6dd580ea889f652883",
+        "issue": 4148,
+        "ref": "issue/4148-seed-a3-rebaseline"
+      },
+      {
+        "head_sha": "5f1e46b059d85f3c60fecc667aa5410a859b7a2b",
+        "issue": 4149,
+        "ref": "issue/4149-fetch-issues-cap"
+      },
+      {
+        "head_sha": "bec4bc883c4deeb346e8f344841c7087f79b517a",
+        "issue": 4155,
+        "ref": "issue/4155-project-board-token"
+      },
+      {
+        "head_sha": "efeab6628e0091fa277c1eb40f58aa16f842ca1e",
+        "issue": 4158,
+        "ref": "issue/4158-t20-scope-baseline"
+      },
+      {
+        "head_sha": "55beed7976432a8d3f79254a0937b179e8099ba8",
+        "issue": 4164,
+        "ref": "issue/4164-readable-wp-task-titles"
+      },
+      {
+        "head_sha": "3179599dca757d50631a75780fafff22221db682",
+        "issue": 4166,
+        "ref": "issue/4166-wp-hook-gate-wiring"
+      },
+      {
+        "head_sha": "1dc11ee63653608183bcbf2189e0cddf83b39763",
+        "issue": 4168,
+        "ref": "issue/4168-programme-surface-truth"
+      },
+      {
+        "head_sha": "8ebd854d068cc2985141a9b9336209d88bc7a4c9",
+        "issue": 4170,
+        "ref": "issue/4170-studio-programme-plan"
+      },
+      {
+        "head_sha": "b7afa715faac97e2d9897fffc0ad51dc7977b86e",
+        "issue": 4176,
+        "ref": "issue/4176-a4-rebaseline-recorder-live-fixes"
+      },
+      {
+        "head_sha": "65c0b3620932982df4382988c744da5d59b599b4",
+        "issue": 4184,
+        "ref": "issue/4184-hierarchical-branch-merge-ci"
+      },
+      {
+        "head_sha": "c2554a1eaec9986c898682b5fcd0858593353825",
+        "issue": 4186,
+        "ref": "issue/4186-claude-code-setup-outline"
+      },
+      {
+        "head_sha": "007ea0c7aba5396f3bfb5b03b97d8a3d39ce7bfc",
+        "issue": 4197,
+        "ref": "issue/4197-hierarchical-branch-ci-wiring"
+      },
+      {
+        "head_sha": "06d2745cfe920a1d9d6e1c048b6cb34120ba33b8",
+        "issue": 4209,
+        "ref": "issue/4209-board-status-projection"
+      },
+      {
+        "head_sha": "85b0428dcf057e027ec16a5031341eadd44d9133",
+        "issue": 4209,
+        "ref": "issue/4209-mega-batch-9"
+      },
+      {
+        "head_sha": "402e518ba105a6c00a74a4fa98a98deaf432a5b5",
+        "issue": 4210,
+        "ref": "issue/4210-ready-qa-agents"
+      },
+      {
+        "head_sha": "c232e8319028033f165343a4b3f75bdd75b715e8",
+        "issue": 4212,
+        "ref": "issue/4212-remediation-pr-board-map"
+      },
+      {
+        "head_sha": "9feb07cb9a7debc7b6dfcd2b29be88b9258e15d5",
+        "issue": 4213,
+        "ref": "issue/4213-records"
+      },
+      {
+        "head_sha": "f45002a7aebbd3a23688ddfc78c8ec7f5ab488ec",
+        "issue": 4218,
+        "ref": "issue/4218-branch-model"
+      },
+      {
+        "head_sha": "84354df7af8596a846ac91b05fbe9fce79da7eae",
+        "issue": 4229,
+        "ref": "issue/4229-remed-owner-decision"
+      },
+      {
+        "head_sha": "02bd990545903bba7ba1a0d6af39f45135cea5f6",
+        "issue": 4240,
+        "ref": "issue/4240-prompt-parts-acceptance-evidence"
+      },
+      {
+        "head_sha": "f85472825bf701906e622c7c3c2a86f17e781af8",
+        "issue": 4258,
+        "ref": "issue/4258-orphan-sweep-batch"
+      },
+      {
+        "head_sha": "8bedd1cda9594afc09d99fc1300e977c7052e874",
+        "issue": 4276,
+        "ref": "issue/4276-status-overview"
+      },
+      {
+        "head_sha": "a800349d69a12216a092938e99c7be21d1e11dad",
+        "issue": 4288,
+        "ref": "issue/4288-evidence-producers"
+      },
+      {
+        "head_sha": "b5ca283742412c14fd9c230d9980208846fa1dd9",
+        "issue": 4290,
+        "ref": "issue/4290-b6a-gate-repairs-python"
+      },
+      {
+        "head_sha": "96a2c2ed7e7dbd0fb0c7f4e3299a5f702ae5cfff",
+        "issue": 4295,
+        "ref": "issue/4295-b6b-gate-repairs-rust"
+      },
+      {
+        "head_sha": "fbbee4501e531015b18fa6668a7ea4dd55ed7cb6",
+        "issue": 4301,
+        "ref": "issue/4301-wp-card-backfill"
+      },
+      {
+        "head_sha": "48ef07e11fc2dfedefa77ed7cdec98d79c9f4233",
+        "issue": 4310,
+        "ref": "issue/4310-card-process-start"
+      },
+      {
+        "head_sha": "fbb93a7b8868caca65cce38956c4d0e64f02ee8c",
+        "issue": 4312,
+        "ref": "issue/4312-work-package-pr-actions"
+      },
+      {
+        "head_sha": "06b472f5899b45405c3327ced7defd89ec935a77",
+        "issue": 4313,
+        "ref": "issue/4313-archive-active-project"
+      },
+      {
+        "head_sha": "0b15f5f754e640a69f5857c90f3ab6625863f877",
+        "issue": 4316,
+        "ref": "issue/4316-all-open-batch"
+      },
+      {
+        "head_sha": "dc4892db27261cbc97e88c7df8d811a738d78ac8",
+        "issue": 4322,
+        "ref": "issue/4322-capability-24-align"
+      },
+      {
+        "head_sha": "3cfe4362fd4bb91826660e0e1601374e1d70c67b",
+        "issue": 4323,
+        "ref": "issue/4323-b023-review-loop-remainder"
+      },
+      {
+        "head_sha": "9a12f44f7dc1592942a09b583f1ba7b144dff8bf",
+        "issue": 4325,
+        "ref": "issue/4325-snapshot-refresh-20261228"
+      },
+      {
+        "head_sha": "7ad80d6933045b4e35c4aaeecef811162032c815",
+        "issue": 4328,
+        "ref": "issue/4328-t9-closure-batch"
+      },
+      {
+        "head_sha": "12b83eba9afedcd95378568abc93bd351e049731",
+        "issue": 4330,
+        "ref": "issue/4330-t0-project-completion"
+      },
+      {
+        "head_sha": "0d32af02f928f1b913fa95e3dd15a2f9f864cf56",
+        "issue": 4332,
+        "ref": "issue/4332-svc-closure-batch"
+      },
+      {
+        "head_sha": "17c16dab2f7b87e33e8fb0faf2644e2565576d6f",
+        "issue": 4334,
+        "ref": "issue/4334-mcp-output-schema"
+      },
+      {
+        "head_sha": "ba3b558846c1ba76613c2828f3f5705feb672d40",
+        "issue": 4338,
+        "ref": "issue/4338-issues-empty-cache"
+      },
+      {
+        "head_sha": "cd54c3f1ec6cde01d55b002e697e749d15002235",
+        "issue": 4339,
+        "ref": "issue/4339-blog-content-t0-delivery"
+      },
+      {
+        "head_sha": "a153bed73f3149e3f24672bc4936b14a87ce58a6",
+        "issue": 4346,
+        "ref": "issue/4346-web-error-contract-robustness"
+      },
+      {
+        "head_sha": "d71ba05df1341b7a4087d5ebf57c0862ceb74cc8",
+        "issue": 4347,
+        "ref": "issue/4347-ci-hygiene-audit"
+      },
+      {
+        "head_sha": "5f3f30ce9b49b01c010d3e75effdf9c16a185f2b",
+        "issue": 4348,
+        "ref": "issue/4348-web-schema-mismatch"
+      },
+      {
+        "head_sha": "926f99fead235e93ff8287da2a3098c7679391b1",
+        "issue": 4353,
+        "ref": "issue/4353-ci-dead-scaffolds"
+      },
+      {
+        "head_sha": "852d8b6d6671332f2833cf7b736d4924b61ab7fa",
+        "issue": 4366,
+        "ref": "issue/4366-studio-removal"
+      },
+      {
+        "head_sha": "1fb199a5cdfc58bcc749e4efdd916c75fd52cb08",
+        "issue": 4369,
+        "ref": "issue/4369-ci-theatre-phase4"
+      },
+      {
+        "head_sha": "a530a6a6e655ee862537ca8c4a126ac054f3ccf7",
+        "issue": 4400,
+        "ref": "issue/4400-snapshot-refresh-20261229"
+      },
+      {
+        "head_sha": "fa1134ca34a0d3092b57c29f9e08c84d19428510",
+        "issue": 4404,
+        "ref": "issue/4404-nine-gate-g7-g9-t0"
+      },
+      {
+        "head_sha": "c2eb7ee554d8575a12d5f5f9e58c060102344ec2",
+        "issue": 4416,
+        "ref": "issue/4416-walk-modes-parallel-dials"
+      },
+      {
+        "head_sha": "6621314de11ae2153c13b8174c961fb9ac40872e",
+        "issue": 4421,
+        "ref": "issue/4421-service-image-buildcache"
+      },
+      {
+        "head_sha": "d84a35b55546737daa3b10508f3eb51c35c53b94",
+        "issue": 4437,
+        "ref": "issue/4437-sync-github-concurrent-fetch"
+      },
+      {
+        "head_sha": "70fff491ce188eea2d494789e1311e91f918d487",
+        "issue": 4443,
+        "ref": "issue/4443-drop-renovate"
+      },
+      {
+        "head_sha": "1836218be844d13fcbe8c7987cf8504d77a3771d",
+        "issue": 4449,
+        "ref": "issue/4449-rust-1-101"
+      },
+      {
+        "head_sha": "c95cae677482774e6e3331cdf71055340e153c21",
+        "issue": 4451,
+        "ref": "issue/4451-t0-closeout"
+      },
+      {
+        "head_sha": "7ef2b21cc20d6a2d8a403f21199289669a9789d5",
+        "issue": 4494,
+        "ref": "issue/4494-svc-unproven-gaps"
+      },
+      {
+        "head_sha": "9ada5b48fdd22a81e1d553ea1399e31eb5063fc0",
+        "issue": 4524,
+        "ref": "issue/4524-tranche-review-void"
+      },
+      {
+        "head_sha": "a82b5f7d9f5be63ab2c87f07b22b569f06904da1",
+        "issue": 4578,
+        "ref": "issue/4578-unrequire-design-pack-verify-key"
+      },
+      {
+        "head_sha": "1fc02b40559ba598856981629880122a260955ed",
+        "issue": 4580,
+        "ref": "issue/4580-branch-push-scope"
+      },
+      {
+        "head_sha": "be68708b24bb7ce772eb62072cb691331b3cf57b",
+        "issue": 4581,
+        "ref": "issue/4581-kata-durable"
+      },
+      {
+        "head_sha": "d32f4680f3f601db6442f2c53823fdf1307ffcb2",
+        "issue": 4582,
+        "ref": "issue/4582-walk-mount-first"
+      },
+      {
+        "head_sha": "9b2a958349e6d378fb0ded0c1f9f9da2c1496ecb",
+        "issue": 4585,
+        "ref": "issue/4585-ci-batch-2-pre"
+      },
+      {
+        "head_sha": "d8b5bda5375c548b1676304d083aaeab4b1d71a0",
+        "issue": 4585,
+        "ref": "issue/4585-process-flow-probe-record"
+      },
+      {
+        "head_sha": "27fe53ea54d6bbf3af18a51a6464e62579d75274",
+        "issue": 4586,
+        "ref": "issue/4586-openplanner-demo-package"
+      },
+      {
+        "head_sha": "3c0e17f8dd34ea243cac62c614225cd94bdbb3a8",
+        "issue": 4587,
+        "ref": "issue/4587-openplanner-package-reissue"
+      },
+      {
+        "head_sha": "1c048374f42e79b32eb8821667f61890587dd77c",
+        "issue": 4588,
+        "ref": "issue/4588-mcp-delivery-gate"
+      },
+      {
+        "head_sha": "4947fd5452fea6862cf7bcd489cef374bdc9e110",
+        "issue": 4590,
+        "ref": "issue/4590-shared-acceptance"
+      },
+      {
+        "head_sha": "3c479ff907fdef90270002271ca82b74c30e1edb",
+        "issue": 4591,
+        "ref": "issue/4591-run-evidence-executed"
+      },
+      {
+        "head_sha": "1aea1e4340b1a268f7ab1827951759cc67f2dd67",
+        "issue": 4592,
+        "ref": "issue/4592-toolless-agent-prompt"
+      },
+      {
+        "head_sha": "b3ebab3ddf680271f2d227cbf584930765406c53",
+        "issue": 4593,
+        "ref": "issue/4593-coach-handover"
+      },
+      {
+        "head_sha": "4fe8131391e32cd4955a3141470dc4db442f8c58",
+        "issue": 4594,
+        "ref": "issue/4594-agent-checker-refused-tool"
+      },
+      {
+        "head_sha": "d46623ea0186e1b8c25a9583ad823133bf656063",
+        "issue": 4595,
+        "ref": "issue/4595-enquiry-limits"
+      },
+      {
+        "head_sha": "ddf69662fda48a88962761d653f85bb9fa74b6c1",
+        "issue": 4597,
+        "ref": "issue/4597-standing-project-exit"
+      },
+      {
+        "head_sha": "f52a8f1f26d1b76cc978b55c91be98342e47d62a",
+        "issue": 4598,
+        "ref": "issue/4598-scenario-attest-main"
+      },
+      {
+        "head_sha": "ec532ba53cefd2d066ad76c4821a3e2664d4941d",
+        "issue": 4599,
+        "ref": "issue/4599-public-projection-allow-list"
+      },
+      {
+        "head_sha": "cad212efdf70b8861b287981cf7b06e0f6f1a3a8",
+        "issue": 4600,
+        "ref": "issue/4600-design-view-refresh"
+      },
+      {
+        "head_sha": "904e85c3961eafa272c6d84a9385e433b0962777",
+        "issue": 4602,
+        "ref": "issue/4602-ci-batch-3-pre"
+      },
+      {
+        "head_sha": "3469db7be2fb5846f140cd015dbb515728158dab",
+        "issue": 4605,
+        "ref": "issue/4605-openapi-import-parameters"
+      },
+      {
+        "head_sha": "c9dbfabaa1cd4155d1339963a22ed719b99ec6d7",
+        "issue": 4607,
+        "ref": "issue/4607-protected-path-merge"
+      },
+      {
+        "head_sha": "8c790e4ee50fa9c5d3c5bb78cac3b0b91c32755d",
+        "issue": 4610,
+        "ref": "issue/4610-lane-limit-100"
+      },
+      {
+        "head_sha": "3d1d34018eff70ba05821858fadd2dcb873b0e91",
+        "issue": 4615,
+        "ref": "issue/4615-lane-count-timeout"
+      },
+      {
+        "head_sha": "d93821ba51e186f6c5b5abbd7819a9b66eea4327",
+        "issue": 4616,
+        "ref": "issue/4616-person-decides"
+      },
+      {
+        "head_sha": "d6d8ed705632e5b254f2cce1f4967a27d520ed2f",
+        "issue": 4617,
+        "ref": "issue/4617-tranche-review-per-round"
+      },
+      {
+        "head_sha": "00c469d2e61646929311d701200f9228b11c86fe",
+        "issue": 4619,
+        "ref": "issue/4619-gate-on-host"
+      },
+      {
+        "head_sha": "586fa8260dc88865771b54ce73ffc3b8ac162e9c",
+        "issue": 4622,
+        "ref": "issue/4622-rework-register-own-snapshot"
+      },
+      {
+        "head_sha": "5f6ac12f8f848a2aa9be00a543c93011645ae42c",
+        "issue": 4626,
+        "ref": "issue/4626-tranche-route"
+      },
+      {
+        "head_sha": "20484e5425f6cc4e7d19584f985b81fb679ac072",
+        "issue": 4628,
+        "ref": "issue/4628-capability-status-follows-approval"
+      },
+      {
+        "head_sha": "9565abad609aeec5625e7a93c84590bb08e97ec2",
+        "issue": 4629,
+        "ref": "issue/4629-person-decision"
+      },
+      {
+        "head_sha": "9bf19f4d3aaa83a1cdbadcbaaf5c39d07ac83b3d",
+        "issue": 4630,
+        "ref": "issue/4630-gateway-slot-sync"
+      },
+      {
+        "head_sha": "dfd34a35de7948121d77cf9f2e78fc7441f550b0",
+        "issue": 4633,
+        "ref": "issue/4633-capability-runs-follow-publication"
+      },
+      {
+        "head_sha": "52a8be479c6bfbabc01e1db77186f1fad7ee6999",
+        "issue": 4637,
+        "ref": "issue/4637-ci-restricted-key"
+      },
+      {
+        "head_sha": "d24dd91e86a29fb73c20ccb895cad78f9a4a4b4c",
+        "issue": 4675,
+        "ref": "issue/4675-telegram-channel-hardening"
+      }
+    ],
+    "stale": []
+  },
+  "coverage": {
+    "categories_total": 93,
+    "exemptions": {
+      "tranche-review": {
+        "owner": "#3350",
+        "reason": "tranche-review is due only for a closed tranche (seed due_states [closed]); the 2026-12-26 record reset returned all 18 tranches to planned, so the zero is the honest post-reset record",
+        "review_at": "2027-02-18"
+      }
+    },
+    "in_scope": 76,
+    "ok": true,
+    "schema": "standards-coverage/v1",
+    "zero": []
+  },
+  "errors": [],
+  "holds": [],
+  "measured_at": "2026-12-31T07:15:56Z",
+  "merge_latency": {
+    "median_open_to_merge_seconds": 37602,
+    "sample_size": 30,
+    "source": "created_at -> merged_at over the most recently updated merged pull requests"
+  },
+  "merge_queue": {
+    "count": 0,
+    "entries": []
+  },
+  "pull_requests": [
+    {
+      "checks": [
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163842041370,
+          "kind": "check",
+          "name": "checks-build",
+          "started_at": "2026-12-31T07:11:14Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:44Z",
+          "conclusion": "skipped",
+          "id": 163841139014,
+          "kind": "check",
+          "name": "checks-build-cache",
+          "started_at": "2026-12-31T07:08:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163842041297,
+          "kind": "check",
+          "name": "checks-doc",
+          "started_at": "2026-12-31T07:10:59Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:09:30Z",
+          "conclusion": "success",
+          "id": 163841135751,
+          "kind": "check",
+          "name": "checks-early",
+          "started_at": "2026-12-31T07:08:49Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "failure",
+          "completed_at": "2026-12-31T07:09:53Z",
+          "conclusion": "failure",
+          "id": 163841135780,
+          "kind": "check",
+          "name": "checks-fast",
+          "started_at": "2026-12-31T07:08:50Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:08:44Z",
+          "conclusion": "success",
+          "id": 163840848588,
+          "kind": "check",
+          "name": "classify",
+          "started_at": "2026-12-31T07:08:13Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:44Z",
+          "conclusion": "skipped",
+          "id": 163841140059,
+          "kind": "check",
+          "name": "design-data (${{ matrix.group }})",
+          "started_at": "2026-12-31T07:08:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:45Z",
+          "conclusion": "skipped",
+          "id": 163841140527,
+          "kind": "check",
+          "name": "design-pack",
+          "started_at": "2026-12-31T07:08:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:44Z",
+          "conclusion": "skipped",
+          "id": 163841138608,
+          "kind": "check",
+          "name": "design-pack-build",
+          "started_at": "2026-12-31T07:08:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:44Z",
+          "conclusion": "skipped",
+          "id": 163841138543,
+          "kind": "check",
+          "name": "design-precheck",
+          "started_at": "2026-12-31T07:08:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:44Z",
+          "conclusion": "skipped",
+          "id": 163841139796,
+          "kind": "check",
+          "name": "design-surfaces",
+          "started_at": "2026-12-31T07:08:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:44Z",
+          "conclusion": "skipped",
+          "id": 163841138919,
+          "kind": "check",
+          "name": "image",
+          "started_at": "2026-12-31T07:08:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:44Z",
+          "conclusion": "skipped",
+          "id": 163841137774,
+          "kind": "check",
+          "name": "lean-model",
+          "started_at": "2026-12-31T07:08:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:44Z",
+          "conclusion": "skipped",
+          "id": 163841139032,
+          "kind": "check",
+          "name": "merge-verdict",
+          "started_at": "2026-12-31T07:08:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:09:50Z",
+          "conclusion": "success",
+          "id": 163841135716,
+          "kind": "check",
+          "name": "no-private-refs",
+          "started_at": "2026-12-31T07:09:06Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:10:53Z",
+          "conclusion": "success",
+          "id": 163841135754,
+          "kind": "check",
+          "name": "policy",
+          "started_at": "2026-12-31T07:08:46Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:08:49Z",
+          "conclusion": "success",
+          "id": 163840848846,
+          "kind": "check",
+          "name": "pr-contract",
+          "started_at": "2026-12-31T07:08:09Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:11:17Z",
+          "conclusion": "success",
+          "id": 163839357531,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2026-12-31T07:04:51Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:39Z",
+          "conclusion": "skipped",
+          "id": 163841097579,
+          "kind": "check",
+          "name": "publish",
+          "started_at": "2026-12-31T07:08:39Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:44Z",
+          "conclusion": "skipped",
+          "id": 163841138597,
+          "kind": "check",
+          "name": "publish-service-images",
+          "started_at": "2026-12-31T07:08:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:09:15Z",
+          "conclusion": "success",
+          "id": 163841135698,
+          "kind": "check",
+          "name": "secret-scan",
+          "started_at": "2026-12-31T07:08:51Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:44Z",
+          "conclusion": "skipped",
+          "id": 163841139046,
+          "kind": "check",
+          "name": "service-image",
+          "started_at": "2026-12-31T07:08:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:08:54Z",
+          "conclusion": "success",
+          "id": 163841135726,
+          "kind": "check",
+          "name": "shard-plan (full)",
+          "started_at": "2026-12-31T07:08:50Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163841135783,
+          "kind": "check",
+          "name": "verify-key",
+          "started_at": "2026-12-31T07:08:51Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:08:44Z",
+          "conclusion": "skipped",
+          "id": 163841138086,
+          "kind": "check",
+          "name": "walk-game-touch",
+          "started_at": "2026-12-31T07:08:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:08:38Z",
+          "conclusion": "success",
+          "id": 163840848118,
+          "kind": "check",
+          "name": "walk-gate",
+          "started_at": "2026-12-31T07:08:05Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163840847284,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2026-12-31T07:08:09Z",
+          "status": "in_progress"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 1,
+        "in-progress": 4,
+        "skipped": 13,
+        "success": 9,
+        "unknown": 0
+      },
+      "created_at": "2026-12-31T07:08:00Z",
+      "draft": false,
+      "head": "wp/T18-01a2caba-portfolio422",
+      "head_sha": "d076ac12e97a0113f268f90957539c7a579107ba",
+      "hold": false,
+      "labels": [],
+      "number": 4679,
+      "state": "failure",
+      "title": "#4649 fix: Console Portfolio view sends programmes.get with the programme id (PORTFOLIO422)"
+    },
+    {
+      "checks": [
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:02:02Z",
+          "conclusion": "success",
+          "id": 163837745052,
+          "kind": "check",
+          "name": "branch-model",
+          "started_at": "2026-12-31T07:00:56Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:11:24Z",
+          "conclusion": "success",
+          "id": 163837983843,
+          "kind": "check",
+          "name": "checks-build",
+          "started_at": "2026-12-31T07:01:27Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:01:22Z",
+          "conclusion": "skipped",
+          "id": 163837986468,
+          "kind": "check",
+          "name": "checks-build-cache",
+          "started_at": "2026-12-31T07:01:22Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:11:53Z",
+          "conclusion": "success",
+          "id": 163838765634,
+          "kind": "check",
+          "name": "checks-doc",
+          "started_at": "2026-12-31T07:03:19Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:01:59Z",
+          "conclusion": "success",
+          "id": 163837983569,
+          "kind": "check",
+          "name": "checks-early",
+          "started_at": "2026-12-31T07:01:23Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:10:05Z",
+          "conclusion": "success",
+          "id": 163837983848,
+          "kind": "check",
+          "name": "checks-fast",
+          "started_at": "2026-12-31T07:01:29Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:12:39Z",
+          "conclusion": "success",
+          "id": 163837983658,
+          "kind": "check",
+          "name": "checks-lint",
+          "started_at": "2026-12-31T07:01:35Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163842267058,
+          "kind": "check",
+          "name": "checks-shard (1)",
+          "started_at": "2026-12-31T07:11:31Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163842267084,
+          "kind": "check",
+          "name": "checks-shard (2)",
+          "started_at": "2026-12-31T07:11:32Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163842267052,
+          "kind": "check",
+          "name": "checks-shard (3)",
+          "started_at": "2026-12-31T07:11:29Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163842267083,
+          "kind": "check",
+          "name": "checks-shard (4)",
+          "started_at": "2026-12-31T07:11:31Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163842267103,
+          "kind": "check",
+          "name": "checks-shard (5)",
+          "started_at": "2026-12-31T07:11:31Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163842267013,
+          "kind": "check",
+          "name": "checks-shard (6)",
+          "started_at": "2026-12-31T07:11:31Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163842267016,
+          "kind": "check",
+          "name": "checks-shard (7)",
+          "started_at": "2026-12-31T07:11:27Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163842267113,
+          "kind": "check",
+          "name": "checks-shard (8)",
+          "started_at": "2026-12-31T07:11:38Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:01:21Z",
+          "conclusion": "success",
+          "id": 163837744896,
+          "kind": "check",
+          "name": "classify",
+          "started_at": "2026-12-31T07:00:55Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163841236637,
+          "kind": "check",
+          "name": "e2e",
+          "started_at": "2026-12-31T07:09:16Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:01:10Z",
+          "conclusion": "success",
+          "id": 163837741479,
+          "kind": "check",
+          "name": "freshness",
+          "started_at": "2026-12-31T07:00:55Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:52:27Z",
+          "conclusion": "skipped",
+          "id": 163834399857,
+          "kind": "check",
+          "name": "gate-evidence-walk",
+          "started_at": "2026-12-31T06:52:27Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163837983830,
+          "kind": "check",
+          "name": "image",
+          "started_at": "2026-12-31T07:01:31Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:01:22Z",
+          "conclusion": "skipped",
+          "id": 163837986730,
+          "kind": "check",
+          "name": "lean-model",
+          "started_at": "2026-12-31T07:01:22Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:01:22Z",
+          "conclusion": "skipped",
+          "id": 163837986861,
+          "kind": "check",
+          "name": "merge-verdict",
+          "started_at": "2026-12-31T07:01:22Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:02:22Z",
+          "conclusion": "success",
+          "id": 163837741682,
+          "kind": "check",
+          "name": "native",
+          "started_at": "2026-12-31T07:00:56Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:02:20Z",
+          "conclusion": "success",
+          "id": 163837984079,
+          "kind": "check",
+          "name": "no-private-refs",
+          "started_at": "2026-12-31T07:01:27Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:03:13Z",
+          "conclusion": "success",
+          "id": 163837983784,
+          "kind": "check",
+          "name": "policy",
+          "started_at": "2026-12-31T07:01:28Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:01:48Z",
+          "conclusion": "success",
+          "id": 163837744509,
+          "kind": "check",
+          "name": "pr-contract",
+          "started_at": "2026-12-31T07:00:51Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:51:35Z",
+          "conclusion": "success",
+          "id": 163831000482,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2026-12-31T06:44:09Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163837898450,
+          "kind": "check",
+          "name": "proof",
+          "started_at": "2026-12-31T07:01:28Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:01:22Z",
+          "conclusion": "skipped",
+          "id": 163837986813,
+          "kind": "check",
+          "name": "publish-service-images",
+          "started_at": "2026-12-31T07:01:22Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:52:27Z",
+          "conclusion": "skipped",
+          "id": 163834400297,
+          "kind": "check",
+          "name": "rust-gates",
+          "started_at": "2026-12-31T06:52:27Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:01:54Z",
+          "conclusion": "success",
+          "id": 163837983594,
+          "kind": "check",
+          "name": "secret-scan",
+          "started_at": "2026-12-31T07:01:27Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:04:08Z",
+          "conclusion": "success",
+          "id": 163837983813,
+          "kind": "check",
+          "name": "service-image",
+          "started_at": "2026-12-31T07:01:28Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:01:30Z",
+          "conclusion": "success",
+          "id": 163837983602,
+          "kind": "check",
+          "name": "shard-plan (full)",
+          "started_at": "2026-12-31T07:01:28Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163837983778,
+          "kind": "check",
+          "name": "walk-game-touch",
+          "started_at": "2026-12-31T07:01:28Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163837744704,
+          "kind": "check",
+          "name": "walk-gate",
+          "started_at": "2026-12-31T07:00:51Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:08:59Z",
+          "conclusion": "success",
+          "id": 163837741408,
+          "kind": "check",
+          "name": "wasm",
+          "started_at": "2026-12-31T07:01:03Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163837742209,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2026-12-31T07:00:54Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:57:21Z",
+          "conclusion": "success",
+          "id": 163834397994,
+          "kind": "check",
+          "name": "work-package-tests",
+          "started_at": "2026-12-31T06:52:45Z",
+          "status": "completed"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 0,
+        "in-progress": 14,
+        "skipped": 6,
+        "success": 18,
+        "unknown": 0
+      },
+      "created_at": "2026-12-31T07:00:45Z",
+      "draft": false,
+      "head": "wp/T11-01a2cabe-paid-addon",
+      "head_sha": "99990956c350005ff40934ff7f69fc30b0cc6043",
+      "hold": false,
+      "labels": [],
+      "number": 4676,
+      "state": "in-progress",
+      "title": "feat(licenses): paid-only add-on on the Claude Code licence, paid_only budget scope and introspection addons (#4651 T11)"
+    },
+    {
+      "checks": [
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163841884754,
+          "kind": "check",
+          "name": "Scenario attestation",
+          "started_at": "2026-12-31T07:10:38Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:50:51Z",
+          "conclusion": "success",
+          "id": 163828238904,
+          "kind": "check",
+          "name": "checks-build",
+          "started_at": "2026-12-31T06:37:24Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "skipped",
+          "id": 163827575898,
+          "kind": "check",
+          "name": "checks-build-cache",
+          "started_at": "2026-12-31T06:35:41Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:43:56Z",
+          "conclusion": "success",
+          "id": 163828238827,
+          "kind": "check",
+          "name": "checks-doc",
+          "started_at": "2026-12-31T06:37:36Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:36:34Z",
+          "conclusion": "success",
+          "id": 163827572722,
+          "kind": "check",
+          "name": "checks-early",
+          "started_at": "2026-12-31T06:35:53Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "failure",
+          "completed_at": "2026-12-31T06:36:59Z",
+          "conclusion": "failure",
+          "id": 163827572607,
+          "kind": "check",
+          "name": "checks-fast",
+          "started_at": "2026-12-31T06:35:46Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T07:10:31Z",
+          "conclusion": "skipped",
+          "id": 163841887709,
+          "kind": "check",
+          "name": "checks-merge",
+          "started_at": "2026-12-31T07:10:32Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:03:56Z",
+          "conclusion": "success",
+          "id": 163833758389,
+          "kind": "check",
+          "name": "checks-shard (1)",
+          "started_at": "2026-12-31T06:50:53Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:04:56Z",
+          "conclusion": "success",
+          "id": 163833758395,
+          "kind": "check",
+          "name": "checks-shard (2)",
+          "started_at": "2026-12-31T06:50:57Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:07:06Z",
+          "conclusion": "success",
+          "id": 163833758446,
+          "kind": "check",
+          "name": "checks-shard (3)",
+          "started_at": "2026-12-31T06:50:58Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:05:09Z",
+          "conclusion": "success",
+          "id": 163833758410,
+          "kind": "check",
+          "name": "checks-shard (4)",
+          "started_at": "2026-12-31T06:50:58Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:10:31Z",
+          "conclusion": "success",
+          "id": 163833758490,
+          "kind": "check",
+          "name": "checks-shard (5)",
+          "started_at": "2026-12-31T06:50:58Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:04:54Z",
+          "conclusion": "success",
+          "id": 163833758500,
+          "kind": "check",
+          "name": "checks-shard (6)",
+          "started_at": "2026-12-31T06:50:57Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:01:21Z",
+          "conclusion": "success",
+          "id": 163833758496,
+          "kind": "check",
+          "name": "checks-shard (7)",
+          "started_at": "2026-12-31T06:50:56Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:07:00Z",
+          "conclusion": "success",
+          "id": 163833758428,
+          "kind": "check",
+          "name": "checks-shard (8)",
+          "started_at": "2026-12-31T06:50:57Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "success",
+          "id": 163827179935,
+          "kind": "check",
+          "name": "classify",
+          "started_at": "2026-12-31T06:35:04Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "skipped",
+          "id": 163827576230,
+          "kind": "check",
+          "name": "design-data (${{ matrix.group }})",
+          "started_at": "2026-12-31T06:35:41Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "skipped",
+          "id": 163827577133,
+          "kind": "check",
+          "name": "design-pack",
+          "started_at": "2026-12-31T06:35:41Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "skipped",
+          "id": 163827575029,
+          "kind": "check",
+          "name": "design-pack-build",
+          "started_at": "2026-12-31T06:35:41Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "skipped",
+          "id": 163827575242,
+          "kind": "check",
+          "name": "design-precheck",
+          "started_at": "2026-12-31T06:35:41Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "skipped",
+          "id": 163827576045,
+          "kind": "check",
+          "name": "design-surfaces",
+          "started_at": "2026-12-31T06:35:41Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "skipped",
+          "id": 163827575281,
+          "kind": "check",
+          "name": "image",
+          "started_at": "2026-12-31T06:35:41Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "skipped",
+          "id": 163827574440,
+          "kind": "check",
+          "name": "lean-model",
+          "started_at": "2026-12-31T06:35:40Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:53:01Z",
+          "conclusion": "success",
+          "id": 163834634353,
+          "kind": "check",
+          "name": "merge-conflict",
+          "started_at": "2026-12-31T06:53:01Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "skipped",
+          "id": 163827575768,
+          "kind": "check",
+          "name": "merge-verdict",
+          "started_at": "2026-12-31T06:35:41Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:36:32Z",
+          "conclusion": "success",
+          "id": 163827572738,
+          "kind": "check",
+          "name": "no-private-refs",
+          "started_at": "2026-12-31T06:35:46Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:37:19Z",
+          "conclusion": "success",
+          "id": 163827572618,
+          "kind": "check",
+          "name": "policy",
+          "started_at": "2026-12-31T06:35:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "failure",
+          "completed_at": "2026-12-31T06:35:45Z",
+          "conclusion": "failure",
+          "id": 163827179448,
+          "kind": "check",
+          "name": "pr-contract",
+          "started_at": "2026-12-31T06:34:49Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:24Z",
+          "conclusion": "skipped",
+          "id": 163827461972,
+          "kind": "check",
+          "name": "publish",
+          "started_at": "2026-12-31T06:35:24Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "skipped",
+          "id": 163827575520,
+          "kind": "check",
+          "name": "publish-service-images",
+          "started_at": "2026-12-31T06:35:41Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:36:06Z",
+          "conclusion": "success",
+          "id": 163827572611,
+          "kind": "check",
+          "name": "secret-scan",
+          "started_at": "2026-12-31T06:35:46Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "skipped",
+          "id": 163827574642,
+          "kind": "check",
+          "name": "service-image",
+          "started_at": "2026-12-31T06:35:40Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:35:49Z",
+          "conclusion": "success",
+          "id": 163827572592,
+          "kind": "check",
+          "name": "shard-plan (full)",
+          "started_at": "2026-12-31T06:35:46Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T07:01:04Z",
+          "conclusion": "success",
+          "id": 163827572651,
+          "kind": "check",
+          "name": "verify-key",
+          "started_at": "2026-12-31T06:35:47Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-31T06:35:40Z",
+          "conclusion": "skipped",
+          "id": 163827575539,
+          "kind": "check",
+          "name": "walk-game-touch",
+          "started_at": "2026-12-31T06:35:41Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:35:24Z",
+          "conclusion": "success",
+          "id": 163827179043,
+          "kind": "check",
+          "name": "walk-gate",
+          "started_at": "2026-12-31T06:34:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 163827179081,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2026-12-31T06:34:49Z",
+          "status": "in_progress"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 2,
+        "in-progress": 2,
+        "skipped": 14,
+        "success": 19,
+        "unknown": 0
+      },
+      "created_at": "2026-12-31T06:34:38Z",
+      "draft": false,
+      "head": "wp/T18-01a2caba-deliveryrace",
+      "head_sha": "758ef6383778f9401b4ee9ab67949ef1e11f2855",
+      "hold": false,
+      "labels": [
+        "wp:01a2caba-1b87-7464-9912-47b347a7eb28"
+      ],
+      "number": 4674,
+      "state": "failure",
+      "title": "test: delivery spec's done-move press is re-driven past the board refetch (T18 wp 01a2caba)"
+    },
+    {
+      "checks": [
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:06:24Z",
+          "conclusion": "success",
+          "id": 163815250183,
+          "kind": "check",
+          "name": "Analyze (actions)",
+          "started_at": "2026-12-31T06:05:43Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:07:56Z",
+          "conclusion": "success",
+          "id": 163815250092,
+          "kind": "check",
+          "name": "Analyze (javascript-typescript)",
+          "started_at": "2026-12-31T06:05:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:08:06Z",
+          "conclusion": "success",
+          "id": 163815249616,
+          "kind": "check",
+          "name": "Analyze (python)",
+          "started_at": "2026-12-31T06:05:44Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:06:17Z",
+          "conclusion": "success",
+          "id": 163815501857,
+          "kind": "check",
+          "name": "CodeQL",
+          "started_at": "2026-12-31T06:06:15Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-31T06:13:50Z",
+          "conclusion": "success",
+          "id": 163815241625,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2026-12-31T06:05:43Z",
+          "status": "completed"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 0,
+        "in-progress": 0,
+        "skipped": 0,
+        "success": 5,
+        "unknown": 0
+      },
+      "created_at": "2026-12-30T07:40:54Z",
+      "draft": true,
+      "head": "issue/4400-snapshot-refresh-20261229",
+      "head_sha": "a530a6a6e655ee862537ca8c4a126ac054f3ccf7",
+      "hold": false,
+      "labels": [],
+      "number": 4623,
+      "state": "success",
+      "title": "#4400 record: refresh the design-pack snapshot and derived records at the 2026-12-29T11:45Z live record"
+    },
+    {
+      "checks": [
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:27:32Z",
+          "conclusion": "success",
+          "id": 163027757341,
+          "kind": "check",
+          "name": "Analyze (actions)",
+          "started_at": "2026-12-30T04:26:38Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:29:33Z",
+          "conclusion": "success",
+          "id": 163027757666,
+          "kind": "check",
+          "name": "Analyze (javascript-typescript)",
+          "started_at": "2026-12-30T04:28:24Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:28:49Z",
+          "conclusion": "success",
+          "id": 163027757593,
+          "kind": "check",
+          "name": "Analyze (python)",
+          "started_at": "2026-12-30T04:27:30Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:27:24Z",
+          "conclusion": "success",
+          "id": 163028306112,
+          "kind": "check",
+          "name": "CodeQL",
+          "started_at": "2026-12-30T04:27:21Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T05:08:17Z",
+          "conclusion": "success",
+          "id": 163045290525,
+          "kind": "check",
+          "name": "Scenario attestation",
+          "started_at": "2026-12-30T05:07:37Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-30T04:26:06Z",
+          "conclusion": "skipped",
+          "id": 163027775180,
+          "kind": "check",
+          "name": "branch-model",
+          "started_at": "2026-12-30T04:26:06Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T05:09:09Z",
+          "conclusion": "success",
+          "id": 163045607742,
+          "kind": "check",
+          "name": "checks",
+          "started_at": "2026-12-30T05:08:19Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:51:01Z",
+          "conclusion": "success",
+          "id": 163030749576,
+          "kind": "check",
+          "name": "checks-build",
+          "started_at": "2026-12-30T04:37:05Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-30T04:32:59Z",
+          "conclusion": "skipped",
+          "id": 163030751777,
+          "kind": "check",
+          "name": "checks-build-cache",
+          "started_at": "2026-12-30T04:32:59Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:47:13Z",
+          "conclusion": "success",
+          "id": 163033536433,
+          "kind": "check",
+          "name": "checks-doc",
+          "started_at": "2026-12-30T04:39:38Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:35:33Z",
+          "conclusion": "success",
+          "id": 163030749469,
+          "kind": "check",
+          "name": "checks-early",
+          "started_at": "2026-12-30T04:34:36Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:51:54Z",
+          "conclusion": "success",
+          "id": 163030749655,
+          "kind": "check",
+          "name": "checks-fast",
+          "started_at": "2026-12-30T04:37:14Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-30T05:07:32Z",
+          "conclusion": "skipped",
+          "id": 163045293113,
+          "kind": "check",
+          "name": "checks-merge",
+          "started_at": "2026-12-30T05:07:33Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T05:04:18Z",
+          "conclusion": "success",
+          "id": 163038371582,
+          "kind": "check",
+          "name": "checks-shard (1)",
+          "started_at": "2026-12-30T04:53:36Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T05:03:56Z",
+          "conclusion": "success",
+          "id": 163038371590,
+          "kind": "check",
+          "name": "checks-shard (2)",
+          "started_at": "2026-12-30T04:57:16Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T05:00:33Z",
+          "conclusion": "success",
+          "id": 163038371627,
+          "kind": "check",
+          "name": "checks-shard (3)",
+          "started_at": "2026-12-30T04:53:56Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T05:03:39Z",
+          "conclusion": "success",
+          "id": 163038371681,
+          "kind": "check",
+          "name": "checks-shard (4)",
+          "started_at": "2026-12-30T04:53:55Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T05:04:59Z",
+          "conclusion": "success",
+          "id": 163038371635,
+          "kind": "check",
+          "name": "checks-shard (5)",
+          "started_at": "2026-12-30T04:57:03Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T05:07:32Z",
+          "conclusion": "success",
+          "id": 163038371687,
+          "kind": "check",
+          "name": "checks-shard (6)",
+          "started_at": "2026-12-30T04:57:35Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T05:04:37Z",
+          "conclusion": "success",
+          "id": 163038371634,
+          "kind": "check",
+          "name": "checks-shard (7)",
+          "started_at": "2026-12-30T04:54:09Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T05:04:43Z",
+          "conclusion": "success",
+          "id": 163038371788,
+          "kind": "check",
+          "name": "checks-shard (8)",
+          "started_at": "2026-12-30T04:57:47Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:32:58Z",
+          "conclusion": "success",
+          "id": 163027773379,
+          "kind": "check",
+          "name": "classify",
+          "started_at": "2026-12-30T04:32:18Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:50:18Z",
+          "conclusion": "success",
+          "id": 163033691354,
+          "kind": "check",
+          "name": "design-data (1)",
+          "started_at": "2026-12-30T04:40:00Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:42:25Z",
+          "conclusion": "success",
+          "id": 163033691297,
+          "kind": "check",
+          "name": "design-data (2)",
+          "started_at": "2026-12-30T04:39:59Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:42:36Z",
+          "conclusion": "success",
+          "id": 163033691364,
+          "kind": "check",
+          "name": "design-data (3)",
+          "started_at": "2026-12-30T04:40:00Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:52:02Z",
+          "conclusion": "success",
+          "id": 163038070897,
+          "kind": "check",
+          "name": "design-pack",
+          "started_at": "2026-12-30T04:51:59Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:39:53Z",
+          "conclusion": "success",
+          "id": 163030749766,
+          "kind": "check",
+          "name": "design-pack-build",
+          "started_at": "2026-12-30T04:38:33Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:38:47Z",
+          "conclusion": "success",
+          "id": 163030749624,
+          "kind": "check",
+          "name": "design-precheck",
+          "started_at": "2026-12-30T04:37:44Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-30T04:32:59Z",
+          "conclusion": "skipped",
+          "id": 163030751734,
+          "kind": "check",
+          "name": "image",
+          "started_at": "2026-12-30T04:32:59Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-30T04:32:59Z",
+          "conclusion": "skipped",
+          "id": 163030751630,
+          "kind": "check",
+          "name": "lean-model",
+          "started_at": "2026-12-30T04:32:59Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:49:08Z",
+          "conclusion": "success",
+          "id": 163037585144,
+          "kind": "check",
+          "name": "merge-conflict",
+          "started_at": "2026-12-30T04:49:08Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-30T04:32:59Z",
+          "conclusion": "skipped",
+          "id": 163030752147,
+          "kind": "check",
+          "name": "merge-verdict",
+          "started_at": "2026-12-30T04:32:59Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:38:59Z",
+          "conclusion": "success",
+          "id": 163030749555,
+          "kind": "check",
+          "name": "no-private-refs",
+          "started_at": "2026-12-30T04:38:05Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:39:31Z",
+          "conclusion": "success",
+          "id": 163030749622,
+          "kind": "check",
+          "name": "policy",
+          "started_at": "2026-12-30T04:38:11Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:29:23Z",
+          "conclusion": "success",
+          "id": 163027773720,
+          "kind": "check",
+          "name": "pr-contract",
+          "started_at": "2026-12-30T04:28:15Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:41:11Z",
+          "conclusion": "success",
+          "id": 163027742950,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2026-12-30T04:31:34Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-30T04:32:59Z",
+          "conclusion": "skipped",
+          "id": 163030751596,
+          "kind": "check",
+          "name": "publish-service-images",
+          "started_at": "2026-12-30T04:32:59Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:38:32Z",
+          "conclusion": "success",
+          "id": 163030749582,
+          "kind": "check",
+          "name": "secret-scan",
+          "started_at": "2026-12-30T04:38:05Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-30T04:32:59Z",
+          "conclusion": "skipped",
+          "id": 163030751696,
+          "kind": "check",
+          "name": "service-image",
+          "started_at": "2026-12-30T04:32:59Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:34:49Z",
+          "conclusion": "success",
+          "id": 163030749503,
+          "kind": "check",
+          "name": "shard-plan (full)",
+          "started_at": "2026-12-30T04:34:46Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T05:00:38Z",
+          "conclusion": "success",
+          "id": 163030749483,
+          "kind": "check",
+          "name": "verify-key",
+          "started_at": "2026-12-30T04:35:26Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-30T04:32:59Z",
+          "conclusion": "skipped",
+          "id": 163030752186,
+          "kind": "check",
+          "name": "walk-game-touch",
+          "started_at": "2026-12-30T04:32:59Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:29:41Z",
+          "conclusion": "success",
+          "id": 163027773436,
+          "kind": "check",
+          "name": "walk-gate",
+          "started_at": "2026-12-30T04:29:03Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-30T04:29:01Z",
+          "conclusion": "success",
+          "id": 163027773175,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2026-12-30T04:28:31Z",
+          "status": "completed"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 0,
+        "in-progress": 0,
+        "skipped": 9,
+        "success": 35,
+        "unknown": 0
+      },
+      "created_at": "2026-12-29T15:31:21Z",
+      "draft": true,
+      "head": "issue/4494-svc-unproven-gaps",
+      "head_sha": "7ef2b21cc20d6a2d8a403f21199289669a9789d5",
+      "hold": false,
+      "labels": [],
+      "number": 4512,
+      "state": "success",
+      "title": "#4494 fix: bind the S17 benchmark gate to hermetic proofs; clear the svc WSJF, register and link gaps"
+    }
+  ],
+  "repo": "nonagenticai/conveyor",
+  "schema": "conveyor-control/v1",
+  "source_sha": "5ebbb019b83c49a23017e14c6c4a58bce38bdc75",
+  "stale_after_seconds": 21600,
+  "units": {
+    "by_status": {
+      "status:blocked": 5,
+      "status:claimed": 41,
+      "status:needs-human": 28,
+      "status:not-ready": 8,
+      "status:ready": 18,
+      "unlabelled": 6
+    },
+    "items": [
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 911,
+        "status": "status:not-ready",
+        "title": "ci: the code-gate suite partitions by the matrix size and runs four shards"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 915,
+        "status": "status:claimed",
+        "title": "ci: the image build is the merge-latency critical path at 19–25 min — cache the release compiles"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "GEMBA-WALK",
+          "status:not-ready"
+        ],
+        "number": 916,
+        "status": "status:not-ready",
+        "title": "fix(walk): the client retains ~7 KB/s on an idle stream session (the soak budget)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 1163,
+        "status": "status:claimed",
+        "title": "fix: the acceptance manifest declares the ruleset's design-pack and web-gate contexts"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "GEMBA-WALK",
+          "status:not-ready"
+        ],
+        "number": 1923,
+        "status": "status:claimed",
+        "title": "walk: WALK-GEMBA chunk — executed evidence, coverage and walk wave 8"
+      },
+      {
+        "labels": [
+          "bug",
+          "unit",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 1991,
+        "status": "status:not-ready",
+        "title": "fix: migration 0157 must carry a plain-http destination instead of aborting on it (and the store keeps the write rule)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "S18",
+          "T9"
+        ],
+        "number": 2069,
+        "status": "status:ready",
+        "title": "S18: GOVERNANCE-S18 chunk — live katas-tenant iteration and closure record"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "S14",
+          "T0"
+        ],
+        "number": 2094,
+        "status": "status:needs-human",
+        "title": "receipts: the V4 release, live acceptance and the outstanding proofs are recorded at the deployed revision"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T15",
+          "M5C"
+        ],
+        "number": 2120,
+        "status": "status:needs-human",
+        "title": "design family: web_design and web_design_v2 prove redesign → document end to end"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T15"
+        ],
+        "number": 2125,
+        "status": "status:needs-human",
+        "title": "S2: the capture connector — a prospect from the website onto the live CRM board, and a Helpdesk ticket"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T10",
+          "wp:3915f934-b4a0-538c-893a-b4b962886635"
+        ],
+        "number": 2166,
+        "status": "status:needs-human",
+        "title": "T4 - Enterprise architecture and governance - T10 - SAFe cadence and MSP tranches - WP3 - Benefit profile six field groups (RQ-03) - IS0 - benefits: the four benefit-gate tests (LIFE.1–LIFE.4, split of #2090) - 3915f934"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T13"
+        ],
+        "number": 2169,
+        "status": "status:needs-human",
+        "title": "measure: the toolkit catalogue, v1 ledger and census divergence are proved (#2092 slice A)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 2202,
+        "status": "status:needs-human",
+        "title": "ci: the walk job installs Chromium on a Playwright-supported runner image so walk-gate is not blocked by an apt failure"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T15",
+          "M5A"
+        ],
+        "number": 2417,
+        "status": "status:ready",
+        "title": "runs: lineage, checkpoint editing and restart-plan preview"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T15",
+          "M5A"
+        ],
+        "number": 2442,
+        "status": "status:needs-human",
+        "title": "publish: the live YouTube proof — private upload, verify and retract"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 2505,
+        "status": "status:needs-human",
+        "title": "docs: bring four slice plans inside their prose caps and close the stale approval.eval_id CCR note"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 2575,
+        "status": "status:not-ready",
+        "title": "Merge queue: compile once, fan the test phase across shards"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 2596,
+        "status": "status:needs-human",
+        "title": "actions: the 213 residual action claims close against their named owners"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T13"
+        ],
+        "number": 2679,
+        "status": "status:ready",
+        "title": "work package: one work package completes end to end through six role agents"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 2682,
+        "status": "status:needs-human",
+        "title": "record: re-seed the claims and closure ledgers for the live T17/T19F closure reviews"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 2827,
+        "status": "status:needs-human",
+        "title": "claims: re-record the ledger to the 2026-12-15 published outputs index"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 2828,
+        "status": "status:needs-human",
+        "title": "web: reconcile the plan workspace tabs after #2794 and #2699 (main image and web-gate red)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T15",
+          "programme"
+        ],
+        "number": 2944,
+        "status": "status:ready",
+        "title": "content: WP4 — delivery adapters and governance (website, delivery lane, newsletter, video hand-off)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T15",
+          "programme"
+        ],
+        "number": 2945,
+        "status": "status:blocked",
+        "title": "content: WP5 — orchestration, roles, UI and end-to-end proof"
+      },
+      {
+        "labels": [
+          "unit",
+          "T15",
+          "status:not-ready",
+          "M5A"
+        ],
+        "number": 2960,
+        "status": "status:not-ready",
+        "title": "media: virtual-time page recordings honour bypass_csp and hide_css"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0"
+        ],
+        "number": 2997,
+        "status": "status:ready",
+        "title": "claims: the residual non-PROVEN action and screen claims stay owned by an open unit"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "S16",
+          "wp:9ad92de0-d2db-5dc9-94bd-b964b8ab6893"
+        ],
+        "number": 3023,
+        "status": "status:needs-human",
+        "title": "T7 - MCP tasks, knowledge and inference - S16 - Inference ledger and prompt audit - WP1 - Every model call ledgered and budgeted (RQ-08) - IS0 - feat(inference-router): preserve four model identifiers and tenant/app/licence attribution on usage records - 9ad92de0"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T4"
+        ],
+        "number": 3064,
+        "status": "status:ready",
+        "title": "closure: T10 governance gates own the five P1 findings v1-p83-1..5"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T2"
+        ],
+        "number": 3065,
+        "status": "status:ready",
+        "title": "closure: T2 decision ladder owns the two P1 findings v1-t2-3 and v1-t2-6"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T4"
+        ],
+        "number": 3066,
+        "status": "status:ready",
+        "title": "closure: T4 systemic and kata owns the three P1 findings v1-p6-2, v1-p6-4 and v1-p6-5"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T17"
+        ],
+        "number": 3067,
+        "status": "status:ready",
+        "title": "closure: T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T4",
+          "S07"
+        ],
+        "number": 3068,
+        "status": "status:ready",
+        "title": "closure: S07 artefact standard owns the two P1 findings"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0"
+        ],
+        "number": 3069,
+        "status": "status:ready",
+        "title": "closure: remaining open closure-review items have one open catch-all owner unit"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T17",
+          "status:not-ready"
+        ],
+        "number": 3111,
+        "status": "status:blocked",
+        "title": "arch: adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T4"
+        ],
+        "number": 3164,
+        "status": "status:ready",
+        "title": "arch: C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T17",
+          "status:not-ready"
+        ],
+        "number": 3185,
+        "status": "status:claimed",
+        "title": "arch: close the Phase-G compliance-review coverage gap — review live contracts without a compliance review and close projects without a live contract (G-07, PT-2)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T17"
+        ],
+        "number": 3186,
+        "status": "status:needs-human",
+        "title": "arch: measure the unmeasured benefit baselines BL-01…BL-05 or record the owner's disposition (G-06, PT-1)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T6",
+          "status:not-ready"
+        ],
+        "number": 3326,
+        "status": "status:not-ready",
+        "title": "feat: arm the development gate set — accept the deploy-gate policy and persist the repository gate set"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3350,
+        "status": "status:claimed",
+        "title": "record: publish fresh design-pack-data snapshot (2,209 outputs) and rebuild claims, study and progress"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0",
+          "GEMBA-WALK"
+        ],
+        "number": 3364,
+        "status": "status:needs-human",
+        "title": "closure follow-up: record the #916 walk job, deployed suite and shell-byte evidence (closed #916)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human"
+        ],
+        "number": 3366,
+        "status": "status:needs-human",
+        "title": "closure follow-up: the #972 fresh arm's five cases are ok at the 1200 s bound (closed #972)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T9"
+        ],
+        "number": 3367,
+        "status": "status:needs-human",
+        "title": "closure follow-up: run and evidence the #1213 governance-log fixpoint (closed #1213)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T13",
+          "kata"
+        ],
+        "number": 3368,
+        "status": "status:needs-human",
+        "title": "closure follow-up: measure the #1215 design-pack adoption window and record the owner's decision (closed #1215)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 3371,
+        "status": "status:needs-human",
+        "title": "closure follow-up: record gate-affected.sh exit 0 at the #2505 head (closed #2505)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 3424,
+        "status": "status:needs-human",
+        "title": "package: closure evidence A — S17 receipts, audit reconciliation, CI timing, web acceptance, walk proof, deploy completion — #3360, #3361, #3362, #3363, #3364, #3365"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0"
+        ],
+        "number": 3425,
+        "status": "status:needs-human",
+        "title": "package: closure evidence B — prompt bound, governance-log fixpoint, adoption window, merge_sha equality, publish check, gate exit — #3366, #3367, #3368, #3369, #3370, #3371"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T1",
+          "status:not-ready"
+        ],
+        "number": 3723,
+        "status": "status:claimed",
+        "title": "T1: publish the superseding closure review and record the wave-2 acceptance truth"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3766,
+        "status": "status:claimed",
+        "title": "surface: cap emitted A2UI documents and validate surface action freshness and context"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3767,
+        "status": "status:claimed",
+        "title": "copilot: AG-UI 1.0 conformance with deterministic message ids and terminal RUN_ERROR"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3769,
+        "status": "status:claimed",
+        "title": "process: judge an inspection with the tenant inference-router model with Laya fallback"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3770,
+        "status": "status:claimed",
+        "title": "portfolio: truthful recommendations — stale evidence refused, accepted_ref resolved, non-actionable suppressed"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3771,
+        "status": "status:claimed",
+        "title": "authoring: promote a queued audio/video source to documents.ingest explicitly"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 3772,
+        "status": "status:claimed",
+        "title": "tenant-services: operator replay of failed slot_sync_outbox rows"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked"
+        ],
+        "number": 4168,
+        "status": "status:blocked",
+        "title": "docs: link the conveyor programme board from the entry points and record the truth-surface refresh path"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 4316,
+        "status": "status:claimed",
+        "title": "fix: live issue registry holds the cache lock across GitHub — public /design/data/issues.json hangs"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "status:not-ready",
+          "REMED",
+          "wp:01a2c1ae-9984-7adc-ae20-61fceedbe044"
+        ],
+        "number": 4400,
+        "status": "status:claimed",
+        "title": "study: re-measure §5 and refresh the derived records at the 2026-12-29T11:45Z live record (353 governed assets, 411 contracts)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 4404,
+        "status": "status:claimed",
+        "title": "nine-gate G7/G9 for the seven tranche-0 projects: CI-evidence pins and per-project benefit measurement"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4421,
+        "status": "unlabelled",
+        "title": "ci: cache the service-image publish compiles — dependency layer in Dockerfile.service and a per-row registry build cache"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 4437,
+        "status": "status:claimed",
+        "title": "fix: development_projects.sync_github completes within its timeout (concurrent GitHub fact fetch, 240 s)"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4443,
+        "status": "unlabelled",
+        "title": "ci: one dependency bot — drop renovate.json, keep dependabot.yml"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c53b-aa36-7aa9-95ac-8fdf748d015d"
+        ],
+        "number": 4451,
+        "status": "status:claimed",
+        "title": "tranche-0 closeout: Batch A acceptance (33 WPs), G7/G9 + G1/G2 for 20 projects, snapshot receipts and G5 repo-side fixes in one PR"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T11",
+          "status:not-ready",
+          "wp:01a2c1ad-6c9f-7230-82c4-766e00a04100"
+        ],
+        "number": 4494,
+        "status": "status:claimed",
+        "title": "fix: clear the S17 benchmark-gate and T11 artefact-standard gaps plus the svc WSJF, register and link blockers (seven UNPROVEN svc projects)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "wp:01a2c8a8-4d58-7308-9e2d-86db4e33b383"
+        ],
+        "number": 4581,
+        "status": "status:claimed",
+        "title": "kata D13 durable follow-up: tenant-scoped single-gate approve tool + committed kata driver evidence"
+      },
+      {
+        "labels": [
+          "unit"
+        ],
+        "number": 4583,
+        "status": "unlabelled",
+        "title": "2013: close the researcher tool schemas project (T0 non-A3 member) to FULLY DONE with manifest, proof harness and board-repair replay fix"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 4586,
+        "status": "status:claimed",
+        "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE: record the delivered demo package with a manifest and an offline proof"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2",
+          "wp:01a2c531-828f-7fbe-98bb-5cb00ae389ff",
+          "wp:01a2c531-9941-77b8-8c0b-4d982a89acda"
+        ],
+        "number": 4587,
+        "status": "status:claimed",
+        "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2: acceptance manifest and offline evidence for the re-issued demo package"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c684-eee1-7477-bee9-56b2bbc4870f"
+        ],
+        "number": 4591,
+        "status": "status:claimed",
+        "title": "fix: a run cited as scenario evidence must have executed the scenario (SPEC_V2 §5.8)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c8c4-942f-7422-bdc3-0646d3639c2d"
+        ],
+        "number": 4592,
+        "status": "status:claimed",
+        "title": "fix: a tool-less agent step reads its empty action list as a missing permission and refuses to work"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c8c5-746c-7aab-b58a-5732f8280c8e"
+        ],
+        "number": 4593,
+        "status": "status:claimed",
+        "title": "fix: an escalated coach decision fails the coach run instead of handing the interruption to a human"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c8c4-35a5-71df-b799-fa48223ffa38"
+        ],
+        "number": 4594,
+        "status": "status:claimed",
+        "title": "fix: record an agent step that stopped on a refused tool call as rejected"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "WEBSITE-PROSPECTS",
+          "wp:01a26f29-1abb-77ad-a014-ea26e2530068"
+        ],
+        "number": 4595,
+        "status": "status:claimed",
+        "title": "fix: hold website enquiries over a limit for review instead of losing them"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0",
+          "REMED"
+        ],
+        "number": 4596,
+        "status": "status:needs-human",
+        "title": "design: record a CI-executed scenario as an executed step on its card's run"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "REMED",
+          "wp:01a2c1ae-6a28-718b-be15-d2532436374f"
+        ],
+        "number": 4597,
+        "status": "status:claimed",
+        "title": "gate: the tranche exit judges the declared standing project PLATFORM by its delivered packages, not its closure"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c67a-7840-7e29-98a9-a046148adfe6"
+        ],
+        "number": 4599,
+        "status": "status:claimed",
+        "title": "fix: publish the public pack's card text by an allow-list of reviewed card types"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "DESIGN-PUBLISH",
+          "wp:01a2c67a-7840-7e29-98a9-a046148adfe6"
+        ],
+        "number": 4600,
+        "status": "status:claimed",
+        "title": "fix: serve the public design view from a background refresh, and drop withdrawn rows within 30 s"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T15",
+          "wp:01a2c8c9-d4ec-7276-84b6-c81fa1cbcd7e"
+        ],
+        "number": 4605,
+        "status": "status:claimed",
+        "title": "fix: an OpenAPI import carries path and query parameters or refuses the document by name"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED"
+        ],
+        "number": 4607,
+        "status": "status:claimed",
+        "title": "enforce: a merge that touches a protected path needs an independent approval of that head (409 dev_gate_protected)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0",
+          "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITH-1a7584ce"
+        ],
+        "number": 4609,
+        "status": "status:needs-human",
+        "title": "fix: B-023 the blog editor reports every failing sentence in one pass"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4611,
+        "status": "status:claimed",
+        "title": "add: pr-contract judges every issue a PR closes"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4612,
+        "status": "status:claimed",
+        "title": "add: CI refuses a PR to main from a new issue branch, with a recorded urgent exception"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0",
+          "REMED"
+        ],
+        "number": 4613,
+        "status": "status:needs-human",
+        "title": "fix: a verify.command or media.run_gherkin job proves a scenario only with the package's own command and target (SPEC_V2 §5.8)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0",
+          "REMED"
+        ],
+        "number": 4614,
+        "status": "status:needs-human",
+        "title": "fix: wbs.update accepts a work package only after its card's card_done gate is approved (SPEC_V2 §5.8)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0",
+          "REMED",
+          "wp:01a2c661-4cde-7bef-b6ce-d78d771574e5"
+        ],
+        "number": 4616,
+        "status": "status:needs-human",
+        "title": "feat: a person decides every project and tranche closure, and each approval records its decider"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4619,
+        "status": "status:claimed",
+        "title": "add: the full local gate runs on a configured build machine for an exact pushed commit"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T13",
+          "wp:01a2cab5-80b0-7429-816a-15043fa0b732"
+        ],
+        "number": 4621,
+        "status": "status:ready",
+        "title": "feat: the router's classifier gate uses fixed rules first, answerable questions and a control comparison"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c1ae-9984-7adc-ae20-61fceedbe044"
+        ],
+        "number": 4622,
+        "status": "status:claimed",
+        "title": "fix: a missing or foreign rework register is an error, never \"no open packages\", and every pack derives its own"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T15",
+          "wp:01a2c8c9-d4ec-7276-84b6-c81fa1cbcd7e"
+        ],
+        "number": 4624,
+        "status": "status:ready",
+        "title": "fix: a tool publication approval is bound to the content it was requested for"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T0",
+          "REMED",
+          "wp:01a2c661-4cde-7bef-b6ce-d78d771574e5"
+        ],
+        "number": 4625,
+        "status": "status:needs-human",
+        "title": "fix: a delegation counts only when a person approved its publication"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4626,
+        "status": "status:claimed",
+        "title": "fix: a finished package reaches main through its project and tranche, with its scenarios tested on the way"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c8c4-f0ad-7946-862d-f75758800540"
+        ],
+        "number": 4628,
+        "status": "status:claimed",
+        "title": "fix: a capability's status follows its approval"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c661-4cde-7bef-b6ce-d78d771574e5"
+        ],
+        "number": 4629,
+        "status": "status:claimed",
+        "title": "fix: a decision in a person's name is taken by that person, not by the copilot or an MCP session"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "wp:01a2c8b4-5fbf-771b-8919-28a30d65fdae"
+        ],
+        "number": 4630,
+        "status": "status:claimed",
+        "title": "fix: slot sync pushes a tenant's api.nonagentic.ai registrations to strata and requeues the ones it skipped"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4631,
+        "status": "status:ready",
+        "title": "fix: a branch command in bash -c or eval keeps the lane guard's \"not counted\" message, and board.py names the limit of a hundred"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0",
+          "REMED",
+          "wp:01a2c8a8-cc7a-7bbc-b09d-3c4aa3bf018b"
+        ],
+        "number": 4632,
+        "status": "status:ready",
+        "title": "fix: the registry page-budget test no longer depends on the 5-second cold wait"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "REMED",
+          "wp:01a2c8c4-f0ad-7946-862d-f75758800540"
+        ],
+        "number": 4633,
+        "status": "status:claimed",
+        "title": "capability: runs follow the publication"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0",
+          "REMED",
+          "wp:01a2c1ae-9984-7adc-ae20-61fceedbe044"
+        ],
+        "number": 4634,
+        "status": "status:ready",
+        "title": "add: an output class for projects on the architecture track"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T1",
+          "wp:01a2c8bf-1974-7b88-88d9-4c9855f5d199"
+        ],
+        "number": 4641,
+        "status": "status:needs-human",
+        "title": "fix: portfolio.in_flight uses a fixed number of database reads"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "status:not-ready"
+        ],
+        "number": 4642,
+        "status": "status:not-ready",
+        "title": "add: one operator command creates an author account for unattended agents, limited to documents"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "PLATFORM",
+          "wp:01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+        ],
+        "number": 4643,
+        "status": "unlabelled",
+        "title": "fix: merge-flow enqueues with the App token, and a queue entry without runs is reported"
+      },
+      {
+        "labels": [
+          "unit",
+          "wp:01a2caba-1b87-7464-9912-47b347a7eb28"
+        ],
+        "number": 4645,
+        "status": "unlabelled",
+        "title": "test: delivery.spec.ts board-reload race loses the arrow-key press at line 124"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "wp:01a2caba-92d0-790c-b086-f64f7414cc8f"
+        ],
+        "number": 4649,
+        "status": "status:claimed",
+        "title": "fix: console Portfolio view calls programmes.get without its required id and stays on Loading (422)"
+      },
+      {
+        "labels": [
+          "unit",
+          "T11",
+          "T13",
+          "wp:01a2cabe-8340-7620-a9d5-61c585b63565",
+          "wp:01a2cabe-85cb-7f9b-8673-da31e9b08e45"
+        ],
+        "number": 4651,
+        "status": "unlabelled",
+        "title": "feat: a separate 1B paid-only add-on for paid models on the Claude Code licence"
+      },
+      {
+        "labels": [
+          "unit",
+          "T0",
+          "status:not-ready",
+          "REMED",
+          "wp:01a2cacc-055c-711f-8a16-328943f5fdda"
+        ],
+        "number": 4672,
+        "status": "status:not-ready",
+        "title": "fix: a tranche returned to planned by the record reset can be reviewed and authorised again"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0"
+        ],
+        "number": 4675,
+        "status": "status:ready",
+        "title": "harden: Telegram channel connector allow-list, inbound limits, bot identity and webhook repair"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T0",
+          "REMED"
+        ],
+        "number": 4677,
+        "status": "status:blocked",
+        "title": "feat: every live tranche is work-authorised automatically; closure stays sequential and by the book"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked",
+          "T9",
+          "T10"
+        ],
+        "number": 4678,
+        "status": "status:blocked",
+        "title": "docs: correct the T9/T10/T19 contract citations, meeting-screen ownership and T9 kata wording"
+      }
+    ],
+    "open": 106
+  },
+  "wip": {
+    "active_lanes": 126,
+    "cancelled_only_pull_requests": 0,
+    "cap": 100,
+    "claim_branches": 128,
+    "failing_pull_requests": 2,
+    "holds": 0,
+    "open_pull_requests": 5,
+    "open_units": 106,
+    "over_cap": true,
+    "queue_entries": 0,
+    "stale_claims": {
+      "count": 0,
+      "items": []
+    }
+  }
+}
