@@ -51,10 +51,12 @@ pub async fn programme_project_keyed(
     seeded: &super::Seeded,
     key: &str,
 ) -> String {
+    // The programme name is unique per tenant; a test may build several closable projects.
     let programme: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Close programme') RETURNING id",
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id",
     )
     .bind(seeded.tenant_id)
+    .bind(format!("Close programme {key}"))
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the programme");

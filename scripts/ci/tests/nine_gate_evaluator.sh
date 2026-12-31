@@ -372,7 +372,15 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "contract_id": "contract-1",
                 "project_id": "project-1",
                 "level": "compliant",
-                "evidence": {"delegation_ref": "delegation-1"},
+                "evidence": {
+                    "delegation_ref": "delegation-1",
+                    "checks": [
+                        {
+                            "check": "the acceptance manifest",
+                            "evidence": "acceptance/programme/FIXTURE.toml",
+                        }
+                    ],
+                },
             }
         ]
     write_json(data / "architecture.json", architecture)
