@@ -1376,3 +1376,46 @@ fn the_agent_operated_registration_is_parsed_or_refused() {
     assert_eq!(parsed.len(), 1);
     assert!(parsed.contains(&AGENT_OPERATED_APPROVER.parse::<Uuid>().expect("a uuid")));
 }
+
+/// A closure gate that also carries an earlier decision by a job's meeting seat, which names no
+/// account, closes on the person's decision.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_job_seats_decision_on_a_closure_gate_does_not_count_or_fail() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let gate = closure_gate(&pg, &project).await;
+    // The seat's job binding is not needed by any reader here, so the row is stored without it.
+    let mut tx = pg.super_pool.begin().await.expect("begin");
+    sqlx::query("SET LOCAL session_replication_role = replica")
+        .execute(&mut *tx)
+        .await
+        .expect("store the row without its binding");
+    sqlx::query(
+        "INSERT INTO approval_decision
+             (tenant_id, approval_id, job_binding_id, participant_kind, decision,
+              decided_by_kind, via, created_at)
+         SELECT $1, $2, $3, 'job', 'approve', 'agent', '{\"channel\": \"meeting\"}'::jsonb,
+                min(created_at) - interval '1 microsecond'
+           FROM approval_decision WHERE approval_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(gate)
+    .bind(Uuid::now_v7())
+    .execute(&mut *tx)
+    .await
+    .expect("store the seat's decision");
+    tx.commit().await.expect("commit");
+
+    let persons: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval_decision WHERE approval_id = $1 AND approver_id IS NOT NULL",
+    )
+    .bind(gate)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the persons' decisions");
+    assert_eq!(persons, 1);
+
+    let approval = close_approval(&pg, &running, &seeded, &project).await;
+    let (status, body) = close_with(&running, &project, approval).await;
+    assert_eq!(status, 200, "{body}");
+}

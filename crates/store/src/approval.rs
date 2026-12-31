@@ -1742,7 +1742,8 @@ pub fn is_closure_gate(gate: &str) -> bool {
 ///
 /// Read when the approval is used, so a decision stored before its account was registered as an
 /// agent does not count. The stored rows are not changed. By default, until the tenant setting of
-/// #4717 exists, a closure needs such decisions.
+/// #4717 exists, a closure needs such decisions. A decision by a job's meeting seat names no
+/// account and does not count.
 pub async fn approved_for_closure_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1767,7 +1768,7 @@ pub async fn approved_for_closure_tx(
     let decisions: Vec<DecisionRef> = sqlx::query_as(
         "SELECT decision, decided_by_kind, approver_id
            FROM approval_decision
-          WHERE tenant_id = $1 AND approval_id = $2",
+          WHERE tenant_id = $1 AND approval_id = $2 AND approver_id IS NOT NULL",
     )
     .bind(tenant.as_uuid())
     .bind(approval_id)
@@ -2711,6 +2712,7 @@ pub async fn deciding_approver_tx(
     sqlx::query_scalar(
         "SELECT approver_id FROM approval_decision
           WHERE tenant_id = $1 AND approval_id = $2 AND decision = 'approve'
+            AND approver_id IS NOT NULL
           ORDER BY created_at ASC, approver_id ASC LIMIT 1",
     )
     .bind(tenant.as_uuid())
