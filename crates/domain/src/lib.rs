@@ -92,6 +92,8 @@ pub mod procedure;
 pub mod pddl;
 pub mod process_map;
 pub mod profile;
+// conveyor#4627: the one list of protected `project.meta` keys and their owners.
+pub mod project_meta;
 // SPEC D27: a prompt compiled at run time from the process, capability and project/card facts.
 pub mod prompt;
 // S16: the prompt audit's statuses, decisions, cadence policy and finding vocabulary.

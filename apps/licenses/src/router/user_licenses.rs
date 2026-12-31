@@ -883,6 +883,32 @@ pub async fn create_user_license(
         }
     }
 
+    // A plan without any cap is granted by an operator's plan change, never minted by an app.
+    match user_licenses::plan_is_grant_only(pool, parsed.plan_id).await {
+        Ok(false) => {}
+        Ok(true) => {
+            tracing::warn!(
+                subject = %subject_id,
+                plan = %parsed.plan_id,
+                tenant = %tenant,
+                "Refusing to mint license: the plan is granted by a plan change only"
+            );
+            return Err(Refusal::detail(
+                StatusCode::FORBIDDEN,
+                json!({
+                    "error": "plan_grant_only",
+                    "plan_id": parsed.plan_id.to_string(),
+                    "message": "refusing to mint: this plan has no cap and is granted only by \
+                                changing an existing licence's plan",
+                }),
+            ));
+        }
+        Err(error) => {
+            tracing::error!(%error, "Failed to create license");
+            return Err(internal_error_created("Failed to create license"));
+        }
+    }
+
     // Third mint gate: no NEW TENANT on a REVOKED (retired) plan. A tenant with ANY prior licence
     // on the plan (active, revoked or expired) is exempt. An unknown plan is left to the FK.
     match user_licenses::plan_revoked(pool, parsed.plan_id).await {

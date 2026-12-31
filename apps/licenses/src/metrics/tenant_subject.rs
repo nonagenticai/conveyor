@@ -144,6 +144,20 @@ pub fn record_subject_refusal(keycloak_sub: &str, keycloak_realm: &str, tenant_n
     );
 }
 
+/// Test support only: empty the process-lifetime subject-refusal register.
+///
+/// Tests that assert absolute counts from the register share one test process with other tests
+/// that may record a refusal first; clearing the register keeps those assertions independent of
+/// test order. Production never calls this — the register is process-lifetime by design and a
+/// later admission never erases the record of an earlier refusal.
+#[doc(hidden)]
+pub fn clear_subject_refusals() {
+    subject_refusals()
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clear();
+}
+
 fn refusal_entries() -> Vec<((String, String), String)> {
     let register = subject_refusals()
         .lock()

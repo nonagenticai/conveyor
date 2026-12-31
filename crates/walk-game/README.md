@@ -61,7 +61,7 @@ For a running job, **Explore job tools** finds published operations matching the
 From the checkout root, with the repository's Rust toolchain, its wasm target, and `wasm-bindgen-cli` 0.2.130 installed:
 
 ```sh
-RUSTFLAGS="-C opt-level=s -C codegen-units=1" RUSTC="$(rustup which rustc)" rustup run 1.100.0 cargo build --locked --release -p walk-game --target wasm32-unknown-unknown
+RUSTFLAGS="-C opt-level=s -C codegen-units=1" RUSTC="$(rustup which rustc)" rustup run 1.101.0 cargo build --locked --release -p walk-game --target wasm32-unknown-unknown
 wasm-bindgen --target web --no-typescript --out-dir web/pkg target/wasm32-unknown-unknown/release/walk_game.wasm
 python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
 PORT=8981 node crates/walk-game/e2e/server.mjs

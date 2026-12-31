@@ -577,24 +577,37 @@ async fn the_meeting_cannot_decide_a_delivery_gate_for_any_seat() {
         dev,
     )
     .await;
-    let item_a = uuid_of(
-        &call(
-            &pg,
-            seeded.tenant,
-            seeded.user_id,
-            "meetings.agenda_add",
-            json!({
-                "meeting_id": meeting_id,
-                "resolved_kind": "approval",
-                "resolved_id": gate_a,
-                "evidence_refs": [],
-            }),
-        )
-        .await
-        .expect("agenda_add A")
-        .body["output"],
-        "id",
-    );
+    // The agenda itself refuses the development gate: the meeting can never decide it.
+    let refused_add_a = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.agenda_add",
+        json!({
+            "meeting_id": meeting_id,
+            "resolved_kind": "approval",
+            "resolved_id": gate_a,
+            "evidence_refs": [],
+        }),
+    )
+    .await
+    .expect_err("meetings.agenda_add refuses a development gate");
+    assert_eq!(refused_add_a.status, 422, "{}", refused_add_a.detail);
+    assert_eq!(refused_add_a.code, "development_gate_meeting_unsupported");
+    // Put the gate on the agenda directly (bypassing agenda_add) so the close itself is proven
+    // to refuse every seat.
+    let item_a: Uuid = sqlx::query_scalar(
+        "INSERT INTO meeting_agenda_item
+             (tenant_id, meeting_id, sequence, resolved_kind, resolved_id, evidence_refs)
+         VALUES ($1, $2, 1, 'approval', $3, '[]'::jsonb)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(meeting_id)
+    .bind(gate_a)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the agenda item directly");
     for participant in [seeded.user_id, implementer] {
         seat_approves(&pg, &seeded, meeting_id, item_a, participant).await;
     }
@@ -668,24 +681,34 @@ async fn the_meeting_cannot_decide_a_delivery_gate_for_any_seat() {
         dev,
     )
     .await;
-    let item_b = uuid_of(
-        &call(
-            &pg,
-            seeded.tenant,
-            seeded.user_id,
-            "meetings.agenda_add",
-            json!({
-                "meeting_id": meeting_id,
-                "resolved_kind": "approval",
-                "resolved_id": gate_b,
-                "evidence_refs": [],
-            }),
-        )
-        .await
-        .expect("agenda_add B")
-        .body["output"],
-        "id",
-    );
+    let refused_add_b = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.agenda_add",
+        json!({
+            "meeting_id": meeting_id,
+            "resolved_kind": "approval",
+            "resolved_id": gate_b,
+            "evidence_refs": [],
+        }),
+    )
+    .await
+    .expect_err("meetings.agenda_add refuses a development gate");
+    assert_eq!(refused_add_b.status, 422, "{}", refused_add_b.detail);
+    assert_eq!(refused_add_b.code, "development_gate_meeting_unsupported");
+    let item_b: Uuid = sqlx::query_scalar(
+        "INSERT INTO meeting_agenda_item
+             (tenant_id, meeting_id, sequence, resolved_kind, resolved_id, evidence_refs)
+         VALUES ($1, $2, 2, 'approval', $3, '[]'::jsonb)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(meeting_id)
+    .bind(gate_b)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the agenda item directly");
     for participant in [seeded.user_id, implementer, independent] {
         seat_approves(&pg, &seeded, meeting_id, item_b, participant).await;
     }
@@ -726,6 +749,181 @@ async fn the_meeting_cannot_decide_a_delivery_gate_for_any_seat() {
     assert_eq!(
         gate_state(&pg, &seeded, gate_b).await,
         ("approved".to_owned(), 1)
+    );
+}
+
+/// @verify=MEETSEAT.5 — a project-scoped development gate (no `run_id`) cannot be decided in a
+/// meeting either: the meeting route is closed for every development gate, and the implementer
+/// cannot vote it through.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_project_scoped_development_gate_cannot_be_decided_in_a_meeting() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the dev catalogue seed");
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the production catalogue seed");
+    conveyor_actions::board::matrix::clear_cache();
+    let (project, _board, lane) = create_delivery_project(&pg, &seeded).await;
+    let implementer = support::reviewer_id(&pg).await;
+
+    // The development project whose implementing principal is `implementer`.
+    let dev: Uuid = {
+        let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope the development project");
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO development_project
+                 (tenant_id, project_id, repo, lane, implementer_id, acceptance_command)
+             VALUES ($1, $2, 'acme/starter', 'lane/starter', $3, 'true')
+             RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(project)
+        .bind(implementer)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the development project");
+        tx.commit().await.expect("commit");
+        id
+    };
+
+    // A project-scoped development gate: kind = 'development', run_id NULL.
+    let gate: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta,
+             requested_by)
+         VALUES ($1, 'development_projects.review', 'development', 'pending', 1, $2, $3)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(json!({"development_project_id": dev.to_string()}))
+    .bind(implementer)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the project-scoped development gate");
+
+    // A live meeting with a majority rule and no evidence floor.
+    let scheduled = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.schedule",
+        json!({
+            "title": format!("Starter meeting {}", Uuid::now_v7().simple()),
+            "list_id": lane,
+            "meeting_type_key": "starter_board",
+            "convener_kind": "app_user",
+            "convener_id": seeded.user_id,
+            "policy": {
+                "name": "Starter board",
+                "decision_rule": "majority",
+                "quorum": 1,
+                "agenda_sources": [],
+                "required_participation": [],
+                "evidence_minimum": 0,
+            },
+        }),
+    )
+    .await
+    .expect("meetings.schedule");
+    let meeting_id = uuid_of(&scheduled.body["output"], "id");
+    call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.open",
+        json!({"meeting_id": meeting_id}),
+    )
+    .await
+    .expect("meetings.open");
+
+    // The agenda refuses the project-scoped development gate too.
+    let refused_add = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.agenda_add",
+        json!({
+            "meeting_id": meeting_id,
+            "resolved_kind": "approval",
+            "resolved_id": gate,
+            "evidence_refs": [],
+        }),
+    )
+    .await
+    .expect_err("meetings.agenda_add refuses a project-scoped development gate");
+    assert_eq!(refused_add.status, 422, "{}", refused_add.detail);
+    assert_eq!(refused_add.code, "development_gate_meeting_unsupported");
+
+    // Put the gate on the agenda directly so the close itself is proven to refuse every seat.
+    let item: Uuid = sqlx::query_scalar(
+        "INSERT INTO meeting_agenda_item
+             (tenant_id, meeting_id, sequence, resolved_kind, resolved_id, evidence_refs)
+         VALUES ($1, $2, 1, 'approval', $3, '[]'::jsonb)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(meeting_id)
+    .bind(gate)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the agenda item directly");
+    for participant in [seeded.user_id, implementer] {
+        seat_approves(&pg, &seeded, meeting_id, item, participant).await;
+    }
+
+    // The meeting writer refuses every decision row on the project-scoped gate as well.
+    let via = json!({"surface": "meeting", "channel": "web", "meeting_id": meeting_id.to_string()});
+    for participant in [seeded.user_id, implementer] {
+        let rows = [store::approval::MeetingDecisionRow {
+            approver_id: Some(participant),
+            job_binding_id: None,
+            participant_kind: "human",
+            decision: "approve",
+            note: "refused by the meeting writer",
+            via: &via,
+            decided_by_kind: "human",
+        }];
+        let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope the meeting writer");
+        let refused =
+            store::approval::record_meeting_decisions_tx(&mut tx, seeded.tenant, gate, &rows, true)
+                .await
+                .expect_err("the meeting writer refuses a project-scoped development gate");
+        assert!(
+            matches!(
+                refused,
+                store::ApprovalStoreError::DevelopmentGateMeetingUnsupported
+            ),
+            "unexpected refusal for {participant}: {refused}"
+        );
+        let _ = tx.rollback().await;
+    }
+
+    // The meeting's own close is refused, and the gate stays pending with no decision row.
+    let closed = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.close_item",
+        json!({"meeting_id": meeting_id, "agenda_item_id": item}),
+    )
+    .await
+    .expect_err("the meeting cannot close a project-scoped development gate");
+    assert_eq!(closed.status, 422, "{}", closed.detail);
+    assert_eq!(closed.code, "development_gate_meeting_unsupported");
+    assert_eq!(
+        gate_state(&pg, &seeded, gate).await,
+        ("pending".to_owned(), 0),
+        "the refused close writes no decision row and the gate stays pending"
+    );
+    assert_eq!(
+        item_outcome(&pg, &seeded, item).await,
+        None,
+        "the refused close leaves the agenda item open"
     );
 }
 
@@ -1192,10 +1390,12 @@ async fn seat_approves(
     )
     .await
     .expect("meetings.invite");
+    // Each seat answers and votes for itself: the meeting refuses a member acting for another
+    // participant (#4410).
     call(
         pg,
         seeded.tenant,
-        seeded.user_id,
+        participant,
         "meetings.respond",
         json!({
             "meeting_id": meeting_id,
@@ -1209,7 +1409,7 @@ async fn seat_approves(
     call(
         pg,
         seeded.tenant,
-        seeded.user_id,
+        participant,
         "meetings.position",
         json!({
             "meeting_id": meeting_id,

@@ -34,6 +34,11 @@
 //!   default off) explicitly asks for the effective value to be pushed over it; unreadable →
 //!   UNKNOWN, nothing pushed, the licence fails closed. A 404 is `foreign_tenant`, not absent.
 //!
+//! AN UNLIMITED LICENCE IS SWEPT TOO. Its budget must be an active row at the unlimited cap
+//! (`licence_budget_cap`), and a quota row billing still holds for it is REMOVED: there is no
+//! effective value to compare it with, so it can only be the residue of a limited plan. The
+//! selection therefore has no "owes something" filter — every live licence is examined.
+//!
 //! ⚠️ THE ANTI-VACUITY GUARDS are the point of this command. After one repairing run every swept
 //! licence is stamped, so a `revalidate=false` schedule selects 0 rows, repairs 0 and reports
 //! success forever while measuring nothing. `_classify` therefore has four ways to be
@@ -62,7 +67,7 @@ use uuid::Uuid;
 use super::RunOutcome;
 use crate::billing::metering::{
     BILLING_SENTINEL_TENANT_IDS, METERING_FAILURE_MARKER, MeteringProvisioner, QuotaState,
-    effective_metering_values,
+    effective_metering_values, licence_budget_cap,
 };
 
 /// The event name the script reports in every payload.
@@ -115,15 +120,13 @@ const LIVE_BUDGET_OWING_SQL: &str = "SELECT count(*) FROM license l \
        JOIN plan p ON p.id = l.plan_id \
       WHERE l.status = 'active' \
         AND (l.expires_at IS NULL OR l.expires_at > now()) \
-        AND (p.quota_monthly IS NOT NULL OR p.token_budget_monthly IS NOT NULL \
-             OR l.quota_override IS NOT NULL OR l.token_budget_override IS NOT NULL) \
         AND ($1::uuid[] IS NULL OR l.id = ANY($1))";
 
 /// The sweep's selection: LIVE, effective metering owes billing something, ordered by
 /// `created_at` (the reference's `ORDER BY License.created_at`, no tie-breaker), limited.
 /// `$4` is the `revalidate` flag: true re-examines already-stamped licences.
 /// `$2` is the licence-id narrowing, with the same `NULL`/empty-array rule as the count.
-const SELECT_GAPS_SQL: &str = "SELECT l.id, l.tenant_id, p.id, p.quota_monthly, \
+const SELECT_GAPS_SQL: &str = "SELECT l.id, l.tenant_id, p.id, p.code, p.quota_monthly, \
             p.token_budget_monthly, l.token_budget_override, l.quota_override, \
             t.budget_currency::text, a.id, a.name \
        FROM license l \
@@ -132,19 +135,18 @@ const SELECT_GAPS_SQL: &str = "SELECT l.id, l.tenant_id, p.id, p.quota_monthly, 
        LEFT JOIN tenants t ON t.id = l.tenant_id \
       WHERE l.status = 'active' \
         AND (l.expires_at IS NULL OR l.expires_at > $1) \
-        AND (p.quota_monthly IS NOT NULL OR p.token_budget_monthly IS NOT NULL \
-             OR l.quota_override IS NOT NULL OR l.token_budget_override IS NOT NULL) \
         AND ($2::uuid[] IS NULL OR l.id = ANY($2)) \
         AND ($4::boolean OR l.metering_verified_at IS NULL) \
       ORDER BY l.created_at ASC \
       LIMIT $3";
 
-/// `(id, tenant_id, plan_id, plan_quota_monthly, plan_token_budget_monthly,
+/// `(id, tenant_id, plan_id, plan_code, plan_quota_monthly, plan_token_budget_monthly,
 /// token_budget_override, quota_override, budget_currency, app_id, app_name)`.
 type GapRow = (
     Uuid,
     Uuid,
     Uuid,
+    String,
     Option<i32>,
     Option<i32>,
     Option<i32>,
@@ -424,7 +426,8 @@ pub struct MeteringReconcileResult {
     /// Licences whose billing quota already equals the effective value — no write.
     #[schema(required = false, default = 0)]
     pub quotas_already_configured: i64,
-    /// Quota rows this sweep OVERWROTE because `force_plan_quota` was set.
+    /// Quota rows this sweep OVERWROTE because `force_plan_quota` was set, or CLEARED because the
+    /// licence's effective quota is unlimited.
     #[schema(required = false, default = 0)]
     pub quotas_overwritten: i64,
     #[schema(required = false, default = false)]
@@ -522,6 +525,7 @@ pub(crate) async fn run_metering_reconcile(
             license_id,
             tenant_id,
             plan_id,
+            plan_code,
             plan_quota_monthly,
             plan_token_budget_monthly,
             token_budget_override,
@@ -545,7 +549,7 @@ pub(crate) async fn run_metering_reconcile(
             let authorization = authorization.as_deref();
 
             let mut budget_ok = true;
-            if let Some(budget) = token_budget.map(i64::from) {
+            if let Some(budget) = licence_budget_cap(&plan_code, token_budget) {
                 if let Some(currency) = budget_currency.as_deref() {
                     // Migration 043 / PLAN §2.2: a MONEY tenant. Billing holds its budget as
                     // money; a license_sync token budget would be a second pooled cap. No read,
@@ -669,7 +673,7 @@ pub(crate) async fn run_metering_reconcile(
                                 .push_quota_config(
                                     license_id,
                                     tenant_id,
-                                    quota,
+                                    Some(quota),
                                     Some(app_id),
                                     Some(&app_name),
                                     authorization,
@@ -696,7 +700,7 @@ pub(crate) async fn run_metering_reconcile(
                                     .push_quota_config(
                                         license_id,
                                         tenant_id,
-                                        quota,
+                                        Some(quota),
                                         Some(app_id),
                                         Some(&app_name),
                                         authorization,
@@ -716,6 +720,51 @@ pub(crate) async fn run_metering_reconcile(
                                  license={lic} tenant={tenant}: billing holds quota_monthly={current}, \
                                  the licence's effective quota is {quota}. Nothing was pushed."
                             );
+                        }
+                    }
+                }
+            } else {
+                // Unlimited requests are a NULL limit. The row itself stays: billing attributes
+                // spend to a licence through it. A finite limit here is residue of an old plan.
+                let read = billing
+                    .fetch_quota_config_monthly(license_id, plan_id, tenant_id, authorization)
+                    .await;
+                match read.state {
+                    QuotaState::Unknown => {
+                        unknown_quota.push(lic.clone());
+                        let reason = read
+                            .unknown_reason
+                            .unwrap_or_else(|| "unspecified".to_owned());
+                        *unknown_quota_reasons.entry(reason).or_insert(0) += 1;
+                        quota_ok = false;
+                    }
+                    QuotaState::Absent => {}
+                    QuotaState::Present => {
+                        quota_drift.push(lic.clone());
+                        eprintln!(
+                            "reconcile-metering: license={lic} tenant={tenant} has an unlimited \
+                             quota but billing holds quota_monthly={}{}",
+                            read.quota_monthly.unwrap_or_default(),
+                            if dry_run {
+                                " — dry run, nothing cleared"
+                            } else {
+                                " — clearing the limit"
+                            }
+                        );
+                        if !dry_run {
+                            quota_ok = billing
+                                .push_quota_config(
+                                    license_id,
+                                    tenant_id,
+                                    None,
+                                    Some(app_id),
+                                    Some(&app_name),
+                                    authorization,
+                                )
+                                .await;
+                            if quota_ok {
+                                quotas_overwritten += 1;
+                            }
                         }
                     }
                 }

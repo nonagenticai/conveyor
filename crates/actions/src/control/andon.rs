@@ -13,8 +13,9 @@
 //! event on the tenant-wide topic in the same transaction, carrying the scope in its payload
 //! so `andon.history` filters without a second table.
 //!
-//! The gauge is NOT request-driven: it is `store::andon::gauge_snapshot` on the scrape path
-//! (`crates/api/src/metrics.rs`, S06 decision 5), and it measures the tenant cord.
+//! The gauge is NOT request-driven: a background task in the serving process reads
+//! `store::andon::gauge_snapshot` pass after pass and `/metrics` renders the last result with
+//! its refresh time (`crates/api/src/metrics.rs`, S06 decision 5). It measures the tenant cord.
 
 use conveyor_store as store;
 use sqlx::PgConnection;

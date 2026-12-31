@@ -15,4 +15,4 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 BASE="${1:-origin/main}"
 HEAD="${2:-HEAD}"
-git diff --name-only "$BASE...$HEAD" | grep -qE '^(\.claude/(skills|agents)/|CLAUDE\.md$)'
+git diff --name-only --no-renames "$BASE...$HEAD" | grep -qE '^(\.claude/(skills|agents)/|CLAUDE\.md$)'

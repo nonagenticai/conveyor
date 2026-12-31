@@ -4661,10 +4661,12 @@ async fn development_projects_list(
     kind = "internal",
     scopes = ["projects:write"],
     idempotent = true,
-    // Doubled from 120000 (2026-12-29): the sync reads ~100 PR head SHAs' check runs and upserts
-    // ~4,450 rows in one transaction; at 120 s it rolled back with a 504 on the conveyor
-    // repository. The reads now run concurrently; the doubled budget is headroom for the writes.
-    timeout_ms = 240000,
+    // Raised from 120000 to 240000 (2026-12-29, conveyor#4437), then to 600000 (2026-12-30,
+    // conveyor#4577): with the pull list paginated (~2,188 PRs = 22 pages) and ~2,100 PR fact
+    // upserts in one transaction, the 240 s budget walled out four consecutive syncs (504, wall
+    // 240286/240132 ms; the two pre-pagination syncs took 154.8 s and 231.9 s). 600 s is 2.6x
+    // that measured baseline; the check-run fan-out below is cut to the heads that matter.
+    timeout_ms = 600000,
     effect = "write",
     confirm = "none",
     tenancy = "tenant"
@@ -4712,12 +4714,26 @@ async fn development_projects_sync_github(
     )
     .map_err(|error| crate::blog::github_failure(action, error))?;
 
-    // Check runs are read for the newest PR heads (the pre-pagination one-page window) and every
-    // open PR head, bounded to 100 distinct head SHAs so paginating the pull list (conveyor#4557)
-    // does not multiply the per-SHA fan-out past #4437's 240 s timeout. GitHub returns the same
-    // check-run id more than once across commits; dedupe by its id.
+    // Check runs are read only for the heads that matter (conveyor#4577), in priority order
+    // within a 100-distinct-head cap: the default branch head; then every open PR head (the
+    // delivery executor's CI verdict and `github_state` read them before a merge); then any PR
+    // referencing a work package still awaiting acceptance (the acceptance check matches the
+    // work package UUID in the PR body or `-<wp8>-` in the head branch); then the 20 most
+    // recently merged PR heads. Heads beyond the 100-head cap are skipped in that order, so
+    // open PR heads are covered while they fit under the cap and the later categories fill only
+    // the remaining room. The pre-pagination 100-newest-PR window re-read check runs for dozens
+    // of long-merged heads once the pull list was paginated (conveyor#4557) and pushed the sync
+    // past the timeout. GitHub's repeated check-run ids are deduped below.
     const CHECK_RUN_HEAD_LIMIT: usize = 100;
+    const CHECK_RUN_RECENT_MERGES: usize = 20;
     let mut shas: BTreeSet<String> = BTreeSet::new();
+    if let Some(default) = branches
+        .iter()
+        .find(|branch| branch.name == repository.default_branch)
+        && !default.head_sha.trim().is_empty()
+    {
+        shas.insert(default.head_sha.clone());
+    }
     for pull in pulls
         .iter()
         .filter(|pull| pull.state.eq_ignore_ascii_case("open"))
@@ -4729,20 +4745,49 @@ async fn development_projects_sync_github(
             shas.insert(pull.head_sha.clone());
         }
     }
-    for pull in &pulls {
+    let open_work_packages = store::spine::list_open_work_package_ids_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    if !open_work_packages.is_empty() {
+        let keys: Vec<(String, String)> = open_work_packages
+            .iter()
+            .map(|id| {
+                let key = id.to_string();
+                let wp8: String = key.chars().take(8).collect();
+                (key, format!("-{wp8}-"))
+            })
+            .collect();
+        for pull in &pulls {
+            if shas.len() >= CHECK_RUN_HEAD_LIMIT {
+                break;
+            }
+            if pull.head_sha.trim().is_empty() {
+                continue;
+            }
+            let body = pull.body.to_ascii_lowercase();
+            let head_ref = pull.head_ref.to_ascii_lowercase();
+            if keys.iter().any(|(key, branch)| {
+                body.contains(key.as_str()) || head_ref.contains(branch.as_str())
+            }) {
+                shas.insert(pull.head_sha.clone());
+            }
+        }
+    }
+    let mut merged: Vec<&crate::integrations::github::PullRequestInfo> =
+        pulls.iter().filter(|pull| pull.merged).collect();
+    merged.sort_by(|a, b| {
+        b.merged_at
+            .cmp(&a.merged_at)
+            .then_with(|| b.number.cmp(&a.number))
+            .then_with(|| b.id.cmp(&a.id))
+    });
+    for pull in merged.into_iter().take(CHECK_RUN_RECENT_MERGES) {
         if shas.len() >= CHECK_RUN_HEAD_LIMIT {
             break;
         }
         if !pull.head_sha.trim().is_empty() {
             shas.insert(pull.head_sha.clone());
         }
-    }
-    if let Some(default) = branches
-        .iter()
-        .find(|branch| branch.name == repository.default_branch)
-        && !default.head_sha.trim().is_empty()
-    {
-        shas.insert(default.head_sha.clone());
     }
     // The per-SHA reads are independent and each takes ~1 s on a busy repository (~100 s for the
     // conveyor repository when issued one after the other, which overran the action timeout);

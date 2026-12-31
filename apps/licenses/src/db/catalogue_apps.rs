@@ -31,6 +31,7 @@ use chrono::{DateTime, Utc};
 use sqlx::{PgPool, QueryBuilder};
 use uuid::Uuid;
 
+use crate::db::catalogue_plans::PLAN_ORDER;
 use crate::db::licence_admin::{self, LicenceFilters, LicenceRow};
 
 /// One `app` row, the columns `AppResponse.to_dict()` publishes.
@@ -109,7 +110,7 @@ pub async fn get_app_by_key(pool: &PgPool, key: &str) -> Result<Option<AppRow>, 
 }
 
 /// `DatabaseManager.list_plans(app_id=…, include_revoked=…)`: revoked excluded by default,
-/// and deliberately no `ORDER BY`.
+/// in [`PLAN_ORDER`].
 pub async fn list_plans(
     pool: &PgPool,
     app_id: Uuid,
@@ -119,7 +120,8 @@ pub async fn list_plans(
         "SELECT {PLAN_COLUMNS}
            FROM plan
           WHERE app_id = $1
-            AND ($2::boolean OR revoked = false)"
+            AND ($2::boolean OR revoked = false)
+          {PLAN_ORDER}"
     );
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(app_id)

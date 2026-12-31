@@ -124,7 +124,7 @@ At most one pending per `(run, gate)`: the partial unique index, not a handler. 
 
 ### 5.5 Andon
 
-`andon.engage` writes `andon_state` and emits `andon.engaged`; `runs.create` refuses `409 andon-engaged`; the poller skips engaged tenants; `release` reverses both. **Safety signal:** S06 exposes `conveyor_andon_engaged{tenant_id}` and `conveyor_andon_engaged_at_seconds` from the **worker's** scrape path, read from `andon_state` with a 1 s timeout. S14 alarms on `conveyor_andon_engaged == 1` **and** `absent()`: a dead exporter is an alarm, not a silence; never a request-driven cache (fr's gauge had no sample after a restore).
+`andon.engage` writes `andon_state` and emits `andon.engaged`; `runs.create` refuses `409 andon-engaged`; the poller skips engaged tenants; `release` reverses both. **Safety signal:** S06 exposes `conveyor_andon_engaged{tenant_id}` and `conveyor_andon_engaged_at_seconds` from the **serving process's** `GET /metrics`. A background task in that process reads `andon_state` and the outbox sequence pass after pass, one scoped transaction per active tenant; passes never overlap, each is bounded by 60 s and starts at most 15 s after the previous one ends, so a change to a tenant's stop appears by the end of the next full refresh; the scrape renders the last result, computes the engaged age at render time and waits for the database only in the 1 s `conveyor_db_up` probe. `conveyor_andon_last_refresh_timestamp_seconds` (unix seconds, no tenant label) is the start of the last **full** refresh: the tenant list and every active tenant's andon state and outbox sequence were read within the deadline. After a partial refresh the tenants that were read show their new state, the others keep their last state, and `conveyor_outbox_seq` and the timestamp stay unchanged; before the first full refresh none of these samples exist; an inactive tenant leaves at the next full refresh. S14 alarms on `conveyor_andon_engaged == 1`, on `absent()` **and** on a refresh timestamp more than 300 s old: a dead exporter or a stale state is an alarm, not a silence; never a request-driven cache (fr's gauge had no sample after a restore).
 
 ### 5.6 Comms
 
@@ -167,7 +167,7 @@ At most one pending per `(run, gate)`: the partial unique index, not a handler. 
 10. Approvals: 2 actions, dual control, `approval.expire`. `cargo test -p conveyor-api --test approval_dual`
 11. Human vs agent: one approval decided twice, `decided_by_kind` `human` then `agent`. `cargo test -p conveyor-api --test approval_dual -- decided_by_kind`
 12. Approval events + `approval.closed.emit` (payload only). `cargo test -p conveyor-server --test approval_expire`
-13. Andon: 2 actions, poller pause, gauge + timeout. `cargo test -p conveyor-server --test andon`
+13. Andon: 2 actions, poller pause, gauge refresh + refresh timestamp. `cargo test -p conveyor-server --test andon`
 14. `messages.send`, fan-out, `delivery.send` + backoff. `cargo test -p conveyor-server --test delivery_retry`
 15. `channel`: preferences, web delivery, Telegram webhook + reply→action. `cargo test -p conveyor-api --test channel_inbound`
 16. `notifications.list|update`. `cargo test -p conveyor-api --test notifications`
@@ -208,7 +208,7 @@ test -z "$(rg -n 'setInterval' crates/*/src apps/server/src || true)"   # empty
 
 1. **Approval expiry must not deliver after close.** Decision and expiry race on `WHERE status='pending'`; the loser emits nothing — re-read status in-tx.
 2. **A delivery row per recipient, not per message** — else "delivered once" is a convention.
-3. **Andon must not depend on the process holding the cord.** State is a row; the gauge scrapes.
+3. **Andon must not depend on the process holding the cord.** State is a row; the gauge is refreshed from it.
 4. **Handlers idempotent on `(kind, dedupe_key)`.** The index covers `pending`/`running`, so a `dead` job never blocks re-enqueue.
 5. **Claim `version` vs a legitimate renew.** The claim's version is the caller's `If-Match` (CONTRACT §3), bound to `$5`, never a body field. `cards.renew` takes `{card_id,claim_fence}` — the fence from the claim response — and re-checks it, never `version`: an unrelated `cards.update` bumps the version. `cards.release` takes `{card_id,claim_fence?}` and checks the fence when one is supplied.
 6. **`delivery` retention never prunes `pending`/`sent`** — terminal only, 30 days.

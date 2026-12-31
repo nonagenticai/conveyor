@@ -1,52 +1,58 @@
 //! The Prometheus recorder and the scrape endpoint.
 //!
 //! One `OnceLock` handle per process (the template/`strata_rag` pattern), so every test and
-//! every clone records into the same registry. A gauge that queries the database is
-//! evaluated under an explicit timeout: a scrape must answer `db_up 0` promptly during an
+//! every clone records into the same registry. The database probe is the only database wait in
+//! a scrape and has an explicit timeout: a scrape must answer `db_up 0` promptly during an
 //! outage, never hang until the client gives up and report the whole service down.
+//!
+//! The per-tenant gauges (the andon cord, the outbox) are read outside the scrape: the serving
+//! process calls [`Metrics::refresh_gauges`] again and again, and a scrape renders the last
+//! result together with the time of the last full refresh.
 
-use std::sync::OnceLock;
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
 use axum::extract::State;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use chrono::Utc;
+use chrono::{DateTime, Utc};
+use conveyor_domain::TenantId;
+use conveyor_store::andon::{CordSample, GaugeReads};
 use metrics::{describe_counter, describe_gauge, describe_histogram};
 use metrics_exporter_prometheus::{PrometheusBuilder, PrometheusHandle};
+use sqlx::PgPool;
 
 use crate::state::AppState;
 
 /// How long a scrape waits for the database before reporting it down.
 pub const GAUGE_TIMEOUT: Duration = Duration::from_secs(1);
 
-/// The process-wide recorder handle.
+/// The process-wide recorder handle, plus the refreshed gauges of one serving state.
 #[derive(Clone, Debug)]
 pub struct Metrics {
     handle: PrometheusHandle,
+    gauges: Arc<Mutex<GaugeSnapshot>>,
+}
+
+/// The last known per-tenant gauges. Clones of one [`Metrics`] share it.
+#[derive(Debug, Default)]
+struct GaugeSnapshot {
+    /// When the last full refresh began; `None` until one has succeeded.
+    refreshed_at: Option<DateTime<Utc>>,
+    cords: BTreeMap<TenantId, CordSample>,
+    outbox_seq: i64,
 }
 
 impl Metrics {
     /// Install the recorder once and return a handle to it. Calling this again (a test
-    /// binary, a second state) reuses the same registry.
+    /// binary, a second state) reuses the same registry; the refreshed gauges start empty.
     pub fn install() -> Self {
         static HANDLE: OnceLock<PrometheusHandle> = OnceLock::new();
         let handle = HANDLE.get_or_init(|| {
             describe_gauge!(
                 "conveyor_db_up",
                 "1 when the database answered the scrape probe inside the budget, else 0"
-            );
-            describe_gauge!(
-                "conveyor_outbox_seq",
-                "The highest committed event.seq across this process's tenants (0 when none)"
-            );
-            describe_gauge!(
-                "conveyor_andon_engaged",
-                "1 when the tenant's andon cord is engaged, else 0"
-            );
-            describe_gauge!(
-                "conveyor_andon_engaged_at_seconds",
-                "Seconds since the tenant's cord was engaged (0 when it is not engaged)"
             );
             describe_counter!(
                 "conveyor_http_requests_total",
@@ -70,6 +76,7 @@ impl Metrics {
         });
         Self {
             handle: handle.clone(),
+            gauges: Arc::default(),
         }
     }
 
@@ -88,40 +95,118 @@ impl Metrics {
         .record(elapsed.as_secs_f64());
     }
 
+    /// Run one refresh pass over every active tenant and publish what it read. Returns whether
+    /// the pass was a full refresh: everything was read before `deadline`, and no tenant took
+    /// longer than `tenant_limit`.
+    ///
+    /// Only a full refresh advances the timestamp and `conveyor_outbox_seq` and drops tenants
+    /// that are no longer active. After a partial one the tenants that were read show their new
+    /// state and the others keep their last state; before the first full refresh nothing is
+    /// published at all, so a process never shows a state without its age.
+    ///
+    /// The timestamp is the instant the pass **began**, so the age a reader computes from it is
+    /// never smaller than the real age of any state in the snapshot.
+    pub async fn refresh_gauges(
+        &self,
+        pool: &PgPool,
+        deadline: Duration,
+        tenant_limit: Duration,
+    ) -> bool {
+        let began = Utc::now();
+        let mut reads = GaugeReads::default();
+        let pass = conveyor_store::andon::gauge_snapshot(pool, tenant_limit, &mut reads);
+        let full = matches!(tokio::time::timeout(deadline, pass).await, Ok(true));
+        let cords = reads.cords.into_iter().map(|cord| (cord.tenant, cord));
+
+        let mut gauges = self.gauges();
+        if full {
+            *gauges = GaugeSnapshot {
+                refreshed_at: Some(began),
+                cords: cords.collect(),
+                outbox_seq: reads.outbox_seq,
+            };
+        } else {
+            if gauges.refreshed_at.is_some() {
+                gauges.cords.extend(cords);
+            }
+            tracing::warn!("gauge refresh was not complete; the refresh timestamp is unchanged");
+        }
+        full
+    }
+
     /// The exposition text.
     pub fn render(&self) -> String {
-        self.handle.render()
+        let mut text = self.handle.render();
+        text.push_str(&self.gauges().render(Utc::now()));
+        text
+    }
+
+    /// Every write replaces or extends the snapshot in one step, so a poisoned lock still
+    /// guards a consistent value.
+    fn gauges(&self) -> MutexGuard<'_, GaugeSnapshot> {
+        self.gauges.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl GaugeSnapshot {
+    /// The snapshot's exposition text, or nothing before the first full refresh.
+    ///
+    /// A recorder of its own formats it: the process-wide registry cannot forget a tenant's
+    /// samples, and one exporter keeps the names, labels and escaping identical everywhere.
+    fn render(&self, now: DateTime<Utc>) -> String {
+        let Some(refreshed_at) = self.refreshed_at else {
+            return String::new();
+        };
+        let recorder = PrometheusBuilder::new().build_recorder();
+        metrics::with_local_recorder(&recorder, || {
+            describe_gauge!(
+                "conveyor_andon_last_refresh_timestamp_seconds",
+                "Unix time of the last full refresh of the andon and outbox gauges"
+            );
+            describe_gauge!(
+                "conveyor_outbox_seq",
+                "The highest committed event.seq across this process's tenants (0 when none)"
+            );
+            describe_gauge!(
+                "conveyor_andon_engaged",
+                "1 when the tenant's andon cord is engaged, else 0"
+            );
+            describe_gauge!(
+                "conveyor_andon_engaged_at_seconds",
+                "Seconds since the tenant's cord was engaged (0 when it is not engaged)"
+            );
+            metrics::gauge!("conveyor_andon_last_refresh_timestamp_seconds")
+                .set(refreshed_at.timestamp() as f64);
+            metrics::gauge!("conveyor_outbox_seq").set(self.outbox_seq as f64);
+            for cord in self.cords.values() {
+                let label = cord.tenant.to_string();
+                metrics::gauge!("conveyor_andon_engaged", "tenant_id" => label.clone())
+                    .set(if cord.engaged { 1.0 } else { 0.0 });
+                // Seconds since the cord was pulled; 0 while not engaged (and 0 for an engaged
+                // row whose `engaged_at` was never stamped — absence must not read as a huge
+                // age).
+                let seconds = cord
+                    .engaged_at
+                    .filter(|_| cord.engaged)
+                    .map_or(0.0, |at| (now - at).num_seconds().max(0) as f64);
+                metrics::gauge!("conveyor_andon_engaged_at_seconds", "tenant_id" => label)
+                    .set(seconds);
+            }
+        });
+        recorder.handle().render()
     }
 }
 
 /// `GET /metrics`. Always 200: metrics exist precisely when the database does not.
+///
+/// The probe is the only database wait. The andon gauges are the estate-wide stop's safety
+/// signal (S06 §5.5, decision 5): they come from the background refresh, never from a
+/// request-driven cache, and carry the time of the last full refresh so a reader can judge
+/// their age.
 pub async fn metrics(State(state): State<AppState>) -> Response {
     let probe = tokio::time::timeout(GAUGE_TIMEOUT, conveyor_store::ping(&state.pool)).await;
     let up = matches!(probe, Ok(Ok(())));
     metrics::gauge!("conveyor_db_up").set(if up { 1.0 } else { 0.0 });
-
-    // The outbox gauge is evaluated under the same budget. It is computed per tenant in a
-    // scoped transaction because `event` is RLS'd: an unscoped `max(seq)` is 0 rows for the
-    // runtime role, and reading the sequence's `last_value` instead would report a
-    // rolled-back insert as progress (the sequence is not transactional).
-    if tokio::time::timeout(GAUGE_TIMEOUT, outbox_gauge(&state))
-        .await
-        .is_err()
-    {
-        tracing::warn!("outbox gauge exceeded the scrape budget; keeping the last value");
-    }
-
-    // The andon gauges are the estate-wide stop's safety signal (S06 §5.5, decision 5). They
-    // are read at scrape time from `andon_state`, never from a request-driven cache: fr's
-    // gauge had no sample at all after a restore, so S14 alarms on absence as well as on 1.
-    // A failure inside `gauge_snapshot` omits the affected samples (it warns) and a timeout
-    // leaves every previous value in place — a scrape must answer during an outage.
-    if tokio::time::timeout(GAUGE_TIMEOUT, andon_gauge(&state))
-        .await
-        .is_err()
-    {
-        tracing::warn!("andon gauge exceeded the scrape budget; keeping the last value");
-    }
 
     (
         StatusCode::OK,
@@ -132,59 +217,4 @@ pub async fn metrics(State(state): State<AppState>) -> Response {
         state.metrics.render(),
     )
         .into_response()
-}
-
-/// The highest committed `event.seq` visible across the tenants this process serves.
-///
-/// One scoped read per tenant: a fleet with many tenants would make this expensive, and
-/// that is deliberate — the alternative (a `BYPASSRLS` reader or the sequence's
-/// `last_value`) either breaks the tenancy model or lies after a rollback. A future
-/// per-tenant gauge with a bounded label set is the fix if the tenant count grows.
-async fn outbox_gauge(state: &AppState) {
-    let tenants = match conveyor_store::tenants::active_ids(&state.pool).await {
-        Ok(tenants) => tenants,
-        Err(error) => {
-            tracing::warn!(%error, "outbox gauge: tenant enumeration failed");
-            return;
-        }
-    };
-    let mut highest = 0i64;
-    for tenant in tenants {
-        match conveyor_store::outbox::max_seq(&state.pool, tenant).await {
-            Ok(Some(seq)) => highest = highest.max(seq),
-            Ok(None) => {}
-            Err(error) => {
-                tracing::warn!(%error, tenant = %tenant, "outbox gauge: read failed");
-                return;
-            }
-        }
-    }
-    metrics::gauge!("conveyor_outbox_seq").set(highest as f64);
-}
-
-/// The per-tenant andon state, for [`metrics`]'s scrape path.
-///
-/// One scoped read per active tenant lives in `store::andon::gauge_snapshot` (it is RLS'd;
-/// an unscoped read returns zero rows for the runtime role and would look exactly like "no
-/// tenant has ever pulled the cord"). A tenant with no row is `engaged = 0`, so the sample
-/// always exists; a tenant whose read failed is omitted and keeps its previous value, which
-/// is what S14's `absent()` alarm is for.
-async fn andon_gauge(state: &AppState) {
-    let now = Utc::now();
-    for (tenant, engaged, engaged_at) in conveyor_store::andon::gauge_snapshot(&state.pool).await {
-        let label = tenant.to_string();
-        metrics::gauge!("conveyor_andon_engaged", "tenant_id" => label.clone()).set(if engaged {
-            1.0
-        } else {
-            0.0
-        });
-        // Seconds since the cord was pulled; 0 while not engaged (and 0 for an engaged row
-        // whose `engaged_at` was never stamped — absence must not read as a huge age).
-        let seconds = if engaged {
-            engaged_at.map_or(0.0, |at| (now - at).num_seconds().max(0) as f64)
-        } else {
-            0.0
-        };
-        metrics::gauge!("conveyor_andon_engaged_at_seconds", "tenant_id" => label).set(seconds);
-    }
 }
