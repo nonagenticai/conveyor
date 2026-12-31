@@ -1,0 +1,77 @@
+# The approval fields a public pack may carry (#4720). A field that is not listed here is withheld.
+# Adding a line is the review: say in the PR who reads the field and why it may be public.
+#
+# <group> <field> <form> [words]
+#   uuid        a row id
+#   word        one of the words on the line
+#   reference   a row id, a git or content hash, `#` and an issue or pull-request number, an address
+#               of this repository's issues, pull requests, commits or runs, or a path in it
+#   target      `<noun>/<row id>[/<verb>]` or a row id; any other text is published as `withheld`
+#   evidence    references under the `evidence` fields below, at any depth
+#   scenario    the scenario key or `@verify` id of the definition-of-done row it stands in
+
+# approval.meta. The closure checks compare the target; an absent target would pass them.
+meta target target
+# The contract check reads which record a board decision is about.
+meta subject_kind word contract artifact adm_profile waiver compliance_review model
+meta subject_id uuid
+# The definition-set and closure checks resolve these governed records.
+meta charter_asset_id uuid
+meta closure_asset_id uuid
+meta delegation_ref uuid
+# The rework script finds its open change request by this id.
+meta change_id uuid
+# The closure check falls back to it when a row has no requester.
+meta taken_by uuid
+# The demo-credit and definition-of-done checks need the references.
+meta evidence evidence
+
+# The words a target may hold; lines of one kind add up.
+words noun architecture_artifact architecture_skill_assessment artifact benefit cadence capability card
+words noun comment custom_field document eval eval_case eval_metric gate_set incident kata label lesson
+words noun maturity_assessment model model_element model_relationship model_view opportunity page_spec
+words noun project project_deliverable project_dependency register repository research_claim
+words noun research_observation research_protocol_version secret site stakeholder strategy_brand_identity
+words noun strategy_claim task task_list trace_link tranche view_connection view_object wbs
+words verb archive autonomy close no-action-required profile retire review rotate unlink
+
+# One evidence item.
+evidence kind word governed_asset baseline lean_proof
+evidence id reference
+evidence ref reference
+evidence path reference
+evidence run_id uuid
+evidence step_id uuid
+evidence proof_id uuid
+evidence review_id uuid
+evidence document_id uuid
+evidence artifact_id uuid
+evidence contract_id uuid
+evidence model_id uuid
+evidence revision_id uuid
+evidence supersedes_id uuid
+evidence delegation_ref uuid
+evidence contract reference
+evidence baseline reference
+evidence change reference
+evidence supersedes reference
+evidence soaw reference
+evidence adr reference
+evidence cr reference
+evidence package reference
+evidence manifest reference
+evidence coverage_record reference
+evidence sha reference
+evidence content_hash reference
+evidence evidence reference
+# Demo credits only: the mark of a placeholder text under a field that is not listed.
+evidence withheld word placeholder
+
+# approval_decision.via. The delegation check resolves the reference.
+via channel word web internal mcp telegram webhook meeting
+via delegation_ref uuid
+
+# A definition-of-done row on a card.
+dod source word executed asserted
+dod scenario scenario
+dod scenario_id scenario

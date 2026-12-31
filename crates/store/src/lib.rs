@@ -67,6 +67,8 @@ pub mod annotations;
 pub mod app_review;
 pub mod approval;
 pub mod async_invocation;
+// #4720: the reviewed list of approval fields a public pack may carry.
+pub(crate) mod public_approval_meta;
 // T9 (SPEC_V2 §8.1, §10.3, D63): the TOGAF ADM store — the artefact repository, the tailored
 // profile, the board, the four contract kinds, the phase gate, compliance and assessments.
 pub mod architecture;

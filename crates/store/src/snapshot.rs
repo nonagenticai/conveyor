@@ -785,7 +785,7 @@ pub async fn snapshot_tx(
     // lesson names its programme, so neither needs a programme column of its own.
     // The demo record IS the designed approval row at gate `cadences.demo` (ADR 0030 §4); the
     // legacy `programme_demo_credit` table is superseded and no longer read.
-    let demo_credits = rows(
+    let mut demo_credits = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(jsonb_build_object(
                     'id', a.id::text,
@@ -1042,9 +1042,10 @@ pub async fn snapshot_tx(
     )
     .await?;
 
-    // `approval_decision` rows that record them. Explicit columns only; the gate metadata and
-    // the decision note pass the snapshot's redaction pass like every other public string.
-    let board_decisions = rows(
+    // `approval_decision` rows that record them. Explicit columns only. A decision's note is what
+    // a person typed, so it is not selected (#4599); the gate metadata follows the same rule as
+    // `work.approvals`.
+    let mut board_decisions = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.created_at DESC, t.id DESC), '[]'::jsonb) FROM (
              SELECT a.id, a.gate, a.kind, a.status, a.required_decisions, a.requested_by,
@@ -1052,7 +1053,7 @@ pub async fn snapshot_tx(
                     COALESCE((SELECT jsonb_agg(jsonb_build_object(
                          'id', d.id, 'approver_id', d.approver_id,
                          'approver_name', u.display_name, 'decision', d.decision,
-                         'note', d.note, 'decided_by_kind', d.decided_by_kind,
+                         'decided_by_kind', d.decided_by_kind,
                          'created_at', d.created_at)
                        ORDER BY d.created_at, d.id)
                        FROM approval_decision d LEFT JOIN app_user u ON u.id = d.approver_id
@@ -1726,6 +1727,12 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
+
+    // The last step before the sections are assembled, so every rule above has read the whole row.
+    crate::public_approval_meta::publish_reviewed_meta(&mut approvals);
+    crate::public_approval_meta::publish_reviewed_meta(&mut board_decisions);
+    crate::public_approval_meta::publish_reviewed_evidence(&mut demo_credits);
+    crate::public_approval_meta::publish_reviewed_via(&mut approval_decisions);
 
     Ok(SnapshotData {
         programme: section! {
@@ -3317,6 +3324,7 @@ async fn attach_work_package_specs(
                 }
             }
         }
+        crate::public_approval_meta::publish_reviewed_dod(&mut dod, &json!(scenarios));
         let published = json!({
             "story": {
                 "persona": input.story_persona,

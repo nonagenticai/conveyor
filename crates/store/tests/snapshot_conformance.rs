@@ -291,7 +291,7 @@ async fn the_snapshot_carries_the_cadence_credits_lessons_and_audit_fields() {
         "INSERT INTO approval (tenant_id, gate, kind, status, meta)
          VALUES ($1, 'cadences.demo', 'demo', 'approved', jsonb_build_object(
              'cadence_id', $2::text, 'deliverable_id', $3::text,
-             'evidence', '[{\"ref\": \"demo-1\"}]'::jsonb))",
+             'evidence', '[{\"ref\": \"docs/example/demo.md\"}]'::jsonb))",
     )
     .bind(f.tenant_id)
     .bind(cadence)
@@ -316,7 +316,7 @@ async fn the_snapshot_carries_the_cadence_credits_lessons_and_audit_fields() {
     assert_eq!(credits.len(), 1, "{credits:?}");
     assert_eq!(credits[0]["cadence_id"], cadence.to_string());
     assert_eq!(credits[0]["deliverable_id"], deliverable.to_string());
-    assert_eq!(credits[0]["evidence"][0]["ref"], "demo-1");
+    assert_eq!(credits[0]["evidence"][0]["ref"], "docs/example/demo.md");
     assert!(credits[0]["credited_at"].is_string(), "{}", credits[0]);
 
     let lessons = data.msp["lessons"].as_array().expect("lessons");

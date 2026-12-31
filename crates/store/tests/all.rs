@@ -246,6 +246,8 @@ mod seed_programme;
 mod seed_programme_definition;
 #[path = "seed_runnability.rs"]
 mod seed_runnability;
+#[path = "snapshot_approval_meta.rs"]
+mod snapshot_approval_meta;
 #[path = "snapshot_compliance.rs"]
 mod snapshot_compliance;
 #[path = "snapshot_conformance.rs"]
