@@ -8,22 +8,31 @@
 # @verify=MQFLOW.5 a PR already carrying a mergeQueueEntry is reported queued without enqueueing again
 # @verify=MQFLOW.6 the enqueue mutation answering already-in-queue is verified via mergeQueueEntry and treated as success
 # @verify=MQFLOW.7 the conflict check uses each PR's own baseRefName and only a main-based PR is enqueued
+# @verify=MQTOKEN.1 a ready pull request is enqueued with the App token; every other call uses the workflow token
+# @verify=MQTOKEN.2 the workflow's own token in place of the App token is refused, naming the token and the reason
+# @verify=MQTOKEN.3 a missing App token is refused without falling back to the workflow token
+# @verify=MQTOKEN.4 a queue entry waiting over ten minutes with no run is reported once per queue commit
+# @verify=MQTOKEN.5 merge-flow mints the App token with contents and pull-requests write only; only the sweep step gets it and the job token cannot write contents
 
 Offline: a fake `gh` on PATH records every call and serves fixture JSON, and a real temp git repo
 (bare origin + checkout) is the merge-tree fixture. No network, no auth, no compile.
 
-Usage: python3 scripts/ci/tests/test_merge_flow.py [MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|MQFLOW.7|all]
+Usage: python3 scripts/ci/tests/test_merge_flow.py [MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|MQFLOW.7|MQTOKEN.1|MQTOKEN.2|MQTOKEN.3|MQTOKEN.4|MQTOKEN.5|all]
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -39,7 +48,15 @@ DESCRIPTIONS = {
     "MQFLOW.5": "a PR already carrying a mergeQueueEntry is reported queued without enqueueing again",
     "MQFLOW.6": "the enqueue mutation answering already-in-queue is verified via mergeQueueEntry and treated as success",
     "MQFLOW.7": "the conflict check uses each PR's own baseRefName and only a main-based PR is enqueued",
+    "MQTOKEN.1": "a ready pull request is enqueued with the App token; every other call uses the workflow token",
+    "MQTOKEN.2": "the workflow's own token in place of the App token is refused, naming the token and the reason",
+    "MQTOKEN.3": "a missing App token is refused without falling back to the workflow token",
+    "MQTOKEN.4": "a queue entry waiting over ten minutes with no run is reported once per queue commit",
+    "MQTOKEN.5": "merge-flow mints the App token with contents and pull-requests write only; only the sweep step gets it and the job token cannot write contents",
 }
+
+WORKFLOW_TOKEN = "ghs_workflow_token_under_test"
+APP_TOKEN = "ghs_ci_bot_app_token_under_test"
 
 FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, re, sys
@@ -59,6 +76,7 @@ def save(st):
 
 
 def record(rec):
+    rec.setdefault("token", os.environ.get("GH_TOKEN", ""))
     with open(CALLS, "a") as f:
         f.write(json.dumps(rec) + "\n")
 
@@ -80,6 +98,7 @@ def flag(name, args):
 
 
 args = sys.argv[1:]
+record({"op": "call", "argv": args})
 
 if args[:1] == ["pr"]:
     st = load()
@@ -164,6 +183,10 @@ if args[:1] == ["api"]:
                 "id": "PR_" + pr,
                 "mergeQueueEntry": st.get("queue", {}).get(pr)}}}}))
             sys.exit(0)
+        if "mergeQueue(" in q:
+            print(json.dumps({"data": {"repository": {"mergeQueue": {
+                "entries": {"nodes": st.get("merge_queue", [])}}}}}))
+            sys.exit(0)
         die("unsupported graphql query: " + q[:80])
     m = re.match(r"^repos/[^/]+/[^/]+/commits/([0-9a-fA-F]+)/check-runs", path)
     if m and method.upper() == "GET":
@@ -201,6 +224,23 @@ if args[:1] == ["api"]:
         sys.exit(0)
     if path.startswith("repos/%s/compare/" % repo) and method.upper() == "GET":
         print(json.dumps({"status": "ahead", "ahead_by": 1, "behind_by": 0}))
+        sys.exit(0)
+    m = re.match(r"^repos/[^/]+/[^/]+/git/matching-refs/(.*)$", path)
+    if m and method.upper() == "GET":
+        prefix = "refs/" + m.group(1)
+        refs = [r for r in st.get("queue_refs", [])
+                if str(r.get("ref", "")).startswith(prefix)]
+        print(json.dumps(refs))
+        sys.exit(0)
+    m = re.match(r"^repos/[^/]+/[^/]+/actions/runs(?:\?(.*))?$", path)
+    if m and method.upper() == "GET":
+        sha = ""
+        for part in (m.group(1) or "").split("&"):
+            k, _, v = part.partition("=")
+            if k == "head_sha":
+                sha = v
+        runs = st.get("workflow_runs", {}).get(sha, [])
+        print(json.dumps({"total_count": len(runs), "workflow_runs": runs}))
         sys.exit(0)
     die("unsupported api call: %s %s" % (method, path))
 
@@ -301,6 +341,9 @@ def base_state(prs, pr_views, check_runs) -> dict:
         "pr_view": pr_views,
         "comments": {},
         "queue": {},
+        "merge_queue": [],
+        "queue_refs": [],
+        "workflow_runs": {},
         "check_runs": check_runs,
         "next_check_id": 5000,
         "node_to_pr": {f"PR_{n}": str(n) for n in pr_views},
@@ -311,7 +354,8 @@ def base_state(prs, pr_views, check_runs) -> dict:
     }
 
 
-def make_env(tmp: Path, state: dict):
+def make_env(tmp: Path, state: dict, *, workflow_token: str = WORKFLOW_TOKEN,
+             enqueue_token: str | None = APP_TOKEN):
     bindir = tmp / "bin"
     bindir.mkdir(exist_ok=True)
     gh = bindir / "gh"
@@ -325,6 +369,12 @@ def make_env(tmp: Path, state: dict):
     env["PATH"] = f"{bindir}{os.pathsep}{env.get('PATH', '')}"
     env["FAKE_GH_STATE"] = str(state_path)
     env["FAKE_GH_CALLS"] = str(calls_path)
+    env["GH_TOKEN"] = workflow_token
+    env["GITHUB_TOKEN"] = workflow_token
+    if enqueue_token is None:
+        env.pop("ENQUEUE_TOKEN", None)
+    else:
+        env["ENQUEUE_TOKEN"] = enqueue_token
     return env, state_path, calls_path
 
 
@@ -343,12 +393,72 @@ def check_wiring() -> None:
     wf = (ROOT / ".github" / "workflows" / "merge-flow.yml").read_text()
     assert "merge_flow.py" in wf, "workflow does not run scripts/ci/merge_flow.py"
     assert "checks: write" in wf, "workflow cannot create the merge-conflict check run"
-    assert "pull-requests: write" in wf, "workflow cannot comment or enqueue"
-    assert "contents: write" in wf, "workflow cannot call enqueuePullRequest"
+    assert "pull-requests: write" in wf, "workflow cannot post the conflict/stall comments"
+    assert "actions/create-github-app-token@" in wf, "workflow does not mint the App token"
+    assert "permission-contents: write" in wf, "App token cannot call enqueuePullRequest"
+    assert "permission-pull-requests: write" in wf, "App token cannot write pull requests"
+    assert "ENQUEUE_TOKEN: ${{ steps.app-token.outputs.token }}" in wf, \
+        "the App token is not passed to the sweep as the enqueue token"
     gates = json.loads((ROOT / "scripts/ci/workflow_gates.json").read_text())
     entry = gates["workflows"].get("merge-flow.yml")
     assert entry is not None, "workflow_gates.json has no merge-flow.yml entry"
     assert entry["class"] == "non-pr-event", entry["class"]
+
+
+def add_pr_ref(fx: dict, n: int, label: str) -> str:
+    """A clean PR head off main_tip for PR <n>, pushed as refs/pull/<n>/head."""
+    work = fx["work"]
+    git(work, "checkout", "-q", "-b", f"qtok{n}", fx["main_tip"])
+    (work / f"qtok-{n}.txt").write_text(f"{label}\n")
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", f"qtok {label}")
+    sha = git(work, "rev-parse", "HEAD")
+    git(work, "push", "-q", "origin", f"{sha}:refs/pull/{n}/head")
+    return sha
+
+
+def load_queue_alarm():
+    module_path = ROOT / "scripts/ci/queue_alarm.py"
+    spec = importlib.util.spec_from_file_location("queue_alarm_qtok", module_path)
+    qa = importlib.util.module_from_spec(spec)
+    sys.modules["queue_alarm_qtok"] = qa
+    spec.loader.exec_module(qa)
+    return qa
+
+
+def enqueue_call_records(calls_list: list[dict]) -> list[dict]:
+    return [c for c in calls_list
+            if c.get("op") == "enqueue"
+            or (c.get("op") == "call"
+                and any("enqueuePullRequest" in str(a) for a in c.get("argv", [])))]
+
+
+def _job_block(text: str, name: str) -> list[str]:
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if line == f"  {name}:"), None)
+    assert start is not None, f"workflow has no job {name}"
+    end = len(lines)
+    for j in range(start + 1, len(lines)):
+        line = lines[j]
+        if line.startswith("  ") and not line.startswith("    ") and line.rstrip().endswith(":"):
+            end = j
+            break
+    return lines[start:end]
+
+
+def _steps(block: list[str]) -> list[list[str]]:
+    steps: list[list[str]] = []
+    cur: list[str] | None = None
+    for line in block:
+        if line.startswith("      - "):
+            if cur is not None:
+                steps.append(cur)
+            cur = [line]
+        elif cur is not None:
+            cur.append(line)
+    if cur is not None:
+        steps.append(cur)
+    return steps
 
 
 # ── MQFLOW.1 ───────────────────────────────────────────────────────────────────────────────────
@@ -595,15 +705,261 @@ def scenario_7(tmp: Path) -> None:
     assert state["queue"].get("202") is not None, "the main-based PR was not enqueued"
 
 
+# @verify=MQTOKEN.1
+# ── MQTOKEN.1 ──────────────────────────────────────────────────────────────────────────────────
+def scenario_mqtoken_1(tmp: Path) -> None:
+    fx = build_git(tmp)
+    sha202 = fx["sha202"]
+    st = base_state(
+        prs=[prl(202, sha202, "issue/202-app-token")],
+        pr_views={"202": pr_view(sha202, "issue/202-app-token")},
+        check_runs={sha202: check_runs_for(sha202)},
+    )
+    env, sp, cp = make_env(tmp, st)
+    r = run_sweep(fx, env)
+    assert r.returncode == 0, f"sweep exited {r.returncode}: {r.stderr}"
+    all_calls = [c for c in calls(cp) if c["op"] == "call"]
+    enq_calls = [c for c in all_calls
+                 if any("enqueuePullRequest" in str(a) for a in c.get("argv", []))]
+    assert len(enq_calls) == 1, f"expected one enqueue invocation, got {enq_calls}"
+    assert enq_calls[0]["token"] == APP_TOKEN, \
+        f"the enqueue used {enq_calls[0]['token']!r}, not the App token"
+    others = [c for c in all_calls if c not in enq_calls]
+    assert others, "the sweep made no other gh call"
+    bad = [c for c in others if c["token"] != WORKFLOW_TOKEN]
+    assert not bad, f"non-enqueue calls did not use the workflow token: {bad[:3]}"
+    state = json.loads(sp.read_text())
+    assert state["queue"].get("202") is not None, "mergeQueueEntry not verified/non-null"
+    assert "PR #202: enqueued" in r.stdout, r.stdout
+
+    # queue_alarm.py's enqueue carries the same split: the App token for the enqueue, the
+    # workflow token for the node-id read.
+    qa = load_queue_alarm()
+    before = len(calls(cp))
+    with mock.patch.dict(os.environ, env, clear=True):
+        qa.enqueue(REPO, 202)
+    qa_calls = [c for c in calls(cp)[before:] if c["op"] == "call"]
+    qa_enq = [c for c in qa_calls
+              if any("enqueuePullRequest" in str(a) for a in c.get("argv", []))]
+    assert len(qa_enq) == 1 and qa_enq[0]["token"] == APP_TOKEN, qa_enq
+    qa_other = [c for c in qa_calls if c not in qa_enq]
+    assert qa_other and all(c["token"] == WORKFLOW_TOKEN for c in qa_other), qa_other
+
+
+# @verify=MQTOKEN.2
+# ── MQTOKEN.2 ──────────────────────────────────────────────────────────────────────────────────
+def scenario_mqtoken_2(tmp: Path) -> None:
+    fx = build_git(tmp)
+    sha202 = fx["sha202"]
+    st = base_state(
+        prs=[prl(202, sha202, "issue/202-workflow-token")],
+        pr_views={"202": pr_view(sha202, "issue/202-workflow-token")},
+        check_runs={sha202: check_runs_for(sha202)},
+    )
+    env, sp, cp = make_env(tmp, st, enqueue_token=WORKFLOW_TOKEN)
+    r = run_sweep(fx, env)
+    assert r.returncode != 0, \
+        f"the sweep accepted the workflow token for the enqueue: {r.stdout}"
+    enq = enqueue_call_records(calls(cp))
+    assert not enq, f"the workflow token was used to enqueue: {enq}"
+    msg = r.stderr + r.stdout
+    assert "workflow's own token" in msg.lower(), msg
+    assert "GITHUB_TOKEN" in msg, msg
+    assert "no workflow runs" in msg, msg
+    state = json.loads(sp.read_text())
+    assert state["queue"].get("202") is None, "the PR was enqueued despite the refusal"
+
+    qa = load_queue_alarm()
+    with mock.patch.dict(os.environ, env, clear=True), \
+            mock.patch.object(qa, "gh_json") as gh:
+        try:
+            qa.enqueue(REPO, 202)
+        except RuntimeError as exc:
+            qa_msg = str(exc)
+        else:
+            raise AssertionError("queue_alarm.enqueue accepted the workflow token")
+    assert gh.call_count == 0, "queue_alarm.enqueue called gh before refusing the token"
+    assert "workflow's own token" in qa_msg.lower(), qa_msg
+    assert "GITHUB_TOKEN" in qa_msg and "no workflow runs" in qa_msg, qa_msg
+
+
+# @verify=MQTOKEN.3
+# ── MQTOKEN.3 ──────────────────────────────────────────────────────────────────────────────────
+def scenario_mqtoken_3(tmp: Path) -> None:
+    fx = build_git(tmp)
+    sha202 = fx["sha202"]
+    st = base_state(
+        prs=[prl(202, sha202, "issue/202-missing-app-token")],
+        pr_views={"202": pr_view(sha202, "issue/202-missing-app-token")},
+        check_runs={sha202: check_runs_for(sha202)},
+    )
+    env, sp, cp = make_env(tmp, st, enqueue_token=None)
+    r = run_sweep(fx, env)
+    assert r.returncode != 0, f"the sweep enqueued without an App token: {r.stdout}"
+    enq = enqueue_call_records(calls(cp))
+    assert not enq, f"the workflow token was used as a fallback: {enq}"
+    msg = r.stderr + r.stdout
+    assert "App token" in msg, msg
+    assert "ENQUEUE_TOKEN" in msg, msg
+    assert "not used" in msg, msg
+    state = json.loads(sp.read_text())
+    assert state["queue"].get("202") is None, "the PR was enqueued without an App token"
+
+    qa = load_queue_alarm()
+    with mock.patch.dict(os.environ, env, clear=True), \
+            mock.patch.object(qa, "gh_json") as gh:
+        try:
+            qa.enqueue(REPO, 202)
+        except RuntimeError as exc:
+            qa_msg = str(exc)
+        else:
+            raise AssertionError("queue_alarm.enqueue accepted a missing App token")
+    assert gh.call_count == 0, "queue_alarm.enqueue called gh before refusing the missing token"
+    assert "App token" in qa_msg and "ENQUEUE_TOKEN" in qa_msg, qa_msg
+    assert "not used" in qa_msg and "GITHUB_TOKEN" in qa_msg, qa_msg
+
+
+# @verify=MQTOKEN.4
+# ── MQTOKEN.4 ──────────────────────────────────────────────────────────────────────────────────
+def scenario_mqtoken_4(tmp: Path) -> None:
+    fx = build_git(tmp)
+    now = datetime.now(timezone.utc)
+    old = (now - timedelta(minutes=20)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    older = (now - timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    recent = (now - timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    q_stall, q_runs, q_recent, q_started = "9a" * 20, "8b" * 20, "7c" * 20, "6d" * 20
+    entries_spec = [
+        (410, "stalled", q_stall, old, []),
+        (411, "with-runs", q_runs, older,
+         [{"id": 9001, "event": "merge_group", "status": "completed",
+           "conclusion": "success", "head_sha": q_runs}]),
+        (412, "recent", q_recent, recent, []),
+        (413, "runs-just-started", q_started, older,
+         [{"id": 9002, "event": "merge_group", "status": "in_progress",
+           "conclusion": None, "head_sha": q_started}]),
+    ]
+    prs, pr_views, check_runs = [], {}, {}
+    nodes, refs, runs_by_sha, queue = [], [], {}, {}
+    for pos, (n, label, qsha, enqueued_at, runs) in enumerate(entries_spec, start=1):
+        sha = add_pr_ref(fx, n, label)
+        prs.append(prl(n, sha, f"issue/{n}-{label}"))
+        pr_views[str(n)] = pr_view(sha, f"issue/{n}-{label}")
+        check_runs[sha] = check_runs_for(sha)
+        queue[str(n)] = {"position": pos, "state": "AWAITING_CHECKS"}
+        nodes.append({
+            "position": pos, "state": "AWAITING_CHECKS", "enqueuedAt": enqueued_at,
+            "baseCommit": {"oid": fx["main_tip"]}, "headCommit": {"oid": sha},
+            "pullRequest": {"number": n},
+        })
+        refs.append({"ref": f"refs/heads/gh-readonly-queue/main/pr-{n}-{fx['main_tip']}",
+                     "object": {"sha": qsha, "type": "commit"}})
+        runs_by_sha[qsha] = runs
+    st = base_state(prs, pr_views, check_runs)
+    st["queue"] = queue
+    st["merge_queue"] = nodes
+    st["queue_refs"] = refs
+    st["workflow_runs"] = runs_by_sha
+    env, sp, cp = make_env(tmp, st)
+
+    r1 = run_sweep(fx, env)
+    assert r1.returncode == 0, f"sweep 1 exited {r1.returncode}: {r1.stderr}"
+    state = json.loads(sp.read_text())
+    stalled_comments = state["comments"].get("410", [])
+    assert len(stalled_comments) == 1, \
+        f"expected one stall comment on #410, got {stalled_comments}"
+    body = stalled_comments[0]
+    assert q_stall in body, f"comment does not name the queue commit {q_stall}: {body!r}"
+    assert "next step" in body.lower(), f"comment does not name the next step: {body!r}"
+    for other in ("411", "412", "413"):
+        assert not state["comments"].get(other), \
+            f"PR #{other} should get no stall comment: {state['comments'].get(other)}"
+    assert not [c for c in calls(cp) if c["op"] == "enqueue"], "a queued PR was enqueued"
+    assert "PR #410" in r1.stdout and "queue stall" in r1.stdout, r1.stdout
+
+    r2 = run_sweep(fx, env)
+    assert r2.returncode == 0, f"sweep 2 exited {r2.returncode}: {r2.stderr}"
+    state = json.loads(sp.read_text())
+    assert len(state["comments"].get("410", [])) == 1, \
+        f"the second sweep commented again: {state['comments'].get('410')}"
+    for other in ("411", "412", "413"):
+        assert not state["comments"].get(other), state["comments"].get(other)
+
+
+# @verify=MQTOKEN.5
+# ── MQTOKEN.5 ──────────────────────────────────────────────────────────────────────────────────
+def scenario_mqtoken_5(tmp: Path) -> None:
+    wf = (ROOT / ".github" / "workflows" / "merge-flow.yml").read_text()
+    lines = wf.splitlines()
+
+    # The workflow-level token stays read-only.
+    top = next((i for i, line in enumerate(lines) if line == "permissions:"), None)
+    assert top is not None, "workflow has no top-level permissions block"
+    wf_perms = []
+    for line in lines[top + 1:]:
+        if line.strip() and not line.startswith("  "):
+            break
+        if line.startswith("  ") and line.strip():
+            wf_perms.append(line.strip())
+    assert "contents: read" in wf_perms, wf_perms
+    assert not [p for p in wf_perms if p.endswith(": write")], wf_perms
+
+    job = _job_block(wf, "merge-flow")
+    # The job's own token cannot write contents.
+    jp = next((i for i, line in enumerate(job) if line.rstrip() == "    permissions:"), None)
+    assert jp is not None, "the merge-flow job has no permissions block"
+    job_perms = []
+    for line in job[jp + 1:]:
+        if line.strip() and not line.startswith("      "):
+            break
+        stripped = line.split("#", 1)[0].strip()
+        if stripped:
+            job_perms.append(stripped)
+    assert "contents: write" not in job_perms, \
+        f"the merge-flow job's own token can write contents: {job_perms}"
+    assert "checks: write" in job_perms and "pull-requests: write" in job_perms, job_perms
+
+    steps = _steps(job)
+    mint = [s for s in steps if any(line.strip() == "id: app-token" for line in s)]
+    assert len(mint) == 1, f"expected one App token step, found {len(mint)}"
+    mint_text = "\n".join(mint[0])
+    assert "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc" in mint_text
+    assert "app-id: ${{ secrets.CI_BOT_APP_ID }}" in mint_text
+    assert "private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}" in mint_text
+    perms = re.findall(r"^\s*permission-([a-z][a-z-]*):\s*(read|write)\s*(?:#.*)?$",
+                       mint_text, re.M)
+    assert sorted(perms) == [("contents", "write"), ("pull-requests", "write")], \
+        f"the App token is not scoped to contents and pull-requests write only: {perms}"
+
+    sweep = [s for s in steps
+             if any("python3 scripts/ci/merge_flow.py" in line for line in s)]
+    assert len(sweep) == 1, "expected one sweep step running merge_flow.py"
+    sweep_text = "\n".join(sweep[0])
+    holders = [line for line in lines
+               if not line.lstrip().startswith("#")
+               and "steps.app-token.outputs.token" in line]
+    assert len(holders) == 1, f"the App token is passed more than once: {holders}"
+    assert holders[0] == "          ENQUEUE_TOKEN: ${{ steps.app-token.outputs.token }}", \
+        holders[0]
+    assert holders[0] in sweep_text, "the App token is not in the sweep step's env"
+    assert "GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}" in sweep_text, sweep_text
+    for other in [s for s in steps if s is not sweep[0]]:
+        assert "steps.app-token.outputs.token" not in "\n".join(other), \
+            "only the sweep step may receive the App token"
+
+
 SCENARIOS = {"MQFLOW.1": scenario_1, "MQFLOW.2": scenario_2, "MQFLOW.3": scenario_3,
              "MQFLOW.4": scenario_4, "MQFLOW.5": scenario_5, "MQFLOW.6": scenario_6,
-             "MQFLOW.7": scenario_7}
+             "MQFLOW.7": scenario_7,
+             "MQTOKEN.1": scenario_mqtoken_1, "MQTOKEN.2": scenario_mqtoken_2,
+             "MQTOKEN.3": scenario_mqtoken_3, "MQTOKEN.4": scenario_mqtoken_4,
+             "MQTOKEN.5": scenario_mqtoken_5}
 
 
 def main(argv: list[str]) -> int:
     want = argv[1] if len(argv) > 1 else "all"
     if want != "all" and want not in SCENARIOS:
-        print(f"usage: {argv[0]} MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|MQFLOW.7|all", file=sys.stderr)
+        print(f"usage: {argv[0]} MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|MQFLOW.7|"
+              "MQTOKEN.1|MQTOKEN.2|MQTOKEN.3|MQTOKEN.4|MQTOKEN.5|all", file=sys.stderr)
         return 2
     selected = list(SCENARIOS) if want == "all" else [want]
     failed = 0

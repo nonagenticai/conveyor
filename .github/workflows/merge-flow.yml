@@ -25,7 +25,9 @@
 #
 # INVARIANT: this workflow never merges a pull request, never approves a review, never pushes
 # and never labels. Its writes are one conflict comment per head, the non-required
-# `merge-conflict` check run, and the queue enqueue of a required-green head whose base is main.
+# `merge-conflict` check run, one queue-stall comment per stalled queue commit, and the queue
+# enqueue of a required-green head whose base is main — made with the ci-bot App token, because
+# GitHub starts no workflow runs for merge_group events caused by GITHUB_TOKEN (#4643).
 #
 # WHY PUSH IS A TRIGGER, NOT ONLY THE CRON
 # ----------------------------------------
@@ -72,12 +74,13 @@ jobs:
     runs-on: arc-small
     timeout-minutes: 20
     permissions:
-      # contents: write — the merge-queue enqueue call (`enqueuePullRequest` in
-      # scripts/ci/merge_flow.py), same requirement the queue-alarm job records for the same call.
-      contents: write
+      # contents: read — checkout and the PR/base ref fetches for `git merge-tree`. The enqueue
+      # is not made with this token: it runs as the ci-bot App (step below), so the job's own
+      # token cannot write contents.
+      contents: read
       # checks: write — the non-required `merge-conflict` check run on the PR head.
       checks: write
-      # pull-requests: write — the conflict comment on the PR and the merge-queue enqueue.
+      # pull-requests: write — the conflict and queue-stall comments on the PR.
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -88,9 +91,30 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # ⛔ The enqueue must be made by the ci-bot GitHub App, not by the workflow's own token:
+      # GitHub starts no workflow runs for merge_group events caused by GITHUB_TOKEN, so an entry
+      # enqueued with it gets a queue commit with no run (#4640). Only the sweep step receives
+      # this token, as ENQUEUE_TOKEN; every other call stays on GH_TOKEN.
+      - name: mint the ci-bot App token (an App enqueue starts the merge_group runs)
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
+          # secrets by design (no environment holds them); the publish jobs are their other
+          # consumers.
+          app-id: ${{ secrets.CI_BOT_APP_ID }}
+          # zizmor: ignore[secrets-outside-env] — same credential, same reason as `app-id` above.
+          private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
+          # Scoped to the enqueue call this job makes: contents write (enqueuePullRequest) and
+          # pull requests write (merge queue entry). The token never inherits the app's blanket
+          # installation permissions (zizmor github-app).
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: merge-flow sweep
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ENQUEUE_TOKEN: ${{ steps.app-token.outputs.token }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           set -euo pipefail

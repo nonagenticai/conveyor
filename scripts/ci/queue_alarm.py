@@ -164,17 +164,19 @@ def classify_main(argv: list[str]) -> int:
     return 0
 
 
-def sh(args: list[str], stdin: str | None = None, timeout: int = 180) -> subprocess.CompletedProcess:
+def sh(args: list[str], stdin: str | None = None, timeout: int = 180,
+       env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     try:
-        return subprocess.run(args, input=stdin, capture_output=True, text=True, timeout=timeout)
+        return subprocess.run(args, input=stdin, capture_output=True, text=True,
+                              timeout=timeout, env=env)
     except subprocess.TimeoutExpired as exc:
         out = exc.stdout if isinstance(exc.stdout, str) else (exc.stdout or b"").decode("utf-8", "replace")
         err = exc.stderr if isinstance(exc.stderr, str) else (exc.stderr or b"").decode("utf-8", "replace")
         return subprocess.CompletedProcess(args, 124, out, (err or "") + f"\ntimeout after {timeout}s")
 
 
-def gh_json(args: list[str], timeout: int = 180):
-    cp = sh(["gh", *args], timeout=timeout)
+def gh_json(args: list[str], timeout: int = 180, env: dict[str, str] | None = None):
+    cp = sh(["gh", *args], timeout=timeout, env=env)
     if cp.returncode != 0:
         raise RuntimeError(f"gh {' '.join(args[:3])} failed: {cp.stderr.strip()[:300]}")
     return json.loads(cp.stdout)
@@ -645,13 +647,49 @@ def drop_label(repo: str, n: int, label: str) -> bool:
 
 ENQUEUE_Q = ("mutation($id: ID!) { enqueuePullRequest(input: { pullRequestId: $id }) "
              "{ mergeQueueEntry { position state } } }")
+ENQUEUE_TOKEN_ENV = "ENQUEUE_TOKEN"
+WORKFLOW_TOKEN_ENVS = ("GH_TOKEN", "GITHUB_TOKEN")
+TOKEN_REFUSAL_REASON = (
+    "GitHub starts no workflow runs for merge_group events caused by GITHUB_TOKEN"
+)
+
+
+def enqueue_token() -> str:
+    """The GitHub App token for the enqueue mutation, checked before it is used (#4643).
+
+    GitHub starts no workflow runs for `merge_group` events caused by a workflow's own
+    GITHUB_TOKEN, so the enqueue must be an App action. A missing App token (ENQUEUE_TOKEN) is
+    refused without falling back to the workflow token, and the workflow's own token passed in
+    its place is refused, naming the token and the reason.
+    """
+    app = (os.environ.get(ENQUEUE_TOKEN_ENV) or "").strip()
+    if not app:
+        raise RuntimeError(
+            f"refusing to enqueue: the App token is missing ({ENQUEUE_TOKEN_ENV} is unset or "
+            "empty); the workflow's own token (GH_TOKEN/GITHUB_TOKEN) is not used instead "
+            f"because {TOKEN_REFUSAL_REASON}"
+        )
+    own = [name for name in WORKFLOW_TOKEN_ENVS
+           if (os.environ.get(name) or "").strip() == app]
+    if own:
+        raise RuntimeError(
+            f"refusing to enqueue with the workflow's own token: {ENQUEUE_TOKEN_ENV} equals "
+            f"{'/'.join(own)} (secrets.GITHUB_TOKEN), not a GitHub App token; "
+            f"{TOKEN_REFUSAL_REASON}"
+        )
+    return app
 
 
 def enqueue(repo: str, n: int) -> dict:
+    """Enqueue PR <n> with the GitHub App token; every other call stays on the workflow token."""
+    token = enqueue_token()
     node = gh_json(["pr", "view", str(n), "-R", repo, "--json", "id"]).get("id")
     if not node:
         raise RuntimeError("the PR node id is unreadable")
-    return gh_json(["api", "graphql", "-f", f"query={ENQUEUE_Q}", "-F", f"id={node}"])
+    env = dict(os.environ)
+    env["GH_TOKEN"] = token
+    return gh_json(["api", "graphql", "-f", f"query={ENQUEUE_Q}", "-F", f"id={node}"],
+                   env=env)
 
 
 def enqueue_guards(state: dict, pr: int, enqueued: str, current: str) -> list[str]:
@@ -777,7 +815,8 @@ def infra_green(args, run: dict, pr: int, state: dict, enqueued: str, current: s
             msg = "Infra re-run is green; the same head was re-enqueued once."
         except RuntimeError as exc:
             msg = (f"Infra re-run is green, but the enqueue failed: {exc}. "
-                   "Re-enqueue by hand (the token may lack contents:write).")
+                   "Re-enqueue by hand (a missing App token or one without contents/pull-requests "
+                   "write cannot enqueue).")
             print(f"PR #{pr}: enqueue failed: {exc}", file=sys.stderr)
     body = INFRA_DONE.format(run=rid).strip() + "\n" + msg
     sh(["gh", "pr", "comment", str(pr), "-R", args.repo, "--body-file", "-"], stdin=body)
