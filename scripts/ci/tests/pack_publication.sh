@@ -64,13 +64,21 @@ def sh(*args, cwd=None, stdin=None, ok=True, env=None):
     return done.returncode, out
 
 
+def renew(live):
+    """What the build does with an ADR row whose source in this repository changed."""
+    live["data"]["artefacts.json"]["governed_assets"][0].update(
+        status="approved", updated_at="2026-01-01T00:00:00Z", meta={"content_sha256": "2" * 64})
+
+
 def pack(rows=40, rule=RULE):
     """A made-up pack: data files by name, and pages."""
     cards = [{"id": f"card-{n}", "name": f"Work item {n}", "note": f"Note {n}"} for n in range(rows)]
     files = {
         "work.json": {"cards": cards, "runs": [{"id": f"run-{n}", "state": f"done {n}"} for n in range(rows)]},
         "artefacts.json": {"documents": [{"id": "doc-1", "title": "A plan"}],
-                           "governed_assets": [{"id": "asset-1", "status": "draft"}]},
+                           "generated_at": "2026-01-01T00:00:00Z",
+                           "governed_assets": [{"id": "asset-1", "key": "adr-0001", "kind": "adr", "title": "A choice",
+                                                "status": "draft", "meta": {"content_sha256": "1" * 64}}]},
     }
     manifest = {"schema": "design-snapshot/v1", "generated_at": "2026-01-01T00:00:00Z", "files": []}
     if rule:
@@ -383,6 +391,7 @@ def rule_required(box):
     old = pack(rule=None)
     box.publish(old)
     passed(box.check(old, names=False), "already published")
+    merge_run(box)
 
 
 CONVEYOR = '''#!/usr/bin/env python3
@@ -505,12 +514,98 @@ def second_look(box):
         refused(script)  # the record of the push step does not replace the list
         passed(look(script, listed))
         assert output.read_text() == f"commit={box.staged()}\n"
-    # The bundle that is already published is no new publication: the run goes on to its write step,
-    # also without a list (PACKGUARD.14). Only a new bundle stops here.
-    box.git("push", "-q", "-f", "origin", f"{box.staged()}:{LIVE}")
+
+
+PUSHES = {
+    WORKFLOWS[0]: ["refs/heads/design-pack-live", "refs/tags/design-pack-data-at/${GITHUB_SHA}"],
+    WORKFLOWS[1]: ["refs/heads/record-live"],
+}
+
+
+def push_targets(text):
+    """The refs that a workflow pushes to, each in the form <commit>:<ref>."""
+    joined = re.sub(r"\\\n\s*", " ", text)
+    joined = re.sub(r"(?m)^\s*#.*$", "", joined)
+    pins = dict(re.findall(r'(?m)^\s*(\w+)="(refs/[^"]+)"$', joined))
+    pushes = re.findall(r"git push ([^\n;]*)", joined)
+    targets = [re.search(r'"\$commit:([^"]+)"', push) for push in pushes]
+    assert pushes and all(targets), "a push without a plain target"
+    return [pins.get(t[1].removeprefix("$"), t[1]) for t in targets]
+
+
+def merge_run(box):
+    """A run after a merge: the published bundle again, or a stop. Such a run gives no input.
+
+    The stored bundle has a name of the list, as a bundle from before the list can have.
+    """
+    output = box.home / "output"
+    env = {"PACK_CHECK_REF": STAGED, "GITHUB_OUTPUT": str(output)}
+    listed = {**env, "PUBLIC_PACK_PRIVATE_NAMES": box.names.read_text()}
+    scripts = []
+
+    def look(script, env):
+        output.unlink(missing_ok=True)
+        result = sh("bash", "-c", script, cwd=box.dir, ok=False, env=env)
+        assert NAME.lower() not in result[1].lower(), "the log shows a name"
+        assert not re.search(r"\bline \d|\bentr(y|ies)\b|\d+ name", result[1]), result[1]
+        return result
+
+    for path, wanted in PUSHES.items():
+        text = (ROOT / path).read_text()
+        assert push_targets(text) == wanted, f"{path} pushes to {push_targets(text)}"
+        steps = step_blocks(path)
+        step = steps[second_look_order(steps)]
+        assert STAGED in step, f"{path} does not check the stored bundle"
+        scripts.append(re.sub(r"(?m)^ {10}", "", step.split("        run: |\n", 1)[1]))
+    bundle = pack(rule=None)  # like the packs of today
+    bundle["data"]["work.json"]["cards"][1]["note"] = f"Written with {NAME}"
+    commit = box.commit(bundle)
+    box.git("push", "-q", "-f", "origin", f"{commit}:{STAGED}")
+    live = copy.deepcopy(bundle)
+    renew(live)
+    live["data"]["coverage.json"] = {"made": "from source"}
+    box.publish(live)
+    before = sh("git", "-C", str(box.origin), "for-each-ref")
     for script in scripts:
-        passed(look(script, env), "there is nothing new to scan")
-        assert output.exists()
+        for secret in (env, listed):
+            result = look(script, secret)
+            passed(result, "there is nothing new to scan",
+                   f"pack-publication: manifest_sha256 {manifest_sum(bundle)}",
+                   f"pack-publication: published manifest_sha256 {manifest_sum(bundle)}")
+            assert output.read_text() == f"commit={commit}\n"
+    # Any other bundle: a changed value, a new row, a new file, a changed page, another export, a
+    # changed asset. Each still has the name, also when it names the rule and the list.
+    for change in ("value", "row", "file", "page", "manifest", "asset", "asset text", "new asset"):
+        new = copy.deepcopy(bundle)
+        cards = new["data"]["work.json"]["cards"]
+        assets = new["data"]["artefacts.json"]["governed_assets"]
+        if change == "value":
+            cards[0]["note"] = "another note"
+        elif change == "row":
+            cards.append({"id": "card-new", "name": "Another item"})
+        elif change == "file":
+            new["data"]["more.json"] = {"rows": []}
+        elif change == "page":
+            new["docs"]["output-one.html"] = "<p>Another page</p>\n"
+        elif change == "manifest":
+            new["data"]["manifest.json"]["generated_at"] = "2026-01-02T00:00:00Z"
+        elif change == "asset":
+            assets[0]["owner"] = "somebody"
+        elif change == "asset text":
+            assets[0].update(title="Another choice", meta={"content_sha256": "2" * 64})
+        else:
+            assets.append({"id": "asset-2", "key": "adr-0002", "kind": "adr", "title": "New"})
+        ruled = copy.deepcopy(new)
+        ruled["data"]["manifest.json"]["publication_rule"] = RULE
+        for number, reason in ((box.commit(new), "STOP the manifest does not name the publication rule"),
+                                (stamped(box, ruled), "STOP 1 hit(s): private name")):
+            box.git("push", "-q", "-f", "origin", f"{number}:{STAGED}")
+            for script in scripts:
+                stopped(look(script, listed), reason)
+                assert not output.exists(), f"{change}: a stopped check names a commit"
+                stopped(look(script, env), "the list cannot be used")
+    box.git("push", "-q", "-f", "origin", f"{commit}:{STAGED}")
+    assert sh("git", "-C", str(box.origin), "for-each-ref") == before, "the check changed a ref"
 
 
 def nothing_new(box):
@@ -519,7 +614,7 @@ def nothing_new(box):
     bundle["data"]["snapshot.js"] = "window.PACK = " + json.dumps(script) + ";\n"
     live = copy.deepcopy(bundle)
     live["data"]["coverage.json"] = {"made": "from source, with a new text"}
-    live["data"]["artefacts.json"]["governed_assets"][0]["status"] = "approved"
+    renew(live)
     script = {"schema": 1, "artefacts": live["data"]["artefacts.json"], "rework": {"rows": []}}
     live["data"]["snapshot.js"] = "window.PACK = " + json.dumps(script) + ";\n"
     live["docs"]["standards.html"] = "<p>rendered from source</p>\n"

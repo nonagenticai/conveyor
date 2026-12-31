@@ -89,6 +89,9 @@ SOURCE_BUILT = {
 # Files that an older bundle may carry and the installer never copies.
 NOT_INSTALLED = {"actions.json", "issues.json", "assessment.json"}
 
+# What the build renews in an ADR row from its source (docs/design/scripts/publish-standards.sh).
+RENEWED = {"meta", "status", "title", "updated_at"}
+
 PATTERNS = public_text.read_patterns()
 # Named, so that a Python before 3.14 can read this file too.
 NOT_JSON = (UnicodeDecodeError, json.JSONDecodeError, RecursionError)
@@ -417,33 +420,74 @@ def texts(files: dict[str, bytes]) -> Iterator[tuple[str, str, str]]:
             yield path, row, text
 
 
+def same_assets(old: Any, new: Any, stamp: Any) -> bool:
+    """Whether the published assets are those of the bundle after the build.
+
+    The build adds an ADR row that the bundle lacks, and it renews an ADR row whose source changed.
+    It gives both the time of the bundle. Every other difference is another bundle.
+    """
+    if not isinstance(old, list) or not isinstance(new, list) or len(old) < len(new):
+        return bool(old == new)
+
+    def built(row: Any) -> bool:
+        return isinstance(row, dict) and row.get("kind") == "adr" and row.get("updated_at") == stamp
+
+    def kept(row: dict[str, Any]) -> dict[str, Any]:
+        return {key: value for key, value in row.items() if key not in RENEWED}
+
+    def source(row: dict[str, Any]) -> Any:
+        meta = row.get("meta")
+        return meta.get("content_sha256") if isinstance(meta, dict) else None
+
+    for before, row in zip(old, new, strict=False):
+        if before == row:
+            continue
+        if not isinstance(row, dict) or not built(before) or kept(before) != kept(row):
+            return False
+        if source(before) == source(row):
+            return False
+    return all(map(built, old[len(new) :]))
+
+
 def same_bundle(old: dict[str, bytes], new: dict[str, bytes]) -> bool:
     """Whether `old` is the published form of `new`.
 
-    The build replaces the governed assets that have a source file in this repository, in
-    `artefacts.json` and in its copy in `snapshot.js`, and it adds the rework register to that copy.
-    Nothing else of a bundle changes when it is published.
+    The build renews the ADR rows in `artefacts.json` and in its copy in `snapshot.js`, it adds the
+    rework register to that copy, and it lists its own files in the manifest. Nothing else of a
+    bundle changes when it is published. The rest of the manifest names the export.
     """
 
-    def without_build(name: str, raw: bytes | None) -> Any:
-        content = parse(name, raw or b"")
-        if not isinstance(content, dict):
-            return raw
-        if name == "snapshot.js":
-            content.pop("rework", None)
-            if isinstance(content.get("artefacts"), dict):
-                content["artefacts"].pop("governed_assets", None)
-        else:
-            content.pop("governed_assets", None)
-        return content
+    def content(name: str, raw: bytes | None) -> Any:
+        return parse(name, raw or b"")
 
+    def export(files: dict[str, bytes]) -> Any:
+        manifest = content("manifest.json", files.get(DATA + "manifest.json"))
+        if not isinstance(manifest, dict):
+            return manifest
+        return {key: value for key, value in manifest.items() if key != "files"}
+
+    if export(old) != export(new):
+        return False
     for name, raw in owned(new).items():
-        before = old.get(DATA + name)
-        if before == raw:
+        published = old.get(DATA + name)
+        if published == raw:
             continue
         if name not in ("artefacts.json", "snapshot.js"):
             return False
-        if without_build(name, before) != without_build(name, raw):
+        before, after = content(name, published), content(name, raw)
+        if not isinstance(before, dict) or not isinstance(after, dict):
+            return False
+        if name == "snapshot.js":
+            if "rework" not in after:
+                before.pop("rework", None)
+            half_before, half_after = before.pop("artefacts", None), after.pop("artefacts", None)
+            if before != after:
+                return False
+            before, after = half_before, half_after
+            if not isinstance(before, dict) or not isinstance(after, dict):
+                return False
+        assets = before.pop("governed_assets", None), after.pop("governed_assets", None)
+        if before != after or not same_assets(*assets, after.get("generated_at")):
             return False
     pages = [path for path in new if path.startswith(DOCS)]
     return all(old.get(path) == new[path] for path in pages) and set(filter(is_page, old)) == set(
@@ -488,6 +532,7 @@ def run(args: argparse.Namespace, root: Path) -> int:
     used = used_for(names)
     unchanged = same_bundle(old, new) and checked_with(old) == checked_with(new)
     print(f"pack-publication: manifest_sha256 {manifest}")
+    print(f"pack-publication: published manifest_sha256 {manifest_sha256(old)}")
 
     if unchanged:
         print("pack-publication: this is the bundle that is already published")
