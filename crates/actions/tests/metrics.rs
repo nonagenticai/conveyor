@@ -2178,6 +2178,67 @@ async fn a_rate_over_no_decisions_is_missing_from_the_evidence() {
     assert_eq!(decided["level"], "C0", "{decided}");
 }
 
+/// Record `minimums` while they are measured, take the evidence away, and send them back twice:
+/// as first written, and as the action returned them.
+async fn unmeasured_minimums_are_kept(minimums: &[(&str, f64)]) {
+    let (pg, running, seeded) = fixture().await;
+    approval(&pg, &seeded, "quality_gate", false, true).await;
+    let with_runs = |metrics: &Value, runs: i64| {
+        let mut metrics = metrics.clone();
+        metrics["runs.total"] = json!(runs);
+        metrics
+    };
+    let written: Value = minimums
+        .iter()
+        .map(|(name, minimum)| ((*name).to_owned(), json!(minimum)))
+        .collect::<serde_json::Map<_, _>>()
+        .into();
+    threshold(&running, "C1", with_runs(&written, 0)).await;
+    sqlx::query("DELETE FROM approval WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("take the evidence away");
+
+    let resent = threshold(&running, "C1", with_runs(&written, 1)).await;
+    assert_eq!(resent["version"], 2, "{resent}");
+    let returned = threshold(&running, "C1", with_runs(&resent["metrics"], 2)).await;
+    assert_eq!(returned["version"], 3, "{returned}");
+    // The minimums are still unmeasured: a real change is refused.
+    let (name, minimum) = minimums[0];
+    let mut changed = with_runs(&written, 3);
+    changed[name] = json!(minimum * 1.000_001);
+    unmeasured(&running, "C1", changed, name).await;
+}
+
+/// A minimum with many decimals is unchanged after it was stored and read back.
+// @verify=T11-SVC20.2.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_minimum_with_many_decimals_is_unchanged_after_storage() {
+    unmeasured_minimums_are_kept(&[
+        ("approvals.approval_rate", 0.1 + 0.2),
+        ("approvals.evidence_completeness", 0.12345678901234568),
+        ("approvals.decided", 31.245270191439438),
+        ("approvals.approved", 121.48791951161945),
+        ("approvals.rejected", 100.78399658203125),
+    ])
+    .await;
+}
+
+/// The JSON reader may be one unit in the last place off below 1e-6; that is no change either.
+// @verify=T11-SVC20.2.9
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_very_small_minimum_is_unchanged_after_storage() {
+    unmeasured_minimums_are_kept(&[
+        ("approvals.approval_rate", 7.610019612995304e-10),
+        ("approvals.evidence_completeness", 1.6058273087420243e-7),
+        ("approvals.decided", 4.5744574500497316e-8),
+        ("approvals.approved", 3.92710649531008e-11),
+        ("approvals.rejected", 6.7313474405249264e-9),
+    ])
+    .await;
+}
+
 /// No threshold row means no configured level: the ladder has no value in code to fall back on,
 /// and another tenant's rows are not a default. The first row the tenant writes takes effect.
 ///
