@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# DESIGN-PUBLISH (#2856) — the acceptance scenarios DESIGN-PUBLISH.1-DESIGN-PUBLISH.3
+# DESIGN-PUBLISH (#2856) — the acceptance scenarios DESIGN-PUBLISH.1-DESIGN-PUBLISH.5
 #
 # DESIGN-PUBLISH.1 — the declared gate is discharged by an executable capability check
-# DESIGN-PUBLISH.2 — every closure output names its real gate and commit
-# DESIGN-PUBLISH.3 — the live status is corrected to the measured state
+# DESIGN-PUBLISH.2 — every output has its gate and commit, and none is retrospective or placeholder
+# DESIGN-PUBLISH.3 — closed only when P1 and P2 pass, otherwise held open with the gaps recorded
+# DESIGN-PUBLISH.4 — the recorded provenance gap is what the outputs measure
+# DESIGN-PUBLISH.5 — the project is proven; runs only by name, because it runs this harness itself
 #
 # Offline: runs the named audit test class of scripts/ci/tests/test_audit_design_publish.py and
-# requires exit 0. The test class itself proves the scenario positively on the repository state
-# and negatively on fixtures that must be refused; this harness never compiles, never touches
-# the network or a database.
+# requires exit 0. A scenario judges the pinned design-pack snapshot, not the live record, and its
+# output names that snapshot. The rules behind .2 to .5 have fixtures in both directions:
+# design_publish_packages.sh --rules. This harness never compiles and never touches a database.
 #
-# Usage: bash scripts/ci/tests/design_publish_proof.sh [<scenario-id>|<file>::<ref>]
-#   <scenario-id> or no argument runs by scenario id / all.
+# Usage: bash scripts/ci/tests/design_publish_proof.sh [<scenario-id>|<file>::<ref>|--list]
+#   no argument runs every scenario except DESIGN-PUBLISH.5; --list prints those ids.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
@@ -23,8 +25,10 @@ bad() { echo "FAIL: $1"; fail=1; }
 # id|kind|file|ref|doc|description
 ROWS=(
   "DESIGN-PUBLISH.1|py|scripts/ci/tests/test_audit_design_publish.py|CapabilityManifestTests|scripts/ci/tests/test_audit_design_publish.py|the declared gate is discharged by an executable capability check"
-  "DESIGN-PUBLISH.2|py|scripts/ci/tests/test_audit_design_publish.py|ProvenanceGapTests|scripts/ci/tests/test_audit_design_publish.py|every closure output names its real gate and commit (OPEN: recorded, not claimed)"
-  "DESIGN-PUBLISH.3|py|scripts/ci/tests/test_audit_design_publish.py|StatusTruthTests|scripts/ci/tests/test_audit_design_publish.py|the live status is corrected to the measured state (OPEN: held open, gaps recorded)"
+  "DESIGN-PUBLISH.2|py|scripts/ci/tests/test_audit_design_publish.py|ProvenanceTests|scripts/ci/tests/test_audit_design_publish.py|every output has its gate and commit, and none is retrospective or placeholder"
+  "DESIGN-PUBLISH.3|py|scripts/ci/tests/test_audit_design_publish.py|StatusTruthTests|scripts/ci/tests/test_audit_design_publish.py|closed only when P1 and P2 pass, otherwise held open with the gaps recorded"
+  "DESIGN-PUBLISH.4|py|scripts/ci/tests/test_audit_design_publish.py|GapRecordTests|scripts/ci/tests/test_audit_design_publish.py|the recorded provenance gap is what the outputs measure"
+  "DESIGN-PUBLISH.5|py|scripts/ci/tests/test_audit_design_publish.py|ProjectProofTests|scripts/ci/tests/test_audit_design_publish.py|the project is proven: every gate check passes now, and P2 is closed"
 )
 
 run_scenario() { # <id> <kind> <file> <ref> <doc> <description>
@@ -42,6 +46,7 @@ run_scenario() { # <id> <kind> <file> <ref> <doc> <description>
       local out rc
       out="$(python3 -I "$file" "$ref" 2>&1)"
       rc=$?
+      printf '%s\n' "$out" | grep -F "$id: " || true
       if [ "$rc" -ne 0 ]; then
         bad "$id — $file $ref exited non-zero: $(printf '%s' "$out" | tail -1)"
         return
@@ -55,9 +60,20 @@ run_scenario() { # <id> <kind> <file> <ref> <doc> <description>
   esac
 }
 
+by_name_only="DESIGN-PUBLISH.5"
+if [ "$only" = "--list" ]; then
+  for row in "${ROWS[@]}"; do
+    [ "${row%%|*}" = "$by_name_only" ] || echo "${row%%|*}"
+  done
+  exit 0
+fi
+
 matched=0
 for row in "${ROWS[@]}"; do
   IFS='|' read -r id kind file ref doc desc <<<"$row"
+  if [ -z "$only" ] && [ "$id" = "$by_name_only" ]; then
+    continue
+  fi
   if [ -z "$only" ] || [ "$only" = "$id" ] || [ "$only" = "$file::$ref" ]; then
     matched=1
     run_scenario "$id" "$kind" "$file" "$ref" "$doc" "$desc"
@@ -75,5 +91,5 @@ fi
 if [ -n "$only" ]; then
   echo "design_publish_proof: $only ok"
 else
-  echo "design_publish_proof: all ${#ROWS[@]} scenarios ok"
+  echo "design_publish_proof: every scenario except $by_name_only ok"
 fi

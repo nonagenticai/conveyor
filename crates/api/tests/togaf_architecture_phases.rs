@@ -350,7 +350,7 @@ async fn a_contract_change_reopens_the_gate() {
 
 // @verify=ART.8 — the phase gate refuses a draft artefact and a superseded contract and names
 // the offending artefact and contract (v1-w2a-6 no longer reproduces).
-// @verify=DESIGN-PUBLISH-01a2c136-aa5e-4 — the same refusal, for the DESIGN-PUBLISH phase gates.
+// @verify=DESIGN-PUBLISH-01a2c136-aa5e-4 — the same generic fixture as ART.8, on no real project.
 #[tokio::test]
 async fn phase_progress_refuses_a_draft_artefact_and_a_superseded_contract() {
     let f = arch::fixture().await;

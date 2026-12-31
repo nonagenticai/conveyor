@@ -63,7 +63,7 @@ bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
 bash scripts/ci/tests/dod_evidence_shape.sh || fail=1
 # #4515: the owner decisions of 2026-12-29 record and its offline harness (ODR29.1–ODR29.4).
 bash scripts/ci/tests/owner_decisions_2026_12_29.sh || fail=1
-# The rules of DESIGN-PUBLISH.2, .3 and its two package outputs, on fixtures without the design pack.
+# The rules of DESIGN-PUBLISH.2 to .5 and its two package outputs, on fixtures without the design pack.
 bash scripts/ci/tests/design_publish_packages.sh --rules || fail=1
 bash scripts/ci/tests/process_flow_probe.sh || fail=1
 bash scripts/ci/tests/work_package_ci_budget.sh || fail=1

@@ -6,7 +6,8 @@
 
 Both packages promise an output "published with gate, commit and owner provenance". A page that
 exists is not enough: the index and the page must name the same gate, owner, hash and version, and
-the commit must be the one the snapshot was rendered from (the index has no other meaning for it).
+the commit must be the one the snapshot was rendered from. That commit says when the pack was rendered.
+It does not say who wrote the output, or when.
 
 The two package tests judge the pinned design-pack snapshot and print which one. They do not read the
 live record, and the snapshot has no approval row for the gate, so both are printed as open.
@@ -153,19 +154,31 @@ class PackageOutputCase(audit.PackTestCase):
         print(f"{scenario}: snapshot: {judged}")
         print(f"{scenario}: open: the live output and the approval behind its gate were not read")
         outputs, pages = audit.published_outputs()
+        for entry in outputs:
+            if (entry.get("provenance") or {}).get("kind") != kind:
+                continue
+            print(
+                f"{scenario}: commit {entry['provenance']['commit'][:12]} is when the pack was "
+                f"rendered, not who wrote the output or when"
+            )
+            if audit.RETROSPECTIVE.search(entry["title"]):
+                print(
+                    f"{scenario}: open question for George: may an output titled retrospective "
+                    f"count? {entry['title']}"
+                )
         self.assertEqual(
             package_output_problems(kind, outputs, pages, manifest["git_sha"]), [], judged
         )
 
 
 class ArchitectureDesignTests(PackageOutputCase):
-    def test_the_architecture_design_is_published_with_its_provenance(self):
+    def test_the_architecture_design_names_its_gate_owner_and_render_commit(self):
         """@verify=DESIGN-PUBLISH-01a2c136-9811-1"""
         self.assert_published("DESIGN-PUBLISH-01a2c136-9811-1", "architecture-design")
 
 
 class ProjectBriefTests(PackageOutputCase):
-    def test_the_project_brief_is_published_with_its_provenance(self):
+    def test_the_project_brief_names_its_gate_owner_and_render_commit(self):
         """@verify=DESIGN-PUBLISH-01a2c136-aa5e-1"""
         self.assert_published("DESIGN-PUBLISH-01a2c136-aa5e-1", "project-brief")
 
