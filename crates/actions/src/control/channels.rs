@@ -37,17 +37,27 @@ use super::views::{
     ChannelKindOut, ChannelKindsOut, ChannelListIn, ChannelListOut, ChannelPolicyAction,
     ChannelPolicyBinding, ChannelPolicyChannel, ChannelPolicyEntryIn, ChannelPolicyGroup,
     ChannelPolicyResetIn, ChannelPolicySetIn, ChannelPolicyView, ChannelTestIn, ChannelTestOut,
-    ChannelUnbindIn,
+    ChannelUnbindIn, ChannelWebhookHealthOut, ChannelWebhookRepairIn, ChannelWebhookRepairOut,
 };
 
 /// The Bot API base the transport posts to unless a binding config overrides it.
 pub const DEFAULT_TELEGRAM_API_BASE: &str = connectors::telegram::DEFAULT_API_BASE;
 
-/// How long one `sendMessage` may take before the attempt is a failure.
+/// How long one Telegram Bot API request may take before the attempt is a failure.
 pub const TELEGRAM_SEND_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// The longest Telegram `description` echoed into `delivery.last_error`.
 pub const TELEGRAM_ERROR_CHARS: usize = 200;
+
+/// Telegram's `sendMessage` text limit, in UTF-16 code units.
+pub const TELEGRAM_MESSAGE_LIMIT: usize = 4096;
+
+/// How many attempts one chunk may make on a 429/5xx answer.
+pub const TELEGRAM_SEND_ATTEMPTS: usize = 3;
+
+/// The largest `retry_after` the send will sleep through; a longer one is returned as a
+/// retryable failure so the delivery's own backoff retries it later.
+pub const TELEGRAM_MAX_RETRY_AFTER_SECS: u64 = 30;
 
 // ── kinds ───────────────────────────────────────────────────────────────────────────────
 
@@ -137,7 +147,7 @@ async fn channels_bind(
             ),
         ));
     };
-    let config = input.config.unwrap_or_else(empty_object);
+    let mut config = input.config.unwrap_or_else(empty_object);
     (spec.validate)(&config).map_err(|detail| {
         invalid(
             "config",
@@ -158,6 +168,47 @@ async fn channels_bind(
                 ),
             ));
         }
+    }
+    // A Telegram binding proves its bot token with `getMe` and records the bot id as
+    // `external_id`; the unique index on (telegram, external_id) then keeps one active binding
+    // per bot across every tenant.
+    if spec.kind == conveyor_domain::channel::TELEGRAM {
+        let telegram = connectors::telegram::parse_config(&config).map_err(|detail| {
+            invalid(
+                "config",
+                "invalid_value",
+                format!("{}: {detail}", input.channel_kind),
+            )
+        })?;
+        let secrets = connectors::resolve_secrets_tx(&mut *tx, ctx.tenant, spec, &config)
+            .await
+            .map_err(|error| {
+                tracing::warn!(%error, action, "resolve the telegram binding secrets");
+                ActionError::new(
+                    422,
+                    "channel_secret_unreadable",
+                    format!("{action}: the binding's named secrets could not be read"),
+                )
+            })?;
+        let token = secrets
+            .get(&telegram.bot_token_secret)
+            .cloned()
+            .unwrap_or_default();
+        if !store::secret::is_raw_bearer(&token) {
+            return Err(ActionError::new(
+                422,
+                "telegram_bot_invalid",
+                format!("{action}: the bot token secret is not a raw token"),
+            ));
+        }
+        let api_base = telegram
+            .api_base
+            .as_deref()
+            .unwrap_or(DEFAULT_TELEGRAM_API_BASE);
+        let identity = telegram_get_me(api_base, &token)
+            .await
+            .map_err(|error| telegram_error(action, "telegram_bot_invalid", error))?;
+        config["external_id"] = json!(identity.id);
     }
     if spec.capabilities.identity == connectors::Identity::Provisioned {
         store::channel::ensure_service_account_tx(&mut *tx, ctx.tenant, spec.kind)
@@ -355,6 +406,191 @@ async fn channels_test(
         message_id: message.id.to_string(),
         delivery_id: inserted.delivery.id.to_string(),
     })
+}
+
+/// Register a Telegram binding's webhook and report its health.
+///
+/// The token is validated with `getMe` (and the bot id recorded as `external_id`), the binding's
+/// public inbound URL is registered with `setWebhook` using the incoming secret as Telegram's
+/// `secret_token`, and `getWebhookInfo` reports what Telegram actually holds.
+#[crate::action(
+    name = "channels.webhook_repair",
+    version = 1,
+    kind = "internal",
+    scopes = ["channels:write"],
+    idempotent = false,
+    timeout_ms = 45000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn channels_webhook_repair(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ChannelWebhookRepairIn,
+) -> Result<ChannelWebhookRepairOut, ActionError> {
+    let action = "channels.webhook_repair";
+    let binding = store::channel::get_binding_tx(&mut *tx, ctx.tenant, input.binding_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such channel binding"))?;
+    if binding.channel_kind != conveyor_domain::channel::TELEGRAM {
+        return Err(ActionError::new(
+            422,
+            "channel_kind_unsupported",
+            format!("{action}: only a telegram binding has a webhook to repair"),
+        ));
+    }
+    if !binding.active {
+        return Err(ActionError::new(
+            409,
+            "channel_inactive",
+            format!("{action}: the binding is inactive"),
+        ));
+    }
+    let Some(spec) = connectors::find(&binding.channel_kind) else {
+        return Err(ActionError::new(
+            409,
+            "channel_unavailable",
+            format!(
+                "{action}: this build does not serve connector kind {:?}",
+                binding.channel_kind
+            ),
+        ));
+    };
+    let secrets = connectors::resolve_secrets_tx(&mut *tx, ctx.tenant, spec, &binding.config)
+        .await
+        .map_err(|error| {
+            tracing::warn!(%error, action, binding = %binding.id, "resolve the telegram binding secrets");
+            ActionError::new(
+                422,
+                "channel_secret_missing",
+                format!("{action}: the binding's named secrets could not be resolved"),
+            )
+        })?;
+    let telegram = connectors::telegram::parse_config(&binding.config).map_err(|detail| {
+        ActionError::new(422, "channel_config_invalid", format!("{action}: {detail}"))
+    })?;
+    let token = secrets
+        .get(&telegram.bot_token_secret)
+        .cloned()
+        .unwrap_or_default();
+    if !store::secret::is_raw_bearer(&token) {
+        return Err(ActionError::new(
+            422,
+            "telegram_bot_invalid",
+            format!("{action}: the bot token secret is not a raw token"),
+        ));
+    }
+    let api_base = telegram
+        .api_base
+        .as_deref()
+        .unwrap_or(DEFAULT_TELEGRAM_API_BASE);
+    let identity = telegram_get_me(api_base, &token)
+        .await
+        .map_err(|error| telegram_error(action, "telegram_bot_invalid", error))?;
+    if let Some(existing) = telegram.external_id.as_deref()
+        && existing != identity.id
+    {
+        return Err(ActionError::new(
+            422,
+            "telegram_bot_mismatch",
+            format!(
+                "{action}: the token belongs to bot {} but the binding records {existing}",
+                identity.id
+            ),
+        ));
+    }
+    // Persist the learned bot identity; the global unique index refuses another active
+    // binding of the same bot.
+    let mut config = binding.config.clone();
+    config["external_id"] = json!(identity.id);
+    let updated = store::channel::upsert_binding_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewChannelBinding {
+            channel_kind: binding.channel_kind.clone(),
+            route_key: binding.route_key.clone(),
+            config,
+            active: binding.active,
+        },
+    )
+    .await
+    .map_err(|error| channel_error(error, action))?;
+
+    let incoming_secret = secrets
+        .get(&telegram.incoming_secret)
+        .cloned()
+        .unwrap_or_default();
+    validate_webhook_secret(&incoming_secret).map_err(|reason| {
+        ActionError::new(
+            422,
+            "telegram_webhook_secret_invalid",
+            format!("{action}: {reason}"),
+        )
+    })?;
+    let public_base = telegram
+        .public_base_url
+        .as_deref()
+        .unwrap_or(connectors::telegram::DEFAULT_PUBLIC_BASE);
+    if !conveyor_auth::url::is_secure_service_url(public_base) {
+        return Err(ActionError::new(
+            422,
+            "channel_public_base_invalid",
+            format!("{action}: the public base URL must be https"),
+        ));
+    }
+    let webhook_url = format!(
+        "{}{}",
+        public_base.trim_end_matches('/'),
+        inbound_url(updated.id)
+    );
+    telegram_set_webhook(api_base, &token, &webhook_url, &incoming_secret)
+        .await
+        .map_err(|error| telegram_error(action, "telegram_webhook_invalid", error))?;
+    let info = telegram_get_webhook_info(api_base, &token)
+        .await
+        .map_err(|error| telegram_error(action, "telegram_webhook_invalid", error))?;
+    let healthy =
+        info.url.as_deref() == Some(webhook_url.as_str()) && info.last_error_message.is_none();
+    Ok(ChannelWebhookRepairOut {
+        binding_id: updated.id.to_string(),
+        external_id: identity.id,
+        bot_username: identity.username,
+        webhook_url,
+        set_webhook: true,
+        webhook_info: ChannelWebhookHealthOut {
+            url: info.url,
+            pending_update_count: info.pending_update_count,
+            last_error_date: info.last_error_date,
+            last_error_message: info.last_error_message,
+            healthy,
+        },
+    })
+}
+
+/// Telegram's `secret_token` must be 16–256 characters from `[A-Za-z0-9_-]`.
+fn validate_webhook_secret(secret: &str) -> Result<(), String> {
+    if secret.chars().count() < connectors::telegram::MIN_WEBHOOK_SECRET_CHARS {
+        return Err(format!(
+            "the incoming secret must be at least {} characters for Telegram's secret_token",
+            connectors::telegram::MIN_WEBHOOK_SECRET_CHARS
+        ));
+    }
+    if secret.chars().count() > 256 {
+        return Err("the incoming secret must be at most 256 characters".to_owned());
+    }
+    if !secret
+        .chars()
+        .all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
+    {
+        return Err(
+            "the incoming secret may contain only letters, digits, '_' and '-' for Telegram's \
+             secret_token"
+                .to_owned(),
+        );
+    }
+    Ok(())
 }
 
 /// The admin projection of one binding, including secret presence (never a value).
@@ -710,12 +946,271 @@ pub struct TelegramSendOutcome {
     pub error: Option<String>,
 }
 
-/// POST one `sendMessage` to the Bot API.
+/// Split a reply into chunks within Telegram's 4096 UTF-16-code-unit message limit.
+///
+/// A break prefers the last whitespace inside the chunk, never splits a scalar value (and so
+/// never a surrogate pair), and preserves the original text apart from the chunk boundaries.
+pub fn split_telegram_text(text: &str) -> Vec<String> {
+    if text.is_empty() {
+        return vec![String::new()];
+    }
+    let mut chunks = Vec::new();
+    let mut current = String::new();
+    let mut units = 0usize;
+    let mut last_break: Option<usize> = None;
+    for ch in text.chars() {
+        let ch_units = ch.len_utf16();
+        if units + ch_units > TELEGRAM_MESSAGE_LIMIT && !current.is_empty() {
+            if let Some(split_at) = last_break.filter(|&byte| byte > 0 && byte < current.len()) {
+                let rest = current.split_off(split_at);
+                chunks.push(current);
+                current = rest;
+            } else {
+                chunks.push(std::mem::take(&mut current));
+            }
+            if current.encode_utf16().count() + ch_units > TELEGRAM_MESSAGE_LIMIT
+                && !current.is_empty()
+            {
+                chunks.push(std::mem::take(&mut current));
+            }
+            units = current.encode_utf16().count();
+            last_break = current
+                .char_indices()
+                .filter_map(|(index, c)| c.is_whitespace().then_some(index + c.len_utf8()))
+                .next_back();
+        }
+        current.push(ch);
+        units += ch_units;
+        if ch.is_whitespace() {
+            last_break = Some(current.len());
+        }
+    }
+    if !current.is_empty() {
+        chunks.push(current);
+    }
+    chunks
+}
+
+/// One Bot API method call's failure, with the token URL already stripped.
+#[derive(Clone, Debug)]
+pub struct TelegramCallError {
+    /// The HTTP status, when Telegram answered at all.
+    pub status: Option<u16>,
+    /// A token-free description.
+    pub detail: String,
+    /// Telegram's `retry_after`, when present.
+    pub retry_after: Option<u64>,
+}
+
+/// The `getMe` bot identity.
+#[derive(Clone, Debug)]
+pub struct TelegramBotIdentity {
+    /// The bot's numeric user id, as a string.
+    pub id: String,
+    /// The bot's `@username`, when reported.
+    pub username: Option<String>,
+}
+
+/// The subset of `getWebhookInfo` this service reports.
+#[derive(Clone, Debug, Default)]
+pub struct TelegramWebhookInfo {
+    /// The URL Telegram reports as registered.
+    pub url: Option<String>,
+    /// Updates still waiting for delivery.
+    pub pending_update_count: i64,
+    /// Unix timestamp of the last delivery error.
+    pub last_error_date: Option<i64>,
+    /// The last delivery error message.
+    pub last_error_message: Option<String>,
+}
+
+fn telegram_http_client() -> Result<reqwest::Client, TelegramCallError> {
+    reqwest::Client::builder()
+        .timeout(TELEGRAM_SEND_TIMEOUT)
+        .build()
+        .map_err(|error| TelegramCallError {
+            status: None,
+            detail: format!(
+                "the HTTP client could not be built: {}",
+                error.without_url()
+            ),
+            retry_after: None,
+        })
+}
+
+/// POST/GET one Bot API method. No error path echoes the URL or token.
+async fn telegram_call(
+    api_base: &str,
+    token: &str,
+    method: &str,
+    payload: Option<&Value>,
+) -> Result<Value, TelegramCallError> {
+    if !conveyor_auth::url::is_secure_service_url(api_base) {
+        return Err(TelegramCallError {
+            status: None,
+            detail: "the telegram api base is not https; refusing to send a bot token in \
+                     cleartext"
+                .to_owned(),
+            retry_after: None,
+        });
+    }
+    let client = telegram_http_client()?;
+    let url = format!("{}/bot{token}/{method}", api_base.trim_end_matches('/'));
+    let request = match payload {
+        Some(body) => client.post(&url).json(body),
+        None => client.get(&url),
+    };
+    let response = match tokio::time::timeout(TELEGRAM_SEND_TIMEOUT, request.send()).await {
+        Err(_) => {
+            return Err(TelegramCallError {
+                status: None,
+                detail: format!("the telegram api did not answer within {TELEGRAM_SEND_TIMEOUT:?}"),
+                retry_after: None,
+            });
+        }
+        Ok(Err(error)) => {
+            return Err(TelegramCallError {
+                status: None,
+                detail: format!("the telegram api request failed: {}", error.without_url()),
+                retry_after: None,
+            });
+        }
+        Ok(Ok(response)) => response,
+    };
+    let status = response.status();
+    let retry_header = response
+        .headers()
+        .get(reqwest::header::RETRY_AFTER)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse::<u64>().ok());
+    let text = response.text().await.unwrap_or_default();
+    let parsed = serde_json::from_str::<Value>(&text).ok();
+    if status.is_success()
+        && parsed
+            .as_ref()
+            .and_then(|value| value.get("ok"))
+            .and_then(Value::as_bool)
+            == Some(true)
+    {
+        return Ok(parsed.unwrap_or(Value::Null));
+    }
+    let description = parsed
+        .as_ref()
+        .and_then(|value| value.get("description").and_then(Value::as_str))
+        .unwrap_or_default()
+        .chars()
+        .take(TELEGRAM_ERROR_CHARS)
+        .collect::<String>();
+    let retry_after = parsed
+        .as_ref()
+        .and_then(|value| {
+            value
+                .pointer("/parameters/retry_after")
+                .and_then(Value::as_u64)
+        })
+        .or(retry_header);
+    let detail = if description.is_empty() {
+        format!("the telegram api answered {status}")
+    } else {
+        format!("the telegram api answered {status}: {description}")
+    };
+    Err(TelegramCallError {
+        status: Some(status.as_u16()),
+        detail,
+        retry_after,
+    })
+}
+
+fn telegram_error(
+    action: &str,
+    refused_code: &'static str,
+    error: TelegramCallError,
+) -> ActionError {
+    match error.status {
+        Some(status) if (400..500).contains(&status) && status != 429 => {
+            ActionError::new(422, refused_code, format!("{action}: {}", error.detail))
+        }
+        _ => ActionError::new(
+            503,
+            "telegram_api_unavailable",
+            format!("{action}: {}", error.detail),
+        ),
+    }
+}
+
+/// Validate a bot token with `getMe` and return the bot identity.
+pub async fn telegram_get_me(
+    api_base: &str,
+    token: &str,
+) -> Result<TelegramBotIdentity, TelegramCallError> {
+    let value = telegram_call(api_base, token, "getMe", None).await?;
+    let result = value.get("result").cloned().unwrap_or(Value::Null);
+    let id = result
+        .get("id")
+        .and_then(connectors::telegram::scalar_string)
+        .ok_or_else(|| TelegramCallError {
+            status: None,
+            detail: "the telegram api getMe returned no bot id".to_owned(),
+            retry_after: None,
+        })?;
+    let username = result
+        .get("username")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    Ok(TelegramBotIdentity { id, username })
+}
+
+/// Register `url` with Telegram, using the binding's incoming secret as `secret_token`.
+pub async fn telegram_set_webhook(
+    api_base: &str,
+    token: &str,
+    url: &str,
+    secret_token: &str,
+) -> Result<(), TelegramCallError> {
+    let body = json!({
+        "url": url,
+        "secret_token": secret_token,
+        "allowed_updates": ["message", "callback_query"],
+        "drop_pending_updates": false,
+    });
+    telegram_call(api_base, token, "setWebhook", Some(&body))
+        .await
+        .map(|_| ())
+}
+
+/// Read `getWebhookInfo` health for the bot.
+pub async fn telegram_get_webhook_info(
+    api_base: &str,
+    token: &str,
+) -> Result<TelegramWebhookInfo, TelegramCallError> {
+    let value = telegram_call(api_base, token, "getWebhookInfo", None).await?;
+    let result = value.get("result").cloned().unwrap_or(Value::Null);
+    Ok(TelegramWebhookInfo {
+        url: result
+            .get("url")
+            .and_then(Value::as_str)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned),
+        pending_update_count: result
+            .get("pending_update_count")
+            .and_then(Value::as_i64)
+            .unwrap_or(0),
+        last_error_date: result.get("last_error_date").and_then(Value::as_i64),
+        last_error_message: result
+            .get("last_error_message")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+    })
+}
+
+/// POST one `sendMessage` to the Bot API, chunked at 4096 UTF-16 code units.
 ///
 /// The request carries the message body and the binding's chat/topic references; the bot
 /// token is a path segment, so **no failure path may echo the URL** — the error strings below
 /// are built from `reqwest::Error::without_url()` and the API's own `description`, which is
-/// what makes them safe to persist in `delivery.last_error`.
+/// what makes them safe to persist in `delivery.last_error`. A chunk that answers 429 or 5xx
+/// is retried up to [`TELEGRAM_SEND_ATTEMPTS`] times, honouring `retry_after` (capped at
+/// [`TELEGRAM_MAX_RETRY_AFTER_SECS`]); each attempt respects the 10 s request timeout.
 pub async fn send_telegram_message(
     api_base: &str,
     token: &str,
@@ -736,14 +1231,6 @@ pub async fn send_telegram_message(
             ),
         };
     }
-    let url = format!("{}/bot{token}/sendMessage", api_base.trim_end_matches('/'));
-    let mut body = serde_json::Map::new();
-    body.insert("chat_id".to_owned(), json!(chat_id));
-    body.insert("text".to_owned(), json!(text));
-    if let Some(thread) = message_thread_id {
-        body.insert("message_thread_id".to_owned(), json!(thread));
-    }
-
     let client = match reqwest::Client::builder()
         .timeout(TELEGRAM_SEND_TIMEOUT)
         .build()
@@ -760,57 +1247,97 @@ pub async fn send_telegram_message(
             };
         }
     };
-    let outcome =
-        tokio::time::timeout(TELEGRAM_SEND_TIMEOUT, client.post(&url).json(&body).send()).await;
-    match outcome {
-        Err(_) => TelegramSendOutcome {
-            ok: false,
-            status_code: None,
-            error: Some(format!(
-                "the telegram api did not answer within {TELEGRAM_SEND_TIMEOUT:?}"
-            )),
-        },
-        Ok(Err(error)) => TelegramSendOutcome {
-            ok: false,
-            status_code: None,
-            error: Some(format!(
-                "the telegram api request failed: {}",
-                error.without_url()
-            )),
-        },
-        Ok(Ok(response)) => {
-            let status = response.status();
-            if status.is_success() {
-                return TelegramSendOutcome {
-                    ok: true,
-                    status_code: Some(status.as_u16()),
-                    error: None,
-                };
-            }
-            let body = response.text().await.unwrap_or_default();
-            let description = serde_json::from_str::<Value>(&body)
-                .ok()
-                .and_then(|value| {
-                    value
-                        .get("description")
-                        .and_then(Value::as_str)
-                        .map(str::to_owned)
-                })
-                .unwrap_or_default()
-                .chars()
-                .take(TELEGRAM_ERROR_CHARS)
-                .collect::<String>();
-            let detail = if description.is_empty() {
-                format!("the telegram api answered {status}")
-            } else {
-                format!("the telegram api answered {status}: {description}")
-            };
-            TelegramSendOutcome {
-                ok: false,
-                status_code: Some(status.as_u16()),
-                error: Some(detail),
+    let url = format!("{}/bot{token}/sendMessage", api_base.trim_end_matches('/'));
+    let mut last_status = None;
+    for chunk in split_telegram_text(text) {
+        let mut body = serde_json::Map::new();
+        body.insert("chat_id".to_owned(), json!(chat_id));
+        body.insert("text".to_owned(), json!(chunk));
+        if let Some(thread) = message_thread_id {
+            body.insert("message_thread_id".to_owned(), json!(thread));
+        }
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let outcome =
+                tokio::time::timeout(TELEGRAM_SEND_TIMEOUT, client.post(&url).json(&body).send())
+                    .await;
+            match outcome {
+                Err(_) => {
+                    return TelegramSendOutcome {
+                        ok: false,
+                        status_code: None,
+                        error: Some(format!(
+                            "the telegram api did not answer within {TELEGRAM_SEND_TIMEOUT:?}"
+                        )),
+                    };
+                }
+                Ok(Err(error)) => {
+                    return TelegramSendOutcome {
+                        ok: false,
+                        status_code: None,
+                        error: Some(format!(
+                            "the telegram api request failed: {}",
+                            error.without_url()
+                        )),
+                    };
+                }
+                Ok(Ok(response)) => {
+                    let status = response.status();
+                    if status.is_success() {
+                        last_status = Some(status.as_u16());
+                        break;
+                    }
+                    let retry_header = response
+                        .headers()
+                        .get(reqwest::header::RETRY_AFTER)
+                        .and_then(|value| value.to_str().ok())
+                        .and_then(|value| value.trim().parse::<u64>().ok());
+                    let response_body = response.text().await.unwrap_or_default();
+                    let parsed = serde_json::from_str::<Value>(&response_body).ok();
+                    let description = parsed
+                        .as_ref()
+                        .and_then(|value| value.get("description").and_then(Value::as_str))
+                        .unwrap_or_default()
+                        .chars()
+                        .take(TELEGRAM_ERROR_CHARS)
+                        .collect::<String>();
+                    let retry_after = parsed
+                        .as_ref()
+                        .and_then(|value| {
+                            value
+                                .pointer("/parameters/retry_after")
+                                .and_then(Value::as_u64)
+                        })
+                        .or(retry_header);
+                    let detail = if description.is_empty() {
+                        format!("the telegram api answered {status}")
+                    } else {
+                        format!("the telegram api answered {status}: {description}")
+                    };
+                    let retryable = status.as_u16() == 429 || status.is_server_error();
+                    if retryable
+                        && attempt < TELEGRAM_SEND_ATTEMPTS
+                        && retry_after.is_none_or(|wait| wait <= TELEGRAM_MAX_RETRY_AFTER_SECS)
+                    {
+                        if let Some(wait) = retry_after.filter(|wait| *wait > 0) {
+                            tokio::time::sleep(Duration::from_secs(wait)).await;
+                        }
+                        continue;
+                    }
+                    return TelegramSendOutcome {
+                        ok: false,
+                        status_code: Some(status.as_u16()),
+                        error: Some(detail),
+                    };
+                }
             }
         }
+    }
+    TelegramSendOutcome {
+        ok: true,
+        status_code: last_status.or(Some(200)),
+        error: None,
     }
 }
 

@@ -148,6 +148,7 @@ async fn fixture(pg: &support::Pg) -> Fixture {
                 "incoming_secret": INCOMING_SECRET,
                 "api_base": stub.base,
                 "senders": {"tg:99": seeded.user_id},
+                "allowed_user_ids": ["99", "100"],
             }),
             active: true,
         },
@@ -479,7 +480,7 @@ async fn the_callback_refuses_a_bad_secret_and_acks_a_foreign_chat() {
             .is_empty()
     );
 
-    // An unknown binding is acknowledged, never a 404 the platform would retry.
+    // An unknown binding answers the same 401 as an existing binding with a wrong secret.
     let unknown = Uuid::now_v7();
     let (status, _) = post(
         &served,
@@ -488,7 +489,7 @@ async fn the_callback_refuses_a_bad_secret_and_acks_a_foreign_chat() {
         update(7, "help".to_owned()),
     )
     .await;
-    assert_eq!(status, 200);
+    assert_eq!(status, 401);
 }
 
 /// The same standard with a second adapter: a JSON gateway is a binding, not a deploy.
