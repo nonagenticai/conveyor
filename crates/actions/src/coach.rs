@@ -32,6 +32,14 @@
 //! `remedied` by a write alone. The effect's run/job ids travel in the remedy's `detail`
 //! (`detail.effect`) and in the `coach.remedied` event.
 //!
+//! # Which reruns start by themselves (#4593)
+//!
+//! A `retry`, and a `move` that would start the card type's own process, are judged by the same
+//! reading of the process as an ask. One that can only do listed harmless reads and listed internal
+//! work starts by itself. Any other becomes the owner's ask, however sure the diagnosis is, and one
+//! the caller named is refused with [`RERUN_NEEDS_PERSON`]. The version that was judged is the
+//! version a retry starts.
+//!
 //! # Policy, not constants
 //!
 //! The repeat window, the confidence floor and the systemic classes are read from the tenant's
@@ -112,6 +120,9 @@ const INTERNAL_WRITES: [&str; 7] = [
     "documents.create",
     "documents.update",
 ];
+
+/// The refusal of a remedy that would start a process only a person may start again.
+pub const RERUN_NEEDS_PERSON: &str = "coach.rerun_needs_person";
 
 /// The gate a systemic class opens when the policy cannot name a kata instrument.
 pub const KATA_ESCALATION_GATE: &str = "coach.kata";
@@ -396,6 +407,7 @@ fn remedy_cannot_apply(error: &ActionError) -> bool {
             | "coach.no_waiting_lane"
             // An earlier ask holds the card: a retry waits for the same answer (#4593).
             | "coach_ask_pending"
+            | RERUN_NEEDS_PERSON
             | crate::board::matrix::MOVE_REFUSED
     )
 }
@@ -478,8 +490,8 @@ async fn move_reason_tx(
 ///
 /// The answer releases the card for its next run, so what that run may do is what the answer may
 /// set in motion. A run starts by process key, so the published version is read, not the one that
-/// failed. Anything that cannot be read off it is the owner's: no failed run, no published
-/// process, a step without an action, a step that starts another process, an unknown executor.
+/// failed. Anything that cannot be read is the owner's: no failed run, no published process, or a
+/// process [`process_reason_tx`] cannot classify.
 async fn owner_only_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -508,11 +520,26 @@ async fn owner_only_tx(
     else {
         return unknown("the interrupted card cannot be read");
     };
+    process_reason_tx(&mut *conn, tenant, &card, &process).await
+}
+
+/// Why a run of this process on this card is a person's to start, or `None` when every step only
+/// does listed harmless reads or listed internal work.
+///
+/// A step without an action, a step that starts another process and an unknown executor cannot be
+/// classified, so they are a person's too.
+async fn process_reason_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card: &store::card::CardRecord,
+    process: &store::process::ProcessRecord,
+) -> Result<Option<String>, ActionError> {
+    let unknown = |what: &str| Ok(Some(what.to_owned()));
     let executor = crate::process::runs::resolve_start_context(
         &mut *conn,
         tenant,
         card.card.card_type_id,
-        &process,
+        process,
     )
     .await?
     .capability_agent_id();
@@ -520,7 +547,7 @@ async fn owner_only_tx(
         .await
         .map_err(|error| store_failure("coach: read the process's steps", error))?;
     if steps.is_empty() {
-        return unknown("the failed process has no readable steps");
+        return unknown("the process has no readable steps");
     }
     for step in steps {
         let action = step
@@ -532,16 +559,16 @@ async fn owner_only_tx(
             // A wait step calls its action on every poll. A gate calls none and publishing
             // refuses one; if a row carries one anyway, it is judged like any other.
             ("computed" | "wait" | "gate", Some("cards.move")) => {
-                move_reason_tx(&mut *conn, tenant, &card, &step.input_template).await?
+                move_reason_tx(&mut *conn, tenant, card, &step.input_template).await?
             }
             ("computed" | "wait" | "gate", Some(action)) => owner_reason(action),
             ("gate", None) => None,
             ("computed" | "wait", None) => {
-                return unknown("a step of the failed process names no action");
+                return unknown("a step of the process names no action");
             }
             ("agent", _) => {
                 let Some(agent_id) = step.process_agent_id.or(executor) else {
-                    return unknown("a step of the failed process names no agent");
+                    return unknown("a step of the process names no agent");
                 };
                 match store::capability::get_agent_tx(&mut *conn, tenant, agent_id)
                     .await
@@ -551,10 +578,10 @@ async fn owner_only_tx(
                         .allowed_actions
                         .iter()
                         .find_map(|action| owner_reason(action)),
-                    None => return unknown("the agent of the failed process cannot be read"),
+                    None => return unknown("the agent of the process cannot be read"),
                 }
             }
-            _ => return unknown("the failed process starts another process"),
+            _ => return unknown("the process starts another process"),
         };
         if reason.is_some() {
             return Ok(reason);
@@ -703,12 +730,24 @@ async fn project_of_card_tx(
     Ok(board.project_id)
 }
 
+/// The refusal of a remedy that would start a process only a person may start again.
+fn rerun_needs_person(process_key: &str, reason: &str) -> ActionError {
+    ActionError::new(
+        409,
+        RERUN_NEEDS_PERSON,
+        format!("a person decides whether `{process_key}` runs again: {reason}"),
+    )
+}
+
 /// Start a ROOT process run on the interrupted card, in the remedy's transaction.
+///
+/// The run names the version, not the key, so the version that was judged is the one that starts;
+/// a version that is no longer published is refused by the start itself.
 async fn start_process_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     card_id: Uuid,
-    process_key: &str,
+    process_id: Uuid,
     inputs: Value,
 ) -> Result<String, ActionError> {
     // A model-calling run declares its spend ceiling before it may start (D45). The coach's
@@ -723,8 +762,8 @@ async fn start_process_tx(
         ctx.clone(),
         ProcessRunStartIn {
             card_id,
-            process_id: None,
-            process_key: Some(process_key.to_owned()),
+            process_id: Some(process_id),
+            process_key: None,
             inputs,
             parent_run_id: None,
             step_id: None,
@@ -821,8 +860,15 @@ async fn apply_effect_tx(
                             "the failed run has no published process to rerun",
                         )
                     })?;
+            let process = store::process::published_by_key_tx(&mut *tx, ctx.tenant, &process_key)
+                .await
+                .map_err(|error| store_failure("coach.remedy: read the published process", error))?
+                .ok_or_else(|| rerun_needs_person(&process_key, "it has no published version"))?;
+            if let Some(reason) = process_reason_tx(&mut *tx, ctx.tenant, &card, &process).await? {
+                return Err(rerun_needs_person(&process_key, &reason));
+            }
             let run_id =
-                start_process_tx(&mut *tx, ctx, card.card.id, &process_key, failed.inputs).await?;
+                start_process_tx(&mut *tx, ctx, card.card.id, process.id, failed.inputs).await?;
             Ok(json!({
                 "kind": "retry",
                 "run_id": run_id,
@@ -859,6 +905,19 @@ async fn apply_effect_tx(
                             "the board has no active lane to move the card to",
                         )
                     })?;
+            // The lane may start the card type's own process: that is a rerun too.
+            if let Some(process) = crate::board::delivery::development_process_for_lane_tx(
+                &mut *tx,
+                ctx.tenant,
+                &card,
+                ListKind::Active,
+            )
+            .await?
+                && let Some(reason) =
+                    process_reason_tx(&mut *tx, ctx.tenant, &card, &process).await?
+            {
+                return Err(rerun_needs_person(&process.key, &reason));
+            }
             move_card_action_tx(
                 &mut *tx,
                 ctx,
@@ -2127,12 +2186,18 @@ async fn coach_remedy(
                 );
             }
             remedy_class = "ask";
+            let why = if error.code == RERUN_NEEDS_PERSON {
+                "its process may act outside the board, or cannot be classified, so a person \
+                 decides whether it runs again"
+            } else {
+                "the remedy its diagnosis implies cannot be applied to this card"
+            };
             apply_effect_tx(
                 &mut *tx,
                 &ctx,
                 &interruption,
                 remedy_class,
-                "the remedy its diagnosis implies cannot be applied to this card",
+                why,
                 policy.ask_wait,
             )
             .await?

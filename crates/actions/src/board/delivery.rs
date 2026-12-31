@@ -54,7 +54,7 @@ const ACTIVE_LANE_STAGE_KEY: &str = "DOING";
 /// `card_type_id` = the card's type. Only a lane of kind `active` is wired (the `doing` stage).
 /// A card whose type names no such published process selects `None`, so its move stays exactly
 /// as it was before this seam existed.
-async fn development_process_for_lane_tx(
+pub(crate) async fn development_process_for_lane_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
     record: &CardRecord,
