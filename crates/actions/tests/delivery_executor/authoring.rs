@@ -378,7 +378,8 @@ fn on_the_lane(stub: &Stub, op: &str, body: &Value) -> Answer {
                 });
             }
             let head = world.lane.last().expect("the lane").sha.clone();
-            if !world.unguarded && body["expected_head_sha"] != json!(head) {
+            let names_a_head = body.get("expected_head_sha").is_some();
+            if names_a_head && body["expected_head_sha"] != json!(head) {
                 return (
                     StatusCode::CONFLICT,
                     axum::Json(json!({
