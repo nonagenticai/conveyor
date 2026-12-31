@@ -36,6 +36,7 @@ use base64::engine::general_purpose::STANDARD;
 use serde_json::{Value, json};
 
 use crate::service_endpoint::gateway::join_endpoint;
+use crate::studio::metering::Meter;
 
 /// The job surface every async-capable host mounts next to its sync routes.
 pub(crate) const JOBS_PATH: &str = "/v1/jobs";
@@ -87,6 +88,23 @@ pub(crate) struct JobCall<'a> {
     pub service: &'a str,
     /// The action name, for logs.
     pub action: &'a str,
+    /// The purchase this job is, when the caller ledgers it: told when the host accepts the job
+    /// and when the host reports that the accepted job failed. A poll that breaks says neither.
+    pub meter: Option<&'a Meter>,
+}
+
+/// The status of a job the host ended without delivering: its own `failed` or `cancelled`, or a
+/// stored sync answer that is an error. `None` for a delivered job, usable or not.
+fn undelivered(view: &Value) -> Option<u16> {
+    let stored = view
+        .pointer("/result/status")
+        .and_then(Value::as_u64)
+        .and_then(|code| u16::try_from(code).ok());
+    match view.get("status").and_then(Value::as_str) {
+        Some("failed" | "cancelled") => Some(stored.filter(|code| *code >= 400).unwrap_or(502)),
+        Some("succeeded") => stored.filter(|code| *code >= 400),
+        _ => None,
+    }
 }
 
 fn with_headers(
@@ -253,6 +271,9 @@ pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
                 service = call.service,
                 "the async job submit leg failed"
             );
+            if let Some(meter) = call.meter {
+                meter.interrupted(&error);
+            }
             return JobAttempt::Unreachable;
         }
     };
@@ -267,6 +288,11 @@ pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
                 service = call.service,
                 "reading the async job submit answer failed"
             );
+            if let Some(meter) = call.meter
+                && status.is_success()
+            {
+                meter.delivered();
+            }
             return JobAttempt::Unreachable;
         }
     };
@@ -295,6 +321,9 @@ pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
         // (an OpenAI-compatible vendor's generic JSON/HTML answer): take the sync route.
         None => return JobAttempt::Unsupported,
     };
+    if let Some(meter) = call.meter {
+        meter.delivered();
+    }
     let poll_url = join_endpoint(
         call.base,
         &format!("{JOBS_PATH}/{}", escape_segment(&job_id)),
@@ -353,6 +382,11 @@ pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
             Ok(view) => view,
             Err(_) => return synthetic_failure("the async job status answer is not JSON"),
         };
+        if let Some(meter) = call.meter
+            && let Some(status) = undelivered(&view)
+        {
+            meter.failed(status);
+        }
         match view.get("status").and_then(Value::as_str) {
             Some("queued") | Some("running") => continue,
             Some("succeeded") | Some("failed") => return stored_answer(&view),
@@ -447,6 +481,33 @@ mod tests {
                 assert!(String::from_utf8_lossy(&body).contains("engine shed"));
             }
             _ => panic!("a failed job is an upstream failure"),
+        }
+    }
+
+    #[test]
+    fn only_the_hosts_own_failure_is_undelivered() {
+        for (view, expected) in [
+            (
+                json!({"status": "failed", "error": "engine shed"}),
+                Some(502),
+            ),
+            (
+                json!({"status": "failed", "result": {"status": 422}}),
+                Some(422),
+            ),
+            (json!({"status": "cancelled"}), Some(502)),
+            (
+                json!({"status": "succeeded", "result": {"status": 503}}),
+                Some(503),
+            ),
+            (
+                json!({"status": "succeeded", "result": {"status": 200}}),
+                None,
+            ),
+            (json!({"status": "succeeded"}), None),
+            (json!({"status": "running"}), None),
+        ] {
+            assert_eq!(undelivered(&view), expected, "{view}");
         }
     }
 
@@ -618,6 +679,7 @@ mod tests {
             poll_interval: Some(Duration::from_millis(5)),
             service: "image_gen",
             action: "media.generate_image",
+            meter: None,
         }
     }
 

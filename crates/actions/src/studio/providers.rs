@@ -379,6 +379,7 @@ pub(crate) async fn generate_image(
         poll_interval: None,
         service: IMAGE_SERVICE,
         action,
+        meter: Some(&meter),
     })
     .await
     {
@@ -396,6 +397,7 @@ pub(crate) async fn generate_image(
             .send()
             .await
             .map_err(|error| {
+                meter.interrupted(&error);
                 if error.is_timeout() {
                     ActionError::timeout(action, TIMEOUT_MS)
                 } else {
@@ -406,6 +408,9 @@ pub(crate) async fn generate_image(
             let status = response.status();
             if status.is_redirection() {
                 return Err(crate::service_endpoint::probe::redirect_action_error());
+            }
+            if status.is_success() {
+                meter.delivered();
             }
             let body = response
                 .bytes()
@@ -511,6 +516,7 @@ pub(crate) async fn generate_speech(
         poll_interval: None,
         service: SPEECH_SERVICE,
         action: "studio.media_generate",
+        meter: Some(&meter),
     })
     .await
     {
@@ -528,6 +534,7 @@ pub(crate) async fn generate_speech(
             .send()
             .await
             .map_err(|error| {
+                meter.interrupted(&error);
                 if error.is_timeout() {
                     ActionError::timeout("studio.media_generate", TIMEOUT_MS)
                 } else {
@@ -538,6 +545,9 @@ pub(crate) async fn generate_speech(
             let status = response.status();
             if status.is_redirection() {
                 return Err(crate::service_endpoint::probe::redirect_action_error());
+            }
+            if status.is_success() {
+                meter.delivered();
             }
             let body = response
                 .bytes()
@@ -673,6 +683,7 @@ pub(crate) async fn transcribe(
         poll_interval: None,
         service: TRANSCRIBE_SERVICE,
         action: "studio.caption_transcribe",
+        meter: Some(&meter),
     })
     .await
     {
@@ -704,6 +715,7 @@ pub(crate) async fn transcribe(
             .send()
             .await
             .map_err(|error| {
+                meter.interrupted(&error);
                 if error.is_timeout() {
                     ActionError::timeout("studio.caption_transcribe", TRANSCRIBE_TIMEOUT_MS)
                 } else {
@@ -714,6 +726,9 @@ pub(crate) async fn transcribe(
             let status = response.status();
             if status.is_redirection() {
                 return Err(crate::service_endpoint::probe::redirect_action_error());
+            }
+            if status.is_success() {
+                meter.delivered();
             }
             let body = response
                 .bytes()

@@ -552,7 +552,9 @@ async fn run_generic(
                     status = %job.status,
                     "media.generate_video: the job ended without a result"
                 );
-                note(meter, Some(502));
+                if let Some(meter) = meter {
+                    meter.failed(502);
+                }
                 return Err(ActionError::new(
                     502,
                     "action-upstream-failed",
@@ -641,7 +643,9 @@ async fn run_dialect(
                     error = ?status.error,
                     "media.generate_video: the provider ended the job without a result"
                 );
-                note(meter, Some(502));
+                if let Some(meter) = meter {
+                    meter.failed(502);
+                }
                 return Err(ActionError::upstream_failed(SERVICE, 502));
             }
             ProviderState::Pending | ProviderState::Running => {}
@@ -704,7 +708,7 @@ async fn submit_generic(
     let request = client
         .post(videos_url(base)?)
         .json(&serde_json::Value::Object(body));
-    let response = send(with_bearer(request, bearer), deadline).await?;
+    let response = send(with_bearer(request, bearer), deadline, meter).await?;
     // The submit leg reports the provider's own status: a 4xx there is the provider refusing THIS
     // request, and the caller needs to see which status it answered.
     let status = response.status();
@@ -756,7 +760,7 @@ async fn submit_dialect(
         request = request.header(name.as_str(), value.as_str());
     }
     request = request.json(&mapped.body);
-    let response = send(with_bearer(request, bearer), deadline).await?;
+    let response = send(with_bearer(request, bearer), deadline, meter).await?;
     let status = response.status();
     if !status.is_success() {
         note(meter, Some(status.as_u16()));
@@ -791,7 +795,7 @@ async fn poll_generic(
     deadline: Instant,
 ) -> Result<JobView, ActionError> {
     let request = client.get(job_url(base, job_id)?);
-    let response = send(with_bearer(request, bearer), deadline).await?;
+    let response = send(with_bearer(request, bearer), deadline, None).await?;
     // A polling failure says nothing about THIS request — the job is the provider's to finish —
     // so every poll answer collapses to the generic 502, unlike the submit leg.
     if !response.status().is_success() {
@@ -822,7 +826,7 @@ async fn poll_dialect(
         return Err(ActionError::upstream_failed(SERVICE, 502));
     };
     let request = client.get(join_url(base, &path)?);
-    let response = send(with_bearer(request, bearer), deadline).await?;
+    let response = send(with_bearer(request, bearer), deadline, None).await?;
     if !response.status().is_success() {
         return Err(ActionError::upstream_failed(SERVICE, 502));
     }
@@ -881,7 +885,7 @@ async fn fetch_result(
         tracing::warn!("media.generate_video: result_url is cross-origin; refusing to fetch it");
         return Err(ActionError::upstream_failed(SERVICE, 502));
     }
-    let response = send(with_bearer(client.get(url), bearer), deadline).await?;
+    let response = send(with_bearer(client.get(url), bearer), deadline, None).await?;
     if !response.status().is_success() {
         return Err(ActionError::upstream_failed(SERVICE, 502));
     }
@@ -917,11 +921,15 @@ fn with_bearer(request: reqwest::RequestBuilder, bearer: Option<&str>) -> reqwes
 async fn send(
     request: reqwest::RequestBuilder,
     deadline: Instant,
+    meter: Option<&Meter>,
 ) -> Result<reqwest::Response, ActionError> {
     let timeout = deadline
         .saturating_duration_since(Instant::now())
         .max(Duration::from_millis(1));
     let response = request.timeout(timeout).send().await.map_err(|error| {
+        if let Some(meter) = meter {
+            meter.interrupted(&error);
+        }
         if error.is_timeout() {
             ActionError::timeout(ACTION, TIMEOUT_MS)
         } else {

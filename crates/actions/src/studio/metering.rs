@@ -7,17 +7,18 @@
 //! the row is for:
 //!
 //! * **The row outlives the handler.** The money is spent when the host answers, not when the
-//!   studio has stored the result, so the row is committed on its own connection and survives a
-//!   handler that rolls back.
-//! * **The host's answer decides the charge.** An answer the host delivered is charged, usable or
-//!   not; so is a call nobody waited for, because the host may have finished it. An answer the
-//!   host refused is recorded with its status and no units.
+//!   studio has stored the result, so a task of its own writes the row on its own connection. It
+//!   survives a handler that rolls back or is dropped, and it waits for a free connection.
+//! * **The host's answer decides the charge.** Work the host accepted is charged, whether or not
+//!   its result arrived or was usable; so is a request that broke off after it was sent, because
+//!   the host may have done the work. A request the host refused, or work it reports as failed,
+//!   is recorded with its status and no units.
 //! * **A run buys only what its budget can count.** The budget sums prices, so a purchase with no
 //!   price or no measured units would never reach the ceiling. Inside a run it is refused before
 //!   the request; outside a run it is ledgered as unpriced.
 
 use std::sync::{Mutex, PoisonError};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use rust_decimal::Decimal;
 use sqlx::PgConnection;
@@ -28,6 +29,13 @@ use conveyor_store as store;
 
 use crate::integrations::{audio, imagegen, video};
 use crate::invoke::{ActionError, HandlerCtx, UsageContext};
+
+/// How long a finished call waits for its row before it leaves the row to the writing task.
+const ROW_WAIT: Duration = Duration::from_secs(5);
+/// How often the row is tried, and the pause that grows with each try. An attempt also waits for
+/// a connection as long as the pool allows.
+const ROW_ATTEMPTS: u32 = 10;
+const ROW_RETRY: Duration = Duration::from_millis(500);
 
 /// One media purchase: the surface that sells it, its commercial unit and the units bought.
 #[derive(Clone, Copy, Debug)]
@@ -157,14 +165,32 @@ impl Meter {
         })
     }
 
-    /// The host accepted the work: the purchase is charged whatever happens next.
+    /// The host accepted the work: the purchase is charged unless the host itself reports that
+    /// the work failed.
     pub(crate) fn delivered(&self) {
         self.set(Answer::Delivered);
     }
 
-    /// The host refused the work, or reported that it failed: the purchase is not charged.
+    /// The host answered with an error status. That refuses a request, but it does not take back
+    /// work the host accepted earlier.
     pub(crate) fn refused(&self, status: u16) {
+        let mut answer = self.answer.lock().unwrap_or_else(PoisonError::into_inner);
+        if matches!(*answer, Answer::Nothing) {
+            *answer = Answer::Refused(status);
+        }
+    }
+
+    /// The host reports that the work it accepted failed: the purchase is not charged.
+    pub(crate) fn failed(&self, status: u16) {
         self.set(Answer::Refused(status));
+    }
+
+    /// The request broke off. Only a connection that was never made rules out that the host did
+    /// the work.
+    pub(crate) fn interrupted(&self, error: &reqwest::Error) {
+        if !error.is_connect() {
+            self.delivered();
+        }
     }
 
     fn set(&self, answer: Answer) {
@@ -174,28 +200,35 @@ impl Meter {
     /// Write the row of a finished call. Like the engine's own capture, a row that cannot be
     /// written is logged and never fails the call.
     pub(crate) async fn close(mut self, tx: &mut PgConnection, error: Option<&ActionError>) {
-        let answer = *self.answer.lock().unwrap_or_else(PoisonError::into_inner);
         let outcome = error.map_or("ok", ActionError::outcome);
-        let charge = match answer {
+        let charge = match self.answer() {
             Answer::Refused(status) => Charge::None(Some(status)),
             Answer::Nothing if !matches!(outcome, "ok" | "timeout") => Charge::None(None),
             Answer::Nothing | Answer::Delivered => Charge::Units,
         };
         let latency_ms = self.latency_ms();
-        let recorded = match &self.pool {
-            Some(pool) => self.entry.commit(pool, charge, outcome, latency_ms).await,
-            None => false,
-        };
-        // Only now: a caller that goes away during the write above still leaves the row to `Drop`.
         self.closed = true;
-        // The handler's own transaction is the fallback when no second connection is to be had.
-        if !recorded && !self.entry.write(tx, charge, outcome, latency_ms).await {
-            tracing::error!(
+        let Some(pool) = self.pool.take() else {
+            // No engine, no second connection: the handler's transaction is all there is.
+            if let Err(error) = self.entry.write(tx, charge, outcome, latency_ms).await {
+                self.entry.lost(outcome, &error);
+            }
+            return;
+        };
+        let row = tokio::spawn(self.entry.clone().record(pool, charge, outcome, latency_ms));
+        // The next purchase of the run reads the ledger, so wait for the row. Not for long: when
+        // the pool is exhausted, the connection it needs may be the one this handler holds. The
+        // task keeps going without us.
+        if tokio::time::timeout(ROW_WAIT, row).await.is_err() {
+            tracing::warn!(
                 surface = self.entry.purchase.surface,
-                outcome,
-                "a studio media purchase could not be ledgered"
+                "a studio media purchase is still waiting to be ledgered"
             );
         }
+    }
+
+    fn answer(&self) -> Answer {
+        *self.answer.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn latency_ms(&self) -> i32 {
@@ -212,19 +245,16 @@ impl Drop for Meter {
         else {
             return;
         };
-        let charge = match *self.answer.lock().unwrap_or_else(PoisonError::into_inner) {
+        let charge = match self.answer() {
             Answer::Refused(status) => Charge::None(Some(status)),
             Answer::Nothing | Answer::Delivered => Charge::Units,
         };
-        let (entry, latency_ms) = (self.entry.clone(), self.latency_ms());
-        runtime.spawn(async move {
-            if !entry.commit(&pool, charge, "timeout", latency_ms).await {
-                tracing::error!(
-                    surface = entry.purchase.surface,
-                    "an abandoned studio media purchase could not be ledgered"
-                );
-            }
-        });
+        let latency_ms = self.latency_ms();
+        runtime.spawn(
+            self.entry
+                .clone()
+                .record(pool, charge, "timeout", latency_ms),
+        );
     }
 }
 
@@ -236,31 +266,49 @@ enum Charge {
 }
 
 impl Entry {
-    /// Write the row in a transaction of its own; `false` when it could not be committed.
+    /// Commit the row on a connection of its own, trying again while the database is busy.
+    async fn record(
+        self,
+        pool: sqlx::PgPool,
+        charge: Charge,
+        outcome: &'static str,
+        latency_ms: i32,
+    ) {
+        let mut attempt = 1;
+        while let Err(error) = self.commit(&pool, charge, outcome, latency_ms).await {
+            if attempt == ROW_ATTEMPTS {
+                self.lost(outcome, &error);
+                return;
+            }
+            tracing::warn!(%error, attempt, "write the media ledger row");
+            tokio::time::sleep(ROW_RETRY * attempt).await;
+            attempt += 1;
+        }
+    }
+
+    fn lost(&self, outcome: &str, error: &str) {
+        tracing::error!(
+            %error,
+            surface = self.purchase.surface,
+            units = ?self.purchase.units,
+            run = ?self.usage.as_ref().and_then(|usage| usage.run_id),
+            outcome,
+            "a studio media purchase could not be ledgered"
+        );
+    }
+
     async fn commit(
         &self,
         pool: &sqlx::PgPool,
         charge: Charge,
         outcome: &str,
         latency_ms: i32,
-    ) -> bool {
-        let mut tx = match store::begin_scoped(pool, self.tenant).await {
-            Ok(tx) => tx,
-            Err(error) => {
-                tracing::warn!(%error, "open the media ledger's transaction");
-                return false;
-            }
-        };
-        if !self.write(&mut tx, charge, outcome, latency_ms).await {
-            return false;
-        }
-        match tx.commit().await {
-            Ok(()) => true,
-            Err(error) => {
-                tracing::warn!(%error, "commit the media ledger row");
-                false
-            }
-        }
+    ) -> Result<(), String> {
+        let mut tx = store::begin_scoped(pool, self.tenant)
+            .await
+            .map_err(|error| error.to_string())?;
+        self.write(&mut tx, charge, outcome, latency_ms).await?;
+        tx.commit().await.map_err(|error| error.to_string())
     }
 
     async fn write(
@@ -269,7 +317,7 @@ impl Entry {
         charge: Charge,
         outcome: &str,
         latency_ms: i32,
-    ) -> bool {
+    ) -> Result<(), String> {
         let usage = self.usage.as_ref();
         let caller_kind = usage.map_or(CallerKind::Other, |usage| usage.caller_kind);
         let text = |field: fn(&UsageContext) -> &Option<String>| {
@@ -300,9 +348,13 @@ impl Entry {
                     latency_ms,
                     outcome,
                 };
-                store::inference::capture_and_maybe_audit_tx(conn, self.tenant, &call)
-                    .await
-                    .recorded
+                let captured =
+                    store::inference::capture_and_maybe_audit_tx(conn, self.tenant, &call).await;
+                if captured.recorded {
+                    Ok(())
+                } else {
+                    Err(captured.error.unwrap_or_else(|| "not recorded".to_owned()))
+                }
             }
             Charge::None(status) => {
                 let call = store::inference::NewRefusalCall {
@@ -324,13 +376,10 @@ impl Entry {
                     status_code: status.map(i32::from),
                     cause: classify_upstream_status(status).as_str(),
                 };
-                match store::inference::insert_refusal_tx(conn, self.tenant, &call).await {
-                    Ok(_) => true,
-                    Err(error) => {
-                        tracing::warn!(%error, "write the refused media call's ledger row");
-                        false
-                    }
-                }
+                store::inference::insert_refusal_tx(conn, self.tenant, &call)
+                    .await
+                    .map(|_| ())
+                    .map_err(|error| error.to_string())
             }
         }
     }

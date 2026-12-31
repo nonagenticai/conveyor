@@ -472,6 +472,7 @@ async fn media_captions(
         poll_interval: None,
         service: SERVICE,
         action: ACTION,
+        meter: None,
     })
     .await
     {
