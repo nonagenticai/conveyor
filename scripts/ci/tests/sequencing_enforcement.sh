@@ -19,7 +19,7 @@
 # @verify=SEQ.7 the harness is wired into CI and no freeze is applied
 # @verify=SEQ.8 the gate fails closed (unprovable gap) when no unique authorised active tranche is set
 # @verify=B6A.3 fail-closed sequencing: the claim contract reports an unprovable tranche state and the Phase R allowlist exempts #4290
-# @verify=SEQEX.1 for a listed unit (#4593, #4628, #4630 and #4633 among them) the readiness and PR checks drop only the active-tranche condition; every other refusal stays
+# @verify=SEQEX.1 for a listed unit (#4593, #4628, #4630 and #4633 among them) the readiness and PR checks drop the active-tranche condition, and for those four also open prerequisites; with one active tranche every other refusal stays
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 # Hermetic fixture: the PR checker reads the Actions event payload (GITHUB_EVENT_PATH) in CI for
@@ -747,7 +747,6 @@ PY
   labels_file "$tmp/ex-labels.json" unit "wp:$later_wp"
   labels_file "$tmp/ex-labels-task.json" unit task "wp:$later_wp"
   labels_file "$tmp/ex-labels-unlisted.json" unit wp:l-unlisted
-  labels_file "$tmp/ex-labels-needs.json" unit wp:l-needs-open
   pr_tree "$tmp/ex-tree"
   write_pr_issue "$tmp/ex-issue.md"
   write_pr_body "$tmp/ex-pr-1233.md"
@@ -830,9 +829,7 @@ l-orphan|which is not in the programme record
 l-notranche|whose tranche is not recorded
 l-nobase|project NOBASE has no accepted scope baseline
 l-unlisted|is not in project LATER's accepted scope baseline
-l-needs-open|is open, not accepted
 l-needs-absent|prerequisite work package gone for
-l-edge-open|of prerequisite project OPENPRE
 l-edge-gone|prerequisite project GONE for
 l-edge-empty|prerequisite project EMPTY for
 EOF
@@ -848,8 +845,39 @@ EOF
   lane="issue/4630-fixture"
   ex_pr 4630 "$body" "$lane" main "$tmp/ex-labels-unlisted.json" "$tmp/ex-prs-none.json"
   ex_kept "a PR for a package outside its baseline" "unit_unsequenced"
-  ex_pr 4630 "$body" "$lane" main "$tmp/ex-labels-needs.json" "$tmp/ex-prs-none.json"
-  ex_kept "a PR for a package with an open prerequisite" "unit_unsequenced"
+
+  # Open prerequisites, direct and through a project: passed for the four units, on both checks;
+  # refused for #3788, which is on the tranche list only.
+  while IFS='|' read -r wp needle; do
+    labels_file "$tmp/ex-labels-open.json" unit "wp:$wp"
+    for n in 4593 4628 4630 4633; do
+      ex_claim "$n" "$tmp/ex-claim.md" "$tmp/ex-labels-open.json" "$later"
+      if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+        okx=0
+        bad "SEQEX.1 board.py refused #$n for the open prerequisite of $wp (rc=$rc): $out"
+      fi
+      ex_pr "$n" "$tmp/ex-pr-$n.md" "issue/$n-fixture" main "$tmp/ex-labels-open.json" "$tmp/ex-prs-none.json"
+      if [ "$rc" -ne 0 ]; then
+        okx=0
+        bad "SEQEX.1 pr_contract.py refused #$n for the open prerequisite of $wp (rc=$rc): $out"
+      fi
+    done
+    n=3788
+    ex_claim "$n" "$tmp/ex-claim.md" "$tmp/ex-labels-open.json" "$later"
+    if [ "$rc" -ne 1 ] || [[ "$out" != *"$needle"* ]]; then
+      okx=0
+      bad "SEQEX.1 board.py did not refuse #$n for the open prerequisite of $wp (rc=$rc): $out"
+    fi
+    ex_pr_plain "$n" # writes the unit's PR body
+    ex_pr "$n" "$tmp/ex-pr-$n.md" "issue/$n-fixture" main "$tmp/ex-labels-open.json" "$tmp/ex-prs-none.json"
+    if [ "$rc" -ne 1 ] || [[ "$out" != *"unit_unsequenced"* ]] || [[ "$out" != *"$needle"* ]]; then
+      okx=0
+      bad "SEQEX.1 pr_contract.py did not refuse #$n for the open prerequisite of $wp (rc=$rc): $out"
+    fi
+  done <<'EOF'
+l-needs-open|is open, not accepted
+l-edge-open|of prerequisite project OPENPRE
+EOF
 
   # Every other rule of the PR contract still refuses a listed unit, and not as a sequence gap.
   ex_refused() { # what needle
@@ -892,7 +920,7 @@ PY
   ex_refused "a task label" "task_pr_forbidden"
 
   if [ "$okx" -eq 1 ]; then
-    ok "SEQEX.1 only the active-tranche condition lapses for a listed unit; unlisted units (#4607, #4622, #4735 too) and every other refusal stay"
+    ok "SEQEX.1 for a listed unit the active-tranche condition lapses, for the four named units open prerequisites too; unlisted units (#4607, #4622, #4735 too) and every other refusal stay"
   fi
 fi
 
