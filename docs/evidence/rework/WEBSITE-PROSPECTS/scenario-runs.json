@@ -105,8 +105,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-31T13:11:50Z",
-  "source_sha": "2b14cc97c9a298a3aca818a4a8f58a9d4b1c895a",
+  "recorded_at": "2026-12-31T13:20:13Z",
+  "source_sha": "80741611a962af2704cb4574af04279c942e1c76",
   "scenario_files": {
     "acceptance/programme/WEBSITE-PROSPECTS.toml": "sha256:df4e905e4c13a5c34f98c1da525ed281b4b5ea386d9cf9b948ad8333d2eeb5e4",
     "scripts/check-website-prospects-gate.py": "sha256:f15fd0ba7f0d6963ef3035874989e39da31c2eea21243a8e801e72206c1e4e3e",
