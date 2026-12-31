@@ -267,6 +267,34 @@ fn capability_error(error: conveyor_store::capability::CapabilityStoreError) -> 
     }
 }
 
+/// Refuse a new root run on a card the coach blocked, or whose question is still open.
+pub(crate) async fn ensure_coach_admits_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    action: &str,
+) -> Result<(), ActionError> {
+    let refusal = store::coach::dispatch_refusal_tx(&mut *tx, tenant, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(error = %error, action, "coach remedy: enforce");
+            ActionError::internal()
+        })?;
+    match refusal {
+        Some(store::coach::RemedyEffect::Blocked) => Err(ActionError::new(
+            409,
+            "coach_blocked",
+            "the card's coach remedy blocks the next run; a retry remedy lifts it",
+        )),
+        Some(store::coach::RemedyEffect::AskPending) => Err(ActionError::new(
+            409,
+            "coach_ask_pending",
+            "the card's coach remedy asks a human; the gate must approve before the next run",
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// The pre-run readiness guard (D22 / CONTRACT §17).
 ///
 /// The version a caller named is not published, so it cannot run.
@@ -380,29 +408,7 @@ pub(crate) async fn process_runs_start(
         .await?;
         // v1-p6-1: the coach's remedy was applied when it was recorded; the dispatch enforces
         // it. A block and a pending ask refuse the run.
-        let refusal = store::coach::dispatch_refusal_tx(&mut *tx, ctx.tenant, input.card_id)
-            .await
-            .map_err(|error| {
-                tracing::error!(error = %error, action = ACTION, "coach remedy: enforce");
-                ActionError::internal()
-            })?;
-        match refusal {
-            Some(store::coach::RemedyEffect::Blocked) => {
-                return Err(ActionError::new(
-                    409,
-                    "coach_blocked",
-                    "the card's coach remedy blocks the next run; a retry remedy lifts it",
-                ));
-            }
-            Some(store::coach::RemedyEffect::AskPending) => {
-                return Err(ActionError::new(
-                    409,
-                    "coach_ask_pending",
-                    "the card's coach remedy asks a human; the gate must approve before the next run",
-                ));
-            }
-            _ => {}
-        }
+        ensure_coach_admits_tx(&mut *tx, ctx.tenant, input.card_id, ACTION).await?;
     }
 
     let process = resolve_version(&mut *tx, ctx.tenant, &input).await?;

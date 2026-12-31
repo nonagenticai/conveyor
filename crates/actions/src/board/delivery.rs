@@ -54,7 +54,7 @@ const ACTIVE_LANE_STAGE_KEY: &str = "DOING";
 /// `card_type_id` = the card's type. Only a lane of kind `active` is wired (the `doing` stage).
 /// A card whose type names no such published process selects `None`, so its move stays exactly
 /// as it was before this seam existed.
-pub(crate) async fn development_process_for_lane_tx(
+async fn development_process_for_lane_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
     record: &CardRecord,
@@ -341,12 +341,17 @@ async fn is_project_start_card_tx(
 
 /// Run the shared delivery admission for one card: the card's whole scenario plan and a bound
 /// root run through `create_bound_run_tx`.
+///
+/// A card the coach blocked or asks about is not delivered until that is lifted or answered, as at
+/// `process_runs.start` (#4593); the refusal is recorded as the card's pending reason.
 async fn admit_run_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     record: &CardRecord,
     action: &str,
 ) -> Result<Uuid, ActionError> {
+    crate::process::runs::ensure_coach_admits_tx(&mut *tx, ctx.tenant, record.card.id, action)
+        .await?;
     let (plan, _pinned) = card_plan_tx(&mut *tx, ctx.tenant, record.card.id, action).await?;
     let (run_record, _out) = create_bound_run_tx(
         tx,

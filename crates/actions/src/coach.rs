@@ -34,11 +34,12 @@
 //!
 //! # Which reruns start by themselves (#4593)
 //!
-//! A `retry`, and a `move` that would start the card type's own process, are judged by the same
-//! reading of the process as an ask. One that can only do listed harmless reads and listed internal
-//! work starts by itself. Any other becomes the owner's ask, however sure the diagnosis is, and one
-//! the caller named is refused with [`RERUN_NEEDS_PERSON`]. The version that was judged is the
-//! version a retry starts.
+//! A remedy that sets the interrupted card's work in motion again is judged by the same reading of
+//! the process as an ask: a `retry`, a `move` whose lane starts the card type's own process, and a
+//! `repull` of a card that waits in intake. Listed harmless reads and listed internal work start by
+//! themselves. Anything else becomes the owner's ask, however sure the diagnosis is, and a remedy
+//! the caller named is refused with [`RERUN_NEEDS_PERSON`]. The version that is judged is the
+//! version that starts. Other cards that a pull takes from intake follow the board's own rules.
 //!
 //! # Policy, not constants
 //!
@@ -520,7 +521,31 @@ async fn owner_only_tx(
     else {
         return unknown("the interrupted card cannot be read");
     };
+    if let Some(reason) = intake_reason_tx(&mut *conn, tenant, &card).await? {
+        return Ok(Some(reason));
+    }
     process_reason_tx(&mut *conn, tenant, &card, &process).await
+}
+
+/// Why a pull of the board is a person's to set off for this card, or `None` when the card does
+/// not wait in intake.
+///
+/// The pull runs later and hands the card to whatever its type or its job binding names by then,
+/// so nothing can be judged beforehand.
+async fn intake_reason_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card: &store::card::CardRecord,
+) -> Result<Option<String>, ActionError> {
+    let lane = store::list::get_list_tx(&mut *conn, tenant, card.card.list_id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's lane", error))?
+        .ok_or_else(|| ActionError::resource_not_found("list"))?;
+    Ok((lane.kind == ListKind::Intake).then(|| {
+        "the card waits in intake, and the board's pull starts work on it that is not known \
+         beforehand"
+            .to_owned()
+    }))
 }
 
 /// Why a run of this process on this card is a person's to start, or `None` when every step only
@@ -633,7 +658,8 @@ struct Ask {
 /// on the card.
 ///
 /// The card row is locked first, so two interruptions cannot both find no open ask. A question
-/// for the owner never joins an ask an agent may answer; the reverse is safe.
+/// for the owner never joins an ask an agent may answer; the reverse is safe. `owner_reason` is why
+/// the remedy this ask replaces was a person's to decide, when it was.
 async fn open_or_join_ask_tx(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -641,9 +667,13 @@ async fn open_or_join_ask_tx(
     card_name: &str,
     project_id: Uuid,
     why: &str,
+    owner_reason: Option<String>,
     wait: Duration,
 ) -> Result<Ask, ActionError> {
-    let owner_only = owner_only_tx(&mut *conn, ctx.tenant, interruption).await?;
+    let owner_only = match owner_reason {
+        Some(reason) => Some(reason),
+        None => owner_only_tx(&mut *conn, ctx.tenant, interruption).await?,
+    };
     let class = interruption.triage_class.as_deref().unwrap_or("untriaged");
     // Whoever asked may not answer. The remedy step runs as a service, so the agent that triaged
     // asked too; a joined question keeps its own askers beside the first one's.
@@ -731,11 +761,11 @@ async fn project_of_card_tx(
 }
 
 /// The refusal of a remedy that would start a process only a person may start again.
-fn rerun_needs_person(process_key: &str, reason: &str) -> ActionError {
+fn rerun_needs_person(work: &str, reason: &str) -> ActionError {
     ActionError::new(
         409,
         RERUN_NEEDS_PERSON,
-        format!("a person decides whether `{process_key}` runs again: {reason}"),
+        format!("a person decides whether `{work}` runs again: {reason}"),
     )
 }
 
@@ -816,6 +846,7 @@ async fn apply_effect_tx(
     interruption: &store::coach::CoachInterruption,
     remedy_class: &str,
     why: &str,
+    owner_reason: Option<String>,
     ask_wait: Duration,
 ) -> Result<Value, ActionError> {
     if remedy_class == "note" {
@@ -876,6 +907,9 @@ async fn apply_effect_tx(
             }))
         }
         "repull" => {
+            if let Some(reason) = intake_reason_tx(&mut *tx, ctx.tenant, &card).await? {
+                return Err(rerun_needs_person(&card.name, &reason));
+            }
             let job = store::jobs::enqueue_tx(
                 &mut *tx,
                 ctx.tenant,
@@ -905,19 +939,10 @@ async fn apply_effect_tx(
                             "the board has no active lane to move the card to",
                         )
                     })?;
-            // The lane may start the card type's own process: that is a rerun too.
-            if let Some(process) = crate::board::delivery::development_process_for_lane_tx(
-                &mut *tx,
-                ctx.tenant,
-                &card,
-                ListKind::Active,
-            )
-            .await?
-                && let Some(reason) =
-                    process_reason_tx(&mut *tx, ctx.tenant, &card, &process).await?
-            {
-                return Err(rerun_needs_person(&process.key, &reason));
-            }
+            let before = store::run::live_run_for_card_tx(&mut *tx, ctx.tenant, card.card.id)
+                .await
+                .map_err(|error| store_failure("coach.remedy: read the card's live run", error))?
+                .map(|run| run.id);
             move_card_action_tx(
                 &mut *tx,
                 ctx,
@@ -926,6 +951,38 @@ async fn apply_effect_tx(
                 card.card.version.get(),
             )
             .await?;
+            // The lane may have started the card type's own process: that is a rerun too, and the
+            // started run names the version to judge. A refusal rolls the move and the run back.
+            let started = store::run::live_run_for_card_tx(&mut *tx, ctx.tenant, card.card.id)
+                .await
+                .map_err(|error| store_failure("coach.remedy: read the started run", error))?
+                .map(|run| run.id)
+                .filter(|run| Some(*run) != before);
+            if let Some(run_id) = started {
+                let process_id = store::run::get_run_detail_tx(&mut *tx, ctx.tenant, run_id)
+                    .await
+                    .map_err(|error| store_failure("coach.remedy: read the started run", error))?
+                    .and_then(|run| run.process_id);
+                let process = match process_id {
+                    Some(id) => store::process::get_process_tx(&mut *tx, ctx.tenant, id)
+                        .await
+                        .map_err(|error| {
+                            store_failure("coach.remedy: read the started process", error)
+                        })?,
+                    None => None,
+                };
+                let Some(process) = process else {
+                    return Err(rerun_needs_person(
+                        &card.name,
+                        "the move starts a run that names no process",
+                    ));
+                };
+                if let Some(reason) =
+                    process_reason_tx(&mut *tx, ctx.tenant, &card, &process).await?
+                {
+                    return Err(rerun_needs_person(&process.key, &reason));
+                }
+            }
             Ok(json!({
                 "kind": "move",
                 "card_id": card.card.id,
@@ -966,6 +1023,7 @@ async fn apply_effect_tx(
                 &card.name,
                 board.project_id,
                 why,
+                owner_reason,
                 ask_wait,
             )
             .await?;
@@ -2156,6 +2214,7 @@ async fn coach_remedy(
         &interruption,
         remedy_class,
         why,
+        None,
         policy.ask_wait,
     )
     .await;
@@ -2186,11 +2245,17 @@ async fn coach_remedy(
                 );
             }
             remedy_class = "ask";
-            let why = if error.code == RERUN_NEEDS_PERSON {
-                "its process may act outside the board, or cannot be classified, so a person \
-                 decides whether it runs again"
+            let (why, owner_reason) = if error.code == RERUN_NEEDS_PERSON {
+                (
+                    "its work may act outside the board, or cannot be classified, so a person \
+                     decides whether it runs again",
+                    Some(error.detail),
+                )
             } else {
-                "the remedy its diagnosis implies cannot be applied to this card"
+                (
+                    "the remedy its diagnosis implies cannot be applied to this card",
+                    None,
+                )
             };
             apply_effect_tx(
                 &mut *tx,
@@ -2198,6 +2263,7 @@ async fn coach_remedy(
                 &interruption,
                 remedy_class,
                 why,
+                owner_reason,
                 policy.ask_wait,
             )
             .await?
