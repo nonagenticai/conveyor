@@ -8,6 +8,8 @@ mod action_contract;
 mod action_resolution;
 #[path = "actions_available.rs"]
 mod actions_available;
+#[path = "agent_autonomy.rs"]
+mod agent_autonomy;
 #[path = "agent_budget.rs"]
 mod agent_budget;
 #[path = "agent_decides_gate.rs"]
