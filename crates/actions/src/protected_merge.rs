@@ -153,6 +153,54 @@ fn named_repository(repo: &str) -> Option<RepoRef> {
         .and_then(RepoRef::parse_slug)
 }
 
+/// Which repository the stored address of a gate set names.
+enum Stored {
+    /// This `owner/name` on GitHub.
+    GitHub(String),
+    /// A repository on another host.
+    Elsewhere,
+    Unreadable,
+}
+
+/// Read a stored repository address in any form git or a browser takes.
+fn stored_repository(address: &str) -> Stored {
+    if let Some(slug) = store::repository::github_repo_slug(address) {
+        return Stored::GitHub(slug);
+    }
+    let address = address.trim();
+    let parts = match address.split_once("://") {
+        Some((_, rest)) => rest.split_once('/'),
+        // `git@host:owner/name`, or an address without its scheme.
+        None => address.split_once(':').or_else(|| address.split_once('/')),
+    };
+    let Some((authority, path)) = parts else {
+        return Stored::Unreadable;
+    };
+    let host = authority.rsplit('@').next().unwrap_or_default();
+    let host = host.split(':').next().unwrap_or_default();
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    let path = path.split(['?', '#']).next().unwrap_or_default();
+    let words: Vec<&str> = path.split('/').filter(|word| !word.is_empty()).collect();
+    let named = match (host.as_str(), words.as_slice()) {
+        ("github.com" | "www.github.com" | "ssh.github.com", [owner, name, ..])
+        | ("api.github.com", ["repos", owner, name, ..]) => {
+            store::repository::github_repo_slug(&format!("{owner}/{name}"))
+        }
+        _ => None,
+    };
+    let on_github = host == "github.com" || host.ends_with(".github.com");
+    // A name without a dot is a local alias, which can stand for any host.
+    let is_a_host = host.contains('.')
+        && host
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '.'));
+    match named {
+        Some(slug) => Stored::GitHub(slug),
+        None if is_a_host && !on_github => Stored::Elsewhere,
+        None => Stored::Unreadable,
+    }
+}
+
 /// What `sets` protect in the repository `wanted`; `None` when that is nothing.
 fn rules_for(
     sets: Vec<(Uuid, String, Value)>,
@@ -160,10 +208,19 @@ fn rules_for(
 ) -> Result<Option<Rules>, ActionError> {
     let mut rules: Option<Rules> = None;
     for (repository_id, url, stored) in sets {
-        let same = store::repository::github_repo_slug(&url)
-            .is_some_and(|have| have.eq_ignore_ascii_case(&wanted.slug()));
-        if !same {
-            continue;
+        match stored_repository(&url) {
+            Stored::GitHub(have) if have.eq_ignore_ascii_case(&wanted.slug()) => {}
+            Stored::GitHub(_) | Stored::Elsewhere => continue,
+            Stored::Unreadable if stored.as_array().is_some_and(Vec::is_empty) => continue,
+            Stored::Unreadable => {
+                return Err(unreadable(
+                    409,
+                    format!(
+                        "repository {repository_id} has protected paths, and its stored address \
+                         names no repository; store it as `https://github.com/owner/name`"
+                    ),
+                ));
+            }
         }
         let Some(named) = patterns(&stored) else {
             return Err(unreadable(

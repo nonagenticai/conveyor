@@ -215,6 +215,17 @@ pub(crate) async fn set_protected(pg: &support::Pg, tenant: TenantId, protected:
     assert_eq!(changed.rows_affected(), 1, "one gate set");
 }
 
+/// Replace the stored address of the tenant's one repository.
+async fn set_address(pg: &support::Pg, tenant: TenantId, address: &str) {
+    let changed = sqlx::query("UPDATE repository SET url = $2 WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .bind(address)
+        .execute(&pg.super_pool)
+        .await
+        .expect("set the repository's address");
+    assert_eq!(changed.rows_affected(), 1, "one repository");
+}
+
 /// Register the account of `support::REVIEWER` as `kind`.
 pub(crate) async fn register_reviewer(pg: &support::Pg, kind: &str) {
     let changed = sqlx::query("UPDATE app_user SET kind = $2 WHERE id = $1")
@@ -727,7 +738,46 @@ async fn an_unreadable_answer_refuses_the_merge() {
     assert_ne!(status, 200, "{refused}");
     assert_eq!(f.stub.take_writes(), vec![], "nothing was merged");
 
+    // Every form of the repository's address names it, and one that names nothing refuses.
+    f.stub
+        .set(|state| state.files = vec![file("migrations/9.sql")]);
+    for address in [
+        "ssh://git@github.com/acme/site.git",
+        "ssh://git@ssh.github.com:443/acme/site.git",
+        "https://www.github.com/acme/site",
+        "https://GitHub.com/Acme/Site.git",
+        "https://github.com/acme/site/tree/main",
+        "https://api.github.com/repos/acme/site",
+        "github.com/acme/site",
+        "org-1@github.com:acme/site.git",
+    ] {
+        set_address(&f.pg, f.seeded.tenant, address).await;
+        f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &["migrations/9.sql"]);
+    }
+    for address in ["work:acme/site.git", "https://github.com/acme", "site"] {
+        set_address(&f.pg, f.seeded.tenant, address).await;
+        let (status, refused) = f.merge_as(ALICE, Some(HEAD)).await;
+        assert_eq!(status, 409, "{address}: {refused}");
+        assert_eq!(
+            refused["type"],
+            json!("dev_gate_unreadable"),
+            "{address}: {refused}"
+        );
+        assert_eq!(
+            f.stub.take_writes(),
+            vec![],
+            "{address}: nothing was merged"
+        );
+    }
+    // A repository on another host protects nothing on GitHub.
+    set_address(&f.pg, f.seeded.tenant, "https://gitlab.com/acme/site.git").await;
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "{merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+    set_address(&f.pg, f.seeded.tenant, "https://github.com/acme/site").await;
+
     // The same pull request merges once everything can be read again.
+    f.stub.set(healthy);
     let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
     assert_eq!(status, 200, "{merged}");
 }
