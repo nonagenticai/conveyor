@@ -442,6 +442,8 @@ pub enum ConfigError {
     MissingDatabaseUrl,
     #[error("INFERENCE_ROUTER_BUDGET_GATE_MODE is not one of off/shadow/enforce: {0}")]
     InvalidBudgetGateMode(String),
+    #[error("INFERENCE_ROUTER_PAID_ADDON_REQUIRED is not true or false: {0:?}")]
+    InvalidPaidAddonRequired(String),
     #[error("INFERENCE_ROUTER_POLICY_MODE is not one of off/store/on: {0}")]
     InvalidPolicyMode(String),
     #[error("INFERENCE_ROUTER_ROUTE_HINT is not one of off/shadow/enforce: {0}")]
@@ -775,8 +777,13 @@ impl Config {
         }
 
         // Off until billing knows the `paid_only` scope and licences carry the add-on.
-        let paid_addon_required = non_empty(lookup("INFERENCE_ROUTER_PAID_ADDON_REQUIRED"))
-            .is_some_and(|value| value.eq_ignore_ascii_case("true"));
+        // A misspelt value must not quietly open the shared budget to paid calls, so it is refused.
+        let paid_addon_required = match lookup("INFERENCE_ROUTER_PAID_ADDON_REQUIRED") {
+            None => false,
+            Some(raw) if raw.eq_ignore_ascii_case("true") => true,
+            Some(raw) if raw.eq_ignore_ascii_case("false") => false,
+            Some(raw) => return Err(ConfigError::InvalidPaidAddonRequired(raw)),
+        };
 
         let budget_gate_breaker_threshold: u32 =
             match non_empty(lookup("INFERENCE_ROUTER_BUDGET_GATE_BREAKER_THRESHOLD")) {
@@ -1857,10 +1864,23 @@ mod tests {
             ("true", true),
             ("TRUE", true),
             ("false", false),
-            ("", false),
+            ("False", false),
         ] {
             let config = parse(&[("INFERENCE_ROUTER_PAID_ADDON_REQUIRED", raw)]).expect("parses");
             assert_eq!(config.paid_addon_required, required, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn a_paid_addon_setting_that_is_not_true_or_false_stops_the_boot() {
+        for raw in ["", " ", "1", "yes", "on", "ture", "true "] {
+            let error = parse(&[("INFERENCE_ROUTER_PAID_ADDON_REQUIRED", raw)])
+                .expect_err("not a boolean")
+                .to_string();
+            assert_eq!(
+                error,
+                format!("INFERENCE_ROUTER_PAID_ADDON_REQUIRED is not true or false: {raw:?}")
+            );
         }
     }
 

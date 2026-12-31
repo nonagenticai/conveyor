@@ -45,7 +45,8 @@ There is no cross-replica limiter.
 - `INFERENCE_ROUTER_PAID_ADDON_REQUIRED` (default `false`) makes `large` and `extra-large` need the
   licence's active paid-only add-on. Turn it on only after billing knows the `paid_only` budget
   scope and licences report `addons`. It grants nothing: a licence without the tier's entitlement
-  is refused in both states.
+  is refused in both states. Any value but `true` or `false` (in any case), also an empty one,
+  stops the boot.
   - `false`: a paid call spends the shared budget.
   - `true`: a paid call reserves with `scope: paid_only` and its `license_id`, and its cost event
     carries `budget_scope: paid_only`. There is no fallback to the shared budget. Only an allowed
