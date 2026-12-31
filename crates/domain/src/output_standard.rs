@@ -300,7 +300,7 @@ pub fn class_for(facts: &BTreeMap<String, String>) -> Option<Class> {
 mod tests {
     use super::{
         UnknownCategory, canonical_category, categories, class_for, classes, heading_key, headings,
-        missing_sections, required_sections, template,
+        missing_sections, required_sections, template, unwritten_sections,
     };
     use std::collections::BTreeMap;
 
