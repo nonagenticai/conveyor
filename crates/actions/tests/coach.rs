@@ -3606,7 +3606,7 @@ async fn a_no_holds_the_card_until_a_person_starts_it() {
         "the person's own start"
     );
     let refusal = conveyor_store::coach::dispatch_refusal_tx(
-        &mut *pg.super_pool.acquire().await.expect("connection"),
+        &mut pg.super_pool.acquire().await.expect("connection"),
         seeded.tenant,
         Uuid::parse_str(&card).expect("card"),
     )
