@@ -1611,6 +1611,33 @@ pub async fn app_user_principal_tx(
     .await
 }
 
+/// Whether persons approved this gate: at least `required_decisions` approving decisions that are
+/// stored as `human` and were made by an account registered as a person.
+///
+/// Read when a closure is used, so a decision stored before its account was registered as an agent
+/// does not count. The stored rows are not changed.
+pub async fn approved_by_persons_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let approved: Option<bool> = sqlx::query_scalar(
+        "SELECT (SELECT count(*)
+                   FROM approval_decision d
+                   JOIN app_user u ON u.id = d.approver_id
+                  WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                    AND d.decision = 'approve' AND d.decided_by_kind = 'human'
+                    AND u.kind = 'human') >= GREATEST(a.required_decisions, 1)
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(approved.unwrap_or(false))
+}
+
 /// The latest approved gate named `gate` whose `meta.target` is exactly `target`, with at least
 /// one approving decision: the decision that authorises a transition on the object `target` names.
 ///
