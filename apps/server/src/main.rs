@@ -907,6 +907,8 @@ async fn serve() -> Result<(), RunError> {
     // A database that names an action this binary cannot execute is a boot failure, not a
     // runtime 500 on the first call. Still before bind.
     assert_db_registry(&state.pool).await?;
+    // The public design view takes a minute to build: start now, not at the first reader.
+    state.design.start(&state);
     // The outbox relay is SPAWNED, never awaited: a Redis that is down is logged and retried in
     // the background and must not delay the listener below. It shares the pool and the SSE
     // doorbell (`state.listen`), so there is one LISTEN connection and one set of cursors.
@@ -915,8 +917,6 @@ async fn serve() -> Result<(), RunError> {
     // `slot_sync_outbox` row in their own transaction, and this task pushes pending rows to
     // strata on a short cadence (DB row claims + owner advisory locks make it replica-safe).
     slot_sync_relay::spawn(state.pool.clone());
-    // The public design view takes a minute to build: start now, not at the first reader.
-    state.design.start(&state);
     let listener = TcpListener::bind(bind_addr).await?;
     tracing::info!(addr = %listener.local_addr()?, dev_auth, "listening");
     axum::serve(listener, app(state))
