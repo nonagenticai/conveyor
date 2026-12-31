@@ -648,9 +648,10 @@ fn fixture_card(
     parent: Option<u16>,
     name: &str,
 ) -> String {
-    let parent = parent
-        .map(|parent| uuid_sql(parent))
-        .unwrap_or_else(|| "NULL".to_owned());
+    let parent = match parent {
+        Some(parent) => uuid_sql(parent),
+        None => "NULL".to_owned(),
+    };
     format!(
         "INSERT INTO card (id, tenant_id, board_id, list_id, card_type_id, parent_card_id, name, position, created_by) \
          VALUES ({}, {}, {}, {}, {}, {}, {}, 1024, {});\n",
@@ -1530,7 +1531,7 @@ async fn progress_reads_stay_fixed_for_a_tenant_with_many_cards() {
         .expect("scope the progress read");
     reset_statements();
     let guard = tracing::subscriber::set_default(StatementRecorder);
-    let progress = store::progress::work_progress_tenant_tx(&mut *tx, tenant)
+    let progress = store::progress::work_progress_tenant_tx(&mut tx, tenant)
         .await
         .expect("the progress document");
     let statements = recorded_statements();

@@ -709,7 +709,7 @@ async fn seed_progress_tenant(
             .acquire()
             .await
             .expect("a superuser connection for the certificate");
-        let proof = conveyor_store::proof::insert_tx(&mut *conn, tenant_id, &new_proof)
+        let proof = conveyor_store::proof::insert_tx(&mut conn, tenant_id, &new_proof)
             .await
             .expect("the certificate");
         drop(conn);
@@ -798,13 +798,13 @@ async fn in_flight_sends_the_same_statements_for_a_small_and_a_large_tenant() {
     reset_statements();
     let guard = tracing::subscriber::set_default(StatementRecorder);
     let _in_flight =
-        conveyor_store::spine::in_flight_tx(&mut *tx, small.tenant, Some(small_portfolio))
+        conveyor_store::spine::in_flight_tx(&mut tx, small.tenant, Some(small_portfolio))
             .await
             .expect("the in-flight set");
-    let _progress = conveyor_store::progress::work_progress_tenant_tx(&mut *tx, small.tenant)
+    let _progress = conveyor_store::progress::work_progress_tenant_tx(&mut tx, small.tenant)
         .await
         .expect("the progress document");
-    let _activity = conveyor_store::progress::project_activity_tx(&mut *tx, small.tenant)
+    let _activity = conveyor_store::progress::project_activity_tx(&mut tx, small.tenant)
         .await
         .expect("the project activity");
     let direct_statements = recorded_statements();
