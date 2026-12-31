@@ -2189,6 +2189,11 @@ mod tests {
         };
         for (input, branches) in [
             (push(json!({})), &[][..]),
+            (push(json!({"base": "main"})), &[]),
+            (
+                push(json!({"base": "1111111111111111111111111111111111111111"})),
+                &[],
+            ),
             (push(json!({"branch": "lane"})), &["lane"]),
             (push(json!({"remote_branch": "lane"})), &["lane"]),
             (
@@ -2271,11 +2276,41 @@ mod tests {
             assert_eq!(in_tool("", "coding_jobs_create", &job), want, "{job}");
         }
         assert_eq!(in_tool("", "deliver", &output), vec![wrote(None)]);
+        // The service has a prefix of its own for a job that names none.
+        let output = json!({"repo": "acme/site", "title": "t", "branch": "coding/deliver/x"});
+        let job = json!({"kind": "github_op", "input": {"source": upload, "output": output}});
+        let found = request("POST", "https://coding.test/api/jobs", job);
+        assert_eq!(found.len(), 1, "{found:?}");
         // Without a branch the job makes a new one.
         let new = json!({"repo": "acme/site", "title": "t", "branch_prefix": "release"});
         let job = json!({"kind": "github_op", "input": {"source": inline, "output": new}});
         assert_eq!(request("POST", "https://coding.test/api/jobs", job), vec![]);
         assert_eq!(in_tool("", "deliver", &new), vec![]);
+    }
+
+    /// @verify=PROTMERGE.15 — a command line is not a name, unless it runs GitHub's own command.
+    #[test]
+    fn a_command_line_is_not_the_name_of_a_merge() {
+        for command in [
+            "grep -rn merge_queue src",
+            "pytest tests/test_merge_queue.py",
+            "cargo test -p x merge_queue",
+            "git merge feature-branch",
+            "gh pr list --search merge",
+        ] {
+            let input = json!({"command": command});
+            assert_eq!(in_tool("", "execute_command", &input), vec![], "{command}");
+        }
+        for command in [
+            "merge_pull_request",
+            "gh pr merge 7 --squash",
+            "cd site && gh pr merge 7",
+            "gh api -X PUT repos/acme/site/pulls/7/merge",
+        ] {
+            let input = json!({"command": command});
+            let found = in_tool("", "execute_command", &input);
+            assert_eq!(found.len(), 1, "{command}: {found:?}");
+        }
     }
 
     /// @verify=PROTMERGE.18 — a name with several steps merges when one of them does.

@@ -763,7 +763,23 @@ async fn an_unreadable_answer_refuses_the_merge() {
     };
 
     type Break = fn(&mut GithubState);
-    let breaks: [(&str, u16, &str, Break); 8] = [
+    let breaks: [(&str, u16, &str, Break); 10] = [
+        (
+            "the credential is rejected",
+            409,
+            "repositories.update",
+            |s| {
+                s.pull_status = 401;
+            },
+        ),
+        (
+            "the credential may not read",
+            409,
+            "repositories.update",
+            |s| {
+                s.pull_status = 403;
+            },
+        ),
         (
             "the pull request is unknown",
             409,
@@ -818,6 +834,8 @@ async fn an_unreadable_answer_refuses_the_merge() {
     let (status, refused) = f.merge_as(ALICE, Some(HEAD)).await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(refused["type"], json!("dev_gate_unreadable"), "{refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("dev.gate_set_set"), "{refused}");
     set_protected(&f.pg, f.seeded.tenant, json!(["migrations/**"])).await;
     let (status, refused) = f
         .call(
@@ -863,6 +881,8 @@ async fn an_unreadable_answer_refuses_the_merge() {
             json!("dev_gate_unreadable"),
             "{address}: {refused}"
         );
+        let detail = refused["detail"].as_str().unwrap_or_default();
+        assert!(detail.contains("repositories.create"), "{refused}");
         assert_eq!(
             f.stub.take_writes(),
             vec![],
