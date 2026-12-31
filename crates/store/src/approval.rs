@@ -11,7 +11,7 @@
 //! decision row for the caller to roll back). The `(approval_id, approver_id)` unique index
 //! is what stops one approver satisfying dual control twice.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::str::FromStr;
 use std::sync::OnceLock;
 
@@ -1097,6 +1097,34 @@ pub async fn approved_card_gate_meta_tx(
     .bind(gate)
     .fetch_optional(&mut *conn)
     .await
+}
+
+/// The `meta` of the latest approved gate named `gate` on each of `card_ids` (one statement).
+///
+/// Same selection as [`approved_card_gate_meta_tx`]: per card, the approved row ordered by
+/// `created_at DESC, id DESC` with `LIMIT 1`.
+pub(crate) async fn approved_card_gate_metas_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+    card_ids: &[Uuid],
+) -> Result<HashMap<Uuid, Value>, sqlx::Error> {
+    if card_ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let rows: Vec<(Uuid, Value)> = sqlx::query_as(
+        "SELECT DISTINCT ON (card_id) card_id, meta
+           FROM approval
+          WHERE tenant_id = $1 AND card_id = ANY($2::uuid[]) AND gate = $3
+            AND status = 'approved'
+          ORDER BY card_id, created_at DESC, id DESC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_ids.to_vec())
+    .bind(gate)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows.into_iter().collect())
 }
 
 /// The latest approved gate named `gate` on `card`, with the identity and quorum the work-package
