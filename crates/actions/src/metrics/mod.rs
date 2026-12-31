@@ -161,7 +161,8 @@ async fn metrics_threshold_update(
     // AS-20 svc-20.2: a threshold change without measured evidence is refused and the stored
     // threshold is unchanged. The evidence is computed from the ledgers, not from the caller:
     // an approvals metric needs a decided approval in the window and a benefits metric needs a
-    // live benefit profile. A refusal happens before any INSERT.
+    // live benefit profile. A recorded minimum moves or leaves the level only on a measurement
+    // that crosses it. A refusal happens before any INSERT.
     let (since, until) = window(None, None);
     let evidence = evidence_tx(&mut *tx, ctx.tenant, None, since, until).await?;
     let decided = evidence.get("approvals.decided").copied().unwrap_or(0.0);
@@ -191,6 +192,22 @@ async fn metrics_threshold_update(
             ));
         }
     }
+    let recorded = store::metrics::latest_thresholds_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| metrics_error(error, ctx.action))?
+        .into_iter()
+        .find(|row| row.level == level.as_str());
+    let recorded_version = recorded.as_ref().map_or(0, |row| row.version);
+    if let Some(recorded) = &recorded {
+        require_crossing_tx(
+            &mut *tx,
+            &ctx,
+            &parse_metrics(&recorded.metrics)?,
+            &input.metrics,
+            &evidence,
+        )
+        .await?;
+    }
     let metrics = serde_json::to_value(&input.metrics).map_err(|error| {
         tracing::error!(%error, "metrics: encode threshold");
         ActionError::internal()
@@ -205,6 +222,14 @@ async fn metrics_threshold_update(
     )
     .await
     .map_err(|error| metrics_error(error, ctx.action))?;
+    // The crossing was judged against `recorded_version`; another writer's version in between
+    // was not, so this one does not stand on it.
+    if row.version != recorded_version + 1 {
+        return Err(metrics_error(
+            store::metrics::MetricsStoreError::Conflict,
+            ctx.action,
+        ));
+    }
     Ok(ThresholdOut {
         level: row.level,
         version: row.version,
@@ -212,6 +237,63 @@ async fn metrics_threshold_update(
         note: row.note,
         created_at: row.created_at,
     })
+}
+
+/// Refuse a change to a recorded minimum that no measurement crosses.
+///
+/// An unchanged minimum needs no crossing, and a metric new to the level has none to cross.
+async fn require_crossing_tx(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    recorded: &BTreeMap<String, f64>,
+    proposed: &BTreeMap<String, f64>,
+    evidence: &BTreeMap<String, f64>,
+) -> Result<(), ActionError> {
+    for (name, minimum) in recorded {
+        let next = proposed.get(name).copied();
+        if next == Some(*minimum) {
+            continue;
+        }
+        let measured: Vec<f64> = if name.starts_with("benefits.") {
+            let programmes = store::metrics::benefit_programmes_tx(&mut *conn, ctx.tenant)
+                .await
+                .map_err(store_internal)?;
+            let mut figures = Vec::with_capacity(programmes.len());
+            for programme in programmes {
+                let rows = store::metrics::benefit_rows_tx(&mut *conn, ctx.tenant, programme)
+                    .await
+                    .map_err(store_internal)?;
+                let (realised, planned) = benefit_totals(&rows);
+                figures.push(if name == "benefits.realised" {
+                    realised as f64
+                } else {
+                    planned as f64
+                });
+            }
+            figures
+        } else {
+            evidence.get(name).copied().into_iter().collect()
+        };
+        if !measured
+            .iter()
+            .any(|value| rules::crosses(*value, *minimum, next))
+        {
+            let change = next.map_or_else(
+                || format!("removing the minimum {minimum}"),
+                |next| format!("the change from {minimum} to {next}"),
+            );
+            return Err(ActionError::new(
+                409,
+                "threshold_not_crossed",
+                format!(
+                    "{}: no measurement of {name} in the window crosses {change}; the measured \
+                     figures are {measured:?}",
+                    ctx.action
+                ),
+            ));
+        }
+    }
+    Ok(())
 }
 
 // ── maturity (P3) ────────────────────────────────────────────────────────────────────────

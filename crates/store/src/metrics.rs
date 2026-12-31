@@ -299,6 +299,21 @@ pub async fn has_benefit_profile_tx(
     Ok(exists)
 }
 
+/// The programmes that hold a live benefit profile. `benefits.*` is measured per programme.
+pub async fn benefit_programmes_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<Uuid>, MetricsStoreError> {
+    Ok(sqlx::query_scalar(
+        "SELECT DISTINCT programme_id FROM benefit_profile
+          WHERE tenant_id = $1 AND status <> 'retired'
+          ORDER BY programme_id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?)
+}
+
 /// The programme's risk register (0070), reviewed by date. A risk with no review date sorts
 /// last: it is not overdue, but it is not scheduled either.
 pub async fn programme_risk_rows_tx(

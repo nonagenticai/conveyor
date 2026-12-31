@@ -142,6 +142,17 @@ pub fn current_level(states: &[LevelState]) -> Option<(MaturityLevel, i64)> {
     current
 }
 
+/// Whether `measured` gives a different verdict when a metric's recorded minimum becomes
+/// `proposed` (`None`: the metric leaves the level).
+///
+/// A figure on the same side of both minimums says nothing about the change, so it cannot be the
+/// evidence for it.
+pub fn crosses(measured: f64, recorded: f64, proposed: Option<f64>) -> bool {
+    let met_before = measured >= recorded;
+    let met_after = proposed.is_none_or(|minimum| measured >= minimum);
+    met_before != met_after
+}
+
 /// Validate one threshold row before it is stored.
 pub fn validate_threshold(
     level: &str,
@@ -241,6 +252,21 @@ mod tests {
         let evidence = BTreeMap::from([("runs.total".to_owned(), 3.0)]);
         let states = levels(&thresholds(), &evidence);
         assert_eq!(current_level(&states), Some((MaturityLevel::C0, 1)));
+    }
+
+    #[test]
+    fn a_measurement_crosses_only_between_the_two_minimums() {
+        assert!(crosses(0.85, 0.8, Some(0.9)), "a raise the figure misses");
+        assert!(crosses(0.85, 0.9, Some(0.8)), "a cut the figure now meets");
+        assert!(
+            crosses(0.8, 0.8, Some(0.9)),
+            "a minimum is met at its value"
+        );
+        assert!(!crosses(0.95, 0.8, Some(0.9)), "above both");
+        assert!(!crosses(0.7, 0.8, Some(0.9)), "below both");
+        assert!(!crosses(0.9, 0.8, Some(0.9)), "at the higher of the two");
+        assert!(crosses(0.7, 0.8, None), "dropping an unmet metric");
+        assert!(!crosses(0.8, 0.8, None), "dropping a met metric");
     }
 
     #[test]
