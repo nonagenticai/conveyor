@@ -244,7 +244,9 @@ test("@verify=PORTFOLIO422.2 the scoped Portfolio view reads programmes.get with
   await expect(page.getByText("Loading…")).toHaveCount(0);
 
   const reads = page.getByTestId("walk-reads");
-  await expect(reads.getByTestId("walk-read-row")).toContainText("programmes.get · 1 row(s)");
+  // programmes.get answers one ProgrammeOut object, not a page: rows() yields [], so a
+  // successful read renders `programmes.get · 0 row(s)` and a refusal renders its message.
+  await expect(reads.getByTestId("walk-read-row")).toContainText("programmes.get · 0 row(s)");
   expect(calls).toEqual([{ input: { id: programme.id }, status: 200 }]);
   expect(refused).toEqual([]);
 });
