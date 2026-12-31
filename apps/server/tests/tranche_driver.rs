@@ -469,7 +469,8 @@ async fn the_driver_iterates_every_live_tranche_and_skips_retired() {
     .expect("the driver pass");
     assert_eq!(reports.len(), 1);
     match &reports[0].outcome {
-        ProgrammeOutcome::Advanced(advance) => assert_eq!(advance.tranche_number, 0),
+        // `programme_with_tranche` creates the programme's first tranche with number 1.
+        ProgrammeOutcome::Advanced(advance) => assert_eq!(advance.tranche_number, 1),
         other => panic!("a planned live tranche is advanced: {other:?}"),
     }
     assert_eq!(

@@ -636,19 +636,17 @@ async fn an_authorised_tranche_returns_to_planned() {
         outcome.body
     );
 
-    // #4677: a planned tranche is work-authorised automatically — the project start is admitted.
-    invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        request(
-            seeded.user_id,
-            "projects.execute",
-            json!({"project_id": project}),
-        ),
-    )
-    .await
-    .expect("a project in the reopened planned tranche is work-authorised");
+    // #4677: a planned tranche is work-authorised automatically — the tranche gate admits the
+    // project. Assert the gate directly so the assertion is about tranche authorisation, not
+    // about whether this raw-inserted project carries a start card.
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+    let allowed: Result<(), spine::PlanStoreError> =
+        spine::assert_project_tranche_authorised_tx(&mut tx, seeded.tenant, project).await;
+    tx.commit().await.expect("commit");
+    assert!(
+        allowed.is_ok(),
+        "a project in the reopened planned tranche is work-authorised: {allowed:?}"
+    );
 }
 
 /// @verify=TRANCHE.REOPEN.5

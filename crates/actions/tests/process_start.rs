@@ -987,6 +987,9 @@ async fn start_refuses_a_card_on_a_blocked_project() {
         )
         .await;
     assert_eq!(status, 200, "{closed}");
+    // #4677 G8: a closed prerequisite is FULLY DONE only with a clean published closure review.
+    support::close::publish_closure_review(&pg, seeded.tenant, &running, &dependency_id, "None.")
+        .await;
 
     let (status, _, body) = start(
         &running,
