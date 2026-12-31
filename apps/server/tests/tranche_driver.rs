@@ -9,6 +9,7 @@
 use crate::common;
 
 use conveyor_actions::InvokeRequest;
+use conveyor_actions::board::projects::MAX_UNATTENDED_START_ATTEMPTS_PER_PASS;
 use conveyor_auth::Role;
 use conveyor_domain::TenantId;
 use conveyor_server::tranche_driver::{
@@ -1099,5 +1100,210 @@ async fn the_driver_and_pending_retry_start_nothing_when_the_closure_turn_closes
     assert_eq!(
         fixture.start_state(project).await.as_deref(),
         Some("pending")
+    );
+}
+
+/// Give the project a spend ceiling the start seam refuses (`422`), so every start of it fails
+/// although it is active, in the closure turn and has no open prerequisite.
+async fn break_start(fixture: &Fixture, project_id: Uuid) {
+    sqlx::query(
+        "UPDATE project
+            SET meta = meta || '{\"limits\": {\"cost_budget_usd\": -1}}'::jsonb
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(project_id)
+    .execute(&fixture.db.super_pool)
+    .await
+    .expect("give the project a refused spend ceiling");
+}
+
+async fn driver_pass(fixture: &Fixture, programme_id: Uuid) -> tranche_driver::TrancheAdvance {
+    let reports = tranche_driver::advance(
+        &fixture.db.runtime,
+        "conveyor",
+        fixture.tenant,
+        Some(programme_id),
+    )
+    .await
+    .expect("the driver pass");
+    match &reports[0].outcome {
+        ProgrammeOutcome::Advanced(advance) => advance.clone(),
+        other => panic!("expected one advanced tranche: {other:?}"),
+    }
+}
+
+/// #4677/#4690: two projects whose start keeps being refused come first in key order; they must
+/// not use up the slots of the project behind them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_driver_starts_a_ready_project_behind_two_stuck_ones() {
+    let fixture = Fixture::new().await;
+    let (programme_id, tranche_id) = fixture.programme_with_tranche("T0", "authorised").await;
+    let mut ids = Vec::new();
+    for key in ["ALPHA", "BRAVO", "CHARLIE"] {
+        let id = fixture.create_project(programme_id, tranche_id, key).await;
+        fixture.activate(id).await;
+        ids.push(id);
+    }
+    break_start(&fixture, ids[0]).await;
+    break_start(&fixture, ids[1]).await;
+    fixture.publish_start_process().await;
+
+    let advance = driver_pass(&fixture, programme_id).await;
+    for (id, key) in [(ids[0], "ALPHA"), (ids[1], "BRAVO")] {
+        assert!(
+            advance.starts.iter().any(|start| start.project_id == id
+                && matches!(start.outcome, StartAttempt::Refused { .. })),
+            "{key} is refused, not skipped: {:?}",
+            advance.starts
+        );
+        assert_eq!(fixture.runs_for(id).await, 0);
+    }
+    assert_eq!(
+        fixture.runs_for(ids[2]).await,
+        1,
+        "the ready project starts in the same pass: {:?} / {:?}",
+        advance.starts,
+        advance.skipped
+    );
+}
+
+/// #4677/#4690: more stuck projects than one pass may try. The pass stays bounded and the next
+/// pass begins with the project that has not been tried.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_driver_bounds_its_attempts_and_rotates_past_stuck_projects() {
+    let fixture = Fixture::new().await;
+    let (programme_id, tranche_id) = fixture.programme_with_tranche("T0", "authorised").await;
+    for index in 0..MAX_UNATTENDED_START_ATTEMPTS_PER_PASS {
+        let id = fixture
+            .create_project(programme_id, tranche_id, &format!("STUCK-{index:02}"))
+            .await;
+        fixture.activate(id).await;
+        break_start(&fixture, id).await;
+    }
+    let ready = fixture
+        .create_project(programme_id, tranche_id, "ZULU")
+        .await;
+    fixture.activate(ready).await;
+    fixture.publish_start_process().await;
+
+    let first = driver_pass(&fixture, programme_id).await;
+    assert_eq!(first.starts.len(), MAX_UNATTENDED_START_ATTEMPTS_PER_PASS);
+    assert!(
+        first.skipped.iter().any(|skip| skip.project_id == ready
+            && skip.reason
+                == SkipReason::AttemptCapReached {
+                    limit: MAX_UNATTENDED_START_ATTEMPTS_PER_PASS,
+                }),
+        "skipped: {:?}",
+        first.skipped
+    );
+    assert_eq!(fixture.runs_for(ready).await, 0);
+
+    let second = driver_pass(&fixture, programme_id).await;
+    assert_eq!(
+        second.starts.first().map(|start| start.project_id),
+        Some(ready),
+        "the untried project goes first: {:?}",
+        second.starts
+    );
+    assert_eq!(fixture.runs_for(ready).await, 1);
+}
+
+/// #4677 G8: the driver uses the start seam's own definition of a finished prerequisite. An
+/// archived project, or a closed one without a clean closure review, does not release its
+/// dependent, and the driver does not spend a start attempt finding that out.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_driver_waits_for_a_prerequisite_that_is_not_fully_done() {
+    let fixture = Fixture::new().await;
+    let (programme_id, tranche_id) = fixture.programme_with_tranche("T0", "authorised").await;
+    let prerequisite = fixture
+        .create_project(programme_id, tranche_id, "ALPHA")
+        .await;
+    let dependent = fixture
+        .create_project(programme_id, tranche_id, "BRAVO")
+        .await;
+    fixture.needs(programme_id, prerequisite, dependent).await;
+    fixture.activate(dependent).await;
+    fixture.publish_start_process().await;
+
+    for status in ["archived", "closed"] {
+        sqlx::query("UPDATE project SET status = $3 WHERE tenant_id = $1 AND id = $2")
+            .bind(fixture.tenant.as_uuid())
+            .bind(prerequisite)
+            .bind(status)
+            .execute(&fixture.db.super_pool)
+            .await
+            .expect("set the prerequisite status");
+        let advance = driver_pass(&fixture, programme_id).await;
+        assert!(advance.starts.is_empty(), "{status}: {:?}", advance.starts);
+        assert!(
+            advance
+                .skipped
+                .iter()
+                .any(|skip| skip.project_id == dependent
+                    && skip.reason
+                        == SkipReason::PrerequisiteIncomplete {
+                            blockers: vec!["ALPHA".to_owned()],
+                        }),
+            "{status}: {:?}",
+            advance.skipped
+        );
+    }
+
+    fixture.close_project(prerequisite).await;
+    driver_pass(&fixture, programme_id).await;
+    assert_eq!(fixture.runs_for(dependent).await, 1);
+}
+
+/// The driver asks a person for a review only when one can be given. The engine refuses every
+/// review of a closed tranche, and a paused or stopped one is reopened by its own gate first. A
+/// planned tranche whose work is finished is reviewable and is still asked for.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_driver_asks_no_review_of_a_closed_paused_or_stopped_tranche() {
+    let fixture = Fixture::new().await;
+    for state in ["closed", "paused", "stopped"] {
+        let (programme_id, tranche_id) = fixture.programme_with_tranche(state, state).await;
+        // A project cannot be created in these states; the member is placed there directly.
+        let (status, body) = fixture
+            .call(
+                "projects.create",
+                json!({"title": format!("Member {state}")}),
+            )
+            .await;
+        assert_eq!(status, 201, "projects.create {state}: {body}");
+        let project = id_of(&body["output"]["id"]);
+        sqlx::query(
+            "UPDATE project SET programme_id = $3, tranche_id = $4
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(fixture.tenant.as_uuid())
+        .bind(project)
+        .bind(programme_id)
+        .bind(tranche_id)
+        .execute(&fixture.db.super_pool)
+        .await
+        .expect("place the member in the tranche");
+        fixture.close_project(project).await;
+        let advance = driver_pass(&fixture, programme_id).await;
+        assert!(advance.all_projects_complete, "{state}");
+        assert_eq!(
+            advance.review,
+            ReviewOutcome::NotReviewable {
+                state: state.to_owned(),
+            }
+        );
+    }
+
+    let (programme_id, tranche_id) = fixture.programme_with_tranche("plan", "planned").await;
+    let project = fixture
+        .create_project(programme_id, tranche_id, "DONE")
+        .await;
+    fixture.close_project(project).await;
+    let advance = driver_pass(&fixture, programme_id).await;
+    assert!(
+        matches!(advance.review, ReviewOutcome::Requested { .. }),
+        "a finished planned tranche is asked for: {:?}",
+        advance.review
     );
 }

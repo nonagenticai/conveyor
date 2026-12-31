@@ -1070,6 +1070,10 @@ pub async fn handoff_project_start(
 /// pending projects stay pending for a later tick.
 pub const MAX_PENDING_START_RETRIES_PER_TICK: usize = 2;
 
+/// The most projects one unattended pass (the pending retry, or the driver for one tranche)
+/// tries to start, successful or not. It bounds what a pass costs when many projects are stuck.
+pub const MAX_UNATTENDED_START_ATTEMPTS_PER_PASS: usize = 10;
+
 /// Retry every active project in `tenant` whose start is still pending (#2654 P9, UF9.1).
 ///
 /// `projects.create`, activation, cadence materialisation and `wip.pull` record a pending start

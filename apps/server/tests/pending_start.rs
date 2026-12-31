@@ -10,6 +10,7 @@
 use crate::common;
 
 use conveyor_actions::InvokeRequest;
+use conveyor_actions::board::projects::MAX_UNATTENDED_START_ATTEMPTS_PER_PASS;
 use conveyor_auth::Role;
 use conveyor_domain::TenantId;
 use conveyor_store as store;
@@ -448,4 +449,99 @@ async fn cadence_pending_retry_caps_and_skips_non_closure_and_planned_tranches()
         after += cadence_run_count(&fixture.db, fixture.tenant, *id).await;
     }
     assert_eq!(after, 3, "a later tick creates no second start run");
+}
+
+/// Create one active standalone project whose start is pending; `stuck` gives it a spend ceiling
+/// the start seam refuses, so every retry of it fails.
+async fn pending_project(fixture: &Fixture, title: &str, stuck: bool) -> Uuid {
+    let (status, _, created) = fixture
+        .call("projects.create", json!({ "title": title }))
+        .await;
+    assert_eq!(status, 201, "projects.create {title}: {created}");
+    let id = id_of(&created["output"]["id"]);
+    if stuck {
+        sqlx::query(
+            "UPDATE project
+                SET meta = meta || '{\"limits\": {\"cost_budget_usd\": -1}}'::jsonb
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(fixture.tenant.as_uuid())
+        .bind(id)
+        .execute(&fixture.db.super_pool)
+        .await
+        .expect("give the project a refused spend ceiling");
+    }
+    id
+}
+
+/// #4677/#4690: two older projects whose start keeps being refused must not use up the slots of
+/// the startable project behind them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pending_start_behind_two_stuck_ones_is_retried_in_the_same_tick() {
+    let fixture = Fixture::new().await;
+    let stuck = [
+        pending_project(&fixture, "Stuck one", true).await,
+        pending_project(&fixture, "Stuck two", true).await,
+    ];
+    let ready = pending_project(&fixture, "Ready", false).await;
+    fixture.publish_start_process().await;
+
+    conveyor_server::cadence::tick(&fixture.db.runtime, "conveyor", fixture.tenant)
+        .await
+        .expect("the tick");
+    assert_eq!(
+        cadence_run_count(&fixture.db, fixture.tenant, ready).await,
+        1,
+        "the startable project starts although two older ones are stuck"
+    );
+    for id in stuck {
+        assert_eq!(cadence_run_count(&fixture.db, fixture.tenant, id).await, 0);
+        assert_eq!(
+            cadence_start_state(&fixture.db, fixture.tenant, id)
+                .await
+                .as_deref(),
+            Some("pending")
+        );
+    }
+}
+
+/// #4677/#4690: more stuck projects than one tick may try. The tick stays bounded and the next
+/// one begins with the project that has not been tried.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_pending_retry_bounds_its_attempts_and_rotates_past_stuck_projects() {
+    let fixture = Fixture::new().await;
+    for index in 0..MAX_UNATTENDED_START_ATTEMPTS_PER_PASS {
+        pending_project(&fixture, &format!("Stuck {index:02}"), true).await;
+    }
+    let ready = pending_project(&fixture, "Ready", false).await;
+    fixture.publish_start_process().await;
+
+    conveyor_server::cadence::tick(&fixture.db.runtime, "conveyor", fixture.tenant)
+        .await
+        .expect("the first tick");
+    let tried: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project WHERE tenant_id = $1 AND meta ? 'start_attempted_at'",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .fetch_one(&fixture.db.super_pool)
+    .await
+    .expect("count the tried projects");
+    assert_eq!(
+        usize::try_from(tried).expect("a count"),
+        MAX_UNATTENDED_START_ATTEMPTS_PER_PASS,
+        "one tick tries a bounded number of projects"
+    );
+    assert_eq!(
+        cadence_run_count(&fixture.db, fixture.tenant, ready).await,
+        0
+    );
+
+    conveyor_server::cadence::tick(&fixture.db.runtime, "conveyor", fixture.tenant)
+        .await
+        .expect("the second tick");
+    assert_eq!(
+        cadence_run_count(&fixture.db, fixture.tenant, ready).await,
+        1,
+        "the untried project goes first in the next tick"
+    );
 }

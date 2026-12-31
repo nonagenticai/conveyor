@@ -197,7 +197,13 @@ pub enum SkipReason {
         /// The per-pass maximum.
         limit: usize,
     },
-    /// At least one prerequisite (`blocks`/`needs` edge) is not complete.
+    /// The per-pass maximum of start attempts was reached; the member is tried on a later pass,
+    /// before the members this pass tried.
+    AttemptCapReached {
+        /// The per-pass maximum.
+        limit: usize,
+    },
+    /// At least one prerequisite (`blocks`/`needs` edge) is not FULLY DONE.
     PrerequisiteIncomplete {
         /// The blocking prerequisite project keys, sorted.
         blockers: Vec<String>,
@@ -213,6 +219,12 @@ pub enum ReviewOutcome {
     NotReady {
         /// How many member projects are not complete yet.
         incomplete: usize,
+    },
+    /// The tranche is `closed`, `paused` or `stopped`: the engine refuses a review of it, so no
+    /// person is asked for one.
+    NotReviewable {
+        /// The tranche's state.
+        state: String,
     },
     /// The driver opened a pending `tranches.review` gate; it never approves it.
     Requested {
