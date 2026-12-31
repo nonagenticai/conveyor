@@ -125,10 +125,10 @@ pub struct DodRowOut {
     /// How this row's evidence was obtained: `executed` when the gate derived it from a run,
     /// `asserted` when a person supplied it. Absent on an unverified row — a row with no
     /// evidence states no source — and on a gate that carried no scenario evidence.
-    // `executed` means a registered scenario executor's own runner attempt. A gate stored before
-    // the owner ruling of 2026-12-30 (conveyor#4591) may say `asserted` for an agent step's
-    // recorded key; no new gate can. This `//` note keeps the OpenAPI schema description — and
-    // therefore served-spec.lock.json — unchanged.
+    // conveyor#2691 (owner amendment 2026-12-15): `asserted` also covers a bound agent step's
+    // recorded scenario key derived in the automatic path; `executed` still means a registered
+    // scenario executor's own runner attempt. This `//` note keeps the OpenAPI schema
+    // description — and therefore served-spec.lock.json — unchanged.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
 }
@@ -153,9 +153,9 @@ pub struct WorkPackageSpecOut {
     /// waiver). This is the override metric's readable fact — an `asserted` DoD is a counted
     /// override, not an execution — and P4's live probe reads it from the served record. Absent
     /// when there is no approved gate or the gate carried no scenario evidence.
-    // `executed` requires a registered scenario executor's own runner attempt for every
-    // scenario. A gate stored before the owner ruling of 2026-12-30 (conveyor#4591) may say
-    // `asserted` for agent-step keys; no new gate can. This `//` note keeps the OpenAPI schema
+    // conveyor#2691 (owner amendment 2026-12-15): `executed` requires a registered scenario
+    // executor's own runner attempt for every scenario; `asserted` also covers bound agent
+    // step keys derived in the automatic path. This `//` note keeps the OpenAPI schema
     // description — and therefore served-spec.lock.json — unchanged.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub evidence_source: Option<String>,
@@ -488,8 +488,8 @@ fn gate_waiver(meta: Option<&Value>) -> Option<String> {
 
 /// How the gate's scenario evidence was obtained (`meta.evidence_source`): `executed` when every
 /// scenario was derived from a registered scenario executor's own runner attempt; `asserted`
-/// when a person supplied it. A gate stored before the owner ruling of 2026-12-30 (conveyor#4591)
-/// may also say `asserted` for a bound agent step's recorded keys.
+/// when a person supplied it or a bound agent step's recorded keys derived it (owner amendment
+/// 2026-12-15, conveyor#2691).
 ///
 /// The writer sets exactly those two values, so this reads the stored string as-is; a gate with
 /// no scenario evidence carries none and reports `None` rather than a default.

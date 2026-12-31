@@ -7,7 +7,7 @@
 //!
 //! * @verify=CIATT.2 `an_executed_scenario_is_recorded_and_cited`
 //! * @verify=CIATT.3 `a_source_reading_row_is_refused`
-//! * @verify=CIATT.4 `an_unrelated_action_step_is_not_evidence`
+//! * @verify=CIATT.4 `an_unrelated_action_step_is_shown_as_a_statement`
 
 use crate::support;
 
@@ -676,14 +676,17 @@ async fn an_executed_scenario_is_recorded_and_cited() {
     // Whoever approves sees which commit was tested, and when.
     assert_eq!(
         evidence,
-        Some(json!([{"scenario": KEY, "step_id": step, "ci_results": [{
-            "commit": COMMIT,
-            "github_repository_id": REPO_ID,
-            "test": TEST,
-            "ci_run_id": PRODUCER_RUN,
-            "ci_run_started_at": proof["ci_run_started_at"],
-            "reviewed_by_unchecked": "a reviewer",
-        }]}]))
+        Some(
+            json!([{"scenario": KEY, "step_id": step, "basis": "run by CI on the default branch",
+                          "ci_results": [{
+                "commit": COMMIT,
+                "github_repository_id": REPO_ID,
+                "test": TEST,
+                "ci_run_id": PRODUCER_RUN,
+                "ci_run_started_at": proof["ci_run_started_at"],
+                "reviewed_by_unchecked": "a reviewer",
+            }]}])
+        )
     );
     assert!(proof["ci_run_started_at"].is_string());
     assert_eq!(source.as_deref(), Some("executed"));
@@ -1044,21 +1047,30 @@ async fn a_row_that_did_not_pass_or_is_not_reviewed_is_refused() {
     world.not_evidence(step, "no complete CI result").await;
 }
 
-/// @verify=CIATT.4 — another action's step proves nothing, even with a copy of a real proof, and
-/// neither does a copy on another attestation step.
+/// @verify=CIATT.4 — another action's step proves nothing, even with a copy of a real proof: it is
+/// accepted as a statement and shown as one. A copy on another attestation step is refused.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_unrelated_action_step_is_not_evidence() {
+async fn an_unrelated_action_step_is_shown_as_a_statement() {
     let world = World::new().await;
     let (_, proof) = world.proves().await;
-    for (action, reason) in [
-        ("cards.get", "not a scenario executor"),
-        ("agent.run", "an agent step only states"),
-        (SCENARIO_ATTESTATION, "for another card, work package"),
+    for (action, basis) in [
+        ("cards.get", "declared by a step, not proven by a run"),
+        ("agent.run", "stated by an agent, not run"),
     ] {
         let (step, position) = world.start(&world.run, action, &[KEY]).await;
         world.finish(&world.run, position, &proof).await;
-        world.not_evidence(step, reason).await;
+        let gate = world.cite(step).await.expect("a statement is accepted");
+        let (evidence, source) = approval_meta(&world.pg, &world.seeded, &gate).await;
+        let item = evidence.expect("the evidence")[0].clone();
+        assert_eq!(item["basis"], basis, "{action}");
+        assert!(item.get("ci_results").is_none(), "{action}: {item}");
+        assert_eq!(source.as_deref(), Some("asserted"), "{action}");
     }
+    let (step, position) = world.start(&world.run, SCENARIO_ATTESTATION, &[KEY]).await;
+    world.finish(&world.run, position, &proof).await;
+    world
+        .not_evidence(step, "for another card, work package")
+        .await;
 }
 
 // ── the repository ──────────────────────────────────────────────────────────────────────

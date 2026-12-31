@@ -1358,6 +1358,31 @@ pub(crate) enum Verdict {
     Shared,
 }
 
+impl Verdict {
+    /// Why the step does not prove its scenario, as a refusal says it.
+    pub(crate) fn reason(self) -> &'static str {
+        match self {
+            Self::Proves => "the step proves the scenario",
+            Self::NoRecord => {
+                "the step stores no complete CI result of a test that ran the scenario and passed"
+            }
+            Self::Elsewhere => {
+                "the step's CI result is for another card, work package, scenario or spec version"
+            }
+            Self::Altered => {
+                "the step's recorded output was edited afterwards, so it no longer shows what ran"
+            }
+            Self::Shared => {
+                "the step's CI result is of a test that already closed another card, and each work \
+                 package needs a test of its own"
+            }
+        }
+    }
+}
+
+/// The field of a gate's evidence item that holds the CI results it rests on.
+pub(crate) const RESULTS: &str = "ci_results";
+
 /// One test of one repository, as an approved gate's evidence stores it.
 fn tested(repository: &Value, test: &str) -> Value {
     serde_json::json!({"github_repository_id": repository, "test": test})
@@ -1374,7 +1399,7 @@ async fn closed_another_tx(
     repository: u64,
     test: &str,
 ) -> Result<bool, sqlx::Error> {
-    let evidence = serde_json::json!([{"ci_results": [tested(&repository.into(), test)]}]);
+    let evidence = serde_json::json!([{RESULTS: [tested(&repository.into(), test)]}]);
     sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM approval
                          WHERE tenant_id = $1 AND gate = $2 AND status = 'approved'
@@ -1434,7 +1459,7 @@ pub(crate) async fn describe_tx(
             })
             .collect();
         if let (false, Some(item)) = (results.is_empty(), item.as_object_mut()) {
-            item.insert("ci_results".to_owned(), Value::Array(results));
+            item.insert(RESULTS.to_owned(), Value::Array(results));
         }
     }
     Ok(())

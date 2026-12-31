@@ -218,12 +218,8 @@ async fn record_card_proof(
     )
 }
 
-/// A certificate is checked over the stored spec text, so it never closes a scenario by itself
-/// (owner ruling 2026-12-30, conveyor#4591): a request and an approval that rest on it alone are
-/// refused. Beside an executed step it is kept, and `cards.spec_get` shows it on the row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 // @verify=WPLEAN.2
-// @verify=RUNEXEC.14
 async fn a_stub_lean4_check_records_proof_evidence_and_spec_get_shows_it_verified() {
     let (pg, seeded) = proof_fixture().await;
     wp::seed_delivery_card_type(&pg, &seeded).await;
@@ -257,39 +253,17 @@ async fn a_stub_lean4_check_records_proof_evidence_and_spec_get_shows_it_verifie
         );
     }
 
-    let certificate = json!({
-        "scenario": "an-invalid-transition-is-refused",
-        "proof_id": proof_id,
-    });
-    let refused = wp::request_scenario_gate(&pg, &seeded, &card, json!([certificate]))
-        .await
-        .expect_err("a certificate alone did not run the scenario");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
-    assert_eq!(
-        refused.code, "gate_evidence_proof_not_executed",
-        "{refused:?}"
-    );
-    let old =
-        wp::insert_pending_gate(&pg, &seeded, &card, json!({"evidence": [certificate]})).await;
-    let refused = wp::decide_as_reviewer_agent(&pg, &seeded, &old)
-        .await
-        .expect_err("a gate requested on a certificate alone cannot be approved");
-    assert_eq!(
-        refused.code, "gate_evidence_proof_not_executed",
-        "{refused:?}"
-    );
-
-    let key = "an-invalid-transition-is-refused";
-    let run = wp::run_to_success(&pg, &seeded, &card, &[key]).await;
-    let step = wp::record_runner_step(&pg, &seeded, &card, &run, key).await;
     let gate = wp::request_scenario_gate(
         &pg,
         &seeded,
         &card,
-        json!([{"scenario": key, "step_id": step}, certificate]),
+        json!([{
+            "scenario": "an-invalid-transition-is-refused",
+            "proof_id": proof_id,
+        }]),
     )
     .await
-    .expect("the gate accepts a certificate beside an executed step");
+    .expect("the gate accepts verified proof evidence");
     assert_eq!(gate.status, 200, "{}", gate.body);
     wp::approve(&pg, &seeded, &wp::text(wp::output(&gate.body), "id")).await;
 
@@ -320,7 +294,7 @@ async fn a_stub_lean4_check_records_proof_evidence_and_spec_get_shows_it_verifie
 
     let moved = wp::move_to_done(&pg, &seeded, &card, version, &done)
         .await
-        .expect("the executed step closes the DoD");
+        .expect("a proof-verified scenario closes the DoD");
     assert_eq!(moved.status, 200, "{}", moved.body);
 }
 

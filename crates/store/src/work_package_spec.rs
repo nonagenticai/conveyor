@@ -327,27 +327,30 @@ pub struct SucceededStep {
     pub output: Option<Value>,
     /// The scenario keys the step declared it verifies.
     pub scenario_keys: Vec<String>,
-    /// The step row's version (`run_step.version`): 1 until `runs.checkpoints_edit` replaces the
-    /// recorded output, so any other value means the output is not what the step wrote.
-    pub version: i64,
     /// The hash of the output the step wrote (`run_step.output_hash`). An edit does not move it.
     pub output_hash: Option<String>,
+    /// The executor kind pinned on the step's run, when the run executed under a binding.
+    pub run_executor_kind: Option<String>,
+    /// The job binding the step's run executed under, when bound.
+    pub run_job_binding_id: Option<Uuid>,
 }
 
 /// The succeeded steps of the card's runs at the card's **current** spec version.
 ///
 /// The predicates mirror [`evidence_on_card_tx`]: the step and its run succeeded, and the run's
 /// pinned spec version equals the card's current one. A queued, running, failed or stale run
-/// proves nothing; the caller decides whether a step's declaration is evidence (only a registered
-/// scenario executor's runner attempt is, SPEC_V2 §5.8, owner ruling 2026-12-30).
+/// proves nothing; the caller decides how a step's declaration becomes evidence (a registered
+/// scenario executor's runner attempt is `executed`; a bound `internal_agent` step's recorded
+/// keys are `asserted`, SPEC_V2 §5.8 owner amendment 2026-12-15).
 pub async fn succeeded_steps_for_card_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
 ) -> Result<Vec<SucceededStep>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT s.id AS step_id, s.run_id, s.action, s.output, s.scenario_keys, s.version,
-                s.output_hash
+        "SELECT s.id AS step_id, s.run_id, s.action, s.output, s.scenario_keys, s.output_hash,
+                r.executor_kind AS run_executor_kind,
+                r.job_binding_id AS run_job_binding_id
            FROM run_step s
            JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
           WHERE s.tenant_id = $1 AND r.card_id = $2

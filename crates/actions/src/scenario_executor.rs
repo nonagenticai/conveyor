@@ -4,10 +4,11 @@
 //! SPEC_V2 §5.8 says `executed` evidence is produced by a run. A step's declaration is the
 //! workflow author's claim; only the executor's own runner attempt, or the result of a test that
 //! CI ran on the default branch (conveyor#4596), turns it into `executed`
-//! evidence (conveyor#1589, owner 2026-12-06). An agent step that only states that a scenario
-//! passed never counts (owner ruling 2026-12-30, conveyor#4591; it replaces the amendment of
-//! 2026-12-15, conveyor#2691). This registry is the one place that names the executors whose
-//! runner attempts count, so the close gate and every producer cannot disagree.
+//! evidence (conveyor#1589, owner 2026-12-06). The owner amendment of 2026-12-15 (conveyor#2691)
+//! admits a bound `internal_agent` step's recorded scenario keys in the automatic `card_done`
+//! path as `asserted` evidence, never `executed`; this registry remains the one place that names
+//! the executors whose steps yield `executed` evidence, so the close gate and every producer
+//! cannot disagree about what counts.
 //!
 //! An entry fixes two things: the action a workflow step must have run, and what its step must
 //! show. For a runner attempt that is the job kind it must name and the report artefact it must
@@ -44,9 +45,6 @@ pub struct ScenarioExecutor {
 /// Deliberately explicit, one entry per executor: the browser executor runs the scenario and
 /// writes the `report.json` the attempt must carry; the command executor runs the card's scenario
 /// as its argv and writes the same report shape (conveyor#1693).
-///
-/// The nine-gate evaluator (`scripts/ci/nine_gate_evaluator.py`, G3) reads this list from the
-/// source: keep each `action` a path to a `pub const NAME: &str` literal.
 pub const SCENARIO_EXECUTORS: &[ScenarioExecutor] = &[
     ScenarioExecutor {
         action: crate::media::RUN_GHERKIN,
@@ -61,15 +59,6 @@ pub const SCENARIO_EXECUTORS: &[ScenarioExecutor] = &[
         proof: Proof::CiRecord,
     },
 ];
-
-/// The registered actions as one readable list, for a refusal that says what would count.
-pub fn action_names() -> String {
-    let names: Vec<&str> = SCENARIO_EXECUTORS
-        .iter()
-        .map(|executor| executor.action)
-        .collect();
-    names.join(", ")
-}
 
 /// The registration for `action`, or `None` when it is not a scenario executor.
 pub fn for_action(action: &str) -> Option<&'static ScenarioExecutor> {

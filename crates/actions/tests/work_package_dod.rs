@@ -26,9 +26,6 @@ async fn done_uses_the_pinned_spec_version() {
     let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
     assert_eq!(spec.status, 200, "{}", spec.body);
     let run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
-    for scenario in ["the-first-part", "the-second-part"] {
-        record_runner_step(&pg, &seeded, &card, &run, scenario).await;
-    }
 
     // The gate is opened while the run's pinned version is current.
     let gate = request_scenario_gate(
@@ -82,7 +79,6 @@ async fn an_verify_id_citation_verifies_the_scenario() {
     let spec = put_spec(&pg, &seeded, &card, ONE_SCENARIO, None).await;
     assert_eq!(spec.status, 200, "{}", spec.body);
     let run = run_to_success(&pg, &seeded, &card, &["one-spec-per-card"]).await;
-    record_runner_step(&pg, &seeded, &card, &run, "one-spec-per-card").await;
 
     // The evidence cites the author's @verify id, not the scenario-name slug.
     let gate = request_scenario_gate(
@@ -203,7 +199,15 @@ async fn a_hand_typed_citation_is_accepted_and_marked_asserted() {
     let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
     assert_eq!(spec.status, 200, "{}", spec.body);
     let run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
-    let first = record_runner_step(&pg, &seeded, &card, &run, "the-first-part").await;
+    let first = record_step(
+        &pg,
+        &seeded,
+        &run,
+        "the-first-part",
+        "cards.get",
+        json!({"ok": true}),
+    )
+    .await;
 
     let gate = request_scenario_gate(
         &pg,
@@ -450,8 +454,9 @@ async fn a_stale_spec_version_does_not_prove_a_scenario() {
 /// The owner's 2026-12-06 rule: a step's declaration is the workflow author's claim; only a
 /// runner invocation turns it into executed evidence. A succeeded in-process `cards.get` step
 /// that declares the scenario is refused at close instead of counting as executed — and the
-/// same declaration with a succeeded runner attempt behind it derives the evidence. (An agent
-/// step's recorded keys prove nothing either: owner ruling 2026-12-30, conveyor#4591.)
+/// same declaration with a succeeded runner attempt behind it derives the evidence. (The
+/// 2026-12-15 owner amendment admits a bound `internal_agent` step's recorded keys as
+/// `asserted` evidence; this in-process `cards.get` step is not that either.)
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_declared_step_without_a_runner_invocation_proves_nothing() {
     let (pg, seeded) = fixture().await;

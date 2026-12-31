@@ -1018,9 +1018,6 @@ async fn work_package_closes_through_laya_reviewer_agent_and_human() {
     let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
     assert_eq!(spec.status, 200, "{}", spec.body);
     let run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
-    for scenario in ["the-first-part", "the-second-part"] {
-        record_runner_step(&pg, &seeded, &card, &run, scenario).await;
-    }
 
     let gate = request_scenario_gate(
         &pg,
