@@ -3245,3 +3245,153 @@ async fn a_bound_executor_works_on_a_published_capability() {
     let (status, class) = run_state(&pg, seeded.tenant, run).await;
     assert_eq!(status, "succeeded", "{class:?}");
 }
+
+/// @verify=CAPRUN.15
+#[tokio::test]
+async fn a_queued_run_is_started_by_hand_on_a_published_capability() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
+    let (job, release) = seed_job(
+        &pg,
+        &seeded,
+        "started_job",
+        json!({"executor_kind": "internal_agent", "prompt_recipe": "agent@1",
+               "model_ref": "router/release", "title": "Draft job", "charter": "write a draft"}),
+    )
+    .await;
+    let binding = bind(&pg, &seeded, job, release, agent, capability).await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let run = start_run(&running, &card, binding).await;
+
+    set_capability_status(&pg, capability, "draft").await;
+    let input = json!({ "id": run });
+    let (status, refused) = running
+        .invoke("runs.start", TOKEN, input.clone(), None, None, None)
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "capability_not_ready", "{refused}");
+    let (state, _) = run_state(&pg, seeded.tenant, run).await;
+    assert_eq!(state, "queued", "the refused start changes nothing");
+
+    set_capability_status(&pg, capability, "active").await;
+    let (status, started) = running
+        .invoke("runs.start", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 200, "{started}");
+    assert_eq!(output(&started)["status"], "running", "{started}");
+}
+
+/// Bind a capability to the type of a card, so `runs.create` names it on the card's runs.
+async fn bind_card_type(pg: &support::Pg, card: &str, capability: Uuid) {
+    let bound = sqlx::query(
+        "UPDATE card_type SET capability_id = $2
+          WHERE id = (SELECT card_type_id FROM card WHERE id = $1)",
+    )
+    .bind(Uuid::parse_str(card).expect("a card id"))
+    .bind(capability)
+    .execute(&pg.super_pool)
+    .await
+    .expect("bind the card type");
+    assert_eq!(bound.rows_affected(), 1);
+}
+
+/// A queued run without a binding; its card's type names `capability`.
+async fn queue_card_run(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    running: &support::Running,
+    board: &str,
+    lane: &str,
+    capability: Uuid,
+) -> Uuid {
+    let card = create_card(running, board, lane).await;
+    bind_card_type(pg, &card, capability).await;
+    let (status, created) = running
+        .invoke(
+            "runs.create",
+            TOKEN,
+            json!({ "card_id": card }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let run = Uuid::parse_str(&text(output(&created), "id")).expect("a run id");
+    let named: Option<Uuid> = scalar(
+        pg,
+        seeded.tenant,
+        "SELECT capability_id FROM run WHERE tenant_id = $1 AND id = $2",
+        run,
+    )
+    .await;
+    assert_eq!(named, Some(capability), "the run names the capability");
+    run
+}
+
+/// @verify=CAPRUN.16
+#[tokio::test]
+async fn a_queued_card_run_starts_on_a_published_capability() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (capability, _) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
+    let (board, lane) = board_and_lane(&running).await;
+    let refused = queue_card_run(&pg, &seeded, &running, &board, &lane, capability).await;
+    let started = queue_card_run(&pg, &seeded, &running, &board, &lane, capability).await;
+
+    set_capability_status(&pg, capability, "draft").await;
+    execute(&pg, &seeded, refused).await;
+    let (status, class) = run_state(&pg, seeded.tenant, refused).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("capability_not_ready"))
+    );
+
+    set_capability_status(&pg, capability, "active").await;
+    execute(&pg, &seeded, started).await;
+    let (status, class) = run_state(&pg, seeded.tenant, started).await;
+    assert_eq!(status, "running", "{class:?}");
+}
+
+/// @verify=CAPRUN.17
+#[tokio::test]
+async fn an_approval_starts_a_queued_run_on_a_published_capability() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (capability, _) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
+    let (board, lane) = board_and_lane(&running).await;
+
+    for (capability_status, expected) in [("draft", "queued"), ("active", "running")] {
+        set_capability_status(&pg, capability, "active").await;
+        let run = queue_card_run(&pg, &seeded, &running, &board, &lane, capability).await;
+        let (status, requested) = running
+            .invoke(
+                "approvals.request",
+                TOKEN,
+                json!({"gate": "start_review", "kind": "gate", "run_id": run}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{requested}");
+
+        set_capability_status(&pg, capability, capability_status).await;
+        let (status, decided) = running
+            .invoke(
+                "approvals.decide",
+                support::REVIEWER,
+                json!({"approval_id": text(output(&requested), "id"), "decision": "approve"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{decided}");
+        assert_eq!(output(&decided)["status"], "approved", "{decided}");
+        let (state, class) = run_state(&pg, seeded.tenant, run).await;
+        assert_eq!(state, expected, "{capability_status}: {class:?}");
+    }
+}

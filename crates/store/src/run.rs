@@ -558,6 +558,42 @@ pub async fn ensure_capabilities_active_tx(
     }
 }
 
+/// Whether a run is still queued and may start: `false` when it is not queued.
+///
+/// A run that waited in the queue is new work until it starts, so the capabilities it names are
+/// active here too ([`RunStoreError::CapabilityNotActive`]). The run row is locked before the
+/// capability rows, as [`insert_child_run_tx`] does, and stays locked until the caller's
+/// transaction ends: a run found queued here is still queued at the caller's transition. An edit
+/// of a capability locks no run row, so the two never wait for each other in a circle.
+pub async fn ensure_queued_run_may_start_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<bool, RunStoreError> {
+    let named: Option<(Option<Uuid>, Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT capability_id, capability_agent_id, job_binding_id
+           FROM run
+          WHERE tenant_id = $1 AND id = $2 AND status = 'queued'
+            FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((capability, agent, binding)) = named else {
+        return Ok(false);
+    };
+    ensure_capabilities_active_tx(
+        &mut *conn,
+        tenant,
+        capability.as_slice(),
+        agent.as_slice(),
+        binding,
+    )
+    .await?;
+    Ok(true)
+}
+
 /// Insert a queued run inside the caller's scoped transaction.
 ///
 /// `project_id` is required and resolved in the caller's tenant; `card_id` is optional and

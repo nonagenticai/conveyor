@@ -2546,12 +2546,27 @@ async fn emit_terminal(
 /// run first. The gate's own decision is still valid and must not be rolled back because the
 /// run moved — the two are separate aggregates and the gate's record is the approver's, not
 /// the run's.
+///
+/// A gate may also name a run that still waits in the queue. Approving it starts that run, so the
+/// capabilities the run names are active here too; while one is not, the decision is recorded and
+/// the run stays queued.
 async fn settle_run(
     conn: &mut PgConnection,
     tenant: conveyor_domain::TenantId,
     run_id: Uuid,
     to: RunStatus,
 ) -> Result<bool, ActionError> {
+    if to == RunStatus::Running {
+        match store::run::ensure_queued_run_may_start_tx(&mut *conn, tenant, run_id).await {
+            // `false` is the usual case: the run waits for this gate and continues.
+            Ok(_) => {}
+            Err(store::RunStoreError::CapabilityNotActive { .. }) => return Ok(false),
+            Err(error) => {
+                tracing::error!(%error, "check the queued run behind a decided gate");
+                return Err(ActionError::internal());
+            }
+        }
+    }
     match store::run::transition_run_tx(conn, tenant, run_id, to).await {
         Ok(_) => Ok(true),
         Err(
