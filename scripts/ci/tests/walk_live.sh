@@ -541,46 +541,154 @@ def jobs(text):
 
 PUBLISH_IF = ("${{ github.ref == 'refs/heads/main' && needs.walk-corpus.result == 'success'"
               " && needs.walk-corpus.outputs.moved != 'true' }}")
-MOVED_IF = ("${{ !cancelled() && steps.corpus.outcome != 'skipped'"
-            " && steps.after.outputs.moved == 'true' }}")
-MOVED_SCRIPT = [
-    "set -euo pipefail",
-    'python3 scripts/ci/walk_live.py moved --sha "$LIVE_SHA" '
-    '--evidence docs/evidence/walk-evidence/walk-evidence.json',
-]
-MOVED_ENV = {"LIVE_SHA": "${{ steps.live.outputs.live_sha }}"}
+EXPECTED_WORKFLOW_KEYS = ["name", "on", "permissions", "jobs"]
+EXPECTED_CORPUS_JOB = {
+    "if": "${{ github.ref == 'refs/heads/main' && needs.walk-deploy-arrived.outputs.state == 'arrived' }}",
+    "needs": ["walk-live-scope", "walk-deploy-arrived"],
+    "runs-on": "arc-medium",
+    "timeout-minutes": 130,
+    "concurrency": {"group": "walk-live-corpus", "cancel-in-progress": False},
+    "permissions": {"contents": "read"},
+    "outputs": {"live_sha": "${{ steps.live.outputs.live_sha }}", "moved": "${{ steps.after.outputs.moved }}"},
+    "steps": [
+        {"uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+         "with": {"fetch-depth": 0, "persist-credentials": False}},
+        {"name": "the live version still contains the commit under test",
+         "id": "live",
+         "env": {"TARGET": "${{ needs.walk-live-scope.outputs.target }}",
+                 "VERSION_URL": "${{ vars.WALK_API_BASE }}/version"},
+         "run": ["set -euo pipefail",
+                 "python3 scripts/ci/walk_live.py check --sha \"$TARGET\" --version-url \"$VERSION_URL\""]},
+        {"name": "the corpus of the version that is live",
+         "env": {"LIVE_SHA": "${{ steps.live.outputs.live_sha }}"},
+         "run": ["git checkout -q --detach \"$LIVE_SHA\""]},
+        {"name": "materialise the walk credentials",
+         "id": "walk_credentials",
+         "env": {"WALK_API_TOKEN": "${{ secrets.WALK_API_TOKEN }}",
+                 "WALK_LOGIN_JSON": "${{ secrets.WALK_LOGIN_JSON }}",
+                 "CONVEYOR_CI_SSH_KEY": "${{ secrets.CONVEYOR_CI_SSH_KEY }}",
+                 "CONVEYOR_CI_KNOWN_HOSTS": "${{ secrets.CONVEYOR_CI_KNOWN_HOSTS }}"},
+         "run": ["set -euo pipefail",
+                 "umask 077",
+                 "key=\"$RUNNER_TEMP/walk-ssh-key\"",
+                 "known_hosts=\"$RUNNER_TEMP/walk-known-hosts\"",
+                 "api_token_file=\"$RUNNER_TEMP/walk-api-token\"",
+                 "login_file=\"$RUNNER_TEMP/walk-login.json\"",
+                 "if [ -n \"$CONVEYOR_CI_SSH_KEY\" ]; then printf '%s\\n' \"$CONVEYOR_CI_SSH_KEY\" > \"$key\"; fi",
+                 "if [ -n \"$CONVEYOR_CI_KNOWN_HOSTS\" ]; then",
+                 "printf '%s\\n' \"$CONVEYOR_CI_KNOWN_HOSTS\" > \"$known_hosts\"",
+                 "fi",
+                 "if [ -n \"$WALK_API_TOKEN\" ]; then printf '%s' \"$WALK_API_TOKEN\" > \"$api_token_file\"; fi",
+                 "if [ -n \"$WALK_LOGIN_JSON\" ]; then printf '%s' \"$WALK_LOGIN_JSON\" > \"$login_file\"; fi",
+                 "{",
+                 "echo \"ssh_key_path=$key\"",
+                 "echo \"known_hosts_path=$known_hosts\"",
+                 "echo \"api_token_file=$api_token_file\"",
+                 "echo \"login_file=$login_file\"",
+                 "} >> \"$GITHUB_OUTPUT\""]},
+        {"name": "the grounded corpus executes through media.run_gherkin",
+         "id": "corpus",
+         "timeout-minutes": 100,
+         "env": {"WALK_ORIGIN": "${{ vars.WALK_ORIGIN }}",
+                 "WALK_API_BASE": "${{ vars.WALK_API_BASE }}",
+                 "WALK_API_TOKEN_FILE": "${{ steps.walk_credentials.outputs.api_token_file }}",
+                 "WALK_LOGIN_FILE": "${{ steps.walk_credentials.outputs.login_file }}",
+                 "WALK_SSH_KEY_FILE": "${{ steps.walk_credentials.outputs.ssh_key_path }}",
+                 "WALK_KNOWN_HOSTS_FILE": "${{ steps.walk_credentials.outputs.known_hosts_path }}",
+                 "CONVEYOR_HOST": "${{ secrets.CONVEYOR_CI_HOST }}",
+                 "LIVE_SHA": "${{ steps.live.outputs.live_sha }}"},
+         "run": ["set -euo pipefail",
+                 "missing=0",
+                 "for name in WALK_ORIGIN WALK_API_BASE CONVEYOR_HOST; do",
+                 "if [ -z \"${!name:-}\" ]; then",
+                 "echo \"::error title=executed walk evidence::$name is not configured\"",
+                 "missing=1",
+                 "fi",
+                 "done",
+                 "for name in WALK_API_TOKEN_FILE WALK_LOGIN_FILE WALK_SSH_KEY_FILE WALK_KNOWN_HOSTS_FILE; do",
+                 "if [ ! -s \"${!name:-}\" ]; then",
+                 "echo \"::error title=executed walk evidence::the secret behind $name is not configured\"",
+                 "missing=1",
+                 "fi",
+                 "done",
+                 "if [ \"$missing\" -ne 0 ]; then",
+                 "exit 1",
+                 "fi",
+                 "# programme-record.py puts the action's command line after this prefix, so the host",
+                 "# receives exactly one of the two command lines its gate accepts.",
+                 "PROGRAMME_RECORD_CMD=\"ssh -i $WALK_SSH_KEY_FILE -o IdentitiesOnly=yes -o BatchMode=yes\"",
+                 "PROGRAMME_RECORD_CMD+=\" -o ConnectTimeout=10 -o StrictHostKeyChecking=yes\"",
+                 "PROGRAMME_RECORD_CMD+=\" -o UserKnownHostsFile=$WALK_KNOWN_HOSTS_FILE $CONVEYOR_HOST\"",
+                 "export PROGRAMME_RECORD_CMD",
+                 "python3 scripts/ci/run-walk-gherkin.py --origin \"$WALK_ORIGIN\" --features apps/walk/features --evidence docs/evidence/walk-evidence --mode job --login-file \"$WALK_LOGIN_FILE\" --api-base \"$WALK_API_BASE\" --token-file \"$WALK_API_TOKEN_FILE\" --baseline \"$LIVE_SHA\""]},
+        {"name": "the live version did not go back during the corpus",
+         "id": "after",
+         "if": "${{ !cancelled() && steps.corpus.outcome != 'skipped' }}",
+         "env": {"LIVE_SHA": "${{ steps.live.outputs.live_sha }}",
+                 "VERSION_URL": "${{ vars.WALK_API_BASE }}/version"},
+         "run": ["set -euo pipefail",
+                 "python3 scripts/ci/walk_live.py after --sha \"$LIVE_SHA\" --version-url \"$VERSION_URL\" --evidence docs/evidence/walk-evidence/walk-evidence.json"]},
+        {"name": "a moved deploy gives no verdict",
+         "if": "${{ !cancelled() && steps.corpus.outcome != 'skipped' && steps.after.outputs.moved == 'true' }}",
+         "env": {"LIVE_SHA": "${{ steps.live.outputs.live_sha }}"},
+         "run": ["set -euo pipefail",
+                 "python3 scripts/ci/walk_live.py moved --sha \"$LIVE_SHA\" --evidence docs/evidence/walk-evidence/walk-evidence.json"]},
+        {"name": "every scenario passed on the live version",
+         "if": "${{ !cancelled() && steps.corpus.outcome != 'skipped' && steps.after.outputs.moved != 'true' }}",
+         "env": {"LIVE_SHA": "${{ steps.live.outputs.live_sha }}"},
+         "run": ["set -euo pipefail",
+                 "python3 scripts/ci/walk_live.py verdict --sha \"$LIVE_SHA\" --evidence docs/evidence/walk-evidence/walk-evidence.json"]},
+        {"name": "the instrument reads the executed evidence at the P6 gate",
+         "if": "${{ steps.after.outputs.moved != 'true' }}",
+         "run": ["set -euo pipefail",
+                 "if git fetch -q origin +refs/heads/walk-live:refs/remotes/origin/walk-live; then",
+                 "git show origin/walk-live:docs/evidence/walk-coverage.json > docs/evidence/walk-coverage.json",
+                 "fi",
+                 "python3 scripts/build-walk-coverage.py --check --require-verified --gate=P6 --evidence docs/evidence/walk-evidence/walk-evidence.json",
+                 "python3 scripts/build-walk-coverage.py --write --evidence docs/evidence/walk-evidence/walk-evidence.json"]},
+        {"name": "upload the executed evidence",
+         "if": "${{ always() && steps.corpus.outcome != 'skipped' }}",
+         "uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+         "with": {"name": "walk-evidence",
+                  "path": "docs/evidence/walk-evidence/walk-evidence.json",
+                  "if-no-files-found": "error",
+                  "overwrite": True}},
+        {"name": "upload the coverage record for the publisher",
+         "if": "${{ steps.after.outputs.moved != 'true' }}",
+         "uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+         "with": {"name": "walk-coverage",
+                  "path": "docs/evidence/walk-coverage.json",
+                  "if-no-files-found": "error",
+                  "overwrite": True}},
+    ],
+}
+UPDATE_HINT = ("a deliberate workflow change means updating EXPECTED_WORKFLOW_KEYS or "
+               "EXPECTED_CORPUS_JOB in scripts/ci/tests/walk_live.sh")
 RUBY = "/usr/bin/ruby" if os.path.exists("/usr/bin/ruby") else "ruby"
-_STEPS_CACHE = {}
+_DOC_CACHE = {}
 
 
-def workflow_steps(text):
-    """walk-corpus steps parsed from the workflow YAML by Ruby's psych (real parser, no regex)."""
-    if text in _STEPS_CACHE:
-        return _STEPS_CACHE[text]
+def workflow_document(text):
+    """The workflow YAML parsed by Ruby's psych: top-level keys and the walk-corpus job."""
+    if text in _DOC_CACHE:
+        return _DOC_CACHE[text]
     script = (
         "require 'yaml'; require 'json'; data = YAML.load(STDIN.read); "
-        "jobs = data.is_a?(Hash) ? data['jobs'] : nil; "
-        "corpus = jobs.is_a?(Hash) ? jobs['walk-corpus'] : nil; "
-        "steps = corpus.is_a?(Hash) ? corpus['steps'] : nil; "
-        "puts JSON.generate(steps.is_a?(Array) ? steps : [])"
+        "raise 'not a mapping' unless data.is_a?(Hash); "
+        "keys = data.keys.map { |k| k == true ? 'on' : k.to_s }; "
+        "jobs = data['jobs']; corpus = jobs.is_a?(Hash) ? jobs['walk-corpus'] : nil; "
+        "puts JSON.generate('keys' => keys, 'corpus' => corpus)"
     )
     try:
         done = subprocess.run([RUBY, "-e", script], input=text, capture_output=True, text=True,
                               timeout=30, check=False)
-        steps = json.loads(done.stdout) if done.returncode == 0 else None
+        doc = json.loads(done.stdout) if done.returncode == 0 else None
     except (OSError, subprocess.SubprocessError, TypeError, ValueError):
-        steps = None
-    steps = steps if isinstance(steps, list) else None
-    _STEPS_CACHE[text] = steps
-    return steps
-
-
-def moved_step(workflow):
-    steps = workflow_steps(workflow)
-    if steps is None:
-        return None
-    found = [s for s in steps if isinstance(s, dict) and s.get("name") == "a moved deploy gives no verdict"]
-    return found[0] if len(found) == 1 else None
+        doc = None
+    if not (isinstance(doc, dict) and isinstance(doc.get("keys"), list)):
+        doc = None
+    _DOC_CACHE[text] = doc
+    return doc
 
 
 def normalise_script(script):
@@ -601,115 +709,63 @@ def normalise_script(script):
     return logical
 
 
-def moved_step_problem(workflow):
-    """None when the moved step parses as exactly the designed object, else what differs."""
-    steps = workflow_steps(workflow)
-    if steps is None:
-        return "the workflow could not be parsed as YAML with a walk-corpus steps list"
-    found = [s for s in steps if isinstance(s, dict) and s.get("name") == "a moved deploy gives no verdict"]
-    if len(found) != 1:
-        return f"the moved deploy guard step appears {len(found)} time(s)"
-    step = found[0]
-    actual = {key: value for key, value in step.items() if key != "run"}
-    script = step.get("run")
-    actual["run"] = normalise_script(script if isinstance(script, str) else "")
-    expected = {"name": "a moved deploy gives no verdict", "if": MOVED_IF, "env": MOVED_ENV,
-                "run": MOVED_SCRIPT}
+def normalise_job(job):
+    if isinstance(job, dict):
+        return {key: (normalise_script(value) if key == "run" and isinstance(value, str)
+                      else normalise_job(value)) for key, value in job.items()}
+    if isinstance(job, list):
+        return [normalise_job(value) for value in job]
+    return job
+
+
+def first_difference(actual, expected, path="walk-corpus"):
+    if type(actual) is not type(expected):
+        return f"{path} differs: expected {expected!r}, got {actual!r}"
+    if isinstance(expected, dict):
+        for key in expected:
+            if key not in actual:
+                return f"{path}.{key} is missing"
+        for key in actual:
+            if key not in expected:
+                return f"{path}.{key} is not an expected key"
+        for key in expected:
+            diff = first_difference(actual[key], expected[key], f"{path}.{key}")
+            if diff:
+                return diff
+        return None
+    if isinstance(expected, list):
+        if len(actual) != len(expected):
+            return f"{path} has {len(actual)} entries, expected {len(expected)}"
+        for index, (got, want) in enumerate(zip(actual, expected)):
+            diff = first_difference(got, want, f"{path}[{index}]")
+            if diff:
+                return diff
+        return None
     if actual != expected:
-        return f"the moved deploy guard keys are {sorted(map(str, step))}"
+        return f"{path} differs: expected {expected!r}, got {actual!r}"
     return None
 
 
-def moved_step_location(workflow):
-    """Line span of the moved step in the workflow text, for building YAML fixture variants only."""
-    lines = workflow.splitlines()
-    for index, line in enumerate(lines):
-        if line.strip() == "- name: a moved deploy gives no verdict":
-            indent = len(line) - len(line.lstrip(" "))
-            end = index + 1
-            while end < len(lines):
-                rest = lines[end]
-                if rest.strip() and (len(rest) - len(rest.lstrip(" "))) <= indent:
-                    break
-                end += 1
-            return lines, index, end
-    return None
-
-
-def render_step(step, run_indent=10, trailing="", quote=False):
-    lines = []
-    for key, value in step.items():
-        if key == "name":
-            lines.append(f"      - name: {value}")
-        elif key == "env" and isinstance(value, dict):
-            lines.append("        env:")
-            for env_key, env_value in value.items():
-                text = json.dumps(str(env_value)) if quote else str(env_value)
-                lines.append(f"          {env_key}: {text}")
-        elif key == "run" and isinstance(value, str):
-            lines.append("        run: |")
-            body = value[:-1] if value.endswith("\n") else value
-            for script_line in body.split("\n"):
-                lines.append("" if script_line == "" else " " * run_indent + script_line + trailing)
-        elif key == "if" and isinstance(value, str):
-            lines.append(f"        if: {json.dumps(value) if quote else value}")
-        elif isinstance(value, bool):
-            lines.append(f"        {key}: {'true' if value else 'false'}")
-        else:
-            lines.append(f"        {key}: {json.dumps(str(value))}")
-    return lines
-
-
-def edit_moved_step(workflow, mutate, **style):
-    """Rewrite the moved step from its parsed object; returns workflow unchanged if impossible."""
-    step = moved_step(workflow)
-    location = moved_step_location(workflow)
-    if step is None or location is None:
-        return workflow
-    step = copy.deepcopy(step)
-    if mutate(step) is not True:
-        return workflow
-    lines, start, end = location
-    rendered = render_step(step, **style)
-    return "\n".join(lines[:start] + rendered + lines[end:]) + ("\n" if workflow.endswith("\n") else "")
-
-
-def remove_moved_step(workflow):
-    location = moved_step_location(workflow)
-    if location is None:
-        return workflow
-    lines, start, end = location
-    return "\n".join(lines[:start] + lines[end:]) + ("\n" if workflow.endswith("\n") else "")
-
-
-def set_step(key, value):
-    def change(step):
-        step[key] = value
-        return True
-    return change
-
-
-def set_script(lines):
-    def change(step):
-        step["run"] = "\n".join(lines) + "\n"
-        return True
-    return change
-
-
-def edit_env(change_env):
-    def change(step):
-        env = step.get("env")
-        if not isinstance(env, dict):
-            return False
-        change_env(env)
-        step["env"] = env
-        return True
-    return change
+def job_problem(workflow):
+    """None when the workflow parses to exactly the expected keys and walk-corpus job."""
+    doc = workflow_document(workflow)
+    if doc is None:
+        return f"walk-live.yml is not a readable YAML workflow; {UPDATE_HINT}"
+    if set(doc["keys"]) != set(EXPECTED_WORKFLOW_KEYS):
+        return (f"workflow top-level keys are {doc['keys']}, expected {EXPECTED_WORKFLOW_KEYS}; "
+                f"{UPDATE_HINT}")
+    diff = first_difference(normalise_job(doc.get("corpus")), EXPECTED_CORPUS_JOB)
+    return f"{diff}; {UPDATE_HINT}" if diff else None
 
 
 def run_moved_step(workflow, record):
     """Execute the workflow's parsed moved-step script in a temp fixture; (rc, output) or None."""
-    step = moved_step(workflow)
+    doc = workflow_document(workflow)
+    job = doc.get("corpus") if isinstance(doc, dict) else None
+    steps = job.get("steps") if isinstance(job, dict) else None
+    steps = steps if isinstance(steps, list) else []
+    step = next((s for s in steps if isinstance(s, dict)
+                 and s.get("name") == "a moved deploy gives no verdict"), None)
     script = step.get("run") if isinstance(step, dict) and isinstance(step.get("run"), str) else ""
     if not script:
         return None
@@ -727,6 +783,162 @@ def run_moved_step(workflow, record):
         except (OSError, subprocess.SubprocessError):
             return None
     return done.returncode, (done.stdout or "") + (done.stderr or "")
+
+
+def yaml_scalar(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    text = str(value)
+    if re.fullmatch(r"[A-Za-z0-9_./@+-]+(?: [A-Za-z0-9_./@+=<>'-]+)*", text):
+        return text
+    return json.dumps(text)
+
+
+def render_yaml(value, indent=0, run_extra=0, trailing=""):
+    pad = " " * indent
+    if isinstance(value, dict):
+        lines = []
+        for key, item in value.items():
+            if isinstance(item, dict):
+                if not item:
+                    lines.append(f"{pad}{key}: {{}}")
+                else:
+                    lines.append(f"{pad}{key}:")
+                    lines.extend(render_yaml(item, indent + 2, run_extra, trailing))
+            elif isinstance(item, list):
+                lines.append(f"{pad}{key}:")
+                lines.extend(render_yaml(item, indent + 2, run_extra, trailing))
+            elif key == "run" and isinstance(item, str):
+                lines.append(f"{pad}{key}: |")
+                body = item[:-1] if item.endswith("\n") else item
+                for row in body.split("\n"):
+                    lines.append("" if row == "" else " " * (indent + 2 + run_extra) + row + trailing)
+            else:
+                lines.append(f"{pad}{key}: {yaml_scalar(item)}")
+        return lines
+    if isinstance(value, list):
+        lines = []
+        for item in value:
+            if isinstance(item, dict):
+                sub = render_yaml(item, indent + 2, run_extra, trailing)
+                lines.append(pad + "- " + sub[0][indent + 2:])
+                lines.extend(sub[1:])
+            else:
+                lines.append(pad + "- " + yaml_scalar(item))
+        return lines
+    return [pad + yaml_scalar(value)]
+
+
+def workflow_with_job(workflow, change, **style):
+    """Replace the walk-corpus job with a mutated parsed object rendered as YAML (fixtures only)."""
+    doc = workflow_document(workflow)
+    job = doc.get("corpus") if isinstance(doc, dict) else None
+    if not isinstance(job, dict):
+        return workflow
+    job = copy.deepcopy(job)
+    if change(job) is not True:
+        return workflow
+    lines = workflow.splitlines()
+    start = next((i for i, line in enumerate(lines) if line.rstrip() == "  walk-corpus:"), None)
+    if start is None:
+        return workflow
+    end = start + 1
+    while end < len(lines):
+        line = lines[end]
+        if line.strip() and (len(line) - len(line.lstrip(" "))) <= 2:
+            break
+        end += 1
+    rendered = ["  walk-corpus:"] + render_yaml(job, 4, **style)
+    return "\n".join(lines[:start] + rendered + lines[end:]) + ("\n" if workflow.endswith("\n") else "")
+
+
+def with_top_level(workflow, block):
+    anchor = "permissions: {}\n"
+    if anchor not in workflow:
+        return workflow
+    return workflow.replace(anchor, anchor + block, 1)
+
+
+def step_index(job, key, value):
+    steps = job.get("steps") if isinstance(job, dict) else None
+    if not isinstance(steps, list):
+        return None
+    return next((i for i, step in enumerate(steps)
+                 if isinstance(step, dict) and step.get(key) == value), None)
+
+
+def change_step(job, key, value, mutate):
+    index = step_index(job, key, value)
+    if index is None:
+        return False
+    return False if mutate(job["steps"][index]) is False else True
+
+
+def replace_key(key, value):
+    def change(obj):
+        obj[key] = value
+        return True
+    return change
+
+
+def replace_env(key, value):
+    def change(step):
+        env = step.get("env")
+        if not isinstance(env, dict):
+            return False
+        if value is None:
+            env.pop(key, None)
+        else:
+            env[key] = value
+        return True
+    return change
+
+
+def replace_run(lines):
+    return replace_key("run", "\n".join(lines) + "\n")
+
+
+def steps_change(func):
+    def change(job):
+        steps = job.get("steps")
+        if not isinstance(steps, list):
+            return False
+        result = func(steps)
+        if result is False:
+            return False
+        if isinstance(result, list):
+            job["steps"] = result
+        return True
+    return change
+
+
+def move_step(steps, from_key, from_value, before_key, before_value):
+    fi = next((i for i, s in enumerate(steps)
+               if isinstance(s, dict) and s.get(from_key) == from_value), None)
+    bi = next((i for i, s in enumerate(steps)
+               if isinstance(s, dict) and s.get(before_key) == before_value), None)
+    if fi is None or bi is None:
+        return False
+    item = steps.pop(fi)
+    if fi < bi:
+        bi -= 1
+    steps.insert(bi, item)
+    return steps
+
+
+def drop_step(name):
+    def change(job):
+        steps = job.get("steps")
+        if not isinstance(steps, list):
+            return False
+        kept = [s for s in steps if not (isinstance(s, dict) and s.get("name") == name)]
+        if len(kept) == len(steps):
+            return False
+        job["steps"] = kept
+        return True
+    return change
 
 
 def wiring_gaps(live, gate):
@@ -753,13 +965,11 @@ def wiring_gaps(live, gate):
         gaps.append(f"checkout keeps its credential in {kept}, not only where it pushes")
     report = rows.get("walk-live-report", "")
     publish = rows.get("publish", "")
-    corpus = rows.get("walk-corpus", "")
     if "actions: read" not in report:
         gaps.append("the report cannot see whether a cancelled run was replaced")
-    if live.count("steps.after.outputs.moved != 'true'") != 3 or "outputs.moved != 'true'" not in publish:
-        gaps.append("a corpus that ran on two versions gives a verdict")
-    if moved_step_problem(live) is not None:
-        gaps.append("a moved deploy is not a non-success outcome")
+    problem = job_problem(live)
+    if problem is not None:
+        gaps.append(problem)
     if "\n    name: publish ${{ needs.walk-corpus.outputs.live_sha }}\n" not in publish:
         gaps.append("the run does not say which version it published")
     if "CORPUS_MOVED: ${{ needs.walk-corpus.outputs.moved }}" not in report:
@@ -772,12 +982,8 @@ def wiring_gaps(live, gate):
         gaps.append("a failure is swallowed")
     if re.search(r"\|\| *(true|:|exit 0|echo)|set \+e|; *true *$|^ *exit 0 *$", live, re.M):
         gaps.append("a command's failure is thrown away")
-    if re.search(r"(?m)^    name:", corpus):
-        gaps.append("the proof looks for a passed job called walk-corpus")
     if "needs: [walk-corpus]" not in publish and "\n    needs: walk-corpus\n" not in publish:
         gaps.append("the publisher does not wait for the corpus")
-    if "walk_live.py verdict" not in corpus:
-        gaps.append("nothing judges the corpus")
     if re.findall(r"(?m)^    if: (.*)$", publish) != [PUBLISH_IF]:
         gaps.append("the proof is published without a green corpus")
     if "walk-corpus" in gate or "CORPUS_RESULT" in gate:
@@ -796,74 +1002,161 @@ for label, mutant in (
     ("a shell that does not stop on failure", (live.replace("set -euo pipefail", "set -uo pipefail; set +e", 1), gate)),
     ("a corpus job under another name", (live.replace("\n  walk-corpus:\n", "\n  walk-corpus:\n    name: corpus\n", 1), gate)),
     ("a corpus without its verdict", (live.replace("walk_live.py verdict", "walk_live.py --help", 1), gate)),
-    ("a moved deploy with no non-success guard", (remove_moved_step(live), gate)),
+    ("a moved deploy with no non-success guard",
+     (workflow_with_job(live, drop_step("a moved deploy gives no verdict")), gate)),
     ("a moved deploy guard skipped when the corpus passes",
-     (edit_moved_step(live, set_step("if", "${{ !cancelled() && steps.corpus.outcome == 'failure'"
-                                            " && steps.after.outputs.moved == 'true' }}")), gate)),
+     (workflow_with_job(live, lambda job: change_step(
+         job, "name", "a moved deploy gives no verdict",
+         replace_key("if", "${{ !cancelled() && steps.corpus.outcome == 'failure'"
+                           " && steps.after.outputs.moved == 'true' }}"))), gate)),
     ("a publish on always()", (live.replace(PUBLISH_IF, "${{ always() }}", 1), gate)),
     ("a publish on always() beside the old condition", (live.replace(PUBLISH_IF, PUBLISH_IF.replace("${{ ", "${{ always() || "), 1), gate)),
     ("a gate that waits for the corpus", (live, gate.replace("  walk-gate:\n", "  walk-gate:\n    needs: [walk-corpus]\n", 1))),
 ):
     ok(mutant != (live, gate) and wiring_gaps(*mutant) != [], f"walk-live.wiring: refuses {label}")
 
-# The moved step is one parsed object and its script is executed: every added key or swallowed
-# exit is refused, and harmless YAML/shell formatting still passes.
-def reorder_step(step):
-    ordered = {key: step[key] for key in ("name", "run", "env", "if") if key in step}
-    step.clear()
-    step.update(ordered)
+# One whole-job comparison: every job or workflow change is refused by the single expected object.
+MOVED_NAME = "a moved deploy gives no verdict"
+EXPECTED_MOVED_SCRIPT = next(step for step in EXPECTED_CORPUS_JOB["steps"]
+                             if isinstance(step, dict) and step.get("name") == MOVED_NAME)["run"]
+
+
+def moved_step_change(mutate):
+    return lambda job: change_step(job, "name", MOVED_NAME, mutate)
+
+
+def reverse_keys(job):
+    ordered = {key: job[key] for key in reversed(list(job))}
+    job.clear()
+    job.update(ordered)
     return True
 
 
 for label, variant in (
-    ("run block reindented +2", edit_moved_step(live, lambda step: True, run_indent=12)),
-    ("trailing spaces in the run block", edit_moved_step(live, lambda step: True, trailing="   ")),
-    ("collapsed continuation", edit_moved_step(live, set_script(MOVED_SCRIPT))),
-    ("blank line inside the run block",
-     edit_moved_step(live, set_script([MOVED_SCRIPT[0], "", MOVED_SCRIPT[1]]))),
-    ("reordered step keys", edit_moved_step(live, reorder_step)),
-    ("quoted if: and env: values", edit_moved_step(live, lambda step: True, quote=True)),
+    ("job mapping keys reordered", workflow_with_job(live, reverse_keys)),
+    ("run blocks reindented +2", workflow_with_job(live, lambda job: True, run_extra=2)),
+    ("trailing spaces in run blocks", workflow_with_job(live, lambda job: True, trailing="   ")),
+    ("collapsed continuation", workflow_with_job(
+        live, moved_step_change(replace_run(EXPECTED_MOVED_SCRIPT)))),
+    ("blank line inside a run block", workflow_with_job(
+        live, moved_step_change(replace_run([EXPECTED_MOVED_SCRIPT[0], "", EXPECTED_MOVED_SCRIPT[1]])))),
+    ("another step's run reformatted", workflow_with_job(
+        live, lambda job: change_step(job, "id", "live", replace_run(
+            ["set -euo pipefail", "",
+             '  python3 scripts/ci/walk_live.py check --sha "$TARGET" --version-url "$VERSION_URL"   '])))),
+    ("quoted values", workflow_with_job(live, lambda job: True)),
 ):
-    ok(variant != live and moved_step_problem(variant) is None and wiring_gaps(variant, gate) == [],
+    ok(variant != live and job_problem(variant) is None and wiring_gaps(variant, gate) == [],
        f"walk-live.wiring: accepts {label}")
 
 for label, mutant in (
-    ("a moved deploy guard that swallows exit 1",
-     (edit_moved_step(live, set_script([MOVED_SCRIPT[0], MOVED_SCRIPT[1] + " || [ $? -eq 1 ]"])), gate)),
-    ("a moved deploy guard wrapped in if ! and true",
-     (edit_moved_step(live, set_script([MOVED_SCRIPT[0], f"if ! {MOVED_SCRIPT[1]}; then true; fi"])), gate)),
-    ("a moved deploy guard with || true",
-     (edit_moved_step(live, set_script([MOVED_SCRIPT[0], MOVED_SCRIPT[1] + " || true"])), gate)),
-    ("a moved deploy guard with a trailing exit 0",
-     (edit_moved_step(live, set_script(MOVED_SCRIPT + ["exit 0"])), gate)),
-    ("a moved deploy guard with set +e",
-     (edit_moved_step(live, set_script(["set +e", MOVED_SCRIPT[1]])), gate)),
-    ("a moved deploy guard with an altered command",
-     (edit_moved_step(live, set_script([MOVED_SCRIPT[0],
-                                        MOVED_SCRIPT[1].replace("walk_live.py moved ", "walk_live.py moved --dry-run ", 1)])), gate)),
-    ("a moved deploy guard with an altered --dryrun command",
-     (edit_moved_step(live, set_script([MOVED_SCRIPT[0],
-                                        MOVED_SCRIPT[1].replace("walk_live.py moved ", "walk_live.py moved --dryrun ", 1)])), gate)),
-    ("a moved deploy guard with shell true {0}",
-     (edit_moved_step(live, set_step("shell", "true {0}")), gate)),
-    ("a moved deploy guard with shell bash",
-     (edit_moved_step(live, set_step("shell", "bash")), gate)),
-    ("a moved deploy guard with shell sh",
-     (edit_moved_step(live, set_step("shell", "sh")), gate)),
-    ("a moved deploy guard with continue-on-error",
-     (edit_moved_step(live, set_step("continue-on-error", True)), gate)),
-    ("a moved deploy guard with an added id",
-     (edit_moved_step(live, set_step("id", "moved")), gate)),
-    ("a moved deploy guard with a working directory",
-     (edit_moved_step(live, set_step("working-directory", "/tmp")), gate)),
-    ("a moved deploy guard with env LIVE_SHA deadbeef",
-     (edit_moved_step(live, edit_env(lambda env: env.update(LIVE_SHA="deadbeef"))), gate)),
-    ("a moved deploy guard with an extra env key",
-     (edit_moved_step(live, edit_env(lambda env: env.update(EXTRA="x"))), gate)),
-    ("a moved deploy guard with a missing env LIVE_SHA",
-     (edit_moved_step(live, edit_env(lambda env: env.pop("LIVE_SHA", None))), gate)),
+    ("job defaults.run.shell true {0}",
+     (workflow_with_job(live, replace_key("defaults", {"run": {"shell": "true {0}"}})), gate)),
+    ("job defaults.run.shell bash",
+     (workflow_with_job(live, replace_key("defaults", {"run": {"shell": "bash"}})), gate)),
+    ("workflow defaults.run.shell true {0}",
+     (with_top_level(live, "defaults:\n  run:\n    shell: \"true {0}\"\n"), gate)),
+    ("workflow defaults.run.shell bash",
+     (with_top_level(live, "defaults:\n  run:\n    shell: bash\n"), gate)),
+    ("workflow env added",
+     (with_top_level(live, "env:\n  LIVE_SHA: deadbeef\n"), gate)),
+    ("job env added",
+     (workflow_with_job(live, replace_key("env", {"LIVE_SHA": "deadbeef"})), gate)),
+    ("job continue-on-error",
+     (workflow_with_job(live, replace_key("continue-on-error", True)), gate)),
+    ("job if altered",
+     (workflow_with_job(live, replace_key("if", "${{ always() }}")), gate)),
+    ("job permissions altered",
+     (workflow_with_job(live, replace_key("permissions", {"contents": "write"})), gate)),
+    ("job outputs moved altered",
+     (workflow_with_job(live, lambda job: (job["outputs"].__setitem__(
+         "moved", "${{ steps.live.outputs.live_sha }}"), True)[1]), gate)),
+    ("job outputs moved removed",
+     (workflow_with_job(live, lambda job: (job["outputs"].pop("moved", None), True)[1]), gate)),
+    ("moved step before after",
+     (workflow_with_job(live, steps_change(lambda steps: move_step(
+         steps, "name", MOVED_NAME, "id", "after"))), gate)),
+    ("verdict step before moved step",
+     (workflow_with_job(live, steps_change(lambda steps: move_step(
+         steps, "name", "every scenario passed on the live version", "name", MOVED_NAME))), gate)),
+    ("after id renamed afterx",
+     (workflow_with_job(live, lambda job: change_step(
+         job, "id", "after", replace_key("id", "afterx"))), gate)),
+    ("live id renamed",
+     (workflow_with_job(live, lambda job: change_step(
+         job, "id", "live", replace_key("id", "livex"))), gate)),
+    ("corpus id renamed",
+     (workflow_with_job(live, lambda job: change_step(
+         job, "id", "corpus", replace_key("id", "corpusx"))), gate)),
+    ("walk_credentials id renamed",
+     (workflow_with_job(live, lambda job: change_step(
+         job, "id", "walk_credentials", replace_key("id", "walk_credentials2"))), gate)),
+    ("steps truncated",
+     (workflow_with_job(live, steps_change(lambda steps: steps[:-1])), gate)),
+    ("steps duplicated",
+     (workflow_with_job(live, steps_change(lambda steps: steps + [copy.deepcopy(steps[-1])])), gate)),
+    ("steps emptied",
+     (workflow_with_job(live, steps_change(lambda steps: [])), gate)),
+    ("moved step removed",
+     (workflow_with_job(live, drop_step(MOVED_NAME)), gate)),
+    ("moved step guard skipped when the corpus passes",
+     (workflow_with_job(live, moved_step_change(replace_key(
+         "if", "${{ !cancelled() && steps.corpus.outcome == 'failure'"
+               " && steps.after.outputs.moved == 'true' }}"))), gate)),
+    ("moved step swallows exit 1",
+     (workflow_with_job(live, moved_step_change(replace_run(
+         [EXPECTED_MOVED_SCRIPT[0], EXPECTED_MOVED_SCRIPT[1] + " || [ $? -eq 1 ]"]))), gate)),
+    ("moved step wrapped in if ! true",
+     (workflow_with_job(live, moved_step_change(replace_run(
+         [EXPECTED_MOVED_SCRIPT[0], f"if ! {EXPECTED_MOVED_SCRIPT[1]}; then true; fi"]))), gate)),
+    ("moved step || true",
+     (workflow_with_job(live, moved_step_change(replace_run(
+         [EXPECTED_MOVED_SCRIPT[0], EXPECTED_MOVED_SCRIPT[1] + " || true"]))), gate)),
+    ("moved step trailing exit 0",
+     (workflow_with_job(live, moved_step_change(replace_run(
+         EXPECTED_MOVED_SCRIPT + ["exit 0"]))), gate)),
+    ("moved step set +e",
+     (workflow_with_job(live, moved_step_change(replace_run(
+         ["set +e", EXPECTED_MOVED_SCRIPT[1]]))), gate)),
+    ("moved step altered --dry-run",
+     (workflow_with_job(live, moved_step_change(replace_run(
+         [EXPECTED_MOVED_SCRIPT[0],
+          EXPECTED_MOVED_SCRIPT[1].replace("walk_live.py moved ", "walk_live.py moved --dry-run ", 1)]))), gate)),
+    ("moved step altered --dryrun",
+     (workflow_with_job(live, moved_step_change(replace_run(
+         [EXPECTED_MOVED_SCRIPT[0],
+          EXPECTED_MOVED_SCRIPT[1].replace("walk_live.py moved ", "walk_live.py moved --dryrun ", 1)]))), gate)),
+    ("moved step shell true {0}",
+     (workflow_with_job(live, moved_step_change(replace_key("shell", "true {0}"))), gate)),
+    ("moved step shell bash",
+     (workflow_with_job(live, moved_step_change(replace_key("shell", "bash"))), gate)),
+    ("moved step shell sh",
+     (workflow_with_job(live, moved_step_change(replace_key("shell", "sh"))), gate)),
+    ("moved step continue-on-error",
+     (workflow_with_job(live, moved_step_change(replace_key("continue-on-error", True))), gate)),
+    ("moved step added id",
+     (workflow_with_job(live, moved_step_change(replace_key("id", "moved"))), gate)),
+    ("moved step working-directory",
+     (workflow_with_job(live, moved_step_change(replace_key("working-directory", "/tmp"))), gate)),
+    ("moved step env LIVE_SHA deadbeef",
+     (workflow_with_job(live, moved_step_change(replace_env("LIVE_SHA", "deadbeef"))), gate)),
+    ("moved step extra env key",
+     (workflow_with_job(live, moved_step_change(replace_env("EXTRA", "x"))), gate)),
+    ("moved step missing env LIVE_SHA",
+     (workflow_with_job(live, moved_step_change(replace_env("LIVE_SHA", None))), gate)),
+    ("verdict step run altered",
+     (workflow_with_job(live, lambda job: change_step(
+         job, "name", "every scenario passed on the live version", replace_run(
+             ["set -euo pipefail",
+              'python3 scripts/ci/walk_live.py verdict --sha "$LIVE_SHA" '
+              '--evidence docs/evidence/walk-evidence/walk-evidence.json || true']))), gate)),
+    ("after step run altered",
+     (workflow_with_job(live, lambda job: change_step(
+         job, "id", "after", replace_run(["set -euo pipefail", "true"]))), gate)),
 ):
-    ok(mutant != (live, gate) and "a moved deploy is not a non-success outcome" in wiring_gaps(*mutant),
+    problem = job_problem(mutant[0]) if mutant != (live, gate) else None
+    ok(mutant != (live, gate) and problem is not None
+       and "scripts/ci/tests/walk_live.sh" in problem and problem in wiring_gaps(*mutant),
        f"walk-live.wiring: refuses {label}")
 
 moved_fixture = {"complete": True, "mode": "job", "baseline": {"git_sha": TARGET},
@@ -989,7 +1282,7 @@ if wants("WALKLIVE-MOVED.1"):
     ok(f"({TARGET} -> {TARGET})" not in text and "version unknown" in text,
        "WALKLIVE-MOVED.1: a moved report with no evidence record names no fake versions",
        "WALKLIVE-MOVED.1")
-    ok(moved_step_problem(live) is None,
+    ok(job_problem(live) is None,
        "WALKLIVE-MOVED.1: the workflow carries the non-success step that makes the run conclusion not success",
        "WALKLIVE-MOVED.1")
 
@@ -1023,7 +1316,7 @@ if wants("WALKLIVE-MOVED.2"):
        and "needs.walk-corpus.outputs.moved != 'true'" in publish_if,
        "WALKLIVE-MOVED.2: publish stays skipped when the deployed version moved",
        "WALKLIVE-MOVED.2")
-    guard_mutant = remove_moved_step(live)
+    guard_mutant = workflow_with_job(live, drop_step(MOVED_NAME))
     ok(guard_mutant != live and wiring_gaps(guard_mutant, gate) != [],
        "WALKLIVE-MOVED.2: removing the moved non-success guard is refused",
        "WALKLIVE-MOVED.2")
