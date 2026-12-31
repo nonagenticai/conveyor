@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
-//! T11 store: the `metrics.usage` aggregate separates the synthetic `other` caller from projects.
+//! T11 store: the `metrics.usage` aggregate separates the synthetic `other` caller from projects
+//! and counts one tenant's rows only.
 
 use crate::support;
 
@@ -121,4 +122,107 @@ async fn an_other_caller_is_unattributed_even_with_a_run() {
         "the synthetic caller's run must not charge its project: {rows:?}"
     );
     tx.commit().await.expect("commit");
+}
+
+/// One project with a run, `calls` model calls and `calls` tool calls in it.
+async fn metered_run(db: &support::TestDb, tenant: TenantId, calls: usize) -> (Uuid, Uuid) {
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name) VALUES ($1, 'metered', 'Metered') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed project");
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'queued') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed run");
+    let tool: Uuid = sqlx::query_scalar(
+        "WITH kit AS (
+             INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, owner)
+             VALUES ($1, 'metered', 1, 'Metered', 'metered', 'test') RETURNING id
+         )
+         INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, handler_action)
+         SELECT $1, id, 'call', '{}'::jsonb, 'read', 'tools.probe' FROM kit RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed tool");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    for _ in 0..calls {
+        let mut metered = call("local-llm", "agent_run");
+        metered.run_id = Some(run);
+        inference::insert_call_tx(&mut tx, tenant, &metered)
+            .await
+            .expect("insert a model call");
+    }
+    tx.commit().await.expect("commit");
+    for _ in 0..calls {
+        sqlx::query(
+            "INSERT INTO tool_call
+                 (tenant_id, run_id, tool_id, tool_key, toolkit_key, toolkit_version,
+                  input_hash, status, latency_ms)
+             VALUES ($1, $2, $3, 'metered.call', 'metered', 1, repeat('a', 64), 'ok', 5)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(run)
+        .bind(tool)
+        .execute(&db.super_pool)
+        .await
+        .expect("seed tool call");
+    }
+    (project, run)
+}
+
+/// Each tenant reads its own model and tool calls. The read is repeated on a connection that
+/// row-level security does not bind, so the query's own tenant filter is proven beside the policy.
+// @verify=T11-SVC20.4
+#[tokio::test]
+async fn usage_counts_only_the_reading_tenants_rows() {
+    let db = support::TestDb::fresh().await;
+    let one = tenant(&db, "t11-usage-one").await;
+    let two = tenant(&db, "t11-usage-two").await;
+    let (one_project, one_run) = metered_run(&db, one, 1).await;
+    let (two_project, two_run) = metered_run(&db, two, 3).await;
+
+    let now = Utc::now();
+    let (since, until) = (now - Duration::hours(1), now + Duration::hours(1));
+    let mut unbound = begin_scoped(&db.super_pool, one).await.expect("scope");
+    let visible: i64 = sqlx::query_scalar("SELECT count(*) FROM inference_call")
+        .fetch_one(&mut *unbound)
+        .await
+        .expect("count every call");
+    assert_eq!(visible, 4, "row-level security does not bind this pool");
+    unbound.rollback().await.expect("roll back");
+
+    for (pool, binding) in [(&db.runtime, "runtime"), (&db.super_pool, "unbound")] {
+        for (tenant, calls, project, run) in [
+            (one, 1, one_project, one_run),
+            (two, 3, two_project, two_run),
+        ] {
+            let mut tx = begin_scoped(pool, tenant).await.expect("scope");
+            for (level, key) in [
+                (MeteringLevel::Tenant, "tenant".to_owned()),
+                (MeteringLevel::Project, project.to_string()),
+                (MeteringLevel::Run, run.to_string()),
+            ] {
+                let rows = metrics::usage_by_level_tx(&mut tx, tenant, level, since, until, None)
+                    .await
+                    .expect("metrics usage");
+                let context = format!("{binding} {level:?}: {rows:?}");
+                assert_eq!(rows.len(), 1, "only this tenant's key: {context}");
+                assert_eq!(rows[0].key, key, "{context}");
+                assert_eq!(rows[0].calls, calls, "{context}");
+                assert_eq!(rows[0].tokens, 10 * calls, "{context}");
+                assert_eq!(rows[0].tool_calls, calls, "{context}");
+                assert_eq!(rows[0].runs, 1, "{context}");
+            }
+            tx.rollback().await.expect("roll back");
+        }
+    }
 }
