@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Tests of scripts/ci/scenario_attest_main.py and of the all-issues PR check (#4598).
+"""Tests of scripts/ci/scenario_attest_main.py and of the all-issues PR check (#4598, #4596).
 
-One class per scenario; `scenario_attest_main.sh ATMAIN.<n>` runs `ATMAIN_<n>`. Offline: GitHub is
+One class per scenario; `scenario_attest_main.sh <ID>.<n>` runs `<ID>_<n>`. Offline: GitHub is
 a stub that serves real zip files, and the repository under test is a small throwaway tree.
 """
 
@@ -22,6 +22,7 @@ import tomllib
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.dont_write_bytecode = True
@@ -1635,6 +1636,47 @@ class ATMAIN_18(AllIssues):
         done = self.step(True)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("not applicable", done.stdout)
+
+
+class CIATT_1(Case):
+    """#4596: one record keeps a test that ran apart from a script that only searched source text."""
+
+    def test_the_record_of_a_push_separates_the_two(self) -> None:
+        self.manifest({"RAN.1": MOVES}, key="RAN")
+        self.manifest({"X": ""}, key="GREP", command="bash scripts/ci/tests/greps.sh X")
+        git = ["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+               "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "add", "-A"], check=True)
+        subprocess.run([*git, "commit", "-q", "-m", "x"], check=True)
+        pushed = subprocess.run(
+            [*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+        # The script itself succeeds, so only its class can keep it from counting.
+        grep = subprocess.run(
+            ["bash", "scripts/ci/tests/greps.sh", "X"], cwd=self.root, capture_output=True, text=True, check=False
+        )
+        self.assertEqual((grep.returncode, grep.stdout), (0, "ok: X\n"))
+        out = self.root / "record.json"
+        env = {**os.environ, "GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/main", "GITHUB_SHA": pushed}
+        env.pop("GITHUB_STEP_SUMMARY", None)
+        argv = ["scenario_attest_main.py", "--repo", REPO, "--commit", pushed, "--root", str(self.root),
+                "--out", str(out)]
+        with mock.patch.dict(globals(), COMMIT=pushed):
+            api = Stub(case("board::moves_a_card"))
+        with (
+            mock.patch.object(main, "GitHub", lambda repo: api),
+            mock.patch.object(sys, "argv", argv),
+            mock.patch.dict(os.environ, env, clear=True),
+        ):
+            self.assertEqual(main.main(), 0)
+        record = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(record["commit"], pushed)
+        self.assertEqual([source["run_id"] for source in record["sources"]], [100])
+        self.assertEqual(
+            {row["id"]: (row["evidence_class"], row["passed"]) for row in record["scenarios"]},
+            {"RAN.1": ("executed", True), "X": ("source-seam", False)},
+        )
 
 
 if __name__ == "__main__":
