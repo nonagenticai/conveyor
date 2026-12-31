@@ -385,7 +385,7 @@ owner; the rest are supporting.
 | R-D02 | data-object | T0 |
 | R-D03 | data-object | T0 |
 | R-D04 | data-object | T1 |
-| R-D05 | data-object | T10 |
+| R-D05 | data-object | T10 (extension `0136_benefit_plan_structures.sql`); rows created by T1 (`0044_plan_spine.sql`) |
 | R-D06 | data-object | T9 |
 | R-D07 | data-object | T20 |
 | R-D08 | data-object | T2 |

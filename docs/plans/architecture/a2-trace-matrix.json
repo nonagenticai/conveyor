@@ -2832,7 +2832,7 @@
   },
   {
    "kind": "data-object",
-   "note": null,
+   "note": "benefit_profile, benefit_link and benefit_transition created by migrations/0044_plan_spine.sql (T1); governed_asset_benefit_binding and benefit_dependency added by migrations/0136_benefit_plan_structures.sql (T10 extension)",
    "owner_project": "T10",
    "subject": "R-D05",
    "supporting": []
