@@ -168,6 +168,65 @@ async fn an_unmet_exit_set_blocks_the_review() {
     assert_eq!(output(&reviewed)["state"], "closed");
 }
 
+/// conveyor#4616: a tranche review relies on a person's decision. A gate whose stored decision is a
+/// rule's, an agent's or a service's records no review; the same gate decided by a person does.
+/// @verify=PERSON.3
+#[tokio::test(flavor = "multi_thread")]
+async fn a_tranche_review_relies_on_a_persons_decision() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Person programme").await;
+    let tranche = create_last_tranche(&running, &programme).await;
+    let delegation = support::delegation_ref(&running, "dev:alice").await;
+    let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
+    let input = review_input(
+        &pg,
+        &seeded,
+        &tranche,
+        &delegation,
+        &document,
+        json!([{"criterion": "definition set accepted", "met": true,
+                "evidence": "the definition set is accepted"}]),
+    )
+    .await;
+    let gate = support::review_gate(&running, "dev:alice", &input).await;
+    let label = |kind: &'static str| {
+        sqlx::query(
+            "UPDATE approval_decision
+                SET decided_by_kind = $2, via = jsonb_build_object('delegation_ref', $3::text)
+              WHERE approval_id = $1",
+        )
+        .bind(gate)
+        .bind(kind)
+        .bind(delegation.clone())
+        .execute(&pg.super_pool)
+    };
+    for kind in ["rule", "agent", "service"] {
+        let labelled = label(kind).await.expect("label the decision");
+        assert!(labelled.rows_affected() > 0, "the gate carries a decision");
+        let (status, refused) = running
+            .invoke_approved("tranches.review", "dev:alice", input.clone(), None, gate)
+            .await;
+        assert_eq!(status, 403, "{kind}: {refused}");
+        assert_eq!(
+            refused["type"], "closure_person_required",
+            "{kind}: {refused}"
+        );
+        let state: String =
+            sqlx::query_scalar("SELECT state FROM programme_tranche WHERE id = $1::uuid")
+                .bind(&tranche)
+                .fetch_one(&pg.super_pool)
+                .await
+                .expect("read the tranche");
+        assert_ne!(state, "closed", "{kind}");
+    }
+    label("human").await.expect("restore the label");
+    let (status, reviewed) = running
+        .invoke_approved("tranches.review", "dev:alice", input, None, gate)
+        .await;
+    assert_eq!(status, 200, "a person's decision: {reviewed}");
+    assert_eq!(output(&reviewed)["state"], "closed");
+}
+
 /// @verify=LIFE.4 — PMP §8.4: the closure reads and names every baseline, not only the scope
 /// baseline. A project holding a scope baseline but not a schedule baseline is refused on the
 /// schedule; once the schedule is approved it is refused on the cost; with all three it closes.

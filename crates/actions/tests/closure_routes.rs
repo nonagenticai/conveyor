@@ -487,29 +487,38 @@ async fn an_undecided_or_rejected_closure_keeps_a_standalone_project() {
     }
 }
 
-/// An unstarted standalone project (draft, active or paused) archives by any actor while the
-/// person-only closure rule is on #4717; a draft outside a programme is the unchanged case.
+/// An agent archives a draft outside a programme. An active or paused one that never started is
+/// archived by a person.
 /// @verify=CLOSUREROUTE.13
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_draft_active_or_paused_standalone_project_is_archived() {
+async fn a_person_archives_an_active_or_paused_project() {
     let (pg, running, seeded) = fixture().await;
     grant_agents(&pg, &seeded, &["projects.archive"]).await;
-    for open in ["draft", "active", "paused"] {
-        for kind in ["agent", "service", "human"] {
-            let (status, body) = call(
-                &running,
-                "projects.create",
-                json!({"title": format!("Unstarted {open} {kind}"), "project_type_code": "delivery"}),
-            )
-            .await;
-            assert_eq!(status, 201, "{body}");
-            let project = text(output(&body), "id");
-            set_status(&pg, &project, open).await;
-            register(&pg, TOKEN, kind).await;
-            let (status, body) = call(&running, "projects.archive", json!({"id": project})).await;
-            assert_eq!(status, 200, "{open} by {kind}: {body}");
-            assert_eq!(project_status(&running, &project).await, "archived");
+    for (open, agent_may) in [("draft", true), ("active", false), ("paused", false)] {
+        let (status, body) = call(
+            &running,
+            "projects.create",
+            json!({"title": format!("Unstarted {open}"), "project_type_code": "delivery"}),
+        )
+        .await;
+        assert_eq!(status, 201, "{body}");
+        let project = text(output(&body), "id");
+        set_status(&pg, &project, open).await;
+        if !agent_may {
+            for kind in ["agent", "service"] {
+                register(&pg, TOKEN, kind).await;
+                let (status, body) =
+                    call(&running, "projects.archive", json!({"id": project})).await;
+                assert_eq!(status, 403, "{open} by {kind}: {body}");
+                assert_eq!(body["type"], "closure_person_required", "{body}");
+                assert_eq!(project_status(&running, &project).await, open, "{kind}");
+            }
         }
+        register(&pg, TOKEN, if agent_may { "agent" } else { "human" }).await;
+        let (status, body) = call(&running, "projects.archive", json!({"id": project})).await;
+        assert_eq!(status, 200, "{open}: {body}");
+        assert_eq!(project_status(&running, &project).await, "archived");
+        register(&pg, TOKEN, "human").await;
     }
 }
 

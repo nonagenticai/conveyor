@@ -7,8 +7,8 @@
 //!    `_meta.operation` on each tool definition — the key the agent's importer names an
 //!    operation from (`mcp_import.rs:199-211`), so a tool without it is invisible to `agent`.
 //! 2. **One task end to end.** Create a project, read its progress, pose an approval with a
-//!    description, decide it as the agent, close it under the tenant's earned waiver — with
-//!    `decided_by_kind='agent'` recorded in SQL and the description persisted in `approval.meta`.
+//!    description, decide it as the agent, be refused the close — with `decided_by_kind='agent'`
+//!    recorded in SQL and the description persisted in `approval.meta`.
 //!
 //! Claim boundary: this file proves the CONVEYOR side. It does not run the `agent` app (its
 //! plan records "no code written"; this build has no conveyor registration) and it does not
@@ -488,20 +488,25 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
     .expect("seed the earned waiver for projects.close");
     tx.commit().await.expect("commit the earned waiver");
 
-    // 5. Close. Until the tenant setting of #4717 exists the closure-person rule is not here:
-    // the tenant's earned waiver for `projects.close` admits the agent's close.
-    let closed = mcp
+    // 5. Close. A closure is a person's decision (conveyor#4616): the waiver above covers a
+    // person's close, so the agent's close is refused and the project stays open.
+    let refused = mcp
         .call(
             "projects_close",
             json!({"id": project_id, "reason": "the task is done"}),
             None,
         )
         .await;
-    assert_eq!(closed["isError"], false, "{closed}");
+    assert_eq!(refused["isError"], true, "{refused}");
+    // A call over `/mcp` names no approval, so the gate asks for one.
+    assert_eq!(
+        refused["structuredContent"]["type"], "approval_required",
+        "{refused}"
+    );
     let after = mcp
         .call("projects_get", json!({"id": project_id}), None)
         .await;
-    assert_eq!(
+    assert_ne!(
         after["structuredContent"]["output"]["project"]["status"], "closed",
         "{after}"
     );
