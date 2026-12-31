@@ -112,7 +112,17 @@ A tool call whose action has `effect = destructive`, `confirm != none`, or `Agen
 
 ### 5.5 The MCP channel and model access
 
-`/mcp` (S04) is the machine channel; the copilot UI is the web channel; both call the same action and, for a proposal, the same `approvals.decide`. This is D17: **channels are equivalent** — a decision over Telegram, web or MCP closes the identical approval row and unlocks the identical execution job.
+`/mcp` (S04) is the machine channel; the copilot UI is the web channel; both call the same action and, for a proposal, the same `approvals.decide`. This is D17: a decision over Telegram, web or MCP closes the identical approval row and unlocks the identical execution job.
+
+#### Who decides on which channel (D17)
+
+A decision in a person's name is taken by that person (owner decision 2026-12-30). `crates/actions/src/person_decision.rs` is the one place that holds this rule, and it applies to every transport.
+
+- The web interface and Telegram carry every decision; the approval card in the copilot conversation is a web request by the person.
+- The copilot takes no decision of a person and does not propose one: a proposal is confirmed by somebody else. It shows the approval card and names the place to decide.
+- Closed over MCP: `approval_policies.set`, `channels.policy_reset`, `channels.policy_set`, `decision_policies.create`, `decision_policies.update`, `invites.create`, `members.set_role`, `roles.policy_reset`, `roles.policy_set`, `tranches.authorise`, `tranches.reopen`, `tranches.resume`.
+- Over MCP, `approvals.decide`, `meetings.position` and `review.waive` are refused for a project or tranche closure, a tranche reopen or resume, a change of policy or rights, and (for an approval) the publication of a decision document. Every other decision over MCP, and `approvals.request`, are unchanged.
+- Carrying out an approved act over MCP stays open where the action checks that approval itself. A project without a closure approval does not close over MCP.
 
 The `/mcp` surface this slice completes (S04's transport, S10's agent-surface projection) serves machine consumers **by principal**. The `agent` app is one of them: it calls this surface with a licence bearer and acts as `app_user(kind='agent')` (SPEC D19, slice S06b). There is one MCP surface; do not build a second agent-facing gateway.
 

@@ -589,6 +589,32 @@ fn structured_content(result: &Value) -> Value {
         .unwrap_or(Value::Null)
 }
 
+/// The one answer on which the transports differ on purpose: a decision the person takes
+/// themselves is not accepted over `/mcp`, while HTTP executes it. Returns whether this sample is
+/// such an action, after checking both halves.
+fn person_decides(sample: &Sample, http: u16, body: &Value, structured: &Value) -> bool {
+    let refused = structured["type"] == conveyor_actions::person_decision::REFUSED;
+    // The sweep's project has no closure gate and closes under the seeded waiver.
+    let closed = conveyor_actions::person_decision::MCP_CLOSED_ACTS.contains(&sample.name)
+        || sample.name == "projects.close";
+    assert_eq!(
+        refused, closed,
+        "{}: /mcp refuses exactly the person's own decisions: {structured}",
+        sample.name
+    );
+    if closed {
+        assert_eq!(structured["status"], 403, "{}: {structured}", sample.name);
+        assert!(
+            sample
+                .expect_status
+                .map_or((200..300).contains(&http), |expected| http == expected),
+            "{}: HTTP still carries it: {http} {body}",
+            sample.name
+        );
+    }
+    closed
+}
+
 async fn seed_project(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     let key = format!("PR-{}", Uuid::now_v7().simple());
     scoped(pg, ctx, async |conn| {
@@ -12679,13 +12705,15 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
             )
             .await;
         let structured_a = structured_content(&result_a);
-        assert_outcome(&sample, status_a, &result_a, &http_a);
-        assert_eq!(
-            normalise(sample.name, structured_a.clone()),
-            normalise(sample.name, http_a.clone()),
-            "round A: {} diverged (HTTP {status_a}):\nHTTP {http_a}\nMCP  {structured_a}",
-            sample.name
-        );
+        if !person_decides(&sample, status_a, &http_a, &structured_a) {
+            assert_outcome(&sample, status_a, &result_a, &http_a);
+            assert_eq!(
+                normalise(sample.name, structured_a.clone()),
+                normalise(sample.name, http_a.clone()),
+                "round A: {} diverged (HTTP {status_a}):\nHTTP {http_a}\nMCP  {structured_a}",
+                sample.name
+            );
+        }
 
         // Round B: MCP executes, HTTP replays.
         if sample.prepare {
@@ -12712,13 +12740,15 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
                 Some(&format!("rid-b-{index}-{}", sample.name)),
             )
             .await;
-        assert_outcome(&sample, status_b, &result_b, &http_b);
-        assert_eq!(
-            normalise(sample.name, structured_b.clone()),
-            normalise(sample.name, http_b.clone()),
-            "round B: {} diverged (HTTP {status_b}):\nMCP  {structured_b}\nHTTP {http_b}",
-            sample.name
-        );
+        if !person_decides(&sample, status_b, &http_b, &structured_b) {
+            assert_outcome(&sample, status_b, &result_b, &http_b);
+            assert_eq!(
+                normalise(sample.name, structured_b.clone()),
+                normalise(sample.name, http_b.clone()),
+                "round B: {} diverged (HTTP {status_b}):\nMCP  {structured_b}\nHTTP {http_b}",
+                sample.name
+            );
+        }
         checked += 1;
         checked_names.insert(sample.name);
     }

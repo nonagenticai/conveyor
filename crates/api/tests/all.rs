@@ -74,6 +74,8 @@ mod copilot_destructive;
 mod copilot_identity;
 #[path = "copilot_intake.rs"]
 mod copilot_intake;
+#[path = "copilot_person_decision.rs"]
+mod copilot_person_decision;
 #[path = "copilot_proposal.rs"]
 mod copilot_proposal;
 #[path = "copilot_quota.rs"]

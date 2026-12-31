@@ -192,6 +192,8 @@ pub mod ops;
 // T0 (SPEC_V2 §4, §10.4): the organisation spine — industries, the job catalogue, immutable
 // releases and bindings.
 pub mod organisation;
+// Where a decision in a person's name may be taken: not by the copilot, and in part not over MCP.
+pub mod person_decision;
 // T20 U1 (#1130, SPEC_V2 §4.7): the position graph — seats, their chart and their refusals.
 pub mod portfolio;
 // #3354: deterministic portfolio and catalogue recommendations.

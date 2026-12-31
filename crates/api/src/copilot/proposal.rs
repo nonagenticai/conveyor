@@ -147,7 +147,7 @@ pub fn meta_document(
         "sealed_input": base64::engine::general_purpose::STANDARD.encode(&ciphertext),
         "sealed_input_key_id": key_id,
         "summary": request.summary,
-        "decide_via": ["web", "telegram", "mcp"],
+        "decide_via": decide_via(request.spec.name.as_ref()),
         "proposer": {
             "actor_id": request.proposer_id,
             "actor_kind": request.proposer_kind,
@@ -554,6 +554,15 @@ pub async fn sweep(pool: &PgPool, tenant: TenantId, limit: i64) -> Result<u64, E
 /// The app key the execution's licence read uses.
 pub fn app_key(state: &AppState) -> &str {
     &state.config.app_key
+}
+
+/// The channels that carry the decision on this proposal. A closure is not decided over MCP.
+fn decide_via(action: &str) -> &'static [&'static str] {
+    if conveyor_actions::person_decision::is_reserved_gate(action) {
+        &["web", "telegram"]
+    } else {
+        &["web", "telegram", "mcp"]
+    }
 }
 
 #[cfg(test)]
