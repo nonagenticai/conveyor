@@ -321,7 +321,9 @@ pub async fn invoke_http(
     // SAME first stage `invoke` runs, so an invalid input or a forbidden caller still fails
     // HERE, synchronously: the work is never queued and nobody polls to learn their request was
     // bad.
-    if wants_async(&headers) {
+    // The held-enquiry list carries strangers' addresses and messages, and an async reply is stored
+    // until its TTL, so a later dismissal could not erase it (#4595). That read always runs here.
+    if wants_async(&headers) && name != "lead.held_list" {
         if let Err(error) =
             conveyor_actions::invoke::precheck(&state.pool, registry(), caller.tenant, &request)
                 .await

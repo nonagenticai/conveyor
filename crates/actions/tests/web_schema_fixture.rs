@@ -55,5 +55,5 @@ fn web_schema_fixture_matches_compiled_registry() {
         mismatches.len(),
         mismatches.join("\n  ")
     );
-    assert_eq!(registered.len(), 1548, "the compiled registry action count");
+    assert_eq!(registered.len(), 1550, "the compiled registry action count");
 }

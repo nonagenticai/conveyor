@@ -145,13 +145,17 @@ pub const MACHINE_DENIED_RESOURCES: [&str; 14] = [
 
 /// Actions closed to every machine for a reason the scope rule cannot express: the held-out
 /// reads declare `evals:read`, and opening an eval sign-off gate is kept a person's act too.
-pub const MACHINE_DENIED_ACTIONS: [&str; 4] = [
+pub const MACHINE_DENIED_ACTIONS: [&str; 6] = [
     // A held-out read and an eval sign-off gate are a person's.
     "eval_results.get",
     "eval_runs.export",
     "eval_signoffs.request",
     // Board membership is access control, not project content.
     "boards.set_member",
+    // A held enquiry is a stranger's unreviewed text (#4595): a machine that reads it could be told
+    // by it what to release or erase.
+    "lead.held_list",
+    "lead.held_decide",
 ];
 
 /// The scopes whose presence makes an action a person's act (CONTRACT §20, D36). Granted to a

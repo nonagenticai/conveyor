@@ -551,7 +551,7 @@ async fn seed_sender(pg: &support::Pg, seeded: &support::Seeded, api_base: &str)
 }
 
 /// Record a positive server-side consent record for `address` using the existing lead flow.
-async fn seed_server_consent(running: &support::Running, address: &str) {
+async fn seed_server_consent(pg: &support::Pg, running: &support::Running, address: &str) {
     let (status, captured) = running
         .invoke(
             "lead.capture",
@@ -567,10 +567,7 @@ async fn seed_server_consent(running: &support::Running, address: &str) {
         )
         .await;
     assert_eq!(status, 201, "lead.capture {address}: {captured}");
-    let card_id = output(&captured)["card_id"]
-        .as_str()
-        .expect("lead card id")
-        .to_owned();
+    let card_id = crate::lead_capture::lead_card(pg, &captured).await;
     let (status, qualified) = running
         .invoke(
             "lead.qualify",
@@ -1800,8 +1797,8 @@ async fn orchestration_slice_proof() {
         .as_str()
         .expect("newsletter plan sha")
         .to_owned();
-    seed_server_consent(&running, "alice@example.com").await;
-    seed_server_consent(&running, "bob@example.com").await;
+    seed_server_consent(&pg, &running, "alice@example.com").await;
+    seed_server_consent(&pg, &running, "bob@example.com").await;
     let send_input = json!({
         "issue_document_id": issue_id,
         "qa_report_document_id": newsletter_qa_id,

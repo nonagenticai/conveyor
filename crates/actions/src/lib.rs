@@ -153,6 +153,7 @@ pub mod kata;
 // `lessons.*` family, independent evidence, a person's review and promotion to a source draft.
 pub mod lead;
 pub mod lead_handover;
+pub mod lead_held;
 pub mod lesson;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development project — the charter, the
 // immutable step evidence, the review/merge/deploy gates, the earned auto-merge policy and the

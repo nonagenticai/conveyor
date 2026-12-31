@@ -169,13 +169,13 @@
       "class": "write",
       "target": "crates/actions/tests/authoring.rs::documents_yield_linked_procedure_and_policy_drafts"
     },
-    "authoring.proposal_accept": {
-      "class": "write",
-      "target": "crates/actions/tests/authoring_assistant.rs::proposal_accept_drafts_and_never_publishes"
-    },
     "authoring.promote_source": {
       "class": "write",
       "target": "crates/actions/tests/authoring_assistant.rs::promote_queued_media_submits_to_documents_ingest"
+    },
+    "authoring.proposal_accept": {
+      "class": "write",
+      "target": "crates/actions/tests/authoring_assistant.rs::proposal_accept_drafts_and_never_publishes"
     },
     "authoring.publish": {
       "class": "write",
@@ -1180,6 +1180,10 @@
     "lead.handover": {
       "class": "write",
       "target": "crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence"
+    },
+    "lead.held_decide": {
+      "class": "write",
+      "target": "crates/actions/tests/lead_capture.rs::a_released_enquiry_becomes_a_lead_once"
     },
     "lead.intake": {
       "class": "write",

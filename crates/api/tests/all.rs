@@ -70,6 +70,8 @@ mod copilot_conversations;
 mod copilot_crash_replay;
 #[path = "copilot_destructive.rs"]
 mod copilot_destructive;
+#[path = "copilot_held_enquiries.rs"]
+mod copilot_held_enquiries;
 #[path = "copilot_identity.rs"]
 mod copilot_identity;
 #[path = "copilot_intake.rs"]

@@ -250,6 +250,7 @@ CONTEXT_OVERRIDES = {
     # records of the sales/marketing family; the locale catalogue is authored website content
     # and the persisted knowledge leaf ids are the knowledge retrieval ledger's children.
     "campaign_diagnostic": "work",
+    "lead_held_enquiry": "work",
     "lead_link": "work",
     "pricing_basis": "work",
     "sales_proposal": "work",

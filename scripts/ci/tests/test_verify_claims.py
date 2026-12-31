@@ -1601,7 +1601,9 @@ class WriteProofs(unittest.TestCase):
             # authoring.promote_source and tenant_services.slot_sync_replay: 685 writes,
             # one publish, 47 destructive, 32 spend, two send.
             # @verify=WRITEPROOF.1 — the write-run proofs promote the measured write set.
-            {"write": 685, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
+            # Re-measured 2026-12-30: the row of #4595's lead.held_decide states its declared write
+            # effect, like every other bound action without a recorded run: 686 writes.
+            {"write": 686, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1748,11 +1750,13 @@ class WriteProofs(unittest.TestCase):
         # programme_definition_jobs.set additions, and the agent-plan round's
         # authoring.promote_source and tenant_services.slot_sync_replay: 666 bindings and
         # 224 residuals reproduce.
+        # Re-measured 2026-12-30: #4595 binds its write action lead.held_decide to the test that
+        # executes it, so it is no residual: 667 bindings and 224 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("666 bindings and 224 residuals reproduce", generated.stdout)
+        self.assertIn("667 bindings and 224 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
