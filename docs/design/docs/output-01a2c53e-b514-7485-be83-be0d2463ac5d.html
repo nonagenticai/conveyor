@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PROMPT-PARTS — Evidence · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="d91fedf230ad9b96ccbbf6de8f7c31e97331c0ffbef05b0fee9a527959cc1287" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c58c-43f9-7bcd-b255-5e5853c6f443" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>d91fedf230ad9b96ccbbf6de8f7c31e97331c0ffbef05b0fee9a527959cc1287</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c58c-43f9-7bcd-b255-5e5853c6f443</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Evidence — PROMPT-PARTS</h1>
+<h2>Claim</h2>
+<p>The ADR 0041 loop was delivered by PR #3471 at merge <code>3bb488be6e45b0d3a29df97c765167a94df27a4e</code>, and its eight scenarios passed in CI at that commit.</p>
+<h2>Evidence</h2>
+<table><thead><tr><th>Scenario</th><th>Behaviour</th><th>Tagged test</th></tr></thead><tbody>
+<tr><td><code>PMP.1</code></td><td>the prompt's three knowledge parts are complete and deterministic pruning fits a part budget</td><td><code>crates/domain/tests/prompt_prepare.rs</code></td></tr>
+<tr><td><code>PMP.2</code></td><td>a stored recipe round-trips its preparation policy and the compaction prompt is seeded</td><td><code>crates/store/tests/prompt_prepare_policy.rs</code></td></tr>
+<tr><td><code>PMP.3</code></td><td>a compile prepares its parts and records every decision in the manifest</td><td><code>crates/actions/tests/prompt_prepare.rs</code></td></tr>
+<tr><td><code>PMP.4</code></td><td>a finding or clone moves a recipe version forward without editing it in place</td><td><code>crates/actions/tests/prompt_improvement.rs</code></td></tr>
+<tr><td><code>PMP.5</code></td><td>the audit inventories knowledge, procedure and context sections</td><td><code>crates/actions/tests/prompt_audit_identity.rs</code></td></tr>
+<tr><td><code>PMP.6</code></td><td>a draft fact-bearing prompt recipe can be measured and climbed as a candidate</td><td><code>crates/actions/tests/prompt_eval_candidate.rs</code></td></tr>
+<tr><td><code>PMP.7</code></td><td>activation requires verified eval evidence when the tenant asks for it</td><td><code>crates/actions/tests/prompt_improvement.rs</code></td></tr>
+<tr><td><code>PMP.8</code></td><td>the recipe screen shows the preparation policy and creates the next draft</td><td><code>scripts/ci/tests/prompt_parts_web.sh</code></td></tr>
+</tbody></table>
+<ul>
+<li>PMP.1 to PMP.7 passed in ci run 51653530027 and PMP.8 in web run 51653530109, both at the delivery merge. The PMP.8 tests use fixed server answers, so they prove the recipe screen and not the server behind it.</li>
+<li>Benefit B-PROMPT-PARTS: 33 of 33 live compiled calls since the rollout record preparation, against 0 of 84 before it.</li>
+</ul>
+<h2>Verification</h2>
+<p><code>python3 scripts/ci/prompt_parts_scenarios.py --fetch --sha 3bb488be6e45b0d3a29df97c765167a94df27a4e</code>, then <code>--check PMP.1</code> to <code>--check PMP.8</code> with the same <code>--sha</code>.</p>
+<h2>Links</h2>
+<p>ADR 0041 <code>docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md</code>; PR #3471; <code>acceptance/programme/PROMPT-PARTS.toml</code>; <code>docs/evidence/rework/PROMPT-PARTS/ci-evidence.json</code> (the last two are on the branch for issue #4240, not on main yet).</p>
+<h2>Gap</h2>
+<p>As of 2026-12-30:</p>
+<ul>
+<li>The scenarios have not yet run at the closure-lane merge SHA. PMP.8 needs a dispatched <code>web</code> run there.</li>
+<li>No work package and no deliverable is accepted.</li>
+<li>No scenario covers RQ-01 or RQ-11, so the scope check stays red.</li>
+<li>No work package is fully proven for its own subject. 54bb221f has two tests for its contract half, and both passed at the delivery merge. 990f74ee has none. New tests on the branch for issue #4240 have not run in CI.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Prompt parts preparation and improvement loop · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

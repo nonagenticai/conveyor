@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — CONTENT Content production · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="957701b091dd2deec60255aa58aa30833b9234c096f20da6f9efc38321535c49" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c535-7869-73b5-a211-3ae368d1bd3c" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>957701b091dd2deec60255aa58aa30833b9234c096f20da6f9efc38321535c49</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c535-7869-73b5-a211-3ae368d1bd3c</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Evidence — CONTENT Content production</h1>
+<h2>Claim</h2>
+<p>The 28 Rust tests named for twelve of the thirteen CONTENT scenarios passed in CI at commit ccadabac0b. The thirteenth, CONTENT.12, is a repository check that exits 0.</p>
+<h2>Evidence</h2>
+<p>CI run 52672690626 (success, merge group, commit ccadabac0b9fcf760b311d175358786bdd0d6c0a, 2026-12-30). Its log carries a nextest PASS line for each of these tests:</p>
+<table><thead><tr><th>Scenario</th><th>Tests</th></tr></thead><tbody>
+<tr><td><code>CONTENT.1</code></td><td><code>crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1</code></td></tr>
+<tr><td><code>CONTENT.2</code></td><td><code>crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes</code></td></tr>
+<tr><td><code>CONTENT.3</code></td><td><code>crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability</code>, <code>crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false</code></td></tr>
+<tr><td><code>CONTENT.4</code></td><td><code>crates/actions/tests/media_content_render.rs::mermaid_and_html_render_extensions</code>, <code>crates/actions/tests/content_figures.rs::chart_from_ledger_records_plan</code>, <code>crates/actions/tests/content_figures.rs::provenance_freshness_svg_safety</code></td></tr>
+<tr><td><code>CONTENT.5</code></td><td><code>crates/actions/tests/content_checks.rs::copy_evidence_seo_link</code>, <code>crates/actions/tests/content_checks.rs::clean_content_passes_with_checklist_version</code></td></tr>
+<tr><td><code>CONTENT.6</code></td><td><code>crates/actions/tests/content_qa.rs::qa_page_runner_viewport_matrix</code>, <code>crates/actions/tests/content_qa.rs::qa_report_and_gate</code>, <code>crates/actions/tests/content_qa.rs::qa_plan_sha_gate</code></td></tr>
+<tr><td><code>CONTENT.7</code></td><td><code>crates/actions/tests/content_build_verify.rs::sandbox_profile_only</code>, <code>crates/actions/tests/content_build_verify.rs::report_and_changed_outputs</code>, <code>crates/actions/tests/content_delivery.rs::commit_adopts_plan_bounded_retry</code>, <code>crates/actions/tests/content_delivery.rs::build_verify_one_pr_no_merge</code>, <code>crates/actions/tests/content_delivery.rs::status_approval_merge_cleanup</code></td></tr>
+<tr><td><code>CONTENT.8</code></td><td><code>crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff</code>, <code>crates/actions/tests/content_website_adapter.rs::w1_publish_seam_stays_unchanged</code>, <code>crates/actions/tests/content_website_adapter.rs::contract_fixture_pinned_commit</code></td></tr>
+<tr><td><code>CONTENT.9</code></td><td><code>crates/actions/tests/content_newsletter.rs::issue_preview_and_qa</code>, <code>crates/actions/tests/content_newsletter.rs::approval_gated_send_no_transport</code></td></tr>
+<tr><td><code>CONTENT.10</code></td><td><code>crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render</code></td></tr>
+<tr><td><code>CONTENT.11</code></td><td><code>crates/actions/tests/content_multimedia_assets.rs::shared_asset_plan_and_checks</code>, <code>crates/actions/tests/blog_publish.rs::one_pr_no_merge</code>, <code>crates/actions/tests/blog_review.rs::b06_3_failed_review_is_counted_as_rework</code></td></tr>
+<tr><td><code>CONTENT.13</code></td><td><code>crates/actions/tests/content_e2e.rs::deterministic_vertical_slice</code>, <code>crates/actions/tests/content_e2e.rs::orchestration_slice_proof</code></td></tr>
+</tbody></table>
+<p><code>CONTENT.12</code> is <code>python3 -I scripts/ci/check-content-plan.py --continuity</code>: the CONTENT row is registered at tranche 0 without duplicating a row or unit.</p>
+<p>Live record, read 2026-12-30: scope baseline <code>01a2c1c9-3930-746d-9149-c6aa50ff0577</code>, schedule baseline <code>01a2c1c9-5864-797c-9329-a1e591cd3ccb</code> and cost baseline <code>01a2c1c9-7797-7a81-b673-2cf0c87b3478</code> approved; delivery contract <code>01a2c217-0120-7c92-8c8e-53ac0431f225</code> live; Phase-G review <code>01a2c217-24f1-7f8f-a751-6b633042ebb8</code> recorded.</p>
+<h2>Verification</h2>
+<ul>
+<li>Read the run: <code>gh run view 52672690626 --log</code>, then search for each test name on a PASS line.</li>
+<li>Check the registration: <code>python3 -I scripts/ci/check-content-plan.py --continuity</code>.</li>
+<li>After the binding change merges: <code>bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.1</code>, and the same for each other scenario.</li>
+</ul>
+<h2>Gap</h2>
+<ul>
+<li>On main, ten scenarios are still bound to harnesses that read source text. The change that binds them to the CI results above is handed to <code>issue/4451-t0-closeout</code> and is not merged.</li>
+<li>No CONTENT scenario tests the work package "Every model call ledgered and budgeted (RQ-08)". This page is not evidence for it.</li>
+<li>The work package "architecture contract and scope baseline" is evidenced by the approved baseline and contract rows; only <code>CONTENT.12</code> touches its subject.</li>
+<li>The tests run against test databases and stubs. No tenant content package was delivered live for this evidence.</li>
+<li>The three work packages and the deliverable are open, and the benefit has a baseline of 0 and no later measurement.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/CONTENT.toml</code></li>
+<li>Plan: <code>docs/plans/content-production.md</code></li>
+<li>Closure package: <code>docs/plans/CONTENT/</code></li>
+<li>Work packages: <code>01a2c1aa-dc87-74e7-8b2e-4390a6279365</code>, <code>01a2c1aa-c6a5-7058-acdd-09ce46c0fc08</code>, <code>01a2c1aa-f792-7039-b0e0-2c2b77882533</code></li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content production · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

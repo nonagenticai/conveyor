@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — Process flow probe 2026-12-24 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="9d95d0352115eea10e60ae1e05b83500aeb9e722d041315c0575230cfc8f081b" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c53a-6fed-77f4-82e7-a067428de7b5" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>9d95d0352115eea10e60ae1e05b83500aeb9e722d041315c0575230cfc8f081b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c53a-6fed-77f4-82e7-a067428de7b5</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Evidence — Process flow probe 2026-12-24</h1>
+<h2>Claim</h2>
+<p>On 2026-12-24 three processes were started on this project; one succeeded and two failed.</p>
+<h2>Evidence</h2>
+<table><thead><tr><th>Run</th><th>Process</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>01a2a547-b540-7197-a0d8-899fe5790d43</code></td><td><code>project_start_request_analysis.READY</code></td><td>failed — <code>process.judge_rejected</code></td></tr>
+<tr><td><code>01a2a548-597b-71f7-9470-17544da4469d</code></td><td><code>merqi.demo_package.assemble.process</code></td><td>succeeded</td></tr>
+<tr><td><code>01a2a548-c67a-78ab-832b-4a2a0ea7fd89</code></td><td><code>cap.kanban_coach.handle_error.v2</code></td><td>failed — <code>coach.not_triaged</code></td></tr>
+</tbody></table>
+<p>The successful run stored a synthetic package: its film, its proven selector, its "passed" end-to-end result and its "ready" status were typed into the run input. None of them is a measurement.</p>
+<h2>Verification</h2>
+<p><code>bash scripts/ci/tests/process_flow_probe.sh</code> checks the committed record <code>docs/evidence/rework/PROCESS-FLOW-PROBE-2026-12-24/probe-record.json</code> offline and refuses altered copies of it.</p>
+<h2>Links</h2>
+<p>Issue #4585; <code>docs/evidence/rework/PROCESS-FLOW-PROBE-2026-12-24/probe-record.md</code>.</p>
+<h2>Gap</h2>
+<ul>
+<li>The two failures are recorded, not fixed. After the probe and up to 2026-12-30T04:14:22Z, <code>process.judge_rejected</code> failed 5 more runs of the first process and <code>coach.not_triaged</code> failed 16 more runs of the third.</li>
+<li>The record is not on the main branch yet. The harness is wired into CI on branch <code>issue/4585-process-flow-probe-record</code>, which will land through a shared pull request that is not open yet.</li>
+<li>The harness has not run in CI at a main commit, so there is no CI-evidence pin.</li>
+<li>The approvals and the Phase-G review for this project were made by an AI agent through the delegated conveyor-approver account, without a second reviewer.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Process flow probe 2026-12-24 · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

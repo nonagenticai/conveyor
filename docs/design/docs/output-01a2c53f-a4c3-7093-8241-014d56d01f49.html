@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PROMPT-PARTS — User stories · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="60f3ce1fbfb51c1a616b9b2fe9cf74b1cf0f6d7fbb64fb5a1e81a027290caa1b" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c586-799e-70af-afa5-4addfecf47e6" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>60f3ce1fbfb51c1a616b9b2fe9cf74b1cf0f6d7fbb64fb5a1e81a027290caa1b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c586-799e-70af-afa5-4addfecf47e6</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — PROMPT-PARTS Prompt parts preparation and improvement loop</h1>
+<h2>Personas</h2>
+<ul>
+<li>Programme owner / prompt author: needs correct, compacted prompts before any agent uses them and
+a closed improvement loop.</li>
+<li>Delivery engineer: maintains recipes, findings and eval candidates through the studio.</li>
+<li>Evaluator: measures a draft candidate before activation.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the programme owner, I want every compiled prompt's knowledge, procedure and context parts
+validated, pruned and, when over budget, compacted before rendering, so that an over-budget prompt can be
+compacted before it is refused, and instruction text is never edited.</li>
+<li>As a prompt author, I want findings and draft recipe versions to move forward without editing a
+version in place, so that the improvement loop is closed and auditable.</li>
+<li>As an evaluator, I want a draft candidate measured and climbed and activation gated on eval
+evidence, so that a tenant can require a measured prompt (the setting is off by default).</li>
+</ul>
+<h2>Scenarios</h2>
+<p>Eight behavioural scenarios <code>@verify=PMP.1, PMP.2, PMP.3, PMP.4, PMP.5, PMP.6, PMP.7, PMP.8</code> in <code>acceptance/programme/PROMPT-PARTS.toml</code>
+(the Gherkin is in the PR #3471 body).</p>
+<h2>Verify</h2>
+<p><code>bash scripts/ci/tests/prompt_parts_acceptance_proof.sh &lt;id&gt;</code>, after fetching the CI logs of the commit. The manifest and the proof scripts are on the branch for issue #4240 and are not on main yet.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Prompt parts preparation and improvement loop · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Artifact — C2 Data governance and management (the data maturity roadmap) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact" data-provenance-version="1" data-provenance-hash="da6cbfab6c8e59f7a764dbf4c080f7880945d50b30b8195055cb5d8886946734" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c286-420e-7007-8d2c-f181d9362337" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-artifact</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>da6cbfab6c8e59f7a764dbf4c080f7880945d50b30b8195055cb5d8886946734</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c286-420e-7007-8d2c-f181d9362337</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture artefact — C2 Data governance and management (the data maturity roadmap)</h1>
+<h2>Metadata</h2>
+<ul>
+<li>Project <code>C2</code> (<code>01a289d0-adb4-79d1-b732-27a2ff7476d1</code>) — Data governance and management (the data maturity roadmap). ADM phase <code>g</code>, tranche 5, status <code>active</code>.</li>
+<li>Architecture artefacts recorded: 7.
+<ul>
+<li><code>01a2c250-c23e-7842-a808-960a7ad868e9</code> 'C2 — driver goal objective' — type driver_goal_objective (01a1f2c1-1406-747c-a7e8-b30353a58eaf), kind catalog, phase a, plateau psa, status approved, document <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+<li><code>01a2c250-d4c0-7c35-9c13-0f0dcd668113</code> 'C2 — requirements catalog' — type requirements_catalog (01a1f2c1-1421-7aa2-9f15-39948d9a84ab), kind catalog, phase a, plateau psa, status approved, document <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+<li><code>01a2c250-ea2b-7c9b-be2b-8f13bedbef40</code> 'C2 — solution concept' — type solution_concept (01a1f2c1-143c-73a5-8820-83771e8602ca), kind diagram, phase a, plateau psa, status approved, document <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+<li><code>01a2c250-f9b8-77ca-8b74-8e5c499a7f3d</code> 'C2 — stakeholder map' — type stakeholder_map (01a1f2c1-13ea-7764-afc8-4f6322e0ad3e), kind matrix, phase a, plateau psa, status approved, document <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+<li><code>01a2c250-a0d2-709f-bd7b-f631526f1ac4</code> 'C2 — business capability map' — type business_capability_map (01a1f2c1-1456-7505-bb5b-5b8656aa8a1b), kind diagram, phase b, plateau hld, status approved, document <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+<li><code>01a2c250-afde-74e3-af00-7277971bb970</code> 'C2 — data entity catalog' — type data_entity_catalog (01a1f2c1-1470-71d6-a5a8-2e7d0d615178), kind catalog, phase c, plateau hld, status approved, document <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+<li><code>01a2c251-0976-7d7c-96d4-2ea1dd4c8c25</code> 'C2 — technology standards' — type technology_standards (01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2), kind catalog, phase d, plateau hld, status approved, document <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+</ul>
+</li>
+</ul>
+<h2>Entries</h2>
+<ul>
+<li><code>01a2c250-c23e-7842-a808-960a7ad868e9</code> 'C2 — driver goal objective': 2 entry/entries
+<ul>
+<li>axis_a <code>DR-02</code> axis_b ``: {"kind": "driver", "source": "project/01a289d0-adb4-79d1-b732-27a2ff7476d1.description", "statement": "Standing project (plan: docs/plans/maturity/C2-data-gover</li>
+<li>axis_a <code>GO-90</code> axis_b ``: {"kind": "goal", "source": "project/01a289d0-adb4-79d1-b732-27a2ff7476d1.meta.gate", "statement": "every catalogued table resolves to an owner, classification a</li>
+</ul>
+</li>
+<li><code>01a2c250-d4c0-7c35-9c13-0f0dcd668113</code> 'C2 — requirements catalog': 18 entry/entries
+<ul>
+<li>axis_a <code>GATE</code> axis_b ``: {"source": "project/01a289d0-adb4-79d1-b732-27a2ff7476d1.meta.gate", "statement": "every catalogued table resolves to an owner, classification and retention cla</li>
+<li>axis_a <code>PLAN</code> axis_b ``: {"path": "docs/plans/maturity/C2-data-governance-and-management.md", "source": "project/01a289d0-adb4-79d1-b732-27a2ff7476d1.meta.plan"}</li>
+<li>axis_a <code>OUT-01</code> axis_b ``: {"category": "project-brief", "source": "project/01a289d0-adb4-79d1-b732-27a2ff7476d1.meta.expected_outputs"}</li>
+<li>axis_a <code>OUT-02</code> axis_b ``: {"category": "inception-analysis", "source": "project/01a289d0-adb4-79d1-b732-27a2ff7476d1.meta.expected_outputs"}</li>
+<li>axis_a <code>OUT-03</code> axis_b ``: {"category": "architecture-design", "source": "project/01a289d0-adb4-79d1-b732-27a2ff7476d1.meta.expected_outputs"}</li>
+<li>... and 13 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c250-ea2b-7c9b-be2b-8f13bedbef40</code> 'C2 — solution concept': 2 entry/entries
+<ul>
+<li>axis_a <code>CON-01</code> axis_b ``: {"kind": "statement_of_intent", "source": "architecture_contract/01a2b65b-1c13-7e17-985a-547d49f54419", "status": "draft", "title": "Architecture contract \u201</li>
+<li>axis_a <code>PLAN</code> axis_b ``: {"path": "docs/plans/maturity/C2-data-governance-and-management.md", "source": "project/01a289d0-adb4-79d1-b732-27a2ff7476d1.meta.plan"}</li>
+</ul>
+</li>
+<li><code>01a2c250-f9b8-77ca-8b74-8e5c499a7f3d</code> 'C2 — stakeholder map': 4 entry/entries
+<ul>
+<li>axis_a <code>programme-architect</code> axis_b <code>delivers</code>: {"role": "owner", "source": "docs/plans/maturity/C2-data-governance-and-management.md front-matter"}</li>
+<li>axis_a <code>SRO</code> axis_b <code>reviews</code>: {"role": "reviewer", "source": "docs/plans/maturity/C2-data-governance-and-management.md front-matter"}</li>
+<li>axis_a <code>programme-manager</code> axis_b <code>owns the register</code>: {"role": "programme_manager", "source": "register rows meta.owner"}</li>
+<li>axis_a <code>Architecture Board</code> axis_b <code>governs</code>: {"role": "architecture_board", "source": "architecture.board_decisions"}</li>
+</ul>
+</li>
+<li><code>01a2c250-a0d2-709f-bd7b-f631526f1ac4</code> 'C2 — business capability map': 1 entry/entries
+<ul>
+<li>axis_a <code>PROJECT</code> axis_b ``: {"name": "Data governance and management (the data maturity roadmap)", "source": "project/01a289d0-adb4-79d1-b732-27a2ff7476d1"}</li>
+</ul>
+</li>
+<li><code>01a2c250-afde-74e3-af00-7277971bb970</code> 'C2 — data entity catalog': 9 entry/entries
+<ul>
+<li>axis_a <code>project</code> axis_b ``: {"rows": 1, "source": "live snapshot 2026-12-29 (project 01a289d0-adb4-79d1-b732-27a2ff7476d1)"}</li>
+<li>axis_a <code>wbs_node</code> axis_b ``: {"rows": 9, "source": "live snapshot 2026-12-29 (project 01a289d0-adb4-79d1-b732-27a2ff7476d1)"}</li>
+<li>axis_a <code>architecture_contract</code> axis_b ``: {"rows": 1, "source": "live snapshot 2026-12-29 (project 01a289d0-adb4-79d1-b732-27a2ff7476d1)"}</li>
+<li>axis_a <code>document</code> axis_b ``: {"rows": 6, "source": "live snapshot 2026-12-29 (project 01a289d0-adb4-79d1-b732-27a2ff7476d1)"}</li>
+<li>axis_a <code>project_baseline</code> axis_b ``: {"rows": 3, "source": "live snapshot 2026-12-29 (project 01a289d0-adb4-79d1-b732-27a2ff7476d1)"}</li>
+<li>... and 4 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c251-0976-7d7c-96d4-2ea1dd4c8c25</code> 'C2 — technology standards': 20 entry/entries
+<ul>
+<li>axis_a <code>TS-01</code> axis_b ``: {"category": "language-toolchain", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-01", "standard": "Rust toolchain</li>
+<li>axis_a <code>TS-02</code> axis_b ``: {"category": "server-runtime", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-02", "standard": "Axum on Tokio", "st</li>
+<li>axis_a <code>TS-03</code> axis_b ``: {"category": "database", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-03", "standard": "PostgreSQL 19 with pgvect</li>
+<li>axis_a <code>TS-04</code> axis_b ``: {"category": "pooling", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-04", "standard": "PgBouncer v1.26.1-p0 trans</li>
+<li>axis_a <code>TS-05</code> axis_b ``: {"category": "event-bus", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-05", "standard": "Redis 8.10.1-alpine nudg</li>
+<li>... and 15 further entries.</li>
+</ul>
+</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li><code>01a2c250-f9b8-77ca-8b74-8e5c499a7f3d</code> -&gt; <code>01a2c250-d4c0-7c35-9c13-0f0dcd668113</code> (dependency)</li>
+<li><code>01a2c250-a0d2-709f-bd7b-f631526f1ac4</code> -&gt; <code>01a2c250-ea2b-7c9b-be2b-8f13bedbef40</code> (derivation)</li>
+<li><code>01a2c250-afde-74e3-af00-7277971bb970</code> -&gt; <code>01a2c250-a0d2-709f-bd7b-f631526f1ac4</code> (derivation)</li>
+<li><code>01a2c250-c23e-7842-a808-960a7ad868e9</code> -&gt; <code>01a2c250-d4c0-7c35-9c13-0f0dcd668113</code> (derivation)</li>
+<li><code>01a2c250-d4c0-7c35-9c13-0f0dcd668113</code> -&gt; <code>01a2c250-ea2b-7c9b-be2b-8f13bedbef40</code> (derivation)</li>
+<li><code>01a2c250-ea2b-7c9b-be2b-8f13bedbef40</code> -&gt; <code>01a2c250-a0d2-709f-bd7b-f631526f1ac4</code> (derivation)</li>
+<li><code>01a2c251-0976-7d7c-96d4-2ea1dd4c8c25</code> -&gt; <code>01a2c250-afde-74e3-af00-7277971bb970</code> (derivation)</li>
+<li><code>01a2c250-ea2b-7c9b-be2b-8f13bedbef40</code> -&gt; <code>01a2c250-d4c0-7c35-9c13-0f0dcd668113</code> (realization)</li>
+</ul>
+<h2>Document</h2>
+<ul>
+<li><code>01a2c250-72f7-726d-be64-371c423f2f27</code> (architecture-artifact-instance, published 2026-12-29T14:59:51.267612+00:00): 'Architecture artefacts — C2 — Data governance and management (the data maturity roadmap)'</li>
+<li>artefact <code>01a2c250-c23e-7842-a808-960a7ad868e9</code> document_id <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+<li>artefact <code>01a2c250-d4c0-7c35-9c13-0f0dcd668113</code> document_id <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+<li>artefact <code>01a2c250-ea2b-7c9b-be2b-8f13bedbef40</code> document_id <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+<li>artefact <code>01a2c250-f9b8-77ca-8b74-8e5c499a7f3d</code> document_id <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+<li>artefact <code>01a2c250-a0d2-709f-bd7b-f631526f1ac4</code> document_id <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+<li>artefact <code>01a2c250-afde-74e3-af00-7277971bb970</code> document_id <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+<li>artefact <code>01a2c251-0976-7d7c-96d4-2ea1dd4c8c25</code> document_id <code>01a2c250-72f7-726d-be64-371c423f2f27</code></li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Data governance and management (the data maturity roadmap) · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

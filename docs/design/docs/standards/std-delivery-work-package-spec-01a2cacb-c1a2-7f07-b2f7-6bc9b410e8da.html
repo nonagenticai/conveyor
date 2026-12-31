@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — REMED — A tranche returned to planned by the record reset takes a new review of its current round · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — REMED — A tranche returned to planned by the record reset takes a new review of its current round</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>REMED — A tranche returned to planned by the record reset takes a new review of its current round</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2cacb-c1a2-7f07-b2f7-6bc9b410e8da:REMED</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As programme manager closing a tranche returned to planned by the record reset, I want a new continue review of the tranche&#x27;s current round to be accepted, closing the tranche and authorising the next, so that the remediation record can close its tranches and authorise the next one once remediation completes.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 5 row(s)</p>
+<ul>
+<li>@verify=TRESET.1 · TRESET.1 A tranche returned to planned by the record reset is reviewed again and its successor is authorised · Given a tranche in planned state with authorised_at null, an earlier continue review recorded before its last return to planned, and a successor in planned state; an approved tranches.review gate requested after that return, and a published tranche-review document · When a continue review with the four evidence classes is recorded for the tranche · Then it is accepted, the tranche is closed, and the successor is authorised by that review; the earlier review is unchanged</li>
+<li>@verify=TRESET.2 · TRESET.2 An old continue review does not block a new review of a planned tranche · Given a planned tranche whose only continue review was recorded before its last return to planned and carries the four evidence classes and a document · When a new continue review is recorded under a fresh approved gate · Then it is accepted with status 200 and the tranche carries two reviews, the earlier one unchanged; no tranche_already_reviewed refusal is returned</li>
+<li>@verify=TRESET.3 · TRESET.3 A planned tranche is closed only by a new review of its current round · Given a planned tranche with an earlier continue review and a successor in planned state · When tranches.authorise is invoked with the earlier review before any new review is recorded, and the tranche is read · Then tranches.authorise is refused 409 and neither tranche changes state; the tranche stays planned with authorised_at null and the earlier review remains in its review list</li>
+<li>@verify=TRESET.4 · TRESET.4 A second review of the same round is still refused · Given a tranche whose current round already holds one continue review, including a reset tranche closed by its new review · When another continue review is recorded under a fresh approved gate · Then it is refused 409 tranche_already_reviewed and the tranche and its reviews are unchanged</li>
+<li>@verify=TRESET.5 · TRESET.5 An authorised round keeps its one review · Given an authorised tranche with a continue review recorded since its current authorisation · When another continue review is recorded under a fresh approved gate · Then it is refused 409 tranche_already_reviewed and its reviews are unchanged; a tranche that was never returned to planned keeps every earlier review counted</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: the issue lists only related issues (#4617 and #4524 closed; #4616, #4597, #4451 open). No open pull request lists these files (open PRs read 2026-12-31). No branch exists yet; the issue carries no claim.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: the remediation record can close its tranches and authorise the next one once remediation completes.</li>
+<li>estimable · met · Baseline: main at 5061f1f50c, the baseline that the issue names, measured 2026-12-31. The main files are listed here; #4672 names the functions in its References and Parts text.</li>
+<li>small · met · One round boundary in the store&#x27;s review transaction and its repair lookup, one handler call order and tests in one existing file; no migration, no new action, one branch, one pull request.</li>
+<li>testable · met · 5 scenarios, each with its own @verify id and a named test in #4672.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 5 row(s)</p>
+<ul>
+<li>treset-1-a-tranche-returned-to-planned-by-the-record-reset-is-reviewed-again-and-its-successor-is-authorised · open · no evidence</li>
+<li>treset-2-an-old-continue-review-does-not-block-a-new-review-of-a-planned-tranche · open · no evidence</li>
+<li>treset-3-a-planned-tranche-is-closed-only-by-a-new-review-of-its-current-round · open · no evidence</li>
+<li>treset-4-a-second-review-of-the-same-round-is-still-refused · open · no evidence</li>
+<li>treset-5-an-authorised-round-keeps-its-one-review · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2cacb-c1a2-7f07-b2f7-6bc9b410e8da:REMED</code>).</p>
+    </main>
+  </body>
+</html>

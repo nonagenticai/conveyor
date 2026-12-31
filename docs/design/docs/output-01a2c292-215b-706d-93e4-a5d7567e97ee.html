@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Benefits Diagram — T6 Development project (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="benefits-diagram" data-provenance-version="1" data-provenance-hash="6bf99e0e0726cbf205901eb779b9264721e38a5296e010886cbfdb0568405562" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c292-4330-7132-8484-637b2b783dda" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>benefits-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6bf99e0e0726cbf205901eb779b9264721e38a5296e010886cbfdb0568405562</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c292-4330-7132-8484-637b2b783dda</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Benefits Diagram — T6 Development project (Phase E)</h1>
+<h2>Goals and outcomes</h2>
+<p>The T6 goals are the driver_goal_objective rows <code>01a22ba3-0493-7540-b2d0-a8ffdac6bc78</code>. The recorded benefit is <strong>B3 "Self-development"</strong> (benefit_profile <code>01a1e9df-0c4b-7807-b35c-5810ec418d45</code>, status <code>realized</code>): A development project runs lane -&gt; PR -&gt; CI -&gt; merge -&gt; deploy -&gt; live verify, with rollback, through the conveyor. The outcome is read against the gate evidence. The gate is SPEC_V2 §12 T6, carried by <code>acceptance/programme/T6.toml</code> and the <code>crates/actions/tests/development_project.rs</code> suite; the production deploy, live-verify and rollback receipt <code>docs/evidence/t6/production-deploy-rollback.json</code> was executed 2026-12-21. The closure review <code>01a2a760-4db5-72dd-98b4-7f382a1b2b94</code> records the acceptance verdict and no open items.</p>
+<h2>Measures</h2>
+<ul>
+<li><strong>Measure:</strong> <code>self-development runs</code>; <strong>target:</strong> 1.0; <strong>unit:</strong> self-development runs.</li>
+<li><strong>Baseline (2026-11-22):</strong> 0.0 — baseline 0.0 at 2026-11-22 — 'T6 absent at the head; the baseline is the honest zero'.</li>
+<li><strong>Instrument:</strong> T6 development project runs reaching live verification; <strong>method:</strong> The development project's run, CI and deploy records; the lane and PR are the evidence.</li>
+<li><strong>Gate evidence:</strong> The gate is SPEC_V2 §12 T6, carried by <code>acceptance/programme/T6.toml</code> and the <code>crates/actions/tests/development_project.rs</code> suite; the production deploy, live-verify and rollback receipt <code>docs/evidence/t6/production-deploy-rollback.json</code> was executed 2026-12-21. The closure review <code>01a2a760-4db5-72dd-98b4-7f382a1b2b94</code> records the acceptance verdict and no open items.</li>
+<li><strong>Benefit profile:</strong> <code>01a1e9df-0c4b-7807-b35c-5810ec418d45</code> (B3 Self-development, realized)</li>
+</ul>
+<h2>Benefits and sub-benefits</h2>
+<ul>
+<li><strong>G1 one governed delivery row</strong> — <strong>D36 development project — one governed row carries lane, CI, review, merge, deploy and live verify</strong> → every step recorded on the project row: A development project records every step from lane to live verify on one row. (measure self-development runs (target 1.0); status <code>realized</code>; benefit_profile <code>01a1e9df-0c4b-7807-b35c-5810ec418d45</code>).</li>
+<li><strong>G2 merge and deploy are separate decisions</strong> — <strong>Gate independence — the implementer cannot decide the gates that judge it</strong> → distinct approver on every gate: A red CI run refuses the merge gate and the implementer cannot decide its own gates. (measure self-development runs (target 1.0); status <code>realized</code>; benefit_profile <code>01a1e9df-0c4b-7807-b35c-5810ec418d45</code>).</li>
+<li><strong>G3 every deploy is reversible</strong> — <strong>Rollback — a deploy without a tested rollback is refused</strong> → both digests and the schema generation recorded: A deploy without a tested rollback is refused; an exercised rollback records both digests and the schema generation. (measure self-development runs (target 1.0); status <code>realized</code>; benefit_profile <code>01a1e9df-0c4b-7807-b35c-5810ec418d45</code>).</li>
+<li><strong>G4 no silent merge</strong> — <strong>Auto-merge — off by default; the tenant policy row decides</strong> → an explicit armed state: Auto-merge defaults off and reads the tenant policy row. (measure self-development runs (target 1.0); status <code>realized</code>; benefit_profile <code>01a1e9df-0c4b-7807-b35c-5810ec418d45</code>).</li>
+</ul>
+<p>Sources: driver_goal_objective <code>01a22ba3-0493-7540-b2d0-a8ffdac6bc78</code>; business_capability_map <code>01a23bc0-84c1-711f-99d8-1295700b8dd5</code>; closure review <code>01a2a760-4db5-72dd-98b4-7f382a1b2b94</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Development project · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

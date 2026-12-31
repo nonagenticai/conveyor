@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>REMED — Project WBS · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-wbs" data-provenance-version="1" data-provenance-hash="e89022be5b862a1c8bc548d8081b4b64c1d9605d161fe98cd45643bf05ee1fef" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c535-ca0f-7748-b5b4-2b7974e7c523" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-wbs</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e89022be5b862a1c8bc548d8081b4b64c1d9605d161fe98cd45643bf05ee1fef</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c535-ca0f-7748-b5b4-2b7974e7c523</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project WBS — REMED Programme remediation</h1>
+<p>Read from the live record on 2026-12-30. The change <code>01a2c52f-d3f6-78df-a228-75e13951bd1a</code>, which would add a tranche-0 closeout package for #4451, is requested and not approved, so that package is not listed.</p>
+<h2>Work packages</h2>
+<table><thead><tr><th>Work package</th><th>Id</th><th>Delivery so far</th></tr></thead><tbody>
+<tr><td>Branch and merge hierarchy (ADR 0044)</td><td><code>01a2c1ad-dd6e-7ef0-9ecd-db549e428f0b</code></td><td>Partly on main: the resolver, the hooks and ADR 0044 (#4338, #4200, #4472). The branch tooling of #4287 is only on <code>project/REMED</code>, and the rulesets do not require <code>branch-model</code>.</td></tr>
+<tr><td>Work-package PR lineage (ADR 0043)</td><td><code>01a2c1ad-fcfc-75f3-9493-79a83888800c</code></td><td>Partly on main (#3804). PR #4465, one project = one PR, is open.</td></tr>
+<tr><td>Programme board and truth surface</td><td><code>01a2c1ae-1111-7466-99d7-6a6ff0ede08b</code></td><td>Board projection on main (#3836). The board links are in the entry documents, but issue #4168 is still open.</td></tr>
+<tr><td>Readable work-package and task titles</td><td><code>01a2c1ae-252f-7c22-b759-d17937c80271</code></td><td>On main (#4338).</td></tr>
+<tr><td>Merge-queue ruleset HEADGREEN</td><td><code>01a2c1ae-3a05-731a-8613-241bff34a22d</code></td><td>On main (#4338). The live main ruleset reads HEADGREEN with one entry to build.</td></tr>
+<tr><td>Studio programme plan</td><td><code>01a2c1ae-50e1-7c0c-a269-c6c1265eecea</code></td><td>The plan builder is on main. The studio screens were removed by the owner-approved cut in #4533, so the title no longer describes what is delivered.</td></tr>
+<tr><td>Owner decisions and A4 re-baseline record</td><td><code>01a2c1ae-6a28-718b-be15-d2532436374f</code></td><td>Decision records on main (#4163, #4526). The recorder rewrite is on <code>wp/REMED-f4bf0a0d</code>, not on main. REMED.7 does not test the recorder.</td></tr>
+<tr><td>Claude Code setup</td><td><code>01a2c1ae-8427-727d-895b-99ca809d7371</code></td><td>The planning note is on main (#4338). REMED.8 tests that note, not a working setup.</td></tr>
+<tr><td>Seed, ledger and issue registry</td><td><code>01a2c1ae-9984-7adc-ae20-61fceedbe044</code></td><td>On main (#4338).</td></tr>
+<tr><td>Wave-2 acceptance truth</td><td><code>01a2c1ae-b04a-7cc8-acf9-fbf0dac42f57</code></td><td>On main (#3780, #4222).</td></tr>
+<tr><td>Re-audit of claimed and closed units</td><td><code>01a2c1ae-c41e-7ce2-83d4-7abdb1cf431c</code></td><td>REMED.11 only looks for a tag. The tagged test passed in CI run 52672690626 at <code>ccadabac0b</code>. Four live CODET.8 drills on 2026-12-29 failed or were cancelled.</td></tr>
+</tbody></table>
+<p>Deliverable: <code>01a2c1ad-e7a9-71bd-b099-33120073ff14</code>, declared outputs and accepted evidence.</p>
+<h2>Acceptance</h2>
+<table><thead><tr><th>Work package</th><th>Scenario in the A3 plan</th></tr></thead><tbody>
+<tr><td>Branch and merge hierarchy (ADR 0044)</td><td>REMED.1</td></tr>
+<tr><td>Work-package PR lineage (ADR 0043)</td><td>REMED.2</td></tr>
+<tr><td>Programme board and truth surface</td><td>REMED.3</td></tr>
+<tr><td>Readable work-package and task titles</td><td>REMED.4</td></tr>
+<tr><td>Merge-queue ruleset HEADGREEN</td><td>REMED.5</td></tr>
+<tr><td>Studio programme plan</td><td>REMED.6</td></tr>
+<tr><td>Owner decisions and A4 re-baseline record</td><td>REMED.7</td></tr>
+<tr><td>Claude Code setup</td><td>REMED.8</td></tr>
+<tr><td>Seed, ledger and issue registry</td><td>REMED.9</td></tr>
+<tr><td>Wave-2 acceptance truth</td><td>REMED.10</td></tr>
+<tr><td>Re-audit of claimed and closed units</td><td>REMED.11</td></tr>
+</tbody></table>
+<p>All 11 scenarios passed when run on 2026-12-30 at main commit <code>ccadabac0b9fcf760b311d175358786bdd0d6c0a</code>. That is a check of main, not the merge-commit receipt that acceptance needs.</p>
+<p>Every card specification carries all 11 scenarios instead of its own, and the card runs of 2026-12-29 cite an older receipt rather than executing anything. They are not acceptance evidence.</p>
+<h2>Status</h2>
+<p>All 11 work packages and the deliverable are open. All 11 packages carry the same prioritisation inputs (value 8, urgency 6, risk reduction 5, size 5), which are the plan defaults and do not rank them.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme remediation · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

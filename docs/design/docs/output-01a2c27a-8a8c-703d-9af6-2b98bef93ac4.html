@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Phase-G Compliance Review — T0 Model and contracts (Phase G) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="compliance-review" data-provenance-version="1" data-provenance-hash="a57abc0e71eb7f5612e123b00549d090a6a438297d936abfe5a1840eb33ac5ec" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c27a-b699-7ae7-b7ba-2d9e8413c61e" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>compliance-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a57abc0e71eb7f5612e123b00549d090a6a438297d936abfe5a1840eb33ac5ec</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c27a-b699-7ae7-b7ba-2d9e8413c61e</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Phase-G Compliance Review — T0 Model and contracts (Phase G)</h1>
+<h2>Relationship</h2>
+<p><code>compliant</code>. The live delivery contract <code>01a28012-3ef3-7d95-a663-588323e082ce</code> carries the Phase-G review <code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code> (reviewed 2026-12-16, level <code>compliant</code>). The contract supersedes <code>01a23d06-3046-70df-8be3-371709edc644</code>, whose review was <code>01a2420e-5b15-799e-89c3-8112e16c127d</code> (<code>compliant</code>); the earlier review <code>01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c</code> records the same verdict on the predecessor contract <code>01a1ff47-1159-707b-a737-582f894cc956</code>.</p>
+<h2>Findings</h2>
+<ul>
+<li><strong>mandatory_artefacts</strong> — the seven Phase A–D mandatory artefacts are produced and approved: requirements_catalog <code>01a2b157-2b7f-7a0c-9854-8e48bff3e94d</code>, driver_goal_objective <code>01a2bc57-38c0-7a9c-826e-43124e45ba79</code>, stakeholder_map <code>01a22787-520e-76e7-b960-37b2fac96fcf</code>, solution_concept <code>01a23b56-3e3a-7eb9-96c5-48b798c56eaf</code>, business_capability_map <code>01a23b57-95c1-7d5c-87a1-8971f4545315</code>, data_entity_catalog <code>01a22788-12bd-715a-ba0f-1baa0bd646d6</code> and technology_standards <code>01a2bc57-76f1-753d-90a5-712675d120a2</code>. The finding is closed.</li>
+<li><strong>retrospective-provenance</strong> — the review is recorded retrospectively under its published standing delegation and records the evidence that exists; it does not attest contemporaneous intent. The live review <code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code> cites the published decision <code>01a2757d-b30b-7256-990c-b6bed029befa</code>; the earlier review <code>01a2420e-5b15-799e-89c3-8112e16c127d</code> cited <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code> and <code>01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c</code> cited <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</li>
+<li><strong>executor-seam</strong> — T0 ships the Executor contract and binding validation only; step execution is T2 by design (<code>crates/domain/src/executor.rs</code>). No gap against the T0 gate, which asks only that a third kind registers without editing the run path.</li>
+<li><strong>phase-e-g-artefacts</strong> — the adopted ADM profile <code>01a2b171-d8af-7965-a4a1-f84aa26de4c2</code> requires gap_analysis, candidate_solutions, project_context_diagram and benefits_diagram (phase e), implementation_migration_plan (phase f) and compliance_review (phase g); these artefacts are authored and approved with this closure.</li>
+</ul>
+<h2>Waivers</h2>
+<p>No waiver is recorded for T0: the tenant's architecture.waivers set is empty for this project. No clause of the governing contract has been waived and no deviation has been accepted by waiver; each finding stands as recorded and the review level rests on the evidence and delegation the findings name.</p>
+<h2>Decision</h2>
+<p><code>compliant</code>, recorded on the review row <code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code>. No waiver was needed to reach the level and no deviation was accepted in place of a clause. The delivery meets its acceptance on the measured evidence: 12/12 behavioural scenarios svc-10.1..svc-12.4 pass (<code>scripts/ci/tests/t0_model_contracts_proof.sh</code>), the scope, schedule and cost baselines are approved, and the closure review <code>01a2c241-df4e-7765-ba85-eed285cfaa57</code> records no open items.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

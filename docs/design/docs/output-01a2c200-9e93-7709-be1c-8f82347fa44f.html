@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — Content tool estate — content analysis and creation · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="b3c0476daaf599fac30abe4757895fd88a4a6ebabe901cb1c3096ab7d8b7d86f" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c200-b1aa-71d3-8b57-c8172854ee4d" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b3c0476daaf599fac30abe4757895fd88a4a6ebabe901cb1c3096ab7d8b7d86f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c200-b1aa-71d3-8b57-c8172854ee4d</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — M5T Content tool estate — content analysis and creation</h1>
+<h2>Epic</h2>
+<p>Delivery project (plan: docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md). The declared gate: M5T is accepted when the tool catalogue is published (kind, effect and service per action), the creation and analysis tools register and their blueprint phases resolve, all sixteen blueprints load with no silent gap, a tenant's registered endpoint and sealed credential are used, a video deliverable runs through the tenant provider, and a website review produces documents without changing anything live. The checks below are exactly the brief's seven Verify lines (docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md, Acceptance).</p>
+<p>The live project row <code>01a27f47-2054-7c29-984c-b0de3731a89c</code> is <code>active</code> at version 3 (tranche 1, phase g, track merqi, measured_status proposed).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>M5T.1</code></td><td>docs/plans/merqi/M5T/tool-estate-spec.md is published with the service vocabulary, the tool catalogue and the per-tenant endpoint registry the brief names</td><td>command check in <code>acceptance/programme/M5T.toml</code></td></tr>
+<tr><td><code>M5T.2</code></td><td>the creation tools are registered and their phases resolve: crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs</td><td>command check in <code>acceptance/programme/M5T.toml</code></td></tr>
+<tr><td><code>M5T.3</code></td><td>the analysis and website tools are registered and their phases resolve: crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs</td><td>command check in <code>acceptance/programme/M5T.toml</code></td></tr>
+<tr><td><code>M5T.4</code></td><td>all sixteen blueprints load and unresolved.json is empty or every remaining row is explicit out-of-v1: crates/produce/tests/manifest.rs and crates/produce/blueprints/unresolved.json</td><td>command check in <code>acceptance/programme/M5T.toml</code></td></tr>
+<tr><td><code>M5T.5</code></td><td>a tool's call goes to the tenant's registered service endpoint with its sealed credential and the tenant row wins over the deployment default: crates/actions/tests/service_endpoint_engine.rs</td><td>command check in <code>acceptance/programme/M5T.toml</code></td></tr>
+<tr><td><code>M5T.6</code></td><td>a video deliverable is submitted to and polled from the tenant's provider and lands as a document, with the live leg recorded blocked: crates/actions/tests/video_contract.rs</td><td>command check in <code>acceptance/programme/M5T.toml</code></td></tr>
+<tr><td><code>M5T.7</code></td><td>the website-review acceptance records that the review and redesign specification are documents and no live website is modified: docs/plans/merqi/M5T/acceptance/website-review.md</td><td>command check in <code>acceptance/programme/M5T.toml</code></td></tr>
+<tr><td><code>MVDOC.3</code></td><td>merqi #3346: M5T.5 names an existing service_endpoint_* target with the CI-evidence pin wiring and the M5T.7 website-review document states its read-only rule: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3</td><td>command check in <code>acceptance/programme/M5T.toml</code></td></tr>
+</tbody></table>
+<p>WBS work packages and deliverables recorded for the project:</p>
+<table><thead><tr><th>Node</th><th>Kind</th><th>Status</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td><code>01a2c1ab-d176-798e-ad01-0e7eea3a4808</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ab-a6e5-7ca6-afbd-b2027262c5ba</code></td><td>deliverable</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ab-bb96-72b8-982e-0c596b2705fb</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1ab-e87b-7f9b-90fd-cc96331b75b5</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/M5T.toml</code> (8 checks, gate_checks: M5T.1, M5T.2, M5T.3, M5T.4, M5T.5, M5T.6, M5T.7).</li>
+<li>Baselines: scope <code>01a2c1cb-c534-71f2-be77-6da3f3778ab6</code> (approved by conveyor-approver at 2026-12-29T12:34:46.161672+00:00); schedule <code>01a2c1cb-eb82-7bcd-8bbb-0307990612b7</code> (approved by conveyor-approver at 2026-12-29T12:34:55.916823+00:00); cost <code>01a2c1cc-0cce-7fb9-b47a-1050734310de</code> (approved by conveyor-approver at 2026-12-29T12:35:04.475532+00:00).</li>
+<li>Contracts: statement_of_intent <code>01a2b65c-2bce-787f-98d3-ba5c7903b1c5</code> (draft); no Phase-G compliance review is recorded.</li>
+<li>Published record: 0 outputs across 0 categories.</li>
+<li>Plan: <code>docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md</code>.</li>
+<li>Declared outputs: project-brief, inception-analysis, architecture-design, architecture-analysis, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>WBS node</th><th>Business value</th><th>Time criticality</th><th>Risk reduction</th><th>Job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>M5T — architecture contract and scope baseline</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>M5T — Content tool estate — content analysis and creation: declared ou</td><td>8</td><td>6</td><td>5</td><td>3</td><td>(8 + 6 + 5) / 3 = 6.3</td></tr>
+<tr><td>M5T — One service = one database = one database user (CON-07)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>M5T — Fail closed on missing configuration (RQ-07)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>M5T — Architecture and contract (ADM g, hld)</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+<tr><td>M5T — Delivery and closure</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content tool estate — content analysis and creation · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

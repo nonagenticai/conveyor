@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — Asset-authoring register · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="42b36bad612a3bac6cbb08d3cf36c40c3e74cd7c8dfd26d8e0325718527c225b" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-ce01-71cc-8c10-b3414e3dd1c7" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>42b36bad612a3bac6cbb08d3cf36c40c3e74cd7c8dfd26d8e0325718527c225b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-ce01-71cc-8c10-b3414e3dd1c7</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — ASSET Asset-authoring register</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme manager</strong> — reads the project's gate and acceptance manifest and tracks the record against the snapshot.</li>
+<li><strong>The delivery team</strong> — delivers the project's WBS work packages and deliverables.</li>
+<li><strong>The project owner</strong> — decides the project's gate and closure.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the programme manager, I want the project record <code>ASSET</code> (Asset-authoring register) to carry its declared gate, so that every register row resolves to governed outputs and no asset publishes itself.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li><code>ASSET-project</code>: ASSET's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green.</li>
+<li><code>ASSET-plan</code>: docs/plans/asset-authoring-synthesis.md records the measured current state, options, risks, decisions and artefacts.</li>
+<li><code>ASSET-source</code>: every register row resolves to governed outputs and no asset publishes itself: the ASSET typed architecture source passes model-artefacts.py --check.</li>
+<li><code>ASSET-baseline</code>: the scope baseline is approved; the close gate reads the approved row.</li>
+<li><code>ASSET-contract</code>: a live board-approved delivery contract exists.</li>
+<li><code>ASSET-review</code>: the Phase-G review cites a published standing delegation.</li>
+<li><code>ASSET-waivers</code>: no active waiver is expired or owned by its reviewer.</li>
+<li><code>ASSET-pi-cadence</code>: the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><code>ASSET-wsjf</code>: every WBS deliverable of the project carries the four typed WSJF inputs.</li>
+<li><code>ASSET-demo-credits</code>: every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><code>ASSET-product</code>: no open P0 product finding remains for the project.</li>
+<li><code>ASSET-artefact-standard</code>: every mandatory standard artefact this project owns is evidenced.</li>
+<li><code>ASSET-rework</code>: no unresolved P0/P1 rework package remains for the project.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project ASSET</code> runs <code>acceptance/programme/ASSET.toml</code> (13 checks: ASSET-project, ASSET-plan, ASSET-source, ASSET-baseline, ASSET-contract, ASSET-review, ASSET-waivers, ASSET-pi-cadence, ASSET-wsjf, ASSET-demo-credits, ASSET-product, ASSET-artefact-standard, ASSET-rework).</li>
+<li><code>ASSET-plan</code>: docs/plans/asset-authoring-synthesis.md records the measured current state, options, risks, decisions and artefacts</li>
+<li><code>ASSET-source</code>: every register row resolves to governed outputs and no asset publishes itself: the ASSET typed architecture source passes model-artefacts.py --check</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Asset-authoring register · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

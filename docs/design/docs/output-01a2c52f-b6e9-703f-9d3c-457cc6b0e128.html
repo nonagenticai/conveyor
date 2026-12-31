@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>WEBSITE-PROSPECTS — user stories · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="16e5d812a7debef56e8908e2173e13f3dc7169ccd56ddff9e762e6abfc0b7ff3" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c57e-a044-79aa-b373-2d01e6a6a378" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>16e5d812a7debef56e8908e2173e13f3dc7169ccd56ddff9e762e6abfc0b7ff3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c57e-a044-79aa-b373-2d01e6a6a378</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — WEBSITE-PROSPECTS</h1>
+<h2>Personas</h2>
+<ul>
+<li>The website's owner, who needs no enquiry to be lost.</li>
+<li>The website connector, a machine that may only capture.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the website's owner, I want inbound prospects captured and qualified in the CRM, so that no enquiry is lost and the pipeline can be measured.</li>
+<li>As the website connector, I want to create a prospect once and read it back, so that a retry does not make a duplicate.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given the CRM board, when a lead is captured, then it records its source, email and company name (WEBSITEPROSPECTS.2).</li>
+<li>Given the capture grant, when the connector asks for anything wider, then it is refused (WEBSITEPROSPECTS.3).</li>
+<li>Given a captured prospect, when the connector sends it again, then the board holds it once (WEBSITEPROSPECTS.5).</li>
+</ul>
+<h2>Verify</h2>
+<p>The tests are in <code>crates/actions/tests/crm_write_path.rs</code>; they ran in CI run 52526366282 (success, merge group, commit bded11bbf2ad623bb4795051c840d6cbc58665a5, 2026-12-29). The owner's full story, from website form to qualified lead, has no recorded end-to-end result in this project.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Website prospects · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — Usage inventory → parity/parity.yaml · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="fe681e3e961c79af1089f7d5faced6ed7588fe750fd3b30a03d884bc16722a88" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c200-e7d1-700b-89d5-e303b75cfad9" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>fe681e3e961c79af1089f7d5faced6ed7588fe750fd3b30a03d884bc16722a88</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c200-e7d1-700b-89d5-e303b75cfad9</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Epic — S00 Usage inventory → parity/parity.yaml</h1>
+<h2>Epic</h2>
+<p>Plan: docs/plans/slices/S00-usage-inventory.md. The declared gate: The A–D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate.</p>
+<p>The live project row <code>01a1d039-0d26-7573-9b0c-e0f60af92003</code> is <code>active</code> at version 18 (tranche 0, phase g, track v1, measured_status built).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Clause</th><th>Acceptance</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><code>S00-project</code></td><td>S00's live project row is recorded; it is closed only when the measured acceptance is green</td><td>project check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td><td>project_baseline check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-charter</code></td><td>the charter asset exists and the charter gate is approved</td><td>command check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-closure-outputs</code></td><td>the declared closure outputs are declared and published</td><td>closure_outputs check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-contract</code></td><td>a live board-approved delivery contract exists</td><td>contract check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-review</code></td><td>the Phase-G review cites a published standing delegation</td><td>review check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-closure-gate</code></td><td>the closure gate was decided by an approver other than its requester</td><td>closure_gate check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td><td>waivers check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td><td>pi_cadence check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td><td>wsjf check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td><td>demo_credits check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-product</code></td><td>no open P0 product finding remains for the project</td><td>product_findings check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td><td>artefact_standard check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td><td>rework_resolution check in <code>acceptance/programme/S00.toml</code></td></tr>
+<tr><td><code>S00-parity-gate</code></td><td>the named checks discharge the declared gate clause by clause: the A–D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate</td><td>command check in <code>acceptance/programme/S00.toml</code></td></tr>
+</tbody></table>
+<p>WBS work packages and deliverables recorded for the project:</p>
+<table><thead><tr><th>Node</th><th>Kind</th><th>Status</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td><code>01a2c1a9-d4fa-7fdf-8791-fb1ff8c52b53</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1a9-b56e-759c-879f-6cf938ae78e7</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1a9-bf53-79ea-aa7e-0d13c3ab8d6f</code></td><td>deliverable</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a2c1a9-ea71-767b-ba39-47496ce41f57</code></td><td>work_package</td><td>open</td><td>not yet recorded</td></tr>
+<tr><td><code>01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb</code></td><td>deliverable</td><td>accepted</td><td>not yet recorded</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/S00.toml</code> (15 checks, gate_checks: S00-project, S00-baseline, S00-charter, S00-closure-outputs, S00-contract, S00-review, S00-closure-gate, S00-waivers, S00-pi-cadence, S00-wsjf, S00-demo-credits, S00-product, S00-artefact-standard, S00-rework, S00-parity-gate).</li>
+<li>Baselines: scope <code>01a1ff39-8d6e-7270-b2ba-9d235eb28b83</code> (approved by conveyor-approver at 2026-11-21T17:48:43.761438+00:00); schedule <code>01a22778-8212-7562-ba51-1e8456d57f19</code> (approved by conveyor-approver at 2026-11-29T13:22:18.762222+00:00); cost <code>01a22778-9431-7b7e-868c-34495277eeb5</code> (approved by conveyor-approver at 2026-11-29T13:22:23.400463+00:00).</li>
+<li>Contracts: statement_of_architecture_work <code>01a1ff37-e240-779b-aab5-74a3fa86ecad</code> (superseded); statement_of_architecture_work <code>01a23cf5-a03d-759a-b91f-cb8bd2abf1ec</code> (live); statement_of_intent <code>01a23f92-82ce-70e8-a0fb-97473969e789</code> (live); delivery_contract <code>01a1ff39-4ee0-7ecc-93cc-eeaf21fb9738</code> (superseded); delivery_contract <code>01a22778-0093-7dad-90db-b62ca6f69c0c</code> (superseded); delivery_contract <code>01a23cf5-4f03-7353-919f-c40666d0f5c2</code> (superseded); delivery_contract <code>01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9</code> (live); statement_of_intent <code>01a2b65c-b939-71d7-a708-6212054ba5a1</code> (draft); review <code>01a27fb9-da4b-7266-a96d-e5bb607470cd</code> (level compliant, contract <code>01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9</code>); review <code>01a2420e-0112-706d-b2ed-a97615ea1212</code> (level compliant, contract <code>01a23cf5-4f03-7353-919f-c40666d0f5c2</code>); review <code>01a22779-2c40-7d2b-a4ae-c860bb5e8472</code> (level compliant, contract <code>01a22778-0093-7dad-90db-b62ca6f69c0c</code>); review <code>01a1ff3a-6a97-7c12-841c-1c4f803cffb6</code> (level compliant, contract <code>01a1ff39-4ee0-7ecc-93cc-eeaf21fb9738</code>).</li>
+<li>Published record: 38 outputs across 22 categories.</li>
+<li>Plan: <code>docs/plans/slices/S00-usage-inventory.md</code>.</li>
+<li>Declared outputs: project-brief, evidence, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>WBS node</th><th>Business value</th><th>Time criticality</th><th>Risk reduction</th><th>Job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>S00 — architecture contract and scope baseline</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>S00 — SAFe Large Solution excluded (CON-06)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>S00 — Usage inventory → parity/parity.yaml: declared outputs and accep</td><td>8</td><td>6</td><td>5</td><td>3</td><td>(8 + 6 + 5) / 3 = 6.3</td></tr>
+<tr><td>S00 — Campaign is a regular MSP programme with SAFe projects (RQ-13)</td><td>8</td><td>6</td><td>5</td><td>5</td><td>(8 + 6 + 5) / 5 = 3.8</td></tr>
+<tr><td>S00 — Architecture and contract (ADM g, hld)</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+<tr><td>The usage inventory and its evidence record</td><td>5</td><td>5</td><td>3</td><td>12</td><td>(5 + 5 + 3) / 12 = 1.1</td></tr>
+<tr><td>S00 — Delivery and closure</td><td>5</td><td>3</td><td>2</td><td>8</td><td>(5 + 3 + 2) / 8 = 1.2</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
