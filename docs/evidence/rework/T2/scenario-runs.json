@@ -52,12 +52,13 @@
     },
     {
       "id": "T2.1",
-      "status": "passed",
-      "exit": 0,
+      "status": "failed",
+      "exit": 1,
       "command": "bash scripts/ci/tests/t2_decision_ladder_proof.sh T2.1",
       "scenario_keys": [
         "T2.1"
-      ]
+      ],
+      "detail": "FAIL: T2.1 \u2014 scripts/ci/tests/test_audit_t2.py T2Acceptance.test_t2_1_capability_check_discharges_declared_gate exited non-zero: FAILED (failures=1)"
     },
     {
       "id": "T2.2",
@@ -78,11 +79,11 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-31T10:40:41Z",
-  "source_sha": "0f40d0c4e1651d817d00d30c07a8e923370e543e",
+  "recorded_at": "2026-12-31T16:40:31Z",
+  "source_sha": "94a301f8a0b900477686f13a84c051616c3d4a0d",
   "scenario_files": {
     "acceptance/programme/T2.toml": "sha256:3dc92730b8c1e6d6faf49d84c4cd808b4b1e656e882920b7942e382e94851cb9",
-    "scripts/programme-record.py": "sha256:1b4d6f29e0b72ca354fd95069d061ebdc117db9c0d11c9ad896263c428477424",
+    "scripts/programme-record.py": "sha256:14ea97a30cbfe996a6798bab48a0758baf99550c5a1af34a49dedaa6dbdc02b1",
     "scripts/check-t2-decision-ladder-gate.py": "sha256:221c28df4dad64f88b492ac0cce46e749ba502c091d3e0bfdb2745d178bd90dc",
     "scripts/ci/tests/t1_t2_declared_rules.sh": "sha256:5d327a3988ae73b382a540bd7b186d70979620b92e81e029c1f66915ce978fd3",
     "scripts/ci/tests/closure_t2_decision_ladder.sh": "sha256:b6634741a2d0e7931a38257e2f855fe31a3d3ebc2829c203a700ef2b9e226e6d",

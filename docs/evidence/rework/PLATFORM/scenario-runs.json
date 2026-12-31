@@ -69,11 +69,11 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-31T10:38:55Z",
-  "source_sha": "0f40d0c4e1651d817d00d30c07a8e923370e543e",
+  "recorded_at": "2026-12-31T16:40:15Z",
+  "source_sha": "94a301f8a0b900477686f13a84c051616c3d4a0d",
   "scenario_files": {
     "acceptance/programme/PLATFORM.toml": "sha256:c6998a3b0b73ab084e92aad31325df2e78674e7e7060ec16b63280026d2f91f7",
-    "scripts/programme-record.py": "sha256:1b4d6f29e0b72ca354fd95069d061ebdc117db9c0d11c9ad896263c428477424",
+    "scripts/programme-record.py": "sha256:14ea97a30cbfe996a6798bab48a0758baf99550c5a1af34a49dedaa6dbdc02b1",
     "scripts/check-platform-standing-gate.py": "sha256:3f9ee9d8481f77afe77858c523c882118768672b159cbd119b63de1da32c5cb5",
     "scripts/ci/tests/platform_acceptance_proof.sh": "sha256:7807830dabeef83e9b87307c67eeb08df63e0aa88d5bfe75958b453be44ed6d1"
   }
