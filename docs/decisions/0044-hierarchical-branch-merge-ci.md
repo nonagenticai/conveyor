@@ -208,9 +208,11 @@ judged on its evidence, and acceptance follows the merge.
    package that is there already without a PR needs nothing more: the project PR is its evidence.
 2. `project/<KEY>` → `tranche/<n>-<slug>`: one PR with `Rolls-up: project <KEY>`, `Closes #<anchor>` for
    each package, and the list of packages with their scenarios.
-3. The data of the record is refreshed and published after that PR opened, so the list is compared with
-   the current scope. One refresh serves every project PR that is open. Then the checks run again.
-   Squash-merge when green.
+3. The record must be newer than the last push to the project branch, by GitHub's push log, and than the
+   newest package anchor of the project. The PR may be younger than the record. One refresh serves every
+   project that does not change after it. A later push, also one that only brings the tranche in, needs a
+   newer record. A change of the scope in the database without an anchor is not seen here: publish after
+   it. Then the checks run again. Squash-merge when green.
 4. `python3 scripts/ci/rollup_scenarios.py receipt --repo nonagenticai/conveyor --pr <n> --out receipt.json`
    writes the evidence for the merge commit.
 5. Each package is accepted in the programme record with that evidence: same PR number, same merge
@@ -228,7 +230,7 @@ judged on its evidence, and acceptance follows the merge.
 | `package_without_scenario`, `package_scenario_incomplete`, `package_scenario_shared`, `scenario_without_package` | a package has no scenario, an unfinished one, or only scenarios that other packages list too; or a scenario belongs to no package. A shared scenario may support a package, but each needs at least one of its own |
 | `package_scenario_missing` | a scenario that the record, a merged package PR or an issue that this PR closes declares is not listed |
 | `package_scenario_unlisted` | the body names an `@verify` id outside the list; the engine would want a result for it too |
-| `record_out_of_date` | the published record is older than the PR, or lacks a project or packages that the plan has |
+| `record_out_of_date` | the published record is older than the last change to the project, or lacks a project or packages that the plan has |
 | `rollup_scenario_unproven` | a listed scenario did not run, or did not pass, at the PR head |
 
 A cancelled package leaves the scope by a change request and a new approved scope baseline.
@@ -246,8 +248,8 @@ runs `sync_main.py`, which refuses:
 | `wrong_base`, `sync_tranche_mismatch` | it does not go into the tranche that its name gives |
 
 A file that did conflict is accepted and printed as a warning, because a person chose its content: the
-reviewer reads those files. GitHub must allow merge commits for this, in the repository and in the rules
-on `tranche/**`. Both forbade them on 2026-12-31, and changing that is for the owner. The rules cannot
+reviewer reads those files. The repository and the rules on `tranche/**` allow merge commits for this
+since 2026-12-31; every other PR into a tranche is squashed. The rules cannot
 allow the method for one kind of PR only, so squash for a project PR is then a rule without a check. A
 project PR merged the other way still passes `receipt`, which compares the trees.
 

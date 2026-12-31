@@ -28,7 +28,7 @@ refusal.
 | A3 typed `needs` edges (WBS / project) | 3,155 / 203 | same |
 | Live required contexts on `main` | nine (`no-private-refs`, `image`, `secret-scan`, `service-image`, `walk-gate`, `web-gate`, `design-pack`, `checks-fast`, `checks`) | classic protection, verified 2026-12-27 |
 | Live `main` ruleset | 27178695 `merge_queue`, ALLGREEN/build-3 (HEADGREEN/build-1 target) | ADR 0043 decision 5 |
-| Repo merge methods | squash + rebase allowed, merge commit disallowed (a sync into a tranche needs it: owner setting), auto-merge allowed | `repos/nonagenticai/conveyor` settings, 2026-12-27 |
+| Repo merge methods | squash + rebase allowed, merge commit allowed since 2026-12-31 for a sync into a tranche, auto-merge allowed | `repos/nonagenticai/conveyor` settings, 2026-12-31 |
 
 ADR 0043 made a work package one PR and a task a commit, but every work-package PR still targets
 `main` and waits in the single main merge queue behind unrelated projects. The owner direction of

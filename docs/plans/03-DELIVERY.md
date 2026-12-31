@@ -31,6 +31,10 @@ of a work package is from ADR 0043 (`docs/decisions/0043-work-package-pr-lineage
 project. After it has merged, each package is accepted on that merge commit. The finished tranche then
 goes into `main`.
 
+- **One PR per project applies to projects with an end.** A standing project (operations) never closes and
+  is not covered by this rule; its own merge rule is still to be decided. The checks do not know which
+  project is standing: until that rule exists they judge its PR as an ordinary project PR, with the whole
+  list and every scenario proven.
 - **A work package has no PR of its own.** It lands on `project/<KEY>` as commits, one per task, slice or
   defect, or from a branch `wp/<project-key>-<wp8>-<slug>` that is merged into it and pushed. A new PR
   from a `wp/` branch is refused `package_pr_retired`. One opened before 2026-12-31T11:00:00Z may finish.
@@ -188,7 +192,7 @@ tool meets the same rule as one opened with `gh`.
   record**, not in the snapshot the branch pins (`docs/evidence/design-pack-snapshot-pin.json`).
   `scripts/ci/live_record.py` refuses a record that `publish-pack.yml` did not publish from `main`, one
   with other hashes than its manifest, and one it cannot read; `rollup_scenarios.py` refuses a record
-  from before the project PR opened (`record_out_of_date`), or from before a merge that the tranche
+  from before the last push to the project branch or its newest package anchor (`record_out_of_date`), or from before a merge that the tranche
   counts. A push to `main` publishes the data that is there; it does not refresh them. So refresh the
   data (`docs/design/scripts/publish-data.sh`), let the publisher run, then run the checks again. Every other check keeps the pinned snapshot, and a branch may pin a newer one
   than `main` does. A package PR from before the change for a project that the pinned snapshot does not know is refused

@@ -99,6 +99,27 @@ def package_sources(repo: str, number: int, sha: str, wanted: set[str], made: st
     return found, ""
 
 
+def changed_since(repo: str, pull: dict, key: str, made: str) -> str:
+    """What changed in the project after the record was made, by GitHub's own clock; empty when nothing did.
+
+    An author sets the date of a commit, so the push log of the branch counts. A change of the scope in the
+    database itself leaves no trace on GitHub, unless the new package has an anchor issue.
+    """
+    ref, sha = pull["head"]["ref"], pull["head"]["sha"]
+    log = pr_facts.gh_object("the push log of the project", f"repos/{repo}/activity?ref=refs/heads/{ref}&per_page=1",
+                             "--jq", "{pushes: .}")["pushes"]
+    if not log or log[0]["after"] != sha:
+        return f"GitHub's push log does not say when {sha[:12]} reached {ref}"
+    if pr_facts.when(made) < pr_facts.when(log[0]["timestamp"]):
+        return f"{ref} changed at {log[0]['timestamp']}"
+    newest = pr_facts.gh_object(
+        "the anchors of the project", f"repos/{repo}/issues?labels={contract.WORK_PACKAGE_LABEL},{key}"
+        "&state=all&sort=created&direction=desc&per_page=1", "--jq", "{issues: .}")["issues"]
+    if newest and pr_facts.when(made) < pr_facts.when(newest[0]["created_at"]):
+        return f"the package anchor #{newest[0]['number']} is of {newest[0]['created_at']}"
+    return ""
+
+
 def plan_project(repo: str, pull: dict, head: dict, record: Any, made: str) -> tuple[dict[str, str], dict, list[str]]:
     """The scenarios of the packages that the one PR of a project lists."""
     body, base = pull.get("body") or "", pull["base"]["ref"]
@@ -107,10 +128,10 @@ def plan_project(repo: str, pull: dict, head: dict, record: Any, made: str) -> t
     if gaps:
         return {}, {}, gaps
     # The list was compared with the scope in this record, so an older scope proves nothing.
-    if pr_facts.when(made) < pr_facts.when(pull["created_at"]):
-        return {}, {}, [f"`record_out_of_date`: the record is of {made}, from before this PR opened at "
-                        f"{pull['created_at']}; refresh its data, let publish-pack.yml publish it from main, "
-                        "then run this check again"]
+    late = changed_since(repo, pull, head["project_key"], made)
+    if late:
+        return {}, {}, [f"`record_out_of_date`: the record is of {made}, but {late}; refresh its data, let "
+                        "publish-pack.yml publish it from main, then run this check again"]
     entries = lineage.package_list(body)[0]
     listed = {name for entry in entries for name in entry["scenarios"]}
     stray = set(ENGINE_ID_RE.findall(body)) - listed

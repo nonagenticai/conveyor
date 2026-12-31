@@ -24,8 +24,8 @@ checks are `scripts/ci/branch_model.py` and `scripts/ci/work_package_lineage.py`
   ``### `wp:<full uuid>` <title>`` each with its `@verify` scenarios. The id is the live WBS id, in full:
   the first 8 characters are shared by many packages and prove nothing, and an id of the A3 plan is
   refused `package_id_replaced`. A package that is not listed (`package_missing`), a scenario that did not
-  run or pass at the head (`rollup_scenario_unproven`), or a record from before the PR
-  (`record_out_of_date`) refuses the PR.
+  run or pass at the head (`rollup_scenario_unproven`), or a record from before
+  the project's last change (`record_out_of_date`) refuses the PR.
 - **Acceptance follows the merge**: `rollup_scenarios.py receipt` writes the evidence, and each package is
   accepted on that one merge commit. A tranche enters `main` when all its packages are accepted.
 - A second PR for the project, or for a `wp:<uuid>` that is delivered, is refused

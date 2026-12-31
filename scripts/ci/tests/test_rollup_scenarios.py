@@ -159,10 +159,22 @@ def world():
         f"repos/{REPO}/pulls?state=closed&base=project/ALPHA&per_page=100": []}
 
 
+def pushes(ref):
+    return f"repos/{REPO}/activity?ref=refs/heads/{ref}&per_page=1"
+
+
+def anchors_of(key):
+    return f"repos/{REPO}/issues?labels=work-package,{key}&state=all&sort=created&direction=desc&per_page=1"
+
+
 def show(known, row, files=("scripts/ci/x.py",), message="x", closes=()):
     """Add the open pull request under test."""
     number = row["number"]
     row["changed_files"] = len(files)
+    ref = row["head"]["ref"]
+    if ref.startswith("project/"):
+        known.update({pushes(ref): [{"after": row["head"]["sha"], "timestamp": "2027-01-04T07:45:00Z"}],
+                      anchors_of(ref[8:]): [{"number": 41, "created_at": "2027-01-04T07:40:00Z"}]})
     known.update({
         f"repos/{REPO}/pulls/{number}": row, f"graphql/{number}": links(*closes),
         f"repos/{REPO}/pulls/{number}/files": [{"filename": name} for name in files],
@@ -283,6 +295,15 @@ def scenario_1():
     check("and is refused when that scenario fails", code == 1 and "FIX.7" in out, out)
     code, out = unit(one, [issue(31, ["FIX.7"]), issue(32, ["FIX.8"])], message="Closes #32")
     check("an issue closed by a commit message counts as well", code == 1 and "FIX.8" in out, out)
+    # PR #4691 and 13 others merged below main on "not applicable": GitHub lists no closed issue there.
+    three, ids = "Closes #31\nCloses #32\nCloses #33", ("FIX.6", "FIX.7", "FIX.8")
+    rows = [issue(number, [name]) for number, name in zip((31, 32, 33), ids)]
+    code, out = unit(three + dod(*ids), rows, dict.fromkeys(ids, "pass"))
+    check("three closing lines that GitHub does not list are judged, all three",
+          code == 0 and "not applicable" not in out and "attested 3/3" in out, out)
+    for name in ids:
+        code, out = unit(three + dod(*ids), rows, {**dict.fromkeys(ids, "pass"), name: "fail"})
+        check(f"and a failed {name} refuses that PR", code == 1 and name in out, out)
 
 
 def scenario_2():
@@ -726,8 +747,22 @@ def scenario_17():
     empty["projects"] = empty["projects"][1:]
     code, out = rollup(*way, body, rec=empty)
     check("so is a record without the project", code == 1 and "record_out_of_date" in out, out)
-    refused_list("a complete list is no pass against a record from before the PR", "record_out_of_date", project_body(),
-                 change=lambda known: known[f"repos/{REPO}/pulls/50"].update(created_at="2027-01-04T08:00:01Z"))
+    # The record is of 08:00. What counts is the last change to the project, not when the PR opened.
+    late = "2027-01-04T08:00:01Z"
+    code, out = rollup(*ALPHA, rec=record(**WAITING), change=lambda known: known[f"repos/{REPO}/pulls/50"].update(created_at=late))
+    check("a record from before the PR passes when nothing of the project changed since", code == 0, out)
+    for name, change in (
+        ("commits that were pushed after the record", lambda known: known[pushes("project/ALPHA")][0].update(timestamp=late)),
+        ("a package anchor that is newer than the record", lambda known: known[anchors_of("ALPHA")][0].update(created_at=late)),
+        ("a push log that does not name the PR head", lambda known: known[pushes("project/ALPHA")][0].update(after="7" * 40)),
+        ("an empty push log", lambda known: known.update({pushes("project/ALPHA"): []})),
+    ):
+        refused_list(f"a complete list is no pass with {name}", "record_out_of_date", project_body(), change=change)
+    for name, key in (("push log", pushes("project/ALPHA")), ("list of anchors", anchors_of("ALPHA"))):
+        code, out = rollup(*ALPHA, rec=record(**WAITING), change=lambda known: known.pop(key))
+        check(f"an unreadable {name} is no pass", code != 0, out)
+    code, out = rollup(*ALPHA, rec=record(**WAITING), change=lambda known: known.update({anchors_of("ALPHA"): []}))
+    check("a project without anchors needs none", code == 0, out)
 
     # PR #4691 was green on "the PR closes no issue": GitHub lists none for a PR below main.
     code, out = rollup(*ALPHA[:2], "Rolls-up: project ALPHA\nCloses #21\nCloses #22\nCloses #23", rec=record(**WAITING),
