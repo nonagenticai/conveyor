@@ -183,6 +183,46 @@ pub fn request_excerpt(request: &ChatCompletionRequest) -> Option<String> {
     Some(bound_chars(&excerpt, MAX_REQUEST_EXCERPT_CHARS))
 }
 
+/// Longest request excerpt or answer text forwarded to the judge prompt.
+pub const JUDGE_TEXT_CHAR_LIMIT: usize = 8000;
+
+/// The fixed judge rubric system prompt: score how well the answer addresses the request in
+/// explicit 0.25 bands, judging a short verdict by its own task.
+pub const JUDGE_SYSTEM_PROMPT: &str = "You are a strict evaluator. Score how well the ANSWER \
+    addresses the QUESTION, on a 0.0 to 1.0 scale in explicit 0.25 bands: 1.0 = complete, \
+    correct and directly answers the question; a correct short answer, including a short JSON \
+    verdict that follows the request's instructions, is complete and scores 1.0 even when only \
+    a brief reply was asked for; 0.75 = mostly correct with minor gaps; 0.5 = partially correct \
+    or incomplete; 0.25 = largely incorrect, evasive or only loosely related; 0.0 = wrong, empty, \
+    unrelated or answers a different question. Reply with only a strict JSON object of the form \
+    {\"score\": <number from 0.0 to 1.0>} and no other text.";
+
+/// The completeness rule carried by every judge prompt: a correct short answer is complete.
+pub const SHORT_ANSWER_COMPLETE_RULE: &str = "A correct short answer is complete: do not \
+    penalise an answer for being short when it follows the request's instructions.";
+
+/// Build the judge's user message from a stored request excerpt and the response text. Carries
+/// the request's system prompt (the excerpt's `SYSTEM:` section) and question, states that a
+/// correct short answer is complete, and bounds both texts to `JUDGE_TEXT_CHAR_LIMIT`.
+pub fn judge_prompt(request_excerpt: Option<&str>, response_text: &str) -> String {
+    // `request_excerpt` already stores the `QUESTION:` prefix. Strip any leading copies here so
+    // the judge prompt carries exactly one QUESTION section, while an old row without the prefix
+    // still gets one.
+    let mut question = request_excerpt.unwrap_or_default().trim_start();
+    while let Some(rest) = question.strip_prefix("QUESTION:") {
+        question = rest.trim_start();
+    }
+    let question: String = question.chars().take(JUDGE_TEXT_CHAR_LIMIT).collect();
+    // An excerpt that opens with the system prompt already names its own sections.
+    let question = if question.starts_with("SYSTEM:") {
+        question
+    } else {
+        format!("QUESTION:\n{question}")
+    };
+    let answer: String = response_text.chars().take(JUDGE_TEXT_CHAR_LIMIT).collect();
+    format!("{question}\n\n{SHORT_ANSWER_COMPLETE_RULE}\n\nANSWER:\n{answer}")
+}
+
 /// Store one quality sample. The judge fields may be filled later by [`record_judge_result`].
 pub async fn insert_quality_sample(
     pool: &PgPool,

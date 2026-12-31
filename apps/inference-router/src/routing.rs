@@ -2105,6 +2105,18 @@ impl RouterService {
         provider_has_capacity(&snap, name)
     }
 
+    /// The declared context window (tokens) of a provider in the active catalog, when its
+    /// catalog entry states one. A provider absent from the catalog or without a declared
+    /// window answers `None`: the Laya gate then makes no context-fit ruling for it.
+    pub fn provider_context_window(&self, name: &str) -> Option<u32> {
+        let snap = self.snapshot();
+        snap.catalog
+            .provider(name)?
+            .capabilities
+            .as_ref()?
+            .context_window
+    }
+
     /// The dispatch decision: explicit `X-Provider` pin, alias auto-pin, model-id auto-pin, or
     /// the default chain. The route hint is record-only since #2842 and never influences this.
     fn route(

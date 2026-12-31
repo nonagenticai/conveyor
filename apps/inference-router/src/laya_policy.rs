@@ -15,7 +15,10 @@ use serde_json::{Value, json};
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
 
-use crate::laya::{LayaAnswer, TrafficClass};
+use crate::laya::{
+    CORROBORATING_SAFE_CHOICE, DIFFICULTY_EASY_CHOICE, GateAnswer, LayaAnswer, QuestionAnswer,
+    SMALL_CHOICE, TrafficClass, WORK_KIND_ANSWER_CHOICE,
+};
 
 /// The mode stored on a policy row. `shadow` observes only, `enforce` permits synchronous gating,
 /// `off` is the per-class kill switch.
@@ -243,11 +246,57 @@ impl LayaPolicyCache {
     }
 }
 
+/// The two classifier answers the gate decides on: how hard the work is (`difficulty`) and
+/// what kind of work it is (`work_kind`). The gate's own [`GateAnswer`] carries those questions
+/// directly; the legacy binary observation answer maps `small_safe` -> difficulty and `task_fit`
+/// -> work_kind so the same decision function governs both.
+pub trait GateAnswers {
+    fn difficulty(&self) -> &QuestionAnswer;
+    fn work_kind(&self) -> &QuestionAnswer;
+    fn difficulty_is_easy(&self) -> bool;
+    fn work_kind_is_answer(&self) -> bool;
+}
+
+impl GateAnswers for GateAnswer {
+    fn difficulty(&self) -> &QuestionAnswer {
+        &self.difficulty
+    }
+
+    fn work_kind(&self) -> &QuestionAnswer {
+        &self.work_kind
+    }
+
+    fn difficulty_is_easy(&self) -> bool {
+        self.difficulty.choice == DIFFICULTY_EASY_CHOICE
+    }
+
+    fn work_kind_is_answer(&self) -> bool {
+        self.work_kind.choice == WORK_KIND_ANSWER_CHOICE
+    }
+}
+
+impl GateAnswers for LayaAnswer {
+    fn difficulty(&self) -> &QuestionAnswer {
+        &self.small_safe
+    }
+
+    fn work_kind(&self) -> &QuestionAnswer {
+        &self.corroborating
+    }
+
+    fn difficulty_is_easy(&self) -> bool {
+        self.small_safe.choice == SMALL_CHOICE
+    }
+
+    fn work_kind_is_answer(&self) -> bool {
+        self.corroborating.choice == CORROBORATING_SAFE_CHOICE
+    }
+}
+
 /// The pure input to one routing decision.
-#[derive(Clone, Copy)]
-pub struct GateInput<'a> {
+pub struct GateInput<'a, A: GateAnswers + ?Sized = LayaAnswer> {
     pub policy: &'a LayaPolicy,
-    pub answer: Option<&'a LayaAnswer>,
+    pub answer: Option<&'a A>,
     pub truncated: bool,
     /// Projected provider-time saving if the small route serves instead of the normal route.
     pub expected_saving_ms: f64,
@@ -258,6 +307,14 @@ pub struct GateInput<'a> {
     pub pinned: bool,
     pub policy_refused: bool,
 }
+
+impl<A: GateAnswers + ?Sized> Clone for GateInput<'_, A> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<A: GateAnswers + ?Sized> Copy for GateInput<'_, A> {}
 
 /// The bounded decision and its reason. Reasons are a closed vocabulary suitable for metric labels.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -285,9 +342,11 @@ impl GateDecision {
     }
 }
 
-/// Decide whether one request may use the small route on Laya's binary signal. Pure and side-effect
-/// free so the decision is identical on the request path and in tests.
-pub fn decide_gate(input: &GateInput<'_>) -> GateDecision {
+/// Decide whether one request may use the small route on the classifier's two answers: work
+/// that is clearly easy (`difficulty` easy) and clearly a direct answer (`work_kind` answer),
+/// both above their thresholds and margins. Anything unclear stays on the normal route. Pure
+/// and side-effect free so the decision is identical on the request path and in tests.
+pub fn decide_gate<A: GateAnswers + ?Sized>(input: &GateInput<'_, A>) -> GateDecision {
     let version = input.policy.version;
     if input.policy.mode != PolicyMode::Enforce || !input.policy.enabled {
         return GateDecision::stay(version, "mode_not_enforce");
@@ -307,21 +366,21 @@ pub fn decide_gate(input: &GateInput<'_>) -> GateDecision {
     let Some(answer) = input.answer else {
         return GateDecision::stay(version, "no_answer");
     };
-    if answer.small_safe.choice != "small" {
+    if !answer.difficulty_is_easy() {
         return GateDecision::stay(version, "small_safe_not_small");
     }
-    if answer.corroborating.choice != "no_external_or_tools" {
+    if !answer.work_kind_is_answer() {
         return GateDecision::stay(version, "corroborating_not_safe");
     }
-    if answer.small_safe.probability < input.policy.small_safe_min_probability {
+    let difficulty = answer.difficulty();
+    let work_kind = answer.work_kind();
+    if difficulty.probability < input.policy.small_safe_min_probability {
         return GateDecision::stay(version, "small_safe_below_threshold");
     }
-    if answer.corroborating.probability < input.policy.corroborating_min_probability {
+    if work_kind.probability < input.policy.corroborating_min_probability {
         return GateDecision::stay(version, "corroborating_below_threshold");
     }
-    if answer.small_safe.margin < input.policy.min_margin
-        || answer.corroborating.margin < input.policy.min_margin
-    {
+    if difficulty.margin < input.policy.min_margin || work_kind.margin < input.policy.min_margin {
         return GateDecision::stay(version, "margin_below_threshold");
     }
     if input.truncated && !input.policy.allow_truncated {
@@ -336,6 +395,8 @@ pub fn decide_gate(input: &GateInput<'_>) -> GateDecision {
 
 /// Minimum judged candidate samples required before the quality floor is evaluated.
 pub const MIN_QUALITY_SAMPLES: usize = 20;
+/// Minimum judged control samples required before the relative control comparison is evaluated.
+pub const MIN_CONTROL_SAMPLES: usize = 20;
 /// Candidate quality may be at most this far below control before the floor is breached.
 pub const QUALITY_FLOOR_EPSILON: f64 = 0.05;
 
@@ -374,23 +435,26 @@ struct FloorEvaluation {
 }
 
 impl QualitySummary {
-    /// Evaluate both configured floor rules over the judged candidate summary.
+    /// Evaluate the relative control rule over the judged candidate and control summaries.
     ///
-    /// At least [`MIN_QUALITY_SAMPLES`] judged candidate samples are required. The absolute
-    /// floor applies whenever `quality_floor > 0`: `candidate_avg < quality_floor` breaches even
-    /// when no control samples exist. The relative rule applies when control samples exist:
-    /// `candidate_avg < control_avg - QUALITY_FLOOR_EPSILON` breaches. Either rule breaching
-    /// yields `quality_floor_breach`; when a rule was evaluated and neither breached the outcome
-    /// is `floor_ok`.
+    /// The small model is judged against the normal route on the same kind of request, not
+    /// against a fixed floor: at least [`MIN_QUALITY_SAMPLES`] judged candidate samples and at
+    /// least [`MIN_CONTROL_SAMPLES`] judged control samples are required, and a breach is
+    /// `candidate_avg < control_avg - QUALITY_FLOOR_EPSILON`. Scoring below the configured
+    /// absolute floor is reported for audit (`absolute_floor_breach`) but never breaches on its
+    /// own.
     fn evaluate(&self, quality_floor: f64) -> FloorEvaluation {
         let floor = quality_floor.clamp(0.0, 1.0);
         let absolute_floor_active = floor > 0.0;
         let candidate = self.candidate_avg;
-        let evaluable = self.candidate_samples >= MIN_QUALITY_SAMPLES && candidate.is_some();
-        let absolute_floor_breach =
-            evaluable && absolute_floor_active && candidate.is_some_and(|value| value < floor);
-        let relative_control_evaluated =
-            evaluable && self.control_samples > 0 && self.control_avg.is_some();
+        let candidate_evaluable =
+            self.candidate_samples >= MIN_QUALITY_SAMPLES && candidate.is_some();
+        let absolute_floor_breach = candidate_evaluable
+            && absolute_floor_active
+            && candidate.is_some_and(|value| value < floor);
+        let control_evaluable =
+            self.control_samples >= MIN_CONTROL_SAMPLES && self.control_avg.is_some();
+        let relative_control_evaluated = candidate_evaluable && control_evaluable;
         let relative_control_breach = relative_control_evaluated
             && self.control_avg.is_some_and(|control| {
                 candidate.is_some_and(|value| value < control - QUALITY_FLOOR_EPSILON)
@@ -399,12 +463,14 @@ impl QualitySummary {
             "insufficient_candidate_samples"
         } else if candidate.is_none() {
             "no_candidate_average"
-        } else if absolute_floor_breach || relative_control_breach {
+        } else if self.control_samples < MIN_CONTROL_SAMPLES {
+            "insufficient_control_samples"
+        } else if self.control_avg.is_none() {
+            "no_control_average"
+        } else if relative_control_breach {
             "quality_floor_breach"
-        } else if absolute_floor_active || relative_control_evaluated {
-            "floor_ok"
         } else {
-            "no_control_samples"
+            "floor_ok"
         };
         FloorEvaluation {
             outcome,
@@ -420,20 +486,13 @@ impl QualitySummary {
         self.evaluate(quality_floor).outcome
     }
 
-    /// The recorded evidence for this quality summary: the outcome, configured floor, both
-    /// comparison verdicts and the sample counts/averages.
+    /// The recorded evidence for this quality summary: the outcome, configured floor, the
+    /// absolute-floor observation, the relative control verdict and the sample counts/averages.
     pub fn evidence_json(&self, quality_floor: f64) -> Value {
         let evaluation = self.evaluate(quality_floor);
-        let breached_by = match (
-            evaluation.outcome,
-            evaluation.absolute_floor_breach,
-            evaluation.relative_control_breach,
-        ) {
-            ("quality_floor_breach", true, true) => Some("absolute_and_relative"),
-            ("quality_floor_breach", true, false) => Some("absolute_floor"),
-            ("quality_floor_breach", false, true) => Some("relative_control"),
-            _ => None,
-        };
+        let breached_by = (evaluation.outcome == "quality_floor_breach"
+            && evaluation.relative_control_breach)
+            .then_some("relative_control");
         json!({
             "evaluated": matches!(evaluation.outcome, "quality_floor_breach" | "floor_ok"),
             "outcome": evaluation.outcome,
@@ -443,6 +502,7 @@ impl QualitySummary {
             "candidate_avg": self.candidate_avg,
             "control_avg": self.control_avg,
             "min_samples": MIN_QUALITY_SAMPLES,
+            "min_control_samples": MIN_CONTROL_SAMPLES,
             "epsilon": QUALITY_FLOOR_EPSILON,
             "absolute_floor_active": evaluation.absolute_floor_active,
             "absolute_floor_breach": evaluation.absolute_floor_breach,
@@ -454,9 +514,10 @@ impl QualitySummary {
 }
 
 /// Build the backed-off policy for a quality-floor breach, or `None` when the summary does not
-/// breach the configured floor. The caller decides whether the base policy is eligible to back
-/// off (an enabled `enforce` tenant override or default policy). The version is bumped and the
-/// recorded evidence carries the reason, counts/averages, floor, epsilon and breached rule.
+/// breach the control comparison. The caller decides whether the base policy is eligible to back
+/// off (an enabled `enforce` tenant override or default policy). The policy returns to `shadow`
+/// so it keeps recording decisions without routing, the version is bumped and the recorded
+/// evidence carries the reason, counts/averages, floor, epsilon and breached rule.
 pub fn quality_floor_backoff(
     base: &LayaPolicy,
     summary: &QualitySummary,
@@ -474,7 +535,7 @@ pub fn quality_floor_backoff(
         );
     }
     let mut backed_off = base.clone();
-    backed_off.mode = PolicyMode::Off;
+    backed_off.mode = PolicyMode::Shadow;
     backed_off.enabled = false;
     backed_off.version = base.version.saturating_add(1);
     backed_off.evidence = evidence;
@@ -497,12 +558,13 @@ pub struct PolicyEvidence {
 /// Derive the next policy version from judged quality evidence.
 ///
 /// Automatic derivation only ever performs a quality-floor backoff: an enabled `enforce` policy
-/// with at least [`MIN_QUALITY_SAMPLES`] judged candidate samples whose summary breaches the
-/// absolute floor or the relative control delta (see [`QualitySummary::outcome`]) is written as
-/// `off`/disabled with recorded evidence. In every other case the previous policy is returned
-/// exactly as stored: automatic updates never rewrite thresholds, and in particular never lower
-/// or zero an admin-calibrated threshold from shadow observations (the former sweep maximised
-/// projected saving with no false-positive penalty and could choose a `0/0/0` grid point).
+/// with at least [`MIN_QUALITY_SAMPLES`] judged candidate samples and at least
+/// [`MIN_CONTROL_SAMPLES`] judged control samples whose summary loses to the control arm (see
+/// [`QualitySummary::outcome`]) is written as `shadow`/disabled with recorded evidence so it
+/// keeps recording without routing. In every other case the previous policy is returned exactly
+/// as stored: automatic updates never rewrite thresholds, and in particular never lower or zero
+/// an admin-calibrated threshold from shadow observations (the former sweep maximised projected
+/// saving with no false-positive penalty and could choose a `0/0/0` grid point).
 pub fn derive_policy(
     tenant_id: Uuid,
     traffic_class: TrafficClass,

@@ -32,18 +32,9 @@ const DEFAULT_EXPECTED_SAVING_MS: f64 = 1500.0;
 
 /// Judge calls per minute ceiling used for the simple between-sample pacing (`60 / rate`).
 const JUDGE_RATE_PER_MINUTE: f64 = 60.0;
-/// Longest question excerpt or answer forwarded to the judge rubric prompt.
-const JUDGE_TEXT_CHAR_LIMIT: usize = 8000;
-
-/// The fixed judge rubric version recorded on every judged sample.
-pub const JUDGE_RUBRIC_VERSION: &str = "laya_response_v2";
-
-const JUDGE_SYSTEM_PROMPT: &str = "You are a strict evaluator. Score how well the ANSWER \
-    addresses the QUESTION, on a 0.0 to 1.0 scale in explicit 0.25 bands: 1.0 = complete, \
-    correct and directly answers the question; 0.75 = mostly correct with minor gaps; 0.5 = \
-    partially correct or incomplete; 0.25 = largely incorrect, evasive or only loosely related; \
-    0.0 = wrong, empty, unrelated or answers a different question. Reply with only a strict JSON \
-    object of the form {\"score\": <number from 0.0 to 1.0>} and no other text.";
+/// The fixed judge rubric version recorded on every judged sample (v3: the prompt carries the
+/// request's system prompt and scores a correct short answer as complete).
+pub const JUDGE_RUBRIC_VERSION: &str = "laya_response_v3";
 
 /// One held worker lease.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -503,26 +494,12 @@ impl JudgeClient {
         let Some(token) = self.token.as_ref() else {
             return Err("no_token".to_owned());
         };
-        // `quality::request_excerpt` already stores the `QUESTION:` prefix. Strip any leading
-        // copies here so the judge prompt carries exactly one QUESTION section, while an old row
-        // without the prefix still gets one.
-        let mut question = request_excerpt.unwrap_or_default().trim_start();
-        while let Some(rest) = question.strip_prefix("QUESTION:") {
-            question = rest.trim_start();
-        }
-        let question: String = question.chars().take(JUDGE_TEXT_CHAR_LIMIT).collect();
-        // An excerpt that opens with the system prompt already names its own sections.
-        let question = if question.starts_with("SYSTEM:") {
-            question
-        } else {
-            format!("QUESTION:\n{question}")
-        };
-        let answer: String = response_text.chars().take(JUDGE_TEXT_CHAR_LIMIT).collect();
+        let user = crate::quality::judge_prompt(request_excerpt, response_text);
         let body = json!({
             "model": self.model,
             "messages": [
-                {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
-                {"role": "user", "content": format!("{question}\n\nANSWER:\n{answer}")},
+                {"role": "system", "content": crate::quality::JUDGE_SYSTEM_PROMPT},
+                {"role": "user", "content": user},
             ],
             "temperature": 0,
             "max_tokens": 256,

@@ -146,6 +146,30 @@ async fn start_laya(behavior: LayaBehavior) -> LayaStub {
                         json!({"no_external_or_tools": other, "needs_external_or_tools": probability}),
                     )
                 };
+                // Answer both the legacy binary observation rubric (shadow observation) and the
+                // gate's work_kind / difficulty questions from the same flags.
+                let (difficulty_choice, difficulty_probs) = if small_safe {
+                    (
+                        "easy",
+                        json!({"easy": probability, "hard": other, "unclear": 0.0}),
+                    )
+                } else {
+                    (
+                        "hard",
+                        json!({"hard": probability, "easy": other, "unclear": 0.0}),
+                    )
+                };
+                let (work_kind_choice, work_kind_probs) = if corroborating_safe {
+                    (
+                        "answer",
+                        json!({"answer": probability, "reasoning": other, "external": 0.0}),
+                    )
+                } else {
+                    (
+                        "reasoning",
+                        json!({"reasoning": probability, "answer": other, "external": 0.0}),
+                    )
+                };
                 Json(json!({
                     "model": "laya-english-0.4.2",
                     "answers": {
@@ -159,6 +183,18 @@ async fn start_laya(behavior: LayaBehavior) -> LayaStub {
                             "type": "choice",
                             "choice": corr_choice,
                             "probabilities": corr_probs,
+                            "confidence": 0.8
+                        },
+                        "difficulty": {
+                            "type": "choice",
+                            "choice": difficulty_choice,
+                            "probabilities": difficulty_probs,
+                            "confidence": 0.8
+                        },
+                        "work_kind": {
+                            "type": "choice",
+                            "choice": work_kind_choice,
+                            "probabilities": work_kind_probs,
                             "confidence": 0.8
                         }
                     },
@@ -1079,7 +1115,7 @@ async fn policy_updater_stores_audited_versions_and_backs_off_on_floor_breach() 
     .expect("policy history count");
     assert_eq!(history, 1);
 
-    // Low judged quality under an enabled enforce policy triggers a backoff to off.
+    // Low judged quality under an enabled enforce policy triggers a backoff to shadow.
     let mut enforced = LayaPolicy::shadow_default(tenant_b(), TrafficClass::ToolBearing);
     enforced.mode = PolicyMode::Enforce;
     enforced.enabled = true;
@@ -1138,7 +1174,7 @@ async fn policy_updater_stores_audited_versions_and_backs_off_on_floor_breach() 
         .expect("load backed-off policy")
         .expect("policy exists");
     assert_eq!(backed_off.version, 2);
-    assert_eq!(backed_off.mode, PolicyMode::Off);
+    assert_eq!(backed_off.mode, PolicyMode::Shadow);
     assert!(!backed_off.enabled);
     assert_eq!(backed_off.evidence["backoff"], json!(true));
     assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
@@ -2243,7 +2279,7 @@ async fn judge_v2_uses_question_excerpt_and_bounded_retries() {
     let stub = start_judge(JudgeBehavior::ProseScore).await;
     let config = judge_config(stub.address, "judge-model");
     let judge = JudgeClient::from_config(&config);
-    assert_eq!(JUDGE_RUBRIC_VERSION, "laya_response_v2");
+    assert_eq!(JUDGE_RUBRIC_VERSION, "laya_response_v3");
 
     let mut sample = QualitySample::new(
         tenant(),
@@ -2299,7 +2335,7 @@ async fn judge_v2_uses_question_excerpt_and_bounded_retries() {
             .fetch_one(&db.pool)
             .await
             .expect("read scored sample");
-    assert_eq!(row["judge_rubric_version"], "laya_response_v2");
+    assert_eq!(row["judge_rubric_version"], "laya_response_v3");
     assert_eq!(row["judge_error"], Value::Null);
     assert!((row["judge_score"].as_f64().expect("score") - 0.75).abs() < 1e-9);
     assert_eq!(row["judge_attempts"], 1);
@@ -2485,7 +2521,7 @@ async fn quality_floor_uses_disjoint_bucket_samples_and_min_n() {
         .expect("load policy")
         .expect("policy exists");
     assert_eq!(backed_off.version, 6);
-    assert_eq!(backed_off.mode, PolicyMode::Off);
+    assert_eq!(backed_off.mode, PolicyMode::Shadow);
     assert!(!backed_off.enabled);
     assert_eq!(backed_off.evidence["backoff"], json!(true));
     assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
@@ -2574,8 +2610,11 @@ async fn quality_floor_uses_disjoint_bucket_samples_and_min_n() {
         .await
         .expect("load policy")
         .expect("policy exists");
-    assert_eq!(tenant_a.version, 6, "mode=off kill switch is not churned");
-    assert_eq!(tenant_a.mode, PolicyMode::Off);
+    assert_eq!(
+        tenant_a.version, 6,
+        "the returned shadow policy is not churned"
+    );
+    assert_eq!(tenant_a.mode, PolicyMode::Shadow);
 }
 
 /// @verify=layagolive.arms
