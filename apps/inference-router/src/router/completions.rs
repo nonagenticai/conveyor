@@ -212,8 +212,7 @@ pub async fn create_chat_completion(
         return refusal.into_response();
     }
     // The pre-spend gate is at ADMISSION: every path that can spend money passes through here
-    // first, including the failover attempts and the (future) canary forward. Paid tiers reserve
-    // from the licence's paid-only add-on scope; local tiers keep the shared budget.
+    // first, including the failover attempts and the (future) canary forward.
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
     let gate = match admit_budget(&state, &identity, tenant, &request).await {
         Ok(gate) => gate,
@@ -376,13 +375,23 @@ pub(crate) fn estimate_tokens(request: &ChatCompletionRequest) -> i64 {
     (chars / 4).max(1)
 }
 
+/// The billing budget this request spends: the paid-only one for a paid tier when the add-on is
+/// required, else `None` for the shared one. Admission and the cost event both ask here, so a call
+/// is never reserved from one budget and debited from the other.
+fn budget_scope(
+    config: &crate::config::Config,
+    request: &ChatCompletionRequest,
+) -> Option<&'static str> {
+    (config.paid_addon_required && crate::tiers::PaidTier::from_model(&request.model).is_some())
+        .then_some(crate::billing::PAID_ONLY_SCOPE)
+}
+
 /// The pre-spend admission for one request.
 ///
-/// A paid tier (`large`, `extra-large`) reserves from the licence's own active paid-only add-on
-/// scope, carrying the scope, cap and remaining the licence introspection reported. A paid call
-/// with an absent or inactive paid add-on is refused with the same budget refusal billing's own
-/// `no_active_budget` verdict produces, never served. Local tiers (`small`, `medium`) keep the
-/// shared budget and never reserve from — or get rate limited by — the paid add-on.
+/// With `paid_addon_required`, a paid tier (`large`, `extra-large`) reserves from the licence's
+/// own active paid-only add-on. Without one it is refused with the same body as billing's
+/// `no_active_budget`, in every gate mode, and it never falls back to the shared budget. Local
+/// tiers, and every tier when the setting is off, reserve from the shared budget.
 async fn admit_budget(
     state: &AppState,
     identity: &CallerIdentity,
@@ -390,8 +399,10 @@ async fn admit_budget(
     request: &ChatCompletionRequest,
 ) -> Result<crate::billing::GateDecision, crate::billing::GateDecision> {
     let estimated = estimate_tokens(request);
-    if crate::tiers::PaidTier::from_model(&request.model).is_some() {
-        let Some(addon) = identity.active_paid_addon() else {
+    if let Some(scope) = budget_scope(state.config(), request) {
+        let (Some(addon), Some(license_id)) =
+            (identity.active_paid_addon(), identity.license_id.as_deref())
+        else {
             return Err(crate::billing::GateDecision {
                 reason: crate::billing::GateReason::NoActiveBudget,
                 reservation_id: None,
@@ -400,7 +411,8 @@ async fn admit_budget(
             });
         };
         let scope = crate::billing::PaidScope {
-            scope: addon.scope.as_str(),
+            scope,
+            license_id,
             cap_tokens: addon.cap_tokens,
             remaining_tokens: addon.remaining_tokens,
         };
@@ -725,7 +737,7 @@ async fn record(
                 request,
                 attempt,
                 index > 0,
-                reservation_id,
+                (reservation_id, budget_scope(state.config(), request)),
                 state.router().catalog().provider(&attempt.provider),
             ));
         }
@@ -756,7 +768,7 @@ async fn record(
                 request,
                 attempt,
                 index > 0,
-                reservation_id,
+                (reservation_id, budget_scope(state.config(), request)),
                 state.router().catalog().provider(&attempt.provider),
             );
             emit_cost(state, &event).await;
@@ -838,7 +850,7 @@ fn cost_event(
     request: &ChatCompletionRequest,
     attempt: &ProviderAttempt,
     fallback_used: bool,
-    reservation_id: Option<&str>,
+    (reservation_id, budget_scope): (Option<&str>, Option<&str>),
     catalog_entry: Option<&crate::catalog::ProviderEntry>,
 ) -> CostEvent {
     // Tokens are per ATTEMPT, never the served response's: every attempt spends its own tokens,
@@ -875,6 +887,7 @@ fn cost_event(
         // Billing releases a reservation only by its handle; naming it is what stops a
         // settlement draining another caller's hold.
         reservation_id: reservation_id.map(str::to_owned),
+        budget_scope: budget_scope.map(str::to_owned),
         project_id: context.project_id.clone(),
         app_id: context.app_id.clone(),
         actor_id: context.actor_id.clone(),
@@ -1943,7 +1956,10 @@ async fn finalise_stream(
             &request,
             attempt,
             index > 0,
-            reservation_id.as_deref(),
+            (
+                reservation_id.as_deref(),
+                budget_scope(state.config(), &request),
+            ),
             if served { capture.usage.as_ref() } else { None },
             if served {
                 capture.served_model.as_deref()
@@ -2020,7 +2036,10 @@ async fn record_unopened_stream(
             request,
             attempt,
             index > 0,
-            reservation_id.as_deref(),
+            (
+                reservation_id.as_deref(),
+                budget_scope(state.config(), request),
+            ),
             None,
             None,
             None,
@@ -2038,7 +2057,7 @@ fn stream_cost_event(
     request: &ChatCompletionRequest,
     attempt: &ProviderAttempt,
     fallback_used: bool,
-    reservation_id: Option<&str>,
+    (reservation_id, budget_scope): (Option<&str>, Option<&str>),
     usage: Option<&Usage>,
     served_model: Option<&str>,
     provider_request_id: Option<&str>,
@@ -2073,6 +2092,7 @@ fn stream_cost_event(
         provider_request_id: provider_request_id.map(str::to_owned),
         usage_extra: Some(render_usage_extra(context, attempt, usage)),
         reservation_id: reservation_id.map(str::to_owned),
+        budget_scope: budget_scope.map(str::to_owned),
         project_id: context.project_id.clone(),
         app_id: context.app_id.clone(),
         actor_id: context.actor_id.clone(),

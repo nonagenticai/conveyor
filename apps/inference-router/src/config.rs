@@ -99,6 +99,10 @@ pub struct Config {
     /// `INFERENCE_ROUTER_BUDGET_GATE_BREAKER_COOLDOWN_SECONDS` — how long an open breaker skips
     /// the reserve before one half-open probe is allowed.
     pub budget_gate_breaker_cooldown_seconds: f64,
+    /// `INFERENCE_ROUTER_PAID_ADDON_REQUIRED` (default false) — when `true`, a paid tier needs the
+    /// licence's active paid-only add-on and spends only that. Otherwise a paid call spends the
+    /// shared budget. It grants nothing: the tier's plan entitlement is required either way.
+    pub paid_addon_required: bool,
     /// `INFERENCE_ROUTER_POLICY_MODE` — `store` runs the store and admin API but routes globally.
     pub policy_mode: PolicyMode,
     /// `INFERENCE_ROUTER_POLICY_CACHE_TTL_SECONDS` — bounds staleness with the epoch poll.
@@ -769,6 +773,10 @@ impl Config {
             ));
         }
 
+        // Off until billing knows the `paid_only` scope and licences carry the add-on.
+        let paid_addon_required = non_empty(lookup("INFERENCE_ROUTER_PAID_ADDON_REQUIRED"))
+            .is_some_and(|value| value.eq_ignore_ascii_case("true"));
+
         let budget_gate_breaker_threshold: u32 =
             match non_empty(lookup("INFERENCE_ROUTER_BUDGET_GATE_BREAKER_THRESHOLD")) {
                 Some(raw) => raw
@@ -1244,6 +1252,7 @@ impl Config {
             budget_gate_reserve_ttl_seconds,
             budget_gate_breaker_threshold,
             budget_gate_breaker_cooldown_seconds,
+            paid_addon_required,
             policy_mode,
             policy_cache_ttl_seconds,
             policy_epoch_poll_seconds,
@@ -1838,6 +1847,20 @@ mod tests {
         assert_eq!(config.route_hint_small_alias, "tier-low");
         assert_eq!(config.private_api_secret, None);
         assert!(config.commercial_platform_tenant_ids.is_empty());
+    }
+
+    #[test]
+    fn the_paid_addon_is_required_only_when_asked_for() {
+        assert!(!parse(&[]).expect("defaults parse").paid_addon_required);
+        for (raw, required) in [
+            ("true", true),
+            ("TRUE", true),
+            ("false", false),
+            ("", false),
+        ] {
+            let config = parse(&[("INFERENCE_ROUTER_PAID_ADDON_REQUIRED", raw)]).expect("parses");
+            assert_eq!(config.paid_addon_required, required, "{raw:?}");
+        }
     }
 
     #[test]

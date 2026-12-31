@@ -91,11 +91,16 @@ impl GateDecision {
     }
 }
 
-/// The paid-only add-on scope a paid-tier request reserves against: the scope name and the cap
-/// and remaining the licence introspection reported for that licence.
+/// Billing's name for a licence's paid-only budget, on the reserve call and on the cost event.
+/// Licence introspection calls the same add-on [`crate::auth::PAID_ADDON_SCOPE`].
+pub const PAID_ONLY_SCOPE: &str = "paid_only";
+
+/// The paid-only budget a paid-tier request reserves against: billing's scope name, the licence
+/// that owns the budget, and the cap and remaining introspection reported for it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PaidScope<'a> {
     pub scope: &'a str,
+    pub license_id: &'a str,
     pub cap_tokens: Option<i64>,
     pub remaining_tokens: Option<i64>,
 }
@@ -245,8 +250,9 @@ impl HttpBudgetGate {
 }
 
 impl HttpBudgetGate {
-    /// The reserve body: a shared call keeps its captured shape; a paid-tier call adds the
-    /// licence's paid-only add-on scope with the cap and remaining introspection reported.
+    /// The reserve body: a shared call keeps its captured shape; a paid-tier call names the
+    /// paid-only scope and the licence that owns it, with the cap and remaining introspection
+    /// reported.
     fn reserve_body(
         estimated_tokens: i64,
         ttl_seconds: i64,
@@ -257,6 +263,7 @@ impl HttpBudgetGate {
                 "estimated_tokens": estimated_tokens,
                 "ttl_seconds": ttl_seconds,
                 "scope": scope.scope,
+                "license_id": scope.license_id,
                 "cap_tokens": scope.cap_tokens,
                 "remaining_tokens": scope.remaining_tokens,
             }),
@@ -323,6 +330,22 @@ impl HttpBudgetGate {
         if status.is_success() {
             self.record_verdict();
             let details = Self::details(&body);
+            // A billing without scopes ignores the field and holds the shared budget instead. Only
+            // an answer that names the scope back proves the paid-only budget was used.
+            if let Some(scope) = scope
+                && details.get("scope").and_then(|value| value.as_str()) != Some(scope.scope)
+            {
+                tracing::warn!(
+                    scope = scope.scope,
+                    "billing did not confirm the budget scope; the paid call has no paid budget"
+                );
+                return GateDecision {
+                    reason: GateReason::NoActiveBudget,
+                    reservation_id: None,
+                    remaining_tokens: Some(0),
+                    cap_tokens: None,
+                };
+            }
             return GateDecision {
                 reason: GateReason::Ok,
                 reservation_id: details

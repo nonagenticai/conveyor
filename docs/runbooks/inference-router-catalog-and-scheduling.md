@@ -42,6 +42,16 @@ There is no cross-replica limiter.
   `INFERENCE_ROUTER_BUDGET_GATE_BREAKER_COOLDOWN_SECONDS` (default 30) skip the billing reserve
   (`circuit_open`, allowed) after consecutive infrastructure failures. Explicit billing verdicts
   never open the breaker.
+- `INFERENCE_ROUTER_PAID_ADDON_REQUIRED` (default `false`) makes `large` and `extra-large` need the
+  licence's active paid-only add-on. Turn it on only after billing knows the `paid_only` budget
+  scope and licences report `addons`. It grants nothing: a licence without the tier's entitlement
+  is refused in both states.
+  - `false`: a paid call spends the shared budget.
+  - `true`: a paid call reserves with `scope: paid_only` and its `license_id`, and its cost event
+    carries `budget_scope: paid_only`. No active add-on is a 429 `no_active_budget` in every gate
+    mode; a used-up one is `over_budget`. A billing that does not confirm the scope counts as no
+    add-on. There is no fallback to the shared budget. When billing cannot be reached the call is
+    allowed, as for any other budget.
 - `INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY` and `INFERENCE_ROUTER_LAYA_MIN_MARGIN` (default 0)
   make the shadow classifier record an abstain (metric plus `abstain_*` in the shadow row's error
   field) instead of a level. Routing never reads Laya.

@@ -67,6 +67,8 @@ pub struct CostEvent {
     pub usage_extra: Option<String>,
     /// Set only when billing minted a handle for this request.
     pub reservation_id: Option<String>,
+    /// The billing budget this call spends; absent means the shared one.
+    pub budget_scope: Option<String>,
     pub project_id: Option<String>,
     pub card_id: Option<String>,
     pub execution_id: Option<String>,
@@ -153,6 +155,7 @@ impl CostEvent {
         ];
         for (name, value) in [
             ("reservation_id", &self.reservation_id),
+            ("budget_scope", &self.budget_scope),
             ("project_id", &self.project_id),
             ("card_id", &self.card_id),
             ("execution_id", &self.execution_id),

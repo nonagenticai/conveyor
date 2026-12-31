@@ -53,7 +53,8 @@ pub struct Presentation {
     pub absent_outcome: &'static str,
 }
 
-/// The scope name licence introspection uses for the paid-only add-on budget.
+/// The scope name licence introspection uses for the paid-only add-on budget. Billing's name for
+/// it is [`crate::billing::PAID_ONLY_SCOPE`].
 pub const PAID_ADDON_SCOPE: &str = "paid";
 
 /// One budget add-on reported by licence introspection (`addons`).
@@ -451,9 +452,9 @@ struct Payload {
     license_id: Option<String>,
     app: Option<AppInfo>,
     plan: Option<PlanInfo>,
-    /// The licence's budget add-ons; absent or `null` is none.
+    /// The licence's budget add-ons, read by [`addons`].
     #[serde(default)]
-    addons: Option<Vec<AddonInfo>>,
+    addons: serde_json::Value,
     expires_at: Option<String>,
     /// The licence server's answer to "who is this token?": the only value allowed to vouch for
     /// a cross-tenant delegation.
@@ -480,6 +481,21 @@ struct AddonInfo {
     remaining_tokens: Option<i64>,
     #[serde(default)]
     active: bool,
+}
+
+/// The add-ons in an introspection answer. Absent, `null` or unreadable is none: that refuses a
+/// paid call when the add-on is required, and never fails the licence itself.
+fn addons(raw: serde_json::Value) -> Vec<Addon> {
+    serde_json::from_value::<Vec<AddonInfo>>(raw)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|addon| Addon {
+            scope: addon.scope,
+            cap_tokens: addon.cap_tokens,
+            remaining_tokens: addon.remaining_tokens,
+            active: addon.active,
+        })
+        .collect()
 }
 
 impl Introspector {
@@ -557,17 +573,7 @@ impl Introspector {
             .plan
             .and_then(|plan| plan.entitlements)
             .unwrap_or_default();
-        let addons = payload
-            .addons
-            .unwrap_or_default()
-            .into_iter()
-            .map(|addon| Addon {
-                scope: addon.scope,
-                cap_tokens: addon.cap_tokens,
-                remaining_tokens: addon.remaining_tokens,
-                active: addon.active,
-            })
-            .collect();
+        let addons = addons(payload.addons);
         Resolution::new(
             Verdict::Resolved(Licence {
                 tenant_id,

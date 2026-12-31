@@ -206,6 +206,7 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         docs = config.docs_enabled,
         policy = ?config.policy_mode,
         budget_gate = ?config.budget_gate_mode,
+        paid_addon_required = config.paid_addon_required,
         chain_deadline_s = config.chain_deadline_seconds,
         chain_min_hop_s = config.chain_min_hop_seconds,
         "serving"
