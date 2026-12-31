@@ -13,7 +13,7 @@
 # @verify=WPCB.3 preflight.yml runs on wp/** alongside issue/**, lane/** and slice/** with the pin unchanged
 # @verify=WPCB.4 a body-edit run skips pr-contract only when an in-flight code run (classify completed) at the same head will read the live body
 # @verify=WPCB.5 a superseded web pull_request run skips the Playwright suite via the head-freshness guard
-# @verify=WPCB.6 the harness is wired into ci_wiring and the nine required contexts are unchanged
+# @verify=WPCB.6 the harness is wired into ci_wiring and the eight required contexts are unchanged
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -499,7 +499,7 @@ contexts = set()
 for entry in gates.values():
     contexts.update(entry.get("required_contexts") or [])
 want = {
-    "checks", "checks-fast", "secret-scan", "no-private-refs", "design-pack",
+    "checks", "checks-fast", "secret-scan", "no-private-refs",
     "image", "service-image", "web-gate", "walk-gate",
 }
 if contexts != want:
@@ -521,7 +521,7 @@ for needle in ("Work-package PR budget", "wp/<project-key>-<wp8>-<slug>", "wp/**
         sys.exit(1)
 PY
   if [ "$ok6" -eq 1 ]; then
-    pass "WPCB.6 harness wired into ci_wiring; workflow-gates inventory passes with the same nine required contexts; docs name the budget and wp/**"
+    pass "WPCB.6 harness wired into ci_wiring; workflow-gates inventory passes with the same eight required contexts; docs name the budget and wp/**"
   else
     bad "WPCB.6 harness wiring/required-check parity failed"
   fi

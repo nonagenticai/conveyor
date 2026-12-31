@@ -3959,24 +3959,27 @@ fn ag_ui_adapter_has_named_live_consumer_or_is_retired() {
     );
 }
 
-// ── P4.6 — incident-reference lessons are a typed 422 (COACH.18) ─────────────────────────
+// ── P4.6 — incident-reference lessons are typed 422 refusals (COACH.18) ─────────────────
 
 /// @verify=COACH.18
 ///
-/// T7's incident table does not exist yet. A lesson whose evidence names an incident is a
-/// reference this build cannot verify, so `lessons.propose` refuses it as a typed 422 naming
-/// the unverifiable kind — never a 500 from a query against a missing table.
+/// T7's incident is a card of the catalogue type `incident` (§9.2; §10.3 adds no incident
+/// table), so an `incident` evidence reference now resolves to that card. An unresolvable
+/// incident id is refused as `422 lesson_evidence_unknown` naming the incident and the id, and
+/// a kind this build cannot verify is the unchanged `422 lesson_evidence_kind_unsupported` —
+/// never a 500 from a query against a missing table.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn incident_reference_lessons_typed_422() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
+    let unknown = Uuid::now_v7();
     let request = conveyor_actions::InvokeRequest {
         credential_alias: None,
         action: "lessons.propose".to_owned(),
         input: json!({
             "statement": "an incident is a lesson's evidence",
-            "evidence": [{ "kind": "incident", "id": Uuid::now_v7() }],
+            "evidence": [{ "kind": "incident", "id": unknown }],
         }),
         precondition: None,
         idempotency_key: None,
@@ -3999,7 +4002,49 @@ async fn incident_reference_lessons_typed_422() {
         request,
     )
     .await
-    .expect_err("an incident reference is unverifiable until T7 lands");
+    .expect_err("an unresolvable incident reference is refused");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.code, "lesson_evidence_unknown", "{}", error.detail);
+    assert!(
+        error.detail.contains("incident"),
+        "the refusal names the incident kind: {}",
+        error.detail
+    );
+    assert!(
+        error.detail.contains(&unknown.to_string()),
+        "the refusal names the unresolvable incident id: {}",
+        error.detail
+    );
+
+    let request = conveyor_actions::InvokeRequest {
+        credential_alias: None,
+        action: "lessons.propose".to_owned(),
+        input: json!({
+            "statement": "a widget is not a lesson's evidence",
+            "evidence": [{ "kind": "widget", "id": Uuid::now_v7() }],
+        }),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: seeded.user_id,
+        actor_kind: "user".to_owned(),
+        role: conveyor_auth::Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Internal,
+        request_id: Some("rid-widget-lesson".to_owned()),
+        trace_id: Some("trace-widget-lesson".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    };
+    let error = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request,
+    )
+    .await
+    .expect_err("a kind this build cannot verify is refused");
     assert_eq!(error.status, 422, "{}", error.detail);
     assert_eq!(
         error.code, "lesson_evidence_kind_unsupported",
@@ -4007,7 +4052,7 @@ async fn incident_reference_lessons_typed_422() {
         error.detail
     );
     assert!(
-        error.detail.contains("incident"),
+        error.detail.contains("widget"),
         "the refusal names the unverifiable kind: {}",
         error.detail
     );

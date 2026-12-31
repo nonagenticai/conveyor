@@ -167,9 +167,9 @@ pub enum ApprovalStoreError {
     /// A meeting tried to resolve a work-package `card_done` gate.
     #[error("a work-package card_done gate is decided through its close chain, not a meeting")]
     WorkPackageGateMeetingUnsupported,
-    /// A meeting tried to resolve a run-scoped development gate (the delivery executor's
-    /// review/merge gate); it is decided only through `approvals.decide`.
-    #[error("a run-scoped development gate is decided through approvals.decide, not a meeting")]
+    /// A meeting tried to resolve a development gate (run-scoped or project-scoped); it is
+    /// decided only through `approvals.decide`.
+    #[error("a development gate is decided through approvals.decide, not a meeting")]
     DevelopmentGateMeetingUnsupported,
     /// The database refused the statement.
     #[error(transparent)]
@@ -2211,12 +2211,12 @@ pub async fn record_meeting_decisions_tx(
     {
         return Err(ApprovalStoreError::WorkPackageGateMeetingUnsupported);
     }
-    // A run-scoped development gate (the delivery executor's review/merge gate) is decided only
-    // through `approvals.decide`: a meeting may not resolve it at all, like the work-package
-    // card_done gate above. The meeting route lets a human record a position for any participant
-    // (a colleague's seat), so excluding the starter and the implementer seat-by-seat is not a
-    // separation — the whole meeting door is closed and `approvals.decide` is the only one.
-    if row.kind == "development" && row.run_id.is_some() {
+    // A development gate (the delivery executor's run-scoped review/merge gate or a
+    // project-scoped gate, no run) is decided only through `approvals.decide`: a meeting may not
+    // resolve it at all, like the work-package card_done gate above. Excluding the starter and
+    // the implementer seat-by-seat is not a separation — the whole meeting door is closed and
+    // `approvals.decide` is the only one.
+    if row.kind == "development" {
         return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
     }
     for seat in rows {

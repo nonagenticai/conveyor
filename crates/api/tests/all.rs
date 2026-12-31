@@ -32,6 +32,8 @@ mod board_cursor;
 mod board_rls;
 #[path = "capability_readiness.rs"]
 mod capability_readiness;
+#[path = "channel_callback.rs"]
+mod channel_callback;
 #[path = "channel_inbound.rs"]
 mod channel_inbound;
 #[path = "channel_policy.rs"]
@@ -208,6 +210,8 @@ mod race_move;
 mod rbac_policy;
 #[path = "readiness_probe.rs"]
 mod readiness_probe;
+#[path = "record_cache.rs"]
+mod record_cache;
 #[path = "reports_match_sql.rs"]
 mod reports_match_sql;
 #[path = "repositories_crud.rs"]
@@ -228,6 +232,10 @@ mod signup_portal_admin;
 mod sse_board;
 #[path = "sse_control.rs"]
 mod sse_control;
+#[path = "telegram_binding.rs"]
+mod telegram_binding;
+#[path = "telegram_inbound.rs"]
+mod telegram_inbound;
 #[path = "tenant_readiness.rs"]
 mod tenant_readiness;
 #[path = "tenant_rollup.rs"]
@@ -244,6 +252,8 @@ mod toolkit_publication;
 mod unit_readiness_parity;
 #[path = "version.rs"]
 mod version;
+#[path = "walk_auth_session.rs"]
+mod walk_auth_session;
 #[path = "web_hosts.rs"]
 mod web_hosts;
 #[path = "webhook_shape.rs"]
@@ -261,3 +271,5 @@ mod keybind_gap_readiness;
 mod meetings;
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
+#[path = "watched_body.rs"]
+mod watched_body;
