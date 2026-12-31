@@ -265,6 +265,16 @@ pub(crate) struct RunTrace<'a> {
     pub app_key: &'a str,
     /// The recorded context-call row for this step's compiled prompt, when a manifest was written.
     pub context_call_id: Option<Uuid>,
+    /// The one coding workspace every brokered tool call is held to, whatever id the model names.
+    pub workspace_id: Option<&'a str>,
+}
+
+/// The one coding workspace an authoring step may work in, and the tools it may use there.
+pub(crate) struct PinnedWorkspace<'a> {
+    /// The workspace's id.
+    pub id: &'a str,
+    /// The canonical names of the tools offered to the model; every one takes the id as `id`.
+    pub tools: &'a [&'a str],
 }
 
 /// The declared action. Its handler refuses (see the module docs); the loop runs in the executor.
@@ -1994,12 +2004,17 @@ pub(crate) async fn drive(
                     // A bound tool's arguments pass through the one schema-guided decode: a
                     // member the schema types as object/array and the model sent as a JSON string
                     // is decoded one layer before the broker validates it (#2585).
-                    let arguments = match (&broker, agent.broker_schema(&call.name)) {
+                    let mut arguments = match (&broker, agent.broker_schema(&call.name)) {
                         (Some(_), Some(schema)) => {
                             decode_stringified_arguments(schema, &call.arguments)
                         }
                         _ => call.arguments.clone(),
                     };
+                    // The executor names the workspace, not the model.
+                    if let (Some(id), Some(members)) = (run.workspace_id, arguments.as_object_mut())
+                    {
+                        members.insert("id".to_owned(), json!(id));
+                    }
                     let (action, tool_input) = match broker {
                         Some(canonical) => (
                             crate::tools::TOOLS_CALL.to_owned(),
@@ -2160,6 +2175,7 @@ pub async fn run_step(
         idempotency_prefix,
         app_key,
         context_call_id,
+        workspace_id: None,
     };
     drive(pool, tenant, &trace, config).await
 }
@@ -2199,8 +2215,82 @@ pub async fn run_release_step(
         idempotency_prefix,
         app_key,
         context_call_id,
+        workspace_id: None,
     };
     drive(pool, tenant, &trace, config).await
+}
+
+/// Resolve and drive the step in which an agent writes a delivery's change.
+///
+/// It is [`run_release_step`] held to one coding workspace: the model is offered only
+/// `workspace.tools`, whatever else the agent's row or the release allows, and each of those calls
+/// goes to `workspace.id`. The id is not part of the schema the model sees.
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn run_authoring_step(
+    pool: &PgPool,
+    tenant: TenantId,
+    run_id: Uuid,
+    run_step_id: Uuid,
+    capability_agent_id: Uuid,
+    app_key: &str,
+    idempotency_prefix: &str,
+    release: &ReleaseAnatomy,
+    input: &Value,
+    workspace: &PinnedWorkspace<'_>,
+) -> Result<AgentRunOut, ActionError> {
+    let mut release = release.clone();
+    release
+        .grants
+        .retain(|grant| workspace.tools.contains(&grant.op.as_str()));
+    let (mut config, context_call_id) = resolve(
+        pool,
+        tenant,
+        run_id,
+        Some(run_step_id),
+        Some(capability_agent_id),
+        input,
+        Some(&release),
+    )
+    .await?;
+    if let Some(missing) = workspace
+        .tools
+        .iter()
+        .find(|tool| !config.broker_tools.values().any(|bound| bound == **tool))
+    {
+        return Err(capability_not_ready(
+            "allowed_actions",
+            "tool_not_ready",
+            format!("capability_agent {capability_agent_id} cannot reach {missing}"),
+        ));
+    }
+    config.tools = Vec::with_capacity(config.broker_tools.len());
+    for (wire, canonical) in &config.broker_tools {
+        let Some(schema) = config.broker_schemas.get_mut(wire) else {
+            continue;
+        };
+        hide_workspace_id(schema);
+        config.tools.push(projected_tool(wire, canonical, schema));
+    }
+    let trace = RunTrace {
+        run_id,
+        run_step_id: Some(run_step_id),
+        depth: 0,
+        idempotency_prefix: Some(idempotency_prefix),
+        app_key,
+        context_call_id,
+        workspace_id: Some(workspace.id),
+    };
+    drive(pool, tenant, &trace, config).await
+}
+
+/// Drop the workspace id from a tool's schema: the executor supplies it.
+fn hide_workspace_id(schema: &mut Value) {
+    if let Some(properties) = schema.get_mut("properties").and_then(Value::as_object_mut) {
+        properties.remove("id");
+    }
+    if let Some(required) = schema.get_mut("required").and_then(Value::as_array_mut) {
+        required.retain(|name| name != "id");
+    }
 }
 
 /// The OpenAI message shape the router accepts.

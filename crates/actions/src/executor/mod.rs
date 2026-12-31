@@ -517,6 +517,11 @@ pub async fn execute_run(
                 status = run.status.as_str(),
                 "run.execute: the run already left queued; nothing to start"
             );
+            // A run cancelled between two dispatches may still hold a coding workspace.
+            if run.status.is_terminal() {
+                return delivery::authoring::close_left_workspaces(pool, tenant, app_key, run_id)
+                    .await;
+            }
             return Ok(());
         }
     };
@@ -561,7 +566,7 @@ pub async fn execute_run(
             tx.commit()
                 .await
                 .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
-            return Ok(());
+            return delivery::authoring::close_left_workspaces(pool, tenant, app_key, run_id).await;
         }
         tracing::info!(
             run = %run_id,
@@ -943,7 +948,7 @@ pub async fn execute_run(
         tx.commit()
             .await
             .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
-        return Ok(());
+        return delivery::authoring::close_left_workspaces(pool, tenant, app_key, run_id).await;
     }
     outcome
 }

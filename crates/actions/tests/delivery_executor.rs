@@ -54,6 +54,9 @@ use conveyor_store::organisation::{
 use serde_json::{Value, json};
 use uuid::Uuid;
 
+#[path = "delivery_executor/authoring.rs"]
+mod authoring;
+
 const APP_KEY: &str = "conveyor";
 /// The PR head sha the stub answers.
 const HEAD_SHA: &str = "0123456789abcdef0123456789abcdef01234567";

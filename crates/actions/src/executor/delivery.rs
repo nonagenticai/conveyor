@@ -94,6 +94,12 @@
 //! the gate was opened for; an approval for another commit never counts for the current head,
 //! and an approved gate for another head never blocks a later gate or run.
 //!
+//! **The change may be written here first.** A release that enables `coding.workspace_apply` asks
+//! conveyor's own agent to write the change and push it to the lane before step 1 ([`authoring`],
+//! `docs/plans/delivery-authoring-step.md`). Its rows come first and the chain's positions follow
+//! them ([`Delivery::at`]); the chain judges that commit exactly as it judges a pushed one. Without
+//! the grant nothing changes.
+//!
 //! **Not closed.** `development_projects.close` requires the rollback_plan, deploy and live_verify
 //! steps and an approved deploy gate, which this chain does not run; the run ends `succeeded` with the
 //! `delivery.receipt` step carrying the pull request, the merge sha and the two approval ids.
@@ -128,6 +134,9 @@ use crate::sources::IntegrationSources;
 use crate::spec::{Effect, admitted_by};
 
 use super::{ExecutorFailure, RunExecutor, RunRequest, finish_failed, finish_succeeded};
+
+#[path = "authoring.rs"]
+pub(super) mod authoring;
 
 /// The step positions of the chain. Every step is one `run_step` row at attempt 1.
 const STEP_WORKSPACE: i32 = 1;
@@ -252,6 +261,15 @@ struct Delivery<'a> {
     body: String,
     scenario_keys: Vec<String>,
     spec_version: i64,
+    /// How many positions the authoring phase took before the chain; 0 when it did not run.
+    offset: i32,
+}
+
+impl Delivery<'_> {
+    /// The run's step position of the chain's step `position`.
+    fn at(&self, position: i32) -> i32 {
+        self.offset + position
+    }
 }
 
 fn db<E: std::fmt::Display>(error: E) -> ExecutorFailure {
@@ -259,9 +277,18 @@ fn db<E: std::fmt::Display>(error: E) -> ExecutorFailure {
 }
 
 async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
+    let (pool, tenant, app_key, run_id) = (
+        request.pool,
+        request.tenant,
+        request.app_key,
+        request.run.id,
+    );
     match dispatch(request).await {
         Ok(()) => Ok(()),
-        Err(Stop::Finished) => Ok(()),
+        // The one exit of a run that ended here, so no refusal can leave a workspace open.
+        Err(Stop::Finished) => {
+            authoring::close_left_workspaces(pool, tenant, app_key, run_id).await
+        }
         Err(Stop::Retry(failure)) => Err(failure),
     }
 }
@@ -272,7 +299,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         tenant,
         app_key,
         run,
-        binding: _,
+        binding,
         anatomy,
         actor_id,
     } = request;
@@ -514,7 +541,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         spec.story_action.trim(),
         spec.story_benefit.trim()
     );
-    let ctx = Delivery {
+    let mut ctx = Delivery {
         pool,
         tenant,
         app_key,
@@ -535,9 +562,10 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         body,
         scenario_keys: run_record.scenario_keys.clone(),
         spec_version,
+        offset: 0,
     };
 
-    let steps = load_steps(pool, tenant, run_id).await?;
+    let mut steps = load_steps(pool, tenant, run_id).await?;
     if let Some(row) = steps.values().find(|row| row.status == "failed") {
         let detail = row
             .error
@@ -553,6 +581,25 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             &detail,
         )
         .await);
+    }
+
+    // ── 0. conveyor's own agent writes the change, when the release asks for it ──────────────
+    let mut written = None;
+    if authoring::requested(&anatomy) {
+        let agent = binding.capability_agent_id;
+        match authoring::author(&ctx, &anatomy, agent, &spec, &steps).await? {
+            authoring::Authored::Parked => return Ok(()),
+            authoring::Authored::Written(change) => {
+                ctx.body.push_str(&format!("\n{}\n", change.evidence));
+                written = Some(change.commit);
+            }
+        }
+        ctx.offset = authoring::SPAN;
+        steps = steps
+            .into_iter()
+            .filter(|(position, _)| *position > authoring::SPAN)
+            .map(|(position, row)| (position - authoring::SPAN, row))
+            .collect();
     }
 
     // ── 1. a workspace on the lane, the change the PR will merge (ADR 0044) ─────────────────
@@ -608,7 +655,8 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                 .await?;
                 let request_id = format!(
                     "delivery:{}:{}:coding_workspaces.create",
-                    ctx.run_id, STEP_WORKSPACE
+                    ctx.run_id,
+                    ctx.at(STEP_WORKSPACE)
                 );
                 let body = match call_action(
                     &ctx,
@@ -635,7 +683,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                             ctx.tenant,
                             ctx.app_key,
                             ctx.run_id,
-                            Some(STEP_WORKSPACE),
+                            Some(ctx.at(STEP_WORKSPACE)),
                             "delivery_lane_missing",
                             &format!(
                                 "the lane branch {} cannot be resolved in {} (coding refused the \
@@ -654,7 +702,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                             ctx.tenant,
                             ctx.app_key,
                             ctx.run_id,
-                            Some(STEP_WORKSPACE),
+                            Some(ctx.at(STEP_WORKSPACE)),
                             "delivery_action_refused",
                             &detail,
                         )
@@ -667,7 +715,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                         ctx.tenant,
                         ctx.app_key,
                         ctx.run_id,
-                        Some(STEP_WORKSPACE),
+                        Some(ctx.at(STEP_WORKSPACE)),
                         "delivery_response_unreadable",
                         &format!("coding_workspaces.create answered without an id: {body}"),
                     )
@@ -679,7 +727,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                         ctx.tenant,
                         ctx.app_key,
                         ctx.run_id,
-                        Some(STEP_WORKSPACE),
+                        Some(ctx.at(STEP_WORKSPACE)),
                         "delivery_response_unreadable",
                         &format!("coding_workspaces.create answered without a base_commit: {body}"),
                     )
@@ -691,7 +739,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                         ctx.tenant,
                         ctx.app_key,
                         ctx.run_id,
-                        Some(STEP_WORKSPACE),
+                        Some(ctx.at(STEP_WORKSPACE)),
                         "delivery_response_unreadable",
                         &format!("coding_workspaces.create answered without a revision: {body}"),
                     )
@@ -701,6 +749,26 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                 (id, base_commit, revision)
             }
         };
+
+    // The chain must judge the commit the agent's checks passed on, not a later one.
+    if let Some(commit) = &written
+        && !commit.eq_ignore_ascii_case(&workspace_commit)
+    {
+        let detail = format!(
+            "the agent pushed {commit} but {} is at {workspace_commit}; somebody else pushed to it",
+            ctx.lane
+        );
+        return Err(refuse_run(
+            ctx.pool,
+            ctx.tenant,
+            ctx.app_key,
+            ctx.run_id,
+            None,
+            "delivery_head_moved",
+            &detail,
+        )
+        .await);
+    }
 
     // ── 2–3. the implement job (the coding service's `check` job) ──────────────────────────
     let implement_job_id = match recorded_id(
@@ -746,7 +814,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                     ctx.tenant,
                     ctx.app_key,
                     ctx.run_id,
-                    Some(STEP_IMPLEMENT_CREATE),
+                    Some(ctx.at(STEP_IMPLEMENT_CREATE)),
                     "delivery_response_unreadable",
                     &format!("coding_jobs.create (implement) answered without an id: {body}"),
                 )
@@ -773,7 +841,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                 ctx.tenant,
                 ctx.app_key,
                 ctx.run_id,
-                Some(STEP_IMPLEMENT_POLL),
+                Some(ctx.at(STEP_IMPLEMENT_POLL)),
                 "delivery_response_unreadable",
                 &format!("coding_jobs.get (implement) answered without a status: {body}"),
             )
@@ -795,7 +863,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                 ctx.tenant,
                 ctx.app_key,
                 ctx.run_id,
-                Some(STEP_IMPLEMENT_POLL),
+                Some(ctx.at(STEP_IMPLEMENT_POLL)),
                 "delivery_implement_failed",
                 &format!("the implement job {implement_job_id} ended {status}"),
             )
@@ -842,7 +910,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                         ctx.tenant,
                         ctx.app_key,
                         ctx.run_id,
-                        Some(STEP_TEST_CREATE),
+                        Some(ctx.at(STEP_TEST_CREATE)),
                         "delivery_response_unreadable",
                         &format!("coding_jobs.create (test) answered without an id: {body}"),
                     )
@@ -869,7 +937,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                 ctx.tenant,
                 ctx.app_key,
                 ctx.run_id,
-                Some(STEP_TEST_POLL),
+                Some(ctx.at(STEP_TEST_POLL)),
                 "delivery_response_unreadable",
                 &format!("coding_jobs.get (test) answered without a status: {body}"),
             )
@@ -889,7 +957,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                 ctx.tenant,
                 ctx.app_key,
                 ctx.run_id,
-                Some(STEP_TEST_POLL),
+                Some(ctx.at(STEP_TEST_POLL)),
                 "delivery_test_failed",
                 &format!("the test job {test_job_id} ended {status}"),
             )
@@ -904,7 +972,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                 ctx.tenant,
                 ctx.app_key,
                 ctx.run_id,
-                Some(STEP_TEST_POLL),
+                Some(ctx.at(STEP_TEST_POLL)),
                 "delivery_test_failed",
                 &format!(
                     "the test job {test_job_id} succeeded but executed 0 tests; a run that \
@@ -931,7 +999,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                         ctx.tenant,
                         ctx.app_key,
                         ctx.run_id,
-                        Some(STEP_PULL_REQUEST),
+                        Some(ctx.at(STEP_PULL_REQUEST)),
                         "delivery_response_unreadable",
                         &format!("github.pulls_create recorded no number/url/head sha: {output}"),
                     )
@@ -958,7 +1026,8 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             .await?;
             let request_id = format!(
                 "delivery:{}:{}:github.pulls_create",
-                ctx.run_id, STEP_PULL_REQUEST
+                ctx.run_id,
+                ctx.at(STEP_PULL_REQUEST)
             );
             let body = match call_action(
                 &ctx,
@@ -991,7 +1060,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                                 ctx.tenant,
                                 ctx.app_key,
                                 ctx.run_id,
-                                Some(STEP_PULL_REQUEST),
+                                Some(ctx.at(STEP_PULL_REQUEST)),
                                 "delivery_action_refused",
                                 &detail,
                             )
@@ -1006,7 +1075,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                         ctx.tenant,
                         ctx.app_key,
                         ctx.run_id,
-                        Some(STEP_PULL_REQUEST),
+                        Some(ctx.at(STEP_PULL_REQUEST)),
                         "delivery_action_refused",
                         &detail,
                     )
@@ -1021,7 +1090,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                     ctx.tenant,
                     ctx.app_key,
                     ctx.run_id,
-                    Some(STEP_PULL_REQUEST),
+                    Some(ctx.at(STEP_PULL_REQUEST)),
                     "delivery_response_unreadable",
                     &format!(
                         "github.pulls_create answered without number/html_url/head.sha: {body}"
@@ -1137,7 +1206,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                     ctx.tenant,
                     ctx.app_key,
                     ctx.run_id,
-                    Some(STEP_MERGE),
+                    Some(ctx.at(STEP_MERGE)),
                     "delivery_response_unreadable",
                     &format!("github.pulls_merge recorded no merge sha: {output}"),
                 )
@@ -1172,7 +1241,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                     ctx.tenant,
                     ctx.app_key,
                     ctx.run_id,
-                    Some(STEP_MERGE),
+                    Some(ctx.at(STEP_MERGE)),
                     "delivery_merge_refused",
                     &format!("github.pulls_merge reported merged=false: {body}"),
                 )
@@ -1184,7 +1253,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                     ctx.tenant,
                     ctx.app_key,
                     ctx.run_id,
-                    Some(STEP_MERGE),
+                    Some(ctx.at(STEP_MERGE)),
                     "delivery_response_unreadable",
                     &format!("github.pulls_merge answered without a merge sha: {body}"),
                 )
@@ -1345,7 +1414,7 @@ async fn deadline_anchor(
     )
     .bind(ctx.tenant.as_uuid())
     .bind(ctx.run_id)
-    .bind(position)
+    .bind(ctx.at(position))
     .fetch_one(&mut *tx)
     .await
     .map_err(db)?;
@@ -1395,25 +1464,47 @@ async fn call_action(
     idempotency_key: Option<String>,
     request_id: &str,
 ) -> Result<Value, ActionError> {
+    call_as(
+        (ctx.pool, ctx.tenant, ctx.app_key),
+        ctx.run_id,
+        ctx.actor_id,
+        action,
+        input,
+        idempotency_key,
+        request_id,
+    )
+    .await
+}
+
+/// [`call_action`] for a caller that has only the run's id.
+async fn call_as(
+    (pool, tenant, app_key): (&PgPool, TenantId, &str),
+    run_id: Uuid,
+    actor_id: Uuid,
+    action: &str,
+    input: Value,
+    idempotency_key: Option<String>,
+    request_id: &str,
+) -> Result<Value, ActionError> {
     let outcome = invoke(
-        ctx.pool,
+        pool,
         registry(),
-        ctx.tenant,
+        tenant,
         InvokeRequest {
             action: action.to_owned(),
             input,
             precondition: None,
             idempotency_key,
             approval_id: None,
-            actor_id: ctx.actor_id,
+            actor_id,
             actor_kind: "service".to_owned(),
             role: Role::KataExecutor,
             policy: Default::default(),
             authority: Authority::Internal,
             request_id: Some(request_id.to_owned()),
-            trace_id: Some(format!("run:{}", ctx.run_id)),
+            trace_id: Some(format!("run:{run_id}")),
             depth: 1,
-            app_key: ctx.app_key.to_owned(),
+            app_key: app_key.to_owned(),
             usage: None,
             credential_alias: None,
         },
@@ -1431,7 +1522,7 @@ async fn step_action(
     input: Value,
     idempotency_key: Option<String>,
 ) -> Result<Value, Stop> {
-    let request_id = format!("delivery:{}:{position}:{action}", ctx.run_id);
+    let request_id = format!("delivery:{}:{}:{action}", ctx.run_id, ctx.at(position));
     match call_action(ctx, action, input, idempotency_key, &request_id).await {
         Ok(body) => Ok(body),
         Err(error) if error.status >= 500 => Err(Stop::Retry(ExecutorFailure::retryable(format!(
@@ -1445,7 +1536,7 @@ async fn step_action(
                 ctx.tenant,
                 ctx.app_key,
                 ctx.run_id,
-                Some(position),
+                Some(ctx.at(position)),
                 "delivery_action_refused",
                 &detail,
             )
@@ -1457,7 +1548,7 @@ async fn step_action(
 /// The idempotency key of one leg: one key per run and step, so a retried dispatch replays the
 /// stored outcome instead of repeating the write.
 fn step_key(ctx: &Delivery<'_>, position: i32) -> String {
-    format!("run:{}:step:{position}", ctx.run_id)
+    format!("run:{}:step:{}", ctx.run_id, ctx.at(position))
 }
 
 async fn load_steps(
@@ -1491,13 +1582,34 @@ async fn start_step(
     input: &Value,
     scenario_keys: Vec<String>,
 ) -> Result<(), ExecutorFailure> {
-    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
-        .await
-        .map_err(db)?;
-    store::workflow::run::start_step_tx(
-        &mut tx,
+    start_row(
+        ctx.pool,
         ctx.tenant,
         ctx.run_id,
+        ctx.at(position),
+        action,
+        input,
+        scenario_keys,
+    )
+    .await?;
+    Ok(())
+}
+
+/// Open the run's step row at a stored position, answering its id.
+async fn start_row(
+    pool: &PgPool,
+    tenant: TenantId,
+    run_id: Uuid,
+    position: i32,
+    action: &str,
+    input: &Value,
+    scenario_keys: Vec<String>,
+) -> Result<Uuid, ExecutorFailure> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
+    let id = store::workflow::run::start_step_tx(
+        &mut tx,
+        tenant,
+        run_id,
         &NewWorkflowStep {
             position,
             attempt: 1,
@@ -1511,7 +1623,7 @@ async fn start_step(
     .await
     .map_err(db)?;
     tx.commit().await.map_err(db)?;
-    Ok(())
+    Ok(id)
 }
 
 async fn finish_step(
@@ -1520,13 +1632,24 @@ async fn finish_step(
     status: &str,
     output: &Value,
 ) -> Result<(), ExecutorFailure> {
-    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
-        .await
-        .map_err(db)?;
+    let position = ctx.at(position);
+    finish_row(ctx.pool, ctx.tenant, ctx.run_id, position, status, output).await
+}
+
+/// Finish the run's step row at a stored position.
+async fn finish_row(
+    pool: &PgPool,
+    tenant: TenantId,
+    run_id: Uuid,
+    position: i32,
+    status: &str,
+    output: &Value,
+) -> Result<(), ExecutorFailure> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
     store::workflow::run::finish_step_tx(
         &mut tx,
-        ctx.tenant,
-        ctx.run_id,
+        tenant,
+        run_id,
         position,
         1,
         status,
@@ -1903,7 +2026,7 @@ async fn green_check(
         ctx.tenant,
         ctx.app_key,
         ctx.run_id,
-        Some(STEP_CI_RECORD),
+        Some(ctx.at(STEP_CI_RECORD)),
         class,
         &detail,
     )
@@ -2030,7 +2153,7 @@ async fn gate_step(
                     &mut tx,
                     ctx.tenant,
                     ctx.run_id,
-                    position,
+                    ctx.at(position),
                     1,
                     "succeeded",
                     &output,
@@ -2070,7 +2193,7 @@ async fn gate_step(
                     &mut tx,
                     ctx.tenant,
                     ctx.run_id,
-                    position,
+                    ctx.at(position),
                     1,
                     "failed",
                     &output,
@@ -2117,7 +2240,7 @@ async fn gate_step(
                 ctx.tenant,
                 ctx.app_key,
                 ctx.run_id,
-                Some(position),
+                Some(ctx.at(position)),
                 "delivery_gate_conflict",
                 &detail,
             )
@@ -2165,7 +2288,7 @@ async fn gate_step(
             ctx.tenant,
             ctx.run_id,
             &NewWorkflowStep {
-                position,
+                position: ctx.at(position),
                 attempt: 1,
                 node_id: None,
                 action: gate.to_owned(),
@@ -2198,7 +2321,7 @@ async fn recorded_id(
             ctx.tenant,
             ctx.app_key,
             ctx.run_id,
-            Some(position),
+            Some(ctx.at(position)),
             "delivery_response_unreadable",
             &format!("{what} recorded no id: {output}"),
         )
