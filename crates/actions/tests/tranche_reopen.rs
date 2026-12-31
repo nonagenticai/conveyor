@@ -2083,8 +2083,9 @@ async fn terminal_close_ignores_retired_successor_tranches() {
 async fn review_tranche_after_reset_authorises_the_successor() {
     let (pg, running, seeded, programme, delegation) = review_fixture().await;
     let tenant = seeded.tenant_id;
-    let reviewed = tranche(&pg, tenant, programme, 0, "planned").await;
+    let reviewed = tranche(&pg, tenant, programme, 0, "closed").await;
     let successor = tranche(&pg, tenant, programme, 1, "planned").await;
+    let _earlier = complete_continue_review(&pg, &running, &seeded, programme, reviewed).await;
     reopen(&pg, &seeded, reviewed, "planned").await;
     let before_row = tranche_row(&pg, tenant, reviewed).await;
     let before_successor = tranche_row(&pg, tenant, successor).await;

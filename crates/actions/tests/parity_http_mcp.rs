@@ -11194,6 +11194,7 @@ fn spine_samples() -> Vec<Sample> {
                     "id": ctx.pop("tranches.review"),
                     "decision": "continue",
                     "evidence": {},
+                    "delegation_ref": Uuid::now_v7(),
                 })
             });
             expecting(sample, 409)

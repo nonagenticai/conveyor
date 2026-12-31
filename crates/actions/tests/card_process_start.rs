@@ -406,6 +406,19 @@ async fn bulk_pull_cards(
     template
 }
 
+async fn approve_card_done(pg: &support::Pg, seeded: &support::Seeded, card: &str) {
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, card_id, gate, kind, status, meta)
+         VALUES ($1, $2, 'card_done', 'card_dod', 'approved',
+                 '{\"evidence\": [\"finished for the automatic-pull test\"]}'::jsonb)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(card).expect("the card id"))
+    .execute(&pg.super_pool)
+    .await
+    .expect("the approved card_done gate");
+}
+
 async fn move_card(running: &support::Running, card: &str, list: &str) {
     let etag = etag_of_card(running, card).await;
     let (status, body) = running
@@ -585,6 +598,7 @@ async fn finishing_one_card_pulls_exactly_one_more() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("an active card");
+    approve_card_done(&pg, &seeded, &one_active.to_string()).await;
     move_card(&running, &one_active.to_string(), &done).await;
 
     let next = pull_pg(&pg, &seeded, &board).await;
