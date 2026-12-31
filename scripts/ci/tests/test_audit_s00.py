@@ -170,7 +170,7 @@ def output_problems(outputs: list[dict], pages: dict[str, str]) -> list[str]:
         if not isinstance(provenance.get("commit"), str) or not provenance["commit"].strip():
             problems.append(f"{ident}: no recorded commit")
         owner = provenance.get("owner")
-        if not owner or owner in ("conveyor-e2e",):
+        if not owner or owner in ("FR Test", "conveyor-e2e"):
             problems.append(f"{ident}: owner {owner!r} is not a real author")
         page = pages.get(ident, "")
         lower = page.lower()
@@ -282,7 +282,7 @@ class AuditS00(unittest.TestCase):
         ]
         self.assertEqual(output_problems(fixtures, {"o1": "<main>real body</main>"}), [])
         bad_owner = json.loads(json.dumps(fixtures))
-        bad_owner[0]["provenance"]["owner"] = "conveyor-e2e"
+        bad_owner[0]["provenance"]["owner"] = "FR Test"
         self.assertTrue(output_problems(bad_owner, {"o1": "<main>real body</main>"}))
         bad_page = output_problems(fixtures, {"o1": "<main>TODO placeholder output</main>"})
         self.assertTrue(bad_page)

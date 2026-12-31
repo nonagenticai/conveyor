@@ -227,7 +227,7 @@ class T2Acceptance(unittest.TestCase):
         cases = [
             ({"provenance": {**good["provenance"], "gate": ""}}, "recorded gate"),
             ({"provenance": {**good["provenance"], "commit": " "}}, "recorded commit"),
-            ({"provenance": {**good["provenance"], "owner": "conveyor-e2e"}}, "placeholder owner"),
+            ({"provenance": {**good["provenance"], "owner": "FR Test"}}, "placeholder owner"),
             ({"provenance": {**good["provenance"], "owner": "conveyor-e2e"}}, "placeholder owner"),
             ({"body": "TODO: write the closure review later"}, "placeholder/TODO"),
         ]

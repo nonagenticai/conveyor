@@ -210,7 +210,7 @@ def output_problems(outputs: list[dict], pages: dict[str, str]) -> list[str]:
         if not isinstance(provenance.get("commit"), str) or not provenance["commit"].strip():
             problems.append(f"{ident}: no recorded commit")
         owner = provenance.get("owner")
-        if not owner or owner in ("conveyor-e2e",):
+        if not owner or owner in ("FR Test", "conveyor-e2e"):
             problems.append(f"{ident}: owner {owner!r} is not a real author")
         page = pages.get(ident, "")
         if PLACEHOLDER.search(page):
@@ -425,7 +425,7 @@ class ProvenanceGapTests(unittest.TestCase):
         for mutate in (
             lambda rows: rows[0]["provenance"].update(gate=""),
             lambda rows: rows[0]["provenance"].update(commit=""),
-            lambda rows: rows[0]["provenance"].update(owner="conveyor-e2e"),
+            lambda rows: rows[0]["provenance"].update(owner="FR Test"),
         ):
             bad = json.loads(json.dumps(fixtures))
             mutate(bad)
