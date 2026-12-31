@@ -24,16 +24,48 @@ bad() { echo "FAIL: $*" >&2; fail=1; }
 
 if wants T0C.1; then
   if python3 - <<'PY'
+import hashlib
 import json
+import re
+import subprocess
 from pathlib import Path
 
 receipt = json.loads(Path("docs/evidence/rework/T0/scenario-runs.json").read_text(encoding="utf-8"))
 assert receipt.get("schema") == "scenario-runs/v1", receipt.get("schema")
 assert receipt.get("project") == "T0"
-baseline = json.loads(Path("docs/evidence/conformance-baseline.json").read_text(encoding="utf-8"))
-pin = (baseline.get("snapshot") or {}).get("git_sha")
-assert pin, "the conformance baseline carries no snapshot git_sha"
-assert (receipt.get("snapshot") or {}).get("git_sha") == pin, (receipt.get("snapshot"), pin)
+pin = json.loads(Path("docs/evidence/design-pack-snapshot-pin.json").read_text(encoding="utf-8"))
+assert pin.get("schema") == "design-pack-snapshot-pin/v1", pin.get("schema")
+commit = str(pin.get("bundle_commit") or "")
+assert re.fullmatch(r"[0-9a-fA-F]{40}", commit), commit
+bundle = subprocess.run(
+    ["git", "show", f"{commit}:docs/design/data/manifest.json"], capture_output=True
+)
+assert bundle.returncode == 0, (
+    f"snapshot pin bundle_commit {commit} carries no readable docs/design/data/manifest.json"
+)
+pin_sha = str(pin.get("bundle_manifest_sha256") or "")
+assert re.fullmatch(r"[0-9a-fA-F]{64}", pin_sha), pin_sha
+assert hashlib.sha256(bundle.stdout).hexdigest() == pin_sha.lower(), (
+    "snapshot pin bundle_manifest_sha256 does not match its bundle manifest"
+)
+manifest = json.loads(bundle.stdout.decode("utf-8"))
+snapshot_sha = str(manifest.get("git_sha") or "")
+assert re.fullmatch(r"[0-9a-fA-F]{40}", snapshot_sha), snapshot_sha
+assert manifest.get("generated_at") == pin.get("generated_at"), (
+    manifest.get("generated_at"),
+    pin.get("generated_at"),
+)
+installed = Path("docs/design/data/manifest.json")
+if installed.is_file():
+    installed_manifest = json.loads(installed.read_text(encoding="utf-8"))
+    assert str(installed_manifest.get("git_sha") or "") == snapshot_sha, (
+        installed_manifest.get("git_sha"),
+        snapshot_sha,
+    )
+assert (receipt.get("snapshot") or {}).get("git_sha") == snapshot_sha, (
+    receipt.get("snapshot"),
+    snapshot_sha,
+)
 assert len(str(receipt.get("source_sha") or "")) == 40, receipt.get("source_sha")
 runs = receipt.get("runs") or []
 assert len(runs) == 12, len(runs)

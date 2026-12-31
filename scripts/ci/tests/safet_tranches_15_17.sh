@@ -6,7 +6,7 @@
 # refinement cadences and the tranche-16 retro with a lesson, the five published PI outputs
 # (PI plan for tranche-16/17 and PI objectives for tranche-15/16/17), the superseding T10
 # closure review (latest, Open items None.), the T10 acceptance receipt and claims verdict,
-# the 2026-12-25 study snapshot and derived count records. Three pure-Python negative fixtures
+# the 2026-12-25 study snapshot and derived count records. Five pure-Python negative fixtures
 # prove the predicates refuse a missing PI plan, a non-human plan approval and a non-None
 # closure-review Open items section.
 #
@@ -14,7 +14,7 @@
 # @verify=T10SAFE.2 the five PI outputs are published, tranche 15-17 conformance gaps are clear and the tranche-16 retro is closed with a lesson
 # @verify=T10SAFE.3 the superseding T10 closure review is the latest T10 closure-review output, reads Open items None., and no T10 SAFe rework package stays open
 # @verify=T10SAFE.4 the post-reset T10 receipt is honestly red naming project_in_unauthorised_tranche:T10, project:T10 is honestly UNPROVEN, the 2026-12-27 study snapshot agrees with outputs.js and the pins, and the baseline is the owner-accepted record
-# @verify=T10SAFE.5 the live-governance harness passes under T10_REQUIRE_LIVE, claims27 states the snapshot count and the four negative fixtures refuse
+# @verify=T10SAFE.5 the live-governance harness passes under T10_REQUIRE_LIVE, claims27 states the snapshot count and the five negative fixtures refuse
 #
 # Usage: bash scripts/ci/tests/safet_tranches_15_17.sh [T10SAFE.1 .. T10SAFE.5]
 #        bash scripts/ci/tests/safet_tranches_15_17.sh --self-test
@@ -48,11 +48,11 @@ Scenarios (no argument runs all five):
              review, and no T10-owned open P1/P2 pi_*/retro_* rework package
   T10SAFE.4  T10 receipt honestly red at the post-reset snapshot, project:T10 UNPROVEN, claims outputs ==
              outputs.js, 2026-12-25 study snapshot count == outputs and page §5 cites it,
-             PROGRAMME-PROGRESS and shortcut register state the count, blocker manifest sha ==
-             pin bundle manifest sha, and only A1/M1 are P0 rework packages
+             PROGRAMME-PROGRESS and shortcut register state the count, the pinned bundle
+             manifest and installed manifest agree with the pin, and only A1/M1 are P0 rework packages
   T10SAFE.5  T10_REQUIRE_LIVE=1 t10_live_governance.sh --all, claims27 header states the
              snapshot count, and the four pure-Python negative fixtures refuse
-  --self-test  run only the four negative fixtures on synthetic inputs
+  --self-test  run only the five negative fixtures on synthetic inputs
 EOF
   exit 0
 fi
@@ -73,6 +73,7 @@ run() {
   if python3 -I - "$ROOT" "$sid" <<'PY'
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import pathlib
@@ -1193,6 +1194,76 @@ def check_safe3() -> str:
     )
 
 
+def snapshot_pin_problems(
+    pin: object,
+    bundle_manifest: object,
+    bundle_raw: bytes | None,
+    bundle_outputs: int | None,
+    installed_manifest: object,
+    outputs_count: int,
+) -> list[str]:
+    """Validate the current snapshot through the pin's immutable bundle manifest, the bundle's
+    outputs.js and the installed manifest when the design pack is materialised."""
+    problems: list[str] = []
+    if not isinstance(pin, dict):
+        return [f"{PIN} is not an object"]
+    if pin.get("schema") != "design-pack-snapshot-pin/v1":
+        problems.append(f"{PIN} schema is {pin.get('schema')!r}")
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", str(pin.get("bundle_commit") or "")):
+        problems.append(f"{PIN} bundle_commit is not a 40-hex commit")
+    pin_sha = str(pin.get("bundle_manifest_sha256") or pin.get("bundle_manifest_sha") or "")
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", pin_sha):
+        problems.append(f"{PIN} carries no valid bundle manifest sha")
+    if pin.get("outputs") != outputs_count:
+        problems.append(f"{PIN} outputs {pin.get('outputs')!r} != output count {outputs_count}")
+    if bundle_raw is None:
+        problems.append("pinned bundle docs/design/data/manifest.json is unreadable")
+    else:
+        actual = hashlib.sha256(bundle_raw).hexdigest()
+        if pin_sha and actual.lower() != pin_sha.lower():
+            problems.append(
+                f"{PIN} bundle manifest sha {pin_sha} != pinned bundle manifest sha256 {actual}"
+            )
+    if not isinstance(bundle_manifest, dict):
+        problems.append("pinned bundle manifest is not an object")
+    else:
+        generated = str(pin.get("generated_at") or "")
+        if str(bundle_manifest.get("generated_at") or "") != generated:
+            problems.append(
+                f"{PIN} generated_at {generated!r} != pinned bundle manifest "
+                f"{bundle_manifest.get('generated_at')!r}"
+            )
+        git_sha = str(bundle_manifest.get("git_sha") or "")
+        if not re.fullmatch(r"[0-9a-fA-F]{40}", git_sha):
+            problems.append("pinned bundle manifest carries no 40-hex git_sha")
+        elif git_sha != POST_RESET_SNAPSHOT_SHA:
+            problems.append(
+                f"pinned bundle manifest git_sha {git_sha!r} != post-reset snapshot "
+                f"{POST_RESET_SNAPSHOT_SHA!r}"
+            )
+        if bundle_outputs is None:
+            problems.append("pinned bundle docs/design/docs/outputs.js is unreadable")
+        elif bundle_outputs != outputs_count:
+            problems.append(
+                f"pinned bundle outputs.js carries {bundle_outputs} outputs != output count {outputs_count}"
+            )
+        if installed_manifest is not None:
+            if not isinstance(installed_manifest, dict):
+                problems.append("docs/design/data/manifest.json is not an object")
+            else:
+                if str(installed_manifest.get("git_sha") or "") != git_sha:
+                    problems.append(
+                        f"installed manifest git_sha {installed_manifest.get('git_sha')!r} != "
+                        f"pinned bundle manifest git_sha {git_sha!r}"
+                    )
+                if str(installed_manifest.get("generated_at") or "") != generated:
+                    problems.append(
+                        f"installed manifest generated_at {installed_manifest.get('generated_at')!r} != "
+                        f"pin generated_at {generated!r}"
+                    )
+    return problems
+
+
 def check_safe4() -> str:
     installed = pack_installed()
     receipt = load_json("docs/evidence/rework/T10.json")
@@ -1308,8 +1379,35 @@ def check_safe4() -> str:
 
     pin = load_json(PIN)
     require(isinstance(pin, dict), f"{PIN} is not an object")
-    pin_sha = pin.get("bundle_manifest_sha256") or pin.get("bundle_manifest_sha")
-    require(nonempty(str(pin_sha or "")), f"{PIN} carries no bundle manifest sha")
+    pin_commit = str(pin.get("bundle_commit") or "")
+    bundle_raw = None
+    bundle_manifest = None
+    bundle_outputs = None
+    if re.fullmatch(r"[0-9a-fA-F]{40}", pin_commit):
+        proc = subprocess.run(
+            ["git", "show", f"{pin_commit}:docs/design/data/manifest.json"],
+            cwd=ROOT,
+            capture_output=True,
+        )
+        if proc.returncode == 0:
+            bundle_raw = proc.stdout
+            try:
+                bundle_manifest = json.loads(bundle_raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                bundle_manifest = None
+        outs = subprocess.run(
+            ["git", "show", f"{pin_commit}:docs/design/docs/outputs.js"],
+            cwd=ROOT,
+            capture_output=True,
+        )
+        if outs.returncode == 0:
+            rows = parse_outputs_index(outs.stdout.decode("utf-8", "replace"))
+            bundle_outputs = len(rows) if rows else None
+    installed_manifest = load_json("docs/design/data/manifest.json") if installed else None
+    problems = snapshot_pin_problems(
+        pin, bundle_manifest, bundle_raw, bundle_outputs, installed_manifest, outputs_count
+    )
+    require(not problems, f"snapshot pin/installed manifest: {'; '.join(problems)}")
     if (ROOT / BLOCKER).is_file():
         blocker = load_json(BLOCKER)
         require(isinstance(blocker, dict), f"{BLOCKER} is not an object")
@@ -1317,23 +1415,17 @@ def check_safe4() -> str:
         recorded_sha = recorded.get("manifest_sha256")
         require(nonempty(str(recorded_sha or "")), f"{BLOCKER} recorded_from.manifest_sha256 is missing")
         require(
-            str(recorded_sha).lower() == str(pin_sha).lower(),
-            f"{BLOCKER} recorded_from.manifest_sha256 {recorded_sha} != snapshot pin bundle manifest sha {pin_sha}",
+            str(recorded_sha).lower() == str(pin.get("bundle_manifest_sha256") or pin.get("bundle_manifest_sha") or "").lower(),
+            f"{BLOCKER} recorded_from.manifest_sha256 {recorded_sha} != snapshot pin bundle manifest sha {pin.get('bundle_manifest_sha256')}",
         )
     else:
         baseline = load_json(BASELINE)
         require(isinstance(baseline, dict), f"{BASELINE} is not an object")
-        snap = baseline.get("snapshot") if isinstance(baseline.get("snapshot"), dict) else {}
-        b_sha = snap.get("manifest_sha256")
-        require(nonempty(str(b_sha or "")), f"{BASELINE} snapshot.manifest_sha256 is missing")
         require(
-            str(b_sha).lower() == str(pin_sha).lower(),
-            f"{BASELINE} snapshot.manifest_sha256 {b_sha} != snapshot pin bundle manifest sha {pin_sha}",
+            isinstance(baseline.get("entries"), list) and baseline["entries"],
+            f"{BASELINE} carries no accepted entries",
         )
-        require(
-            snap.get("outputs") == outputs_count,
-            f"{BASELINE} snapshot.outputs {snap.get('outputs')!r} != output count {outputs_count}",
-        )
+        require(nonempty(str(baseline.get("accepted_by") or "")), f"{BASELINE} carries no accepted_by")
 
     if installed:
         rework = load_rework()
@@ -1371,7 +1463,7 @@ def check_safe4() -> str:
     return (
         f"T10 receipt honestly red at the post-reset snapshot naming the tranche gap ({len(checks)} checks), project:T10 UNPROVEN, {count_note} "
         f"{outputs_count}, {STUDY_DIR} and page §5/dossier/register agree, blocker manifest sha == pin, "
-        "the baseline and pin agree"
+        "the pinned bundle manifest and installed manifest agree and the baseline is the owner-accepted record"
     )
 
 
@@ -1475,9 +1567,59 @@ def negatives_self_test() -> str:
         body_match_problems({}, expected_bodies),
         "negative fixture (d): a missing body file was not refused",
     )
+    # (e) The snapshot pin must match its immutable bundle manifest, the bundle outputs and the
+    # installed manifest when the design pack is materialised.
+    bundle_raw = json.dumps(
+        {
+            "git_sha": POST_RESET_SNAPSHOT_SHA,
+            "generated_at": "2026-12-30T07:19:56.067332+00:00",
+        },
+        sort_keys=True,
+    ).encode("utf-8")
+    bundle_manifest = json.loads(bundle_raw)
+    good_pin = {
+        "schema": "design-pack-snapshot-pin/v1",
+        "bundle_commit": "a" * 40,
+        "bundle_manifest_sha256": hashlib.sha256(bundle_raw).hexdigest(),
+        "generated_at": bundle_manifest["generated_at"],
+        "outputs": 3,
+    }
+    good_installed = {
+        "git_sha": POST_RESET_SNAPSHOT_SHA,
+        "generated_at": good_pin["generated_at"],
+    }
+    require(
+        snapshot_pin_problems(good_pin, bundle_manifest, bundle_raw, 3, good_installed, 3) == [],
+        "negative fixture (e): the valid synthetic snapshot pin was refused",
+    )
+    bad_pin = dict(good_pin, bundle_manifest_sha256="0" * 64)
+    require(
+        snapshot_pin_problems(bad_pin, bundle_manifest, bundle_raw, 3, good_installed, 3),
+        "negative fixture (e): a wrong pin bundle manifest sha was not refused",
+    )
+    bad_pin = dict(good_pin, outputs=2)
+    require(
+        snapshot_pin_problems(bad_pin, bundle_manifest, bundle_raw, 3, good_installed, 3),
+        "negative fixture (e): a wrong pin outputs count was not refused",
+    )
+    bad_pin = dict(good_pin, generated_at="1999-01-01T00:00:00+00:00")
+    require(
+        snapshot_pin_problems(bad_pin, bundle_manifest, bundle_raw, 3, good_installed, 3),
+        "negative fixture (e): a wrong pin generated_at was not refused",
+    )
+    require(
+        snapshot_pin_problems(good_pin, bundle_manifest, bundle_raw, 3, good_installed, 2),
+        "negative fixture (e): a wrong observed output count was not refused",
+    )
+    bad_installed = dict(good_installed, git_sha="b" * 40)
+    require(
+        snapshot_pin_problems(good_pin, bundle_manifest, bundle_raw, 3, bad_installed, 3),
+        "negative fixture (e): a wrong installed manifest git_sha was not refused",
+    )
     return (
         "negative fixtures (a) missing tranche-17 pi-plan, (b) non-human plan approval, "
-        "(c) non-None Open items and (d) body-file/published-body mismatch all refuse"
+        "(c) non-None Open items, (d) body-file/published-body mismatch and "
+        "(e) snapshot pin/installed manifest mismatch all refuse"
     )
 
 
@@ -1554,7 +1696,7 @@ run T10SAFE.1 "three PI cadences materialised with human plan approval, three re
 run T10SAFE.2 "five PI outputs published; tranche 15-17 conformance gaps absent; tranche-16 retro closed with lesson"
 run T10SAFE.3 "superseding T10 closure review latest with Open items None., act pack present, successor pointer, no open T10 SAFe rework package"
 run T10SAFE.4 "T10 receipt honestly red naming the post-reset tranche gap, project:T10 UNPROVEN, study snapshot 2026-12-27 and derived count/pin records agree"
-run T10SAFE.5 "t10_live_governance --all under T10_REQUIRE_LIVE, claims27 states the count, and the four negative fixtures refuse"
+run T10SAFE.5 "t10_live_governance --all under T10_REQUIRE_LIVE, claims27 states the count, and the five negative fixtures refuse"
 
 [ "$fail" -eq 0 ] || exit 1
 echo "safet tranches 15-17 ok"

@@ -24,8 +24,8 @@
 #                   lineage carries a successor pointer, and claim truth reports no open item.
 # @verify=W2CLOSE.T1.2 — the T1 acceptance receipt is honestly red at the post-reset snapshot with its expected failing checks, the claims
 #                   ledger records project:T1 UNPROVEN on the U3.3 behavioural proof rule, the 2026-12-25 study snapshot, study page,
-#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance baseline and
-#                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
+#                   PROGRAMME-PROGRESS, shortcut register, claims27 pin and the snapshot pin's bundle
+#                   manifest agree with the installed manifest, and a falsely PROVEN claim refuses.
 # @verify=W2CLOSE.T2.1 — the superseding T2 closure review is the latest published T2 closure
 #                   review, active and publishable with `## Open items` None. discharging the
 #                   v1-t2-* items, its act pack holds the inputs, outputs, publish gate read-back
@@ -33,8 +33,8 @@
 #                   claim truth reports no open item.
 # @verify=W2CLOSE.T2.2 — the T2 acceptance receipt is honestly red at the post-reset snapshot with its expected failing checks, the claims
 #                   ledger records project:T2 UNPROVEN on the U3.3 behavioural proof rule, the 2026-12-25 study snapshot, study page,
-#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance baseline and
-#                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
+#                   PROGRAMME-PROGRESS, shortcut register, claims27 pin and the snapshot pin's bundle
+#                   manifest agree with the installed manifest, and a falsely PROVEN claim refuses.
 # @verify=W2CLOSE.T20.1 — the T20 closure gate is approved by the distinct human approver
 #                   conveyor-approver under the standing delegation, the closure asset is approved,
 #                   the live project row stays active, acceptance/programme/T20.toml pins the
@@ -43,8 +43,8 @@
 #                   draft asset or changed project/manifest pin is refused.
 # @verify=W2CLOSE.T20.2 — the T20 acceptance receipt is green at the post-reset snapshot (approved frozen scope baseline, #4158), the claims
 #                   ledger records project:T20 UNPROVEN on the U3.3 behavioural proof rule, the 2026-12-25 study snapshot, study page,
-#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance baseline and
-#                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
+#                   PROGRAMME-PROGRESS, shortcut register, claims27 pin and the snapshot pin's bundle
+#                   manifest agree with the installed manifest, and a falsely PROVEN claim refuses.
 # @verify=W2BEH.1 — the T1, T2 and T10 acceptance receipts are honestly red at the post-reset snapshot
 #                   with their expected failing checks; the T2 manifest declares behavioural scenarios
 #                   and scope coverage, and the keyed scenario-runs receipts for T2/T13/T16/T20 bind the
@@ -55,7 +55,7 @@
 #                   projects) and project:T20 UNPROVEN on the U3.3 missing scenario run;
 #                   verify-claims --check exits 0
 # @verify=W2BEH.3 — the post-reset snapshot pin d93d77a9e1 (2,716 outputs), study figures, page §5, PROGRAMME-PROGRESS, shortcut register,
-#                   claims27 and the accepted conformance baseline agree with the installed manifest;
+#                   claims27 and the pinned bundle manifest agree with the installed manifest;
 #                   closure-open-items --check exits 0
 # @verify=W2BEH.4 — verify-project resolves the repository evidence root past the design-pack pages and
 #                   refuses a scenario-run receipt missing source_sha/scenario_files or with a changed
@@ -97,7 +97,7 @@ Scenarios (no argument runs all ten):
                  claims27 records agree with the installed manifest, falsely PROVEN claim refused
   W2BEH.1       T1/T2/T10 receipts honestly red at the post-reset snapshot; T2/T13/T16/T20 keyed scenario-runs receipts bind snapshot/source_sha/scenario_files
   W2BEH.2       claims ledger: project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt), project:T20 UNPROVEN on the missing scenario run; verify-claims --check
-  W2BEH.3       snapshot pin d93d77a9e1/2,716 outputs, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
+  W2BEH.3       snapshot pin d93d77a9e1/2,716 outputs, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and the pinned bundle manifest agree; closure-open-items --check
   W2BEH.4       verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)
   --self-test    run only the pure negative fixtures on synthetic inputs
 EOF
@@ -911,6 +911,130 @@ def study_figure_problems(study_doc: object, count: int) -> list[str]:
     return problems
 
 
+def _outputs_count_from_js(text: str) -> int | None:
+    prefix = "window.CONVEYOR_OUTPUTS = "
+    raw = text.strip()
+    if not raw.startswith(prefix):
+        return None
+    try:
+        document = json.loads(raw[len(prefix):].rstrip().rstrip(";"))
+    except (json.JSONDecodeError, ValueError):
+        return None
+    outputs = document.get("outputs") if isinstance(document, dict) else None
+    return len(outputs) if isinstance(outputs, list) else None
+
+
+def pinned_bundle_manifest(pin: object) -> tuple[dict | None, bytes | None]:
+    """The manifest at the pin's immutable bundle commit, read from git.
+
+    Returns `(manifest, raw_bytes)`; `(None, None)` when the pin names no valid 40-hex
+    commit or the commit carries no readable docs/design/data/manifest.json.
+    """
+    if not isinstance(pin, dict):
+        return None, None
+    commit = str(pin.get("bundle_commit") or "")
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", commit):
+        return None, None
+    proc = subprocess.run(
+        ["git", "-C", str(ROOT), "show", f"{commit}:docs/design/data/manifest.json"],
+        capture_output=True,
+    )
+    if proc.returncode != 0:
+        return None, None
+    raw = proc.stdout
+    try:
+        return json.loads(raw.decode("utf-8")), raw
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None, raw
+
+
+def pinned_snapshot_problems(pin: object, count: int, installed_manifest: object) -> list[str]:
+    """Verify the current snapshot identity through the pin's bundle manifest.
+
+    The conformance baseline is a historical accepted record for an earlier snapshot and is
+    not rewritten when the pin advances; the pin names the immutable bundle commit whose
+    docs/design/data/manifest.json carries the current git_sha, generated_at, sha256 and the
+    outputs count the installed manifest and receipts must match.
+    """
+    problems: list[str] = []
+    if not isinstance(pin, dict):
+        return [f"{PIN} is not an object"]
+    if pin.get("schema") != "design-pack-snapshot-pin/v1":
+        problems.append(f"{PIN} schema is {pin.get('schema')!r}")
+    commit = str(pin.get("bundle_commit") or "")
+    pin_sha = str(pin.get("bundle_manifest_sha256") or pin.get("bundle_manifest_sha") or "")
+    generated = str(pin.get("generated_at") or "")
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", commit):
+        problems.append(f"{PIN} bundle_commit is not a 40-hex commit")
+        commit = ""
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", pin_sha):
+        problems.append(f"{PIN} carries no valid bundle_manifest_sha256")
+    if pin.get("outputs") != count:
+        problems.append(f"{PIN} outputs {pin.get('outputs')!r} != output count {count}")
+    if not generated:
+        problems.append(f"{PIN} carries no generated_at")
+    bundle_manifest = None
+    if commit:
+        bundle_manifest, bundle_raw = pinned_bundle_manifest(pin)
+        if bundle_raw is None:
+            problems.append(
+                f"{PIN} bundle_commit {commit} carries no readable docs/design/data/manifest.json"
+            )
+        else:
+            actual = hashlib.sha256(bundle_raw).hexdigest()
+            if pin_sha and actual.lower() != pin_sha.lower():
+                problems.append(
+                    f"{PIN} bundle_manifest_sha256 {pin_sha} != pinned bundle manifest sha256 {actual}"
+                )
+            if bundle_manifest is None:
+                problems.append("pinned bundle manifest is not valid JSON")
+        if isinstance(bundle_manifest, dict):
+            if str(bundle_manifest.get("generated_at") or "") != generated:
+                problems.append(
+                    f"{PIN} generated_at {generated!r} != pinned bundle manifest "
+                    f"{bundle_manifest.get('generated_at')!r}"
+                )
+            if not re.fullmatch(r"[0-9a-fA-F]{40}", str(bundle_manifest.get("git_sha") or "")):
+                problems.append("pinned bundle manifest carries no 40-hex git_sha")
+            outs = subprocess.run(
+                ["git", "-C", str(ROOT), "show", f"{commit}:docs/design/docs/outputs.js"],
+                capture_output=True,
+            )
+            if outs.returncode != 0:
+                problems.append("pinned bundle docs/design/docs/outputs.js is unreadable")
+            else:
+                bundle_count = _outputs_count_from_js(outs.stdout.decode("utf-8", "replace"))
+                if bundle_count is None:
+                    problems.append("pinned bundle outputs.js is unreadable")
+                elif bundle_count != count:
+                    problems.append(
+                        f"pinned bundle outputs.js carries {bundle_count} outputs != output count {count}"
+                    )
+                elif pin.get("outputs") != bundle_count:
+                    problems.append(
+                        f"{PIN} outputs {pin.get('outputs')!r} != pinned bundle outputs.js {bundle_count}"
+                    )
+    if installed_manifest is not None:
+        if not isinstance(installed_manifest, dict):
+            problems.append("docs/design/data/manifest.json is not an object")
+        else:
+            if str(installed_manifest.get("generated_at") or "") != generated:
+                problems.append(
+                    f"{PIN} generated_at {generated!r} != installed manifest "
+                    f"{installed_manifest.get('generated_at')!r}"
+                )
+            if not re.fullmatch(r"[0-9a-fA-F]{40}", str(installed_manifest.get("git_sha") or "")):
+                problems.append("installed manifest carries no 40-hex git_sha")
+            if isinstance(bundle_manifest, dict) and str(
+                installed_manifest.get("git_sha") or ""
+            ) != str(bundle_manifest.get("git_sha") or ""):
+                problems.append(
+                    f"installed manifest git_sha {installed_manifest.get('git_sha')!r} != "
+                    f"pinned bundle manifest git_sha {bundle_manifest.get('git_sha')!r}"
+                )
+    return problems
+
+
 def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> list[str]:
     problems: list[str] = []
     claim_outputs = [r for r in rows if isinstance(r, dict) and r.get("kind") == "output"]
@@ -934,6 +1058,21 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
         count = len(claim_outputs)
         if count == 0:
             problems.append("claims.json carries no output rows")
+    # Current snapshot identity comes from the pin's bundle manifest (and the installed
+    # manifest when the pack is materialised), not from the historical conformance-baseline
+    # header: the accepted baseline is an earlier snapshot and is not rewritten by a refresh.
+    pin_path = ROOT / PIN
+    pin = None
+    if not pin_path.is_file():
+        problems.append(f"{PIN} is missing")
+    else:
+        try:
+            pin = json.loads(pin_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            problems.append(f"{PIN} is not valid JSON: {error}")
+        if pin is not None and not isinstance(pin, dict):
+            problems.append(f"{PIN} is not an object")
+            pin = None
     token = str(count)
     formatted = f"{count:,}"
 
@@ -949,7 +1088,12 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
             problems.append(f"{STUDY_DIR}/figures.json is not valid JSON: {error}")
         if study_doc is not None:
             problems.extend(study_figure_problems(study_doc, count))
-            if installed and isinstance(manifest, dict) and isinstance(study_doc, dict):
+            identity_manifest = manifest if installed and isinstance(manifest, dict) else None
+            identity_label = "installed manifest"
+            if identity_manifest is None and isinstance(pin, dict):
+                identity_manifest, _ = pinned_bundle_manifest(pin)
+                identity_label = "pinned bundle manifest"
+            if isinstance(identity_manifest, dict) and isinstance(study_doc, dict):
                 study_manifest = study_doc.get("manifest")
                 if not isinstance(study_manifest, dict):
                     figures = study_doc.get("figures") if isinstance(study_doc.get("figures"), dict) else {}
@@ -958,12 +1102,12 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
                     problems.append(f"{STUDY_DIR}/figures.json carries no manifest identity")
                 else:
                     for field in ("generated_at", "git_sha"):
-                        if manifest.get(field) and str(study_manifest.get(field)) != str(manifest.get(field)):
+                        if identity_manifest.get(field) and str(study_manifest.get(field)) != str(identity_manifest.get(field)):
                             problems.append(
                                 f"{STUDY_DIR} manifest {field} {study_manifest.get(field)!r} "
-                                f"!= installed manifest {manifest.get(field)!r}"
+                                f"!= {identity_label} {identity_manifest.get(field)!r}"
                             )
-                    inst_mig = manifest.get("migration") if isinstance(manifest.get("migration"), dict) else {}
+                    inst_mig = identity_manifest.get("migration") if isinstance(identity_manifest.get("migration"), dict) else {}
                     study_mig = study_manifest.get("migration") if isinstance(study_manifest.get("migration"), dict) else {}
                     if (
                         inst_mig.get("version") is not None
@@ -972,11 +1116,11 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
                     ):
                         problems.append(
                             f"{STUDY_DIR} migration version {study_mig.get('version')!r} "
-                            f"!= installed manifest {inst_mig.get('version')!r}"
+                            f"!= {identity_label} {inst_mig.get('version')!r}"
                         )
-                    if manifest.get("tenant") and study_manifest.get("tenant") and manifest.get("tenant") != study_manifest.get("tenant"):
+                    if identity_manifest.get("tenant") and study_manifest.get("tenant") and identity_manifest.get("tenant") != study_manifest.get("tenant"):
                         problems.append(
-                            f"{STUDY_DIR} tenant {study_manifest.get('tenant')!r} != installed manifest {manifest.get('tenant')!r}"
+                            f"{STUDY_DIR} tenant {study_manifest.get('tenant')!r} != {identity_label} {identity_manifest.get('tenant')!r}"
                         )
 
     # Study page §5 cites the snapshot and the count.
@@ -1044,36 +1188,8 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
         if token not in comments and formatted not in comments:
             problems.append(f"claims27.sh header comment does not state the {formatted}-output snapshot count")
 
-    # Snapshot pin and the accepted conformance baseline agree.
-    pin_path = ROOT / PIN
-    pin = None
-    pin_sha = ""
-    if not pin_path.is_file():
-        problems.append(f"{PIN} is missing")
-    else:
-        try:
-            pin = json.loads(pin_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as error:
-            problems.append(f"{PIN} is not valid JSON: {error}")
-        if isinstance(pin, dict):
-            if pin.get("schema") != "design-pack-snapshot-pin/v1":
-                problems.append(f"{PIN} schema is {pin.get('schema')!r}")
-            if not re.fullmatch(r"[0-9a-f]{40}", str(pin.get("bundle_commit") or "")):
-                problems.append(f"{PIN} bundle_commit is not a 40-hex commit")
-            pin_sha = str(pin.get("bundle_manifest_sha256") or pin.get("bundle_manifest_sha") or "")
-            if not nonempty(pin_sha):
-                problems.append(f"{PIN} carries no bundle_manifest_sha256")
-            if pin.get("outputs") is not None and pin.get("outputs") != count:
-                problems.append(f"{PIN} outputs {pin.get('outputs')!r} != output count {count}")
-            if installed:
-                if pin.get("outputs") is None:
-                    problems.append(f"{PIN} carries no outputs count for the installed manifest")
-                if isinstance(manifest, dict) and manifest.get("generated_at") and pin.get("generated_at") != manifest.get("generated_at"):
-                    problems.append(
-                        f"{PIN} generated_at {pin.get('generated_at')!r} != installed manifest {manifest.get('generated_at')!r}"
-                    )
-        elif pin is not None:
-            problems.append(f"{PIN} is not an object")
+    if isinstance(pin, dict):
+        problems.extend(pinned_snapshot_problems(pin, count, manifest if installed else None))
     baseline_path = ROOT / "docs/evidence/conformance-baseline.json"
     if not baseline_path.is_file():
         problems.append("the accepted conformance baseline docs/evidence/conformance-baseline.json is missing")
@@ -1083,24 +1199,7 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
         except json.JSONDecodeError as error:
             problems.append(f"{baseline_path.name} is not valid JSON: {error}")
             baseline_doc = None
-        if isinstance(baseline_doc, dict):
-            snap = baseline_doc.get("snapshot") if isinstance(baseline_doc.get("snapshot"), dict) else {}
-            b_sha = str(snap.get("manifest_sha256") or "")
-            if not nonempty(b_sha):
-                problems.append("conformance baseline snapshot.manifest_sha256 is missing")
-            elif pin_sha and b_sha.lower() != pin_sha.lower():
-                problems.append(
-                    f"conformance baseline snapshot.manifest_sha256 {b_sha} != pin bundle_manifest_sha256 {pin_sha}"
-                )
-            if snap.get("outputs") is not None and snap.get("outputs") != count:
-                problems.append(
-                    f"conformance baseline snapshot.outputs {snap.get('outputs')!r} != output count {count}"
-                )
-            if pin and pin.get("generated_at") and snap.get("generated_at") != pin.get("generated_at"):
-                problems.append(
-                    f"conformance baseline snapshot.generated_at {snap.get('generated_at')!r} != pin generated_at {pin.get('generated_at')!r}"
-                )
-        elif baseline_doc is not None:
+        if baseline_doc is not None and not isinstance(baseline_doc, dict):
             problems.append("conformance baseline is not an object")
     return problems
 
@@ -1725,6 +1824,15 @@ def _beh_snapshot_sha() -> str:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if manifest.get("git_sha"):
             return str(manifest["git_sha"])
+    pin_path = ROOT / PIN
+    if pin_path.is_file():
+        try:
+            pin = json.loads(pin_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            pin = None
+        bundle, _ = pinned_bundle_manifest(pin)
+        if isinstance(bundle, dict) and bundle.get("git_sha"):
+            return str(bundle["git_sha"])
     study = load_json(f"{STUDY_DIR}/figures.json")
     if isinstance(study, dict):
         for holder in (
@@ -1736,7 +1844,7 @@ def _beh_snapshot_sha() -> str:
             if isinstance(holder, dict) and holder.get("git_sha"):
                 return str(holder["git_sha"])
     raise CheckFailure(
-        "no snapshot git_sha is available from the installed manifest or study figures"
+        "no snapshot git_sha is available from the installed manifest, the pinned bundle manifest or study figures"
     )
 
 
@@ -1934,6 +2042,7 @@ def check_beh3() -> str:
     count = len(outputs)
     if count != BEH_POST_RESET_OUTPUTS:
         raise CheckFailure(f"claims carries {count} output rows, not {BEH_POST_RESET_OUTPUTS}")
+    manifest = None
     if installed:
         manifest = json.loads((ROOT / "docs/design/data/manifest.json").read_text(encoding="utf-8"))
         if str(manifest.get("git_sha") or "") != POST_RESET_SNAPSHOT_SHA:
@@ -1973,14 +2082,9 @@ def check_beh3() -> str:
     literal = re.search(r"len\(\s*outs\s*\)\s*!=\s*(\d+)", claims27)
     if not literal or int(literal.group(1)) != count:
         raise CheckFailure("claims27.sh literal output count != 2716")
-    baseline = load_json("docs/evidence/conformance-baseline.json")
-    snap = (baseline or {}).get("snapshot") if isinstance(baseline, dict) else None
-    if not isinstance(snap, dict):
-        raise CheckFailure("conformance baseline carries no snapshot")
-    if str(snap.get("manifest_sha256") or "").lower() != str(pin.get("bundle_manifest_sha256") or "").lower():
-        raise CheckFailure("conformance baseline snapshot.manifest_sha256 != pin bundle_manifest_sha256")
-    if snap.get("outputs") != count or snap.get("generated_at") != pin.get("generated_at"):
-        raise CheckFailure("conformance baseline snapshot outputs/generated_at != the pin/count")
+    problems = pinned_snapshot_problems(pin, count, manifest if installed else None)
+    if problems:
+        raise CheckFailure("; ".join(problems))
     result = subprocess.run(
         [sys.executable, "-I", "scripts/closure-open-items.py", "--check"],
         cwd=ROOT,
@@ -1993,7 +2097,7 @@ def check_beh3() -> str:
         )
     return (
         "W2BEH.3 pin d93d77a9e1/2,716 outputs/8d5494d8dd, study figures, page §5, "
-        "PROGRAMME-PROGRESS, shortcut register, claims27 and conformance baseline agree; "
+        "PROGRAMME-PROGRESS, shortcut register, claims27 and the pinned bundle manifest agree; "
         "closure-open-items --check exit 0"
     )
 
@@ -2080,7 +2184,7 @@ def check_derived_records(key: str) -> str:
         f"{key} receipt {state} at the post-reset snapshot ({len(checks) if isinstance(checks, list) else 0} checks), "
         f"project:{key} honestly UNPROVEN on the U3.3 behavioural proof rule with receipt sha match, "
         f"study snapshot 2026-12-27 / page §5 / "
-        f"PROGRAMME-PROGRESS / shortcut register / snapshot pin / baseline / claims27 agree ({source}); "
+        f"PROGRAMME-PROGRESS / shortcut register / snapshot pin's bundle manifest / claims27 agree ({source}); "
         "negatives refused: falsely PROVEN claim, wrong receipt verdict, altered failing check set"
     )
 
@@ -2273,7 +2377,7 @@ def self_test() -> str:
     row = {
         "id": "project:T1",
         "verdict": "UNPROVEN",
-        "reason": "the acceptance receipt carries no qualifying behavioural evidence: fixture",
+        "reason": "the acceptance receipt is red: fixture",
         "evidence": {"file": "docs/evidence/rework/T1.json", "sha256": "abc"},
     }
     require(project_claim_row_problems(row, "T1", "abc") == [], "self-test: valid UNPROVEN row refused")
@@ -2288,9 +2392,11 @@ def self_test() -> str:
         "verdict": "red",
         "snapshot": {"git_sha": POST_RESET_SNAPSHOT_SHA},
         "checks": [
+            {"id": "T1-wsjf", "result": "fail", "kind": "snapshot"},
+            {"id": "T1-demo-credits", "result": "fail", "kind": "snapshot"},
             {"id": "T1-artefact-standard", "result": "fail", "kind": "snapshot"},
             {"id": "T1-rework", "result": "fail", "kind": "snapshot"},
-            {"id": "scope-coverage-missing", "result": "fail", "kind": "snapshot"},
+            {"id": "T1-scope-coverage", "result": "fail", "kind": "snapshot"},
             {"id": "gate", "result": "fail", "kind": "manifest"},
         ],
         "failures": [
@@ -2313,10 +2419,61 @@ def self_test() -> str:
     bad_study["figures"]["artefacts"]["documents"] = 2225
     require(study_figure_problems(bad_study, 2226), "self-test: mismatched study count was not refused")
 
+    # Snapshot pin identity: the current snapshot is the pin's immutable bundle manifest, and
+    # the installed manifest must match when present. Each deliberate wrong-pin fixture refuses.
+    pin = json.loads((ROOT / PIN).read_text(encoding="utf-8"))
+    bundle, _ = pinned_bundle_manifest(pin)
+    require(isinstance(bundle, dict), "self-test: the pinned bundle manifest is unreadable")
+    good_count = int(pin["outputs"])
+    require(
+        pinned_snapshot_problems(pin, good_count, None) == [],
+        "self-test: the valid snapshot pin was refused",
+    )
+    bad_pin = copy.deepcopy(pin)
+    bad_pin["bundle_manifest_sha256"] = "0" * 64
+    require(
+        pinned_snapshot_problems(bad_pin, good_count, None),
+        "self-test: a wrong pin bundle_manifest_sha256 was not refused",
+    )
+    bad_pin = copy.deepcopy(pin)
+    bad_pin["outputs"] = good_count - 1
+    require(
+        pinned_snapshot_problems(bad_pin, good_count, None),
+        "self-test: a wrong pin outputs count was not refused",
+    )
+    bad_pin = copy.deepcopy(pin)
+    bad_pin["generated_at"] = "1999-01-01T00:00:00+00:00"
+    require(
+        pinned_snapshot_problems(bad_pin, good_count, None),
+        "self-test: a wrong pin generated_at was not refused",
+    )
+    require(
+        pinned_snapshot_problems(pin, good_count - 1, None),
+        "self-test: a wrong observed output count was not refused",
+    )
+    good_installed = {"git_sha": bundle.get("git_sha"), "generated_at": pin["generated_at"]}
+    require(
+        pinned_snapshot_problems(pin, good_count, good_installed) == [],
+        "self-test: the valid installed manifest was refused",
+    )
+    bad_installed = copy.deepcopy(good_installed)
+    bad_installed["git_sha"] = "1" * 40
+    require(
+        pinned_snapshot_problems(pin, good_count, bad_installed),
+        "self-test: a wrong installed manifest git_sha was not refused",
+    )
+    bad_installed = copy.deepcopy(good_installed)
+    bad_installed["generated_at"] = "1999-01-01T00:00:00+00:00"
+    require(
+        pinned_snapshot_problems(pin, good_count, bad_installed),
+        "self-test: a wrong installed manifest generated_at was not refused",
+    )
+
     return (
         "negative and positive fixtures pass: open item, draft read-back, publish-gate delegation/"
         "pending/no-decision, pending/self-approved/non-human/draft-asset closure gate, closed/"
-        "changed manifest pin, falsely PROVEN claim, stale receipt sha, failed receipt check, study count"
+        "changed manifest pin, falsely PROVEN claim, stale receipt sha, failed receipt check, study count, "
+        "wrong pin sha/outputs/generated_at/count and installed manifest mismatch"
     )
 
 
@@ -2373,8 +2530,8 @@ run W2CLOSE.T20.2 "T20 receipt green at the post-reset snapshot (approved scope 
 run W2BEH.1 "T1/T2/T10 receipts honestly red at the post-reset snapshot; T2/T13/T16/T20 keyed scenario-runs receipts bind snapshot/source_sha/scenario_files"
 # @verify=W2BEH.2 — claims ledger records project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt) and project:T20 UNPROVEN on the missing scenario run; verify-claims --check
 run W2BEH.2 "claims ledger records project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt) and project:T20 UNPROVEN on the missing scenario run; verify-claims --check"
-# @verify=W2BEH.3 — snapshot pin d93d77a9e1/2,716 outputs/8d5494d8dd, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
-run W2BEH.3 "snapshot pin, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check"
+# @verify=W2BEH.3 — snapshot pin d93d77a9e1/2,716 outputs/8d5494d8dd, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and the pinned bundle manifest agree; closure-open-items --check
+run W2BEH.3 "snapshot pin, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and the pinned bundle manifest agree; closure-open-items --check"
 # @verify=W2BEH.4 — verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)
 run W2BEH.4 "verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)"
 
