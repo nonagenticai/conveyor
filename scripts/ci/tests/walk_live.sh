@@ -541,6 +541,8 @@ def step_text(job_body, name):
 
 PUBLISH_IF = ("${{ github.ref == 'refs/heads/main' && needs.walk-corpus.result == 'success'"
               " && needs.walk-corpus.outputs.moved != 'true' }}")
+MOVED_IF = ("${{ !cancelled() && steps.corpus.outcome != 'skipped'"
+            " && steps.after.outputs.moved == 'true' }}")
 
 
 def wiring_gaps(live, gate):
@@ -569,7 +571,7 @@ def wiring_gaps(live, gate):
     if live.count("steps.after.outputs.moved != 'true'") != 3 or "outputs.moved != 'true'" not in rows["publish"]:
         gaps.append("a corpus that ran on two versions gives a verdict")
     moved_guard = step_text(rows["walk-corpus"], "a moved deploy gives no verdict")
-    if ("steps.after.outputs.moved == 'true'" not in moved_guard
+    if (re.findall(r"(?m)^        if: (.*)$", moved_guard) != [MOVED_IF]
             or "python3 scripts/ci/walk_live.py moved " not in moved_guard
             or "set -euo pipefail" not in moved_guard):
         gaps.append("a moved deploy is not a non-success outcome")
@@ -611,6 +613,10 @@ for label, mutant in (
     ("a corpus without its verdict", (live.replace("walk_live.py verdict", "walk_live.py --help", 1), gate)),
     ("a moved deploy with no non-success guard",
      (re.sub(r"      - name: a moved deploy gives no verdict\n(?:        .*\n|\n)+", "", live, count=1), gate)),
+    ("a moved deploy guard skipped when the corpus passes",
+     (live.replace(f"        if: {MOVED_IF}",
+                   "        if: ${{ !cancelled() && steps.corpus.outcome == 'failure'"
+                   " && steps.after.outputs.moved == 'true' }}", 1), gate)),
     ("a publish on always()", (live.replace(PUBLISH_IF, "${{ always() }}", 1), gate)),
     ("a publish on always() beside the old condition", (live.replace(PUBLISH_IF, PUBLISH_IF.replace("${{ ", "${{ always() || "), 1), gate)),
     ("a gate that waits for the corpus", (live, gate.replace("  walk-gate:\n", "  walk-gate:\n    needs: [walk-corpus]\n", 1))),
@@ -659,11 +665,21 @@ def unmoved_record(**changed):
     return value
 
 
+def rollback_record(**changed):
+    value = record(**changed)
+    value["target"] = {"deployed_sha": TARGET, "deployed_sha_after": OLD, "run_id": 4100}
+    return value
+
+
 def run_moved(value, live=TARGET):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp, "walk-evidence.json")
         path.write_text(json.dumps(value))
-        return quiet(w.main, ["moved", "--sha", live, "--evidence", str(path)])
+        try:
+            return quiet(w.main, ["moved", "--sha", live, "--evidence", str(path)])
+        except SystemExit as error:
+            print(f"FAIL: walk_live.py moved exited with SystemExit({error.code!r})", flush=True)
+            return (error.code if isinstance(error.code, int) else 2), ""
 
 
 if wants("WALKLIVE-MOVED.1"):
@@ -699,8 +715,32 @@ if wants("WALKLIVE-MOVED.1"):
        and corpus[0]["key"] in hub.issues[0]["body"],
        "WALKLIVE-MOVED.1: with no newer run the red no-newer-run outcome stays and names the failed scenario",
        "WALKLIVE-MOVED.1")
+    # A rollback is not a moved deploy: the run went back, so it is always red, never "no verdict".
+    rollback_failed = rollback_record(result="failed", detail="no element matches h1")
+    ok(w.outcome_of(RED, "arrived", lambda: True, False)[0] == "red"
+       and w.outcome_of(RED, "arrived", lambda: False, False)[0] == "red",
+       "WALKLIVE-MOVED.1: a rollback record is red whether or not a newer run exists",
+       "WALKLIVE-MOVED.1")
+    for runs, which in (("101\n100\n99\n", "with a newer run"), ("", "with no newer run")):
+        hub.issues, hub.writes, hub.runs, hub.published = [], [], runs, None
+        w.git = fake_git
+        code, writes, text = run_report(RED, TARGET, rollback_failed, with_text=True)
+        ok(code == 0 and writes == ["label create", "issue create"]
+           and "the live corpus did not pass" in hub.issues[0]["body"]
+           and "no verdict" not in text
+           and not re.search(r"\bmoved\b", text, re.I)
+           and not re.search(r"\bmoved\b", hub.issues[0]["body"], re.I),
+           f"WALKLIVE-MOVED.1: a rollback {which} stays red with no moved or no-verdict text",
+           "WALKLIVE-MOVED.1")
+    hub.issues, hub.writes, hub.runs, hub.published = [], [], "101\n100\n99\n", None
+    w.git = fake_git
+    code, writes, text = run_report(MOVED_RESULTS, TARGET, None, moved="true", with_text=True)
+    ok(f"({TARGET} -> {TARGET})" not in text and "version unknown" in text,
+       "WALKLIVE-MOVED.1: a moved report with no evidence record names no fake versions",
+       "WALKLIVE-MOVED.1")
     guard = step_text(jobs(live)["walk-corpus"], "a moved deploy gives no verdict")
-    ok("steps.after.outputs.moved == 'true'" in guard and "walk_live.py moved " in guard,
+    ok(re.findall(r"(?m)^        if: (.*)$", guard) == [MOVED_IF]
+       and "steps.after.outputs.moved == 'true'" in guard and "walk_live.py moved " in guard,
        "WALKLIVE-MOVED.1: the workflow carries the non-success step that makes the run conclusion not success",
        "WALKLIVE-MOVED.1")
 

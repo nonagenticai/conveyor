@@ -645,19 +645,11 @@ def moved_shas(record: dict[str, Any] | None, fallback: str) -> tuple[str, str]:
     return str(start), str(end)
 
 
-def record_moved(record: dict[str, Any] | None) -> bool:
-    """The evidence record says the deployed version changed during the corpus."""
-    target = (record or {}).get("target") if isinstance(record, dict) else None
-    target = target if isinstance(target, dict) else {}
-    before, after = target.get("deployed_sha"), target.get("deployed_sha_after")
-    return (isinstance(before, str) and isinstance(after, str)
-            and bool(before) and bool(after) and before != after)
-
-
 def moved_message(record: dict[str, Any] | None, before: str, after: str) -> str:
     """Why a moved deploy gives no verdict, naming every failed scenario row the record has."""
     failing = failing_rows(record)
-    text = (f"the deployed version moved during the corpus ({before} -> {after}); "
+    span = f" ({before} -> {after})" if before and after and before != after else " (version unknown)"
+    text = (f"the deployed version moved during the corpus{span}; "
             "no verdict was given because the deployed version moved")
     if failing:
         named = "; ".join(
@@ -771,7 +763,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     except ValueError as error:
         print(f"walk_live: unreadable evidence: {error}", file=sys.stderr)
         record = None
-    moved = os.environ.get("CORPUS_MOVED") == "true" or record_moved(record)
+    moved = os.environ.get("CORPUS_MOVED") == "true"
     outcome, stage = outcome_of(
         results,
         os.environ.get("DEPLOY_STATE", ""),
