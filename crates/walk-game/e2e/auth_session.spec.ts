@@ -546,6 +546,8 @@ test("@verify=WALK.SIGN.OUT.1 signing out of the game ends the local and identit
   await waitForStatus(page, "signed-in");
   await page.waitForFunction(() => (window.__walkGame?.platform?.()?.manifestCount ?? 0) > 0);
 
+  // Read before the click: afterwards the page is at the identity provider.
+  const home = `${new URL(page.url()).origin}/`;
   await clickKey(page, "platform.signout");
   await page.waitForURL(
     (url) => url.href.startsWith(`${ISSUER}/protocol/openid-connect/logout`),
@@ -554,9 +556,7 @@ test("@verify=WALK.SIGN.OUT.1 signing out of the game ends the local and identit
   expect(harness.logoutUrls).toHaveLength(1);
   const ended = new URL(harness.logoutUrls[0]);
   expect(ended.searchParams.get("client_id")).toBe(CLIENT_ID);
-  expect(ended.searchParams.get("post_logout_redirect_uri")).toBe(
-    `${new URL(page.url()).origin}/`,
-  );
+  expect(ended.searchParams.get("post_logout_redirect_uri")).toBe(home);
 
   // Returning to the game finds no stored session: the signed-out state, no refresh or tenant.
   await page.goto("/");

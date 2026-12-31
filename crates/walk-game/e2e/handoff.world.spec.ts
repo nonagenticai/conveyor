@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { pinned, sealApi } from "./fixture";
 
 // #3639: the work-package review handoff — approval gates with reviewer decisions and
 // rationale, project seats, and holder-only seat delegation at the work-package gallery.
@@ -111,7 +112,7 @@ async function bringIntoView(page: Page, key: string): Promise<void> {
   for (let attempt = 0; attempt < 16; attempt += 1) {
     const rect = await nodeRect(page, key);
     const y = rect[1] + rect[3] / 2;
-    if (y >= 40 && y <= 690) return;
+    if ((y >= 40 || pinned(key)) && y <= 690) return;
     await page.mouse.move(640, 400);
     await page.mouse.wheel(0, y > 690 ? 220 : -220);
     await page.waitForTimeout(260);
@@ -228,6 +229,7 @@ async function handoffFixture(
     ],
   };
   let failure: Failure | null = null;
+  await sealApi(page);
   await page.context().addCookies([
     { name: "conveyor_dev", value: "handoff-fixture", url: "http://127.0.0.1:8977" },
   ]);

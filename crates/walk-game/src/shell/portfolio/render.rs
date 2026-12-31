@@ -666,7 +666,7 @@ impl Panel<'_, '_, '_> {
                     &format!("desk.{i}"),
                     "Find desk",
                     false,
-                    Action::Desk(format!("position:{}", p.id)),
+                    Action::Desk(p.station.clone()),
                 );
             }
         }

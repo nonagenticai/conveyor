@@ -59,7 +59,7 @@ Use **F3 → People & seats → Seats**, choose a floor and pick a numbered desk
 
 ## Camera and weather
 
-**L** switches between dusk and night. **Y** toggles rain independently. Both are also in Controls. Weather is local to your session. Walk toward the windows to see the terrace, elevated train and helicopter. At B3, face the glass in first person to see the two lanes of traffic. Nearby desk lamps brighten at night and in rain. Film orbit frames the avatar differently from the front, side and back. Press **B** again to hold the shot.
+**L** switches between dusk and night. **Y** toggles rain independently. **U** mutes the sound. All three are also in Controls. Weather is local to your session. Walk toward the windows to see the terrace, elevated train and helicopter. At B3, face the glass in first person to see the two lanes of traffic. Nearby desk lamps brighten at night and in rain. Film orbit frames the avatar differently from the front, side and back. Press **B** again to hold the shot.
 
 ## Keep a field notebook
 

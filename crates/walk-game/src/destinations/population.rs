@@ -174,8 +174,10 @@ fn start(session: Session, generation: u64) {
             ..default()
         };
         let tree = Rc::new(loaded.tree);
+        let authored = crate::model::building::Building::load();
         let publish = |mut staffing: Staffing| {
             staffing.resolve_scopes(&tree);
+            staffing.settle_desks(&authored);
             let mut rooms = tenant_floor::rooms(reconcile(&reads), &tree, &staffing);
             crate::world::install_positions(reads.positions.as_ref(), false);
             with(|n| {

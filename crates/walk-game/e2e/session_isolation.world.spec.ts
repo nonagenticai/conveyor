@@ -35,8 +35,10 @@ const BRAVO = { tenant_id: "22222222-2222-4222-8222-222222222222", slug: "bravo"
 const GRANTS = ["decisions.list", "portfolios.list", "programmes.list"];
 const SAMPLE = "Platform programme";
 
-const game = <T>(page: Page, read: "platform" | "ui" | "destinations" | "inventory") =>
-  page.evaluate(read => (window as unknown as { __walkGame: Record<string, () => unknown> }).__walkGame[read](), read) as Promise<T>;
+// A reload leaves a moment with no game on the page yet, so a read waits for one.
+const game = async <T>(page: Page, read: "platform" | "ui" | "destinations" | "inventory") =>
+  (await page.waitForFunction(read =>
+    (window as unknown as { __walkGame?: Record<string, () => unknown> }).__walkGame?.[read]?.(), read)).jsonValue() as Promise<T>;
 const platform = (page: Page) => game<ReturnType<Game["platform"]>>(page, "platform");
 const ui = (page: Page) => game<ReturnType<Game["ui"]>>(page, "ui");
 const destinations = (page: Page) => game<ReturnType<Game["destinations"]>>(page, "destinations");

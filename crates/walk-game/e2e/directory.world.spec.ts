@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { sealApi } from "./fixture";
 
 type Game = {
   state(): {
@@ -40,6 +41,14 @@ async function press(page: Page, key: string, touch = false) {
     const rect = (await ui(page)).nodes[key];
     return rect && rect[2] > 0 && rect[3] > 0;
   }, { message: `Waiting for a visible ${key}` }).toBe(true);
+  // A list that was just filtered or paged is still being laid out: aim once it holds still.
+  let last = "";
+  await expect.poll(async () => {
+    const now = JSON.stringify((await ui(page)).nodes[key]);
+    const still = now === last;
+    last = now;
+    return still;
+  }, { message: `Waiting for ${key} to hold still`, intervals: [100] }).toBe(true);
   const [x, y, w, h] = (await ui(page)).nodes[key];
   const canvas = (await page.locator("#walk-game-canvas").boundingBox())!;
   expect(y + h).toBeLessThanOrEqual(canvas.height);
@@ -229,6 +238,7 @@ test("Back and Escape restore the directory after browsing people", async ({ pag
 async function openJobsFixture(page: Page) {
   const tenant = { tenant_id: "visit-tenant", slug: "visit", name: "Visit", role: "member" };
   const principal = { id: "walker", display_name: "Walker", subject: "dev:walker" };
+  await sealApi(page);
   await page.context().addCookies([{ name: "conveyor_dev", value: "visit-fixture", url: "http://127.0.0.1:8977" }]);
   await page.route("**/config.json", route => route.fulfill({ json: { dev_auth: true } }));
   await page.route("**/api/me", route => route.fulfill({ json: { principal, memberships: [tenant], active_tenant: tenant } }));
@@ -406,6 +416,7 @@ test("two accounts share a seat inbox and only its holder can request a card han
   const created_at = "2026-12-29T11:00:00Z";
   const visit = async (id: string) => {
     const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 960 } });
+    await sealApi(page);
     await page.context().addCookies([{name: "conveyor_dev", value: "seat-fixture", url: baseURL!}]);
     const principal = { id, display_name: id === owner ? "Devon" : "Rae", subject: "dev:" + id };
     await page.route("**/config.json", route => route.fulfill({ json: { dev_auth: true } }));

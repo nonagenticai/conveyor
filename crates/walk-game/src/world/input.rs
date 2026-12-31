@@ -1468,8 +1468,8 @@ use crate::model::building::{
     ChipKind, ChipPresent, ChipStatePlan, zone_chip_key, zone_chip_state_key, zone_reconcile,
 };
 use crate::model::seating::{
-    SEAT_ROLE_KEY, SEAT_STAND_KEY, SEAT_TAKE_KEY, SeatFamily, SeatLayerAction, seat_family,
-    seat_layer_action, seatable_stations,
+    Chair, SEAT_ROLE_KEY, SEAT_STAND_KEY, SEAT_TAKE_KEY, SeatDestination, SeatFamily,
+    SeatLayerAction, seat_family, seat_layer_action, seatable_stations,
 };
 
 /// The root the seat controls hang from.
@@ -1621,20 +1621,31 @@ pub(super) fn sync_seat_controls(
     } else {
         seat_layer_action(existing.map(|(_, f)| f), wanted)
     };
-    let bottom = if style::compact_viewport(&windows, &scale) {
+    let tiny = style::tiny_viewport(&windows, &scale);
+    let bottom = if tiny {
+        // Just above the Map button: there is no minimap to clear at this size.
+        66.
+    } else if style::compact_viewport(&windows, &scale) {
         180.
     } else {
         205.
     };
+    let offer_width = percent(if tiny { 84. } else { 40. });
     let family = match action {
         SeatLayerAction::Skip => {
-            if let Some((entity, _, node)) = current
+            if let Some((entity, family, node)) = current
                 && node.bottom != Val::Px(bottom)
             {
+                let take = *family == SeatFamily::Take;
                 commands
                     .entity(entity)
                     .entry::<Node>()
-                    .and_modify(move |mut n| n.bottom = Val::Px(bottom));
+                    .and_modify(move |mut n| {
+                        n.bottom = Val::Px(bottom);
+                        if take {
+                            n.max_width = offer_width;
+                        }
+                    });
             }
             return;
         }
@@ -1663,6 +1674,7 @@ pub(super) fn sync_seat_controls(
                 width: Val::Px(205.),
                 padding: UiRect::all(Val::Px(5.)),
                 border_radius: BorderRadius::all(Val::Px(8.)),
+                max_width: offer_width,
                 ..controls_node(bottom)
             },
             BackgroundColor(style::color(tokens.panel)),
@@ -1804,23 +1816,42 @@ pub(super) fn sync_seat_controls(
 
 /// Claims the offered seat (#2147 G1970.P2.1). The offer is the sync system's, decided from the
 /// floor: a click that arrives with no offer claims nothing rather than inventing a chair.
+#[allow(clippy::too_many_arguments)]
 fn on_seat_take(
     _: On<Activate>,
     mut seat: ResMut<crate::model::seating::PlayerSeat>,
     offer: Res<crate::building::scene::SeatOffer>,
     map: Res<CollisionMap>,
     stations: Query<&StationMarker>,
+    active: Res<ActiveFloor>,
+    building: Res<BuildingData>,
+    mut walk: ResMut<ClickWalk>,
 ) {
     if offer.room.is_empty() {
         return;
     }
-    if let Some(station) = stations.iter().find(|station| station.room == offer.room) {
-        seat.claim_at_station(
-            offer.home,
-            offer.seat,
-            Vec2::new(station.x, station.z),
-            offer.role.clone(),
-            &map,
+    let Some(station) = stations.iter().find(|station| station.room == offer.room) else {
+        return;
+    };
+    let at = Vec2::new(station.x, station.z);
+    if seat.claim_at_station(offer.home, offer.seat, at, offer.role.clone(), &map) {
+        return;
+    }
+    // In reach but round a wall or a colleague: walk there, then sit.
+    let chair = Chair::choices(station.kind)
+        .iter()
+        .find(|chair| chair.position(at).distance(offer.seat) < 0.01);
+    if let (Some(&chair), Some(level)) = (chair, building.0.level(active.level)) {
+        let destination = SeatDestination {
+            floor: active.level,
+            room: station.room.clone(),
+            station: at,
+            chair,
+        };
+        walk.guide_to_seat(
+            destination,
+            &format!("{} chair", station.label),
+            &level.code,
         );
     }
 }
@@ -1829,6 +1860,7 @@ fn on_seat_take(
 /// keyed state line that publishes whether it is the one that is on. The chips are the floor
 /// view's zone filter's only surface: the toggle is a fact the spec reads, never a colour it has
 /// to guess at (#2147 G1970.P2.2).
+#[allow(clippy::too_many_arguments)]
 pub(super) fn sync_zone_chips(
     mut commands: Commands,
     theme: Res<Theme>,
@@ -1837,7 +1869,20 @@ pub(super) fn sync_zone_chips(
     chips: Query<(Entity, &ZoneChips)>,
     keyed: Query<(Entity, &UiKey, Option<&Text>)>,
     kinds: Query<&ButtonKind>,
+    (windows, scale): (Query<&Window>, Res<UiScale>),
+    mut roots: Query<&mut Node, With<super::clean_view::ZoneRoot>>,
 ) {
+    // At a phone's largest text size the filters would cover the Map button.
+    let display = if style::tiny_viewport(&windows, &scale) {
+        Display::None
+    } else {
+        Display::Flex
+    };
+    for mut node in &mut roots {
+        if node.display != display {
+            node.display = display;
+        }
+    }
     let wanted = filter.chips(&building.0);
     let layer = chips.iter().next().map_or_else(
         || spawn_zone_controls(&mut commands, &theme.tokens),

@@ -232,6 +232,7 @@ pub(in crate::destinations) fn sync(
     let same_path = !existing.is_empty() && preserved.keeps(path.as_deref(), session.as_ref());
     *preserved = next;
     seen.pending_restore = true;
+    seen.restore_frames = 0;
     let kept_root = existing.iter().next();
     if same_path {
         if let Some(root) = kept_root {

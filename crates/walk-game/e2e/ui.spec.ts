@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { sealApi } from "./fixture";
 
 // P4.1/P4.2 (issue #1283, plan §7.1 `bevy/ui`): the widget families render and accept input,
 // and the shell reaches every floor and room by keyboard without walking the avatar.
@@ -308,7 +309,7 @@ test("@verify=GEMBA-TOUCH.3 the walk HUD keeps navigation and display controls r
 // @verify=BGG.2 (#3527): at 390 CSS pixels and 200 percent game zoom the HUD and the shell
 // dialogs stay inside the viewport, content remains reachable, and closing a dialog returns
 // focus to the control that opened it.
-test("@verify=BGG.2 the zoomed narrow viewport keeps dialogs reachable and returns focus", async ({ page }) => {
+test("@verify=BGG.2 the zoomed narrow viewport keeps dialogs reachable and returns focus", async ({ page }, testInfo) => {
   test.setTimeout(t(150_000));
   await page.setViewportSize({ width: 390, height: 844 });
   await openGame(page);
@@ -329,7 +330,18 @@ test("@verify=BGG.2 the zoomed narrow viewport keeps dialogs reachable and retur
 
   await clickNode(page, "hud.settings");
   await waitUi(page, { modal: "controls", focus: "controls.close" });
-  for (let step = 0; step < 10; step += 1) await clickNode(page, "hud.zoom-in");
+  for (let step = 0; step < 10; step += 1) {
+    // Larger text wraps the buttons, so the dialog's list has to be scrolled to reach this one.
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const [, y, , height] = await nodeRect(page, "hud.zoom-in");
+      const [x, floor, width] = await nodeRect(page, "controls.close");
+      if (y + height <= floor) break;
+      await page.mouse.move(x + width / 2, floor - 40);
+      await page.mouse.wheel(0, 80);
+      await page.waitForTimeout(120);
+    }
+    await clickNode(page, "hud.zoom-in");
+  }
   await expect.poll(async () => (await snapshot(page)).texts["controls.display"]).toContain("200% zoom");
   await inside("controls");
   await expect.poll(async () => (await snapshot(page)).texts["controls.guide"]).toBe("Campus guide");
@@ -341,6 +353,7 @@ test("@verify=BGG.2 the zoomed narrow viewport keeps dialogs reachable and retur
   await tap(page, "Escape");
   await waitUi(page, { modal: null });
   await expect.poll(async () => (await snapshot(page)).focus).toBe("hud.settings");
+  await testInfo.attach("HUD at 200 percent", { body: await page.screenshot(), contentType: "image/png" });
 
   await clickNode(page, "hud.map");
   await waitUi(page, { modal: "building-map", focus: "map.floors" });
@@ -746,6 +759,7 @@ async function shellFixture(
     "runs.list": { items: [] },
     ...options.outputs,
   };
+  await sealApi(page);
   await page.context().addCookies([
     { name: "conveyor_dev", value: "shell-gaps-fixture", url: "http://127.0.0.1:8977" },
   ]);

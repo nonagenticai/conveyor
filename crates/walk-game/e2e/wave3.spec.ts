@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { pinned } from "./fixture";
 
 // Issue #2391 (wave 3 of the GEMBA-WALK rollout): the Tools screen's destructive row action and
 // the Organisation screen's grant surface. The manifest is the contract — a granted action draws
@@ -312,7 +313,7 @@ async function ensureVisible(page: Page, key: string): Promise<Rect> {
     const rect = await waitForKey(page, key);
     const top = rect[1];
     const bottom = rect[1] + rect[3];
-    if (top >= 64 && bottom <= canvas!.height - 8) return rect;
+    if ((top >= 64 || pinned(key)) && bottom <= canvas!.height - 8) return rect;
     const delta =
       bottom > canvas!.height - 8
         ? Math.min(bottom - (canvas!.height - 60), 360)

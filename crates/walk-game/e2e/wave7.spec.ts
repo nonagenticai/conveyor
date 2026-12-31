@@ -1,5 +1,15 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { pinned } from "./fixture";
+
+/** How many reads the shipped catalog declares for a screen (`data/screens.json`). */
+function catalogReads(path: string): number {
+  const { screens } = JSON.parse(
+    readFileSync(new URL("../data/screens.json", import.meta.url), "utf8"),
+  ) as { screens: { path: string; reads: unknown[] }[] };
+  return screens.find((screen) => screen.path === path)!.reads.length;
+}
 
 // Issue #2395 (wave 7 of the GEMBA-WALK rollout): the portfolio and project screens. The
 // manifest is the contract — a granted action draws a control and an ungranted one draws
@@ -120,7 +130,6 @@ const APPROVAL_ROW: Record<string, unknown> = {
 // by literal GET (0), programmes.list (1), then wbs.list (2). `wbs.create` is withheld.
 const PROJECT_PATH = "/projects/p-1";
 const PROJECT_LEVEL = 4;
-const PROJECT_READS = ["get /api/projects/p-1", "programmes.list", "wbs.list"] as const;
 
 // GET /api/projects/{id} answers `ProjectView { project: ProjectOut, boards }`
 // (crates/actions/src/board/views.rs).
@@ -399,7 +408,7 @@ async function ensureVisible(page: Page, key: string): Promise<Rect> {
     const rect = await waitForKey(page, key);
     const top = rect[1];
     const bottom = rect[1] + rect[3];
-    if (top >= 64 && bottom <= canvas!.height - 8) return rect;
+    if ((top >= 64 || pinned(key)) && bottom <= canvas!.height - 8) return rect;
     const delta =
       bottom > canvas!.height - 8
         ? Math.min(bottom - (canvas!.height - 60), 360)
@@ -546,7 +555,7 @@ test("@verify=W7.3 an ungranted plan action draws nothing", async ({ page }) => 
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, PROJECT_PATH, PROJECT_LEVEL);
-  await settleScreen(page, PROJECT_PATH, PROJECT_READS.length);
+  await settleScreen(page, PROJECT_PATH, catalogReads("/projects/:project_id"));
 
   const drawn = PROJECT_ACTIONS.map((action) => `dest.action.${actionSlug(action)}`);
   for (const key of drawn) {
@@ -587,7 +596,7 @@ test("@verify=W7.4 the demo draws no portfolio action and stays off /api", async
   await waitForNode(page, "dest.demo.label");
   // The demo answers the screen's two reads from its store (or says it has no rows for one);
   // the screen is settled once both reach a terminal state.
-  await settleScreen(page, "/portfolio", 2);
+  await settleScreen(page, "/portfolio", catalogReads("/portfolio"));
 
   const nodes = await uiNodes(page);
   expect(nodes["dest.demo.label"], "the demo label marks the signed-out screen").toBeDefined();

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { sealApi } from "./fixture";
 
 // #3677: the project wall on /projects/:project_id. The suite drives the real wasm app through
 // `window.__walkGame.ui()` with `/api/me`, the action manifest, the literal project GET and
@@ -158,6 +159,7 @@ async function projectFixture(
 ): Promise<{ calls: ActionCall[] }> {
   const calls: ActionCall[] = [];
   const manifest = options.manifest ?? ALL_PROJECT;
+  await sealApi(page);
   await page.context().addCookies([
     { name: "conveyor_dev", value: "project-wall-fixture", url: "http://127.0.0.1:8977" },
   ]);

@@ -313,6 +313,7 @@ pub(crate) fn sync(
     mut pending: ResMut<PendingRoom>,
     seat: Res<PlayerSeat>,
     travel: Res<Travel>,
+    building: Res<crate::world::BuildingData>,
 ) {
     let Some(dialog) = panel.dialog else { return };
     if !stack.is_open(KEY) {
@@ -335,7 +336,11 @@ pub(crate) fn sync(
             Action::Desk(id) => {
                 if !seat.walks() || travel.stairs.is_some() || travel.lifts.locks_movement() {
                     panel.notice = Some("Stand up and finish travelling before switching desks.");
-                } else if let Some(level) = population::focus_station(&id) {
+                } else if let Some(level) = population::focus_station(&id).or_else(|| {
+                    // A position can sit in an authored room, which needs no paging.
+                    let room = building.0.rooms.iter().find(|room| room.id == id)?;
+                    Some(room.level)
+                }) {
                     pending.0 = Some((level, id));
                     return close(&mut commands, &mut stack, &mut panel, true);
                 } else {

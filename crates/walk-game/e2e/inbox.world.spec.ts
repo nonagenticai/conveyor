@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { sealApi } from "./fixture";
 
 type Rect = [number, number, number, number];
 type Ui = { nodes: Record<string, Rect>; texts: Record<string, string> };
@@ -68,6 +69,7 @@ async function fixture(page: Page, writable: boolean, approvals: unknown[] = [qu
   let pending = true;
   const note = { id: "note", from_position_id: "agent-seat", to_position_id: "player-seat",
     thread_id: "thread", intent: "ask", body: "Which release should I verify?", created_at: "2026-12-08T19:00:00Z" };
+  await sealApi(page);
   await page.context().addCookies([{
     name: "conveyor_dev", value: "inbox-contract-fixture", url: "http://127.0.0.1:8977",
   }]);

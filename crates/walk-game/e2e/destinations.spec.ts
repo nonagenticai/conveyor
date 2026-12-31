@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
 import { readFileSync } from "node:fs";
+import { pinned } from "./fixture";
 
 // P6 (issue #1283, plan §7.1 `bevy/destinations`, F-UI5): every census route is a game
 // screen; the manifest gates its controls; a primary write round-trips with the contract's
@@ -167,7 +168,7 @@ async function ensureVisible(page: Page, key: string): Promise<Rect> {
     const rect = await waitForKey(page, key);
     const top = rect[1];
     const bottom = rect[1] + rect[3];
-    if (top >= 64 && bottom <= canvas!.height - 8) return rect;
+    if ((top >= 64 || pinned(key)) && bottom <= canvas!.height - 8) return rect;
     const delta =
       bottom > canvas!.height - 8
         ? Math.min(bottom - (canvas!.height - 60), 360)

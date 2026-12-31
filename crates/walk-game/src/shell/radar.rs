@@ -156,7 +156,7 @@ pub(super) fn spawn(
     tokens: &Tokens,
     building: &Building,
     floor: u32,
-    narrow: bool,
+    (narrow, tiny): (bool, bool),
 ) {
     let card = commands
         .spawn((
@@ -183,6 +183,8 @@ pub(super) fn spawn(
         .spawn((
             Pickable::IGNORE,
             Node {
+                // The Map button below still opens the full plan.
+                display: if tiny { Display::None } else { Display::Flex },
                 width: Val::Percent(100.0),
                 aspect_ratio: Some(SLAB_W / SLAB_D),
                 overflow: Overflow::clip(),

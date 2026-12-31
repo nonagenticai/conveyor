@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { sealApi } from "./fixture";
 
 // #3684: tenant-driven floor population. The suite drives the real wasm app through
 // `window.__walkGame` with `/api/me`, the action manifest, `GET /api/projects` and every
@@ -205,6 +206,7 @@ async function populationFixture(
   let removed = false;
   let projectReads = 0;
   const manifest = ["programmes.list", "portfolios.list", "positions.list", "wbs.list"];
+  await sealApi(page);
   await page.context().addCookies([
     { name: "conveyor_dev", value: "population-fixture", url: "http://127.0.0.1:8977" },
   ]);

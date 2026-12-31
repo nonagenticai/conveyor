@@ -404,9 +404,9 @@ test("world labels avoid overlap and the first-person reticle stays centred at U
   await page.keyboard.press("KeyV");
   await expect.poll(async () => (await ui(page)).nodes["world.reticle"]).toBeDefined();
   const centre = async () => {
-    const {nodes, zoom} = await ui(page);
+    const {nodes} = await ui(page);
     const [x,y,w,h] = nodes["world.reticle"];
-    return [(x + w / 2) * zoom, (y + h / 2) * zoom];
+    return [x + w / 2, y + h / 2];
   };
   const [x, y] = await centre();
   await page.keyboard.press("BracketRight");

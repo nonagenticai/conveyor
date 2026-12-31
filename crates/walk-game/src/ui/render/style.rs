@@ -150,6 +150,13 @@ pub(crate) fn compact_viewport(windows: &Query<&Window>, scale: &UiScale) -> boo
         .is_ok_and(|window| window.width() / scale.0 < 760.0)
 }
 
+/// A phone at a high text size: too narrow for the minimap and the controls to share a row.
+pub(crate) fn tiny_viewport(windows: &Query<&Window>, scale: &UiScale) -> bool {
+    windows
+        .single()
+        .is_ok_and(|window| window.width() / scale.0 < 300.0)
+}
+
 /// The sunset rule used on location, modal and workstation headers.
 pub(crate) fn spawn_accent_rule(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
     let line = commands

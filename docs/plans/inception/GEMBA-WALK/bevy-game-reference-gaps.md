@@ -6,9 +6,9 @@ Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI chan
 
 [Continue from the Studio handoff](bevy-studio-handoff.md). Choose **Demo** beside Activity and Walls. The [exercise](../../../../crates/walk-game/src/shell/showcase.rs) opens Contract #813. Inspect a Given, When or Then clause, simulate four local cases, explore three architecture views, test a two-week delay in the Gantt chart and compare the strategy canvas, operating handoffs and market funnel. The Library links all 96 catalog screens to local examples. The earlier strategy gate still applies to authenticated operations.
 
-**Coverage and limits.** The catalog has a sample for every configured read. Eight destinations without reads show example briefs and Search matches local data. The demo supports a limited set of simulated actions. Some detail routes default to the first fixture even when a different ID is requested. Diagrams are fixed illustrations and simulation outcomes do not yet change the other views. Keep sample and authenticated state separate when extending these paths.
+**Coverage and limits.** The catalog has a sample for every configured read. Eight destinations without reads show example briefs and Search matches local data. The demo supports a limited set of simulated actions. Detail routes resolve the requested ID and label a missing record. The simulated sign-in outcome carries through the BPMN, UML and ArchiMate views. The diagrams themselves are fixed illustrations. Keep sample and authenticated state separate when extending these paths.
 
-**Checks.** 486 native tests passed. The optimized Wasm was 9,734,255 bytes with gzip. Chrome captured the desktop exercise, narrow touch views and guest board. See the handoff for scenario coverage, artifacts and outstanding checks.
+**Checks.** 584 native tests passed. The final optimized Wasm is 9,847,602 bytes with gzip. The full local Chrome suite ran 366 tests on that build and 365 passed. The remaining one clicked a zone filter before its panel had opened. With the click helper corrected it passed six of six repeats, and its whole file passed. See the handoff for what is still untested.
 
 ## Film controls, window lighting and guided walks · 2026-12-31
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { sealApi } from "./fixture";
 
 // #3672: the Portfolio dashboard at /portfolio and the Programme dashboard at
 // /portfolio/:programme_id. The suite drives the real wasm app through `window.__walkGame.ui()`
@@ -169,6 +170,7 @@ async function dashboardFixture(
   const calls: ActionCall[] = [];
   const manifest = options.manifest ?? ALL_DASHBOARD;
   let failure: Failure | null = null;
+  await sealApi(page);
   await page.context().addCookies([
     { name: "conveyor_dev", value: "programme-fixture", url: "http://127.0.0.1:8977" },
   ]);

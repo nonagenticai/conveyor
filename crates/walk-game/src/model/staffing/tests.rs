@@ -122,6 +122,50 @@ fn missing_grants_and_malformed_rows_do_not_invent_vacancies_or_desks() {
 }
 
 #[test]
+fn a_position_has_one_desk_the_authored_room_only_it_names_or_its_own() {
+    let seat = |id: &str, station: &str| json!({"id":id,"title":id,"status":"active","meta":{"station":station}});
+    let positions = json!([
+        seat("alone", "op9"),
+        seat("twin-a", "op1"),
+        seat("twin-b", "op1"),
+        seat("lost", "no-such-room"),
+        {"id":"plain","title":"plain","status":"active"},
+        {"id":"open","title":"open","status":"open"},
+    ]);
+    let mut staff = Staffing::from_reads(&Reads {
+        positions: Some(positions.clone()),
+        ..Default::default()
+    });
+    staff.settle_desks(&crate::model::building::Building::load());
+    let desk = |id: &str| staff.position(id).unwrap().station.as_str();
+    assert_eq!(desk("alone"), "op9");
+    for id in ["twin-a", "twin-b", "lost", "plain"] {
+        assert_eq!(desk(id), format!("position:{id}"));
+    }
+    assert_eq!(desk("open"), "");
+    let reads = crate::model::population::RecordReads {
+        positions: Some(positions),
+        ..Default::default()
+    };
+    let rooms = crate::model::tenant_floor::rooms(
+        crate::model::population::reconcile(&reads),
+        &Default::default(),
+        &staff,
+    );
+    let mut ids: Vec<_> = rooms.iter().map(|room| room.id.as_str()).collect();
+    ids.sort_unstable();
+    assert_eq!(
+        ids,
+        [
+            "position:lost",
+            "position:plain",
+            "position:twin-a",
+            "position:twin-b"
+        ]
+    );
+}
+
+#[test]
 fn dense_roster_is_complete_beyond_the_first_page() {
     let rows: Vec<_> = (0..1000)
         .rev()

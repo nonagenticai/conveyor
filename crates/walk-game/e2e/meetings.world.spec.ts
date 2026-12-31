@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { pinned, sealApi } from "./fixture";
 
 const tenant = { tenant_id: "a1", slug: "meeting-test", name: "Meeting test", role: "member" };
 const principal = { id: "p1", display_name: "Player", subject: "dev:player" };
@@ -65,7 +66,7 @@ async function click(page: Page, key: string) {
   const canvas = (await page.locator("#walk-game-canvas").boundingBox())!;
   for (let attempt = 0; attempt < 14; attempt += 1) {
     const [x, y, width, height] = (await ui(page)).nodes[key];
-    if (y >= 64 && y + height <= canvas.height - 18) {
+    if ((y >= 64 || pinned(key)) && y + height <= canvas.height - 18) {
       await page.mouse.move(canvas.x + x + width / 2, canvas.y + y + height / 2);
       await page.waitForTimeout(120);
       await page.mouse.down();
@@ -85,6 +86,7 @@ async function text(page: Page, key: string, value: string) {
 }
 
 async function fixture(page: Page, { mayWrite = true, ownSeat = true, seat = "chair", openThread = false, board = false } = {}) {
+  await sealApi(page);
   await page.context().addCookies([{
     name: "conveyor_dev", value: "meeting-contract-fixture", url: "http://127.0.0.1:8977",
   }]);
@@ -166,6 +168,8 @@ async function fixture(page: Page, { mayWrite = true, ownSeat = true, seat = "ch
         return send([{ id: "pos1", binding_id: "binding1", title: "Delivery agent" }]);
       case "messages.list":
         if (input.thread_id) return send({ threads: [], messages: notes });
+        // The board's flow panel lists the tenant's threads.
+        if (board && !input.subject_id) return send({ threads: [], messages: [] });
         expect(input).toEqual({ subject_kind: "card", subject_id: meeting.card_id, include_closed: true });
         // A resolved thread leaves the open list (W1970.P2.2): once the room has resolved
         // it, the refetch offers no open thread — the list changes, not just the outcome.
@@ -502,7 +506,8 @@ test("@verify=W1970.P2.4 the player convenes from a board lane, typing a title a
   await expect.poll(async () => (await ui(page)).nodes["dest.board.outcome"], {
     timeout: t(30_000),
   }).toBeDefined();
-  expect(calls).toContainEqual({
+  // The outcome line is there, empty, before the write leaves.
+  await expect.poll(() => calls, { timeout: t(30_000) }).toContainEqual({
     action: "meetings.schedule",
     input: {
       id: "list1", list_id: "list1", convener_kind: "app_user",

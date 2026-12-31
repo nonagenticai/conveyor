@@ -2667,10 +2667,10 @@ fn on_device_click(
     active: Res<ActiveFloor>,
     roots: Query<&crate::world::FloorRoot>,
     avatar: Query<&Transform, With<Avatar>>,
-    devices: Query<(&WorkstationDevice, &Transform, &ChildOf)>,
+    devices: Query<(&WorkstationDevice, &GlobalTransform, &ChildOf)>,
     mut figures: Query<(&FigureMarker, &mut SeatedAgent)>,
     building: Res<BuildingData>,
-    boom: Res<Boom>,
+    (boom, seat, offer): (Res<Boom>, Res<PlayerSeat>, Res<SeatOffer>),
     colliders: Res<CollisionMap>,
     travel: Res<Travel>,
     mut prompt: ResMut<WorldPrompt>,
@@ -2678,7 +2678,7 @@ fn on_device_click(
     mut selection: ResMut<Selection>,
 ) {
     if let Ok(avatar) = avatar.single()
-        && let Ok((device, _position, parent)) = devices.get(click.entity)
+        && let Ok((device, position, parent)) = devices.get(click.entity)
         && roots
             .get(parent.parent())
             .is_ok_and(|root| root.level == active.level)
@@ -2718,7 +2718,29 @@ fn on_device_click(
             .collect();
         let chosen = targeting::best(&observer, &candidates, &targeting::Reach::STATION)
             .map(|index| candidates[index].key.clone());
-        if chosen.as_deref() == Some(device.room.as_str()) {
+        // Sitting at a desk is being at its screen, whatever the lowered eye line crosses.
+        let own = seat.seated() && offer.room == device.room;
+        // A click names its monitor. From the side a chair back can hide the desk's centre
+        // while the screen itself stays in plain view.
+        let screen = position.transform_point(device.probe);
+        let seen = targeting::score(
+            &observer,
+            &targeting::Candidate {
+                key: String::new(),
+                x: screen.x,
+                z: screen.z,
+                visible: crate::world::sightline_clear(
+                    Some(&*colliders),
+                    active.level,
+                    &travel.lifts,
+                    eye,
+                    screen,
+                ),
+            },
+            &targeting::Reach::STATION,
+        )
+        .is_some();
+        if own || seen || chosen.as_deref() == Some(device.room.as_str()) {
             // Clicking the monitor of a seated colleague ends their shift: they stand and walk
             // home. The destination still opens — releasing the seat and opening the workstation
             // are one gesture, like pulling the chair out.

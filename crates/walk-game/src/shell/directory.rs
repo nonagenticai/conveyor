@@ -6,7 +6,7 @@
 
 mod people;
 
-use bevy::input_focus::AutoFocus;
+use bevy::input_focus::{AutoFocus, FocusCause, InputFocus};
 use bevy::prelude::*;
 use bevy::ui_widgets::{ReselectListRow, ValueChange};
 
@@ -35,6 +35,8 @@ pub struct DirectoryState {
     pub rooms_list: Option<Entity>,
     /// The room rows, in order.
     pub room_rows: Vec<Entity>,
+    /// What the room list shows: the page count, then id, title and subtitle of each row.
+    shown: (usize, Vec<[String; 3]>),
 }
 
 /// Opens the directory on the active floor.
@@ -132,6 +134,7 @@ pub(crate) fn sync(
     building: Res<BuildingData>,
     mut state: ResMut<DirectoryState>,
     people: people::Roster,
+    mut focus: ResMut<InputFocus>,
 ) {
     people.refresh(&mut commands, &theme.tokens, &building.0);
     if !stack.is_open("directory") {
@@ -151,6 +154,31 @@ pub(crate) fn sync(
     if state.shown_floor == Some(state.floor) && !building.is_changed() {
         return;
     }
+    let rooms = building.0.rooms_on(state.floor);
+    // Bound Bevy entities even when the tenant has thousands of rooms.
+    const PAGE: usize = 48;
+    let pages = rooms.len().div_ceil(PAGE).max(1);
+    state.page = state.page.min(pages - 1);
+    let rooms = &rooms[(state.page * PAGE)..((state.page + 1) * PAGE).min(rooms.len())];
+    let shown = (
+        pages,
+        rooms
+            .iter()
+            .map(|room| {
+                [
+                    room.id.clone(),
+                    room.label.clone(),
+                    format!("{} · {}", room.agent, room.role),
+                ]
+            })
+            .collect(),
+    );
+    // The building is replaced whenever the workspace's records land. An unchanged list stays,
+    // and a changed one keeps the keyboard: the player may be choosing a room right now.
+    if state.shown_floor == Some(state.floor) && state.shown == shown {
+        return;
+    }
+    let focused = focus.get().is_some() && focus.get() == state.rooms_list;
     if let Some(container) = state.container.take() {
         commands.entity(container).despawn();
     }
@@ -175,11 +203,6 @@ pub(crate) fn sync(
         TextRole::Label,
         format!("Rooms on {code}"),
     );
-    let rooms = building.0.rooms_on(state.floor);
-    // Bound Bevy entities even when the tenant has thousands of rooms.
-    const PAGE: usize = 48;
-    let pages = rooms.len().div_ceil(PAGE).max(1);
-    state.page = state.page.min(pages - 1);
     if pages > 1 {
         use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
         let row = commands.spawn(style::row_node(&theme.tokens)).id();
@@ -209,15 +232,15 @@ pub(crate) fn sync(
             );
         }
     }
-    let rooms = &rooms[(state.page * PAGE)..((state.page + 1) * PAGE).min(rooms.len())];
-    let rows: Vec<ListRowSpec> = rooms
+    let rows: Vec<ListRowSpec> = shown
+        .1
         .iter()
-        .map(|room| ListRowSpec {
-            title: room.label.clone(),
-            subtitle: format!("{} · {}", room.agent, room.role),
+        .map(|[_, title, subtitle]| ListRowSpec {
+            title: title.clone(),
+            subtitle: subtitle.clone(),
         })
         .collect();
-    let ids: Vec<String> = rooms.iter().map(|room| room.id.clone()).collect();
+    let ids: Vec<String> = shown.1.iter().map(|[id, ..]| id.clone()).collect();
     let (list_entity, row_entities) = list::spawn_list(
         &mut commands,
         container,
@@ -233,6 +256,10 @@ pub(crate) fn sync(
     state.rooms_list = Some(list_entity);
     state.room_rows = row_entities.clone();
     state.shown_floor = Some(state.floor);
+    state.shown = shown;
+    if focused {
+        focus.set(list_entity, FocusCause::Auto);
+    }
     let ids_for_observer = ids.clone();
     let rows_for_observer = row_entities;
     commands.entity(list_entity).observe(

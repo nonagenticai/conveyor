@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { pinned, sealApi } from "./fixture";
 
 // #3675: the Council view at the Executive council (`ceo`, floor 0) and Architecture Board
 // (`board`, floor 1) stations. The suite drives the real wasm app through
@@ -119,7 +120,7 @@ async function bringIntoView(page: Page, key: string): Promise<void> {
   for (let attempt = 0; attempt < 24; attempt += 1) {
     const rect = await nodeRect(page, key);
     const y = rect[1] + rect[3] / 2;
-    if (y >= 40 && y <= 690) return;
+    if ((y >= 40 || pinned(key)) && y <= 690) return;
     await page.mouse.move(640, 400);
     await page.mouse.wheel(0, y > 690 ? 240 : -240);
     await page.waitForTimeout(240);
@@ -256,6 +257,7 @@ async function councilFixture(
       version: 1,
     },
   ];
+  await sealApi(page);
   await page.context().addCookies([
     { name: "conveyor_dev", value: "council-fixture", url: "http://127.0.0.1:8977" },
   ]);

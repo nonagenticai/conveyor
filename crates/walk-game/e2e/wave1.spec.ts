@@ -1,5 +1,15 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { pinned } from "./fixture";
+
+/** How many reads the shipped catalog declares for a screen (`data/screens.json`). */
+function catalogReads(path: string): number {
+  const { screens } = JSON.parse(
+    readFileSync(new URL("../data/screens.json", import.meta.url), "utf8"),
+  ) as { screens: { path: string; reads: unknown[] }[] };
+  return screens.find((screen) => screen.path === path)!.reads.length;
+}
 
 // Issue #2381: the design room's action surface (GEMBA-WALK wave 1). The manifest is the
 // contract — a granted action draws a control and an ungranted one draws nothing and calls
@@ -313,7 +323,7 @@ async function ensureVisible(page: Page, key: string): Promise<Rect> {
     const rect = await waitForKey(page, key);
     const top = rect[1];
     const bottom = rect[1] + rect[3];
-    if (top >= 64 && bottom <= canvas!.height - 8) return rect;
+    if ((top >= 64 || pinned(key)) && bottom <= canvas!.height - 8) return rect;
     const delta =
       bottom > canvas!.height - 8
         ? Math.min(bottom - (canvas!.height - 60), 360)
@@ -517,7 +527,7 @@ test("@verify=W1.4 an ungranted design action draws nothing", async ({ page }) =
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, ADM_HASH, ADM_PATH);
-  await settle(page, ADM_PATH, ADM_READS.length);
+  await settle(page, ADM_PATH, catalogReads(ADM_PATH));
 
   await waitForNode(page, "dest.action.architecture-phases-advance");
   const nodes = await uiNodes(page);
@@ -553,7 +563,7 @@ test("@verify=W1.5 the signed-out demo refuses the design actions honestly", asy
   );
   await openScreen(page, ADM_HASH, ADM_PATH);
   await waitForNode(page, "dest.demo.label");
-  await settle(page, ADM_PATH, ADM_READS.length);
+  await settle(page, ADM_PATH, catalogReads(ADM_PATH));
 
   // The demo models only job_releases.publish, decisions.create, decisions.update and
   // runs.create; none of the design room's seven controls is drawn, and the tour stays off `/api`.

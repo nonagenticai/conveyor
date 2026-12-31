@@ -15,8 +15,9 @@ use bevy_ecs::resource::Resource;
 use bevy_math::Vec2;
 
 use super::building::Building;
-use super::collision::{AVATAR_RADIUS, COLLEAGUE_RADIUS, CharacterBody, CollisionMap};
+use super::collision::{AVATAR_RADIUS, Aabb2, COLLEAGUE_RADIUS, CharacterBody, CollisionMap};
 use super::simulation::{WallClock, WorkCycle};
+use super::traversal::Shaft;
 
 /// The chair's offset from the station body: `spawn_chair` puts the task chair here, and the
 /// seat is the chair.
@@ -242,7 +243,27 @@ impl SeatDestination {
 }
 
 fn chair_aisle(seat: Vec2, station: Vec2) -> Vec2 {
-    seat + Vec2::Y * 0.74_f32.copysign(seat.y - station.y)
+    let behind = seat + Vec2::Y * 0.74_f32.copysign(seat.y - station.y);
+    // A desk that backs onto a lift has no room behind its chair. Step in from beside the
+    // desk, on the opposite side to the colleague's own standing mark.
+    if backs_onto_a_lift(behind) {
+        station + Vec2::new(-STANDING_X, STANDING_Z)
+    } else {
+        behind
+    }
+}
+
+/// Too close to a lift for the route planner, which keeps ten centimetres round a body.
+fn backs_onto_a_lift(point: Vec2) -> bool {
+    lifts().any(|cabin| {
+        cabin
+            .expand(AVATAR_RADIUS + 0.10)
+            .contains(point.x, point.y)
+    })
+}
+
+fn lifts() -> impl Iterator<Item = Aabb2> {
+    [Shaft::Main, Shaft::Kata].into_iter().map(Shaft::cabin)
 }
 
 /// The player's seat: where they stood when they claimed the chair, the chair, and the phase.
@@ -342,7 +363,7 @@ impl PlayerSeat {
                     * (toward.dot(delta) / delta.length_squared().max(f32::EPSILON)).clamp(0., 1.);
             map.bounds.expand(-AVATAR_RADIUS).contains(to.x, to.y)
                 && (displaced || !colleague.overlaps(nearest.x, nearest.y, AVATAR_RADIUS))
-                && map.solids.iter().all(|solid| {
+                && map.solids.iter().copied().chain(lifts()).all(|solid| {
                     solid
                         .expand(AVATAR_RADIUS)
                         .segment_entry(from.to_array(), to.to_array())
@@ -369,7 +390,10 @@ impl PlayerSeat {
             .sum();
         // Pin navigation can snap to a nearby tile or go around a partition.
         // Neither is a safe invitation to walk the last leg through furniture.
-        if path.back() != Some(&aisle) || length > start.distance(aisle) + 3.5 {
+        // The side of a chair that backs onto a lift is reached round the front of its desk.
+        let behind = seat + Vec2::Y * 0.74_f32.copysign(seat.y - station.y);
+        let detour = if backs_onto_a_lift(behind) { 7. } else { 3.5 };
+        if path.back() != Some(&aisle) || length > start.distance(aisle) + detour {
             return false;
         }
         let home = if displaced || path.len() > 1 {

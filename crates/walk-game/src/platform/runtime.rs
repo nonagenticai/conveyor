@@ -1184,6 +1184,8 @@ async fn refresh_me_flow(retry: MeRetry) -> Result<(), String> {
         }
         rt.error = None;
     });
+    // Show who is signed in, and Sign out, now: the reads that follow may be slow or never end.
+    touch();
     if status == Status::SignedIn {
         if let Some(tenant) = tenant.as_deref() {
             session_set(TENANT_KEY, tenant);

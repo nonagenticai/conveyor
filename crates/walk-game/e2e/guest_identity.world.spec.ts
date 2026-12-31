@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { pinned } from "./fixture";
 
 // A guest's links are exact: a row opens its own bundled record, two records never share a
 // page, Back returns to the list, and a link to a record the samples do not hold says so.
@@ -41,6 +42,9 @@ async function settled(page: Page, path: string) {
     return screen.open === path && screen.reads.every(read => read.status === "ready" || read.status === "error");
   }, path, { timeout: t(15_000) });
   await expect.poll(async () => (await ui(page)).texts["dest.identity"] ?? "").toContain(path);
+  // The panel draws an answer the frame after the read reports it.
+  await expect.poll(async () => Object.entries((await ui(page)).texts)
+    .filter(([key, text]) => /^dest\.read\.\d+\.status$/.test(key) && text.startsWith("Waiting"))).toEqual([]);
 }
 
 /** Scrolls a control into view, waits for it to hold still, then clicks it. */
@@ -49,7 +53,7 @@ async function press(page: Page, key: string) {
   const canvas = (await page.locator("#walk-game-canvas").boundingBox())!;
   for (let attempt = 0; attempt < 12; attempt += 1) {
     const [, y, , h] = (await ui(page)).nodes[key];
-    if (y >= 64 && y + h <= canvas.height - 8) break;
+    if ((y >= 64 || pinned(key)) && y + h <= canvas.height - 8) break;
     await page.mouse.move(canvas.x + 40, canvas.y + canvas.height / 2);
     await page.mouse.wheel(0, y < 64 ? -200 : 200);
     await page.waitForTimeout(t(120));

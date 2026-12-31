@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { pinned } from "./fixture";
 
 // Issue #2390: the knowledge floor's lesson loop (GEMBA-WALK wave 2). The manifest is the
 // contract — a granted action draws a control and an ungranted one draws nothing and calls
@@ -294,7 +295,7 @@ async function ensureVisible(page: Page, key: string): Promise<Rect> {
     const rect = await waitForKey(page, key);
     const top = rect[1];
     const bottom = rect[1] + rect[3];
-    if (top >= 64 && bottom <= canvas!.height - 8) return rect;
+    if ((top >= 64 || pinned(key)) && bottom <= canvas!.height - 8) return rect;
     const delta =
       bottom > canvas!.height - 8
         ? Math.min(bottom - (canvas!.height - 60), 360)

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Response, type TestInfo } from "@playwright/test";
 import { t } from "./timeouts";
+import { sealApi } from "./fixture";
 
 const CANVAS = "#walk-game-canvas";
 const ROOM = "op9";
@@ -77,9 +78,15 @@ function inspect<K extends keyof Game>(page: Page, key: K): Promise<ReturnType<G
 }
 
 async function clickNode(page: Page, key: string) {
-  await expect.poll(async () => (await inspect(page, "ui")).nodes?.[key], {
-    timeout: t(10_000),
-  }).toBeDefined();
+  // A control in a closed panel is already listed, at zero size. Aim once it is laid out and still.
+  let last = "";
+  await expect.poll(async () => {
+    const rect = (await inspect(page, "ui")).nodes?.[key];
+    const now = JSON.stringify(rect);
+    const still = !!rect && rect[2] > 0 && rect[3] > 0 && now === last;
+    last = now;
+    return still;
+  }, { timeout: t(10_000), intervals: [60], message: `${key} is laid out and still` }).toBe(true);
   const [x, y, width, height] = (await inspect(page, "ui")).nodes[key];
   const canvas = (await page.locator(CANVAS).boundingBox())!;
   await page.mouse.move(canvas.x + x + width / 2, canvas.y + y + height / 2);
@@ -152,6 +159,10 @@ async function expectRoomSheet(page: Page, room = ROOM, floor = 5) {
   }).toEqual({ selected: room, sheetOpen: true });
 }
 
+// Staff are seated when the floor opens. The aisle beside the desk ends 1.35 m from the chair,
+// inside the 1.45 m conversation range; the chair's own lane is walled off from the lobby.
+const DESK_AISLE = 1.38;
+
 async function walkNearColleague(page: Page) {
   await expect.poll(async () => {
     const look = (await inspect(page, "state")).look;
@@ -162,7 +173,7 @@ async function walkNearColleague(page: Page) {
   const colleague = inventory.people.find((person) => person.room === ROOM);
   expect(colleague).toMatchObject({ name: COLLEAGUE, role: COLLEAGUE_ROLE });
   const x = colleague!.x;
-  await walkUntil(page, "KeyA", ({ avatar }) => Math.abs(avatar[0] - x) < 0.23);
+  await walkUntil(page, "KeyA", ({ avatar }) => avatar[0] - x < DESK_AISLE);
   await walkUntil(page, "KeyW", ({ prompt }) => prompt.includes(`Talk to ${COLLEAGUE}`));
 }
 
@@ -183,7 +194,7 @@ async function walkIntoSeatReach(page: Page) {
   const colleague = inventory.people.find((person) => person.room === ROOM);
   expect(colleague).toMatchObject({ name: COLLEAGUE, role: COLLEAGUE_ROLE });
   const x = colleague!.x;
-  await walkUntil(page, "KeyA", ({ avatar }) => Math.abs(avatar[0] - x) < 0.23);
+  await walkUntil(page, "KeyA", ({ avatar }) => avatar[0] - x < DESK_AISLE);
   // Forward until the floor offers the seat; the key is released the moment it does, so the
   // hold ends at the 4.5 m offer rather than at the 1.45 m conversation range.
   await page.keyboard.down("KeyW");
@@ -610,7 +621,12 @@ test("@verify=W1970.P3.3 a click that cannot act says why", async ({ page }) => 
       continue;
     }
     await clickWorldTarget(page, "devices", candidate.room);
-    after = await inspect(page, "state");
+    // The answer is drawn a frame or two after the release.
+    for (let i = 0; i < 10; i++) {
+      after = await inspect(page, "state");
+      if (after.dialogue !== "") break;
+      await page.waitForTimeout(50);
+    }
     if (after.dialogue.includes("Walk closer")) break;
     // A silent aim hit geometry with no observer, or a colleague answered with its card:
     // close anything open and try the next candidate.
@@ -878,6 +894,7 @@ test.describe("compact agent visit", () => {
     const original = "776b8651-c745-4f4b-8a46-92ad1ebaa084";
     const docs = [note];
     const saveKeys: string[] = [];
+    await sealApi(page);
     await page.context().addCookies([{ name: "conveyor_dev", value: "field-fixture", url: "http://127.0.0.1:8977" }]);
     await page.route("**/config.json", route => route.fulfill({ json: { dev_auth: true } }));
     await page.route("**/api/me", route => route.fulfill({ json: { principal, memberships: [tenant], active_tenant: tenant } }));
@@ -1055,6 +1072,7 @@ test.describe("compact agent visit", () => {
       const tenant = { tenant_id: "visit-tenant", slug: "visit", name: "Visit", role: "member" };
       const principal = { id: "walker", display_name: "Walker", subject: "dev:walker" };
       const reads: unknown[] = [];
+      await sealApi(page);
       await page.context().addCookies([{ name: "conveyor_dev", value: "visit-fixture", url: "http://127.0.0.1:8977" }]);
       await page.route("**/config.json", route => route.fulfill({ json: { dev_auth: true } }));
       await page.route("**/api/me", route => route.fulfill({ json: { principal, memberships: [tenant], active_tenant: tenant } }));

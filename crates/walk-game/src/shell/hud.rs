@@ -55,12 +55,14 @@ pub(crate) fn sync(
     windows: Query<&Window>,
     scale: Res<UiScale>,
     existing: Query<Entity, With<HudLayout>>,
-    mut last: Local<Option<(u32, bool, usize, bool)>>,
+    mut last: Local<Option<(u32, bool, bool, usize, bool)>>,
 ) {
     let narrow = style::compact_viewport(&windows, &scale);
+    let tiny = style::tiny_viewport(&windows, &scale);
     let layout = (
         active.level,
         narrow,
+        tiny,
         runtime::manifest_len(),
         runtime::demo_available(),
     );
@@ -75,7 +77,7 @@ pub(crate) fn sync(
         &mut commands,
         &theme.tokens,
         &building.0,
-        (active.level, narrow),
+        (active.level, narrow, tiny),
         clock.seconds(),
     );
 }
@@ -84,7 +86,7 @@ fn spawn(
     commands: &mut Commands,
     tokens: &Tokens,
     building: &Building,
-    (level, narrow): (u32, bool),
+    (level, narrow, tiny): (u32, bool, bool),
     seconds: u64,
 ) {
     let root = commands
@@ -152,7 +154,7 @@ fn spawn(
             HudRoot,
             Pickable::IGNORE,
             Node {
-                margin: if narrow {
+                margin: if narrow && !tiny {
                     UiRect::right(px(124.))
                 } else {
                     default()
@@ -246,6 +248,13 @@ fn spawn(
             .entity(status)
             .insert(BackgroundColor(style::color(tokens.panel)));
         commands.entity(header).add_child(status);
+        if tiny {
+            // The account card needs this row's place. A smaller text size brings it back.
+            commands
+                .entity(status)
+                .entry::<Node>()
+                .and_modify(|mut node| node.display = Display::None);
+        }
     } else {
         commands.entity(plate).add_child(status);
     }
@@ -368,6 +377,7 @@ fn spawn(
         .spawn((
             Pickable::IGNORE,
             Node {
+                margin: UiRect::top(px(if tiny { 88. } else { 0. })),
                 position_type: if narrow {
                     PositionType::Relative
                 } else {
@@ -495,12 +505,15 @@ fn spawn(
                     node.padding.right = Val::Px(8.);
                 });
         }
-        crate::world::touch::spawn(commands, root, tokens);
+        // At the largest text the stick would cover the buttons. Tapping the floor still walks.
+        if !tiny {
+            crate::world::touch::spawn(commands, root, tokens);
+        }
     }
     if runtime::demo_available() {
         mission::slot(commands, corner, narrow);
     }
-    radar::spawn(commands, root, tokens, building, level, narrow);
+    radar::spawn(commands, root, tokens, building, level, (narrow, tiny));
 }
 
 fn label<'a>(

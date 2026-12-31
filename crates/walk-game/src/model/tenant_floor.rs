@@ -40,6 +40,10 @@ pub fn rooms(stations: Vec<StationRecord>, tree: &PortfolioTree, staff: &Staffin
                 let Some(p) = staff.position(id) else {
                     continue;
                 };
+                // Seated in an authored room: a second desk would show the same person twice.
+                if !p.station.starts_with("position:") {
+                    continue;
+                }
                 room.level = scope_level(&p.scope_kind);
                 group = format!("{}:{}", p.scope_kind, p.scope_id);
                 room.role = p.title.clone();

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { t } from "./timeouts";
+import { pinned } from "./fixture";
 
 // The storyboard destination in the Bevy client (conveyor#1839, blocked-by #1804; the write
 // half conveyor#1904). The list reads `storyboards.list`, the detail reads `storyboards.get`
@@ -182,7 +183,7 @@ async function ensureVisible(page: Page, key: string): Promise<Rect> {
     const rect = await waitForKey(page, key);
     const top = rect[1];
     const bottom = rect[1] + rect[3];
-    if (top >= 64 && bottom <= canvas!.height - 8) return rect;
+    if ((top >= 64 || pinned(key)) && bottom <= canvas!.height - 8) return rect;
     const delta =
       bottom > canvas!.height - 8
         ? Math.min(bottom - (canvas!.height - 60), 360)
@@ -480,10 +481,14 @@ async function clearAndType(page: Page, key: string, text: string): Promise<void
   await clickKey(page, key);
   // Home/End and Shift+selection are the widget's editing contract (ui/API.md), so a single-line
   // field is fully selected and the typed text is the whole value.
+  // The game reads held modifiers once a frame, so Shift is held across frames, as a hand does.
   await page.keyboard.press("End");
   await page.keyboard.down("Shift");
+  await page.waitForTimeout(80);
   await page.keyboard.press("Home");
+  await page.waitForTimeout(80);
   await page.keyboard.up("Shift");
+  await page.waitForTimeout(80);
   await page.keyboard.type(text);
   await expect.poll(async () => fieldValue(page, key), { timeout: t(20_000) }).toBe(text);
 }

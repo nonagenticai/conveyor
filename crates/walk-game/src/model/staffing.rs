@@ -184,6 +184,22 @@ impl Staffing {
         &rest[..rest.partition_point(|p| p.scope_kind == kind && p.scope_id == id)]
     }
 
+    /// Settle which desk each active position has. One that alone names an authored room sits
+    /// there, as `inbox::station_map` reads it; every other position gets a desk of its own.
+    pub fn settle_desks(&mut self, building: &super::building::Building) {
+        let mut claims = std::collections::BTreeMap::<String, usize>::new();
+        for position in &self.positions {
+            *claims.entry(position.station.clone()).or_default() += 1;
+        }
+        for position in &mut self.positions {
+            let settled = claims[&position.station] == 1
+                && building.rooms.iter().any(|r| r.id == position.station);
+            if position.status == "active" && !settled {
+                position.station = format!("position:{}", position.id);
+            }
+        }
+    }
+
     pub fn from_reads(reads: &Reads) -> Self {
         let members = indexed(&reads.members, "user_id")
             .into_iter()

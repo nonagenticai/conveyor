@@ -95,7 +95,12 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
     let compact_error =
         status == Status::Error && problem.is_none() && subtitle.is_none() && narrow && !tiny;
     let beside_location = compact_error || guest && narrow && !tiny;
-    let title = if compact_error {
+    // This boot never reached the server: there is no session to end and nothing to explain, and
+    // the card must stay above the navigation row.
+    let offline = compact_error && runtime::demo_available();
+    let title = if offline {
+        "Offline".to_string()
+    } else if compact_error {
         "Can't sign in".to_string()
     } else {
         title
@@ -192,7 +197,7 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
     if let Some(problem) = problem {
         style::spawn_line(commands, panel, tokens, TextRole::Hint, problem);
     }
-    if let Some(notice) = notice {
+    if let Some(notice) = notice.filter(|_| !offline) {
         style::spawn_line(commands, panel, tokens, TextRole::Hint, notice);
     }
     if status == Status::NoWorkspace {
@@ -240,7 +245,7 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
             commands
                 .entity(sign_in)
                 .observe(|_: On<Activate>| runtime::sign_in());
-            if status == Status::Error {
+            if status == Status::Error && !offline {
                 spawn_sign_out(commands, row, tokens);
             }
         }

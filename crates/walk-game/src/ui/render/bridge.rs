@@ -199,7 +199,8 @@ pub(crate) fn publish(
     let mut nodes: BTreeMap<String, [f32; 4]> = BTreeMap::new();
     let mut texts: BTreeMap<String, String> = BTreeMap::new();
     for (key, computed, transform, text) in &keyed {
-        let factor = computed.inverse_scale_factor;
+        // CSS pixels, whatever the UI zoom: a pointer aimed at this rectangle must hit it.
+        let factor = computed.inverse_scale_factor * state.scale.0;
         let size = computed.size() * factor;
         let centre = transform.affine().translation * factor;
         nodes.insert(

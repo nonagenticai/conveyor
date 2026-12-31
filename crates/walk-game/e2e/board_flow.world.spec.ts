@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { sealApi } from "./fixture";
 
 // #3676 — the Board flow panel on `/board/:board_id`:
 //
@@ -212,6 +213,7 @@ async function fixture(
     "kata.list": { items: [] },
   };
   const refuse = options.refuse ?? {};
+  await sealApi(page);
   await page.context().addCookies([
     { name: "conveyor_dev", value: "board-flow-fixture", url: "http://127.0.0.1:8977" },
   ]);

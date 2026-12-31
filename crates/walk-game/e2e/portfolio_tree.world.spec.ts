@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
+import { sealApi } from "./fixture";
 
 type Game = {
   platform(): { manifestCount: number };
@@ -57,6 +58,7 @@ test("tenant portfolio follows cursors, scopes staffing and focuses a line desk 
   const continuation = "page+2/=&test";
   let refused = false;
   const followed = new Set<string>();
+  await sealApi(page);
   await page.context().addCookies([{ name: "conveyor_dev", value: "portfolio", url: baseURL! }]);
   await page.route("**/config.json", route => route.fulfill({ json: { dev_auth: true } }));
   await page.route("**/api/me", route => route.fulfill({

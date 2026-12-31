@@ -346,17 +346,15 @@ pub(super) struct Clearance<'a> {
 impl<'a> Clearance<'a> {
     pub(super) fn new(map: &CollisionMap, characters: &'a [CharacterBody]) -> Self {
         // Same-floor navigation keeps clear of the vertical routes, whose transitions
-        // require the player's own stair or lift controls. The main cabin stays a planning
-        // obstacle; the Kata cabin is not one because it sits by the west corridor and the
-        // walk's own collision stops a body at its doors, as the stops test pins.
-        let main_cabin = Shaft::Main.cabin();
+        // require the player's own stair or lift controls. Both cabins are obstacles: a route
+        // through closed lift doors walks into them and gives up.
         Self {
             bounds: map.bounds.expand(-CLEARANCE),
             solids: map
                 .solids
                 .iter()
                 .copied()
-                .chain([stairwell(), main_cabin])
+                .chain([stairwell(), Shaft::Main.cabin(), Shaft::Kata.cabin()])
                 .map(|solid| solid.expand(CLEARANCE))
                 .collect(),
             characters,
@@ -413,14 +411,12 @@ pub(super) fn plan(
     characters: &[CharacterBody],
     visiting: bool,
 ) -> Option<VecDeque<Vec2>> {
-    plan_grid(
-        start,
-        target,
-        map,
-        characters,
-        visiting,
-        if visiting { VISIT_CELL } else { CELL },
-    )
+    let search = |cell| plan_grid(start, target, map, characters, visiting, cell);
+    if visiting {
+        return search(VISIT_CELL);
+    }
+    // The coarse grid can step over a gap between desks that a body still fits through.
+    search(CELL).or_else(|| search(VISIT_CELL))
 }
 
 fn plan_grid(
@@ -546,6 +542,28 @@ fn waypoints(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_route_to_a_desk_behind_either_lift_goes_round_the_cabin() {
+        let map = CollisionMap::default();
+        for shaft in [Shaft::Main, Shaft::Kata] {
+            let start = Vec2::new(shaft.x() + 1.6, shaft.door() + 0.6);
+            let target = Vec2::new(shaft.x(), shaft.back() - 0.8);
+            let route = plan(start, target, &map, &[], false).unwrap();
+            assert_eq!(route.back(), Some(&target));
+            let mut from = start;
+            for to in route {
+                assert!(
+                    shaft
+                        .cabin()
+                        .segment_entry(from.to_array(), to.to_array())
+                        .is_none(),
+                    "{shaft:?}: {from} to {to} crosses the cabin"
+                );
+                from = to;
+            }
+        }
+    }
 
     #[test]
     fn directions_measure_the_route_and_face_the_first_exit() {
