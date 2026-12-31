@@ -227,9 +227,6 @@ HISTORICAL = {
     "output-01a26648-735f-73bf-a84f-192fe7ecfa37": (
         "Metrics 5-7 are not recoverable: metric 5 was captured once for CSR and never for SSR, metric 6 was skipped by the time-box, and metric 7's SSR set is stated, not averaged; re-running the spike would be a new project (review text)."
     ),
-    "output-01a2936f-6c0c-75c1-938f-500d92eed3ac": (
-        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
-    ),
     "output-01a2c201-097a-723b-9886-8d26a4223255": (
         "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
     ),

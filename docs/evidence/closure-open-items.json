@@ -1012,13 +1012,13 @@
       "items": [
         {
           "text": "The rollback exercise receipt does not record the command run and the production rollback exercise through the deployment repository and GitOps remains GATED — carried by #3136.",
-          "carrier": "historical:The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text).",
-          "evidence": "the review text records no actionable carrier"
+          "carrier": "issue:3069",
+          "evidence": "the review's item texts match committed ledger row output-01a2936f-6c0c-75c1-938f-500d92eed3ac; carrier reused (re-homed to the open catch-all #3069 after #3136 closed on merging #3266)"
         },
         {
           "text": "The T12 benefit clause: the B-LOOP baseline is withdrawn (post 34.51 h against the 15 h target, benefit row draft) and the T12/BCM owners' acceptance verdict on the live benefit delta is not recorded — carried by #3134.",
-          "carrier": "historical:The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text).",
-          "evidence": "the review text records no actionable carrier"
+          "carrier": "issue:3069",
+          "evidence": "the review's item texts match committed ledger row output-01a2936f-6c0c-75c1-938f-500d92eed3ac; carrier reused (re-homed to the open catch-all #3069 after #3134 closed on merging #3266)"
         }
       ]
     },
