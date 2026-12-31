@@ -38,7 +38,9 @@ use sqlx::{PgPool, QueryBuilder};
 use uuid::Uuid;
 
 use crate::billing::BillingTeardown;
-use crate::billing::metering::{BILLING_SENTINEL_TENANT_IDS, MeteringProvisioner};
+use crate::billing::metering::{
+    BILLING_SENTINEL_TENANT_IDS, MeteringProvisioner, licence_budget_cap,
+};
 use crate::db::catalogue_apps::PlanRow;
 
 /// One `region` row, the columns `RegionResponse.to_dict()` publishes.
@@ -252,8 +254,22 @@ pub async fn get_plan(pool: &PgPool, plan_id: Uuid) -> Result<Option<PlanRow>, s
         .await
 }
 
+/// The monthly token budget of a plan that states none: the `standard` cap for internal inference.
+pub const DEFAULT_TOKEN_BUDGET_MONTHLY: i32 = 1_000_000_000;
+
+/// Plan listing order: `standard` first, then oldest first.
+///
+/// Callers that name no plan take the FIRST one, so the order is a contract. Without it Postgres
+/// returns heap order, and an UPDATE of a `standard` row moves it behind the app's other plans.
+pub const PLAN_ORDER: &str = "ORDER BY (code = 'standard') DESC, created_at, id";
+
+/// Plans without any cap. A licence reaches one only through the explicit plan change
+/// (`PATCH /licenses/{id}/plan`): the two routes that mint a licence on a plan the CALLING APP
+/// names (licence create, bundle ensure) never do, so no signup or self-service flow can.
+pub const GRANT_ONLY_PLAN_CODES: [&str; 2] = ["unlimited", "dev-unlimited"];
+
 /// `DatabaseManager.list_plans(app_id=…, region_id=…)`: revoked excluded, optional id filters,
-/// and deliberately no `ORDER BY`.
+/// in [`PLAN_ORDER`].
 pub async fn list_plans(
     pool: &PgPool,
     app_id: Option<Uuid>,
@@ -268,6 +284,7 @@ pub async fn list_plans(
     if let Some(region_id) = region_id {
         builder.push(" AND region_id = ").push_bind(region_id);
     }
+    builder.push(format!(" {PLAN_ORDER}"));
     builder.build_query_as::<PlanRow>().fetch_all(pool).await
 }
 
@@ -362,9 +379,9 @@ pub struct TokenBudgetRepushResult {
 /// licences on the plan (`status='active'`, not soft-deleted, not past `expires_at`) that carry
 /// NO `token_budget_override`. Ordered by `created_at`, as the reference orders it.
 ///
-/// Per licence: a money tenant and billing's sentinel tenant are SKIPPED (not failed); an
-/// effective budget of NULL/negative is TORN DOWN (a stale cap would keep enforcing a limit the
-/// plan no longer has); anything else is pushed as billing's `license_sync` upsert.
+/// Per licence: a money tenant and billing's sentinel tenant are SKIPPED (not failed); otherwise
+/// [`licence_budget_cap`] decides — a cap, unlimited included, is pushed as billing's
+/// `license_sync` upsert, and a licence that owes no row has a stale one TORN DOWN.
 ///
 /// Failure contract — the reference's: this never raises and never fails the caller's request.
 /// A selection failure returns an empty result; a failed push is recorded in [`failed`], logs
@@ -383,10 +400,10 @@ pub async fn push_effective_token_budgets(
     plan_id: Uuid,
     reason: &str,
 ) -> TokenBudgetRepushResult {
-    type Row = (Uuid, Uuid, Option<i32>, Option<i32>, Option<String>);
+    type Row = (Uuid, Uuid, Option<i32>, String, Option<i32>, Option<String>);
 
     let rows: Vec<Row> = match sqlx::query_as(
-        "SELECT l.id, l.tenant_id, l.token_budget_override, p.token_budget_monthly,
+        "SELECT l.id, l.tenant_id, l.token_budget_override, p.code, p.token_budget_monthly,
                 t.budget_currency::text
            FROM license l
            JOIN plan p ON p.id = l.plan_id
@@ -422,7 +439,7 @@ pub async fn push_effective_token_budgets(
     };
 
     let mut result = TokenBudgetRepushResult::default();
-    for (license_id, tenant_id, override_budget, plan_budget, budget_currency) in rows {
+    for (license_id, tenant_id, override_budget, plan_code, plan_budget, budget_currency) in rows {
         let license = license_id.to_string();
         let tenant = tenant_id.to_string();
         let budget = override_budget.or(plan_budget);
@@ -436,31 +453,21 @@ pub async fn push_effective_token_budgets(
             continue;
         }
 
-        // The reference: NULL (unlimited) or negative → tear the stale cap down; anything
-        // else → billing's licence-keyed `license_sync` upsert.
-        let owed_teardown = match budget {
-            None => true,
-            Some(value) => value < 0,
-        };
-        let ok = if owed_teardown {
-            match billing {
+        let cap = licence_budget_cap(&plan_code, budget);
+        let owed_teardown = cap.is_none();
+        let ok = match cap {
+            None => match billing {
                 Some(billing) => billing.teardown_budget(&tenant, &license).await,
                 None => false,
-            }
-        } else {
-            match (metering, budget) {
-                (Some(metering), Some(budget)) => {
+            },
+            Some(cap) => match metering {
+                Some(metering) => {
                     metering
-                        .push_token_budget(
-                            license_id,
-                            tenant_id,
-                            i64::from(budget),
-                            authorization.as_deref(),
-                        )
+                        .push_token_budget(license_id, tenant_id, cap, authorization.as_deref())
                         .await
                 }
-                _ => false,
-            }
+                None => false,
+            },
         };
 
         if ok {

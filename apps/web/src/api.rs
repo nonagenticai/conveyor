@@ -9,7 +9,10 @@
 //! ingress in production and behind `dev-server.mjs` locally.
 
 use std::cell::RefCell;
+use std::future::Future;
+use std::pin::Pin;
 use std::rc::Rc;
+use std::task::{Context, Poll, Waker};
 
 use serde::Deserialize;
 
@@ -194,7 +197,7 @@ pub struct Invocation {
 }
 
 #[allow(dead_code)]
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 pub struct Manifest {
     pub actions: Vec<ActionEntry>,
     #[serde(default)]
@@ -716,6 +719,14 @@ pub fn problem(status: u16, text: &str) -> ApiError {
         .or_else(|| problem.title.clone())
         .unwrap_or_else(|| format!("HTTP {status}"));
     match status {
+        // A stale or malformed persisted workspace header: the console clears it and re-reads
+        // `/api/me` without the header (`app.rs::run_boot`), mirroring the game's stale-tenant
+        // rule. `400 active_tenant_required` keeps its Server classification for multi-workspace
+        // callers (the picker is the normal answer there).
+        400 if problem.kind.as_deref() == Some("active_tenant_invalid") => ApiError::Invalid {
+            detail,
+            errors: problem.errors,
+        },
         401 => {
             notify_unauthorized();
             ApiError::Unauthenticated
@@ -759,6 +770,95 @@ pub fn problem(status: u16, text: &str) -> ApiError {
 thread_local! {
     /// The session's global 401 handler, installed by the shell after boot.
     static UNAUTHORIZED_HANDLER: RefCell<Option<Rc<dyn Fn()>>> = RefCell::new(None);
+}
+
+/// The single-flight refresh state a 401 starts. Every waiting stream observes the generation
+/// move when the recovery settles and reconnects with the renewed token, or stops when the
+/// recovery ends without one (the refresh was refused, or the browser is navigating to sign-in).
+#[derive(Default)]
+struct RecoveryState {
+    running: bool,
+    generation: u64,
+    token: Option<String>,
+}
+
+thread_local! {
+    static RECOVERY: RefCell<RecoveryState> = RefCell::new(RecoveryState::default());
+    static RECOVERY_WAKERS: RefCell<Vec<Waker>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The current recovery generation: a stream captures it before reporting a 401 so it waits for
+/// the recovery that 401 starts rather than one that already finished.
+pub fn recovery_generation() -> u64 {
+    RECOVERY.with(|cell| cell.borrow().generation)
+}
+
+/// Mark the single 401 recovery as in flight; called by the installed handler when it wins the slot.
+pub fn recovery_started() {
+    RECOVERY.with(|cell| cell.borrow_mut().running = true);
+}
+
+/// Complete the in-flight recovery with a fresh access token and wake every waiting stream.
+pub fn recovery_renewed(token: &str) {
+    let wakers = RECOVERY.with(|cell| {
+        let mut state = cell.borrow_mut();
+        state.running = false;
+        state.generation = state.generation.wrapping_add(1);
+        state.token = Some(token.to_owned());
+        RECOVERY_WAKERS.with(|slot| std::mem::take(&mut *slot.borrow_mut()))
+    });
+    for waker in wakers {
+        waker.wake();
+    }
+}
+
+/// Complete the in-flight recovery without a token (the session ended or the browser navigates away).
+pub fn recovery_ended() {
+    let wakers = RECOVERY.with(|cell| {
+        let mut state = cell.borrow_mut();
+        state.running = false;
+        state.generation = state.generation.wrapping_add(1);
+        state.token = None;
+        RECOVERY_WAKERS.with(|slot| std::mem::take(&mut *slot.borrow_mut()))
+    });
+    for waker in wakers {
+        waker.wake();
+    }
+}
+
+/// Wait for the recovery started after generation `since` to settle: `Some(token)` when it renewed
+/// the session, `None` when it ended without a token or never started.
+pub async fn wait_for_recovery(since: u64) -> Option<String> {
+    RecoveryWait { since }.await
+}
+
+struct RecoveryWait {
+    since: u64,
+}
+
+impl Future for RecoveryWait {
+    type Output = Option<String>;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<String>> {
+        RECOVERY.with(|cell| {
+            let state = cell.borrow();
+            if state.generation != self.since {
+                return Poll::Ready(state.token.clone());
+            }
+            if state.running {
+                drop(state);
+                RECOVERY_WAKERS.with(|slot| slot.borrow_mut().push(cx.waker().clone()));
+                Poll::Pending
+            } else {
+                Poll::Ready(None)
+            }
+        })
+    }
+}
+
+/// Report a 401 from outside the `Client` path (the SSE stream), invoking the shell's handler.
+pub fn report_unauthorized() {
+    notify_unauthorized();
 }
 
 /// Install the process-wide handler a 401 from any API call invokes (refresh or re-auth).

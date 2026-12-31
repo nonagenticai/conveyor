@@ -39,7 +39,7 @@ REPO="$SB/repo"
 BIN="$SB/bin"
 mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scripts" "$BIN"
 cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
-cp scripts/ci/shard_s3_profile.py "$REPO/scripts/ci/shard_s3_profile.py"
+cp scripts/ci/rust_inputs.py "$REPO/scripts/ci/rust_inputs.py"
 cp scripts/ci/classify_paths.py "$REPO/scripts/ci/classify_paths.py"
 cp scripts/ci/gate-stamp.sh "$REPO/scripts/ci/gate-stamp.sh"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/design-pack.sh"
@@ -90,6 +90,8 @@ git_clean -C "$REPO" config user.name fixture
 git_clean -C "$REPO" config commit.gpgsign false
 printf 'base\n' > "$REPO/README.md"
 printf 'keep\n' > "$REPO/keep.txt"
+mkdir -p "$REPO/crates/demo/src"
+printf 'pub fn demo() {}\n' > "$REPO/crates/demo/src/lib.rs"
 git_clean -C "$REPO" add -A
 git_clean -C "$REPO" commit -q -m base
 BASE="$(git_clean -C "$REPO" rev-parse main)"

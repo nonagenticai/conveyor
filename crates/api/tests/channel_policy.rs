@@ -10,6 +10,24 @@ async fn seeded_pg() -> support::Pg {
     support::Pg::fresh().await
 }
 
+/// A stub Bot API whose `getMe` reports `bot_id`.
+async fn get_me_stub(bot_id: i64) -> String {
+    let app = axum::Router::new().fallback(move || async move {
+        axum::Json(json!({
+            "ok": true,
+            "result": {"id": bot_id, "is_bot": true, "username": "stub_bot"}
+        }))
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the stub");
+    let addr = listener.local_addr().expect("local addr");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    format!("http://{addr}")
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn kinds_are_a_catalogue_with_schemas_and_the_bind_refuses_a_missing_secret() {
     let pg = seeded_pg().await;
@@ -73,6 +91,7 @@ async fn a_bound_connector_projects_its_url_and_identity_and_a_test_queues_a_del
     let pg = seeded_pg().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
+    let api_base = get_me_stub(8426842546).await;
 
     for (name, value) in [
         ("telegram-token", "123:token"),
@@ -103,7 +122,7 @@ async fn a_bound_connector_projects_its_url_and_identity_and_a_test_queues_a_del
                     "chat_id": "42",
                     "bot_token_secret": "telegram-token",
                     "incoming_secret": "telegram-incoming",
-                    "api_base": "http://127.0.0.1:9"
+                    "api_base": api_base
                 }
             }),
             None,
@@ -116,6 +135,7 @@ async fn a_bound_connector_projects_its_url_and_identity_and_a_test_queues_a_del
         .as_str()
         .expect("binding id")
         .to_owned();
+    assert_eq!(body["output"]["config"]["external_id"], "8426842546");
     assert_eq!(
         body["output"]["inbound_url"],
         format!("/api/channels/{binding_id}/inbound")

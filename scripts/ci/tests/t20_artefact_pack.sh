@@ -5,7 +5,7 @@
 #   solution_concept and business_capability_map authored for T20, and every approved T20 key is
 #   bound (authored in the pack or backed in the record).
 #
-# Run under `scripts/ci/design-pack.sh --data`, which materialises docs/design/data first.
+# Run under `scripts/ci/design-pack.sh --build`, which materialises docs/design/data first.
 # `verify-project.py` runs the same command against a `--snapshot`; its executor exports the
 # snapshot's data directory as VERIFY_SNAPSHOT, so the coverage read uses the record under
 # verification rather than the build output. An absent record still fails the check.
