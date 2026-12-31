@@ -828,9 +828,20 @@ async fn an_open_work_package_refuses_closure_even_with_an_accepted_deliverable(
     // A change that names only the cancelled deliverable does not cover the cancelled work
     // package: the close still refuses and names the open package.
     set_wbs_status(&pg, &seeded, wp, "cancelled").await;
-    insert_change_row(&pg, &seeded, &project, "CHG-DEL", "approved", &[deliverable]).await;
+    insert_change_row(
+        &pg,
+        &seeded,
+        &project,
+        "CHG-DEL",
+        "approved",
+        &[deliverable],
+    )
+    .await;
     let (status, body) = close(&pg, &running, &seeded, &project).await;
-    assert_eq!(status, 409, "the cancelled work package is still open: {body}");
+    assert_eq!(
+        status, 409,
+        "the cancelled work package is still open: {body}"
+    );
     assert_eq!(body["type"], "closure_work_package_open", "{body}");
     let detail = body["detail"].as_str().unwrap_or_default();
     assert!(
@@ -883,7 +894,10 @@ async fn a_baseline_over_an_empty_plan_does_not_count() {
             set_baseline_wbs(&pg, baseline, wbs).await;
             let (status, body) = close(&pg, &running, &seeded, &project).await;
             assert_eq!(status, 409, "{kind} {label}: {body}");
-            assert_eq!(body["type"], "closure_baseline_empty", "{kind} {label}: {body}");
+            assert_eq!(
+                body["type"], "closure_baseline_empty",
+                "{kind} {label}: {body}"
+            );
             let detail = body["detail"].as_str().unwrap_or_default();
             assert!(
                 detail.contains(kind),
@@ -1002,12 +1016,14 @@ async fn an_open_change_does_not_count_as_change_control() {
     );
 
     // Approved and naming the id: compliant way (a) closes.
-    sqlx::query("UPDATE project_register_item SET status = 'approved' WHERE tenant_id = $1 AND id = $2")
-        .bind(seeded.tenant_id)
-        .bind(change)
-        .execute(&pg.super_pool)
-        .await
-        .expect("approve the change row");
+    sqlx::query(
+        "UPDATE project_register_item SET status = 'approved' WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(change)
+    .execute(&pg.super_pool)
+    .await
+    .expect("approve the change row");
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(
         status, 200,
@@ -1082,12 +1098,14 @@ async fn an_open_change_does_not_count_as_change_control() {
     approve(&running, &fresh).await;
 
     // The approval request must name the change that caused the re-baseline.
-    sqlx::query("UPDATE approval SET meta = meta - 'change_id' WHERE tenant_id = $1 AND id = $2::uuid")
-        .bind(seeded.tenant_id)
-        .bind(&baseline_gate)
-        .execute(&pg.super_pool)
-        .await
-        .expect("clear the change the request names");
+    sqlx::query(
+        "UPDATE approval SET meta = meta - 'change_id' WHERE tenant_id = $1 AND id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&baseline_gate)
+    .execute(&pg.super_pool)
+    .await
+    .expect("clear the change the request names");
     let (status, body) = close(&pg, &running, &seeded, &way_b).await;
     assert_eq!(status, 409, "the request must name the change: {body}");
     assert_eq!(body["type"], "closure_scope_change_uncovered", "{body}");
@@ -1164,7 +1182,10 @@ async fn a_compliance_review_without_findings_refuses_closure() {
             None,
         )
         .await;
-    assert_eq!(status, 422, "an empty review is refused at the writer: {body}");
+    assert_eq!(
+        status, 422,
+        "an empty review is refused at the writer: {body}"
+    );
     assert_eq!(body["type"], "review_empty", "{body}");
 
     let project = closable_with_delegation(&pg, &running, &seeded, &delegation).await;
@@ -1217,7 +1238,10 @@ async fn a_compliance_review_without_findings_refuses_closure() {
     .await
     .expect("list the checks with their evidence");
     let (status, body) = close(&pg, &running, &seeded, &project).await;
-    assert_eq!(status, 200, "a review listing its checks is accepted: {body}");
+    assert_eq!(
+        status, 200,
+        "a review listing its checks is accepted: {body}"
+    );
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
 }
 
@@ -1286,7 +1310,10 @@ async fn a_standalone_project_with_a_closure_gate_needs_an_approved_baseline() {
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 409, "{body}");
-    assert_eq!(body["type"], "closure_mandatory_artefacts_missing", "{body}");
+    assert_eq!(
+        body["type"], "closure_mandatory_artefacts_missing",
+        "{body}"
+    );
     let detail = body["detail"].as_str().unwrap_or_default();
     assert!(
         detail.contains("project-baseline"),
@@ -1312,4 +1339,3 @@ async fn a_standalone_project_with_a_closure_gate_needs_an_approved_baseline() {
     assert_eq!(status, 200, "an approved baseline lets it close: {body}");
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
 }
-

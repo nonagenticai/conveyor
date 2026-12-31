@@ -52,14 +52,13 @@ pub async fn programme_project_keyed(
     key: &str,
 ) -> String {
     // The programme name is unique per tenant; a test may build several closable projects.
-    let programme: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id",
-    )
-    .bind(seeded.tenant_id)
-    .bind(format!("Close programme {key}"))
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("insert the programme");
+    let programme: Uuid =
+        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
+            .bind(seeded.tenant_id)
+            .bind(format!("Close programme {key}"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("insert the programme");
     // A tranche is authorised only through its review (T10's MSP order): the state alone is
     // not the authority, so the fixture writes the continue review and links it.
     let tranche: Uuid = sqlx::query_scalar(
@@ -331,12 +330,7 @@ pub async fn baseline_kind(running: &super::Running, project: &str, kind: &str, 
     baseline_kind_wbs(running, project, kind, wbs).await;
 }
 
-pub async fn baseline_kind_wbs(
-    running: &super::Running,
-    project: &str,
-    kind: &str,
-    wbs: Value,
-) {
+pub async fn baseline_kind_wbs(running: &super::Running, project: &str, kind: &str, wbs: Value) {
     let (status, body) = running
         .invoke(
             "projects.baseline",

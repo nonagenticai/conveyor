@@ -1849,9 +1849,9 @@ fn wbs_node_counts_as_done(
         "accepted" => true,
         "cancelled" => {
             let id = node.id.to_string();
-            changes.iter().any(|row| {
-                change_row_is_approved(row) && change_covers_node_ids(row).contains(&id)
-            })
+            changes
+                .iter()
+                .any(|row| change_row_is_approved(row) && change_covers_node_ids(row).contains(&id))
         }
         _ => false,
     }
@@ -1978,8 +1978,7 @@ async fn scope_change_uncovered_tx(
         // Way (b): the newer approved scope baseline contains the current scope and was
         // approved by someone other than its requester, its approval request naming the change.
         if current.iter().all(|id| scope_ids.contains(id))
-            && re_baseline_is_compliant_tx(tx, tenant, project_id, scope, previous, changes)
-                .await?
+            && re_baseline_is_compliant_tx(tx, tenant, project_id, scope, previous, changes).await?
         {
             return Ok(None);
         }

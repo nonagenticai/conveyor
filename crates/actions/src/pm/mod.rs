@@ -981,16 +981,8 @@ async fn plan_project(
     if let Some(change_id) = change_id {
         gate_meta["change_id"] = Value::String(change_id.to_string());
     }
-    let approval_id = open_gate(
-        &mut *tx,
-        ctx,
-        project_id,
-        "baseline",
-        "pm",
-        None,
-        gate_meta,
-    )
-    .await?;
+    let approval_id =
+        open_gate(&mut *tx, ctx, project_id, "baseline", "pm", None, gate_meta).await?;
     Ok(HandlerOutput::created(PmPlanOut {
         baseline_id: baseline.id,
         wbs_ids,
