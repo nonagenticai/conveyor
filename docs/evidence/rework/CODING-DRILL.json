@@ -1,41 +1,78 @@
 {
   "checks": [
     {
+      "check": "scope_coverage",
+      "description": "every CODING-DRILL baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "no approved, frozen scope baseline exists for project CODING-DRILL (an approved baseline is required to measure scope coverage)",
+      "id": "CODING-DRILL-scope-coverage",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
       "check": null,
       "command": "python3 -I scripts/check-coding-drill-gate.py --self-test",
+      "content": {
+        "check_id": "CODING-DRILL-capability-gate",
+        "exit": 1,
+        "filters": [
+          "crates/actions/tests/coding_jobs.rs::a_coding_job_carries_the_callers_tenant_and_verbatim_body",
+          "crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker",
+          "crates/actions/tests/coding_jobs.rs::a_coding_job_created_from_a_run_is_recorded_on_the_run",
+          "crates/actions/tests/coding_jobs.rs::the_create_schema_mirrors_the_coding_contract",
+          "crates/actions/tests/coding_workspaces.rs::every_workspace_action_dispatches_to_its_coding_route_with_the_tenant"
+        ],
+        "output_digest": "sha256:3ee65eccf5213b1c9658f6d5bb3f1f3995ca6acddfe69584e9c42967675012e5",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-coding-drill-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/coding_jobs.rs": "sha256:257e7df8fe5776fd03ae34ba82ff37b61c2f76e1ddcb51f0ded9fabea8b55b9a",
+          "crates/actions/tests/coding_workspaces.rs": "sha256:e257ce825207a1447fe313c7f6ca98114b9294c946ca59ce9a8f825a69c2d80c"
+        },
+        "tests_passed": []
+      },
       "description": "the declared CODING-DRILL gate is discharged by five sha256-pinned non-ignored coding job/workspace tests, the declared action names, the active tranche-14 project row and board card, the epic output and the accepted decision record",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: coding-drill-gate: CODING-DRILL tranche is 0, not 14",
+      "exit": 1,
       "id": "CODING-DRILL-capability-gate",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "ok: CODING-DRILL gate \u2014 3 clauses, 5 pinned capability tests (not ignored), 4 board cards, active in tranche 14, epic output, accepted decision record\n"
+      "stderr": "coding-drill-gate: CODING-DRILL tranche is 0, not 14\n",
+      "stdout": ""
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: CODING-DRILL-capability-gate",
+      "detail": "the gate check 'CODING-DRILL-capability-gate' did not pass; the gate check 'CODING-DRILL-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "CODING-DRILL-scope-coverage (P0): no approved, frozen scope baseline exists for project CODING-DRILL (an approved baseline is required to measure scope coverage)",
+    "CODING-DRILL-capability-gate (P0): exit 1: coding-drill-gate: CODING-DRILL tranche is 0, not 14",
+    "gate (P0): the gate check 'CODING-DRILL-capability-gate' did not pass; the gate check 'CODING-DRILL-scope-coverage' did not pass"
+  ],
   "gate": "An agent provisions a repository through the coding tool: the coding job and workspace actions dispatch to the coding service with the caller's tenant; the project row stays active in tranche 14 for the live ladder probe; its decision record is accepted",
-  "generated_at": "2026-12-16T18:48:00.304978+00:00",
+  "generated_at": "2026-12-28T18:51:54.867865+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/CODING-DRILL.toml",
   "name": "coding-drill \u2014 the live ladder proof",
   "project": "CODING-DRILL",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-15T18:43:25.930425+00:00",
-    "git_sha": "393c8063bc9f2a1847b4eb5491250be94b6c1f92",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

@@ -32,6 +32,8 @@ VERDICTS = ("PROVEN", "FALSE", "UNPROVEN", "MISSING", "HONEST-EMPTY")
 DEFAULT_ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_LEDGER = pathlib.PurePosixPath("docs/evidence/claims.json")
 DEFAULT_BASE_URL = "https://conveyor.nonagentic.ai/design"
+# The public edge refuses the default Python-urllib User-Agent (Cloudflare 1010); name the client.
+USER_AGENT = "conveyor-check-served-claims/1"
 
 
 def parse_coverage(text: str) -> dict:
@@ -115,7 +117,8 @@ def load_served(args: argparse.Namespace) -> dict:
     if args.file:
         return parse_coverage(pathlib.Path(args.file).read_text(encoding="utf-8"))
     url = args.base_url.rstrip("/") + "/data/coverage.js"
-    with urllib.request.urlopen(url, timeout=15) as response:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=15) as response:
         return parse_coverage(response.read().decode("utf-8"))
 
 

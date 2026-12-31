@@ -13,8 +13,17 @@ never closure authority and a field edit on the board never writes programme sta
 
 | Mode | Boards | Name | When |
 |---|---|---|---|
-| `projects` (**default**, ADR 0043 recommended) | one Projects v2 board per conveyor `project` | `<project key> — <project name>` | `project_board.py --mode projects` (the default) |
-| `programme` (alternative, ADR 0043 open decision 1) | one board for the whole programme, grouped by project | `conveyor programme` | `project_board.py --mode programme` |
+| `projects` (**default**, ADR 0043-1 owner decision) | one Projects v2 board per conveyor `project` | `<project key> — <project name>` | `project_board.py --mode projects` (the CLI and workflow default) |
+| `programme` (alternative, explicit dispatch choice) | one board for the whole programme, grouped by project | `conveyor programme` | `project_board.py --mode programme` |
+
+The **workflow** defaults to `projects`: its daily `schedule` and the `workflow_dispatch`
+`mode` input default both run `--mode projects`, per the recorded owner answer ADR-0043-1
+(2026-12-27: "One Projects v2 board per project"). `mode: programme` stays an explicit dispatch
+choice that maintains the single `conveyor programme` board (org project #2, 294 work
+packages); the CLI default (`--mode projects`) matches.
+
+A board is named `<project key> — <project name>`; when the project name already starts with the
+key (for example `ARCH-BIZ — Phase B …`), the key appears once: `ARCH-BIZ — Phase B …`.
 
 Every board is **private**. The sync refuses to write to an existing board whose Projects v2
 `public` flag is true (`PUBLIC_BOARD_REFUSAL`); `createProjectV2` creates a private board, and
@@ -42,6 +51,9 @@ project (key, tranche, state from the record)
   their count and numbers on the item (`Tasks`, `tasks[].parent`), not as extra rows.
 - `State` is exactly the `scripts/ci/work_package_lineage.py:project_board` derivation — the
   single status rule of ADR 0043 — so the board cannot disagree with the lineage contract.
+- `Status` is the native Projects v2 single-select lane (`Todo`, `Ready`, `In Progress`, `QA`,
+  `Done`), derived from the same `State` and merged fact by
+  `work_package_lineage._board_status` — one derivation, no second source.
 
 ## 3. Fields
 
@@ -58,6 +70,7 @@ GitHub issue/PR facts; when no source exists the field is **null**, never invent
 | `Delivery PR` | number | the work package's delivery PR number (lineage `delivery.pr_number`) |
 | `PR link` | text | the delivery PR URL (`html_url`, else `https://github.com/<repo>/pull/<n>` when `--repo` is given); null when there is no PR |
 | `State` | single select | lineage `project_board`: `Ready`, `In delivery`, `Blocked`, `Accepted`, `Cancelled` — see §4 |
+| `Status` | single select | native Projects v2 lane derived from `State` and the merged fact by `work_package_lineage._board_status`: `Todo` (GREEN, "This item hasn't been started"), `Ready` (GRAY, "These items have fully met their DoR"), `In Progress` (YELLOW, "This is actively being worked on"), `QA` (GRAY, "These items are ready for QA"), `Done` (PURPLE, "This has been completed") — see §4; the sync ensures every board carries exactly these five options |
 | `Owner` | text | first non-empty of: WBS node `owner`/`owner_login`/`owner_handle`, node `meta.owner`, project `owner`/`owner_login`/`owner_handle`, project `meta.owner`, delivery PR author (`user.login`); null otherwise. `owner_source` records which source produced it |
 | `Acceptance` | text | WBS node `acceptance` statement (joined) and/or `<evidenced>/<total> scenarios` from the WBS `scenarios` list (A3 plan) and the PR Definition-of-done evidence, followed by the scenario ids when there is no statement; null when neither source exists. Detail in the item's `acceptance` object |
 | `Merge SHA` | text | `merge_commit_sha` of the merged delivery PR; null otherwise |
@@ -82,6 +95,23 @@ projection yields 56 `Ready` and 238 `Blocked` (the `needs` prerequisites are op
 shows exactly that and no `In delivery`, `Accepted` or `Cancelled` state until GitHub/record facts
 say so.
 
+`Status` is a pure function of `State` and whether the delivery PR is merged — the `State`
+vocabulary is unchanged, so existing consumers do not change:
+
+| `State` / PR fact | `Status` |
+|---|---|
+| `Ready` (no delivery PR, no unaccepted `needs` prerequisite) | `Ready` |
+| `In delivery` (an open, unmerged delivery PR linked to the work package) | `In Progress` |
+| `Blocked` with a merged delivery PR (WBS node not yet `accepted`) | `QA` |
+| `Accepted` | `Done` |
+| `Blocked` by an unaccepted `needs` prerequisite (no merged PR), or `Cancelled` | `Todo` |
+
+A delivery PR links to its work package by a `wp:<uuid>` label, the Programme `Work package`
+row, a `wp/<project-key>-<wp8>-<slug>` branch prefix (matched on `wp8` against the project's
+work-package ids), or a closing anchor issue (`Closes #<n>`) carrying `wp:<uuid>`. The lineage
+contract's own identity rule (a work-package PR carries its `wp:` label or Programme row) is
+unchanged; the board never invents a label on GitHub.
+
 ## 5. Idempotent sync
 
 `python3 scripts/ci/project_board.py --sync --repo nonagenticai/conveyor [--mode projects|
@@ -95,19 +125,30 @@ programme] [--project KEY] [--dry-run]`:
    `build_sync_plan`;
 4. applies only the difference, in this order, through GraphQL:
    - `createProjectV2` (owner scope) when the titled board does not exist;
-   - `createProjectV2Field` for each missing field (`State` with its five single-select options);
+   - `createProjectV2Field` for each missing field (`State` with its five lineage options and
+     `Status` with `Todo`/`Ready`/`In Progress`/`QA`/`Done`);
+   - `updateProjectV2Field` when an existing `Status` single-select is missing an option or
+     carries a different option name/colour/description: the mutation writes the complete five
+     options (this applies to both `--mode projects` and `--mode programme` boards, including a
+     board whose default Status is only Todo/In Progress/Done). Updating a single-select's
+     options wipes that field's existing item values on GitHub (measured 2026-12-27 on board
+     #82), so the plan records the intended Status per item first and re-applies every desired
+     item's `Status` (and restores an extra item's existing `Status`) with
+     `updateProjectV2ItemFieldValue` after the option update;
    - `addProjectV2ItemById` for a work package with an anchor issue (`contentId` from REST
      `repos/<repo>/issues/<n>`) or delivery PR (`repos/<repo>/pulls/<n>`);
    - `addProjectV2DraftIssue` for a work package with no GitHub object;
    - `updateProjectV2ItemFieldValue` for each changed value (`text`, `number`, or
-     `singleSelectOptionId`);
+     `singleSelectOptionId`), including `Status` beside `State` and every Status value re-applied
+     after an option update;
    - `clearProjectV2ItemFieldValue` when a value became null.
 
 Idempotency: a second run over the state the first run produced returns `changed: false` and an
 empty mutation list. Stale extra items on a board are listed under `changes.extras` and **never
-deleted**. A field with the wrong data type or a single-select field missing a required option
-is an unresolved error: the plan reports `errors` and exit code 1 and the sync applies nothing for
-that board. `--dry-run` prints the same plan without writing (the human-maintained-board fallback
+deleted**. A field with the wrong data type or a non-Status single-select field missing a required option
+(for example `State` without `Cancelled`) is an unresolved error: the plan reports `errors` and
+exit code 1 and the sync applies nothing for that board. An incomplete `Status` single-select is
+reconciled with `updateProjectV2Field` instead, and its item values are re-applied afterwards. `--dry-run` prints the same plan without writing (the human-maintained-board fallback
 of ADR 0043 open decision 4).
 
 Offline plan helper: `project_board.py --sync-plan --board-file board.json [--existing state.json]
@@ -116,33 +157,62 @@ Offline plan helper: `project_board.py --sync-plan --board-file board.json [--ex
 ## 6. Workflow and token permissions
 
 `.github/workflows/project-board.yml` runs the sync on a daily `schedule` and on
-`workflow_dispatch` (inputs: `mode` = `projects`|`programme`, `project` = optional key or empty
-for all, `dry_run` = boolean). It checks out the default branch, materialises the design-pack
-snapshot (`scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data`) for the record
-half, and runs the sync with the repository secret `PROJECT_BOARD_TOKEN` as `GH_TOKEN`.
+`workflow_dispatch` (inputs: `mode` = `projects`|`programme` — default `projects`, `project` =
+optional key or empty for all, `dry_run` = boolean). It checks out the default branch,
+materialises the design-pack snapshot (`scripts/ci/install-design-pack-data.sh
+refs/heads/design-pack-data`) for the record half, and runs the sync as `GH_TOKEN`.
 
-**The workflow fails closed when `PROJECT_BOARD_TOKEN` is absent** and prints exactly what to
-grant; it creates and mutates no board. The Actions `GITHUB_TOKEN` **cannot** manage organisation
-Projects v2 boards — do not substitute it.
+**Token route.** The sync job prefers a short-lived token minted from the ci-bot GitHub App
+through `actions/create-github-app-token` (`secrets.CI_BOT_APP_ID` /
+`secrets.CI_BOT_APP_PRIVATE_KEY`), scoped to `permission-organization-projects: write` (the
+action's name for the organisation Projects permission; a bare `permission-projects` input is
+not a valid action input and GitHub's token endpoint rejects it) plus the repository
+permissions `scripts/ci/project_board.py` calls: `permission-contents: read`,
+`permission-issues: read`, `permission-pull-requests: read`. When the App secrets are absent or
+the mint fails it falls back to the repository secret `PROJECT_BOARD_TOKEN`; when neither is
+available **the workflow fails closed** and prints exactly what to grant, and it creates and
+mutates no board. The Actions `GITHUB_TOKEN` **cannot** manage organisation Projects v2 boards
+— do not substitute it.
 
-The owner must create the secret on `nonagenticai/conveyor` with a token or App installation
-carrying **organisation Projects read/write**:
+**Mode default.** The workflow's `schedule` and the `workflow_dispatch` `mode` input default to
+`projects` (ADR-0043-1: one Projects v2 board per conveyor project), so the daily sync maintains
+one private board per project. `mode: programme` stays an explicit dispatch choice that
+maintains the single `conveyor programme` board (org project #2, 294 items); the CLI default
+(`--mode projects`) matches.
+
+The owner must grant a token or App installation carrying **organisation Projects read/write**:
 
 | Route | Required permission / scope |
 |---|---|
+| GitHub App (preferred) | the ci-bot App installed on `nonagenticai` with Organization permission **Projects: Read and write**; repository permissions **Issues: Read**, **Pull requests: Read**, **Contents: Read**; repository secrets `CI_BOT_APP_ID` and `CI_BOT_APP_PRIVATE_KEY` |
 | Classic PAT | scopes `project` and `read:org` (plus `repo` for a private repository's issues/PRs). The account also needs organisation permission to create projects (`viewerCanCreateProjects: true`) |
 | Fine-grained PAT | Organization permission **Projects: Read and write**; repository permissions **Issues: Read**, **Pull requests: Read**, **Contents: Read**; organisation approval for the token |
-| GitHub App (installed on `nonagenticai`) | Organization permission **Projects: Read and write**; repository permissions **Issues: Read**, **Pull requests: Read**, **Contents: Read** |
 
-If the token is present but `organization(login).viewerCanCreateProjects` is false, the sync
-exits 2 with the owner-permission refusal naming the required grant and creates nothing.
+If a board must be created and the token reports `organization(login).viewerCanCreateProjects`
+false, the sync exits 2 with the owner-permission refusal naming the required grant and creates
+nothing. A GitHub App installation token reports `viewerCanCreateProjects: false` even with the
+organisation Projects permission (it is not an organisation member), so the check applies only
+to the `createProjectV2` path; an existing board is updated with the Projects write permission
+alone.
+
+**Live state, 2026-12-27:** the 80 per-project boards (one per A3 project, `<project key> —
+<project name>`, all private, 11 custom fields each) were created by the operator-token sync run
+(`python3 scripts/ci/project_board.py --sync --mode projects --token-env GH_TOKEN`): 80 boards,
+3,312 mutations (80 `createProjectV2`, 880 `createProjectV2Field`, 289 `addProjectV2ItemById`,
+5 `addProjectV2DraftIssue`, 2,058 `updateProjectV2ItemFieldValue`), 0 errors. A second
+`--mode projects --dry-run` after creation reports every board `reuse` with 0 mutations. The
+`conveyor programme` board (org project #2, 297 items) and `conveyor system roadmap` (#1, 271
+items) are unchanged. The owner added Projects permissions to all GitHub Apps installed on
+conveyor on 2026-12-27, so the ci-bot App token can hold `projects: write` and sync the existing
+boards (an App installation token reports `viewerCanCreateProjects: false`, so creating a missing
+board stays an operator-token step). A `workflow_dispatch` with `dry_run=true` is the read-only
+check of the App token path.
 
 **Read-only capability check, 2026-12-26:** `gh api graphql` (operator token scopes `admin:org`,
 `project`, `repo`, `workflow`) showed organisation `nonagenticai` has 1 private Projects v2 board
 (`conveyor system roadmap`, #1, 271 items), repository `nonagenticai/conveyor` has 0 repository
 Projects v2, and the operator account reports `viewerCanCreateProjects: true`. No board was
-created or modified by the unit that added this document. The workflow's first live sync is a
-`workflow_dispatch` the owner runs after storing `PROJECT_BOARD_TOKEN`.
+created or modified by the unit that added this document.
 
 **Fallback (ADR 0043 open decision 4):** without a token, produce the projection offline and
 maintain the board by hand from it; no scheduled write happens. `docs/design/data` is a
@@ -185,7 +255,13 @@ python3 scripts/ci/project_board.py --plan docs/plans/architecture/a3-remediatio
 # sync plan only (no network); live sync requires PROJECT_BOARD_TOKEN
 python3 scripts/ci/project_board.py --sync --repo nonagenticai/conveyor --dry-run
 
-# the offline harness (PB.1–PB.9)
+# read-only check of the App token path (projects is the workflow default)
+gh workflow run project-board.yml --ref main -f dry_run=true
+
+# the explicit programme-board alternative (the single conveyor programme board)
+gh workflow run project-board.yml --ref main -f mode=programme -f dry_run=true
+
+# the offline harness (PB.1–PB.14)
 bash scripts/ci/tests/project_board.sh
 ```
 

@@ -1,0 +1,10 @@
+{
+ "documentation": "Holds the M3 sales delivery seat for the governed typed sales card and the sales procedure (C-11), opened with M3 on 2026-12-27.",
+ "kind": "business_role",
+ "meta": {
+  "authoring_key": "br-41",
+  "layer": "business"
+ },
+ "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+ "name": "BR-41 M3 sales accountable seat"
+}

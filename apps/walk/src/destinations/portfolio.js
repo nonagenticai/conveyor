@@ -4,6 +4,11 @@
 
 import { el, clear } from "../dom.js";
 import { ProblemError, problemLine } from "../api/problem.js";
+import { retitle, settle, startReads } from "./reads.js";
+import { detailUnavailable, notGranted } from "./unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/portfolio", text: "← All programmes" };
 
 /**
  * @typedef {{id: string, name: string, status: string, owner_user_id: string|null,
@@ -17,41 +22,41 @@ function problem(shell, error) {
 
 /**
  * @param {any} ctx
- * @returns {Promise<{element: HTMLElement, title: string}>}
+ * @returns {{element: HTMLElement, title: string}}
  */
-export async function render(ctx) {
+export function render(ctx) {
   const detailId = ctx.params?.programme_id;
   const entrance = ctx.row?.app === "/";
   return detailId ? detail(ctx, detailId) : list(ctx, entrance);
 }
 
 /** @param {any} ctx @param {string} id */
-async function detail(ctx, id) {
+function detail(ctx, id) {
   const section = el("section", { class: "destination" });
 
   // #1049: the detail read is gated like its list.
   if (!ctx.hasAction("programmes.get")) {
-    section.append(
-      el("p", { class: "eyebrow" }, el("a", { href: "/portfolio", text: "← All programmes" })),
-      el("div", { class: "panel" },
-        el("h2", { text: "Not yet live" }),
-        el("p", { class: "field-hint", text: "programmes.get is not in this principal's manifest" }),
-      ),
-    );
-    return { element: section, title: "Programme" };
+    settle(section);
+    return detailUnavailable(section, { back: BACK, title: "Programme", reason: notGranted("programmes.get") });
   }
+  // #4582: mount the page and its heading synchronously; the read fills the body when it lands.
+  const heading = el("h1", { text: "Programme" });
+  const body = el("div", { class: "destination-body" });
   section.append(
-    el("p", { class: "eyebrow", text: "Portfolio" },
-      el("a", { href: "/portfolio", text: "← All programmes" })),
-    el("p", { class: "loading", text: "Loading…" }),
+    el("p", { class: "eyebrow" }, el("a", { href: "/portfolio", text: "← All programmes" })),
+    heading,
+    body,
   );
-  try {
+  body.append(el("p", { class: "loading", role: "status", text: "Loading…" }));
+  const view = { element: section, title: "Programme" };
+
+  async function load() {
     const result = await ctx.api.invoke("programmes.get", { id });
     const programme = /** @type {Programme} */ (result.output);
-    clear(section);
-    section.append(
-      el("p", { class: "eyebrow" }, el("a", { href: "/portfolio", text: "← All programmes" })),
-      el("h1", { text: programme.name }),
+    heading.textContent = programme.name;
+    retitle(view, programme.name);
+    clear(body);
+    body.append(
       el("dl", { class: "facts" },
         el("dt", { text: "Status" }), el("dd", { text: programme.status }),
         el("dt", { text: "Owner" }), el("dd", { text: programme.owner_user_id ?? "—" }),
@@ -60,7 +65,7 @@ async function detail(ctx, id) {
       ),
     );
     if (ctx.hasAction("programmes.update")) {
-      section.append(
+      body.append(
         el("button", {
           class: "button",
           type: "button",
@@ -80,16 +85,15 @@ async function detail(ctx, id) {
         }),
       );
     }
-    return { element: section, title: programme.name };
-  } catch (error) {
-    clear(section);
-    section.append(problem(ctx.shell, error));
-    return { element: section, title: "Portfolio" };
   }
+  startReads(section, load, (error) => {
+    detailUnavailable(section, { back: BACK, title: "Programme", reason: ctx.shell.problemPanel(error) });
+  });
+  return view;
 }
 
 /** @param {any} ctx @param {boolean} entrance */
-async function list(ctx, entrance) {
+function list(ctx, entrance) {
   const section = el("section", { class: "destination" });
   const heading = entrance ? "Today" : "Portfolio";
   const status = el("p", { class: "loading", role: "status", text: "Loading programmes…" });
@@ -366,6 +370,7 @@ async function list(ctx, entrance) {
     }
   }
 
-  await load();
+  // #4582: the section and its h1 are already built; the reads fill the body after mount.
+  startReads(section, load, (error) => body.append(problem(ctx.shell, error)));
   return { element: section, title: heading };
 }

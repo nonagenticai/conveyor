@@ -1,0 +1,6 @@
+{
+ "description": "Publish the ARCH-BIZ project-wbs document for the project's closure package.",
+ "gate": "documents.publish",
+ "kind": "gate",
+ "target": "document/01a2c0a8-c969-77fc-b44d-73e6a6263316"
+}

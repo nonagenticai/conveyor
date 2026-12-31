@@ -35,7 +35,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$root"
 
 ledger="docs/evidence/closure-open-items.json"
-registry="docs/design/data/issues.json"
+registry=""
 owners="docs/evidence/closure-open-owners.json"
 gate_self="scripts/check-t2-decision-ladder-gate.py"
 
@@ -56,17 +56,18 @@ bad() { echo "FAIL: $1" >&2; fail=1; }
 # row's carrier is OPEN #3065 with the unit and T2 labels in the registry or owners supplement.
 check_carrier() {
   local token="$1"
-  if [ ! -s "$ledger" ] || [ ! -s "$registry" ] || [ ! -s "$owners" ]; then
-    echo "the ledger, issue registry or owners supplement is missing or empty" >&2
+  if [ ! -s "$ledger" ] || [ ! -s "$owners" ]; then
+    echo "the ledger or owners supplement is missing or empty" >&2
     return 1
   fi
   python3 -I - "$ledger" "$registry" "$owners" "$token" <<'PY'
 import json
+import os
 import re
 import sys
 
 ledger = json.load(open(sys.argv[1], encoding="utf-8"))
-registry = json.load(open(sys.argv[2], encoding="utf-8"))
+registry = json.load(open(sys.argv[2], encoding="utf-8")) if os.path.exists(sys.argv[2]) else {"issues": []}
 owners = json.load(open(sys.argv[3], encoding="utf-8"))
 token = sys.argv[4]
 

@@ -6,6 +6,10 @@
 
 import { el } from "../../dom.js";
 import { streamSse } from "../../api/events.js";
+import { detailUnavailable } from "../unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/boards", text: "← Boards" };
 
 /** @param {any} value @returns {any[]} */
 function rows(value) {
@@ -317,7 +321,11 @@ export async function render(ctx) {
     body.append(meta, actions, cardPanel, runsPanel, approvalsPanel);
   }
 
-  await load();
+  try {
+    await load();
+  } catch (error) {
+    return detailUnavailable(section, { back: BACK, title: "Card", reason: ctx.shell.problemPanel(error) });
+  }
   subscribe(ctx, section, `card:${id},run,approval`, () => {
     // #1031: a refetch triggered by a frame is caught and shown once.
     void load().catch(() => {

@@ -1272,6 +1272,7 @@ async fn toolkits_import_openapi(
         ));
     }
     let operations = parse_openapi(&input.document)?;
+    check_alias(&mut *tx, ctx.tenant, input.credential_alias.as_deref()).await?;
     let egress = input
         .egress
         .filter(|entries| !entries.is_empty())
@@ -1397,6 +1398,7 @@ async fn tool_authoring_draft(
                 ));
             }
         };
+    check_alias(&mut *tx, ctx.tenant, credential_alias.as_deref()).await?;
     let operations = input
         .operations
         .into_iter()
@@ -2017,6 +2019,7 @@ async fn tool_authoring_publish(
             .map_err(|error| authoring_store_error(error, "tools.publish"))?
             .ok_or_else(|| ActionError::resource_not_found("tool source"))?,
         None => {
+            check_alias(&mut *tx, ctx.tenant, toolkit.credential_alias.as_deref()).await?;
             let egress = source_egress(&toolkit);
             store::tool_authoring::insert_source_tx(
                 &mut *tx,
@@ -2302,21 +2305,7 @@ async fn toolkits_register_mcp(
             "the endpoint's own host must be in its allowlist",
         ));
     }
-    if let Some(alias) = input.credential_alias.as_deref() {
-        let known = store::secret::exists_named_tx(&mut *tx, ctx.tenant, alias)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "check the credential alias");
-                ActionError::internal()
-            })?;
-        if !known {
-            return Err(invalid(
-                "credential_alias",
-                "not_found",
-                format!("this tenant has no secret named {alias:?}"),
-            ));
-        }
-    }
+    alias_token(&mut *tx, ctx.tenant, input.credential_alias.as_deref()).await?;
     let source = store::tool_authoring::insert_source_tx(
         &mut *tx,
         ctx.tenant,
@@ -2363,6 +2352,11 @@ async fn mcp_client(
     })
 }
 
+/// The bearer a destination alias names.
+///
+/// The destination is a host the tenant chose, so only a raw bearer may go there. A structured
+/// value (the GitHub App credential, a PEM key, a minted envelope) is refused by name: it is never
+/// sent, and no installation token is minted from it for a third party.
 async fn alias_token(
     tx: &mut PgConnection,
     tenant: conveyor_domain::TenantId,
@@ -2372,7 +2366,20 @@ async fn alias_token(
         return Ok(None);
     };
     match store::secret::open_named_tx(&mut *tx, tenant, alias).await {
-        Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
+        Ok(bytes) => String::from_utf8(bytes)
+            .ok()
+            .filter(|token| store::secret::is_raw_bearer(token))
+            .map(Some)
+            .ok_or_else(|| {
+                invalid(
+                    "credential_alias",
+                    "not_a_bearer_token",
+                    format!(
+                        "the secret {alias:?} is not a raw bearer token; a JSON or PEM credential \
+                         is never sent to a tool destination"
+                    ),
+                )
+            }),
         Err(store::secret::SecretError::NotFound) => Err(invalid(
             "credential_alias",
             "not_found",
@@ -2387,6 +2394,28 @@ async fn alias_token(
             ))
         }
     }
+}
+
+/// Refuse at registration an alias whose secret [`alias_token`] would refuse at use. A secret that
+/// does not exist yet is left to the use-time check.
+async fn check_alias(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    alias: Option<&str>,
+) -> Result<(), ActionError> {
+    let Some(name) = alias else {
+        return Ok(());
+    };
+    let known = store::secret::exists_named_tx(&mut *tx, tenant, name)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "check the credential alias");
+            ActionError::internal()
+        })?;
+    if known {
+        alias_token(&mut *tx, tenant, alias).await?;
+    }
+    Ok(())
 }
 
 /// Discover a registered MCP server's tools into a tool draft.

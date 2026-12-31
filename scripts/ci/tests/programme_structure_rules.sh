@@ -395,7 +395,7 @@ def check_govstruct5():
     recon = decisions(plan, "governance-reconciliation", ref="T14")
     assert len(recon) == 1 and "sum to 7" in recon[0]["question"], plan["decisions"]
     refresh = recon[0]["options"][0]["commands"][0]
-    assert refresh.startswith("gh workflow run design-pack-publish.yml --repo nonagenticai/conveyor"), refresh
+    assert refresh.startswith("gh workflow run publish-pack.yml --repo nonagenticai/conveyor"), refresh
 
     clean = {
         "generated_at": "2026-12-22T00:00:00Z",

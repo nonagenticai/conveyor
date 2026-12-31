@@ -1,0 +1,6 @@
+{
+ "description": "Publish the ARCH-BIZ project-registers document for the project's closure package.",
+ "gate": "documents.publish",
+ "kind": "gate",
+ "target": "document/01a2c0a8-dd7d-77cb-9489-125efe3d450b"
+}

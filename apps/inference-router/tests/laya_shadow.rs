@@ -1347,6 +1347,7 @@ async fn retention_purges_expired_shadow_and_quality_rows_and_keeps_policy_histo
 
 /// @verify=layagolive.state
 /// @verify=layastate.accounting
+/// @verify=layacap.regression
 #[tokio::test]
 async fn state_v3_class_budgets_and_honest_accounting() {
     let tools = |count: usize, prefix: &str| -> Vec<Value> {
@@ -1379,7 +1380,7 @@ async fn state_v3_class_budgets_and_honest_accounting() {
     assert!(built_134.text.contains("tools=134: tool_000"));
     assert!(!built_134.text.contains("description that must never enter"));
     assert!(!built_134.text.contains("parameters"));
-    assert!(built_134.chars <= 4096);
+    assert!(built_134.chars <= 6144);
     assert!(
         built_134.truncated,
         "134 tool names exceed the 768-char tools cap"
@@ -1444,11 +1445,11 @@ async fn state_v3_class_budgets_and_honest_accounting() {
     assert!(!built_149.text.contains("parameters"));
     assert!(built_149.text.starts_with("system: SYSTEM_HEAD"));
     assert!(built_149.text.contains("LATEST_TAIL"));
-    assert!(built_149.chars <= 4096);
+    assert!(built_149.chars <= 6144);
     assert!(built_149.truncated);
 
     // A single tool with a 3000-char message still enforces the 2304-char current-message cap
-    // even though the whole state would fit inside 4096 characters.
+    // even though the whole state would fit inside the 6144-character budget.
     let single_tool: ChatCompletionRequest = serde_json::from_value(json!({
         "model": "m",
         "messages": [{"role": "user", "content": format!("HEAD{}TAIL", "m".repeat(2990))}],
@@ -1506,10 +1507,11 @@ async fn state_v3_class_budgets_and_honest_accounting() {
         (3500 - 3072usize).div_ceil(4)
     );
 
-    // Tool-free long: a 3500-char message exceeds the 3072-char cap while still fitting 4096.
+    // Tool-free long: a 5018-char message exceeds the raised 4608-char cap and is cut honestly
+    // within the 6144-character total budget.
     let long_long_message: ChatCompletionRequest = serde_json::from_value(json!({
         "model": "m",
-        "messages": [{"role": "user", "content": format!("LONG_HEAD{}LONG_TAIL", "w".repeat(3480))}]
+        "messages": [{"role": "user", "content": format!("LONG_HEAD{}LONG_TAIL", "w".repeat(5000))}]
     }))
     .expect("long long-message request");
     let built_long_message =
@@ -1517,16 +1519,16 @@ async fn state_v3_class_budgets_and_honest_accounting() {
             .expect("long long-message state");
     assert!(built_long_message.truncated);
     assert!(built_long_message.dropped_tokens > 0);
-    assert!(built_long_message.chars <= 3072);
+    assert!(built_long_message.chars <= 6144);
     assert!(built_long_message.text.contains("LONG_HEAD"));
     assert!(built_long_message.text.contains("LONG_TAIL"));
-    assert_eq!(built_long_message.chars, 3072);
+    assert_eq!(built_long_message.chars, 4608);
     assert_eq!(
         built_long_message.dropped_tokens,
-        (3498 - 3072usize).div_ceil(4)
+        (5018 - 4608usize).div_ceil(4)
     );
 
-    // Tool-free context has no fixed 1024-char cap: full context + current <= 4096 stays whole.
+    // Tool-free context has no fixed 1024-char cap: full context + current <= 6144 stays whole.
     let long_context_short_current: ChatCompletionRequest = serde_json::from_value(json!({
         "model": "m",
         "messages": [
@@ -1544,7 +1546,7 @@ async fn state_v3_class_budgets_and_honest_accounting() {
     .expect("long context state");
     assert!(
         !built_context.truncated,
-        "a 1500-char context fits the 4096-char budget whole"
+        "a 1500-char context fits the 6144-char budget whole"
     );
     assert_eq!(built_context.dropped_tokens, 0);
     assert_eq!(built_context.chars, 1527);
@@ -1679,6 +1681,89 @@ fn state_v3_tool_free_fits_whole_context() {
     assert!(!built_long.truncated);
 }
 
+/// @verify=layacap.toolfree_long_fits — a long tool-free conversation inside the raised budget
+/// is kept whole; overflow past the raised budget truncates honestly.
+#[test]
+fn state_v3_tool_free_long_fits_raised_budget() {
+    let context = format!("SYSTEM_RULES_START{}SYSTEM_RULES_END", "c".repeat(3000));
+    let current = format!("LONG_CURRENT_HEAD{}LONG_CURRENT_TAIL", "u".repeat(1800));
+    let request: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [
+            {"role": "system", "content": context.clone()},
+            {"role": "user", "content": current.clone()}
+        ]
+    }))
+    .expect("raised-budget request");
+    let expected = format!("system: {context}\n{current}");
+    let full_chars = expected.chars().count();
+    assert!(
+        full_chars > 4096 && full_chars <= 6144,
+        "fixture length {full_chars} must exceed the old 4096 cap and fit the raised budget"
+    );
+    let built = build_state_for(&request, TrafficClass::ToolFreeLong, 6144, 1536)
+        .expect("raised-budget state");
+    assert_eq!(
+        built.text, expected,
+        "full context and current are preserved"
+    );
+    assert_eq!(built.chars, full_chars);
+    assert_eq!(built.dropped_tokens, 0);
+    assert!(!built.truncated);
+
+    let over_current = format!("OVER_HEAD{}OVER_TAIL", "v".repeat(5000));
+    let over: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [
+            {"role": "system", "content": context.clone()},
+            {"role": "user", "content": over_current.clone()}
+        ]
+    }))
+    .expect("overflow request");
+    let full_over = format!("system: {context}\n{over_current}");
+    let built_over =
+        build_state_for(&over, TrafficClass::ToolFreeLong, 6144, 1536).expect("overflow state");
+    assert!(built_over.truncated);
+    assert_eq!(built_over.chars, 6144);
+    assert!(built_over.text.contains("OVER_HEAD"));
+    assert!(built_over.text.contains("OVER_TAIL"));
+    assert!(built_over.text.contains('…'));
+    assert_eq!(
+        built_over.dropped_tokens,
+        (full_over.chars().count() - 6144).div_ceil(4)
+    );
+}
+
+/// @verify=layacap.ceiling — the raised state cap stays inside laya-serve's 8192-position window.
+#[test]
+fn state_v3_raised_cap_inside_laya_window() {
+    const RAISED_STATE_TOTAL_CHARS: usize = 6144;
+    const QUESTION_HEAD_TOKENS: usize = 120;
+    const LAYA_WINDOW_POSITIONS: usize = 8192;
+    let request: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [
+            {"role": "system", "content": format!("CTX_START{}CTX_END", "c".repeat(6000))},
+            {"role": "user", "content": format!("CUR_START{}CUR_END", "u".repeat(6000))}
+        ]
+    }))
+    .expect("ceiling request");
+    let built = build_state_for(&request, TrafficClass::ToolFreeLong, usize::MAX, usize::MAX)
+        .expect("ceiling state");
+    assert_eq!(built.chars, RAISED_STATE_TOTAL_CHARS);
+    assert_eq!(built.tokens, RAISED_STATE_TOTAL_CHARS / 4);
+    // Worst-case tokenisation is one token per state character plus the question head.
+    let worst_case_tokens = built.chars + QUESTION_HEAD_TOKENS;
+    assert!(
+        worst_case_tokens < LAYA_WINDOW_POSITIONS,
+        "raised state cap plus the question head must stay inside the 8192-position window"
+    );
+    let default_budget = build_state_for(&request, TrafficClass::ToolFreeLong, 6144, 1536)
+        .expect("default-budget state");
+    assert_eq!(default_budget.chars, RAISED_STATE_TOTAL_CHARS);
+    assert_eq!(default_budget.tokens, 1536);
+}
+
 /// @verify=layastate.toolfree_overflow
 #[test]
 fn state_v3_tool_free_truncates_only_on_overflow() {
@@ -1713,7 +1798,8 @@ fn state_v3_tool_free_truncates_only_on_overflow() {
     assert!(built_over.text.contains("SHORT_TAIL"));
     assert_eq!(built_over.dropped_tokens, (3500 - 3072usize).div_ceil(4));
 
-    // tool_free_long overflow: current keeps its 3072 cap and context gets the remainder.
+    // tool_free_long overflow: current keeps its raised 4608 cap and context gets the remainder
+    // within the 6144-character total.
     let system = format!("SYSTEM_START{}SYSTEM_END", "s".repeat(3000));
     let current = format!("CURRENT_HEAD{}CURRENT_TAIL", "z".repeat(5000));
     let long_request: ChatCompletionRequest = serde_json::from_value(json!({
@@ -1728,20 +1814,20 @@ fn state_v3_tool_free_truncates_only_on_overflow() {
     let built_long = build_state_for(&long_request, TrafficClass::ToolFreeLong, 16384, 4096)
         .expect("long state");
     assert!(built_long.truncated);
-    assert_eq!(built_long.chars, 4096);
+    assert_eq!(built_long.chars, 6144);
     assert!(built_long.text.starts_with("system: SYSTEM_START"));
     assert!(built_long.text.contains("CURRENT_HEAD"));
     assert!(built_long.text.ends_with("CURRENT_TAIL"));
     assert_eq!(
         built_long.dropped_tokens,
-        (full.chars().count() - 4096).div_ceil(4)
+        (full.chars().count() - 6144).div_ceil(4)
     );
     let (context_part, current_part) = built_long
         .text
         .rsplit_once('\n')
         .expect("context and current are separated");
-    assert_eq!(current_part.chars().count(), 3072);
-    assert_eq!(context_part.chars().count(), 4096 - 1 - 3072);
+    assert_eq!(current_part.chars().count(), 4608);
+    assert_eq!(context_part.chars().count(), 6144 - 1 - 4608);
 }
 
 /// @verify=layastate.toolbearing_fit
@@ -1779,7 +1865,7 @@ fn state_v3_tool_bearing_fits_whole_with_context() {
     let built = build_state_for(&request, TrafficClass::ToolBearing, 16384, 4096)
         .expect("tool-bearing state");
     assert_eq!(built.text, expected);
-    assert!(built.chars <= 4096);
+    assert!(built.chars <= 6144);
     assert_eq!(built.dropped_tokens, 0);
     assert!(!built.truncated, "omitted tool schemas are not truncation");
     assert!(!built.text.contains("description that must never enter"));
@@ -1861,10 +1947,10 @@ fn state_v3_tool_bearing_caps_names_and_overflow() {
     );
     let full_149 = format!("{context}\n{tools_149}\n{current}");
     assert!(built_149.truncated);
-    assert_eq!(built_149.chars, 4096);
+    assert_eq!(built_149.chars, 6124);
     assert_eq!(
         built_149.dropped_tokens,
-        (full_149.chars().count() - 4096).div_ceil(4)
+        (full_149.chars().count() - 6124).div_ceil(4)
     );
     assert!(built_149.text.starts_with("system: SYSTEM_HEAD"));
     assert!(built_149.text.contains("LATEST_TAIL"));
@@ -1876,6 +1962,6 @@ fn state_v3_tool_bearing_caps_names_and_overflow() {
         .text
         .split_once("\ntools=149: ")
         .expect("context precedes the tools line");
-    assert_eq!(context_part.chars().count(), 1022);
+    assert_eq!(context_part.chars().count(), 3050);
     assert_eq!(format!("tools=149: {rest}").chars().count(), 768 + 1 + 2304);
 }

@@ -60,10 +60,44 @@ test("[four-state][error] a failed issue-registry read is the error panel, with 
 }) => {
   await stubIssues(page, { detail: "forced by the spec" }, 500);
   await page.goto("/issues");
+  await expect(page.getByRole("heading", { name: "Issue backlog", level: 1 })).toBeVisible();
   const panel = page.locator("div.panel.problem[role=alert]");
   await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible({ timeout: 30_000 });
   await expect(panel).toContainText("forced by the spec");
   await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("[four-state][empty] an error/unconfigured registry payload still shows the heading and a clear message", async ({
+  page,
+}) => {
+  await stubIssues(page, {
+    type: "issue-registry-unconfigured",
+    detail: "tenant public has no registered repository",
+  });
+  await page.goto("/issues");
+  await expect(page.getByRole("heading", { name: "Issue backlog", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("issues-empty")).toContainText(
+    "The issue registry has no data to show: tenant public has no registered repository",
+    { timeout: 30_000 },
+  );
+});
+
+test("[partial] a partial sweep keeps the heading, shows the rows and names the missing pages", async ({
+  page,
+}) => {
+  await stubIssues(
+    page,
+    registryBody([{ number: 830001, title: unique("kept row"), state: "OPEN" }], {
+      partial: true,
+      missing: ["issues page 15"],
+    }),
+  );
+  await page.goto("/issues");
+  await expect(page.getByRole("heading", { name: "Issue backlog", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("issues-partial")).toContainText("issues page 15", {
+    timeout: 30_000,
+  });
+  await expect(page.locator(`[data-testid="issues-row"][data-number="830001"]`)).toBeVisible();
 });
 
 test("@verify=DEVUIP3.1 [four-state][happy] the backlog lists live issues for the repository", async ({

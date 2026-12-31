@@ -64,7 +64,7 @@ pub const QA_BLOCKING_CHECKS: [&str; 10] = [
 
 const QA_MAX_ATTEMPTS: i32 = 2;
 const QA_CPU_MILLIS: u32 = 1000;
-const QA_MEMORY_BYTES: i64 = 1024 * 1024 * 1024;
+const QA_MEMORY_BYTES: i64 = crate::media::BROWSER_MEMORY_BYTES;
 const QA_WALL_SECS: i64 = 600;
 const QA_MAX_OUTPUT_BYTES: i64 =
     (media_qa::MAX_REPORT_BYTES + media_qa::MAX_SCREENSHOTS_ZIP_BYTES) as i64;

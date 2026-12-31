@@ -1,0 +1,29 @@
+== live capability rows with a C-NN code (any status) ==
+SET
+0
+== live capability codes (tenant nonagentic) ==
+SET
+analysis,architecture,asset_library_statistics,bdd_tdd,change_management,design,development,improvement,kaizen,kanban_coach,kata,meta_procedure,meta_prompt,operations,program_management,project_management,refactoring,research,testing,workflow_engineering
+== live active human members (sole_holder requires ==1) ==
+SET
+4
+== raci_assignment capability rows (existing, on the 20 agent-capability codes) ==
+SET
+capability|48
+department|31
+programme|8
+project|300
+== prepared RACI roles with NO live position (meta.br_role) ==
+BR-12, BR-13, BR-15, BR-24, BR-26, BR-27, BR-28, BR-29, BR-30, BR-33, BR-41, BR-42, BR-43
+== prepared RACI A/R pairs sharing one holder (422 dual_control_same_holder) ==
+('C-02', 'BR-04', 'Programme architect — conveyor buildout', 'BR-05', 'PMO lead — conveyor buildout', '01a1e8a7-8b23-76a9-9114-aafb95f7a545')
+('C-02', 'BR-04', 'Programme architect — conveyor buildout', 'BR-25', 'Strategy architect — conveyor buildout', '01a1e8a7-8b23-76a9-9114-aafb95f7a545')
+('C-02', 'BR-04', 'Programme architect — conveyor buildout', 'BR-36', 'Solution architect — conveyor buildout', '01a1e8a7-8b23-76a9-9114-aafb95f7a545')
+('C-02', 'BR-04', 'Programme architect — conveyor buildout', 'BR-37', 'Business analyst — conveyor buildout', '01a1e8a7-8b23-76a9-9114-aafb95f7a545')
+('C-07', 'BR-06', 'Quality manager — conveyor buildout', 'BR-08', 'Kanban coach — conveyor buildout', '01a1e8a7-8b23-76a9-9114-aafb95f7a545')
+('C-07', 'BR-06', 'Quality manager — conveyor buildout', 'BR-09', 'Kata owner — conveyor buildout', '01a1e8a7-8b23-76a9-9114-aafb95f7a545')
+('C-09', 'BR-23', 'Release manager — conveyor buildout', 'BR-10', 'Operations lead — conveyor buildout', '01a1e8a7-8b23-76a9-9114-aafb95f7a545')
+('C-18', 'BR-04', 'Programme architect — conveyor buildout', 'BR-25', 'Strategy architect — conveyor buildout', '01a1e8a7-8b23-76a9-9114-aafb95f7a545')
+('C-22', 'BR-19', 'Data owner / steward — conveyor buildout', 'BR-04', 'Programme architect — conveyor buildout', '01a1e8a7-8b23-76a9-9114-aafb95f7a545')
+('C-22', 'BR-19', 'Data owner / steward — conveyor buildout', 'BR-40', 'C2 data-architecture owner seat — conveyor buildout', '01a1e8a7-8b23-76a9-9114-aafb95f7a545')
+count 10

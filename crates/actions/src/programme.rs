@@ -23,11 +23,11 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use conveyor_domain::{AssetStatus, Project};
+use conveyor_domain::{AssetStatus, Project, project_meta};
 use conveyor_store::{
     TenantId, approval as approval_store, architecture as architecture_store, card as card_store,
     document as document_store, governance as governance_store, project as project_store,
-    spine as spine_store,
+    run as run_store, spine as spine_store,
 };
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -316,6 +316,14 @@ pub(crate) async fn assert_closure_outputs_published(
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("project"))?;
+    if let Some(key) = project_meta::OUTPUT_DECLARATIONS.into_iter().find(|key| {
+        project
+            .meta
+            .get(*key)
+            .is_some_and(|value| !project_meta::is_output_declaration(value))
+    }) {
+        return Err(closure_fact_malformed(key, "a list of output names"));
+    }
     let required = closure_outputs(&project.meta);
     if required.is_empty() {
         return Ok(());
@@ -397,13 +405,30 @@ pub(crate) async fn assert_project_can_start(
 /// `projects.reopen` writes this with the reason, the decision reference, the measured cost and
 /// the scope. The closure gate is per lifecycle: a gate created before the reopen cannot
 /// authorise the new close, so the close gate reads only the gates created after this instant.
-pub(crate) fn reopened_at(project: &Project) -> Option<chrono::DateTime<chrono::Utc>> {
-    project
-        .meta
-        .get("reopened_at")
-        .and_then(Value::as_str)
+///
+/// An absent key is a project never reopened. A value that is present but is not an RFC 3339 time
+/// is refused (`409 closure_fact_malformed`): read as "never reopened", it would let a decision of
+/// an earlier lifecycle count.
+pub(crate) fn reopened_at(
+    project: &Project,
+) -> Result<Option<chrono::DateTime<chrono::Utc>>, ActionError> {
+    let Some(value) = project.meta.get(project_meta::REOPENED_AT) else {
+        return Ok(None);
+    };
+    value
+        .as_str()
         .and_then(|raw| chrono::DateTime::parse_from_rfc3339(raw).ok())
-        .map(|at| at.with_timezone(&chrono::Utc))
+        .map(|at| Some(at.with_timezone(&chrono::Utc)))
+        .ok_or_else(|| closure_fact_malformed(project_meta::REOPENED_AT, "an RFC 3339 time"))
+}
+
+/// Refuse a closure that would have to guess what a recorded fact means.
+fn closure_fact_malformed(key: &str, expected: &str) -> ActionError {
+    ActionError::new(
+        409,
+        "closure_fact_malformed",
+        format!("the project's `{key}` is not {expected}; the closure cannot be judged on it"),
+    )
 }
 
 /// Refuse unless `delegation_ref` is the published standing-delegation decision output under P0.
@@ -477,17 +502,128 @@ pub(crate) async fn assert_delegation_ref(
     Ok(())
 }
 
+/// What happened to the project after an approval was decided.
+enum Superseding {
+    ScopeBaseline(Uuid),
+    Reopening,
+}
+
+/// An approval decided before the project's current scope baseline was approved, or before the
+/// project was last reopened.
+pub(crate) struct StaleApproval {
+    approval_id: Uuid,
+    decided_at: chrono::DateTime<chrono::Utc>,
+    superseded_by: Superseding,
+    superseded_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl StaleApproval {
+    /// The refusal of a close that rests on this approval.
+    fn refusal(&self, gate: &str) -> ActionError {
+        let at = self.superseded_at.to_rfc3339();
+        let event = match self.superseded_by {
+            Superseding::ScopeBaseline(id) => {
+                format!("the project's scope baseline {id} was approved at {at}")
+            }
+            Superseding::Reopening => format!("the project was reopened at {at}"),
+        };
+        ActionError::new(
+            409,
+            "closure_approval_stale",
+            format!(
+                "the {gate} approval {} was decided at {}, before {event}; request a new {gate} \
+                 approval",
+                self.approval_id,
+                self.decided_at.to_rfc3339(),
+            ),
+        )
+    }
+}
+
+/// `Some` when `approval_id` was decided before the project's latest approved scope baseline was
+/// approved, or before the project was last reopened: the decision was taken about an older scope
+/// or an earlier lifecycle and does not authorise a close. The newer of the two events is named.
+///
+/// The approval's time is its earliest approving decision, so a quorum that spans the event is
+/// stale too. A project never reopened and with no approved scope baseline has no stale approval.
+pub(crate) async fn stale_close_approval(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    project: &Project,
+    approval_id: Uuid,
+) -> Result<Option<StaleApproval>, ActionError> {
+    let failed = |error: spine_store::PlanStoreError| {
+        tracing::error!(%error, "close gate: read the scope baseline's approval");
+        ActionError::internal()
+    };
+    let mut newest = reopened_at(project)?.map(|at| (at, Superseding::Reopening));
+    if let Some(baseline) =
+        spine_store::latest_approved_baseline_tx(&mut *tx, tenant, project.id, "scope")
+            .await
+            .map_err(failed)?
+        && let Some(at) = spine_store::baseline_approved_at_tx(&mut *tx, tenant, baseline.id)
+            .await
+            .map_err(failed)?
+        && newest.as_ref().is_none_or(|(reopened, _)| at > *reopened)
+    {
+        newest = Some((at, Superseding::ScopeBaseline(baseline.id)));
+    }
+    let Some((superseded_at, superseded_by)) = newest else {
+        return Ok(None);
+    };
+    let decisions =
+        approval_store::list_decisions_for_approvals_tx(&mut *tx, tenant, &[approval_id])
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "close gate: read the approval's decisions");
+                ActionError::internal()
+            })?;
+    Ok(decisions
+        .iter()
+        .filter(|decision| decision.decision == "approve")
+        .map(|decision| decision.decided_at)
+        .min()
+        .filter(|decided_at| *decided_at < superseded_at)
+        .map(|decided_at| StaleApproval {
+            approval_id,
+            decided_at,
+            superseded_by,
+            superseded_at,
+        }))
+}
+
+/// Refuse a close whose named destructive-action approval predates the current scope baseline or
+/// the project's last reopening.
+///
+/// The invoke boundary has already proved the approval authorises this action and target, but an
+/// approval is not used up by a close, so its age is read here. `None` means the tenant's policy
+/// waived the approval.
+pub(crate) async fn assert_close_approval_current(
+    tx: &mut PgConnection,
+    ctx: &crate::invoke::HandlerCtx,
+    project: &Project,
+) -> Result<(), ActionError> {
+    let Some(approval_id) = ctx.approval_id else {
+        return Ok(());
+    };
+    match stale_close_approval(&mut *tx, ctx.tenant, project, approval_id).await? {
+        Some(stale) => Err(stale.refusal(ctx.action)),
+        None => Ok(()),
+    }
+}
+
 /// The one close gate every writer that reaches `closed` calls.
 ///
 /// A bare standalone project keeps the #302 output gate only: the MSP and TOGAF obligations
 /// attach to the programme's projects. A project with a closure decision (a standalone one, or
 /// every programme project) closes only when every declared closure output is published, the
 /// decision was taken by a distinct actor over an approved closure asset, and (v1-close-1) its
-/// mandatory artefact set is complete and it owns no open P0. A programme project additionally
-/// closes only when its tranche is authorised and — for a delivery project — the charter, the
-/// scope baseline, a live board-approved delivery contract and its Phase-G compliance review
-/// (or an active waiver) all exist. The refusal writes nothing; the caller checks before its
-/// update.
+/// mandatory artefact set is complete, it owns no open P0 and it owns no open card or live run
+/// (G6 closure truth, conveyor#4295). A programme project additionally closes only when its
+/// tranche is authorised and — for a delivery project — the charter, the scope baseline, a live
+/// board-approved delivery contract and its Phase-G compliance review (or an active waiver) all
+/// exist. A closure decision older than the latest approved scope baseline is stale and does not
+/// count (conveyor#4608). The refusal writes nothing; the caller checks before its update.
 pub(crate) async fn assert_project_can_close(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -505,7 +641,7 @@ pub(crate) async fn assert_project_can_close(
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("project"))?;
-    let since = reopened_at(&project);
+    let since = reopened_at(&project)?;
     let gate = crate::pm::latest_gate_tx(&mut *tx, tenant, project_id, "closure", since).await?;
     // A standalone project with no closure decision keeps the #302 output gate only. Once a
     // closure gate exists (the PM's route), it governs the close even for a standalone project.
@@ -600,6 +736,13 @@ pub(crate) async fn assert_project_can_close(
              or SRO decision, not a rule, agent or self-approved waiver",
         ));
     }
+    // conveyor#4608: the decision must be about the current scope. A terminal project is already
+    // decided, so its caller's own status refusal stands.
+    if !matches!(project.status.as_str(), "closed" | "archived")
+        && let Some(stale) = stale_close_approval(&mut *tx, tenant, &project, gate_id).await?
+    {
+        return Err(stale.refusal("closure"));
+    }
     let asset_id = gate
         .meta
         .get("closure_asset_id")
@@ -664,6 +807,7 @@ pub(crate) async fn assert_project_can_close(
     if project.programme_id.is_none() {
         assert_mandatory_artefacts(&mut *tx, tenant, &project, gate.requested_by).await?;
         assert_no_open_p0(&mut *tx, tenant, &project).await?;
+        assert_no_open_work(&mut *tx, tenant, &project).await?;
         return Ok(());
     }
 
@@ -744,6 +888,7 @@ pub(crate) async fn assert_project_can_close(
     // order above is unchanged; a standalone project with a closure gate met them at its branch.
     assert_mandatory_artefacts(&mut *tx, tenant, &project, gate.requested_by).await?;
     assert_no_open_p0(&mut *tx, tenant, &project).await?;
+    assert_no_open_work(&mut *tx, tenant, &project).await?;
 
     // v1-p83-6 (PMP §8.4): the plan the closure freezes must itself be complete — the schedule
     // and cost baselines approved, at least one deliverable accepted, and the four running
@@ -946,7 +1091,7 @@ async fn assert_mandatory_artefacts(
 ///
 /// `close_gate.bpmn` reads the four running registers. A row that is archived, closed,
 /// cancelled or retired is history and does not close its kind; a risk stays live while it is
-/// open, assessed, mitigating or accepted (the vocabulary `scripts/check-registers.py` uses),
+/// open, assessed, mitigating or accepted (the programme register vocabulary),
 /// and an issue is live only while it is open.
 fn register_row_is_live(row: &spine_store::RegisterRecord) -> bool {
     let status = row.status.trim().to_ascii_lowercase();
@@ -1224,6 +1369,88 @@ async fn assert_no_open_p0(
             open.join(", ")
         ),
     ))
+}
+
+/// Refuse with `409 closure_open_cards` / `409 closure_open_runs` while the project owns an open
+/// card or a live run (G6 closure truth: "no open card or run", conveyor#4295).
+///
+/// The open cards are the project's non-archived cards on its boards in a lane whose kind is not
+/// `done` or `archive`, minus the project's own start card: every project is born with one in its
+/// intake lane, the start seam owns it (`projects.start` / `projects.execute`), and a tenant
+/// without a published start process records a pending start and can never move that card out of
+/// intake — counting it would make closure impossible for a legitimate configuration (the same
+/// exclusion `wip.pull`'s compensation makes). A live start run is still caught by the run rule
+/// below, which has no exclusion.
+///
+/// The live runs are every run of the project in `queued`, `running` or `waiting_approval`,
+/// card-scoped or project-scoped, root or child (`live_project_run_tx` only reads card-less root
+/// runs). Both definitions match `scripts/build-programme-progress.py`'s `open_cards` and
+/// `open_runs`, so a project the progress reader reports as having open work cannot close.
+async fn assert_no_open_work(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    project: &Project,
+) -> Result<(), ActionError> {
+    let preferred = project
+        .meta
+        .get(crate::board::projects::START_META_CARD_ID)
+        .and_then(Value::as_str)
+        .and_then(|raw| raw.parse::<Uuid>().ok());
+    let start_card = project_store::project_start_card_tx(
+        &mut *tx,
+        tenant,
+        project.id,
+        crate::board::projects::START_CARD_TYPE_CODE,
+        preferred,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "close gate: read the project's start card");
+        ActionError::internal()
+    })?;
+    let cards = card_store::open_cards_for_project_tx(&mut *tx, tenant, project.id, start_card)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "close gate: read the project's open cards");
+            ActionError::internal()
+        })?;
+    if !cards.is_empty() {
+        let open: Vec<String> = cards
+            .iter()
+            .map(|(id, name)| format!("{name} ({id})"))
+            .collect();
+        return Err(ActionError::new(
+            409,
+            "closure_open_cards",
+            format!(
+                "project {} has open cards (open: {})",
+                project.key,
+                open.join(", ")
+            ),
+        ));
+    }
+    let runs = run_store::live_runs_for_project_tx(&mut *tx, tenant, project.id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "close gate: read the project's live runs");
+            ActionError::internal()
+        })?;
+    if !runs.is_empty() {
+        let live: Vec<String> = runs
+            .iter()
+            .map(|(id, status)| format!("{id} ({status})"))
+            .collect();
+        return Err(ActionError::new(
+            409,
+            "closure_open_runs",
+            format!(
+                "project {} has live runs (open: {})",
+                project.key,
+                live.join(", ")
+            ),
+        ));
+    }
+    Ok(())
 }
 
 /// A dependency is met when its project is closed or archived. `archived` covers a superseded

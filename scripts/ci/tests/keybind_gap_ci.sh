@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
-# keybind_gap_ci.sh — gap unit #3415 key binding harness (CI shards, merge queue, budgets and
-# design-pack build state).
+# keybind_gap_ci.sh — gap unit #3415 key binding harness (CI shards, merge queue and budgets).
 #
 # @verify=KBR.CI.1907 — #1907 shard-disk.1 bound on a dedicated checks-shard disk-account test
 # @verify=KBR.CI.1947 — #1947 gate-reclaim.1 bound on a dedicated merge-group reclaim test
-# @verify=KBR.CI.1978 — #1978 B3.1 bound on a dedicated forced-catchup dispatch test
 # @verify=KBR.CI.1993 — #1993 suite-stays-green bound on a dedicated web suite evidence test
 # @verify=KBR.CI.2044 — #2044 packlint.1 bound on a dedicated conveyor-pack lint contract test
 # @verify=KBR.CI.2193 — #2193 PANDOC.1 bound on a dedicated pinned-pandoc image test
 # @verify=KBR.CI.2546 — #2546 CI-SHARD-SPLIT.1, CI-SHARD-SPLIT.2, CI-SHARD-SPLIT.3 bound
-# @verify=KBR.CI.2570 — #2570 BUILDSTATE.4-coverage-reads-index, BUILDSTATE.4-no-pinned-total bound
 # @verify=KBR.CI.2635 — #2635 CI-COST.1 bound on a dedicated shard-assignment test
 # @verify=KBR.CI.2805 — #2805 ci-flow.affected-shards.3, ci-flow.affected-shards.4 bound
 # @verify=KBR.CI.3281 — #3281 CI-LATENCY.4 bound on a dedicated runtime-weighted shard test
+#
+# Removed with their archived subjects (Batch B #4366/#4369): KBR.CI.1978 (B3.1 forced-catchup
+# dispatch; the scheduled catch-up workflow is archived) and KBR.CI.2570
+# (BUILDSTATE.4-coverage-reads-index / BUILDSTATE.4-no-pinned-total; the studio delivery bundle
+# and its checkers are archived).
 #
 # Usage: bash scripts/ci/tests/keybind_gap_ci.sh [KBR.CI.1907|…|KBR.CI.3281]
 #
@@ -27,7 +29,7 @@ cd "$ROOT" || exit 1
 
 only="${1:-}"
 case "$only" in
-  ""|KBR.CI.1907|KBR.CI.1947|KBR.CI.1978|KBR.CI.1993|KBR.CI.2044|KBR.CI.2193|KBR.CI.2546|KBR.CI.2570|KBR.CI.2635|KBR.CI.2805|KBR.CI.3281)
+  ""|KBR.CI.1907|KBR.CI.1947|KBR.CI.1993|KBR.CI.2044|KBR.CI.2193|KBR.CI.2546|KBR.CI.2635|KBR.CI.2805|KBR.CI.3281)
     ;;
   *)
     echo "keybind_gap_ci: unknown scenario: $only" >&2
@@ -45,12 +47,10 @@ fi
 for key in \
   shard-disk.1 \
   gate-reclaim.1 \
-  B3.1 \
   suite-stays-green \
   packlint.1 \
   PANDOC.1 \
   CI-SHARD-SPLIT.1 CI-SHARD-SPLIT.2 CI-SHARD-SPLIT.3 \
-  BUILDSTATE.4-coverage-reads-index BUILDSTATE.4-no-pinned-total \
   CI-COST.1 \
   ci-flow.affected-shards.3 ci-flow.affected-shards.4 \
   CI-LATENCY.4
@@ -81,12 +81,10 @@ emits() {
 
 if emits KBR.CI.1907; then echo "ok: KBR.CI.1907"; fi
 if emits KBR.CI.1947; then echo "ok: KBR.CI.1947"; fi
-if emits KBR.CI.1978; then echo "ok: KBR.CI.1978"; fi
 if emits KBR.CI.1993; then echo "ok: KBR.CI.1993"; fi
 if emits KBR.CI.2044; then echo "ok: KBR.CI.2044"; fi
 if emits KBR.CI.2193; then echo "ok: KBR.CI.2193"; fi
 if emits KBR.CI.2546; then echo "ok: KBR.CI.2546"; fi
-if emits KBR.CI.2570; then echo "ok: KBR.CI.2570"; fi
 if emits KBR.CI.2635; then echo "ok: KBR.CI.2635"; fi
 if emits KBR.CI.2805; then echo "ok: KBR.CI.2805"; fi
 if emits KBR.CI.3281; then echo "ok: KBR.CI.3281"; fi

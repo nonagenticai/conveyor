@@ -144,6 +144,8 @@ async fn run_gate(
     let started = Instant::now();
     let client = reqwest::Client::builder()
         .timeout(GATE_TIMEOUT)
+        // A tenant gate destination must never follow a redirect that could leak the body.
+        .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|error| {
             tracing::error!(%error, "run.gate: build the gate client");

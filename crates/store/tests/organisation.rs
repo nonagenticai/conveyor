@@ -18,7 +18,7 @@ use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::executor::{BindingConfig, BindingError, Executor, ExecutorKind, Registry};
-use conveyor_domain::organisation::{BindingStatus, release_hash};
+use conveyor_domain::organisation::{BindingStatus, parse_release_anatomy, release_hash};
 use conveyor_store::actions::{NewDepartment, department_create};
 use conveyor_store::begin_scoped;
 use conveyor_store::organisation::{
@@ -779,6 +779,111 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
     .await
     .expect("count draft releases");
     assert_eq!(draft_releases, 0, "a draft row compiles no release");
+}
+
+/// The seeded delivery release (`backend_engineer`, software) compiles with the `delivery`
+/// executor kind, so a binding created on it with `executor_kind = delivery` passes the
+/// release/binding kind agreement (`job_binding_create_tx`; `run.execute` re-checks the same
+/// agreement) and the C1 delivery executor can bind a run to the seed. A binding that names
+/// another executor kind on the same release is refused `BindingKindMismatch`.
+#[tokio::test]
+async fn the_seeded_delivery_release_binds_as_the_delivery_executor() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "nonagentic").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("non-nil tenant");
+    seed_organisation(&db.super_pool, Some("nonagentic"))
+        .await
+        .expect("seed nonagentic");
+
+    let (job_id, release_id, snapshot): (Uuid, Uuid, serde_json::Value) = sqlx::query_as(
+        "SELECT j.id, jr.id, jr.release_snapshot
+           FROM job_catalogue j
+           JOIN job_release jr ON jr.job_id = j.id AND jr.tenant_id = j.tenant_id
+          WHERE j.tenant_id = $1 AND j.job_key = 'backend_engineer'
+            AND jr.status = 'published'
+          ORDER BY jr.created_at DESC, jr.id DESC
+          LIMIT 1",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the seeded backend_engineer release");
+
+    let anatomy = parse_release_anatomy(&snapshot).expect("the seeded release anatomy parses");
+    assert_eq!(
+        anatomy.executor_kind.as_ref().map(|kind| kind.as_str()),
+        Some("delivery"),
+        "the seeded delivery release declares the delivery executor kind"
+    );
+
+    // The capability + agent a delivery binding validates against (raw SQL as the superuser,
+    // as in `org_fixture`; the binding path below runs as the runtime role).
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("capability");
+    let agent: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent (tenant_id, capability_id, key, model_ref, role)
+         VALUES ($1, $2, 'delivery_engineer', 'router/medium', 'tool_agent') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(capability)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("agent");
+
+    let registry = Registry::builtin();
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+
+    let refused = job_binding_create_tx(
+        &mut tx,
+        tenant,
+        &NewBinding {
+            job_id,
+            release_id,
+            executor_kind: ExecutorKind::internal_agent(),
+            process_id: None,
+            capability_agent_id: Some(agent),
+            capability_id: Some(capability),
+            meta: json!({}),
+            status: BindingStatus::Active,
+        },
+        &registry,
+    )
+    .await
+    .expect_err("the delivery release does not bind as an internal_agent");
+    match refused {
+        OrganisationStoreError::BindingKindMismatch { binding, release } => {
+            assert_eq!(binding, "internal_agent");
+            assert_eq!(release, "delivery");
+        }
+        other => panic!("expected BindingKindMismatch, got {other:?}"),
+    }
+
+    let binding = job_binding_create_tx(
+        &mut tx,
+        tenant,
+        &NewBinding {
+            job_id,
+            release_id,
+            executor_kind: ExecutorKind::delivery(),
+            process_id: None,
+            capability_agent_id: Some(agent),
+            capability_id: Some(capability),
+            meta: json!({}),
+            status: BindingStatus::Active,
+        },
+        &registry,
+    )
+    .await
+    .expect("the seeded delivery release binds as the delivery executor");
+    assert_eq!(binding.executor_kind, "delivery");
+    assert_eq!(binding.release_id, release_id);
+    tx.commit().await.expect("commit");
 }
 
 /// P6.1 — the SAFe roles are seeded catalogue rows, not prose: the drafts resolve by key, stay a

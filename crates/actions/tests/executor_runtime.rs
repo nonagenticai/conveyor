@@ -458,7 +458,7 @@ fn a_third_kind_registers_without_editing_the_run_loop() {
     let mut runtime = conveyor_actions::executor::ExecutorRuntime::builtin();
     assert_eq!(
         runtime.kinds().collect::<Vec<_>>(),
-        vec!["internal_agent", "procedure"]
+        vec!["delivery", "internal_agent", "procedure"]
     );
     runtime
         .register(Box::new(Third))

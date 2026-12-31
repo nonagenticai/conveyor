@@ -60,25 +60,25 @@ fn load(ctx: AppCtx) -> LocalResource<Result<ApprovalsData, ApiError>> {
         }
         let me = ctx.me.get().map(|me| me.principal.id).unwrap_or_default();
         let mut decision_docs = Vec::new();
-        if ctx.has_action("documents.list") && ctx.has_action("approvals.decide") {
-            if let Ok(documents) = read_all_rows(
+        if ctx.has_action("documents.list")
+            && ctx.has_action("approvals.decide")
+            && let Ok(documents) = read_all_rows(
                 &client,
                 "documents.list",
                 json!({"category": "decision", "limit": 100}),
             )
             .await
-            {
-                decision_docs = documents
-                    .into_iter()
-                    .filter(|document| {
-                        document.get("status").and_then(Value::as_str) == Some("active")
-                            && document
-                                .get("published_at")
-                                .and_then(Value::as_str)
-                                .is_some()
-                    })
-                    .collect();
-            }
+        {
+            decision_docs = documents
+                .into_iter()
+                .filter(|document| {
+                    document.get("status").and_then(Value::as_str) == Some("active")
+                        && document
+                            .get("published_at")
+                            .and_then(Value::as_str)
+                            .is_some()
+                })
+                .collect();
         }
         Ok(ApprovalsData {
             rows: approvals,
@@ -214,7 +214,7 @@ pub fn Approvals() -> impl IntoView {
                         let can_write_policies = loaded.can_write_policies;
                         let decision_docs = loaded.decision_docs.clone();
                         let has_decision_docs = !decision_docs.is_empty();
-                        let rows = loaded.rows.iter().cloned().map(|row| {
+                        let rows = loaded.rows.iter().map(|row| {
                             let (.., self_approval) = policies
                                 .get(&row.gate)
                                 .cloned()
@@ -302,7 +302,7 @@ pub fn Approvals() -> impl IntoView {
                                         <button
                                             class="btn small"
                                             disabled=refusal.is_some()
-                                            title=refusal.clone().unwrap_or_default()
+                                            title=refusal.unwrap_or_default()
                                             on:click=move |_| decide(
                                                 approve_id.clone(),
                                                 "approve",
@@ -312,7 +312,7 @@ pub fn Approvals() -> impl IntoView {
                                         <button
                                             class="btn small ghost"
                                             disabled=refusal.is_some()
-                                            title=refusal.clone().unwrap_or_default()
+                                            title=refusal.unwrap_or_default()
                                             on:click=move |_| decide(
                                                 reject_id.clone(),
                                                 "reject",
@@ -322,7 +322,6 @@ pub fn Approvals() -> impl IntoView {
                                         {has_decision_docs.then(|| {
                                             let delegate_id = row.id.clone();
                                             let refusal_title = refusal
-                                                .clone()
                                                 .unwrap_or("Delegate under the selected published decision document");
                                             view! {
                                                 <button
@@ -341,7 +340,7 @@ pub fn Approvals() -> impl IntoView {
                                                 >"Delegate"</button>
                                             }
                                         })}
-                                        {refusal.clone().map(|reason| view! {
+                                        {refusal.map(|reason| view! {
                                             <span class="muted refusal">{reason}</span>
                                         })}
                                         {can_waive.then(|| view! {

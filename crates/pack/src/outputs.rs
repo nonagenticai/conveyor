@@ -5,7 +5,7 @@
 //! **Static, not runtime.** The pack makes no request; a published body is rendered here, at
 //! publish time, into `docs/output-<id>.html` by `conveyor_render::markdown`, the same renderer
 //! the operator's preview calls. `outputs.js` is the
-//! index (`window.CONVEYOR_OUTPUTS = {…}`), and `docs/design/docs.js` only lists it.
+//! index (`window.CONVEYOR_OUTPUTS = {…}`).
 //!
 //! **The filter is the publication decision.** Only `published_at IS NOT NULL AND status='active'` rows with a
 //! body are rendered. A row that exists but was never published is absent from both the page set
@@ -32,9 +32,40 @@ use crate::snapshot::redact_text;
 /// The schema name of the generated index.
 pub const OUTPUTS_SCHEMA: &str = "design-outputs/v1";
 
-/// The template every output page uses. It is the same skeleton `build-docs.py` uses, so an
-/// output page and a tracked document page look alike and share the pack's CSS.
-const TEMPLATE: &str = include_str!("../../../docs/design/scripts/doc-template.html");
+/// The template every output page uses: the pack's CSS and asset paths around the rendered body.
+const TEMPLATE: &str = r##"<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>$title$ · conveyor documents</title>
+    <link rel="icon" href="$root$assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="$root$assets/plex-sans.css" />
+    <link rel="stylesheet" href="$root$assets/plex-mono.css" />
+    <link rel="stylesheet" href="$root$docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="https://conveyor.nonagentic.ai/documents"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="https://conveyor.nonagentic.ai/documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="$source_url$" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body">$body$</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>$source$</code> at publish time.</span>
+      <a href="https://conveyor.nonagentic.ai/documents">All documents</a>
+    </footer>
+  </body>
+</html>
+"##;
 
 /// The console, where an operator edits the output. The page's "source" link points here.
 const CONSOLE_URL: &str = "https://conveyor.nonagentic.ai/design/";
@@ -448,15 +479,6 @@ pub fn output_page(
         .replace("$title$", &escape_html(title))
         .replace("$source_url$", CONSOLE_URL)
         .replace("$source$", &escape_html(&source))
-        .replace(
-            "pandoc + docs/design/scripts/build-docs.py",
-            "conveyor publish (apps/server/src/publish_outputs.rs)",
-        )
-        .replace(
-            "A conveyor source document rendered from Markdown at build time.",
-            "A conveyor platform output, rendered at publish time.",
-        )
-        .replace("at build time.</span>", "at publish time.</span>")
         .replace("$body$", &body_html)
 }
 

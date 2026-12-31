@@ -1,0 +1,39 @@
+{
+ "artifact_kind": "catalog",
+ "artifact_type_id": "01a1f2c1-1406-747c-a7e8-b30353a58eaf",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdce-8687-7886-86ef-08d6220d688d",
+ "document_id": null,
+ "id": "01a2c0aa-ca31-7859-97b2-12b5f0ffd9e7",
+ "meta": {},
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "purpose": "The objectives the ARCH-DATA requirements serve, from the A2 trace matrix.",
+ "reviewed_at": "2026-12-29T07:19:10.068243Z",
+ "reviewer_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "scope": "ARCH-DATA: GO-01, GO-02, GO-03, GO-05, GO-06, GO-07, GO-11, GO-12",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "approved",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-DATA \u2014 Drivers, Goals and Objectives",
+ "version": 2
+}
+---ERR---

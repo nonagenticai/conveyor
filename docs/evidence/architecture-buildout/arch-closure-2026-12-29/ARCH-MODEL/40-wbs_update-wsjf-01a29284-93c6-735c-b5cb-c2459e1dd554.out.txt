@@ -1,0 +1,39 @@
+{
+ "acceptance": [
+  {
+   "criterion": "Work package P4.M1.1 (#3148) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Work package P4.M1.2 (#3149) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  }
+ ],
+ "body": "trace_link admits 18 end types with the trace meta column; an approved ADM artefact names the published model revision it renders, draft/stale/foreign bindings are refused at artefact create and phase advance, and the Architecture Board can decide a model subject by its published revision hash. Delivers #3148 and #3149.",
+ "business_value": 6,
+ "card_id": null,
+ "created_at": "2026-12-20T08:14:51.554044Z",
+ "evidence": [],
+ "id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+ "job_size": 5,
+ "kind": "milestone",
+ "meta": {
+  "issues": [
+   "#3148",
+   "#3149"
+  ],
+  "milestone": "M1",
+  "project_key": "ARCH-MODEL"
+ },
+ "parent_id": null,
+ "position": 1.0,
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "risk_reduction": 3,
+ "status": "open",
+ "time_criticality": 4,
+ "title": "M1 \u2014 Model-backed ADM artefacts and trace bridge",
+ "updated_at": "2026-12-29T06:49:35.681751Z",
+ "version": 2,
+ "wsjf": 2.6
+}
+---ERR---

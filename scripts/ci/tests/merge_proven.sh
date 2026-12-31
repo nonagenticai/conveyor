@@ -49,9 +49,9 @@ sha = "a" * 40
 other_sha = "b" * 40
 ci_jobs = [
     {"name": n, "conclusion": "success"}
-    for n in ("checks", "policy", "secret-scan", "no-private-refs", "checks-fast",
+    for n in ("checks", "policy", "secret-scan", "no-private-refs", "checks-fast", "checks-lint",
               "checks-merge", "checks-build", "checks-doc",
-              "image", "service-image", "design-pack", "design-precheck")
+              "image", "service-image")
 ] + [{"name": "shard-plan (full)", "conclusion": "success"}] \
   + [{"name": f"checks-shard ({i})", "conclusion": "success"} for i in range(1, 9)]
 green = {"id": 1, "head_sha": sha, "status": "completed", "conclusion": "success", "jobs": ci_jobs}
@@ -83,6 +83,7 @@ write("cancelled-run.json", {**green, "conclusion": "cancelled"})
 write("cancelled-checks.json", replace_job(green, "checks", "cancelled"))
 write("other.json", {**green, "head_sha": other_sha})
 write("badfast.json", replace_job(green, "checks-fast", "failure"))
+write("badlint.json", replace_job(green, "checks-lint", "failure"))
 write("badimage.json", replace_job(green, "image", "failure"))
 write("badservice.json", replace_job(green, "service-image", "failure"))
 write("cancelledimage.json", replace_job(green, "image", "cancelled"))
@@ -97,6 +98,7 @@ def with_jobs(run, jobs):
 
 write("extra-shard.json", with_jobs(
     green, green["jobs"] + [{"name": "checks-shard (9)", "conclusion": "success"}]))
+write("missing-lint.json", without_job(green, "checks-lint"))
 write("missing-shard.json", without_job(green, "checks-shard (8)"))
 write("red-shard.json", replace_job(green, "checks-shard (2)", "failure"))
 write("no-marker.json", without_job(green, "shard-plan (full)"))
@@ -109,7 +111,7 @@ write("fewer-full.json", with_jobs(green, [
 ]))
 write("generated.json", with_jobs(green, [
     {**j, "conclusion": "skipped"}
-    if (j["name"] in ("checks-fast", "checks-build", "checks-doc")
+    if (j["name"] in ("checks-fast", "checks-lint", "checks-build", "checks-doc")
         or j["name"].startswith("checks-shard")) else j
     for j in green["jobs"]
 ]))
@@ -136,11 +138,11 @@ def run(ci, web, walk, at=sha):
         rc = merge_proven.main(args)
     return rc, out.getvalue().strip(), err.getvalue().strip()
 
-# MERGEPROOF.2 — all nine required contexts green at the same SHA is proven.
+# MERGEPROOF.2 — all eight required contexts green at the same SHA is proven.
 rc, out, err = run(green_path, web_green_path, walk_green_path)
 assert rc == 0 and out == "true", (rc, out, err)
 print("ok: ci-flow.push-proof.1 a green queue run at the SHA returns true")
-print("ok: MERGEPROOF.2 all nine required contexts green at the same SHA returns true")
+print("ok: MERGEPROOF.2 all eight required contexts green at the same SHA returns true")
 
 # ci-flow.merge-proven-skip.1 — the merge queue skips image/service-image by design (#2674).
 rc, out, err = run(tmp / "designed-skip.json", web_green_path, walk_green_path)
@@ -167,6 +169,8 @@ negative = [
     ("red ci run conclusion", (tmp / "red.json", web_green_path, walk_green_path), 0),
     ("ci run at another SHA", (tmp / "other.json", web_green_path, walk_green_path), 0),
     ("red checks-fast", (tmp / "badfast.json", web_green_path, walk_green_path), 0),
+    ("red checks-lint", (tmp / "badlint.json", web_green_path, walk_green_path), 0),
+    ("missing checks-lint", (tmp / "missing-lint.json", web_green_path, walk_green_path), 0),
     ("skipped checks-build outside generated-only",
      (tmp / "skipped-build.json", web_green_path, walk_green_path), 0),
     ("skipped checks-doc outside generated-only",
@@ -251,9 +255,8 @@ base_jobs = [
     job("checks"), job("policy"), job("secret-scan"), job("no-private-refs"),
     job("checks-merge"), job("shard-plan (docs-only)", "skipped"),
     *[job(f"checks-shard ({n})", "skipped") for n in range(1, 9)],
-    job("checks-fast", "skipped"), job("checks-build", "skipped"),
-    job("checks-doc", "skipped"), job("design-pack", "skipped"),
-    job("design-precheck", "skipped"), job("image", "skipped"), job("service-image", "skipped"),
+    job("checks-fast", "skipped"), job("checks-lint", "skipped"), job("checks-build", "skipped"),
+    job("checks-doc", "skipped"), job("image", "skipped"), job("service-image", "skipped"),
 ]
 web = tmp / "docs-web.json"
 web.write_text(json.dumps({"id": 2, "head_sha": sha, "conclusion": "success",
@@ -380,8 +383,9 @@ walk_gaps() {
   if ! grep -qF 'run: bash scripts/ci/walk-gate-decision.sh' <<<"$gate"; then
     out+="walk-gate does not run the gate decision script; "
   fi
-  if ! grep -qF 'needs: [walk-gate]' "$wf"; then
-    out+="publish does not need the folded walk-gate job; "
+  # The live corpus must not come back as something the gate waits for (owner decision 2026-12-28).
+  if grep -qE '^    needs:' <<<"$gate"; then
+    out+="walk-gate depends on another job; "
   fi
   printf '%s' "$out"
 }

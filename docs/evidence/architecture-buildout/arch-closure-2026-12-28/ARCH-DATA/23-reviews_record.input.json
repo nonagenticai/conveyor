@@ -1,0 +1,30 @@
+{
+ "contract_id": "01a2bdce-8687-7886-86ef-08d6220d688d",
+ "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+ "evidence": {
+  "charter_asset_id": "01a2bbb4-cb86-7d8a-b0c0-78854340dc06",
+  "charter_gate": "01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97",
+  "closure_package": "docs/plans/ARCH-DATA/",
+  "contract_approval": "01a2bdce-948c-74ac-b72a-ee6975a8f48f",
+  "contract_requester": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "cost_baseline": "01a2bbb5-388a-7802-b4f5-0a801d5c84bd",
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+  "delivery_contract": "01a2bdce-8687-7886-86ef-08d6220d688d",
+  "manifest": "acceptance/programme/ARCH-DATA.toml",
+  "reviewer": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "scenario_ids": [
+   "ARCHDATA.1",
+   "ARCHDATA.2",
+   "ARCHDATA.3",
+   "ARCHDATA.4",
+   "ARCHDATA.5"
+  ],
+  "scenario_receipt": "docs/evidence/rework/ARCH-DATA/scenario-runs.json",
+  "schedule_baseline": "01a2bbb5-24e4-764a-a875-81902e24433f",
+  "scope_baseline": "01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2",
+  "snapshot_git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+ },
+ "findings": "This Phase-G compliance review records the level consistent for the ARCH-DATA delivery contract 01a2bdce-8687-7886-86ef-08d6220d688d (live, phase f, version 2, approved by architecture_board approval 01a2bdce-948c-74ac-b72a-ee6975a8f48f from conveyor-approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545, distinct from the requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc) under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b, recorded by conveyor-approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from the contract requester. Measured on the live record: the ARCH-DATA charter gate 01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97 and the scope, schedule and cost baselines (01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2, 01a2bbb5-24e4-764a-a875-81902e24433f, 01a2bbb5-388a-7802-b4f5-0a801d5c84bd) are approved; the behavioural acceptance passes (ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5, all passed, exit 0, receipt docs/evidence/rework/ARCH-DATA/scenario-runs.json, manifest acceptance/programme/ARCH-DATA.toml); the 18 declared outputs are committed under docs/plans/ARCH-DATA/. The level is consistent rather than compliant because the live WBS work packages are not yet accepted (acceptance requires the merged work-package PR and its merge SHA), the mandatory artefact packages remain open and no closure gate is recorded. No waiver is proposed, accepted or implied.",
+ "level": "consistent",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4"
+}

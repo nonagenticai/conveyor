@@ -1,0 +1,16 @@
+{
+  "authorisation_approval_id": "01a2be9d-0570-7037-8742-6b108f65d81e",
+  "authorisation_review_id": null,
+  "authorised_at": "2026-12-29T06:45:07.233971Z",
+  "baseline_ref": null,
+  "entry_criteria": "the prior tranche's review records continue on recorded evidence; every `needs` prerequisite of this tranche's projects is FULLY DONE on the nine-gate standard",
+  "exit_criteria": "every project in this tranche is FULLY DONE on the nine-gate standard; capabilities delivered and proven: C-04; benefit transitions realised: B4, B5, B8-LIVE-GEMBA",
+  "id": "01a1e9e0-ced2-7769-b12f-f6fba0997914",
+  "name": "Tranche 0",
+  "number": 0,
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "retired_reason": "",
+  "review_at": null,
+  "state": "authorised",
+  "version": 6
+}

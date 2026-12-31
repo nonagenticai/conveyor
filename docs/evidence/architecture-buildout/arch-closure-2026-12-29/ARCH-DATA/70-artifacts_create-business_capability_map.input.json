@@ -1,0 +1,71 @@
+{
+ "artifact_kind": "diagram",
+ "artifact_type_id": "01a1f2c1-1456-7505-bb5b-5b8656aa8a1b",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "document_id": "01a2c0a9-0b39-7775-8949-8bcec7fa3510",
+ "entries": [
+  {
+   "axis_a": "C-07",
+   "axis_b": "measurement_data",
+   "position": 0,
+   "value": {
+    "name": "Measurement and improvement"
+   }
+  },
+  {
+   "axis_a": "C-08",
+   "axis_b": "platform_tools",
+   "position": 1,
+   "value": {
+    "name": "Tool governance"
+   }
+  },
+  {
+   "axis_a": "C-09",
+   "axis_b": "delivery_operations",
+   "position": 2,
+   "value": {
+    "name": "Software delivery"
+   }
+  },
+  {
+   "axis_a": "C-17",
+   "axis_b": "platform_tools",
+   "position": 3,
+   "value": {
+    "name": "Agent integration"
+   }
+  },
+  {
+   "axis_a": "C-22",
+   "axis_b": "measurement_data",
+   "position": 4,
+   "value": {
+    "name": "Data architecture and ownership"
+   }
+  }
+ ],
+ "meta": {
+  "viewpoint": "business-capability-map"
+ },
+ "phase_code": "b",
+ "plateau": "hld",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "purpose": "The capabilities ARCH-DATA contributes to (C-22, C-07, C-17, C-09, C-08).",
+ "scope": "ARCH-DATA capability contribution",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "title": "ARCH-DATA \u2014 Business Capability Map (data architecture)"
+}

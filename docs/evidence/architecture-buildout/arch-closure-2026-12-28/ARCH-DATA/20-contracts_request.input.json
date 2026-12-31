@@ -1,0 +1,67 @@
+{
+ "body": {
+  "adm_phase": "c",
+  "capability": "the capability catalogue and data architecture truth",
+  "compliance_method": {
+   "gate": "Phase-G compliance review before any closure gate.",
+   "review": "architecture.reviews_record records one of the six compliance levels by a reviewer distinct from the contract requester, under a published standing delegation_ref.",
+   "subject": "The live delivery_contract is the compliance-review subject (governance-baseline \u00a73, \u00a75)."
+  },
+  "contract_chain": {
+   "delivery_contract": "this contract",
+   "statement_of_architecture_work": "draft (unapproved; no enacting action declared)"
+  },
+  "declared_outputs": [
+   "ARCH-DATA:project-brief",
+   "ARCH-DATA:inception-analysis",
+   "ARCH-DATA:architecture-analysis",
+   "ARCH-DATA:architecture-design",
+   "ARCH-DATA:architecture-artifact",
+   "ARCH-DATA:statement-of-architecture-work",
+   "ARCH-DATA:delivery-contract",
+   "ARCH-DATA:compliance-review",
+   "ARCH-DATA:project-wbs",
+   "ARCH-DATA:project-baseline",
+   "ARCH-DATA:project-registers",
+   "ARCH-DATA:change-control",
+   "ARCH-DATA:user-stories",
+   "ARCH-DATA:acceptance-criteria",
+   "ARCH-DATA:definition-of-ready",
+   "ARCH-DATA:definition-of-done",
+   "ARCH-DATA:evidence",
+   "ARCH-DATA:closure-review"
+  ],
+  "delivery_commitments": [
+   "Deliver the T0 work packages of ARCH-DATA (ARCH-DATA \u2014 Capability catalogue, data truth & portfolio): the behavioural acceptance scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass at HEAD through acceptance/programme/ARCH-DATA.toml and scripts/ci/tests/arch_projects_acceptance_proof.sh.",
+   "Publish the project's 18 declared outputs under docs/plans/ARCH-DATA/ as the closure package.",
+   "Record the architecture artefacts and the Phase-G compliance review on the live record."
+  ],
+  "enacting_actions": [
+   "architecture.artifacts_create",
+   "architecture.artifacts_approve",
+   "architecture.reviews_record"
+  ],
+  "evidence": {
+   "closure_package": "docs/plans/ARCH-DATA/",
+   "manifest": "acceptance/programme/ARCH-DATA.toml",
+   "plan": "docs/plans/architecture/a3-remediation-plan.json",
+   "scenario_ids": [
+    "ARCHDATA.1",
+    "ARCHDATA.2",
+    "ARCHDATA.3",
+    "ARCHDATA.4",
+    "ARCHDATA.5"
+   ],
+   "scenario_receipt": "docs/evidence/rework/ARCH-DATA/scenario-runs.json"
+  },
+  "project_key": "ARCH-DATA",
+  "subject": "Delivery Contract \u2014 ARCH-DATA \u2014 Capability catalogue, data truth & portfolio (Phase F)."
+ },
+ "kind": "delivery_contract",
+ "phase_code": "f",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "purpose": "Delivery commitments and the compliance method for ARCH-DATA (ARCH-DATA \u2014 Capability catalogue, data truth & portfolio) after Phase F (Migration Planning): the compliance-review subject and the contract that opens the design gate (SPEC_V2 \u00a78.1; governance-baseline \u00a75).",
+ "review_date": "2027-01-15",
+ "scope": "The ARCH-DATA delivery: the capability catalogue and data architecture truth and the T0 work packages accepted on the project's approved scope baseline 01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2.",
+ "title": "Delivery Contract \u2014 ARCH-DATA \u2014 Capability catalogue, data truth & portfolio (Phase F)"
+}

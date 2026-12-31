@@ -1,0 +1,1881 @@
+{
+  "schema": "s32.final-verification/1",
+  "verified_at": "2026-12-26T21:49:17Z",
+  "verifier": "fresh read-only final verifier agent (separation of duties; own reads; no live writes)",
+  "worktree": "<repo>",
+  "target_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+  "method": [
+    "ssh kubectl read (pods, exec printenv CONVEYOR_GIT_SHA, logs -c migrate, get deploy)",
+    "curl https://conveyor.nonagentic.ai/health and /health/ready",
+    "conveyor-ctl action invocations as service actor",
+    "/tmp/s30-approver_call.py GET /api/actions and /api/projects",
+    "repo source read-only for action input schemas"
+  ],
+  "evidence_dir": "/tmp/s33-final-verify",
+  "claimed_files_compared": [
+    "arch-role-agents.json",
+    "content-live.json",
+    "content-prompts.json",
+    "contracts.json",
+    "deploy-proof.json",
+    "documents-publish.json",
+    "model-publish.json",
+    "p-series-completion.json",
+    "procedures.json",
+    "profile-v4.json",
+    "verification.json"
+  ],
+  "overall": "PASS",
+  "discrepancies": [],
+  "items": {
+    "1_deployment": {
+      "pass": true,
+      "checks": {
+        "pods_running_4_of_4": true,
+        "all_containers_ready": true,
+        "conveyor_git_sha_all_match_target": true,
+        "image_digest_all_workloads_match": true,
+        "migrator_326_all_pods": true,
+        "migrator_init_exit_0_all_pods": true,
+        "health_200_status_ok": true,
+        "health_ready_200_all_ok": true
+      },
+      "live": {
+        "deployments": {
+          "conveyor": "2/2",
+          "conveyor-worker": "1/1",
+          "conveyor-record-worker": "1/1"
+        },
+        "pods": [
+          {
+            "name": "conveyor-696b74b8f8-bxk6d",
+            "phase": "Running",
+            "app": "conveyor",
+            "containers": [
+              {
+                "name": "conveyor",
+                "ready": true,
+                "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+              },
+              {
+                "name": "design-pack-sync",
+                "ready": true,
+                "imageID": "registry.k8s.io/git-sync/git-sync@sha256:c5e1976da735bf0b53979f079a07475d77174c51863cd084e928ff6074480717"
+              }
+            ],
+            "node": "<node>"
+          },
+          {
+            "name": "conveyor-696b74b8f8-t8f5s",
+            "phase": "Running",
+            "app": "conveyor",
+            "containers": [
+              {
+                "name": "conveyor",
+                "ready": true,
+                "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+              },
+              {
+                "name": "design-pack-sync",
+                "ready": true,
+                "imageID": "registry.k8s.io/git-sync/git-sync@sha256:c5e1976da735bf0b53979f079a07475d77174c51863cd084e928ff6074480717"
+              }
+            ],
+            "node": "<node>"
+          },
+          {
+            "name": "conveyor-record-worker-bfdcc755d-jr4wj",
+            "phase": "Running",
+            "app": "conveyor-record-worker",
+            "containers": [
+              {
+                "name": "conveyor-record-worker",
+                "ready": true,
+                "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+              }
+            ],
+            "node": "<node>"
+          },
+          {
+            "name": "conveyor-worker-848ff8c68-stldf",
+            "phase": "Running",
+            "app": "conveyor-worker",
+            "containers": [
+              {
+                "name": "conveyor-worker",
+                "ready": true,
+                "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+              }
+            ],
+            "node": "<node>"
+          }
+        ],
+        "conveyor_git_sha_per_pod": {
+          "conveyor-696b74b8f8-bxk6d": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+          "conveyor-696b74b8f8-t8f5s": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+          "conveyor-worker-848ff8c68-stldf": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+          "conveyor-record-worker-bfdcc755d-jr4wj": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb"
+        },
+        "target_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+        "conveyor_image_digests": [
+          "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+        ],
+        "expected_image_digest": "sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+        "migrator_init_status": {
+          "conveyor-696b74b8f8-bxk6d": {
+            "exit_code": 0,
+            "reason": "Completed"
+          },
+          "conveyor-696b74b8f8-t8f5s": {
+            "exit_code": 0,
+            "reason": "Completed"
+          },
+          "conveyor-record-worker-bfdcc755d-jr4wj": {
+            "exit_code": 0,
+            "reason": "Completed"
+          },
+          "conveyor-worker-848ff8c68-stldf": {
+            "exit_code": 0,
+            "reason": "Completed"
+          }
+        },
+        "migrator_logs": {
+          "conveyor-696b74b8f8-bxk6d": {
+            "migrations": 326,
+            "message": "migrations applied and runtime grants re-applied",
+            "exit_code": 0,
+            "init": true
+          },
+          "conveyor-696b74b8f8-t8f5s": {
+            "migrations": 326,
+            "message": "migrations applied and runtime grants re-applied",
+            "exit_code": 0,
+            "init": true
+          },
+          "conveyor-record-worker-bfdcc755d-jr4wj": {
+            "migrations": 326,
+            "message": "migrations applied and runtime grants re-applied",
+            "exit_code": 0,
+            "init": true
+          },
+          "conveyor-worker-848ff8c68-stldf": {
+            "migrations": 326,
+            "message": "migrations applied and runtime grants re-applied",
+            "exit_code": 0,
+            "init": true
+          }
+        },
+        "health": {
+          "http_status": 200,
+          "content_type": "application/json",
+          "body": {
+            "status": "ok"
+          }
+        },
+        "health_ready": {
+          "http_status": 200,
+          "content_type": "application/json",
+          "body": {
+            "status": "ok",
+            "components": {
+              "database": {
+                "status": "ok"
+              },
+              "action_registry": {
+                "status": "ok"
+              },
+              "worker": {
+                "status": "ok"
+              }
+            }
+          }
+        }
+      },
+      "claimed": {
+        "deploy-proof.json": {
+          "target_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+          "all_conveyor_git_sha_match_target": true,
+          "image_digest_all_workloads": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+          "replicas_expected_vs_actual": {
+            "conveyor": {
+              "expected": 2,
+              "running_ready": 2
+            },
+            "conveyor-worker": {
+              "expected": 1,
+              "running_ready": 1
+            },
+            "conveyor-record-worker": {
+              "expected": 1,
+              "running_ready": 1
+            }
+          },
+          "health": {
+            "GET https://conveyor.nonagentic.ai/health": {
+              "http_code": 200,
+              "content_type": "application/json",
+              "body": {
+                "status": "ok"
+              }
+            },
+            "GET https://conveyor.nonagentic.ai/health/ready": {
+              "http_code": 200,
+              "content_type": "application/json",
+              "body": {
+                "status": "ok",
+                "components": {
+                  "database": {
+                    "status": "ok"
+                  },
+                  "action_registry": {
+                    "status": "ok"
+                  },
+                  "worker": {
+                    "status": "ok"
+                  }
+                }
+              }
+            }
+          },
+          "migrator": {
+            "origin_main_tip": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+            "expected_migration_files_origin_main": 326,
+            "expected_highest_origin_main": "migrations/0331_tranche_reopen.sql",
+            "deployed_sha_2cea1ac_migration_files": 326,
+            "deployed_sha_2cea1ac_highest": "migrations/0331_tranche_reopen.sql",
+            "logs": {
+              "conveyor-696b74b8f8-t8f5s": [
+                {
+                  "migrations": 326,
+                  "message": "migrations applied and runtime grants re-applied",
+                  "init": true,
+                  "exit_code": 0
+                }
+              ],
+              "conveyor-696b74b8f8-bxk6d": [
+                {
+                  "migrations": 326,
+                  "message": "migrations applied and runtime grants re-applied",
+                  "init": true,
+                  "exit_code": 0
+                }
+              ],
+              "conveyor-worker-848ff8c68-stldf": [
+                {
+                  "migrations": 326,
+                  "message": "migrations applied and runtime grants re-applied",
+                  "init": true,
+                  "exit_code": 0
+                }
+              ],
+              "conveyor-record-worker-bfdcc755d-jr4wj": [
+                {
+                  "migrations": 326,
+                  "message": "migrations applied and runtime grants re-applied",
+                  "init": true,
+                  "exit_code": 0
+                }
+              ]
+            },
+            "all_init_migrate_terminated_exit_0": true,
+            "match": true
+          },
+          "content_route": {
+            "GET https://conveyor.nonagentic.ai/content": {
+              "http_code": 200,
+              "content_type": "text/html; charset=utf-8",
+              "body_prefix": "<!DOCTYPE html>"
+            }
+          }
+        }
+      },
+      "note": "Namespace conveyor has 3 deployments (conveyor 2/2 replicas, conveyor-worker 1/1, conveyor-record-worker 1/1) = 4 pods; all 4 pods running+ready, all report CONVEYOR_GIT_SHA 2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb and carry the conveyor image digest sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34; init migrate containers exit 0 with 326 migrations in each pod log."
+    },
+    "2_conveyor_strategy_model": {
+      "pass": true,
+      "checks": {
+        "version_is_2": true,
+        "published_revision_id_matches": true,
+        "content_hash_matches_claim": true,
+        "validation_run_status_ok": true,
+        "models_get_identical_to_stage5_claim": true,
+        "board_approval_visible_in_approvals_list": true,
+        "board_approval_status_approved": true,
+        "board_approval_matches_claim": true
+      },
+      "live": {
+        "action": "models.get",
+        "input": {
+          "id": "01a2ab48-538a-7352-9853-81191838d917"
+        },
+        "response": {
+          "id": "01a2ab48-538a-7352-9853-81191838d917",
+          "title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+          "version": 2,
+          "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+          "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+          "head_revision": 1,
+          "language": "archimate",
+          "language_version": "3.2",
+          "meta": {
+            "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+            "phase_code": "b",
+            "plateau": "hld",
+            "project_key": "CONVEYOR-STRATEGY"
+          },
+          "updated_at": "2026-12-26T21:34:31.142355Z",
+          "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence."
+        },
+        "latest_validation_run": {
+          "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+          "created_at": "2026-12-25T03:59:33.073454Z",
+          "findings": [],
+          "id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+          "ruleset": "conveyor-archimate-3.2-v1",
+          "ruleset_version": "2",
+          "status": "ok"
+        },
+        "published_content_hash_not_in_models_get": true
+      },
+      "board_approval_live": {
+        "approvals": 1,
+        "card_id": null,
+        "created_at": "2026-12-26T21:34:41.678199Z",
+        "decisions": [
+          {
+            "approver": "FR Test",
+            "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+            "decided_at": "2026-12-26T21:34:41.678199Z",
+            "decided_by_kind": "rule",
+            "decision": "approve",
+            "note": "",
+            "via": {
+              "channel": "internal",
+              "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+            }
+          }
+        ],
+        "expires_at": null,
+        "gate": "architecture_board",
+        "id": "01a2b447-0191-79e9-a20d-cc15197420d1",
+        "kind": "architecture_board",
+        "project_id": null,
+        "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "requested_by_label": "FR Test",
+        "required_decisions": 1,
+        "requires_answer": false,
+        "run_id": null,
+        "status": "approved",
+        "version": 1
+      },
+      "board_approval_claim": {
+        "approvals": 1,
+        "card_id": null,
+        "created_at": "2026-12-26T21:34:41.678199Z",
+        "decisions": [
+          {
+            "approver": "FR Test",
+            "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+            "decided_at": "2026-12-26T21:34:41.678199Z",
+            "decided_by_kind": "rule",
+            "decision": "approve",
+            "note": "",
+            "via": {
+              "channel": "internal",
+              "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+            }
+          }
+        ],
+        "expires_at": null,
+        "gate": "architecture_board",
+        "id": "01a2b447-0191-79e9-a20d-cc15197420d1",
+        "kind": "architecture_board",
+        "project_id": null,
+        "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "requested_by_label": "FR Test",
+        "required_decisions": 1,
+        "requires_answer": false,
+        "run_id": null,
+        "status": "approved",
+        "version": 1
+      },
+      "claimed": {
+        "model-publish.json": {
+          "status": "published",
+          "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+          "readback": {
+            "version": 2,
+            "head_revision": 1,
+            "published_revision": null,
+            "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+            "latest_validation_run": {
+              "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+              "created_at": "2026-12-25T03:59:33.073454Z",
+              "findings": [],
+              "id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+              "ruleset": "conveyor-archimate-3.2-v1",
+              "ruleset_version": "2",
+              "status": "ok"
+            },
+            "published_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+            "validation_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+            "published_hash_matches_validation": true,
+            "revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+            "seq": 1,
+            "board_approval_id": "01a2b447-0191-79e9-a20d-cc15197420d1",
+            "board_approval_status": "approved"
+          }
+        }
+      },
+      "brief_content_hash_note": {
+        "brief_quoted": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed088c5",
+        "live_models_get_validation_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+        "claimed_model_publish_published_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+        "note": "live and claimed agree exactly (...51ed058c5); the brief text quoted ...51ed088c5 (one hex digit different) - treated as a brief typo, not a live discrepancy"
+      }
+    },
+    "3_content_capability": {
+      "pass": true,
+      "checks": {
+        "api_actions_200": true,
+        "api_actions_contains_six_new_actions": true,
+        "page_list_total_1": true,
+        "page_list_item_document_id": true,
+        "page_list_item_plan_reference_populated": true,
+        "page_get_spec_status_and_plan_present": true,
+        "page_list_matches_claim": true,
+        "page_get_matches_claim": true,
+        "eight_content_agents_active": true,
+        "five_arch_agents_active": true,
+        "content_agents_match_claim_summary": true,
+        "prompt_recipes_match_claim": true,
+        "eight_prompt_recipes_active": true
+      },
+      "live": {
+        "api_actions": {
+          "http_status": 200,
+          "total_actions": 1536,
+          "six_new_actions_present": {
+            "erp.invoice_from_acceptance": true,
+            "media.qa_page": true,
+            "content.qa_record": true,
+            "content.build_verify": true,
+            "content.page_list": true,
+            "content.page_get": true
+          }
+        },
+        "content_page_list": {
+          "items": [
+            {
+              "channel": "website",
+              "checks_ok": null,
+              "delivery_status": null,
+              "document_id": "01a2b447-36b6-719d-80e8-f4c188460474",
+              "document_status": "active",
+              "locale": "en-GB",
+              "page_plan_sha": "2038429f3497f9391f2dd3bac24fa8ca09599b02b824d9e735d79c0df1570132",
+              "plan_document_id": "b0b8c3f7-72f8-5e77-87f8-a60f6b30f85d",
+              "pr_number": null,
+              "pr_url": null,
+              "qa_report_document_id": null,
+              "qa_status": null,
+              "review_status": "draft",
+              "route": "/",
+              "schema": "site.page_spec/2",
+              "title": "Conveyor \u2014 one Rust application",
+              "updated_at": "2026-12-26T21:34:55.522393+00:00"
+            }
+          ],
+          "limit": 50,
+          "total": 1
+        },
+        "content_page_get": {
+          "check_findings": [],
+          "delivery": null,
+          "plan": {
+            "branch": "content/content-pages-home-md",
+            "created_at": "2026-12-26T21:35:09.599529+00:00",
+            "document_id": "b0b8c3f7-72f8-5e77-87f8-a60f6b30f85d",
+            "page_path": "content/pages/home.md",
+            "page_plan_sha": "2038429f3497f9391f2dd3bac24fa8ca09599b02b824d9e735d79c0df1570132",
+            "version": 1
+          },
+          "pr_link": null,
+          "qa_artifacts": [],
+          "spec_status": {
+            "block_count": 5,
+            "channel": "website",
+            "document_id": "01a2b447-36b6-719d-80e8-f4c188460474",
+            "document_status": "active",
+            "domain": "conveyor.nonagentic.ai",
+            "i18n": "en_only",
+            "locale": "en-GB",
+            "review_status": "draft",
+            "route": "/",
+            "schema": "site.page_spec/2",
+            "target": {
+              "adapter": "homepage_manifest_v1",
+              "asset_root": "assets/pages/",
+              "base": "main",
+              "index_entry": "content/index.json",
+              "page_path": "content/pages/home.md",
+              "repository_id": "nonagenticai/conveyor",
+              "route": "/"
+            },
+            "tenant": "nonagentic",
+            "title": "Conveyor \u2014 one Rust application",
+            "updated_at": "2026-12-26T21:34:55.522393+00:00",
+            "version": 1
+          }
+        },
+        "capability_agents": {
+          "total": 157,
+          "content_agents": {
+            "content_researcher": {
+              "id": "01a2b448-8cb1-7211-a9a9-ea479aa3056c",
+              "key": "content_researcher",
+              "status": "active",
+              "prompt_ref": "content_researcher@1",
+              "capability_id": "01a1d039-0cfa-7ac7-bba6-2394150b788b",
+              "allowed_actions": [
+                "content.evidence_ingest",
+                "content.benchmark_record",
+                "content.page_get",
+                "documents.get",
+                "documents.list"
+              ],
+              "allowed_actions_count": 5
+            },
+            "grounding_auditor": {
+              "id": "01a2b448-9461-7da6-997c-61e9fcb922e4",
+              "key": "grounding_auditor",
+              "status": "active",
+              "prompt_ref": "grounding_auditor@1",
+              "capability_id": "01a1d039-0cfa-7ac7-bba6-2394150b788b",
+              "allowed_actions": [
+                "content.evidence_check",
+                "content.evidence_revise",
+                "content.page_get",
+                "documents.get",
+                "documents.list"
+              ],
+              "allowed_actions_count": 5
+            },
+            "copy_editor": {
+              "id": "01a2b448-9bbd-703d-806b-28d0ae1378c8",
+              "key": "copy_editor",
+              "status": "active",
+              "prompt_ref": "copy_editor@1",
+              "capability_id": "01a1d039-0cfc-76d1-8531-53e09084286d",
+              "allowed_actions": [
+                "content.copy_check",
+                "content.page_get",
+                "content.seo_a11y_check",
+                "documents.get"
+              ],
+              "allowed_actions_count": 4
+            },
+            "visual_designer": {
+              "id": "01a2b448-a312-7a45-a696-dda8de7aebde",
+              "key": "visual_designer",
+              "status": "active",
+              "prompt_ref": "visual_designer@1",
+              "capability_id": "01a1d039-0cfc-76d1-8531-53e09084286d",
+              "allowed_actions": [
+                "content.figure_check",
+                "content.page_get",
+                "content.render_chart",
+                "documents.get"
+              ],
+              "allowed_actions_count": 4
+            },
+            "benchmark_records": {
+              "id": "01a2b448-ab4a-7d27-9c29-4fea8d2ca5df",
+              "key": "benchmark_records",
+              "status": "active",
+              "prompt_ref": "benchmark_records@1",
+              "capability_id": "01a1d039-0cfa-7ac7-bba6-2394150b788b",
+              "allowed_actions": [
+                "content.benchmark_record",
+                "content.leaderboard_snapshot",
+                "content.page_get",
+                "documents.get"
+              ],
+              "allowed_actions_count": 4
+            },
+            "writer": {
+              "id": "01a2b448-b2ab-760d-857a-6c282b5857fe",
+              "key": "writer",
+              "status": "active",
+              "prompt_ref": "writer@1",
+              "capability_id": "01a1d039-0cfc-76d1-8531-53e09084286d",
+              "allowed_actions": [
+                "content.page_get",
+                "documents.compose",
+                "documents.get",
+                "documents.list",
+                "documents.update"
+              ],
+              "allowed_actions_count": 5
+            },
+            "visual_qa": {
+              "id": "01a2b448-b9ff-7b74-875b-d266ab4bdcb3",
+              "key": "visual_qa",
+              "status": "active",
+              "prompt_ref": "visual_qa@1",
+              "capability_id": "01a1d039-0cfe-7c4b-b583-eaaad074e6ad",
+              "allowed_actions": [
+                "content.page_get",
+                "content.page_list",
+                "content.seo_a11y_check",
+                "documents.download",
+                "documents.get"
+              ],
+              "allowed_actions_count": 5
+            },
+            "verifier": {
+              "id": "01a2b448-c226-7931-b35c-ea416736b57c",
+              "key": "verifier",
+              "status": "active",
+              "prompt_ref": "verifier@1",
+              "capability_id": "01a1d039-0cfe-7c4b-b583-eaaad074e6ad",
+              "allowed_actions": [
+                "approvals.request",
+                "content.copy_check",
+                "content.evidence_check",
+                "content.figure_check",
+                "content.page_get",
+                "content.page_list",
+                "content.seo_a11y_check",
+                "documents.get",
+                "documents.list"
+              ],
+              "allowed_actions_count": 9
+            }
+          },
+          "architecture_agents": {
+            "domain_architect": {
+              "id": "01a2b151-ae9b-71b8-acd8-1b836900381d",
+              "key": "domain_architect",
+              "status": "active",
+              "prompt_ref": "agent@1",
+              "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+              "allowed_actions": [
+                "architecture.artifacts_create",
+                "architecture.artifacts_entries",
+                "architecture.artifacts_get",
+                "architecture.artifacts_link",
+                "architecture.artifacts_links",
+                "architecture.artifacts_list",
+                "architecture.artifacts_supersede",
+                "architecture.artifacts_update",
+                "architecture.board_get",
+                "architecture.board_list",
+                "architecture.contracts_get",
+                "architecture.contracts_list",
+                "architecture.profile_get",
+                "architecture.repository_search",
+                "architecture.waivers_list",
+                "capabilities.get",
+                "capabilities.list",
+                "capabilities.portfolio",
+                "cards.comment",
+                "cards.get",
+                "cards.list",
+                "cards.spec_get",
+                "documents.compose",
+                "documents.create",
+                "documents.get",
+                "documents.list",
+                "documents.preview",
+                "documents.publish",
+                "documents.request_publish",
+                "documents.revision_get",
+                "documents.revision_list",
+                "documents.update",
+                "model_elements.create",
+                "model_elements.list",
+                "model_elements.update",
+                "model_relationships.create",
+                "model_relationships.list",
+                "model_relationships.update",
+                "model_views.create",
+                "model_views.generate",
+                "model_views.get",
+                "model_views.list",
+                "model_views.update",
+                "models.compare",
+                "models.completeness",
+                "models.create",
+                "models.export_bpmn",
+                "models.export_xmi",
+                "models.get",
+                "models.impact",
+                "models.import_xmi",
+                "models.list",
+                "models.publish",
+                "models.render",
+                "models.traceability",
+                "models.update",
+                "models.validate",
+                "procedures.get",
+                "procedures.list",
+                "procedures.validate",
+                "surfaces.show",
+                "trace_links.create",
+                "trace_links.list",
+                "trace_links.view",
+                "value_streams.get",
+                "value_streams.list",
+                "view_connections.create",
+                "view_connections.update",
+                "view_objects.create",
+                "view_objects.update"
+              ],
+              "allowed_actions_count": 70
+            },
+            "enterprise_architect": {
+              "id": "01a2b151-9fd7-77fe-813f-6fc7a6f1bdc5",
+              "key": "enterprise_architect",
+              "status": "active",
+              "prompt_ref": "agent@1",
+              "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+              "allowed_actions": [
+                "architecture.artifacts_create",
+                "architecture.artifacts_entries",
+                "architecture.artifacts_get",
+                "architecture.artifacts_link",
+                "architecture.artifacts_links",
+                "architecture.artifacts_list",
+                "architecture.artifacts_retire",
+                "architecture.artifacts_supersede",
+                "architecture.artifacts_update",
+                "architecture.board_get",
+                "architecture.board_list",
+                "architecture.board_open",
+                "architecture.board_sit_open",
+                "architecture.contracts_get",
+                "architecture.contracts_list",
+                "architecture.contracts_request",
+                "architecture.contracts_supersede",
+                "architecture.maturity_assess",
+                "architecture.maturity_list",
+                "architecture.maturity_plan",
+                "architecture.profile_get",
+                "architecture.profile_tailor",
+                "architecture.repository_search",
+                "architecture.skills_assess",
+                "architecture.skills_list",
+                "architecture.types_create",
+                "architecture.waivers_list",
+                "cards.spec_get",
+                "cards.spec_put",
+                "documents.compose",
+                "documents.create",
+                "documents.download",
+                "documents.get",
+                "documents.list",
+                "documents.preview",
+                "documents.publish",
+                "documents.request_publish",
+                "documents.revision_get",
+                "documents.revision_list",
+                "documents.update",
+                "model_elements.create",
+                "model_elements.list",
+                "model_elements.update",
+                "model_relationships.create",
+                "model_relationships.list",
+                "model_relationships.update",
+                "model_views.create",
+                "model_views.generate",
+                "model_views.get",
+                "model_views.list",
+                "model_views.update",
+                "models.compare",
+                "models.completeness",
+                "models.create",
+                "models.export_bpmn",
+                "models.export_xmi",
+                "models.gaps",
+                "models.get",
+                "models.impact",
+                "models.import_xmi",
+                "models.list",
+                "models.publish",
+                "models.render",
+                "models.traceability",
+                "models.update",
+                "models.validate",
+                "procedures.get",
+                "procedures.list",
+                "procedures.validate",
+                "surfaces.show",
+                "trace_links.create",
+                "view_connections.create",
+                "view_connections.update",
+                "view_objects.create",
+                "view_objects.update"
+              ],
+              "allowed_actions_count": 75
+            },
+            "programme_architect": {
+              "id": "01a2b151-a725-7bd9-8cfd-52454ed106e3",
+              "key": "programme_architect",
+              "status": "active",
+              "prompt_ref": "agent@1",
+              "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+              "allowed_actions": [
+                "architecture.artifacts_create",
+                "architecture.artifacts_entries",
+                "architecture.artifacts_get",
+                "architecture.artifacts_link",
+                "architecture.artifacts_links",
+                "architecture.artifacts_list",
+                "architecture.artifacts_supersede",
+                "architecture.artifacts_update",
+                "architecture.board_get",
+                "architecture.board_list",
+                "architecture.contracts_get",
+                "architecture.contracts_list",
+                "architecture.contracts_request",
+                "architecture.contracts_supersede",
+                "architecture.phases_advance",
+                "architecture.profile_get",
+                "architecture.repository_search",
+                "architecture.reviews_get",
+                "architecture.reviews_list",
+                "architecture.reviews_record",
+                "architecture.waivers_list",
+                "cards.comment",
+                "cards.create",
+                "cards.get",
+                "cards.list",
+                "cards.spec_get",
+                "documents.compose",
+                "documents.create",
+                "documents.get",
+                "documents.list",
+                "documents.publish",
+                "documents.request_publish",
+                "documents.revision_get",
+                "documents.revision_list",
+                "documents.update",
+                "features.create",
+                "features.get",
+                "features.list",
+                "features.update",
+                "model_elements.create",
+                "model_elements.list",
+                "model_relationships.create",
+                "model_relationships.list",
+                "model_views.create",
+                "model_views.generate",
+                "model_views.get",
+                "model_views.list",
+                "model_views.update",
+                "models.compare",
+                "models.completeness",
+                "models.create",
+                "models.get",
+                "models.impact",
+                "models.list",
+                "models.publish",
+                "models.render",
+                "models.traceability",
+                "models.validate",
+                "nonfunctional_requirements.create",
+                "nonfunctional_requirements.get",
+                "nonfunctional_requirements.list",
+                "nonfunctional_requirements.update",
+                "pm.route_gate",
+                "procedures.get",
+                "procedures.ingest_process",
+                "procedures.list",
+                "procedures.publish",
+                "procedures.review_source",
+                "procedures.validate",
+                "surfaces.show",
+                "trace_links.create",
+                "trace_links.list",
+                "trace_links.view",
+                "view_connections.create",
+                "view_objects.create"
+              ],
+              "allowed_actions_count": 75
+            },
+            "strategic_architect": {
+              "id": "01a2b151-9873-7bef-862a-c1cd8c23940d",
+              "key": "strategic_architect",
+              "status": "active",
+              "prompt_ref": "agent@1",
+              "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+              "allowed_actions": [
+                "architecture.artifacts_create",
+                "architecture.artifacts_entries",
+                "architecture.artifacts_get",
+                "architecture.artifacts_link",
+                "architecture.artifacts_links",
+                "architecture.artifacts_list",
+                "architecture.artifacts_retire",
+                "architecture.artifacts_supersede",
+                "architecture.artifacts_update",
+                "architecture.profile_get",
+                "benefits.trace",
+                "campaign.create",
+                "capabilities.bind_knowledge",
+                "capabilities.create",
+                "capabilities.design",
+                "capabilities.get",
+                "capabilities.list",
+                "capabilities.portfolio",
+                "capabilities.publish",
+                "capabilities.retire",
+                "capabilities.update",
+                "cards.spec_get",
+                "cards.spec_put",
+                "documents.create",
+                "documents.get",
+                "documents.list",
+                "documents.publish",
+                "documents.request_publish",
+                "documents.update",
+                "model_elements.create",
+                "model_relationships.create",
+                "model_views.create",
+                "model_views.generate",
+                "model_views.get",
+                "model_views.list",
+                "model_views.update",
+                "models.compare",
+                "models.completeness",
+                "models.create",
+                "models.export_bpmn",
+                "models.export_xmi",
+                "models.gaps",
+                "models.get",
+                "models.impact",
+                "models.import_xmi",
+                "models.list",
+                "models.publish",
+                "models.render",
+                "models.traceability",
+                "models.update",
+                "models.validate",
+                "strategy.brand_identity_set",
+                "strategy.claim_add",
+                "strategy.claim_use",
+                "strategy.set_create",
+                "strategy.set_get",
+                "surfaces.show",
+                "trace_links.create",
+                "trace_links.list",
+                "trace_links.view",
+                "value_streams.create",
+                "value_streams.get",
+                "value_streams.list",
+                "value_streams.update",
+                "view_connections.create",
+                "view_objects.create"
+              ],
+              "allowed_actions_count": 66
+            },
+            "system_architect": {
+              "id": "01a2b151-b5df-788b-9cf6-7c0a51943fc4",
+              "key": "system_architect",
+              "status": "active",
+              "prompt_ref": "agent@1",
+              "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+              "allowed_actions": [
+                "architecture.artifacts_create",
+                "architecture.artifacts_entries",
+                "architecture.artifacts_get",
+                "architecture.artifacts_link",
+                "architecture.artifacts_links",
+                "architecture.artifacts_list",
+                "architecture.artifacts_supersede",
+                "architecture.artifacts_update",
+                "architecture.board_get",
+                "architecture.board_list",
+                "architecture.contracts_get",
+                "architecture.contracts_list",
+                "architecture.contracts_request",
+                "architecture.profile_get",
+                "architecture.reviews_get",
+                "architecture.reviews_list",
+                "architecture.waivers_list",
+                "cards.comment",
+                "cards.get",
+                "cards.list",
+                "cards.spec_get",
+                "documents.compose",
+                "documents.create",
+                "documents.get",
+                "documents.list",
+                "documents.publish",
+                "documents.request_publish",
+                "documents.revision_get",
+                "documents.revision_list",
+                "documents.update",
+                "features.create",
+                "features.get",
+                "features.list",
+                "features.update",
+                "model_elements.create",
+                "model_elements.list",
+                "model_relationships.create",
+                "model_relationships.list",
+                "model_views.create",
+                "model_views.generate",
+                "model_views.get",
+                "model_views.list",
+                "model_views.update",
+                "models.compare",
+                "models.completeness",
+                "models.create",
+                "models.get",
+                "models.list",
+                "models.publish",
+                "models.render",
+                "models.traceability",
+                "models.validate",
+                "nonfunctional_requirements.create",
+                "nonfunctional_requirements.get",
+                "nonfunctional_requirements.list",
+                "nonfunctional_requirements.update",
+                "pm.route_gate",
+                "procedures.get",
+                "procedures.list",
+                "procedures.validate",
+                "surfaces.show",
+                "trace_links.create",
+                "trace_links.list",
+                "trace_links.view",
+                "view_connections.create",
+                "view_objects.create"
+              ],
+              "allowed_actions_count": 66
+            }
+          }
+        },
+        "prompt_recipes": {
+          "total": 12,
+          "items": [
+            {
+              "key": "agent",
+              "status": "draft",
+              "version": 2,
+              "title": "Capability agent v2"
+            },
+            {
+              "key": "agent",
+              "status": "active",
+              "version": 1,
+              "title": "Capability agent"
+            },
+            {
+              "key": "benchmark_records",
+              "status": "active",
+              "version": 1,
+              "title": "Benchmark records"
+            },
+            {
+              "key": "content_researcher",
+              "status": "active",
+              "version": 1,
+              "title": "Content researcher"
+            },
+            {
+              "key": "copilot_system",
+              "status": "active",
+              "version": 1,
+              "title": "Copilot system prompt"
+            },
+            {
+              "key": "copy_editor",
+              "status": "active",
+              "version": 1,
+              "title": "Copy editor"
+            },
+            {
+              "key": "grounding_auditor",
+              "status": "active",
+              "version": 1,
+              "title": "Grounding auditor"
+            },
+            {
+              "key": "prompt_audit",
+              "status": "active",
+              "version": 1,
+              "title": "Prompt audit instruction"
+            },
+            {
+              "key": "verifier",
+              "status": "active",
+              "version": 1,
+              "title": "Verifier"
+            },
+            {
+              "key": "visual_designer",
+              "status": "active",
+              "version": 1,
+              "title": "Visual designer"
+            },
+            {
+              "key": "visual_qa",
+              "status": "active",
+              "version": 1,
+              "title": "Visual QA"
+            },
+            {
+              "key": "writer",
+              "status": "active",
+              "version": 1,
+              "title": "Writer"
+            }
+          ]
+        }
+      },
+      "claimed": {
+        "content-live.json": {
+          "deploy": {
+            "version": {
+              "git_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+              "build_time": "2026-12-26T21:00:01Z"
+            },
+            "expected_git_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+            "six_actions_in_version": [
+              "content.build_verify",
+              "content.page_get",
+              "content.page_list",
+              "content.qa_record",
+              "erp.invoice_from_acceptance",
+              "media.qa_page"
+            ],
+            "api_actions_get": {
+              "status": 200,
+              "total_actions": 1536,
+              "six_actions_present": [
+                "content.build_verify",
+                "content.page_get",
+                "content.page_list",
+                "content.qa_record",
+                "erp.invoice_from_acceptance",
+                "media.qa_page"
+              ]
+            },
+            "actions_describe": {
+              "content.page_list": {
+                "name": "content.page_list",
+                "effect": "read",
+                "confirm": "none",
+                "required": null,
+                "properties": [
+                  "channel",
+                  "limit"
+                ]
+              },
+              "content.page_get": {
+                "name": "content.page_get",
+                "effect": "read",
+                "confirm": "none",
+                "required": [
+                  "document_id"
+                ],
+                "properties": [
+                  "document_id"
+                ]
+              },
+              "media.qa_page": {
+                "name": "media.qa_page",
+                "effect": "write",
+                "confirm": "none",
+                "required": null,
+                "properties": [
+                  "allow_network",
+                  "base_url",
+                  "click_through",
+                  "dist_document_id",
+                  "html",
+                  "min_body_font_px",
+                  "pages",
+                  "viewports"
+                ]
+              },
+              "content.qa_record": {
+                "name": "content.qa_record",
+                "effect": "write",
+                "confirm": "none",
+                "required": [
+                  "page_plan_sha",
+                  "source_commit"
+                ],
+                "properties": [
+                  "build_outputs_sha256",
+                  "caveats",
+                  "checks",
+                  "job_id",
+                  "page_plan_sha",
+                  "profile",
+                  "result",
+                  "source_commit",
+                  "status",
+                  "viewports"
+                ]
+              },
+              "content.build_verify": {
+                "name": "content.build_verify",
+                "effect": "write",
+                "confirm": "none",
+                "required": [
+                  "repository_id",
+                  "ref",
+                  "profile"
+                ],
+                "properties": [
+                  "argv",
+                  "command",
+                  "commands",
+                  "profile",
+                  "ref",
+                  "repository_id",
+                  "script",
+                  "shell"
+                ]
+              },
+              "erp.invoice_from_acceptance": {
+                "name": "erp.invoice_from_acceptance",
+                "effect": "write",
+                "confirm": "none",
+                "required": [
+                  "acceptance_id",
+                  "due_at"
+                ],
+                "properties": [
+                  "acceptance_id",
+                  "due_at",
+                  "erp_contract_id",
+                  "issued_at"
+                ]
+              }
+            }
+          },
+          "page_spec_after_render": {
+            "page_list": {
+              "items": [
+                {
+                  "channel": "website",
+                  "checks_ok": null,
+                  "delivery_status": null,
+                  "document_id": "01a2b447-36b6-719d-80e8-f4c188460474",
+                  "document_status": "active",
+                  "locale": "en-GB",
+                  "page_plan_sha": "2038429f3497f9391f2dd3bac24fa8ca09599b02b824d9e735d79c0df1570132",
+                  "plan_document_id": "b0b8c3f7-72f8-5e77-87f8-a60f6b30f85d",
+                  "pr_number": null,
+                  "pr_url": null,
+                  "qa_report_document_id": null,
+                  "qa_status": null,
+                  "review_status": "draft",
+                  "route": "/",
+                  "schema": "site.page_spec/2",
+                  "title": "Conveyor \u2014 one Rust application",
+                  "updated_at": "2026-12-26T21:34:55.522393+00:00"
+                }
+              ],
+              "limit": 50,
+              "total": 1
+            },
+            "page_get": {
+              "check_findings": [],
+              "delivery": null,
+              "plan": {
+                "branch": "content/content-pages-home-md",
+                "created_at": "2026-12-26T21:35:09.599529+00:00",
+                "document_id": "b0b8c3f7-72f8-5e77-87f8-a60f6b30f85d",
+                "page_path": "content/pages/home.md",
+                "page_plan_sha": "2038429f3497f9391f2dd3bac24fa8ca09599b02b824d9e735d79c0df1570132",
+                "version": 1
+              },
+              "pr_link": null,
+              "qa_artifacts": [],
+              "spec_status": {
+                "block_count": 5,
+                "channel": "website",
+                "document_id": "01a2b447-36b6-719d-80e8-f4c188460474",
+                "document_status": "active",
+                "domain": "conveyor.nonagentic.ai",
+                "i18n": "en_only",
+                "locale": "en-GB",
+                "review_status": "draft",
+                "route": "/",
+                "schema": "site.page_spec/2",
+                "target": {
+                  "adapter": "homepage_manifest_v1",
+                  "asset_root": "assets/pages/",
+                  "base": "main",
+                  "index_entry": "content/index.json",
+                  "page_path": "content/pages/home.md",
+                  "repository_id": "nonagenticai/conveyor",
+                  "route": "/"
+                },
+                "tenant": "nonagentic",
+                "title": "Conveyor \u2014 one Rust application",
+                "updated_at": "2026-12-26T21:34:55.522393+00:00",
+                "version": 1
+              }
+            }
+          },
+          "capability_agents_summary": {
+            "content_researcher": {
+              "id": "01a2b448-8cb1-7211-a9a9-ea479aa3056c",
+              "status": "active",
+              "prompt_ref": "content_researcher@1",
+              "allowed_actions_count": 5
+            },
+            "grounding_auditor": {
+              "id": "01a2b448-9461-7da6-997c-61e9fcb922e4",
+              "status": "active",
+              "prompt_ref": "grounding_auditor@1",
+              "allowed_actions_count": 5
+            },
+            "copy_editor": {
+              "id": "01a2b448-9bbd-703d-806b-28d0ae1378c8",
+              "status": "active",
+              "prompt_ref": "copy_editor@1",
+              "allowed_actions_count": 4
+            },
+            "visual_designer": {
+              "id": "01a2b448-a312-7a45-a696-dda8de7aebde",
+              "status": "active",
+              "prompt_ref": "visual_designer@1",
+              "allowed_actions_count": 4
+            },
+            "benchmark_records": {
+              "id": "01a2b448-ab4a-7d27-9c29-4fea8d2ca5df",
+              "status": "active",
+              "prompt_ref": "benchmark_records@1",
+              "allowed_actions_count": 4
+            },
+            "writer": {
+              "id": "01a2b448-b2ab-760d-857a-6c282b5857fe",
+              "status": "active",
+              "prompt_ref": "writer@1",
+              "allowed_actions_count": 5
+            },
+            "visual_qa": {
+              "id": "01a2b448-b9ff-7b74-875b-d266ab4bdcb3",
+              "status": "active",
+              "prompt_ref": "visual_qa@1",
+              "allowed_actions_count": 5
+            },
+            "verifier": {
+              "id": "01a2b448-c226-7931-b35c-ea416736b57c",
+              "status": "active",
+              "prompt_ref": "verifier@1",
+              "allowed_actions_count": 9
+            }
+          }
+        }
+      }
+    },
+    "4_earlier_live_acts": {
+      "pass": true,
+      "checks": {
+        "f04_live_v2": true,
+        "g05_live_v2": true,
+        "pr_arch_14_published_ids_match_claim": true,
+        "documents_31_published_match_claim": true,
+        "profile_v4_adopted_v3_current_default": true,
+        "profile_old_v3_unchanged": true,
+        "spec_v2_new_artifacts_approved": true,
+        "spec_v2_old_artifacts_superseded": true,
+        "spec_v2_docs_v2_active": true,
+        "t0_t19_t12_drafts_unapproved_live_pending": true,
+        "t0_t19_t12_no_approval_references_draft": true,
+        "p_series_artifacts_match_prior_live_snapshot": true,
+        "p_series_contracts_match_prior_live_snapshot": true,
+        "p_series_docs_match_prior_live_snapshot": true,
+        "t19_skipped_docs_remain_v1": true
+      },
+      "live": {
+        "f04_delivery_contract": {
+          "id": "01a2b151-c138-75b7-8c96-fa0fee57ac8e",
+          "kind": "delivery_contract",
+          "status": "live",
+          "version": 2,
+          "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "approved_at": "2026-12-26T07:47:42.396715Z",
+          "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+          "title": "Delivery Contract \u2014 conveyor architecture capability buildout (Phase F)",
+          "phase_code": "f"
+        },
+        "g05_statement_of_intent": {
+          "id": "01a2b151-f44d-7651-89b1-40d4f87680e6",
+          "kind": "statement_of_intent",
+          "status": "live",
+          "version": 2,
+          "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "approved_at": "2026-12-26T07:47:55.597440Z",
+          "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+          "title": "Statement of Intent \u2014 conveyor architecture capability buildout (Phase G)",
+          "phase_code": "g"
+        },
+        "procedures": {
+          "total_procedures": 650,
+          "pr_arch_count": 14,
+          "pr_arch_all_published": true,
+          "pr_arch_keys_sorted": [
+            "pr-arch-01",
+            "pr-arch-02",
+            "pr-arch-03",
+            "pr-arch-04",
+            "pr-arch-05",
+            "pr-arch-06",
+            "pr-arch-07",
+            "pr-arch-08",
+            "pr-arch-09",
+            "pr-arch-10",
+            "pr-arch-11",
+            "pr-arch-12",
+            "pr-arch-13",
+            "pr-arch-14"
+          ]
+        },
+        "documents": {
+          "count": 31,
+          "all_active": true,
+          "all_published_at": true,
+          "versions": {
+            "1": 31
+          }
+        },
+        "profile": {
+          "v4": {
+            "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+            "key": "conveyor-software-delivery-v4",
+            "status": "adopted",
+            "version": 3,
+            "adopted_at": "2026-12-26T08:22:46.279822Z",
+            "board_decision_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f"
+          },
+          "default_is_v4": true,
+          "old": {
+            "id": "01a1f2c1-14c1-74c5-a078-eef117c4f82c",
+            "key": "conveyor-software-delivery",
+            "status": "adopted",
+            "version": 3,
+            "adopted_at": "2026-11-19T07:50:26.220655Z",
+            "board_decision_id": "01a1f2c8-e26f-79ce-a082-5526648a47c5"
+          }
+        },
+        "p_series": {
+          "spec_v2": {
+            "status": "completed",
+            "new_artifacts": {
+              "01a2b156-57d7-7266-8f53-237a60758422": {
+                "status": "approved",
+                "version": 3,
+                "artifact_version": 5,
+                "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+              },
+              "01a2b156-b6e2-751f-b143-653787829d6c": {
+                "status": "approved",
+                "version": 4,
+                "artifact_version": 2,
+                "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+              },
+              "01a2b161-860b-7103-91a4-bcf88a4a1dca": {
+                "status": "approved",
+                "version": 3,
+                "artifact_version": 5,
+                "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+              },
+              "01a2b161-db2a-7f5f-9246-0c2c12feb39d": {
+                "status": "approved",
+                "version": 3,
+                "artifact_version": 5,
+                "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+              }
+            },
+            "old_artifacts": {
+              "01a227a3-2eda-7ae0-9d24-4a09c829c02a": {
+                "status": "superseded",
+                "version": 5,
+                "superseded_by_id": "01a2b156-57d7-7266-8f53-237a60758422"
+              },
+              "01a227a4-b357-765b-8a74-d47086c3b2e9": {
+                "status": "superseded",
+                "version": 4,
+                "superseded_by_id": "01a2b156-b6e2-751f-b143-653787829d6c"
+              },
+              "01a227a3-0797-7046-a459-73cb7eafd2e8": {
+                "status": "superseded",
+                "version": 5,
+                "superseded_by_id": "01a2b161-860b-7103-91a4-bcf88a4a1dca"
+              },
+              "01a227a2-e275-7b7c-9f93-5fc5f9cd61ea": {
+                "status": "superseded",
+                "version": 5,
+                "superseded_by_id": "01a2b161-db2a-7f5f-9246-0c2c12feb39d"
+              }
+            },
+            "documents_v2": [
+              "01a27589-e8ed-756c-8cb8-76e6ec724d5b",
+              "01a27589-e8fc-705d-aef4-ece9be73f090",
+              "01a27589-ee40-709e-8c57-9d3461993eed",
+              "01a27594-2cbb-734a-9029-f0266bc0acde",
+              "01a27594-338f-70ea-a265-a238c7cfa51b",
+              "01a27594-6735-732f-911d-263304086939",
+              "01a275b4-3091-7467-b213-ef7c98ee40b2"
+            ]
+          },
+          "drafts": {
+            "01a2b157-2b7f-7a0c-9854-8e48bff3e94d": {
+              "status": "draft",
+              "version": 2,
+              "artifact_version": 5,
+              "reviewer_id": null
+            },
+            "01a2b155-e591-7739-afc0-5f45dcf01ce0": {
+              "status": "draft",
+              "version": 2,
+              "artifact_version": 3,
+              "reviewer_id": null
+            },
+            "01a2b154-9a5d-7358-8d88-273994db6f64": {
+              "status": "draft",
+              "version": 2,
+              "artifact_version": 2,
+              "reviewer_id": null
+            }
+          },
+          "approvals_scanned": 4722,
+          "approvals_mentioning_draft": {
+            "01a2b157-2b7f-7a0c-9854-8e48bff3e94d": 0,
+            "01a2b155-e591-7739-afc0-5f45dcf01ce0": 0,
+            "01a2b154-9a5d-7358-8d88-273994db6f64": 0
+          },
+          "t19_skipped_document_versions": {
+            "01a2661a-8b3a-7146-a3d1-82792e11de3f": 1,
+            "01a2661a-b830-7113-8145-73f43f62af4c": 1,
+            "01a2757e-9590-7114-933d-45ab181a9d9e": 1,
+            "01a27585-a3bc-767f-ac78-67e2c1dead85": 1,
+            "01a27585-a45e-75a0-accd-548066463393": 1,
+            "01a2758b-4d67-754d-89bb-2135889585a5": 1,
+            "01a2758d-56f7-7537-a469-460a101b7b33": 1,
+            "01a275ad-1e35-7517-b4c4-2c63ca2711ba": 1,
+            "01a275ad-2271-70fd-9a1e-f36d6fc419ea": 1
+          },
+          "all_artifact_ids": [
+            "01a22407-a652-72df-b425-6e28be1061d6",
+            "01a22408-17a2-7a4e-855b-211237d4f836",
+            "01a22787-772b-748f-a3dd-398587c23912",
+            "01a22787-9c5c-7955-81b8-7a4f5f7e3200",
+            "01a22788-3693-75f5-b604-cdf61f404af0",
+            "01a227a2-e275-7b7c-9f93-5fc5f9cd61ea",
+            "01a227a3-0797-7046-a459-73cb7eafd2e8",
+            "01a227a3-2eda-7ae0-9d24-4a09c829c02a",
+            "01a227a4-b357-765b-8a74-d47086c3b2e9",
+            "01a22d27-9005-71f4-9797-9f71d10e4a81",
+            "01a2b154-9a5d-7358-8d88-273994db6f64",
+            "01a2b155-e591-7739-afc0-5f45dcf01ce0",
+            "01a2b156-57d7-7266-8f53-237a60758422",
+            "01a2b156-b6e2-751f-b143-653787829d6c",
+            "01a2b157-2b7f-7a0c-9854-8e48bff3e94d",
+            "01a2b161-860b-7103-91a4-bcf88a4a1dca",
+            "01a2b161-db2a-7f5f-9246-0c2c12feb39d"
+          ],
+          "all_contract_ids": [
+            "01a23d06-7e49-7ee0-9b10-e2283af0f106",
+            "01a23f95-1228-777f-a3c7-34a29fe1aae6",
+            "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+            "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+            "01a2b156-1ff0-777c-8246-76de6109fe29",
+            "01a2b156-f3a0-7006-8613-cb590e8b17db"
+          ],
+          "all_ps_document_ids": [
+            "01a27589-e8ed-756c-8cb8-76e6ec724d5b",
+            "01a27589-e8fc-705d-aef4-ece9be73f090",
+            "01a27589-ee40-709e-8c57-9d3461993eed",
+            "01a27594-2cbb-734a-9029-f0266bc0acde",
+            "01a27594-338f-70ea-a265-a238c7cfa51b",
+            "01a27594-6735-732f-911d-263304086939",
+            "01a275b4-3091-7467-b213-ef7c98ee40b2"
+          ]
+        }
+      },
+      "claimed": {
+        "contracts.json": {
+          "acts": [
+            {
+              "gap": "ADM-F-GAP-04",
+              "contract_id": "01a2b151-c138-75b7-8c96-fa0fee57ac8e",
+              "status": "live",
+              "verified": true,
+              "readback": {
+                "id": "01a2b151-c138-75b7-8c96-fa0fee57ac8e",
+                "status": "live",
+                "version": 2,
+                "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+                "title": "Delivery Contract \u2014 conveyor architecture capability buildout (Phase F)",
+                "kind": "delivery_contract",
+                "phase_code": "f",
+                "approval_id": "01a2b151-ce88-7987-b7f9-120a99927ae0",
+                "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+                "approved_at": "2026-12-26T07:47:42.396715Z"
+              }
+            },
+            {
+              "gap": "ADM-G-GAP-05",
+              "contract_id": "01a2b151-f44d-7651-89b1-40d4f87680e6",
+              "status": "live",
+              "verified": true,
+              "readback": {
+                "id": "01a2b151-f44d-7651-89b1-40d4f87680e6",
+                "status": "live",
+                "version": 2,
+                "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+                "title": "Statement of Intent \u2014 conveyor architecture capability buildout (Phase G)",
+                "kind": "statement_of_intent",
+                "phase_code": "g",
+                "approval_id": "01a2b152-01f1-70e6-8c53-2c4032023e14",
+                "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+                "approved_at": "2026-12-26T07:47:55.597440Z"
+              }
+            }
+          ]
+        },
+        "procedures_count": 14,
+        "documents_publish_summary": {
+          "total": 31,
+          "published": 31,
+          "already_published": 0,
+          "refused": 0,
+          "by_project": {
+            "ARCH-PRELIM": {
+              "total": 20,
+              "published": 20,
+              "already_published": 0,
+              "refused": 0
+            },
+            "ARCH-DATA": {
+              "total": 4,
+              "published": 4,
+              "already_published": 0,
+              "refused": 0
+            },
+            "ARCH-BIZ": {
+              "total": 5,
+              "published": 5,
+              "already_published": 0,
+              "refused": 0
+            },
+            "ARCH-PRINCIPLES": {
+              "total": 2,
+              "published": 2,
+              "already_published": 0,
+              "refused": 0
+            }
+          }
+        },
+        "profile_v4_summary": {
+          "new_profile": {
+            "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+            "key": "conveyor-software-delivery-v4",
+            "name": "Conveyor software delivery \u2014 tailored ADM (v4, phases e\u2013h requirements)",
+            "status": "adopted",
+            "version": 3,
+            "adopted_at": "2026-12-26T08:22:46.279822Z",
+            "board_decision_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f"
+          },
+          "board_approval_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f",
+          "old_profile": {
+            "id": "01a1f2c1-14c1-74c5-a078-eef117c4f82c",
+            "key": "conveyor-software-delivery",
+            "status": "adopted",
+            "version": 3,
+            "adopted_at": "2026-11-19T07:50:26.220655Z",
+            "board_decision_id": "01a1f2c8-e26f-79ce-a082-5526648a47c5",
+            "unchanged": true
+          },
+          "current_default_adopted_profile": {
+            "key": "conveyor-software-delivery-v4",
+            "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+            "conclusion": "newest adopted_at wins; profile_get with no key returns v4"
+          },
+          "phase_count": 9,
+          "phases": [
+            "preliminary",
+            "a",
+            "b",
+            "c",
+            "d",
+            "e",
+            "f",
+            "g",
+            "h"
+          ],
+          "artifact_requirement_counts_by_phase": {
+            "preliminary": 3,
+            "a": 4,
+            "b": 1,
+            "c": 1,
+            "d": 1,
+            "e": 4,
+            "f": 1,
+            "g": 1,
+            "h": 2
+          },
+          "total_artifact_requirements": 18,
+          "contract_kinds": {
+            "a": "statement_of_architecture_work",
+            "f": "delivery_contract",
+            "g": "statement_of_intent",
+            "h": "request_for_architecture"
+          },
+          "standard_rows": 64,
+          "refusal": null
+        },
+        "p_series_projects_status": {
+          "SPEC-V2": "completed",
+          "T0": "live-pending",
+          "T19": "live-pending",
+          "T12": "live-pending"
+        }
+      }
+    },
+    "5_architecture_strategy_use_surface": {
+      "pass": true,
+      "checks": {
+        "architecture_board_list_readable": true,
+        "models_list_arch_biz_readable": true,
+        "artifacts_list_arch_prelim_20_approved": true,
+        "documents_get_published_artefact_readable": true,
+        "profile_v4_adopted": true
+      },
+      "live": {
+        "architecture_board_list": {
+          "count": 2,
+          "items": [
+            {
+              "id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+              "key": "conveyor-architecture-board",
+              "kind": "architecture_board",
+              "status": "active"
+            },
+            {
+              "id": "01a210c8-579b-7808-bc32-aef8899b0b7a",
+              "key": "t19f-live-gate-board",
+              "kind": "architecture_board",
+              "status": "active"
+            }
+          ]
+        },
+        "models_list_arch_biz": {
+          "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+          "count": 1,
+          "items": [
+            {
+              "id": "01a2ab48-538a-7352-9853-81191838d917",
+              "title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+              "version": 2,
+              "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab"
+            }
+          ]
+        },
+        "architecture_artifacts_list_arch_prelim": {
+          "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+          "count": 20,
+          "by_status": {
+            "approved": 20
+          },
+          "by_kind": {
+            "catalog": 10,
+            "diagram": 6,
+            "matrix": 4
+          },
+          "by_phase": {
+            "a": 4,
+            "d": 7,
+            "e": 4,
+            "g": 1,
+            "h": 2,
+            "preliminary": 2
+          }
+        },
+        "documents_get_arch_biz_example": {
+          "id": "01a2ac6a-e5a9-7107-b2e8-b129fd09abca",
+          "title": "Conveyor \u2014 Business Capability Map (Phase B, HLD)",
+          "status": "active",
+          "version": 1,
+          "published_at": "2026-12-26T08:04:29.040413Z",
+          "publishable": true,
+          "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7"
+        },
+        "documents_get_arch_prelim_example": {
+          "id": "01a2ab48-e7c1-77de-aba3-3da3721f74e8",
+          "title": "Conveyor \u2014 Driver/Goal/Objective Catalog (Phase A, PSA)",
+          "status": "active",
+          "version": 1,
+          "published_at": "2026-12-26T07:59:35.330871Z",
+          "publishable": true,
+          "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e"
+        }
+      },
+      "usability_checks": {
+        "published_model_title_description_still_says_DRAFT_or_Not_published": {
+          "present": true,
+          "live_title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+          "live_description_excerpt": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 acti",
+          "assessment": "STALE METADATA after publish: models.get shows version 2 with published_revision_id set, yet title still says \"DRAFT\" and description says \"the draft model carries 164 elements ... Not published.\" This is the named usability blocker and it remains. It is cosmetic/metadata only (publish fields are set, validation hash matches)."
+        },
+        "profile_v4_current_adopted": {
+          "ok": true
+        },
+        "content_page_review_status": {
+          "review_status": "draft",
+          "delivery": null,
+          "qa_artifacts": [],
+          "note": "draft review status / no delivery is expected for a content spec that has not been delivered to a repo PR"
+        }
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "model_metadata_stale",
+      "severity": "usability-blocker",
+      "detail": "Published CONVEYOR-STRATEGY model title says DRAFT and description says Not published (see 5_architecture_strategy_use_surface.usability_checks)."
+    },
+    {
+      "id": "board_decision_rule_kind",
+      "severity": "info",
+      "detail": "architecture_board approval 01a2b447-0191-79e9-a20d-cc15197420d1 was decided by kind=rule with approver_id == requested_by (service actor 01a1cf1e-09dd-7580-99cc-de395f3e86cc) under delegation_ref 01a2757e-5905-778d-bf46-25155d50a106; matches the prior verification observation and code (delegated_decider_kind service principal => rule)."
+    },
+    {
+      "id": "t0_t19_t12_live_pending_by_design",
+      "severity": "info",
+      "detail": "T0/T19/T12 draft successors remain draft (version 2, reviewer_id null); no approval row references them (0 mentions across all 4722 approval rows scanned); their _new contracts are live v2 and _old contracts superseded; T19 skipped documents remain version 1."
+    },
+    {
+      "id": "content_spec_draft",
+      "severity": "info",
+      "detail": "content.page_get for document 01a2b447-36b6-719d-80e8-f4c188460474 shows review_status=draft, delivery=null, qa_artifacts=[]; plan object is populated (page_plan_sha 2038429f... and plan document b0b8c3f7...)."
+    }
+  ],
+  "prior_verification_recheck": {
+    "source": "/tmp/s32-agent-results/verification.json",
+    "rechecked_live": {
+      "arch_role_agents": "5 present and active (ids match arch-role-agents.json)",
+      "content_prompts": "8 present and active in prompt_recipes.list (list matches content-prompts.json final_list)",
+      "contracts": "2 live v2, exact match to contracts.json readback_full",
+      "procedures": "14 pr-arch published, ids match procedures.json",
+      "documents_publish": "31 active with published_at, version 1, titles/published_at match documents-publish.json",
+      "p_series": "17 artifacts, 6 contracts, 7 SPEC-V2 documents match prior verification.json live snapshot (0 diffs); 9 T19 skipped documents still v1; 0 approvals mention drafts"
+    },
+    "prior_discrepancies_claimed": 0,
+    "reverification_discrepancies": 0,
+    "result": "consistent"
+  }
+}

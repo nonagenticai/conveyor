@@ -572,6 +572,7 @@ async fn drive_review(pg: &support::Pg, seeded: &support::Seeded) -> ReviewRun {
         "slug": "variable-review",
         "sentences": sentences,
         "slice_claim_ids": slice_claim_ids,
+        "verbatim_claims": "none",
     });
     let check_output = json!({
         "evidence": {"first_40_words": "The bounded queue sets the pace of the whole line."},
@@ -1200,6 +1201,7 @@ async fn drive_seeded_review_variant(
             reason: None,
         }],
         slice_claim_ids: vec!["c000000000001".to_owned()],
+        verbatim_claims: "none".to_owned(),
     };
     let claim_map_value = serde_json::to_value(&claim_map).expect("claim map serialises");
 
@@ -2920,7 +2922,10 @@ async fn seeded_review_live_citation_fix_resolves_the_declared_source_check() {
         .expect("fix1 user prompt");
     assert!(
         fix1_system.contains("CITATION FIX RULE")
-            && fix1_system.contains("write {{cite:imai-gemba-kaizen, §2 The stream}}"),
+            && fix1_system.contains(
+                "Copy the exact source id and locator from the Dossier slice's declared [[source]] claim for that source"
+            )
+            && fix1_system.contains("WORD BAND RULE"),
         "fix1 carries the citation repair rule after template resolution: {fix1_system}"
     );
     assert!(

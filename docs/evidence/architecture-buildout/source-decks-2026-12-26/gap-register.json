@@ -1,0 +1,187 @@
+{
+  "schema": "architecture-source-gap-register/v1",
+  "recorded_at": "2026-12-26",
+  "head_baseline": "f9ad84ff53c91093fd6c657abf096f1687baba28",
+  "sources": "docs/evidence/architecture-buildout/source-decks-2026-12-26/source-manifest.json",
+  "existing_application": "docs/conveyor-strategy-architecture-2026-12-19/03-sources/06-framework-application.md",
+  "themes": [
+    {
+      "theme": "Preliminary foundations: Board, compliance, contracts, governance, maturity, Skills Framework, principles",
+      "state": "present; live-pending Design Board, waiver/SoI live proof, profile e-h coverage, ART.16 duplicate maturity group",
+      "evidence": [
+        "docs/plans/architecture/preliminary/governance-baseline.md",
+        "docs/plans/architecture/preliminary/design-board-charter.md",
+        "docs/plans/architecture/preliminary/architecture-maturity-model.md",
+        "docs/plans/architecture/preliminary/architecture-skills-framework.md",
+        "docs/architecture/principles/catalogue.v5.json"
+      ],
+      "recommendation": "reuse; live acts stay pending owner/Board"
+    },
+    {
+      "theme": "ADM phases A-H authored content and phase gates",
+      "state": "present (authored), 53 GAP rows: 42 closed / 11 live-pending; phase advance prereqs refused",
+      "evidence": [
+        "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md",
+        "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json"
+      ],
+      "recommendation": "reuse; no re-authoring"
+    },
+    {
+      "theme": "Board, compliance categories, contract chain, governance/waiver PDCA",
+      "state": "present + live (SoAW/RfAW, F-04/G-05 v2, 14 PR-ARCH procedures v1 per session-32); live-pending Design Board/waiver/G-07 coverage",
+      "evidence": [
+        "docs/plans/architecture/preliminary/governance-baseline.md",
+        "docs/evidence/architecture-buildout/session-32-live-acts-2026-12-26/README.md"
+      ],
+      "recommendation": "reuse; pinned historical prepared-status wording is dated history"
+    },
+    {
+      "theme": "SoAW, architecture vision, capability project plan",
+      "state": "present/live v2; project_plan approved session 30",
+      "evidence": [
+        "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md",
+        "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md"
+      ],
+      "recommendation": "reuse"
+    },
+    {
+      "theme": "Architecture roles, responsibilities, RCDA, line/change capability split",
+      "state": "present/live: 5 capability agents active, PR-ARCH procedures published v1; practice ways-of-working consolidated in the new practice document",
+      "evidence": [
+        "docs/plans/architecture/architecture-roles-and-capabilities.md",
+        "docs/plans/architecture/preliminary/rcda-practice.md",
+        "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+      ],
+      "recommendation": "reuse; see ARCHPRAC"
+    },
+    {
+      "theme": "Business architecture, BIZBOK mapping, business layer",
+      "state": "present: 164-element business model, programme strategy model, published session 32; recorded gaps ADM-B-GAP-02/04",
+      "evidence": [
+        "docs/architecture/conveyor-strategy/",
+        "docs/architecture/programme/"
+      ],
+      "recommendation": "reuse; resolve recorded gaps only"
+    },
+    {
+      "theme": "Architecture KPI set, capability heat map, Goal/Objective/Service view",
+      "state": "present (package) with KPI-GAP-01..08; owner targets/cost weights not supplied",
+      "evidence": [
+        "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md"
+      ],
+      "recommendation": "reuse; owner supplies targets, never invent"
+    },
+    {
+      "theme": "Strategy artefacts: BMC by horizon, three-horizon, SWOT/BSC, workshops, Enterprise Continuum ABB/SBB",
+      "state": "present (package) with TC-GAP-01..09; owner fills blank cells/notes",
+      "evidence": [
+        "docs/conveyor-strategy-architecture-2026-12-19/05-model/STRATEGY-ARTEFACTS.md"
+      ],
+      "recommendation": "reuse; owner input for blank cells"
+    },
+    {
+      "theme": "Artefact taxonomy, metadata, templates, reuse",
+      "state": "present: 64 artifact types, 39 diagram keys; templates-by-maturity and reuse policy now drafted in the practice document (A9/A10)",
+      "evidence": [
+        "docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md",
+        "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+      ],
+      "recommendation": "reuse; see ARCHPRAC"
+    },
+    {
+      "theme": "Plateau and roadmapping",
+      "state": "present model / live-pending typed plateau rows (ADM-F-GAP-03, Board Q5/Q8)",
+      "evidence": [
+        "docs/plans/architecture/plateau-plan.md",
+        "docs/architecture/conveyor-plateau/models/plateau_hld.archimate.json"
+      ],
+      "recommendation": "reuse; no second roadmap model"
+    },
+    {
+      "theme": "ArchiMate 3.2 metamodel, profile, viewpoints",
+      "state": "present: 61 kinds / 11 relationships / 11,443 allowed triples / 25 viewpoints; 124 matrix-legal models",
+      "evidence": [
+        "crates/domain/src/profile/archimate.rs",
+        "docs/plans/architecture-buildout/TOGAF-ARCHIMATE-GAP-INVENTORY.md"
+      ],
+      "recommendation": "reuse; no profile expansion"
+    },
+    {
+      "theme": "Practice ways of working, 7 EA areas, business/IT domains, constraints, communication, stakeholder power/interest, stage plan, skills radar",
+      "state": "drafted in the new practice document; 10 grounded absent-buildable items A1-A10",
+      "evidence": [
+        "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+      ],
+      "recommendation": "draft for Board review; no owner adoption or live row claimed"
+    }
+  ],
+  "absent_buildable": [
+    {
+      "id": "A1",
+      "artefact": "Architecture practice operating model / ways of working",
+      "status": "drafted",
+      "location": "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+    },
+    {
+      "id": "A2",
+      "artefact": "Architecture capability development plan by maturity stage + project scope by maturity stage",
+      "status": "drafted",
+      "location": "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+    },
+    {
+      "id": "A3",
+      "artefact": "Stakeholder power/interest grid and analysis record",
+      "status": "drafted",
+      "location": "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+    },
+    {
+      "id": "A4",
+      "artefact": "Skills radar chart and bound-role assessment adoption pack",
+      "status": "drafted",
+      "location": "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+    },
+    {
+      "id": "A5",
+      "artefact": "Architecture communication plan",
+      "status": "drafted",
+      "location": "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+    },
+    {
+      "id": "A6",
+      "artefact": "Enterprise architecture areas target+roadmap register (7 deck areas)",
+      "status": "drafted",
+      "location": "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+    },
+    {
+      "id": "A7",
+      "artefact": "Business and IT domains map",
+      "status": "drafted",
+      "location": "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+    },
+    {
+      "id": "A8",
+      "artefact": "Enterprise constraints register (5 deck constraints)",
+      "status": "drafted",
+      "location": "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+    },
+    {
+      "id": "A9",
+      "artefact": "Architecture artefact templates per maturity stage with usage guidance",
+      "status": "drafted",
+      "location": "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+    },
+    {
+      "id": "A10",
+      "artefact": "Architecture reuse policy and three-level repository map",
+      "status": "drafted",
+      "location": "docs/plans/architecture/preliminary/architecture-capability-practice.md"
+    }
+  ],
+  "live_pending": [
+    "Design Board live row (ADM-H-GAP-02; owner-supplied fields)",
+    "Typed plateau rows live (ADM-F-GAP-03; Board Q5/Q8)",
+    "Waiver / SoI live proof and G-07 coverage",
+    "Owner-supplied maturity targets, costs/weights and blank strategy cells",
+    "Board adoption of the new draft ARCHPRAC practice document"
+  ]
+}

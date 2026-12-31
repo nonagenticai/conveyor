@@ -26,15 +26,19 @@
 //!
 //! **A result that cannot be posted is not a silent success.** The failure is logged and the
 //! process still exits failed; the dispatcher's poll is what notices a pod that died
-//! (`apps/server/src/runner_dispatch.rs`). Retries belong to the dispatcher, never here.
+//! (`apps/server/src/runner_dispatch.rs`). Re-running the work belongs to the dispatcher, never
+//! here; only the report itself (outputs and result) is sent again, for a bounded time.
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
+use bytes::Bytes;
 use chrono::{DateTime, Utc};
 use conveyor_domain::runner::{
-    Artefact, CONTRACT, ErrorClass, ErrorInfo, Input, Instruction, Output, RunResult, Status,
+    Artefact, CONTRACT, ErrorClass, ErrorInfo, Input, Instruction, MEMORY_KILLED, Output,
+    RunResult, Status,
 };
 use reqwest::StatusCode;
 use reqwest::header::CONTENT_TYPE;
@@ -48,6 +52,16 @@ use crate::common::{CapabilityError, Config, OTP_PENDING_FILE};
 /// The environment variable the pod's job token arrives in. Never argv: a process listing is a
 /// second, unmanaged place a credential would live.
 pub const TOKEN_ENV: &str = "RUNNER_TOKEN";
+
+/// How long a refused or unreachable report is sent again.
+///
+/// Conveyor answers 403 while the worker's lease on the job is expired and until the next claim
+/// hands the job back to this attempt. The lease is 60 s by default (`JOB_LEASE_SECS`), so this
+/// covers it plus a minute.
+const REPORT_RETRY: Duration = Duration::from_secs(120);
+/// The first pause between two sends of a report; it doubles up to [`REPORT_PAUSE_MAX`].
+const REPORT_PAUSE: Duration = Duration::from_secs(1);
+const REPORT_PAUSE_MAX: Duration = Duration::from_secs(10);
 
 /// Execute one instruction: prechecks, inputs, dispatch, outputs, and exactly one posted result.
 ///
@@ -279,6 +293,7 @@ pub async fn execute_with(
         }
     };
 
+    let kills_before = oom_kills();
     let dispatched = (dispatch.call)(
         instruction.kind.clone(),
         instruction.params.clone(),
@@ -301,7 +316,12 @@ pub async fn execute_with(
             // stays failed — the artefact is diagnosis, not evidence.
             let artefacts = session.upload_existing_outputs(instruction, config).await;
             return session
-                .fail_with(instruction, started, classify(&error), artefacts)
+                .fail_with(
+                    instruction,
+                    started,
+                    name_memory_kill(classify(&error), kills_before, oom_kills()),
+                    artefacts,
+                )
                 .await;
         }
     };
@@ -397,8 +417,11 @@ pub async fn execute_with(
         started_at: started,
         finished_at: Utc::now(),
     };
-    session.post_result(&result).await;
-    result
+    match session.post_result(&result).await {
+        Ok(()) => result,
+        // Conveyor does not hold this result, so the process must not exit as if it did.
+        Err(error) => failed(instruction, started, error, Vec::new(), json!({})),
+    }
 }
 
 /// One attempt's HTTP session: the client, the base route, and the credential every call carries.
@@ -408,6 +431,10 @@ struct Session<'a> {
     job_id: Uuid,
     token: &'a str,
     service: &'a str,
+    deadline_unix_ms: i64,
+    /// Since when reports have been refused without one getting through. Shared by every report
+    /// of the attempt, so many outputs cannot each spend [`REPORT_RETRY`].
+    refused_since: Mutex<Option<Instant>>,
 }
 
 impl<'a> Session<'a> {
@@ -447,6 +474,8 @@ impl<'a> Session<'a> {
             job_id: instruction.job_id,
             token,
             service: &config.service,
+            deadline_unix_ms: instruction.deadline_unix_ms,
+            refused_since: Mutex::new(None),
         })
     }
 
@@ -535,6 +564,62 @@ impl<'a> Session<'a> {
         Ok(bytes.len() as i64)
     }
 
+    /// Send one report request, again while conveyor answers 403 or 5xx or cannot be reached.
+    ///
+    /// Bounded by [`REPORT_RETRY`] and by the instruction's deadline; the last answer is returned
+    /// as it is. Both report routes accept a repeat: an output with the same bytes is a no-op and
+    /// a second result is a 409. The flag says whether an earlier send may have arrived.
+    async fn send_report(
+        &self,
+        what: &str,
+        request: impl Fn() -> reqwest::RequestBuilder,
+    ) -> (reqwest::Result<reqwest::Response>, bool) {
+        let mut pause = REPORT_PAUSE;
+        let mut repeated = false;
+        loop {
+            let mut next = request().bearer_auth(self.token);
+            if repeated {
+                next = next.timeout(self.remaining());
+            }
+            let outcome = next.send().await;
+            let problem = match &outcome {
+                Ok(response)
+                    if response.status() == StatusCode::FORBIDDEN
+                        || response.status().is_server_error() =>
+                {
+                    format!("HTTP {}", response.status().as_u16())
+                }
+                Err(error) if !error.is_timeout() && !error.is_builder() => {
+                    "no connection".to_owned()
+                }
+                _ => {
+                    *self.refused_since.lock().expect("report clock") = None;
+                    return (outcome, repeated);
+                }
+            };
+            let since = *self
+                .refused_since
+                .lock()
+                .expect("report clock")
+                .get_or_insert_with(Instant::now);
+            if since.elapsed() + pause > REPORT_RETRY || self.remaining() <= pause {
+                return (outcome, repeated);
+            }
+            eprintln!("{}: {what}: {problem}; sending it again", self.service);
+            tokio::time::sleep(pause).await;
+            pause = (pause * 2).min(REPORT_PAUSE_MAX);
+            repeated = true;
+        }
+    }
+
+    /// The time left before the instruction's deadline.
+    fn remaining(&self) -> Duration {
+        let left = self
+            .deadline_unix_ms
+            .saturating_sub(Utc::now().timestamp_millis());
+        Duration::from_millis(u64::try_from(left).unwrap_or(0))
+    }
+
     /// `POST /api/jobs/{id}/outputs/{name}`; the artefact carries the hash the route returned.
     async fn upload_output(
         &self,
@@ -542,18 +627,20 @@ impl<'a> Session<'a> {
         bytes: Vec<u8>,
     ) -> Result<Artefact, ErrorInfo> {
         let url = self.url(&["outputs", &declared.name])?;
-        let response = self
-            .client
-            .post(url)
-            .bearer_auth(self.token)
-            // The route stores bytes and takes the artefact's type from the instruction, so the
-            // header is informational — but it is the declared type, not a generic one: a proxy
-            // log that says `video/mp4` is worth more than one that says octets.
-            .header(CONTENT_TYPE, declared.content_type.clone())
-            .body(bytes)
-            .send()
-            .await
-            .map_err(|error| request_error("output_upload_failed", &error))?;
+        let bytes = Bytes::from(bytes);
+        let (outcome, _) = self
+            .send_report("an output", || {
+                self.client
+                    .post(url.clone())
+                    // The route stores bytes and takes the artefact's type from the instruction,
+                    // so the header is informational — but it is the declared type, not a generic
+                    // one: a proxy log that says `video/mp4` is worth more than one that says
+                    // octets.
+                    .header(CONTENT_TYPE, declared.content_type.clone())
+                    .body(bytes.clone())
+            })
+            .await;
+        let response = outcome.map_err(|error| request_error("output_upload_failed", &error))?;
         if !response.status().is_success() {
             return Err(match response.status() {
                 StatusCode::FORBIDDEN => info(
@@ -617,34 +704,42 @@ impl<'a> Session<'a> {
         })
     }
 
-    /// `POST /api/jobs/{id}/result`. A refusal is logged, never retried here: the dispatcher's
-    /// poll owns the attempt's fate.
-    async fn post_result(&self, result: &RunResult) {
-        let url = match self.url(&["result"]) {
-            Ok(url) => url,
-            Err(error) => {
-                eprintln!(
-                    "{}: cannot address the result route: {}",
-                    self.service, error.message
-                );
-                return;
-            }
-        };
-        match self
-            .client
-            .post(url)
-            .bearer_auth(self.token)
-            .json(result)
-            .send()
-            .await
-        {
-            Ok(response) if response.status().is_success() => {}
-            Ok(response) => eprintln!(
-                "{}: the result was refused with HTTP {}",
-                self.service,
-                response.status().as_u16()
-            ),
-            Err(error) => eprintln!("{}: the result could not be posted: {error}", self.service),
+    /// `POST /api/jobs/{id}/result`, sent again as [`Self::send_report`] allows. A result that
+    /// still does not arrive is logged and returned as the error it is.
+    async fn post_result(&self, result: &RunResult) -> Result<(), ErrorInfo> {
+        let posted = self.try_post_result(result).await;
+        if let Err(error) = &posted {
+            eprintln!("{}: {}: {}", self.service, error.code, error.message);
+        }
+        posted
+    }
+
+    async fn try_post_result(&self, result: &RunResult) -> Result<(), ErrorInfo> {
+        let url = self.url(&["result"])?;
+        let (outcome, repeated) = self
+            .send_report("the result", || self.client.post(url.clone()).json(result))
+            .await;
+        let status = outcome
+            .map_err(|error| request_error("result_post_failed", &error))?
+            .status();
+        match status {
+            status if status.is_success() => Ok(()),
+            // An earlier send arrived and only its answer was lost.
+            StatusCode::CONFLICT if repeated => Ok(()),
+            StatusCode::FORBIDDEN => Err(info(
+                ErrorClass::Permanent,
+                "job_token_refused",
+                "conveyor refused the job token for the result",
+            )),
+            status => Err(info(
+                if status.is_server_error() {
+                    ErrorClass::Transient
+                } else {
+                    ErrorClass::Permanent
+                },
+                "result_post_failed",
+                format!("conveyor answered {} for the result", status.as_u16()),
+            )),
         }
     }
 
@@ -674,7 +769,9 @@ impl<'a> Session<'a> {
             artefacts,
             json!({"duration_ms": elapsed_ms(started)}),
         );
-        self.post_result(&result).await;
+        // The attempt has already failed with its own cause; a lost report is logged, not swapped
+        // in for it.
+        let _ = self.post_result(&result).await;
         result
     }
 
@@ -758,6 +855,38 @@ pub fn classify(error: &CapabilityError) -> ErrorInfo {
         CapabilityError::Permanent(message) => {
             info(ErrorClass::Permanent, "capability_failed", message.clone())
         }
+    }
+}
+
+/// How many processes the kernel has killed for memory in this container (cgroup v2), or `None`
+/// where the counter does not exist.
+fn oom_kills() -> Option<u64> {
+    parse_oom_kills(&std::fs::read_to_string("/sys/fs/cgroup/memory.events").ok()?)
+}
+
+fn parse_oom_kills(events: &str) -> Option<u64> {
+    events
+        .lines()
+        .find_map(|line| line.strip_prefix("oom_kill "))
+        .and_then(|count| count.trim().parse().ok())
+}
+
+/// Name a failure during which the kernel killed a process of this container for memory. A killed
+/// browser otherwise reads as a failed scenario or a closed connection — a verdict on the page.
+fn name_memory_kill(error: ErrorInfo, before: Option<u64>, after: Option<u64>) -> ErrorInfo {
+    match (before, after) {
+        (Some(before), Some(after)) if after > before => info(
+            ErrorClass::Transient,
+            MEMORY_KILLED,
+            format!(
+                "the kernel killed {} process(es) in this pod for memory; the run then failed \
+                 with {}: {}",
+                after - before,
+                error.code,
+                error.message
+            ),
+        ),
+        _ => error,
     }
 }
 
@@ -1078,6 +1207,8 @@ mod tests {
         hits: AtomicUsize,
         outputs: Mutex<Vec<(String, Vec<u8>)>>,
         results: Mutex<Vec<JsonValue>>,
+        /// The answers the next output and result posts get instead of being stored.
+        refusals: Mutex<Vec<HttpStatus>>,
     }
 
     impl Stub {
@@ -1166,6 +1297,9 @@ mod tests {
         if !authorized(&headers, &stub.token) {
             return HttpStatus::FORBIDDEN.into_response();
         }
+        if let Some(status) = stub.refusal() {
+            return status.into_response();
+        }
         let sha256 = hex(&Sha256::digest(&body));
         let bytes = body.len() as i64;
         stub.outputs_lock().push((name.clone(), body.to_vec()));
@@ -1185,6 +1319,9 @@ mod tests {
         if !authorized(&headers, &stub.token) {
             return HttpStatus::FORBIDDEN;
         }
+        if let Some(status) = stub.refusal() {
+            return status;
+        }
         stub.results_lock().push(value);
         HttpStatus::ACCEPTED
     }
@@ -1192,6 +1329,10 @@ mod tests {
     impl Stub {
         fn outputs_lock(&self) -> std::sync::MutexGuard<'_, Vec<(String, Vec<u8>)>> {
             self.outputs.lock().expect("outputs")
+        }
+
+        fn refusal(&self) -> Option<HttpStatus> {
+            self.refusals.lock().expect("refusals").pop()
         }
 
         fn results_lock(&self) -> std::sync::MutexGuard<'_, Vec<JsonValue>> {
@@ -1681,6 +1822,90 @@ mod tests {
             "a failed report carries no capability document; nothing finalizes a failure"
         );
         server.abort();
+    }
+
+    /// @verify=WALK-BROWSER.2
+    ///
+    /// A 403 while the worker's lease is expired and a 503 during a restart lose nothing.
+    #[tokio::test]
+    async fn a_refused_report_is_sent_again() {
+        let stub = Arc::new(Stub::new(b"hello"));
+        // Popped from the end: the output meets 503 then 403, the result meets 403.
+        *stub.refusals.lock().expect("refusals") = vec![
+            HttpStatus::FORBIDDEN,
+            HttpStatus::FORBIDDEN,
+            HttpStatus::SERVICE_UNAVAILABLE,
+        ];
+        let (base, server) = start_stub(stub.clone()).await;
+        let instruction = instruction(&base, future_deadline(), hex(&Sha256::digest(b"hello")));
+        let result = execute_with(
+            &instruction,
+            &config(),
+            table(renders),
+            "test-token",
+            Utc::now(),
+        )
+        .await;
+
+        assert_eq!(result.status, Status::Succeeded, "{result:?}");
+        assert_eq!(stub.outputs_lock().len(), 1);
+        let results = stub.results_lock();
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0]["status"], json!("succeeded"));
+        server.abort();
+    }
+
+    /// @verify=WALK-BROWSER.2
+    ///
+    /// A refusal that stays ends at the deadline as a failure, for an output and for the result.
+    #[tokio::test]
+    async fn a_report_that_stays_refused_fails_at_the_deadline() {
+        for with_output in [true, false] {
+            let stub = Arc::new(Stub::new(b"hello"));
+            *stub.refusals.lock().expect("refusals") = vec![HttpStatus::FORBIDDEN; 100];
+            let (base, server) = start_stub(stub.clone()).await;
+            let deadline = Utc::now().timestamp_millis() + 3_000;
+            let mut instruction = instruction(&base, deadline, hex(&Sha256::digest(b"hello")));
+            if !with_output {
+                instruction.outputs.clear();
+            }
+            let begun = Instant::now();
+            let result = execute_with(
+                &instruction,
+                &config(),
+                table(renders),
+                "test-token",
+                Utc::now(),
+            )
+            .await;
+
+            assert_eq!(result.status, Status::Failed);
+            let error = result.error.expect("a failed result carries its error");
+            assert_eq!(error.code, "job_token_refused");
+            assert!(!error.message.contains("test-token"), "{error:?}");
+            assert!(begun.elapsed() < Duration::from_secs(10));
+            assert!(stub.results_lock().is_empty());
+            server.abort();
+        }
+    }
+
+    /// @verify=WALK-BROWSER.2
+    #[test]
+    fn a_browser_killed_for_memory_is_not_a_failed_scenario() {
+        let events = "low 0\nhigh 0\nmax 41\noom 2\noom_kill 3\noom_group_kill 0\n";
+        assert_eq!(parse_oom_kills(events), Some(3));
+        assert_eq!(parse_oom_kills("low 0\n"), None);
+
+        let scenario = || info(ErrorClass::Input, "scenario_failed", "1 scenario(s) failed");
+        let named = name_memory_kill(scenario(), Some(1), Some(3));
+        assert_eq!(named.code, MEMORY_KILLED);
+        assert_eq!(named.class, ErrorClass::Transient);
+        assert!(named.message.contains("killed 2 process(es)"), "{named:?}");
+        assert!(named.message.contains("scenario_failed"), "{named:?}");
+
+        for (before, after) in [(Some(3), Some(3)), (None, None), (None, Some(3))] {
+            assert_eq!(name_memory_kill(scenario(), before, after), scenario());
+        }
     }
 
     #[tokio::test]

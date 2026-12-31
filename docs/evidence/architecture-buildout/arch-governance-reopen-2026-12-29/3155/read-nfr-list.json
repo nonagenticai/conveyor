@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "created_at": "2026-12-29T12:35:21.727144Z",
+      "description": "The architecture maturity list returns one baseline assessment group for the recorded stage and no duplicate twin (ART.16).",
+      "feature_id": "01a2c1cc-239d-79d0-a109-975638e8a28b",
+      "id": "01a2c1cc-4eb6-7282-b42c-6ecea02d7fbc",
+      "key": "NFR-ART16-UNIQUE-GROUP",
+      "measurement": "architecture.maturity_list read-back after the duplicate-group removal: count groups whose stage and nine dimension scores equal another group; the count must be 0",
+      "meta": {
+        "concern": "ART.16",
+        "duplicate_assessment_id": "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
+        "evidence": "docs/evidence/t9-live/duplicate-group-20261210T194219Z.json",
+        "retained_assessment_id": "01a1f2c2-3e8c-730f-906d-cd2baf65722a"
+      },
+      "name": "One baseline maturity assessment group per stage",
+      "programme_id": null,
+      "project_id": null,
+      "quality_attribute": "functional_suitability",
+      "status": "proposed",
+      "target": "0 duplicate baseline maturity assessment groups in architecture.maturity_list (count of identical stage and nine-score groups = 0)",
+      "updated_at": "2026-12-29T12:35:21.727144Z",
+      "version": 1
+    }
+  ]
+}

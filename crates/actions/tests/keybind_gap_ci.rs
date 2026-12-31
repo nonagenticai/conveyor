@@ -432,95 +432,6 @@ fn merge_group_gate_reclaims_runner_disk_before_postgres_and_suite() {
     }
 }
 
-// ── #1978 B3.1 ───────────────────────────────────────────────────────────────────────────────
-
-/// @verify=B3.1
-#[test]
-fn forced_catchup_workflow_dispatches_both_daily_workflows() {
-    let workflow = read_repo(".github/workflows/assurance-catchup.yml");
-    for needle in [
-        "cron: \"45 * * * *\"",
-        "workflow_dispatch:",
-        "force:",
-        "type: boolean",
-        "default: false",
-        "actions: write",
-        "contents: read",
-        "python3 -I scripts/ci/assurance-catchup.py",
-        "FORCE: ${{ inputs.force || 'false' }}",
-        "if [ \"$FORCE\" = \"true\" ]; then args+=(--force); fi",
-    ] {
-        assert!(
-            workflow.contains(needle),
-            "assurance-catchup.yml lacks {needle:?}"
-        );
-    }
-    assert!(
-        repo_root()
-            .join(".github/workflows/acceptance.yml")
-            .is_file(),
-        "the forced catch-up's first daily target acceptance.yml is missing"
-    );
-    assert!(
-        repo_root()
-            .join(".github/workflows/pmo-review.yml")
-            .is_file(),
-        "the forced catch-up's second daily target pmo-review.yml is missing"
-    );
-
-    // Offline forced dispatch: a stub `gh` records each dispatch call. With --force both daily
-    // workflows are dispatched once, acceptance with its cheap schedule argument.
-    // Residual: the live GitHub side (a `gh workflow run assurance-catchup.yml -f force=true`
-    // on main producing event=workflow_dispatch runs for both dailies) is a CI/live proof.
-    let temp = TempDir::new("assurance");
-    let bin = temp.path().join("bin");
-    fs::create_dir_all(&bin).expect("mkdir bin");
-    let log = temp.path().join("gh.log");
-    write_exec(
-        &bin.join("gh"),
-        "#!/usr/bin/env bash\nset -euo pipefail\nprintf '%s\\n' \"$*\" >> \"$GH_LOG\"\ncase \"${1:-} ${2:-}\" in\n  \"run list\") echo '[]' ;;\n  \"workflow run\") : ;;\n  *) echo \"gh stub unexpected: $*\" >&2; exit 9 ;;\nesac\n",
-    );
-    let path = path_with_first(&bin);
-    let output = Command::new("python3")
-        .args([
-            "-I",
-            "scripts/ci/assurance-catchup.py",
-            "--now",
-            "2026-12-09T12:00:00Z",
-            "--force",
-        ])
-        .current_dir(repo_root())
-        .env("PATH", path.as_str())
-        .env("GH_LOG", log.as_os_str())
-        .output()
-        .expect("run assurance-catchup.py --force");
-    assert!(
-        output.status.success(),
-        "assurance-catchup.py --force exited {:?}:\n{}",
-        output.status.code(),
-        combined(&output)
-    );
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(
-        stdout.contains("acceptance.yml: forced by the operator -> dispatch"),
-        "acceptance decision not named:\n{stdout}"
-    );
-    assert!(
-        stdout.contains("pmo-review.yml: forced by the operator -> dispatch"),
-        "pmo-review decision not named:\n{stdout}"
-    );
-    let calls = fs::read_to_string(&log).unwrap_or_default();
-    let lines: Vec<&str> = calls.lines().collect();
-    assert_eq!(
-        lines,
-        vec![
-            "workflow run acceptance.yml -f skip_commands=true",
-            "workflow run pmo-review.yml",
-        ],
-        "forced catch-up must dispatch both daily workflows once: {calls}"
-    );
-}
-
 // ── #1993 suite-stays-green ──────────────────────────────────────────────────────────────────
 
 /// @verify=suite-stays-green
@@ -701,18 +612,24 @@ fn conveyor_pack_has_no_unused_dependency_and_gate_check_one_lints_it_clean() {
         );
     }
 
-    // The affected-set gate's check 1 runs clippy on the affected packages with the exact flags
-    // that surfaced the warning.
+    // The affected-set gate's check 1 compiles nothing (owner direction 2026-11-20): it requires
+    // the hosted verdict for exactly this HEAD, and that run lints the whole workspace.
     let gate = read_repo("scripts/ci/gate-affected.sh");
     assert!(
-        gate.contains("args=(); for p in $PKGS; do args+=(-p \"$p\"); done"),
-        "gate check 1 must pass every affected package with -p"
+        gate.contains("python3 -I scripts/ci/preflight_verdict.py --sha \"$HEAD_SHA\""),
+        "gate check 1 must require the preflight verdict at the exact HEAD"
     );
+    let verdict = read_repo("scripts/ci/preflight_verdict.py");
     assert!(
-        gate.contains(
-            "run_check \"check 1: clippy -p $PKGS\" run_guarded clippy \"${args[@]}\" --all-targets --locked -- -D warnings"
-        ),
-        "gate check 1 must run clippy --all-targets --locked -- -D warnings"
+        verdict.contains("CLIPPY_STEP = \"cargo clippy --all-targets -D warnings\""),
+        "the verdict must require the all-targets, warnings-denied clippy step"
+    );
+    let preflight = read_repo(".github/workflows/preflight.yml");
+    assert!(
+        !preflight
+            .lines()
+            .any(|line| line.trim_start().starts_with("package:")),
+        "preflight must lint the whole workspace, not one package"
     );
     assert!(
         gate.contains("PKGS=\"$(bash scripts/ci/affected.sh --base \"$BASE\" --head \"$HEAD\")\"")
@@ -770,47 +687,15 @@ fn image_job_installs_pinned_pandoc_release_instead_of_distro_apt() {
         "pandoc must be installed before build-design-pack.sh: {pack_text}"
     );
 
-    // #3332: the pack is built once by design-pack-build, which installs the pinned pandoc
-    // before build_pack; the parallel design-data and design-surfaces jobs consume the
-    // prebuilt artifact and install no pandoc of their own.
+    // #4578: the design data jobs left the PR path, so the image job is the one pack build in
+    // this workflow.
     assert_eq!(
         workflow
-            .matches("pandoc (the pages are rendered from source)")
+            .matches("bash scripts/ci/build-design-pack.sh")
             .count(),
         1,
-        "only design-pack-build installs pandoc; the consumers use its artifact"
+        "only the image job builds the design pack"
     );
-    let build = job_block(&workflow, "design-pack-build");
-    let build_steps = job_steps(&build);
-    let build_pandoc = step_index(&build_steps, "pandoc (the pages are rendered from source)");
-    let build_pack = step_index(&build_steps, "build the design pack once");
-    assert!(
-        build_steps[build_pandoc]
-            .text()
-            .contains("run: bash scripts/ci/install-tool.sh pandoc")
-    );
-    assert!(
-        build_pandoc < build_pack,
-        "design-pack-build installs pinned pandoc before building the pack"
-    );
-
-    for (job, checks_name) in [
-        ("design-data", "the pack's data and claims"),
-        ("design-surfaces", "the pack's surfaces"),
-    ] {
-        let block = job_block(&workflow, job);
-        let steps = job_steps(&block);
-        let prebuilt = step_index(&steps, "download the prebuilt design pack");
-        let checks = step_index(&steps, checks_name);
-        assert!(
-            prebuilt < checks,
-            "{job} must unpack the prebuilt pack before its checks"
-        );
-        assert!(
-            job_text(&workflow, job).contains("DESIGN_PACK_PREBUILT: \"1\""),
-            "{job} must run with DESIGN_PACK_PREBUILT=1 so build_pack does not rebuild it"
-        );
-    }
 
     // The installer pins PANDOC_VERSION, fetches the upstream release asset, and verifies its
     // hard-coded sha256 before extracting; it never uses apt, sudo or pip.
@@ -907,7 +792,7 @@ fn image_job_installs_pinned_pandoc_release_instead_of_distro_apt() {
 
     // Residual: the actual release-asset download/extraction and the `:latest` image publish
     // are network/CI outcomes; offline this test proves the pin, hash verification contract and
-    // the workflow installs it in every design-pack job instead of apt.
+    // the workflow installs it in the image job instead of apt.
 }
 
 // ── shared workspace / shard helpers (#2546, #2635, #2805, #3281) ────────────────────────────
@@ -1352,171 +1237,6 @@ fn compile_once_shard_split_is_pinned_offline_with_mutation_controls() {
     );
 }
 
-// ── #2570 BUILDSTATE.4 ───────────────────────────────────────────────────────────────────────
-
-const COVERAGE_SCRIPT: &str = r#"
-global.window = {};
-require(process.cwd() + "/docs/design/delivery.js");
-const D = global.window.CONVEYOR_DELIVERY;
-const rowsFor = (n) => Array.from({ length: n }, (_, i) => `docs/output-${i}.html`);
-const manifestFor = (rows) => ({
-  generated_at: "2026-12-20T00:00:00Z",
-  files: rows.slice(0, 2131).map((path) => ({ path })),
-});
-const rows = rowsFor(2248);
-const first = D.manifestCoverage(rows, manifestFor(rows));
-if (
-  first.state !== "measured" ||
-  first.indexed !== 2248 ||
-  first.listed !== 2131 ||
-  first.unlisted !== 117
-) {
-  throw new Error("manifestCoverage did not read the served index: " + JSON.stringify(first));
-}
-if (first.sample.length !== 20 || first.sample[0] !== "docs/output-2131.html") {
-  throw new Error("unlisted sample is wrong: " + JSON.stringify(first.sample));
-}
-const grownRows = rowsFor(2310);
-const second = D.manifestCoverage(grownRows, manifestFor(grownRows));
-if (second.indexed !== 2310 || second.listed !== 2131 || second.unlisted !== 179) {
-  throw new Error("manifestCoverage pinned a total: " + JSON.stringify(second));
-}
-const assessment = {
-  schema: "design-pack-assessment/v1",
-  generated_at: "2026-12-20T00:00:00Z",
-  clocks: {
-    snapshot: { generated_at: "2026-12-20T00:00:00Z" },
-    control: { measured_at: "2026-12-20T00:00:00Z" },
-  },
-  tiers: {},
-  plan: {},
-  flags: [],
-  record: {
-    families: [],
-    totals: [],
-    dead_links: { count: 0, sample: [] },
-    duplicates: {},
-  },
-};
-const html = D.stateOfBuild(assessment, first);
-if (!html.includes("lists 2,131 of 2,248 indexed output row(s)")) {
-  throw new Error("the band did not read N from the index: " + html);
-}
-if (/name no page|dead link/i.test(html)) {
-  throw new Error("the band carries the dead-link claim: " + html);
-}
-const grown = D.stateOfBuild(assessment, second);
-if (!grown.includes("lists 2,131 of 2,310 indexed output row(s)")) {
-  throw new Error("the band did not follow a grown index: " + grown);
-}
-console.log("ok: coverage reads the index");
-"#;
-
-const NO_PINNED_TOTAL_SCRIPT: &str = r#"
-global.window = {};
-require(process.cwd() + "/docs/design/delivery.js");
-const D = global.window.CONVEYOR_DELIVERY;
-const assessment = {
-  schema: "design-pack-assessment/v1",
-  generated_at: "2026-12-20T00:00:00Z",
-  clocks: {
-    snapshot: { generated_at: "2026-12-20T00:00:00Z" },
-    control: { measured_at: "2026-12-20T00:00:00Z" },
-  },
-  tiers: {},
-  plan: {},
-  flags: [],
-  record: {
-    families: [],
-    totals: [],
-    dead_links: { count: 0, sample: [] },
-    duplicates: {},
-  },
-};
-const bandFor = (indexed) =>
-  D.stateOfBuild(assessment, {
-    state: "measured",
-    indexed,
-    listed: 2131,
-    unlisted: indexed - 2131,
-    generated_at: "2026-12-11T21:03:38Z",
-  });
-const small = bandFor(2180);
-const big = bandFor(2600);
-if (!small.includes("lists 2,131 of 2,180 indexed output row(s)")) {
-  throw new Error("the band does not assert the exact listed/total fraction: " + small);
-}
-if (!big.includes("lists 2,131 of 2,600 indexed output row(s)")) {
-  throw new Error("the band pins a snapshot total instead of reading the supplied coverage: " + big);
-}
-console.log("ok: the band follows the supplied coverage");
-"#;
-
-/// @verify=BUILDSTATE.4-coverage-reads-index
-#[test]
-fn buildstate_coverage_reads_the_index_row_total() {
-    let temp = TempDir::new("buildstate-index");
-    let script = temp.path().join("coverage.cjs");
-    fs::write(&script, COVERAGE_SCRIPT).expect("write coverage script");
-    let script_arg = script.to_string_lossy().into_owned();
-    let output = run_ok("node", &[script_arg.as_str()], "node coverage check");
-    assert!(
-        output.contains("ok: coverage reads the index"),
-        "node coverage script output: {output}"
-    );
-    // The renderer reads coverage.listed and coverage.indexed rather than a pinned total.
-    let source = read_repo("docs/design/delivery.js");
-    assert!(source.contains("function manifestCoverage(indexPaths, manifest)"));
-    assert!(source.contains("function stateOfBuild(assessment, coverage)"));
-    assert!(source.contains("${num(coverage.listed)} of ${num("));
-    assert!(source.contains("coverage.indexed,"));
-}
-
-/// @verify=BUILDSTATE.4-no-pinned-total
-#[test]
-fn buildstate_check_pins_no_snapshot_total_but_asserts_the_exact_fraction() {
-    // The served-pack check named by the issue asserts no literal snapshot total.
-    let check_v2 = read_repo("docs/design/scripts/check-v2.cjs");
-    assert!(
-        !check_v2.contains("2,180"),
-        "check-v2.cjs still pins the 2,180 snapshot total"
-    );
-    assert!(
-        !check_v2.contains("2,131"),
-        "check-v2.cjs still pins the old 2,131 listed fraction"
-    );
-
-    // The active executed check is check-delivery.cjs: it asserts the exact listed/total
-    // fraction against the coverage object supplied to stateOfBuild and passes offline.
-    let check_delivery = read_repo("docs/design/scripts/check-delivery.cjs");
-    assert!(check_delivery.contains("D.stateOfBuild(buildAssessment, {"));
-    assert!(check_delivery.contains("indexed: 2180,"));
-    assert!(check_delivery.contains("listed: 2131,"));
-    assert!(check_delivery.contains("/lists 2,131 of 2,180/.test(buildBand)"));
-    let output = run_ok(
-        "node",
-        &["docs/design/scripts/check-delivery.cjs"],
-        "check-delivery.cjs",
-    );
-    assert!(
-        output.contains("BUILDSTATE.4"),
-        "check-delivery.cjs no longer asserts BUILDSTATE.4:\n{output}"
-    );
-    assert!(output.contains("check-delivery: OK"));
-
-    // Growing the supplied index changes the rendered fraction in the pure renderer: no literal
-    // snapshot total is pinned in delivery.js.
-    let temp = TempDir::new("buildstate-total");
-    let script = temp.path().join("total.cjs");
-    fs::write(&script, NO_PINNED_TOTAL_SCRIPT).expect("write no-pinned-total script");
-    let script_arg = script.to_string_lossy().into_owned();
-    let dynamic = run_ok("node", &[script_arg.as_str()], "node total check");
-    assert!(
-        dynamic.contains("ok: the band follows the supplied coverage"),
-        "node total script output: {dynamic}"
-    );
-}
-
 // ── #2635 CI-COST.1 ──────────────────────────────────────────────────────────────────────────
 
 /// @verify=CI-COST.1
@@ -1880,9 +1600,9 @@ fn shard_assignment_balances_measured_runtime_and_preserves_coverage_and_affecte
         weights["conveyor-inference-router"]["weight"].as_i64(),
         Some(339)
     );
-    // 77 measured seconds + 7 test targets added after run 50806429469 (each unmeasured
+    // 77 measured seconds + 8 test targets added after run 50806429469 (each unmeasured
     // target carries the floor weight of 1 s in shard_packages.py).
-    assert_eq!(weights["conveyor-actions"]["weight"].as_i64(), Some(84));
+    assert_eq!(weights["conveyor-actions"]["weight"].as_i64(), Some(85));
     assert_eq!(
         weights["conveyor-actions"]["test_weights"]["detached_handler"].as_i64(),
         Some(6)

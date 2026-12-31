@@ -17,7 +17,11 @@ use serde::{Deserialize, Serialize};
 pub const MAX_ITERATIONS: i32 = 32;
 
 /// The slice's ceiling on `capability_agent.timeout_secs`.
-pub const MAX_TIMEOUT_SECS: i32 = 1500;
+///
+/// Strictly above the published tool timeout ceiling (`TOOL_TIMEOUT_SECS_CAP` 1,500 s) by a
+/// documented 60 s margin (conveyor#3769 P6): an agent loop that runs a full-length tool call
+/// must have wall clock left to record the outcome instead of expiring at the same instant.
+pub const MAX_TIMEOUT_SECS: i32 = 1560;
 
 /// A capability's lifecycle. `retired` is terminal: a retired capability is history, and a new
 /// capability that reuses the code would silently inherit its runs.
@@ -133,7 +137,7 @@ pub enum CapabilityError {
     /// `max_iterations` is outside `1..=32`.
     #[error("max_iterations must be between 1 and {MAX_ITERATIONS}, got {0}")]
     IterationsOutOfRange(i32),
-    /// `timeout_secs` is outside `1..=MAX_TIMEOUT_SECS` (1500 s since 2026-12-24; was 1200 s from 2026-11-29).
+    /// `timeout_secs` is outside `1..=MAX_TIMEOUT_SECS` (1560 s since 2026-12-26; was 1500 s from 2026-12-24, 1200 s from 2026-11-29).
     #[error("timeout_secs must be between 1 and {MAX_TIMEOUT_SECS}, got {0}")]
     TimeoutOutOfRange(i32),
     /// `prompt_ref` is not `<name>@<version>`.
@@ -544,7 +548,10 @@ mod tests {
 
     #[test]
     fn capability_iteration_and_timeout_caps_are_inclusive() {
-        assert_eq!(MAX_TIMEOUT_SECS, 1500, "the slow ceiling is 1500 s (#3563)");
+        assert_eq!(
+            MAX_TIMEOUT_SECS, 1560,
+            "capability timeout sits 60 s above the 1,500 s tool ceiling (#3769 P6)"
+        );
         let actions: Vec<String> = vec!["documents.list".to_owned()];
         let ok = AgentConfig {
             model_ref: "model:primary",

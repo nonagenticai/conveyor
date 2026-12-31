@@ -19,8 +19,8 @@
 #   --check    print the source that would be used; write nothing
 #
 # What it replaces: docs/design/docs wholesale, every generated docs/design/data file, and the
-# four published evidence files. The tracked inputs actions.json and issues.json are never
-# touched — they are the branch's, and build-design-pack.sh rehashes the manifest over them.
+# four published evidence files. The tracked input actions.json is never touched — it is the
+# branch's, and build-design-pack.sh rehashes the manifest over it.
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
@@ -96,7 +96,7 @@ fi
 
 # Replace only the build output; the tracked inputs are the branch's.
 rm -rf docs/design/docs
-find docs/design/data -maxdepth 1 -type f ! -name actions.json ! -name issues.json -delete
+find docs/design/data -maxdepth 1 -type f ! -name actions.json -delete
 for f in \
   docs/evidence/conformance-gap-register.json \
   docs/evidence/conformance-gap-register.md \
@@ -117,7 +117,39 @@ done
 
 git archive --format=tar "$source" -- "${paths[@]}" \
   ':(exclude)docs/design/data/actions.json' \
-  ':(exclude)docs/design/data/issues.json' \
+  ':(exclude)*/issues.json' \
+  ':(exclude)docs/design/data/assessment.json' \
   | tar -x -C "$root"
+
+# #4366: the studio's rendered Markdown document site was removed with the mock UI. An older
+# pack ref still carries those rendered pages under docs/design/docs; the data path the app
+# serves is only the standards pages, the top-level published output pages and the generated
+# indexes. Drop the legacy rendered HTML pages after extraction so the build output matches
+# check-docs.cjs and the served design path.
+find docs/design/docs -type f -name '*.html' \
+  ! -path 'docs/design/docs/standards/*' \
+  ! -path 'docs/design/docs/output-*.html' -delete
+find docs/design/docs -mindepth 1 -type d -empty -delete
+
+# The standalone issue registry is retired (conveyor#4369); an older ref's manifest still lists
+# it, and check-data/repin-manifest refuse a listed file that is absent. Drop that entry, and the
+# delivery assessment that no screen reads and nothing generates since conveyor#4578.
+python3 -I - "$root/docs/design/data/manifest.json" <<'PY'
+import json
+import os
+import sys
+
+path = sys.argv[1]
+if os.path.exists(path):
+    with open(path, encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    files = manifest.get("files") or []
+    kept = [entry for entry in files if entry.get("path") not in ("issues.json", "assessment.json")]
+    if len(kept) != len(files):
+        manifest["files"] = kept
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+        print(f"fetch-design-pack: dropped retired registry manifest entry ({len(files) - len(kept)})")
+PY
 
 echo "fetch-design-pack: pack from $source ($(git rev-parse "$source^{commit}"))"

@@ -11,11 +11,12 @@
 //! - [`replay`] is the one read: `seq > $last AND topic = ANY($topics) ORDER BY seq LIMIT`.
 //!   `event.seq` is the only ordering authority; a timestamp would tie and could regress.
 //!
-//! Scoping is explicit in every signature: [`replay`], [`bounds`] and [`max_seq`] take a
+//! Scoping is explicit in every signature: [`replay`] and [`bounds`] take a
 //! [`TenantId`] and open their own [`begin_scoped`] transaction; [`append`] takes a
 //! [`TenantId`] and runs on the caller's already-scoped connection, so its row joins the
-//! caller's transaction. The grammar checks ([`valid_event_type`], [`valid_topic`]) and
-//! [`id_of`] touch no database at all.
+//! caller's transaction; [`max_seq_tx`] reads whatever tenant its connection is scoped to. The
+//! grammar checks ([`valid_event_type`], [`valid_topic`]) and [`id_of`] touch no database at
+//! all.
 //!
 //! **Payload-hash idempotency (MECH.3.1).** Every [`append`] computes an
 //! [`idempotency_key`] from the write's scope (tenant, topic, event type, aggregate type/id,
@@ -464,14 +465,11 @@ pub async fn bounds(
     Ok(row)
 }
 
-/// The highest committed `seq` for this tenant (the `/metrics` outbox gauge).
-pub async fn max_seq(pool: &PgPool, tenant: TenantId) -> Result<Option<i64>, sqlx::Error> {
-    let mut tx = begin_scoped(pool, tenant).await?;
-    let seq: Option<i64> = sqlx::query_scalar("SELECT max(seq) FROM event")
-        .fetch_one(&mut *tx)
-        .await?;
-    tx.commit().await?;
-    Ok(seq)
+/// The highest committed `seq` of the tenant `conn` is scoped to (the `/metrics` outbox gauge).
+pub async fn max_seq_tx(conn: &mut PgConnection) -> Result<Option<i64>, sqlx::Error> {
+    sqlx::query_scalar("SELECT max(seq) FROM event")
+        .fetch_one(&mut *conn)
+        .await
 }
 
 /// Decode a raw uuid into [`Id`] (used by callers that read `aggregate_id`).

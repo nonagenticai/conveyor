@@ -10,8 +10,8 @@
 # GATED row ("REL.5, REL.6: GATED") as `ok: REL.5`; that is now a failure. A later measured row
 # for the same id (the 2026-12-15 strata re-measurement) supersedes an earlier GATED row.
 # A GATED row passes only through `docs/evidence/gated-receipt-waivers.json`, and only when the
-# waiver's issue is OPEN in the offline issue registry `docs/design/data/issues.json`; closed or
-# unknown issues fail closed, and an unwaived GATED row still fails.
+# waiver's issue is OPEN in the snapshot's embedded issue_registry (`docs/design/data/programme.json`);
+# closed or unknown issues fail closed, and an unwaived GATED row still fails.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }

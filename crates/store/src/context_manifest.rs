@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! The compiled context manifest (`conveyor#2671`; `docs/design/STUDIO-SPEC.md` § Explain
+//! The compiled context manifest (`conveyor#2671`; the design spec § Explain
 //! context; SPEC_V2 §7.7).
 //!
 //! One parent row per anchor — a run, a copilot conversation turn, an eval run or a prompt audit

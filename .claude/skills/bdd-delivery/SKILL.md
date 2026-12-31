@@ -14,10 +14,10 @@ allowed-actions:
 
 The authority is `docs/SPEC_V2.md` §5.8 (D69). The conveyor's own instance of it is
 `docs/plans/03-DELIVERY.md` § "Issue content contract" and `.github/ISSUE_TEMPLATE/unit.md`. From
-2026-12-27 (owner direction 2026-12-27, ADR 0043) the work package is delivered as one PR: the
-anchor issue (`work-package` + `wp:<uuid>`) and the work-package PR carry the four artefacts;
-tasks (`task` + `wp:<uuid>`) are commits or nested issues, and the legacy unit issue is the
-anchor/unit form for in-flight pre-2026-12-27 lanes. The same standard governs a `delivery` card
+2026-12-28 (owner direction 2026-12-28, supersedes ADR 0043's work-package PR rule) one
+project = one PR: the anchor issue (`work-package` + `wp:<uuid>`) and the project PR carry the
+four artefacts; work packages and tasks (`task` + `wp:<uuid>`) are commits or nested issues,
+and the legacy unit issue is the anchor/unit form for in-flight pre-2026-12-27 lanes. The same standard governs a `delivery` card
 through its `work_package_spec`. The global `bdd-delivery` skill defaults the standard for any development
 work; this file is the canonical overlay that binds it to the conveyor's gates.
 
@@ -90,7 +90,7 @@ or a produced record); an unfilled, skipped or absent node is refused as `unit_s
 
 | Where | What |
 |---|---|
-| The work-package PR (this repo's buildout, owner direction 2026-12-27, ADR 0043) and its anchor/legacy unit issue | one `## User story`, a `Feature:`/`Scenario:` block per `### P` part with `@verify` and a `Verify:`, the six INVEST rows, a DoD row per scenario; the PR carries the same four artefacts and `Closes #<anchor>` + `Closes #<task>` |
+| The project PR (this repo's buildout, owner direction 2026-12-28) and its anchor/legacy unit issue | one `## User story`, a `Feature:`/`Scenario:` block per `### P` part with `@verify` and a `Verify:`, the six INVEST rows, a DoD row per scenario; the PR carries the same four artefacts and `Closes #<anchor>` + `Closes #<task>` |
 | The application (D2, #935) | `work_package_spec` on the card; the feature parsed with the cucumber-rs `gherkin` crate into `{key, name, given[], when[], then[], verify}`; `cards.spec_get\|spec_put`; the run-start DoR refusal and the `card_done` scenario-evidence check |
 | The browser | `media.run_gherkin` in `apps/media` — a restricted CDP executor for its documented step table, not a general parser and not a second standard (§10.5) |
 | Any other stack | the project's runner (cucumber-js, pytest-bdd, …); never invent a second runner |

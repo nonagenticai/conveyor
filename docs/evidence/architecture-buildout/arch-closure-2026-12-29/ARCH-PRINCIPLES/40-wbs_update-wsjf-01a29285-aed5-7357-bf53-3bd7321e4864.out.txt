@@ -1,0 +1,54 @@
+{
+ "acceptance": [
+  {
+   "criterion": "Live compliance reviews still citing old P# IDs are refactored on the basis of written reports, and each report becomes a GitHub issue rather than a waiver.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3120 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (REF.1, REF.2) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3120.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3120\nGoal: Live compliance reviews still citing old P# IDs are refactored on the basis of written reports, and each report becomes a GitHub issue rather than a waiver.\nUnit: R-03 \u00b7 Wave: 1 \u00b7 Project: ARCH-PRINCIPLES \u00b7 Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=REF.1 \u2014 bash scripts/ci/tests/p_series_refactor_reports.sh REF.1\n- @verify=REF.2 \u2014 bash scripts/ci/tests/p_series_refactor_reports.sh REF.2\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19",
+ "business_value": 8,
+ "card_id": "01a29284-3750-7074-9abb-025199f6a9e5",
+ "created_at": "2026-12-20T08:16:03.868091Z",
+ "evidence": [],
+ "id": "01a29285-aed5-7357-bf53-3bd7321e4864",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3120",
+  "issues": [
+   "#3120"
+  ],
+  "milestone": "M1",
+  "primary_issue": "#3120",
+  "project_key": "ARCH-PRINCIPLES",
+  "unit": "R-03",
+  "verify_scenarios": [
+   "REF.1",
+   "REF.2"
+  ],
+  "wave": 1,
+  "wp_code": "P2.M1.2"
+ },
+ "parent_id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+ "position": 2.0,
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "risk_reduction": 5,
+ "status": "open",
+ "time_criticality": 6,
+ "title": "P2.M1.2 \u2014 refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03) (#3120)",
+ "updated_at": "2026-12-29T06:51:05.882856Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---

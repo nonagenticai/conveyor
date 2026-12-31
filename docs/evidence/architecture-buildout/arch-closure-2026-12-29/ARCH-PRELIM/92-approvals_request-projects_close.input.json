@@ -1,0 +1,21 @@
+{
+ "action": "projects.close",
+ "description": "Close ARCH-PRELIM after the T0 delivery and the live closure chain.",
+ "evidence": [
+  {
+   "id": "01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "projects.close",
+ "input": {
+  "id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+  "reason": "Close ARCH-PRELIM after the T0 delivery (PR #4338)"
+ },
+ "kind": "action",
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "proposed_input": {
+  "id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+  "reason": "Close ARCH-PRELIM after the T0 delivery (PR #4338)"
+ }
+}

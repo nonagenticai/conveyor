@@ -1,0 +1,6 @@
+{
+ "description": "Publish the ARCH-PRELIM project-brief document for the project's closure package.",
+ "gate": "documents.publish",
+ "kind": "gate",
+ "target": "document/01a2c0a9-b427-7702-8082-368893b28867"
+}

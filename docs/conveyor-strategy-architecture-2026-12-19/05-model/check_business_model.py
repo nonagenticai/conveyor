@@ -3,7 +3,7 @@
 
 Usage: python3 05-model/check_business_model.py [model.json]
 
-Checks the business-family catalogues, C-11/BS-11 exclusion, the 61-kind profile's Business kinds,
+Checks the business-family catalogues, the 24 active capabilities/services, the 61-kind profile's Business kinds,
 the 11 relationship kinds, endpoint kinds per relationship direction, the ArchiMate 3.2 registry
 matrix, meta.source on every relationship, the Strategy reference slice, and view/connection consistency.
 Profile + reference legality only; not render, hash, publish, DB or certification.
@@ -42,10 +42,10 @@ RELS = {
 }
 FAMILIES = {
  "ba": ("business_actor", 1, 11, set(), "business actors"),
- "br": ("business_role", 1, 40, set(), "business roles (BR-01..BR-40 required minimum)"),
+ "br": ("business_role", 1, 43, set(), "business roles (BR-01..BR-43 required minimum)"),
  "bf": ("business_function", 1, 14, set(), "business functions"),
  "bp": ("business_process", 1, 19, set(), "business processes"),
- "bs": ("business_service", 1, 22, {11}, "business services (BS-11 deferred/excluded)"),
+ "bs": ("business_service", 1, 24, set(), "business services (BS-01..BS-24 active)"),
  "bo": ("business_object", 1, 21, set(), "business objects"),
 }
 ALLOWED_PAIRS = {
@@ -140,17 +140,15 @@ def main() -> int:
         missing = sorted(expected - fam_seen[fam])
         if missing:
             errors.append(f"missing {desc}: " + ", ".join(f"{fam}-{n:02d}" for n in missing))
-    if len(els) < 164:
-        errors.append(f"expected at least 164 elements, got {len(els)}")
-    if len(model.get("relationships", [])) < 318:
-        errors.append(f"expected at least 318 relationships, got {len(model.get('relationships', []))}")
-    if "c-11" in els:
-        errors.append("c-11 (C-11 Sales, deferred) must be absent")
+    if len(els) < 173:
+        errors.append(f"expected at least 173 elements, got {len(els)}")
+    if len(model.get("relationships", [])) < 336:
+        errors.append(f"expected at least 336 relationships, got {len(model.get('relationships', []))}")
     if "st-14" not in els:
         errors.append("st-14 reference stage missing")
     caps = sorted(k for k in els if k.startswith("c-"))
-    if len(caps) != 21:
-        errors.append(f"expected 21 active capability elements, got {len(caps)}")
+    if len(caps) != 24:
+        errors.append(f"expected 24 active capability elements, got {len(caps)}")
     for k in els:
         if k.startswith("c-") or k.startswith("vs-") or k.startswith("st-"):
             if (els[k].get("meta") or {}).get("reference_model") != "05-model/conveyor-target.archimate.json":
@@ -217,7 +215,7 @@ def main() -> int:
     print("families: " + ", ".join(f"{f.upper()}={len(fam_seen[f])}" for f in FAMILIES) + f", C={len(caps)}")
     print(f"relationships: {len(model['relationships'])} (kinds: " + ", ".join(f"{k}={v}" for k, v in sorted(Counter(r['kind'] for r in model['relationships']).items())) + ")")
     print("views: " + ", ".join(f"{v['key']}={len(v['objects'])}/{len(v['connections'])}" for v in views))
-    print("C-11/BS-11 absent; ST-14 not realized by an active process; matrix legality and endpoint directions satisfied")
+    print("C-01..C-24 and BS-01..BS-24 active; ST-14 not realized by an active process; matrix legality and endpoint directions satisfied")
     print("Scope: profile + reference legality only; not render, hash, publish, DB or certification")
     return 0
 

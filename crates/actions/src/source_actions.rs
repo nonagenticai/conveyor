@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 //! `sources.list` and `sources.get` — the source transformation read (conveyor#2671;
-//! `docs/design/STUDIO-SPEC.md` § Sources and retrieval).
+//! the design spec § Sources and retrieval).
 //!
 //! Each source returns its record, its extracted passages with locator and review state, and the
 //! seven-state chain (`imported`, `extracted`, `reviewed`, `published`, `eligible`, `retrieved`,

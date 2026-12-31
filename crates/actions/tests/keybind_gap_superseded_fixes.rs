@@ -445,10 +445,97 @@ fn walk_coverage_print(report: &Path) -> (bool, Vec<u8>, String) {
     )
 }
 
-/// P3.1.1 (#1924): with a recorded report that passed every route spec, the coverage check under
-/// `--require-verified --gate=P6` closes with no gaps; the verified-or-excluded counts equal the
-/// route and action populations; every signed exclusion carries its approver (`signer`) and
-/// reason. A report that omits a route's spec is refused, proving the instrument reads executed
+/// The grounded corpus scenarios (`apps/walk/features/*.feature`) as the evidence record names
+/// them: `<feature path>::<scenario name>`.
+fn corpus_scenario_keys() -> Vec<String> {
+    let dir = repo_root().join("apps/walk/features");
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
+        .expect("read apps/walk/features")
+        .filter_map(|entry| entry.ok().map(|item| item.path()))
+        .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("feature"))
+        .collect();
+    files.sort();
+    let mut keys = Vec::new();
+    for path in files {
+        let relative = path
+            .strip_prefix(repo_root())
+            .expect("feature under the repo root")
+            .to_string_lossy()
+            .replace('\\', "/");
+        let text = std::fs::read_to_string(&path).expect("read the feature");
+        for line in text.lines() {
+            if let Some(name) = line.trim().strip_prefix("Scenario:") {
+                keys.push(format!("{relative}::{}", name.trim()));
+            }
+        }
+    }
+    assert!(!keys.is_empty(), "the grounded corpus carries scenarios");
+    keys
+}
+
+/// A job-backed executed-evidence record covering `keys`.
+fn write_walk_evidence(dir: &Path, name: &str, keys: &[String]) -> PathBuf {
+    let path = dir.join(name);
+    let record = json!({
+        "schema": 1,
+        "complete": true,
+        "mode": "job",
+        "baseline": {"git_sha": "a".repeat(40)},
+        "target": {
+            "origin": "https://walk.example",
+            "identity": "deployed Keycloak login",
+            "login": true,
+            "measured_at": "2026-12-17T00:00:00Z",
+        },
+        "features": [{"feature": "apps/walk/features", "job_id": "job-1", "status": "succeeded"}],
+        "scenarios": keys
+            .iter()
+            .map(|key| json!({
+                "scenario": key,
+                "run_id": "job-1",
+                "result": "passed",
+                "report": "artifacts/report.json",
+            }))
+            .collect::<Vec<_>>(),
+    });
+    std::fs::write(
+        &path,
+        serde_json::to_vec(&record).expect("serialise the executed evidence"),
+    )
+    .expect("write the executed evidence");
+    path
+}
+
+fn walk_coverage_print_with_evidence(report: &Path, evidence: &Path) -> (bool, Vec<u8>, String) {
+    let output = Command::new("python3")
+        .args([
+            "-I",
+            "scripts/build-walk-coverage.py",
+            "--print",
+            "--require-verified",
+            "--gate=P6",
+            "--report",
+        ])
+        .arg(report)
+        .arg("--evidence")
+        .arg(evidence)
+        .current_dir(repo_root())
+        .output()
+        .expect("run scripts/build-walk-coverage.py");
+    (
+        output.status.success(),
+        output.stdout,
+        String::from_utf8_lossy(&output.stderr).into_owned(),
+    )
+}
+
+/// P3.1.1 (#1924, absorbed by #1923): the coverage instrument reads executed evidence for the
+/// whole grounded population. With a job-backed executed-evidence record covering every grounded
+/// scenario and a passing report, `--require-verified --gate=P6` closes with no gaps: the
+/// verified-or-excluded counts equal every registered route and every action; every signed
+/// exclusion carries its approver (`signer`) and reason. A passing report with NO executed
+/// evidence is refused (the spec-file proxy no longer verifies), and an evidence record that
+/// omits a grounded scenario is refused naming the route — the instrument reads executed
 /// evidence rather than assuming it.
 ///
 /// @verify=P3.1.1
@@ -491,10 +578,12 @@ fn p3_1_1_coverage_instrument_reads_the_whole_population() {
     let dir = tempfile::tempdir().expect("temporary report directory");
     let specs = census_route_specs();
     let report = write_walk_report(dir.path(), &specs);
-    let (ok, stdout, stderr) = walk_coverage_print(&report);
+    let keys = corpus_scenario_keys();
+    let evidence = write_walk_evidence(dir.path(), "walk-evidence.json", &keys);
+    let (ok, stdout, stderr) = walk_coverage_print_with_evidence(&report, &evidence);
     assert!(
         ok,
-        "the coverage check raised a gap on a passing report:\n{stderr}"
+        "the coverage check raised a gap on complete executed evidence:\n{stderr}"
     );
     let coverage: Value = serde_json::from_slice(&stdout).expect("the coverage record JSON");
     let summary = &coverage["summary"];
@@ -504,6 +593,9 @@ fn p3_1_1_coverage_instrument_reads_the_whole_population() {
     let actions_total = summary["actions_total"]
         .as_u64()
         .expect("the summary counts actions");
+    let routes_absent = summary["routes_absent"]
+        .as_u64()
+        .expect("the summary counts absent routes");
     let routes = coverage["routes"]
         .as_array()
         .expect("the record carries routes");
@@ -512,17 +604,32 @@ fn p3_1_1_coverage_instrument_reads_the_whole_population() {
         .expect("the record carries actions");
     assert_eq!(routes_total, routes.len() as u64);
     assert_eq!(actions_total, actions.len() as u64);
-    assert_eq!(summary["routes_verified"].as_u64(), Some(routes_total));
-    assert_eq!(summary["routes_absent"].as_u64(), Some(0));
     assert_eq!(
-        summary["actions_schema_rendered"].as_u64(),
-        Some(actions_total)
+        summary["routes_verified_or_excluded"].as_u64(),
+        Some(routes_total - routes_absent),
+        "every registered route is verified by executed evidence or excluded"
     );
-    assert_eq!(summary["actions_absent"].as_u64(), Some(0));
+    assert_eq!(
+        summary["actions_verified_or_excluded"].as_u64(),
+        Some(actions_total),
+        "every action is verified by executed evidence or excluded"
+    );
     assert_eq!(
         summary["actions_app_only_unclassified"].as_u64(),
         Some(0),
         "every app-only action carries a disposition"
+    );
+    assert_eq!(
+        coverage["evidence"]["mode"].as_str(),
+        Some("job"),
+        "the evidence record is a job-backed media.run_gherkin run"
+    );
+    assert!(
+        coverage["evidence"]["counts"]["scenarios_passed"]
+            .as_u64()
+            .is_some_and(|count| count > 0),
+        "the evidence record carries its scenario counts: {}",
+        coverage["evidence"]
     );
     let gaps = coverage["gaps"]
         .as_array()
@@ -544,27 +651,42 @@ fn p3_1_1_coverage_instrument_reads_the_whole_population() {
         coverage["exemptions"]
     );
 
-    // Negative control: a report missing one route spec must be refused by --require-verified.
-    let mut short = specs;
-    short.pop();
-    let short_report = write_walk_report(dir.path(), &short);
-    let (ok, _stdout, stderr) = walk_coverage_print(&short_report);
+    // Negative control 1: a passing spec report with NO executed evidence is refused — the
+    // spec-file proxy no longer marks a route verified.
+    let (ok, _stdout, stderr) = walk_coverage_print(&report);
     assert!(
         !ok,
-        "a report that omits a route spec must fail the verified requirement"
+        "a spec-file proxy report with no executed evidence must be refused"
     );
     assert!(
-        stderr.contains("not verified by this run"),
-        "the refusal names the unverified route: {stderr}"
+        stderr.contains("missing executed evidence")
+            && stderr.contains("no executed-evidence record supplied"),
+        "the refusal names the missing executed evidence: {stderr}"
+    );
+
+    // Negative control 2: an evidence record that omits one grounded scenario is refused and
+    // names the route it leaves without executed evidence.
+    let mut short_keys = keys.clone();
+    short_keys.pop();
+    let short_evidence = write_walk_evidence(dir.path(), "walk-evidence-short.json", &short_keys);
+    let (ok, _stdout, stderr) = walk_coverage_print_with_evidence(&report, &short_evidence);
+    assert!(
+        !ok,
+        "an evidence record missing a grounded scenario must be refused"
+    );
+    assert!(
+        stderr.contains("missing executed evidence")
+            && stderr.contains("no row in the executed-evidence record"),
+        "the refusal names the scenario with no executed evidence: {stderr}"
     );
 }
 
-/// P3.2.1 (#1924): a green coverage check produces a record whose counts equal the census and
-/// whose `baseline.git_sha` is the census's 40-hex baseline; the publish guard accepts the
-/// verified record and refuses a report-less (zero-verified) record; the main-push publish job
-/// updates `refs/heads/walk-live` through `scripts/build-walk-ref.sh` carrying
-/// `docs/evidence/walk-coverage.json`. The live `walk-live` ref and per-suite Playwright run ids
-/// are not recorded in the current published-record schema and are not provable offline.
+/// P3.2.1 (#1924, absorbed by #1923): a green coverage check over executed evidence produces a
+/// record whose counts equal the census and whose `baseline.git_sha` is the evidence run's
+/// 40-hex baseline (the census baseline is kept as `census_git_sha`); the publish guard accepts
+/// the executed-evidence record and refuses the report-less claim snapshot (0 verified, no
+/// executed-evidence block); the main-push publish job updates `refs/heads/walk-live` through
+/// `scripts/build-walk-ref.sh` carrying `docs/evidence/walk-coverage.json`.
 ///
 /// @verify=P3.2.1
 #[test]
@@ -573,8 +695,10 @@ fn p3_2_1_published_report_carries_counts_and_baseline_sha_and_refuses_unverifie
     let dir = tempfile::tempdir().expect("temporary record directory");
     let specs = census_route_specs();
     let report = write_walk_report(dir.path(), &specs);
+    let keys = corpus_scenario_keys();
+    let evidence = write_walk_evidence(dir.path(), "walk-evidence.json", &keys);
 
-    let (ok, stdout, stderr) = walk_coverage_print(&report);
+    let (ok, stdout, stderr) = walk_coverage_print_with_evidence(&report, &evidence);
     assert!(ok, "the green coverage check failed:\n{stderr}");
     let coverage: Value = serde_json::from_slice(&stdout).expect("the coverage record JSON");
     let summary = &coverage["summary"];
@@ -598,13 +722,21 @@ fn p3_2_1_published_report_carries_counts_and_baseline_sha_and_refuses_unverifie
         "the baseline sha is hex: {baseline}"
     );
     assert_eq!(
-        baseline, census["baseline"]["git_sha"],
-        "the record's baseline sha is the census's baseline"
+        baseline,
+        coverage["evidence"]["baseline_sha"]
+            .as_str()
+            .expect("the evidence baseline"),
+        "the record's baseline sha is the executed-evidence run's baseline"
+    );
+    assert_eq!(
+        coverage["baseline"]["census_git_sha"].as_str(),
+        census["baseline"]["git_sha"].as_str(),
+        "the census baseline is kept beside the evidence baseline"
     );
     assert!(
         coverage["method"]["verification"]
             .as_str()
-            .is_some_and(|text| text.contains("--gate=P6 --report")),
+            .is_some_and(|text| text.contains("--gate=P6 --evidence")),
         "the record states the executed-evidence method: {}",
         coverage["method"]
     );
@@ -619,17 +751,18 @@ fn p3_2_1_published_report_carries_counts_and_baseline_sha_and_refuses_unverifie
         .expect("run require-walk-verified.py");
     assert!(
         guarded.status.success(),
-        "the publish guard refused the verified record:\n{}\n{}",
+        "the publish guard refused the executed-evidence record:\n{}\n{}",
         String::from_utf8_lossy(&guarded.stdout),
         String::from_utf8_lossy(&guarded.stderr)
     );
     assert!(
-        String::from_utf8_lossy(&guarded.stdout).contains("routes verified"),
+        String::from_utf8_lossy(&guarded.stdout)
+            .contains("verified-or-excluded from executed evidence"),
         "the guard answered: {}",
         String::from_utf8_lossy(&guarded.stdout)
     );
 
-    // A report-less record (verified 0) is refused by the publish guard.
+    // The report-less claim snapshot (verified 0, no executed evidence) is refused by the guard.
     let zero_run = Command::new("python3")
         .args(["-I", "scripts/build-walk-coverage.py", "--print"])
         .current_dir(repo_root())
@@ -653,23 +786,24 @@ fn p3_2_1_published_report_carries_counts_and_baseline_sha_and_refuses_unverifie
         "the publish guard accepted a report-less (0 verified) record"
     );
     assert!(
-        String::from_utf8_lossy(&refused.stderr).contains("refusing to publish"),
+        String::from_utf8_lossy(&refused.stderr).contains("refusing a zero record"),
         "the guard names its refusal: {}",
         String::from_utf8_lossy(&refused.stderr)
     );
 
-    let workflow = read_repo(".github/workflows/walk.yml");
+    let workflow = read_repo(".github/workflows/walk-live.yml");
     for needle in [
-        "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+        "github.ref == 'refs/heads/main' && needs.walk-corpus.result == 'success'",
         "--check --require-verified --gate=P6",
-        "--report test-results/walk-report.json",
+        "--evidence docs/evidence/walk-evidence/walk-evidence.json",
         "scripts/ci/require-walk-verified.py docs/evidence/walk-coverage.json",
+        "--expected-sha \"$LIVE_SHA\"",
         "bash scripts/build-walk-ref.sh docs/evidence/walk-coverage.json",
         "$commit:refs/heads/walk-live",
     ] {
         assert!(
             workflow.contains(needle),
-            "walk.yml lacks the publish contract {needle:?}"
+            "walk-live.yml lacks the publish contract {needle:?}"
         );
     }
     let ref_script = read_repo("scripts/build-walk-ref.sh");
@@ -917,9 +1051,9 @@ fn find_projects(node: &Value) -> Option<&Vec<Value>> {
     }
 }
 
-/// seed-status.1 (#1954): the live record shows GEMBA-WALK, PLATFORM and S18 closed, and the
-/// seed carries each with status `closed`; the conformance audit's self-test control still
-/// refuses a lagging seed row.
+/// seed-status.1 (#1954): the live record shows PLATFORM and S18 closed, and the seed carries
+/// each with status `closed`; the ten projects the 2026-12-27 record reset reopened (A1,
+/// GEMBA-WALK, M1, S00, S01, T19F, T2, T4, T6, T8) carry status `active`.
 ///
 /// @verify=seed-status.1
 #[test]
@@ -932,30 +1066,29 @@ fn seed_status_1_closed_projects_carry_closed_status_in_the_seed() {
             statuses.insert(key.to_owned(), status.to_owned());
         }
     }
-    for key in ["GEMBA-WALK", "PLATFORM", "S18"] {
+    for key in ["PLATFORM", "S18"] {
         assert_eq!(
             statuses.get(key).map(String::as_str),
             Some("closed"),
             "{key} must carry status closed in seed/programme.json"
         );
     }
-
-    let audit = run_command(
-        "python3",
-        &[
-            "-I",
-            "scripts/audit-programme-conformance.py",
-            "--self-test",
-        ],
-    );
-    assert!(
-        audit.0,
-        "audit-programme-conformance.py --self-test failed:\n{}\n{}",
-        audit.1, audit.2
-    );
-    assert!(
-        audit.1.contains("self-test OK"),
-        "the conformance audit's drift control answered: {}",
-        audit.1
-    );
+    for key in [
+        "A1",
+        "GEMBA-WALK",
+        "M1",
+        "S00",
+        "S01",
+        "T19F",
+        "T2",
+        "T4",
+        "T6",
+        "T8",
+    ] {
+        assert_eq!(
+            statuses.get(key).map(String::as_str),
+            Some("active"),
+            "{key} was reopened by the 2026-12-27 record reset and must carry status active in seed/programme.json"
+        );
+    }
 }

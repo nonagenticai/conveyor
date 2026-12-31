@@ -4,7 +4,7 @@
   "language_version": "3.2",
   "phase_code": "a",
   "title": "Conveyor programme Motivation & Strategy model core (C-U9)",
-  "description": "Authored programme Motivation + Strategy model core for conveyor #3151 (C-U9). Contains COA-01..COA-07 (course_of_action), VS-01..VS-03 and stages ST-01..ST-14 (value_stream elements with meta.type=\"stage\" and meta.key=\"st-xx\"; ST-14 is present for composition/flow continuity only and is not realized by an active process), the 21 active capability elements c-01..c-10 and c-12..c-22 (c-11 deferred until M3 opens; the catalogue defines 22), the Motivation spine (DR/AS/GO/OUT/SH/RQ plus CON constraints as requirement with meta.type=\"constraint\"; OUT-04/05/07/10 confirmed) and AP-01..AP-33 (principle, key ap-01..ap-33 re-authored in the PF-1 v5 / P0 element shape with meta.pf1_entry_uid and meta.pf1_version=\"v5\" from docs/architecture/principles/catalogue.v5.json). All 7 Motivation kinds and 4 Strategy kinds are legal under conveyor-archimate-3.2-v1 (crates/domain/src/profile/archimate.rs). The document follows the standalone model-artefacts/v1 model shape of the #3100 package draft; no model-artefacts manifest or binding is created (C-U6 owns bindings). Tenant-attributable through the tenant-scoped model schema (model.tenant_id, FORCE RLS and tenant_isolation policies in migrations/0009_s08_models.sql; every query binds tenant_id in crates/store/src/model.rs). The programme anchor is carried in this document meta (meta.programme_anchor=\"meta\", meta.programme_id, meta.tenant_id); the model table now carries programme_id and portfolio_id anchor columns (migrations/0281_strategy_architecture_join.sql, C-U4 #3159; crates/store/src/model.rs binds programme_id), and anchoring the live model row and publishing it are live-pending (no models.publish has run). No campaign or benefit trace_link bindings are written by this unit (C-U6 owns them). The Business layer is carried in the split model docs/architecture/conveyor-strategy/models/business_hld.archimate.json (meta.business_layer), not duplicated here under the 256 KiB revision.content cap. Live models.validate, models.publish and models.traceability results are live-pending: this commit authors the model document only. Sources: docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json, docs/architecture/principles/catalogue.v5.json, docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3a/§3b, docs/plans/architecture/capability-model.md §2, docs/conveyor-strategy-architecture-2026-12-19/05-model/OUT-CATALOGUE.md.",
+  "description": "Authored programme Motivation + Strategy model core for conveyor #3151 (C-U9). Contains COA-01..COA-07 (course_of_action), VS-01..VS-03 and stages ST-01..ST-14 (value_stream elements with meta.type=\"stage\" and meta.key=\"st-xx\"; ST-14 (Sales) is composed by VS-03 and follows ST-13 by flow and is not realized by an active process (M3 opened 2026-12-27; its design session is pending)), the 24 active capability elements c-01..c-24 (C-11 opened with M3 on 2026-12-27 per DEC-M3-DEFERRAL, C-23 Research per OD-34 and C-24 HR staffing per OD-36, docs/plans/architecture/owner-decisions-2026-12-27.md), the Motivation spine (DR/AS/GO/OUT/SH/RQ plus CON constraints as requirement with meta.type=\"constraint\"; OUT-04/05/07/10 confirmed) and AP-01..AP-33 (principle, key ap-01..ap-33 re-authored in the PF-1 v5 / P0 element shape with meta.pf1_entry_uid and meta.pf1_version=\"v5\" from docs/architecture/principles/catalogue.v5.json). All 7 Motivation kinds and 4 Strategy kinds are legal under conveyor-archimate-3.2-v1 (crates/domain/src/profile/archimate.rs). The document follows the standalone model-artefacts/v1 model shape of the #3100 package draft; no model-artefacts manifest or binding is created (C-U6 owns bindings). Tenant-attributable through the tenant-scoped model schema (model.tenant_id, FORCE RLS and tenant_isolation policies in migrations/0009_s08_models.sql; every query binds tenant_id in crates/store/src/model.rs). The programme anchor is carried in this document meta (meta.programme_anchor=\"meta\", meta.programme_id, meta.tenant_id); the model table now carries programme_id and portfolio_id anchor columns (migrations/0281_strategy_architecture_join.sql, C-U4 #3159; crates/store/src/model.rs binds programme_id), and anchoring the live model row and publishing it are live-pending (no models.publish has run). No campaign or benefit trace_link bindings are written by this unit (C-U6 owns them). The Business layer is carried in the split model docs/architecture/conveyor-strategy/models/business_hld.archimate.json (meta.business_layer), not duplicated here under the 256 KiB revision.content cap. Live models.validate, models.publish and models.traceability results are live-pending: this commit authors the model document only. Sources: docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json, docs/architecture/principles/catalogue.v5.json, docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3a/§3b, docs/plans/architecture/capability-model.md §2, docs/conveyor-strategy-architecture-2026-12-19/05-model/OUT-CATALOGUE.md.",
   "meta": {
     "programme_anchor": "meta",
     "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
@@ -830,6 +830,36 @@
       }
     },
     {
+      "key": "c-11",
+      "kind": "capability",
+      "name": "C-11 Sales",
+      "documentation": "Turns a qualified lead into a governed typed sales card and runs the sales procedure.",
+      "meta": {
+        "key": "c-11",
+        "id": "C-11",
+        "domain": "market_content",
+        "domain_label": "Market & content",
+        "owner_role": "accountable seat (R-H12); sales role",
+        "value_streams": [
+          "vs-03"
+        ],
+        "stages": [
+          "st-13",
+          "st-14"
+        ],
+        "goals": [
+          "go-08"
+        ],
+        "principles": [
+          "AP-03"
+        ],
+        "source": "docs/plans/architecture/capability-model.md §2 (C-11 Sales); docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3b (VS-03 ST-13-ST-14; GO-08; AP-03); docs/plans/architecture/a2-trace-matrix.json capabilities.C-11; docs/plans/architecture/owner-decisions-2026-12-27.md DEC-M3-DEFERRAL (C-11 opened with M3, 2026-12-27)",
+        "outcomes": [
+          "out-07"
+        ]
+      }
+    },
+    {
       "key": "c-12",
       "kind": "capability",
       "name": "C-12 Content production",
@@ -1169,6 +1199,63 @@
       }
     },
     {
+      "key": "c-23",
+      "kind": "capability",
+      "name": "C-23 Research",
+      "documentation": "Runs a field-neutral research capability — protocol, corpus, evidence, appraisal, synthesis, publication — as conveyor rows, actions and profiles.",
+      "meta": {
+        "key": "c-23",
+        "id": "C-23",
+        "domain": "measurement_data",
+        "domain_label": "Measurement & data",
+        "owner_role": "accountable seat (R-H12); research lead",
+        "value_streams": [
+          "vs-02"
+        ],
+        "stages": [
+          "st-06",
+          "st-08"
+        ],
+        "goals": [
+          "go-03",
+          "go-09"
+        ],
+        "principles": [
+          "AP-04",
+          "AP-14",
+          "AP-15"
+        ],
+        "source": "docs/plans/architecture/capability-model.md §2 (C-23 Research); docs/plans/architecture/a2-trace-matrix.json capabilities.C-23 (objectives GO-03, GO-09; requirement RQ-15; project RESEARCH); docs/plans/architecture/owner-decisions-2026-12-27.md OD-34 (new capability C-23 Research)"
+      }
+    },
+    {
+      "key": "c-24",
+      "kind": "capability",
+      "name": "C-24 HR staffing",
+      "documentation": "Runs a staffing case from role research through candidate review to an approved hire and seat binding under the HR desk authority boundary.",
+      "meta": {
+        "key": "c-24",
+        "id": "C-24",
+        "domain": "organisation_governance",
+        "domain_label": "Organisation & governance",
+        "owner_role": "accountable seat (R-H12); HR desk owner",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-03"
+        ],
+        "goals": [
+          "go-09"
+        ],
+        "principles": [
+          "AP-01",
+          "AP-03"
+        ],
+        "source": "docs/plans/architecture/capability-model.md §2 (C-24 HR staffing); docs/plans/architecture/a2-trace-matrix.json capabilities.C-24 (objective GO-09; requirement RQ-16; project GEMBA-WALK); docs/plans/architecture/owner-decisions-2026-12-27.md OD-36 (new capability C-24 HR staffing)"
+      }
+    },
+    {
       "key": "vs-01",
       "kind": "value_stream",
       "name": "VS-01 Concept-to-realized-benefit",
@@ -1373,8 +1460,8 @@
     {
       "key": "st-14",
       "kind": "value_stream",
-      "name": "ST-14 Sales (deferred)",
-      "documentation": "L80; deferred, ruling 26; seed M3 active",
+      "name": "ST-14 Sales",
+      "documentation": "L80; Sales stage; M3 opened 2026-12-27 (DEC-M3-DEFERRAL); composed by VS-03 and follows ST-13 by flow, not realized by an active process",
       "meta": {
         "key": "st-14",
         "id": "ST-14",
@@ -4423,6 +4510,33 @@
       "meta": {
         "source": "docs/architecture/principles/catalogue.v5.json (PF-1 v5 AP-33 derivation: goal GO-07, benefit B2, Less bespoke tooling); 00-decisions/03-data-architecture-evolution.md §3.1 (principle -[influence]-> goal)"
       }
+    },
+    {
+      "key": "rel-231",
+      "kind": "serving",
+      "source": "c-11",
+      "target": "vs-03",
+      "meta": {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3b (C-11 VS-03 ST-13-ST-14) + docs/plans/architecture/capability-model.md §2"
+      }
+    },
+    {
+      "key": "rel-232",
+      "kind": "serving",
+      "source": "c-23",
+      "target": "vs-02",
+      "meta": {
+        "source": "docs/plans/architecture/capability-model.md §2 (C-23 Research); docs/plans/architecture/a2-trace-matrix.json capabilities.C-23 (objectives GO-03, GO-09); stages ST-06/ST-08 in VS-02"
+      }
+    },
+    {
+      "key": "rel-233",
+      "kind": "serving",
+      "source": "c-24",
+      "target": "vs-01",
+      "meta": {
+        "source": "docs/plans/architecture/capability-model.md §2 (C-24 HR staffing); docs/plans/architecture/a2-trace-matrix.json capabilities.C-24 (objective GO-09); stage ST-03 in VS-01"
+      }
     }
   ],
   "views": [
@@ -5483,7 +5597,7 @@
       "key": "view-strategy-capability-map",
       "artifact_type_key": "strategy_capability_map",
       "kind": "archimate_view",
-      "name": "Strategy capability map (21 active capabilities, value streams, courses of action, goals/outcomes, resources)",
+      "name": "Strategy capability map (24 active capabilities, value streams, courses of action, goals/outcomes, resources)",
       "meta": {
         "viewpoint": "Strategy",
         "metamodel": "ArchiMate 3.2"
@@ -5590,7 +5704,7 @@
           "position": 9
         },
         {
-          "element": "c-12",
+          "element": "c-11",
           "bounds": {
             "x": 40,
             "y": 360,
@@ -5600,7 +5714,7 @@
           "position": 10
         },
         {
-          "element": "c-13",
+          "element": "c-12",
           "bounds": {
             "x": 320,
             "y": 360,
@@ -5610,7 +5724,7 @@
           "position": 11
         },
         {
-          "element": "c-14",
+          "element": "c-13",
           "bounds": {
             "x": 600,
             "y": 360,
@@ -5620,7 +5734,7 @@
           "position": 12
         },
         {
-          "element": "c-15",
+          "element": "c-14",
           "bounds": {
             "x": 880,
             "y": 360,
@@ -5630,7 +5744,7 @@
           "position": 13
         },
         {
-          "element": "c-16",
+          "element": "c-15",
           "bounds": {
             "x": 1160,
             "y": 360,
@@ -5640,7 +5754,7 @@
           "position": 14
         },
         {
-          "element": "c-17",
+          "element": "c-16",
           "bounds": {
             "x": 40,
             "y": 520,
@@ -5650,7 +5764,7 @@
           "position": 15
         },
         {
-          "element": "c-18",
+          "element": "c-17",
           "bounds": {
             "x": 320,
             "y": 520,
@@ -5660,7 +5774,7 @@
           "position": 16
         },
         {
-          "element": "c-19",
+          "element": "c-18",
           "bounds": {
             "x": 600,
             "y": 520,
@@ -5670,7 +5784,7 @@
           "position": 17
         },
         {
-          "element": "c-20",
+          "element": "c-19",
           "bounds": {
             "x": 880,
             "y": 520,
@@ -5680,7 +5794,7 @@
           "position": 18
         },
         {
-          "element": "c-21",
+          "element": "c-20",
           "bounds": {
             "x": 1160,
             "y": 520,
@@ -5690,7 +5804,7 @@
           "position": 19
         },
         {
-          "element": "c-22",
+          "element": "c-21",
           "bounds": {
             "x": 40,
             "y": 680,
@@ -5700,7 +5814,7 @@
           "position": 20
         },
         {
-          "element": "vs-01",
+          "element": "c-22",
           "bounds": {
             "x": 320,
             "y": 680,
@@ -5710,7 +5824,7 @@
           "position": 21
         },
         {
-          "element": "vs-02",
+          "element": "c-23",
           "bounds": {
             "x": 600,
             "y": 680,
@@ -5720,7 +5834,7 @@
           "position": 22
         },
         {
-          "element": "vs-03",
+          "element": "c-24",
           "bounds": {
             "x": 880,
             "y": 680,
@@ -5730,7 +5844,7 @@
           "position": 23
         },
         {
-          "element": "coa-01",
+          "element": "vs-01",
           "bounds": {
             "x": 1160,
             "y": 680,
@@ -5740,7 +5854,7 @@
           "position": 24
         },
         {
-          "element": "coa-02",
+          "element": "vs-02",
           "bounds": {
             "x": 40,
             "y": 840,
@@ -5750,7 +5864,7 @@
           "position": 25
         },
         {
-          "element": "coa-03",
+          "element": "vs-03",
           "bounds": {
             "x": 320,
             "y": 840,
@@ -5760,7 +5874,7 @@
           "position": 26
         },
         {
-          "element": "coa-04",
+          "element": "coa-01",
           "bounds": {
             "x": 600,
             "y": 840,
@@ -5770,7 +5884,7 @@
           "position": 27
         },
         {
-          "element": "coa-05",
+          "element": "coa-02",
           "bounds": {
             "x": 880,
             "y": 840,
@@ -5780,7 +5894,7 @@
           "position": 28
         },
         {
-          "element": "coa-06",
+          "element": "coa-03",
           "bounds": {
             "x": 1160,
             "y": 840,
@@ -5790,7 +5904,7 @@
           "position": 29
         },
         {
-          "element": "coa-07",
+          "element": "coa-04",
           "bounds": {
             "x": 40,
             "y": 1000,
@@ -5800,7 +5914,7 @@
           "position": 30
         },
         {
-          "element": "go-01",
+          "element": "coa-05",
           "bounds": {
             "x": 320,
             "y": 1000,
@@ -5810,7 +5924,7 @@
           "position": 31
         },
         {
-          "element": "go-02",
+          "element": "coa-06",
           "bounds": {
             "x": 600,
             "y": 1000,
@@ -5820,7 +5934,7 @@
           "position": 32
         },
         {
-          "element": "go-03",
+          "element": "coa-07",
           "bounds": {
             "x": 880,
             "y": 1000,
@@ -5830,7 +5944,7 @@
           "position": 33
         },
         {
-          "element": "go-04",
+          "element": "go-01",
           "bounds": {
             "x": 1160,
             "y": 1000,
@@ -5840,7 +5954,7 @@
           "position": 34
         },
         {
-          "element": "go-05",
+          "element": "go-02",
           "bounds": {
             "x": 40,
             "y": 1160,
@@ -5850,7 +5964,7 @@
           "position": 35
         },
         {
-          "element": "go-06",
+          "element": "go-03",
           "bounds": {
             "x": 320,
             "y": 1160,
@@ -5860,7 +5974,7 @@
           "position": 36
         },
         {
-          "element": "go-07",
+          "element": "go-04",
           "bounds": {
             "x": 600,
             "y": 1160,
@@ -5870,7 +5984,7 @@
           "position": 37
         },
         {
-          "element": "go-08",
+          "element": "go-05",
           "bounds": {
             "x": 880,
             "y": 1160,
@@ -5880,7 +5994,7 @@
           "position": 38
         },
         {
-          "element": "go-09",
+          "element": "go-06",
           "bounds": {
             "x": 1160,
             "y": 1160,
@@ -5890,7 +6004,7 @@
           "position": 39
         },
         {
-          "element": "go-10",
+          "element": "go-07",
           "bounds": {
             "x": 40,
             "y": 1320,
@@ -5900,7 +6014,7 @@
           "position": 40
         },
         {
-          "element": "go-11",
+          "element": "go-08",
           "bounds": {
             "x": 320,
             "y": 1320,
@@ -5910,7 +6024,7 @@
           "position": 41
         },
         {
-          "element": "go-12",
+          "element": "go-09",
           "bounds": {
             "x": 600,
             "y": 1320,
@@ -5920,7 +6034,7 @@
           "position": 42
         },
         {
-          "element": "out-04",
+          "element": "go-10",
           "bounds": {
             "x": 880,
             "y": 1320,
@@ -5930,7 +6044,7 @@
           "position": 43
         },
         {
-          "element": "out-05",
+          "element": "go-11",
           "bounds": {
             "x": 1160,
             "y": 1320,
@@ -5940,7 +6054,7 @@
           "position": 44
         },
         {
-          "element": "out-07",
+          "element": "go-12",
           "bounds": {
             "x": 40,
             "y": 1480,
@@ -5950,7 +6064,7 @@
           "position": 45
         },
         {
-          "element": "out-10",
+          "element": "out-04",
           "bounds": {
             "x": 320,
             "y": 1480,
@@ -5960,7 +6074,7 @@
           "position": 46
         },
         {
-          "element": "res-01",
+          "element": "out-05",
           "bounds": {
             "x": 600,
             "y": 1480,
@@ -5970,7 +6084,7 @@
           "position": 47
         },
         {
-          "element": "res-02",
+          "element": "out-07",
           "bounds": {
             "x": 880,
             "y": 1480,
@@ -5980,7 +6094,7 @@
           "position": 48
         },
         {
-          "element": "res-03",
+          "element": "out-10",
           "bounds": {
             "x": 1160,
             "y": 1480,
@@ -5990,7 +6104,7 @@
           "position": 49
         },
         {
-          "element": "res-04",
+          "element": "res-01",
           "bounds": {
             "x": 40,
             "y": 1640,
@@ -6000,7 +6114,7 @@
           "position": 50
         },
         {
-          "element": "res-05",
+          "element": "res-02",
           "bounds": {
             "x": 320,
             "y": 1640,
@@ -6010,7 +6124,7 @@
           "position": 51
         },
         {
-          "element": "res-06",
+          "element": "res-03",
           "bounds": {
             "x": 600,
             "y": 1640,
@@ -6020,7 +6134,7 @@
           "position": 52
         },
         {
-          "element": "res-07",
+          "element": "res-04",
           "bounds": {
             "x": 880,
             "y": 1640,
@@ -6030,7 +6144,7 @@
           "position": 53
         },
         {
-          "element": "res-08",
+          "element": "res-05",
           "bounds": {
             "x": 1160,
             "y": 1640,
@@ -6040,7 +6154,7 @@
           "position": 54
         },
         {
-          "element": "res-09",
+          "element": "res-06",
           "bounds": {
             "x": 40,
             "y": 1800,
@@ -6050,7 +6164,7 @@
           "position": 55
         },
         {
-          "element": "res-10",
+          "element": "res-07",
           "bounds": {
             "x": 320,
             "y": 1800,
@@ -6060,7 +6174,7 @@
           "position": 56
         },
         {
-          "element": "res-11",
+          "element": "res-08",
           "bounds": {
             "x": 600,
             "y": 1800,
@@ -6070,7 +6184,7 @@
           "position": 57
         },
         {
-          "element": "res-12",
+          "element": "res-09",
           "bounds": {
             "x": 880,
             "y": 1800,
@@ -6080,7 +6194,7 @@
           "position": 58
         },
         {
-          "element": "res-13",
+          "element": "res-10",
           "bounds": {
             "x": 1160,
             "y": 1800,
@@ -6090,7 +6204,7 @@
           "position": 59
         },
         {
-          "element": "res-14",
+          "element": "res-11",
           "bounds": {
             "x": 40,
             "y": 1960,
@@ -6098,6 +6212,36 @@
             "h": 80
           },
           "position": 60
+        },
+        {
+          "element": "res-12",
+          "bounds": {
+            "x": 320,
+            "y": 1960,
+            "w": 220,
+            "h": 80
+          },
+          "position": 61
+        },
+        {
+          "element": "res-13",
+          "bounds": {
+            "x": 600,
+            "y": 1960,
+            "w": 220,
+            "h": 80
+          },
+          "position": 62
+        },
+        {
+          "element": "res-14",
+          "bounds": {
+            "x": 880,
+            "y": 1960,
+            "w": 220,
+            "h": 80
+          },
+          "position": 63
         }
       ],
       "connections": [
@@ -6215,7 +6359,10 @@
         "rel-214",
         "rel-215",
         "rel-216",
-        "rel-217"
+        "rel-217",
+        "rel-231",
+        "rel-232",
+        "rel-233"
       ]
     },
     {

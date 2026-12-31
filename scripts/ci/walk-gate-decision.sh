@@ -13,6 +13,9 @@
 #   CENSUS_RESULT    needs.census.result        success | failure | cancelled | skipped
 #   WALK_RESULT      needs.walk.result          success | failure | cancelled | skipped
 #   PROVEN           true only on a proven push to main (same-SHA merge-group proof; #2852)
+#
+# The live corpus is no input here: it tests the deployed application, so it runs after each deploy
+# (.github/workflows/walk-live.yml) and a fault on the live site cannot block its own repair.
 set -euo pipefail
 
 if [ "${CLASSIFY_RESULT:-}" != "success" ]; then

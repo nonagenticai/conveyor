@@ -1,0 +1,245 @@
+{
+  "verified_at": "2026-12-26T21:39:24Z",
+  "run": {
+    "databaseId": 52007246998,
+    "workflowName": "design-pack-publish",
+    "event": "push",
+    "headBranch": "main",
+    "headSha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+    "createdAt": "2026-12-26T20:54:14Z",
+    "updatedAt": "2026-12-26T20:58:54Z",
+    "status": "completed",
+    "conclusion": "failure",
+    "job": {
+      "id": 160800989232,
+      "name": "design-pack-publish",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    "failing_step": {
+      "number": 5,
+      "name": "one atomic ref update, never a pull request",
+      "conclusion": "failure",
+      "startedAt": "2026-12-26T20:54:50Z",
+      "completedAt": "2026-12-26T20:58:52Z"
+    }
+  },
+  "failure_classification": "real_content_check_data_failure",
+  "failure_classification_reason": "The publish fence ran data checks and failed on verify-claims.py --check (stale acceptance receipt), choice_analysis.sh, and studio_roadmap.sh REM.2; these are real data/content checks, not infra/transient.",
+  "dispatch_skipped": true,
+  "first_failure": {
+    "command": "python3 -I scripts/verify-claims.py --check",
+    "message": "claims: FAIL project:T10: PROVEN project receipt is not proof: the acceptance receipt is stale: it names snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, the installed snapshot is 9657884d89bd6a1acd5ec9a572afd4d056f942e8; a receipt proves only at the snapshot git_sha",
+    "timestamp": "2026-12-26T20:58:49.8323235Z"
+  },
+  "failed_checks": [
+    "design-pack: FAILED (data) \u2014 python3 -I scripts/verify-claims.py --check",
+    "design-pack: FAILED (data) \u2014 bash scripts/ci/tests/choice_analysis.sh",
+    "design-pack: FAILED (data) \u2014 bash scripts/ci/tests/studio_roadmap.sh REM.2"
+  ],
+  "secondary_failure": {
+    "command": "bash scripts/ci/tests/choice_analysis.sh",
+    "message": "AssertionError: (12, 15)"
+  },
+  "header_line": "##[error]Process completed with exit code 1.",
+  "recent_runs_main": [
+    {
+      "databaseId": 52010706892,
+      "headSha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+      "createdAt": "2026-12-26T21:23:37Z",
+      "conclusion": "failure",
+      "updatedAt": "2026-12-26T21:27:29Z"
+    },
+    {
+      "databaseId": 52007246998,
+      "headSha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+      "createdAt": "2026-12-26T20:54:14Z",
+      "conclusion": "failure",
+      "updatedAt": "2026-12-26T20:58:54Z"
+    },
+    {
+      "databaseId": 51971532224,
+      "headSha": "c84e2d7b4edbf5a24890da7dba40a37901246a61",
+      "createdAt": "2026-12-26T15:56:33Z",
+      "conclusion": "success",
+      "updatedAt": "2026-12-26T16:08:14Z"
+    }
+  ],
+  "refs": {
+    "design-pack-live": {
+      "sha": "71a6b6299d0ac8ea48bdb2c7f5a57d0f7040b24b",
+      "commit_message": "design-pack-live: from c84e2d7b4edbf5a24890da7dba40a37901246a61",
+      "commit_time": "2026-12-26T16:07:56Z"
+    },
+    "design-pack-data": {
+      "sha": "063767246987903d73630c34479132585f5d4c1e",
+      "commit_message": "design-pack-data: snapshot bundle 20261226T155600Z",
+      "commit_time": "2026-12-26T16:53:24+01:00"
+    },
+    "tag_design_pack_data_at_target_2cea1ac": null,
+    "tag_query": "git ls-remote origin refs/tags/design-pack-data-at/2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb (empty output, exit 0)",
+    "tag_design_pack_data_at_c84e2d7": {
+      "tag": "refs/tags/design-pack-data-at/c84e2d7b4edbf5a24890da7dba40a37901246a61",
+      "sha": "71a6b6299d0ac8ea48bdb2c7f5a57d0f7040b24b"
+    },
+    "design_pack_data_at_tags_count": 18
+  },
+  "live_bundle_origin_design_pack_live": {
+    "ref": "refs/remotes/origin/design-pack-live",
+    "commit": "71a6b6299d0ac8ea48bdb2c7f5a57d0f7040b24b",
+    "snapshot_file": "docs/design/data/snapshot.js",
+    "snapshot_sha256": "7184511f2dc31de8bbd056375b0d3ad64bf4b1456695926dbaeba0afed933f91",
+    "snapshot": {
+      "generated_at": "2026-12-25T18:25:06.822182+00:00",
+      "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+      "governed_assets": 317,
+      "adr_rows_kind_eq_adr": 122,
+      "adr_status_counts": {
+        "approved": 109,
+        "draft": 5,
+        "archived": 7,
+        "superseded": 1
+      },
+      "adr_0042_present": true,
+      "adr_0042": {
+        "key": "adr-0042",
+        "title": "C1-D1: improvement baseline decision record",
+        "status": "approved"
+      },
+      "documents": 2227,
+      "projects": 83,
+      "contracts": 321
+    },
+    "expected": {
+      "adr_rows": 121,
+      "governed_assets": 315
+    },
+    "matches_expected_counts": false,
+    "counts_note": "Measured 122 ADR rows (kind=adr) and 317 governed assets on the live branch; not 121/315. adr-0042 is present."
+  },
+  "staging_bundle_design_pack_data": {
+    "ref": "refs/remotes/origin/design-pack-data",
+    "commit": "063767246987903d73630c34479132585f5d4c1e",
+    "snapshot_sha256": "167064376feaa7bcb94e413baaf6249d5d876cb2168e97aab9bf0965baf874dc",
+    "snapshot": {
+      "generated_at": "2026-12-26T08:06:21.627925+00:00",
+      "git_sha": "9657884d89bd6a1acd5ec9a572afd4d056f942e8",
+      "governed_assets": 317,
+      "adr_rows_kind_eq_adr": 122,
+      "adr_status_counts": {
+        "approved": 109,
+        "draft": 5,
+        "archived": 7,
+        "superseded": 1
+      },
+      "adr_0042_present": true,
+      "adr_0042": {
+        "key": "adr-0042",
+        "title": "C1-D1: improvement baseline decision record",
+        "status": "approved"
+      },
+      "documents": 2258,
+      "projects": 84,
+      "contracts": 326
+    }
+  },
+  "served_public_snapshot": {
+    "url": "https://conveyor.nonagentic.ai/design/data/snapshot.js",
+    "served_from": "conveyor live record route (record_snapshot DB row); stamped with deployed CONVEYOR_GIT_SHA",
+    "sha256": "bd838b50c93f146fcdd0f0edf64bc4527ccba8d4d3e84394a481c51bc65a370f",
+    "snapshot": {
+      "generated_at": "2026-12-26T08:06:21.627925+00:00",
+      "git_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+      "governed_assets": 317,
+      "adr_rows_kind_eq_adr": 122,
+      "adr_status_counts": {
+        "approved": 109,
+        "draft": 5,
+        "archived": 7,
+        "superseded": 1
+      },
+      "adr_0042_present": true,
+      "adr_0042": {
+        "key": "adr-0042",
+        "title": "C1-D1: improvement baseline decision record",
+        "status": "approved"
+      },
+      "documents": 2258,
+      "projects": 84,
+      "contracts": 326
+    },
+    "note": "Pod /pack/current/docs/design/data/snapshot.js matches origin/design-pack-live sha256 7184511f...; the HTTP route serves the live record snapshot with git_sha 2cea1ac75..."
+  },
+  "pod_pack_file": {
+    "path": "/pack/current/docs/design/data/snapshot.js",
+    "sha256": "7184511f2dc31de8bbd056375b0d3ad64bf4b1456695926dbaeba0afed933f91",
+    "matches_origin_design_pack_live": true
+  },
+  "study_freshness": {
+    "worktree_command": "python3 scripts/ci/check-study-freshness.py --live (worktree HEAD e0e8c653d361bf7105c6c84828502fa392ac2007)",
+    "exit_code": 1,
+    "result": "DRIFT (20 figures) vs docs/evidence/study-snapshot-2026-12-24",
+    "output": [
+      "DRIFT: the live record's figures differ from study-snapshot-2026-12-24 (20 figure(s)):",
+      "  artefacts.documents: live 2258, evidence 2220",
+      "  artefacts.documents_published: live 2258, evidence 2220",
+      "  artefacts.governed_assets: live 317, evidence 315",
+      "  contracts.kinds.delivery_contract: live 170, evidence 168",
+      "  contracts.kinds.request_for_architecture: live 6, evidence 5",
+      "  contracts.kinds.statement_of_architecture_work: live 107, evidence 105",
+      "  contracts.kinds.statement_of_intent: live 43, evidence 41",
+      "  contracts.live: live 155, evidence 151",
+      "  contracts.live_without_compliance_review: live 104, evidence 99",
+      "  contracts.projects_with_live_contract: live 54, evidence 53",
+      "  contracts.projects_without_live_contract: live 30, evidence 29",
+      "  contracts.projects_without_live_contract_keys: live ['A1', 'ARCH-BIZ', 'ARCH-DATA', 'ARCH-MODEL', 'ARCH-PRINCIPLES', 'ASSET', 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING', 'BLOG-PROGRAMME', 'C1', 'C2', 'CODING-DRILL', 'CONTENT', 'M0', 'M1', 'M3', 'M4', 'M5A', 'M5B', 'M5C', 'M5T', 'M5V', 'M6', 'M7', 'M8', 'OPENPLANNER-V2-DEMO-PACKAGE-ASSE', 'OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2', 'PROCESS-FLOW-PROBE-2026-12-24', 'S06a', 'W1', 'WEBSITE-PROSPECTS'], evidence ['A1', 'ARCH-BIZ', 'ARCH-DATA', 'ARCH-MODEL', 'ARCH-PRELIM', 'ARCH-PRINCIPLES', 'ASSET', 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING', 'BLOG-PROGRAMME', 'C1', 'C2', 'CODING-DRILL', 'CONTENT', 'M0', 'M1', 'M3', 'M4', 'M5A', 'M5B', 'M5C', 'M5T', 'M5V', 'M6', 'M7', 'M8', 'PROCESS-FLOW-PROBE-2026-12-24', 'S06a', 'W1', 'WEBSITE-PROSPECTS']",
+      "  contracts.superseded: live 170, evidence 167",
+      "  contracts.total: live 326, evidence 319",
+      "  projects.adm_phase.unset: live 7, evidence 5",
+      "  projects.programme_stage.unset: live 9, evidence 7",
+      "  projects.status.active: live 69, evidence 67",
+      "  projects.total: live 84, evidence 82",
+      "  registers.risk.accepted: live 2, absent from the evidence",
+      "  streams.unassigned: live 23, evidence 21",
+      "evidence: docs/evidence/study-snapshot-2026-12-24",
+      "live record: generated_at 2026-12-26T08:06:21.627925+00:00 \u00b7 git_sha 2cea1ac75",
+      "measured_at 2026-12-24T21:09:34Z",
+      "re-measure with the documented procedure: take a fresh snapshot of the live record (scripts/snapshot-live.sh), derive the figures per the evidence README's Derivation table, and commit a new docs/evidence/study-snapshot-<date>/ with its README; update the study page \u00a75 from the new evidence"
+    ],
+    "origin_main_evidence_command": "python3 /tmp/s32-agent-results/mainroot/scripts/ci/check-study-freshness.py --live --repo-root /tmp/s32-agent-results/mainroot",
+    "origin_main_evidence_exit_code": 1,
+    "origin_main_evidence_result": "DRIFT (16 figures) vs docs/evidence/study-snapshot-2026-12-26",
+    "origin_main_evidence_output": [
+      "DRIFT: the live record's figures differ from study-snapshot-2026-12-26 (16 figure(s)):",
+      "  artefacts.documents: live 2258, evidence 2227",
+      "  artefacts.documents_published: live 2258, evidence 2227",
+      "  contracts.kinds.delivery_contract: live 170, evidence 168",
+      "  contracts.kinds.statement_of_architecture_work: live 107, evidence 106",
+      "  contracts.kinds.statement_of_intent: live 43, evidence 41",
+      "  contracts.live: live 155, evidence 153",
+      "  contracts.live_without_compliance_review: live 104, evidence 101",
+      "  contracts.projects_without_live_contract: live 30, evidence 29",
+      "  contracts.projects_without_live_contract_keys: live ['A1', 'ARCH-BIZ', 'ARCH-DATA', 'ARCH-MODEL', 'ARCH-PRINCIPLES', 'ASSET', 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING', 'BLOG-PROGRAMME', 'C1', 'C2', 'CODING-DRILL', 'CONTENT', 'M0', 'M1', 'M3', 'M4', 'M5A', 'M5B', 'M5C', 'M5T', 'M5V', 'M6', 'M7', 'M8', 'OPENPLANNER-V2-DEMO-PACKAGE-ASSE', 'OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2', 'PROCESS-FLOW-PROBE-2026-12-24', 'S06a', 'W1', 'WEBSITE-PROSPECTS'], evidence ['A1', 'ARCH-BIZ', 'ARCH-DATA', 'ARCH-MODEL', 'ARCH-PRINCIPLES', 'ASSET', 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING', 'BLOG-PROGRAMME', 'C1', 'C2', 'CODING-DRILL', 'CONTENT', 'M0', 'M1', 'M3', 'M4', 'M5A', 'M5B', 'M5C', 'M5T', 'M5V', 'M6', 'M7', 'M8', 'OPENPLANNER-V2-DEMO-PACKAGE-ASSE', 'PROCESS-FLOW-PROBE-2026-12-24', 'S06a', 'W1', 'WEBSITE-PROSPECTS']",
+      "  contracts.superseded: live 170, evidence 167",
+      "  contracts.total: live 326, evidence 321",
+      "  projects.adm_phase.unset: live 7, evidence 6",
+      "  projects.programme_stage.unset: live 9, evidence 8",
+      "  projects.status.active: live 69, evidence 68",
+      "  projects.total: live 84, evidence 83",
+      "  streams.unassigned: live 23, evidence 22",
+      "evidence: /private/tmp/s32-agent-results/mainroot/docs/evidence/study-snapshot-2026-12-26",
+      "live record: generated_at 2026-12-26T08:06:21.627925+00:00 \u00b7 git_sha 2cea1ac75",
+      "measured_at 2026-12-26T14:12:10Z",
+      "re-measure with the documented procedure: take a fresh snapshot of the live record (scripts/snapshot-live.sh), derive the figures per the evidence README's Derivation table, and commit a new docs/evidence/study-snapshot-<date>/ with its README; update the study page \u00a75 from the new evidence"
+    ],
+    "note": "Worktree HEAD e0e8c653 is behind origin/main 4b68fda; origin/main carries study-snapshot-2026-12-26. Both runs exit 1 DRIFT because the live served record (84 projects, 326 contracts, 2258 docs) is newer than both evidence snapshots."
+  },
+  "raw_files": {
+    "run_failed_log": "/tmp/s32-agent-results/run52007246998.log",
+    "freshness_out": "/tmp/s32-agent-results/freshness.out",
+    "freshness_originmain_out": "/tmp/s32-agent-results/freshness_originmain.out",
+    "live_snapshot": "/tmp/s32-agent-results/live_snapshot.js",
+    "served_snapshot": "/tmp/s32-agent-results/served_snapshot.js",
+    "data_snapshot": "/tmp/s32-agent-results/data_snapshot.js"
+  }
+}

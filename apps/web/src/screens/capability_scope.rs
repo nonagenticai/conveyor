@@ -358,12 +358,17 @@ fn ScopeBody(data: ScopeData) -> impl IntoView {
             let name = fields.first().and_then(Value::as_str).unwrap_or_default();
             let what = fields.get(1).and_then(Value::as_str).unwrap_or_default();
             let href = fields.get(2).and_then(Value::as_str).unwrap_or_default();
+            let target = if href.starts_with("https://") || href.starts_with("http://") {
+                href.to_owned()
+            } else {
+                format!("/design/{href}")
+            };
             view! {
                 <tr>
                     <td><strong>{name.to_owned()}</strong></td>
                     <td>{what.to_owned()}</td>
                     <td>
-                        <a href=format!("/design/{href}") target="_blank" rel="noopener">
+                        <a href=target target="_blank" rel="noopener">
                             "open ↗"
                         </a>
                         <div class="muted mono">{href.to_owned()}</div>

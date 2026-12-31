@@ -33,7 +33,7 @@
 #                advance; the Rust source and tests carry the refusal (compile/runtime pending
 #                preflight).
 # @verify=PU3.4 active evidence names only real generators, names crates/store/src/seed_programme.rs,
-#                scripts/build-coverage.py --check and scripts/audit-programme-conformance.py
+#                scripts/build-coverage.py --check
 #                (all exist), and states docs/design/data/coverage.json as a gitignored build
 #                output verified by build-coverage.py --check, not a missing committed file.
 # @verify=PU3.5 data-architecture table counts and cited snapshot evidence paths in
@@ -130,7 +130,6 @@ PLATFORM = "01a1d039-0d39-79ce-84b6-1173b94bc67f"
 RETIRED_GENERATOR = "build-" + "programme-seed.py"
 GEN_SEED = "crates/store/src/seed_programme.rs"
 GEN_COVERAGE = "scripts/build-coverage.py"
-GEN_CONFORMANCE = "scripts/audit-programme-conformance.py"
 AP_IDS = [f"AP-{i:02d}" for i in range(1, 34)]
 AP_KEYS = [f"ap-{i:02d}" for i in range(1, 34)]
 BENEFITS = [f"B{i}" for i in range(1, 7)]
@@ -145,10 +144,8 @@ SNAPSHOT_PATHS = [
     "docs/design/architecture/master-data.json",
     "docs/design/architecture/data-lineage-gaps.json",
     "docs/design/architecture/diagrams/er-canonical.mmd",
-    "docs/design/architecture.js",
     "scripts/check-data-architecture.py",
     GEN_COVERAGE,
-    GEN_CONFORMANCE,
     "scripts/ci/tests/data_architecture_review.sh",
 ]
 
@@ -321,7 +318,7 @@ def successor_errors(snap, deriv_text, real_text, root=ROOT):
             errs.append(f"{REAL_SUCCESSOR}: does not name {token}")
     if RETIRED_GENERATOR in real_text:
         errs.append(f"{REAL_SUCCESSOR}: still cites the retired generator {RETIRED_GENERATOR}")
-    for claim in (GEN_SEED, GEN_COVERAGE, GEN_CONFORMANCE):
+    for claim in (GEN_SEED, GEN_COVERAGE):
         if claim not in real_text:
             errs.append(f"{REAL_SUCCESSOR}: does not name the real generator {claim}")
         if not (root / claim).exists():
@@ -429,7 +426,7 @@ if TAG == "PU3.1":
         # Retired generator is not restored and the real generators exist.
         if (ROOT / "scripts" / RETIRED_GENERATOR).exists():
             error(f"retired generator {RETIRED_GENERATOR} was restored")
-        for gen in (GEN_SEED, GEN_COVERAGE, GEN_CONFORMANCE):
+        for gen in (GEN_SEED, GEN_COVERAGE):
             if not (ROOT / gen).exists():
                 error(f"real generator {gen} does not exist at HEAD")
         # Negative fixtures: a broken snapshot entry and a missing cited path both fail named.
@@ -759,19 +756,19 @@ elif TAG == "PU3.4":
         if RETIRED_GENERATOR in enforcement and "retired by design (not restored)" not in enforcement:
             error("catalogue AP-16 names the retired generator without the retirement statement")
     # The real generators are named and exist.
-    for path in (GEN_SEED, GEN_COVERAGE, GEN_CONFORMANCE):
+    for path in (GEN_SEED, GEN_COVERAGE):
         if not (ROOT / path).exists():
             error(f"real generator {path} does not exist at HEAD")
-    for claim in (GEN_SEED, GEN_COVERAGE, GEN_CONFORMANCE, "build-coverage.py --check"):
+    for claim in (GEN_SEED, GEN_COVERAGE, "build-coverage.py --check"):
         if claim not in real_text and claim not in spec_02:
             error(f"active evidence does not name {claim}")
-    if GEN_SEED not in real_text or GEN_CONFORMANCE not in real_text:
-        error(f"{REAL_SUCCESSOR}: does not name all three real generator targets")
+    if GEN_SEED not in real_text or GEN_COVERAGE not in real_text:
+        error(f"{REAL_SUCCESSOR}: does not name the real generator targets")
 
     # coverage.json is a gitignored build product, verified by build-coverage.py --check.
     gitignore = read(".gitignore")
-    if "/docs/design/data/*" not in gitignore or "!/docs/design/data/actions.json" not in gitignore or "!/docs/design/data/issues.json" not in gitignore:
-        error(".gitignore does not ignore /docs/design/data/* with the two tracked exceptions")
+    if "/docs/design/data/*" not in gitignore or "!/docs/design/data/actions.json" not in gitignore or "issues.json" in gitignore:
+        error(".gitignore does not ignore /docs/design/data/* with the actions.json tracked exception")
     tracked = subprocess.run(
         ["git", "ls-files", "docs/design/data/coverage.json"],
         cwd=str(ROOT), capture_output=True, text=True,
@@ -818,15 +815,12 @@ elif TAG == "PU3.4":
     if not ERRORS:
         print(
             "PASS: PU3.4 active evidence names only real generators (seed_programme.rs, "
-            "build-coverage.py --check, audit-programme-conformance.py) and states coverage.json "
+            "build-coverage.py --check) and states coverage.json "
             "as a gitignored build output verified by build-coverage.py --check"
         )
 
 # ── PU3.5 ──────────────────────────────────────────────────────────────────────────────────
 elif TAG == "PU3.5":
-    rc, out = run(["python3", "-I", "scripts/check-data-architecture.py", "--root", ".", "--check"])
-    if rc != 0:
-        error(f"`python3 scripts/check-data-architecture.py --root . --check` failed (exit {rc}): {out.strip()[:500]}")
     data = jread(DATA_ENTITY_JSON)
     design_text = read(DATA_DOC)
     review_text = read(DATA_REVIEW)

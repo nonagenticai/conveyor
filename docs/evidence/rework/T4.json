@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "T4 is closed",
-      "detail": "project T4 is closed",
+      "detail": "project T4 is active",
       "id": "T4-project",
       "kind": "snapshot",
       "result": "pass",
@@ -106,10 +106,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b639-e644-7847-81c9-e3dfa9531b18: every value input is zero, 01a2b639-e65f-77db-9f7d-a3283057e842: every value input is zero, 01a2b639-e67c-78da-a8b4-3fa66cae38ed: every value input is zero, 01a2b639-e696-7b53-bec9-da160accfdcd: every value input is zero, 01a2b639-e6b0-719f-b651-205db2a905ed: every value input is zero, 01a2b639-e6c9-75b5-a544-43b3b547d356: every value input is zero, 01a2b639-e6e2-776e-b88a-468c0d5b58dc: every value input is zero, 01a2b639-e6fc-72d4-8b3f-aac59dd0d872: every value input is zero, 01a2b639-e715-731a-a90c-8f9fa3e179ff: every value input is zero",
       "id": "T4-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -142,24 +142,86 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T4, std-safe-epic-t4:T4",
       "id": "T4-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), std-safe-epic-t4:T4 (P1)",
       "id": "T4-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every T4 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source d42651b96bd2342223e32f47a276990c491e25c4 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-22.1, svc-22.2, svc-22.3, svc-22.4",
+      "id": "T4-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
-      "command": "python3 -I scripts/check-t4-coach-gate.py --self-test",
+      "command": "python3 -I scripts/check-t4-coach-gate.py --check",
+      "content": {
+        "check_id": "",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy",
+          "crates/actions/tests/coach.rs::the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy",
+          "crates/actions/tests/coach.rs::a_duplicate_remedy_is_refused",
+          "crates/actions/tests/coach.rs::a_repeat_signature_escalates_instead_of_a_second_card",
+          "crates/actions/tests/coach.rs::an_escalated_signature_is_not_retried",
+          "crates/actions/tests/coach.rs::a_failed_coach_run_never_opens_a_coach_card",
+          "crates/actions/tests/coach.rs::a_nested_coach_run_is_refused",
+          "crates/actions/tests/coach.rs::a_coach_card_cannot_be_created_through_the_public_path",
+          "crates/actions/tests/coach.rs::the_coach_chain_settles_at_one_card",
+          "crates/actions/tests/coach.rs::a_systemic_class_opens_one_measured_kata",
+          "crates/actions/tests/coach.rs::a_systemic_class_without_a_pinned_instrument_escalates",
+          "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
+        ],
+        "output_digest": "sha256:70fac9244cfdc30ff50be04427315977356d3b361fa37b49b635df009515bb86",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t4-coach-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {
+          "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
+          "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
+          "crates/actions/src/board/pull.rs": "sha256:452dfaceb06f28fa3541fc985acf90d027afa765f2c5900eca037c87003845dc",
+          "crates/actions/src/process/step.rs": "sha256:cd2e6013c56ad7ce18345487c924520dd89ffc20fe4391a123498bcfa000bd83",
+          "crates/actions/src/invoke.rs": "sha256:8daeec06b8060308181b1af0249a7464533feade283c2999ec200e1987fa7035",
+          "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
+          "crates/store/src/coach.rs": "sha256:d907e4e7decfa4e57466b2673388d36793e36315a0086b63322cbc5e4f3bd732",
+          "crates/store/src/kata.rs": "sha256:15058c87361bae41e971e4a8eb8401485ae234d2793081064077ff4e6927b4be"
+        },
+        "test_files": {
+          "crates/actions/tests/coach.rs": "sha256:c85f62ca5aeae03fe611a5ca388b608d113324b5ca0257a39802317aaf9aa5ed",
+          "crates/actions/tests/support/mod.rs": "sha256:020e6570b41f7d6b466d452c9aabf56c18e7529b31db0b8923f6833b6546d3f2"
+        },
+        "tests_passed": [
+          "crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy",
+          "crates/actions/tests/coach.rs::the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy",
+          "crates/actions/tests/coach.rs::a_duplicate_remedy_is_refused",
+          "crates/actions/tests/coach.rs::a_repeat_signature_escalates_instead_of_a_second_card",
+          "crates/actions/tests/coach.rs::an_escalated_signature_is_not_retried",
+          "crates/actions/tests/coach.rs::a_failed_coach_run_never_opens_a_coach_card",
+          "crates/actions/tests/coach.rs::a_nested_coach_run_is_refused",
+          "crates/actions/tests/coach.rs::a_coach_card_cannot_be_created_through_the_public_path",
+          "crates/actions/tests/coach.rs::the_coach_chain_settles_at_one_card",
+          "crates/actions/tests/coach.rs::a_systemic_class_opens_one_measured_kata",
+          "crates/actions/tests/coach.rs::a_systemic_class_without_a_pinned_instrument_escalates",
+          "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
+        ]
+      },
       "description": "the named coach tests exercise the gate: an injected failure yields exactly one coach card and one remedy; a repeat signature escalates instead of a second card; no coach card about a coach card; a systemic class opens a kata; a duplicate remedy is refused",
       "detail": "exit 0",
       "exit": 0,
@@ -168,31 +230,88 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t4-coach-gate: 4 clauses and 12 tests are mapped, annotated and assert\n"
+      "stdout": "t4-coach-gate: evidence at e3ec03e76dbc9e080670cb551493de7cbca8d807 covers all 12 named tests\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t4_svc_proof.sh svc-22.1",
+      "description": "the svc-22.1 scenario harness passes: an interruption yields one coach card, one triage and one remedy (crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T4-scenario-svc-22.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: svc-22.1 an interruption yields one coach card, one triage and one remedy \u2014 crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy is defined and un-ignored\nt4_svc_proof: svc-22.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t4_svc_proof.sh svc-22.2",
+      "description": "the svc-22.2 scenario harness passes: a low-confidence triage routes to ask and opens a human gate (crates/actions/tests/coach.rs::a_low_confidence_triage_routes_to_ask)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T4-scenario-svc-22.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: svc-22.2 a low-confidence triage routes to ask and opens a human gate \u2014 crates/actions/tests/coach.rs::a_low_confidence_triage_routes_to_ask is defined and un-ignored\nt4_svc_proof: svc-22.2 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t4_svc_proof.sh svc-22.3",
+      "description": "the svc-22.3 scenario harness passes: a repeat signature escalates instead of opening a second card (crates/actions/tests/coach.rs::a_repeat_signature_escalates_instead_of_a_second_card)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T4-scenario-svc-22.3",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: svc-22.3 a repeat signature escalates instead of opening a second card \u2014 crates/actions/tests/coach.rs::a_repeat_signature_escalates_instead_of_a_second_card is defined and un-ignored\nt4_svc_proof: svc-22.3 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t4_svc_proof.sh svc-22.4",
+      "description": "the svc-22.4 scenario harness passes: a systemic class opens one measured kata (crates/actions/tests/coach.rs::a_systemic_class_opens_one_measured_kata)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T4-scenario-svc-22.4",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: svc-22.4 a systemic class opens one measured kata \u2014 crates/actions/tests/coach.rs::a_systemic_class_opens_one_measured_kata is defined and un-ignored\nt4_svc_proof: svc-22.4 ok\n"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T4-project, T4-baseline, T4-charter, T4-closure-outputs, T4-contract, T4-review, T4-closure-gate, T4-waivers, T4-pi-cadence, T4-pi-plan, T4-pi-objectives, T4-wsjf, T4-demo-credits, T4-lessons, T4-product, T4-artefact-standard, T4-rework, T4-coach-gate",
+      "detail": "the gate check 'T4-wsjf' did not pass; the gate check 'T4-artefact-standard' did not pass; the gate check 'T4-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T4-wsjf (P0): WBS nodes without WSJF inputs: 01a2b639-e644-7847-81c9-e3dfa9531b18: every value input is zero, 01a2b639-e65f-77db-9f7d-a3283057e842: every value input is zero, 01a2b639-e67c-78da-a8b4-3fa66cae38ed: every value input is zero, 01a2b639-e696-7b53-bec9-da160accfdcd: every value input is zero, 01a2b639-e6b0-719f-b651-205db2a905ed: every value input is zero, 01a2b639-e6c9-75b5-a544-43b3b547d356: every value input is zero, 01a2b639-e6e2-776e-b88a-468c0d5b58dc: every value input is zero, 01a2b639-e6fc-72d4-8b3f-aac59dd0d872: every value input is zero, 01a2b639-e715-731a-a90c-8f9fa3e179ff: every value input is zero",
+    "T4-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T4, std-safe-epic-t4:T4",
+    "T4-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), std-safe-epic-t4:T4 (P1)",
+    "gate (P0): the gate check 'T4-wsjf' did not pass; the gate check 'T4-artefact-standard' did not pass; the gate check 'T4-rework' did not pass"
+  ],
   "gate": "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata",
-  "generated_at": "2026-12-16T16:07:50.424861+00:00",
+  "generated_at": "2026-12-29T17:12:57.586676+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T4.toml",
   "name": "Kanban coach",
   "project": "T4",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T14:38:59.448137+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

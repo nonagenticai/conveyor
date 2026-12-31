@@ -1,0 +1,763 @@
+{
+  "meta": {
+    "schema": "conveyor.audit.live-baseline/1",
+    "collected_at_utc": "2026-12-26T07:24:27Z",
+    "tenant": "nonagentic",
+    "base_url": "https://conveyor.nonagentic.ai",
+    "worktree": "<repo>",
+    "branch": "lane/architecture-buildout",
+    "head": "e0e8c653d361bf7105c6c84828502fa392ac2007",
+    "origin_main": "9226a38fe9dc87e86c87f13fca383e05f126b4b1",
+    "read_only": true,
+    "notes": "All reads; no writes to git/repo/live state. Credentials minted in-memory by helper, never printed."
+  },
+  "deployment_identity": {
+    "pods": [
+      {
+        "name": "conveyor-86c5cd6895-7mvf7",
+        "node": "<node>",
+        "ready": "2/2",
+        "status": "Running",
+        "restarts": 0,
+        "imageID_conveyor": "ghcr.io/nonagenticai/conveyor@sha256:78aa6dd338b9db4cc36370c1db6f9bc7cd56a2fbc9f890207f3a67f1602b4767"
+      },
+      {
+        "name": "conveyor-86c5cd6895-h2wm9",
+        "node": "<node>",
+        "ready": "2/2",
+        "status": "Running",
+        "restarts": 0,
+        "imageID_conveyor": "ghcr.io/nonagenticai/conveyor@sha256:78aa6dd338b9db4cc36370c1db6f9bc7cd56a2fbc9f890207f3a67f1602b4767"
+      },
+      {
+        "name": "conveyor-worker-84f4df6fbc-vjwrq",
+        "node": "<node>",
+        "ready": "1/1",
+        "status": "Running",
+        "restarts": 0,
+        "imageID_conveyor": "ghcr.io/nonagenticai/conveyor@sha256:78aa6dd338b9db4cc36370c1db6f9bc7cd56a2fbc9f890207f3a67f1602b4767"
+      },
+      {
+        "name": "conveyor-record-worker-5858c898bd-v95xw",
+        "node": "<node>",
+        "ready": "1/1",
+        "status": "Running",
+        "restarts": 0,
+        "imageID_conveyor": "ghcr.io/nonagenticai/conveyor@sha256:78aa6dd338b9db4cc36370c1db6f9bc7cd56a2fbc9f890207f3a67f1602b4767"
+      }
+    ],
+    "conveyor_git_sha": "9226a38fe9dc87e86c87f13fca383e05f126b4b1",
+    "conveyor_build_time": "2026-12-26T01:54:44Z",
+    "deployed_commit_subject": "9226a38fe9 #3742 docs: record the dropped code-owner review requirement in CODEOWNERS, CONTRIBUTING and the owner-review policy harness (#3743)",
+    "deployed_equals_origin_main": true,
+    "deployed_equals_pr3758_head": false,
+    "container_image_ref": "ghcr.io/nonagenticai/conveyor:latest@sha256:78aa6dd338b9db4cc36370c1db6f9bc7cd56a2fbc9f890207f3a67f1602b4767",
+    "container_image_id_digest": "ghcr.io/nonagenticai/conveyor@sha256:78aa6dd338b9db4cc36370c1db6f9bc7cd56a2fbc9f890207f3a67f1602b4767",
+    "local_image_config_digest": "sha256:b622065924724fb343bf48e1f185fe44a6487c0d8fb86c3c77bb533e29cde50d",
+    "design_pack_sync_image": "registry.k8s.io/git-sync/git-sync:v4.7.1@sha256:c5e1976da735bf0b53979f079a07475d77174c51863cd084e928ff6074480717",
+    "migrator": {
+      "container": "migrate (init)",
+      "exit_code": 0,
+      "log_line": "migrations applied and runtime grants re-applied",
+      "migrations_applied_count": 284,
+      "highest_applied": "0289_produce_qc_result.sql",
+      "highest_evidence": "deployed commit 9226a38fe9 has 284 migration .sql files ending 0289_produce_qc_result.sql; migrate log prints count 284 only; PR head e0e8c653d3 adds 0290_sales_acceptance_invoice_bridge.sql (285 files)",
+      "migrations_at_deployed_commit": 284,
+      "migrations_at_pr_head": 285,
+      "migration_0290_in_pr_head": true,
+      "migration_0290_applied_live": false
+    },
+    "health": {
+      "GET /health": {
+        "http": 200,
+        "body": {
+          "status": "ok"
+        }
+      },
+      "GET /health/ready": {
+        "http": 200,
+        "body": {
+          "status": "ok",
+          "components": {
+            "database": {
+              "status": "ok"
+            },
+            "action_registry": {
+              "status": "ok"
+            },
+            "worker": {
+              "status": "ok"
+            }
+          }
+        }
+      }
+    },
+    "actions": {
+      "endpoint": "GET /api/actions (approver bearer; role-filtered manifest)",
+      "http": 200,
+      "generated_at": "2026-12-26T07:18:45.522955844Z",
+      "total_role_filtered_actions": 1412,
+      "required_six_present": {
+        "erp.invoice_from_acceptance": false,
+        "media.qa_page": false,
+        "content.qa_record": false,
+        "content.build_verify": false,
+        "content.page_list": false,
+        "content.page_get": false
+      },
+      "all_six_present": false,
+      "missing_actions_vs_pr_head_actions_json": [
+        "content.build_verify",
+        "content.page_get",
+        "content.page_list",
+        "content.qa_record",
+        "erp.invoice_from_acceptance",
+        "media.qa_page",
+        "studio.propose"
+      ],
+      "pr_head_actions_doc_count": 1419,
+      "live_actions_absent_from_pr_doc": [],
+      "selected_family_counts": {
+        "architecture": 45,
+        "strategy": 15,
+        "benefits": 23,
+        "models": 16,
+        "procedures": 13,
+        "development_projects": 14,
+        "projects": 24,
+        "content": 19,
+        "media": 30,
+        "erp": 38
+      }
+    },
+    "pr_3758": {
+      "number": 3758,
+      "url": "https://github.com/nonagenticai/conveyor/pull/3758",
+      "state": "CLOSED",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "mergedAt": null,
+      "mergeCommit": null,
+      "closedAt": "2026-12-26T07:21:51Z",
+      "headRefOid": "e0e8c653d361bf7105c6c84828502fa392ac2007",
+      "headRefName": "issue/2942-content-qa-build-verify",
+      "baseRefName": "main",
+      "title": "arch: ship CONTENT WP3/WP5, 512 KiB model cap, invoice bridge, prepared ADM acts and ARCH companion projects",
+      "open_pr_at_same_head": false,
+      "note": "Live GitHub reports PR #3758 CLOSED without merge (7 open PRs inspected; none at e0e8c653d3 and none matching the buildout title)."
+    }
+  },
+  "model_conveyor_strategy": {
+    "id": "01a2ab48-538a-7352-9853-81191838d917",
+    "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+    "project_key": "ARCH-BIZ",
+    "title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+    "language": "archimate",
+    "language_version": "3.2",
+    "version": 1,
+    "head_revision": 0,
+    "published_revision_id": null,
+    "published": false,
+    "created_at": "2026-12-25T03:39:33.335744Z",
+    "updated_at": "2026-12-25T03:39:33.335744Z",
+    "meta": {
+      "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_key": "CONVEYOR-STRATEGY"
+    },
+    "latest_validation_run": {
+      "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+      "created_at": "2026-12-25T03:59:33.073454Z",
+      "findings": [],
+      "id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+      "ruleset": "conveyor-archimate-3.2-v1",
+      "ruleset_version": "2",
+      "status": "ok"
+    },
+    "latest_validation_run_bytes_or_size_field_present": false,
+    "completeness": {
+      "elements": 164,
+      "empty_views": 0,
+      "isolated": 0,
+      "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+      "relationships": 318,
+      "score": 0.9878048780487805,
+      "undrawn": 2
+    },
+    "gaps": {
+      "gaps": [
+        {
+          "code": "undrawn_element",
+          "element_id": "01a2ab4e-d6c6-73a7-8398-30ccd4be1290",
+          "message": "BR-39 T8 knowledge job seat is not drawn on any view"
+        },
+        {
+          "code": "undrawn_element",
+          "element_id": "01a2ab4e-e6dd-7b19-9a4b-f51ed8968761",
+          "message": "BR-40 C2 data-architecture owner seat is not drawn on any view"
+        }
+      ],
+      "model_id": "01a2ab48-538a-7352-9853-81191838d917"
+    },
+    "serialized_graph_bytes_reported_in_repo_evidence": 329083,
+    "serialized_graph_bytes_source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; not exposed by any live read action (models.get latest_validation_run carries no bytes/size)",
+    "deployed_revision_content_max_bytes": 262144,
+    "deployed_revision_content_max_bytes_evidence": "git show 9226a38fe9:crates/domain/src/model.rs REVISION_CONTENT_MAX_BYTES = 256 * 1024",
+    "pr_head_revision_content_max_bytes": 524288,
+    "pr_head_revision_content_max_bytes_evidence": "worktree crates/domain/src/model.rs REVISION_CONTENT_MAX_BYTES = 512 * 1024 (line 191)",
+    "can_publish_under_pr_head_512kib_cap": true,
+    "can_publish_on_current_live_build": false,
+    "publish_verdict": "Current live build (9226a38f) has the 256 KiB (262,144 B) cap, so the 329,083-byte graph would still be refused 422 (session-30 live evidence). The PR #3758 build raises the cap to 512 KiB (524,288 B) and 329,083 < 524,288 with validation status ok, so it fits once that build is merged+deployed; PR #3758 is CLOSED unmerged, so the 512 KiB cap is not live."
+  },
+  "project_arch_prelim": {
+    "project": {
+      "id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "key": "ARCH-PRELIM",
+      "name": "ARCH-PRELIM \u2014 Preliminary foundations, governance & harness",
+      "status": "active",
+      "version": 3,
+      "project_type_code": "development",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "parent_project_id": null,
+      "boards": [
+        {
+          "id": "01a29281-eac5-7de5-8bb3-d59e0d761530",
+          "name": "Board",
+          "version": 1
+        }
+      ],
+      "meta_summary": {
+        "tranche": 17,
+        "start_state": "started",
+        "track": "architecture",
+        "measured_status": "proposed"
+      }
+    },
+    "contracts": {
+      "count": 2,
+      "by_kind": {
+        "request_for_architecture": 1,
+        "statement_of_architecture_work": 1
+      },
+      "by_status": {
+        "live": 2
+      },
+      "items": [
+        {
+          "id": "01a2ab51-3d24-73b6-9fc9-53b2367a08f4",
+          "title": "Request for Architecture Work \u2014 compliance-review coverage gap (G-07)",
+          "kind": "request_for_architecture",
+          "status": "live",
+          "version": 2,
+          "phase_code": "h"
+        },
+        {
+          "id": "01a2ab51-01d4-7076-9b2f-655f40470ccb",
+          "title": "Statement of Architecture Work \u2014 conveyor architecture capability buildout (Phase A)",
+          "kind": "statement_of_architecture_work",
+          "status": "live",
+          "version": 2,
+          "phase_code": "a"
+        }
+      ]
+    },
+    "artifacts": {
+      "count": 20,
+      "by_status": {
+        "approved": 20
+      },
+      "by_kind": {
+        "diagram": 6,
+        "catalog": 10,
+        "matrix": 4
+      },
+      "by_phase_code": {
+        "d": 7,
+        "preliminary": 2,
+        "h": 2,
+        "g": 1,
+        "e": 4,
+        "a": 4
+      },
+      "model_binding_counts": {
+        "unbacked": 20
+      }
+    },
+    "procedures": {
+      "total_rows_all_versions": 636,
+      "status_counts": {
+        "published": 598,
+        "retired": 38
+      },
+      "distinct_keys": 599,
+      "distinct_published_keys": 598,
+      "distinct_retired_keys": 25,
+      "draft_rows": 0,
+      "architecture_strategy_governance_related_keys_present": [
+        "architecture_task.* (published, ready v11; retired v1-v10)",
+        "architecture_epic.*, architecture_spike.*, architecture_subtask.*, architecture_refactoring.*, architecture_baseline_harvest.*",
+        "cap.architecture.*.sop (5, published)",
+        "tranche_review (published v3)",
+        "programme_cadence_lifecycle (published v3)"
+      ],
+      "governance_or_architecture_role_procedure_keys_missing": [
+        "design_board",
+        "waiver",
+        "governance",
+        "rcda",
+        "maturity",
+        "runway",
+        "skill",
+        "PR-ARCH-01..14 / programme_architect / solution_architect / domain_architect"
+      ]
+    },
+    "boards": {
+      "all_kinds": [
+        {
+          "id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+          "key": "conveyor-architecture-board",
+          "name": "Conveyor Architecture Board",
+          "kind": "architecture_board",
+          "status": "active",
+          "version": 2
+        },
+        {
+          "id": "01a210c8-579b-7808-bc32-aef8899b0b7a",
+          "key": "t19f-live-gate-board",
+          "name": "T19F live-gate board",
+          "kind": "architecture_board",
+          "status": "active",
+          "version": 2
+        }
+      ],
+      "design_board_kind_count": 0
+    },
+    "all_contracts_summary": {
+      "total": 325,
+      "by_kind": {
+        "request_for_architecture": 6,
+        "statement_of_architecture_work": 108,
+        "delivery_contract": 170,
+        "statement_of_intent": 41
+      },
+      "by_status": {
+        "live": 155,
+        "draft": 1,
+        "superseded": 169
+      },
+      "titles_containing_F-04": 0,
+      "titles_containing_G-05": 0,
+      "arch_projects_with_delivery_contract": [],
+      "arch_projects_with_statement_of_intent": []
+    },
+    "F_04_delivery_contract_exists": false,
+    "G_05_statement_of_intent_exists": false,
+    "F_04_G_05_verdict": "Absent live. ARCH-PRELIM has only request_for_architecture (G-07) and statement_of_architecture_work (Phase A) live v2; no delivery_contract or statement_of_intent for ARCH-PRELIM or any ARCH-* project (0 each). Repo ADM-PHASES.md records ADM-F-GAP-04 and ADM-G-GAP-05 open live-pending and notes contract bodies were placeholders not authored in session 30."
+  },
+  "companion_projects": {
+    "ARCH-PRELIM": {
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "project_status": "active",
+      "models_count": 1,
+      "models": [
+        {
+          "id": "01a2ab51-d8f7-7e13-b522-4c76cce01a3c",
+          "title": "Conveyor \u2014 Technology Architecture (Phase D, HLD)",
+          "version": 2,
+          "head_revision": 1,
+          "published_revision_id": "01a2ab55-6e04-7a33-9b6e-9338e00c96de",
+          "meta": {
+            "authoring_key": "conveyor-technology-archimate-d-hld-v1",
+            "phase_code": "d",
+            "plateau": "hld",
+            "project_key": "CONVEYOR-TECHNOLOGY"
+          }
+        }
+      ],
+      "artifacts": {
+        "count": 20,
+        "by_status": {
+          "approved": 20
+        },
+        "by_kind": {
+          "diagram": 6,
+          "catalog": 10,
+          "matrix": 4
+        },
+        "by_phase_code": {
+          "d": 7,
+          "preliminary": 2,
+          "h": 2,
+          "g": 1,
+          "e": 4,
+          "a": 4
+        },
+        "model_binding_counts": {
+          "unbacked": 20
+        }
+      },
+      "contracts": {
+        "count": 2,
+        "by_kind": {
+          "request_for_architecture": 1,
+          "statement_of_architecture_work": 1
+        },
+        "by_status": {
+          "live": 2
+        },
+        "items": [
+          {
+            "id": "01a2ab51-3d24-73b6-9fc9-53b2367a08f4",
+            "title": "Request for Architecture Work \u2014 compliance-review coverage gap (G-07)",
+            "kind": "request_for_architecture",
+            "status": "live",
+            "version": 2,
+            "phase_code": "h"
+          },
+          {
+            "id": "01a2ab51-01d4-7076-9b2f-655f40470ccb",
+            "title": "Statement of Architecture Work \u2014 conveyor architecture capability buildout (Phase A)",
+            "kind": "statement_of_architecture_work",
+            "status": "live",
+            "version": 2,
+            "phase_code": "a"
+          }
+        ]
+      }
+    },
+    "ARCH-BIZ": {
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "project_status": "active",
+      "models_count": 1,
+      "models": [
+        {
+          "id": "01a2ab48-538a-7352-9853-81191838d917",
+          "title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+          "version": 1,
+          "head_revision": 0,
+          "published_revision_id": null,
+          "meta": {
+            "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+            "phase_code": "b",
+            "plateau": "hld",
+            "project_key": "CONVEYOR-STRATEGY"
+          }
+        }
+      ],
+      "artifacts": {
+        "count": 5,
+        "by_status": {
+          "approved": 5
+        },
+        "by_kind": {
+          "diagram": 4,
+          "catalog": 1
+        },
+        "by_phase_code": {
+          "b": 4,
+          "f": 1
+        },
+        "model_binding_counts": {
+          "unbacked": 5
+        }
+      },
+      "contracts": {
+        "count": 0,
+        "by_kind": {},
+        "by_status": {},
+        "items": []
+      }
+    },
+    "ARCH-DATA": {
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "project_status": "active",
+      "models_count": 0,
+      "models": [],
+      "artifacts": {
+        "count": 4,
+        "by_status": {
+          "approved": 4
+        },
+        "by_kind": {
+          "catalog": 1,
+          "diagram": 3
+        },
+        "by_phase_code": {
+          "c": 4
+        },
+        "model_binding_counts": {
+          "unbacked": 4
+        }
+      },
+      "contracts": {
+        "count": 0,
+        "by_kind": {},
+        "by_status": {},
+        "items": []
+      }
+    },
+    "ARCH-MODEL": {
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "project_status": "active",
+      "models_count": 0,
+      "models": [],
+      "artifacts": {
+        "count": 0,
+        "by_status": {},
+        "by_kind": {},
+        "by_phase_code": {},
+        "model_binding_counts": {}
+      },
+      "contracts": {
+        "count": 0,
+        "by_kind": {},
+        "by_status": {},
+        "items": []
+      }
+    },
+    "ARCH-PRINCIPLES": {
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "project_status": "active",
+      "models_count": 0,
+      "models": [],
+      "artifacts": {
+        "count": 2,
+        "by_status": {
+          "approved": 2
+        },
+        "by_kind": {
+          "diagram": 2
+        },
+        "by_phase_code": {
+          "preliminary": 2
+        },
+        "model_binding_counts": {
+          "unbacked": 2
+        }
+      },
+      "contracts": {
+        "count": 0,
+        "by_kind": {},
+        "by_status": {},
+        "items": []
+      }
+    },
+    "resolution": {
+      "method": "GET /api/projects (approver bearer) -> 50 items page with next_cursor; all five ARCH project ids found; status active",
+      "development_projects_list": {
+        "exit": 0,
+        "count": 11,
+        "arch_rows": 0,
+        "note": "development_projects.list rows are repo/issue-tracked units (T6, S13, etc.), not the ARCH programme projects"
+      },
+      "programmes_get": {
+        "exit": 0,
+        "note": "returned programme header only (no project list)"
+      }
+    }
+  },
+  "benefit_3186": {
+    "profile_id": "01a27f47-4899-7328-aeee-80f416ff1699",
+    "reference": "B10",
+    "description": "Content production (text, stills, audio) usable in campaigns",
+    "status": "draft",
+    "version": 5,
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_id": "01a27f47-2d6d-7559-8c0e-9a1de884cc11",
+    "baseline": {
+      "evidence": {
+        "instrument": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+        "note": "no production run is metered yet; media (23) and studio (24) action families are served on main, the campaign handoff family is partly on main",
+        "reference": "B10",
+        "value": 0
+      },
+      "measured_at": "2026-12-16T00:00:00+00:00",
+      "method": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+      "unit": "metered production runs (M1 BL-04)",
+      "value": 0.0
+    },
+    "target": "text, still and audio production each resolve to a registered, metered action, and a campaign's assets land as conveyor documents with their cost recorded against the programme budget",
+    "measurement_list": [
+      {
+        "actual_value": 0.0,
+        "benefit_id": "01a27f47-4899-7328-aeee-80f416ff1699",
+        "evidence": {
+          "instrument": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+          "note": "no production run is metered yet; media (23) and studio (24) action families are served on main, the campaign handoff family is partly on main",
+          "reference": "B10",
+          "value": 0
+        },
+        "id": "01a29799-d353-7d2c-96d8-914977a11519",
+        "kind": "baseline",
+        "measured_at": "2026-12-16T00:00:00Z",
+        "method": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "target_value": null,
+        "tranche_id": null,
+        "unit": "metered production runs (M1 BL-04)"
+      },
+      {
+        "actual_value": 0.0,
+        "benefit_id": "01a27f47-4899-7328-aeee-80f416ff1699",
+        "evidence": {
+          "instrument": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+          "note": "no production run is metered yet; media (23) and studio (24) action families are served on main, the campaign handoff family is partly on main",
+          "reference": "B10",
+          "value": 0
+        },
+        "id": "01a27f96-e359-7e51-98be-0c698af557b1",
+        "kind": "baseline",
+        "measured_at": "2026-12-16T00:00:00Z",
+        "method": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "target_value": null,
+        "tranche_id": null,
+        "unit": "metered production runs (M1 BL-04)"
+      }
+    ],
+    "session_30_evidence": "docs/architecture-buildout session-30 README records benefits.baseline on B10 refused 409 benefit_change_required: approved benefit_profile gate + placeholder baseline 0.0; benefits.baseline has no change_id input; a change request is required (repo evidence, not re-executed)."
+  },
+  "missing_surfaces_blocking_live_use": [
+    "PR #3758 (head e0e8c653d3, 512 KiB cap + CONTENT WP3/WP5 + invoice bridge + prepared ADM acts/ARCH companions) is CLOSED unmerged; live runs origin/main 9226a38f. None of the PR's changes are live.",
+    "All six required new actions are absent from live /api/actions (1412 live vs 1419 in PR actions.json): erp.invoice_from_acceptance, media.qa_page, content.qa_record, content.build_verify, content.page_list, content.page_get (plus studio.propose).",
+    "Migration 0290_sales_acceptance_invoice_bridge.sql not applied live (284 applied, highest 0289_produce_qc_result.sql).",
+    "CONVEYOR-STRATEGY model (164 elements/318 relationships/5 views, validation ok) is unpublished (published_revision_id absent) and cannot publish on live: 329,083-byte graph exceeds the live 256 KiB (262,144 B) revision.content cap. The 512 KiB cap exists only in PR #3758 (not deployed). After deploy it fits (329,083 < 524,288).",
+    "All 31 approved ARCH artefacts across ARCH-PRELIM/ARCH-BIZ/ARCH-DATA/ARCH-PRINCIPLES have model_binding='unbacked' (no model binding), so model-backed artefact staleness/gate proof is absent; the Phase B business artefacts are unbacked because the model could not publish.",
+    "Missing ARCH-PRELIM contracts: no delivery_contract (ADM-F-GAP-04) and no statement_of_intent (ADM-G-GAP-05); Phase-G gate (assert_phase_g_tx) requires live delivery_contract + review + statement_of_intent, so phase advance/Phase-G compliance is blocked.",
+    "No published governance/architecture role procedures: procedures.list has 0 keys for design_board, waiver, governance, rcda, maturity, runway, PR-ARCH-01..14/programme_architect/solution_architect/domain_architect; 0 draft procedure rows. Session-30 evidence says PR-ARCH-01..14 five structured procedure documents were not authored.",
+    "No Design Board governance body live: architecture.board_list kind=design_board returns 0 (only 2 architecture_board entries exist).",
+    "ARCH-MODEL project (01a29282-86e1-788b-8aaf-0b0dae1aa37d) is active but has 0 models, 0 artefacts, 0 contracts.",
+    "Benefit #3186 B10 baseline is status draft v5 with baseline 0.0 (unit: metered production runs, measured 2026-12-16, 'no production run is metered yet'); approved-profile change control (benefits.baseline lacks change_id) blocks updating it (session-30 409 benefit_change_required).",
+    "Live design console: /design/architecture.js (HTTP 200) matches origin/main sha 71bbf26c..., not the PR worktree version e0e0438d...; PR design console changes and the ARCH docs are not in the live design pack. /design/ and /design/data/coverage.json are up (200)."
+  ],
+  "commands_and_status": [
+    {
+      "cmd": "conveyor-ctl doctor",
+      "exit": 0,
+      "result": "conveyor doctor: OK \u2014 programme 'conveyor buildout' is active"
+    },
+    {
+      "cmd": "curl -sS -w '%{http_code}' https://conveyor.nonagentic.ai/health",
+      "exit": 0,
+      "result": "HTTP 200 {\"status\":\"ok\"}"
+    },
+    {
+      "cmd": "curl -sS -w '%{http_code}' https://conveyor.nonagentic.ai/health/ready",
+      "exit": 0,
+      "result": "HTTP 200 components database/action_registry/worker ok"
+    },
+    {
+      "cmd": "kubectl -n conveyor get pods -o wide",
+      "exit": 0,
+      "result": "4 pods Running (2 conveyor deploy replicas, worker, record-worker)"
+    },
+    {
+      "cmd": "kubectl -n conveyor exec deploy/conveyor -c conveyor -- sh -c 'env | grep -E CONVEYOR_GIT_SHA|BUILD'",
+      "exit": 0,
+      "result": "CONVEYOR_GIT_SHA=9226a38f..., CONVEYOR_BUILD_TIME=2026-12-26T01:54:44Z (same on all 4 pods)"
+    },
+    {
+      "cmd": "kubectl -n conveyor get pods -o json | jq imageID",
+      "exit": 0,
+      "result": "ghcr.io/nonagenticai/conveyor@sha256:78aa6dd3..."
+    },
+    {
+      "cmd": "kubectl -n conveyor logs conveyor-86c5cd6895-7mvf7 -c migrate",
+      "exit": 0,
+      "result": "migrations applied and runtime grants re-applied, migrations: 284; init exitCode 0"
+    },
+    {
+      "cmd": "/tmp/s30-approver_call.py /api/actions",
+      "exit": 0,
+      "result": "HTTP 200; 1412 actions; generated_at 2026-12-26T07:18:45.522955844Z; all six required actions absent"
+    },
+    {
+      "cmd": "/tmp/s30-approver_call.py /api/projects",
+      "exit": 0,
+      "result": "HTTP 200; 50 items + next_cursor; ARCH-BIZ/DATA/MODEL/PRELIM/PRINCIPLES ids resolved active"
+    },
+    {
+      "cmd": "conveyor-ctl models.get id=01a2ab48-538a-7352-9853-81191838d917",
+      "exit": 0,
+      "result": "version 1, head_revision 0, published_revision_id absent, validation status ok content_hash 02c3ccab..."
+    },
+    {
+      "cmd": "conveyor-ctl models.completeness model_id=01a2ab48-538a-7352-9853-81191838d917",
+      "exit": 0,
+      "result": "elements 164, relationships 318, empty_views 0, isolated 0, undrawn 2, score 0.9878"
+    },
+    {
+      "cmd": "conveyor-ctl models.gaps model_id=01a2ab48-538a-7352-9853-81191838d917",
+      "exit": 0,
+      "result": "2 undrawn_element gaps (BR-39, BR-40)"
+    },
+    {
+      "cmd": "conveyor-ctl architecture.contracts_list project_id=01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "exit": 0,
+      "result": "2 items: RfAW G-07 live v2; SoAW Phase A live v2"
+    },
+    {
+      "cmd": "conveyor-ctl architecture.artifacts_list project_id=01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "exit": 0,
+      "result": "20 items, all approved, all model_binding unbacked"
+    },
+    {
+      "cmd": "conveyor-ctl procedures.list paginated (limit 500, 4 pages)",
+      "exit": 0,
+      "result": "636 rows: 598 published, 38 retired, 0 draft; 599 distinct keys"
+    },
+    {
+      "cmd": "conveyor-ctl architecture.board_list {}",
+      "exit": 0,
+      "result": "2 architecture_board entries, both active v2; kind=design_board -> 0"
+    },
+    {
+      "cmd": "conveyor-ctl architecture.contracts_list {}",
+      "exit": 0,
+      "result": "325 items: delivery_contract 170, request_for_architecture 6, statement_of_architecture_work 108, statement_of_intent 41; status live 155, superseded 169, draft 1; 0 titles F-04/G-05"
+    },
+    {
+      "cmd": "conveyor-ctl development_projects.list limit=200",
+      "exit": 0,
+      "result": "11 rows; none ARCH"
+    },
+    {
+      "cmd": "conveyor-ctl benefits.get id=01a27f47-4899-7328-aeee-80f416ff1699",
+      "exit": 0,
+      "result": "B10, status draft v5, baseline value 0.0 measured 2026-12-16"
+    },
+    {
+      "cmd": "conveyor-ctl benefits.measurement_list benefit_id=01a27f47-4899-7328-aeee-80f416ff1699",
+      "exit": 0,
+      "result": "2 baseline rows, actual_value 0.0, target null"
+    },
+    {
+      "cmd": "conveyor-ctl models.list project_id=<ARCH companions>; architecture.artifacts_list/contracts_list",
+      "exit": 0,
+      "result": "counts as recorded under companion_projects"
+    },
+    {
+      "cmd": "gh pr view 3758 --json state,mergedAt,closedAt,mergeCommit,headRefOid,headRefName",
+      "exit": 0,
+      "result": "state CLOSED, mergedAt null, mergeCommit null, closedAt 2026-12-26T07:21:51Z, headRefOid e0e8c653d3, headRefName issue/2942-content-qa-build-verify"
+    },
+    {
+      "cmd": "curl https://conveyor.nonagentic.ai/design/architecture.js | sha256",
+      "exit": 0,
+      "result": "HTTP 200 144853 bytes sha 71bbf26c... (= origin/main, != worktree e0e0438d...)"
+    },
+    {
+      "cmd": "kubectl -n conveyor exec deploy/conveyor -c conveyor -- conveyor migrate --help",
+      "exit": 0,
+      "result": "read-only help printed; no migrate applied"
+    }
+  ],
+  "unknowns_and_limits": [
+    "Exact highest applied migration is inferred from the deployed commit's migration tree (284 files ending 0289) plus migrate log count 284; the migrate log does not print a highest version and no SQL query was run (read-only action path only).",
+    "Exact serialized graph bytes (329,083) comes from committed session-30 evidence, not a live read; live models.get exposes no bytes/size field.",
+    "Live model.publish was not invoked (write action; read-only audit); publish refusal on live 256 KiB cap is inferred from deployed constant + session-30 evidence.",
+    "The two baseline measurement rows for B10 are both present; the audit did not test whether benefits.baseline refuses again (session-30 evidence only).",
+    "Role-filtered actions count (1412) is for the approver bearer manifest; the total registry across all roles was not separately enumerated."
+  ]
+}

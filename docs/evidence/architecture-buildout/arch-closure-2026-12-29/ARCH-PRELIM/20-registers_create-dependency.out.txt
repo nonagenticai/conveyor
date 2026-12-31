@@ -1,0 +1,43 @@
+{
+ "action_owner_job_id": null,
+ "baseline_ref": null,
+ "body": "ARCH-PRELIM is a tranche-0 project; its closure gate needs tranche 0 authorised by the programme's tranche.reopen act under the standing delegation.",
+ "category": null,
+ "change_item_id": null,
+ "code": "ARCH-PRELIM-D1",
+ "created_at": "2026-12-29T06:47:23.012925Z",
+ "expected_value": null,
+ "id": "01a2c08d-b940-7d65-9654-b6dba936d76f",
+ "impact": null,
+ "impact_after": null,
+ "kind": "dependency",
+ "lessons": null,
+ "links": {
+  "cards": [],
+  "decisions": [],
+  "requirements": []
+ },
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "owner_job_id": null,
+ "probability": null,
+ "probability_after": null,
+ "programme_id": null,
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "proximity_on": null,
+ "raised_by_job_id": null,
+ "raised_on": null,
+ "residual_note": null,
+ "resolution": null,
+ "resolved_on": null,
+ "response": null,
+ "response_category": null,
+ "review_at": null,
+ "severity": null,
+ "status": "open",
+ "title": "ARCH-PRELIM delivery dependency: the programme tranche 0 authorisation (U2 reset)",
+ "updated_at": "2026-12-29T06:47:23.012925Z",
+ "version": 1
+}
+---ERR---

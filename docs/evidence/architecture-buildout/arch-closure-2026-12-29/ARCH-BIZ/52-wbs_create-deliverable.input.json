@@ -1,0 +1,30 @@
+{
+ "acceptance": [
+  {
+   "id": "ARCHBIZ.1",
+   "text": "scenario ARCHBIZ.1 passes at the merge commit"
+  },
+  {
+   "id": "ARCHBIZ.2",
+   "text": "scenario ARCHBIZ.2 passes at the merge commit"
+  },
+  {
+   "id": "ARCHBIZ.3",
+   "text": "scenario ARCHBIZ.3 passes at the merge commit"
+  },
+  {
+   "id": "ARCHBIZ.4",
+   "text": "scenario ARCHBIZ.4 passes at the merge commit"
+  }
+ ],
+ "body": "The ARCH-BIZ T0 delivery: the behavioural acceptance scenarios ARCHBIZ.1, ARCHBIZ.2, ARCHBIZ.3, ARCHBIZ.4 pass through acceptance/programme/ARCH-BIZ.toml, the 18 declared outputs are committed under docs/plans/ARCH-BIZ/, and the work packages are accepted at the merge commit of PR #4338.",
+ "business_value": 8,
+ "change_id": "01a2c08d-f27c-7871-ac5f-66c5811291cf",
+ "job_size": 5,
+ "kind": "deliverable",
+ "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "risk_reduction": 5,
+ "time_criticality": 6,
+ "title": "ARCH-BIZ T0 delivery \u2014 the T0 work packages delivered and validated (PR #4338)"
+}

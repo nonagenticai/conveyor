@@ -1,0 +1,3236 @@
+{
+  "items": [
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:10:36.354182Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:10:36.354182Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+          }
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2bbb3-8f14-70f2-8667-684ef93cedc8",
+      "kind": "architecture_board",
+      "project_id": null,
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "requested_by_label": "conveyor-approver",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:10:17.259651Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:10:23.592163Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-BIZ cost baseline 01a2bbb3-4567-7de8-aecd-10f9d61191f4 freezes the project's existing WBS and register with an empty insert.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the cost baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2bbb3-4646-7b72-a914-dff6396cfb5b",
+      "kind": "pm",
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:10:08.225790Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:10:14.618298Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-BIZ schedule baseline 01a2bbb3-2216-7086-b11d-a9407d33d2a3 freezes the project's existing WBS and register with an empty insert.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the schedule baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2bbb3-22e7-73cd-8b1e-c11d6d585009",
+      "kind": "pm",
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:09:56.193128Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:10:02.479381Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-BIZ scope baseline 01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a freezes the project's existing WBS and register with an empty insert.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the scope baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2bbb2-f3d9-78e2-94ca-e2d3f909fbf6",
+      "kind": "pm",
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:09:36.927476Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:09:43.462059Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the requester georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-BIZ charter asset 01a2bbb2-a707-7947-bf35-5502973ef2c1 records the project's charter and scope.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the charter for ARCH-BIZ",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a2bbb2-a811-7ca0-8ae4-04b502daa8ba",
+      "kind": "pm",
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-28T05:48:37.930217Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T05:48:37.930217Z",
+          "decided_by_kind": "rule",
+          "decision": "reject",
+          "note": "the fact-verification gate failed 15 sentence(s): 'The idea that work status should be legible at a glance without anyone having to ask is not new.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'This definition, rooted in manufacturing floors where boards tracked work-in-progress, machine status and defect counts, established a principle that has since spread far beyond the factory: if the state of a system is visible to everyone who needs it, the overhead of status-seeking — the meetings, the check-ins, the manual queries — becomes unnecessary.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'The lean tradition treats visibility not as a nice-to-have but as a structural precondition for flow.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'A board that shows the current state of work at a glance removes the need for the manager to walk the floor asking each worker what they are doing.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'The principle is deceptively simple, and its simplicity is what makes it easy to assume that any mechanism producing visibility will deliver the benefit.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'That assumption is where the transfer from manufacturing to software, and from software to AI-augmented knowledge work, becomes complicated.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'The lean tradition's boards worked because they were coupled to the physical flow of work: a part moved, the board changed.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'The lean tradition's visual management boards worked because they were coupled to physical work flow and because their value was observable on the floor.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'The recommended action is to define a measurement plan before the design is deployed: identify what feedback-loop speed and rework rates look like today, define how they will be measured after the computed-presence mechanism is live, and commit to comparing the two.' (unbuilt_as_built: the supporting source has capture_status=adopted; it records a requirement or specification, not a built state; attribute it as requirement/design or cite built implementation evidence (a crates/... path or commit), never state it as built or working); 'That architectural choice — deriving visibility from run and lease state rather than maintaining a separate presence signal — is specific to Conveyor's event-sourced model and cannot be assumed to work in systems that lack the same transactional coupling between run events and presence state.' (unbuilt_as_built: The sentence makes an unattributed present-tense claim about Conveyor's architecture ('is specific to Conveyor's event-sourced model') without attributing it to the design document. All candidate artefacts have capture_status=design or adopted, meaning this is design/requirement material, not built behaviour. The sentence should attribute the architectural choice to the design record (e.g., 'the design record specifies that visibility is derived from run and lease state…').); 'Together these design choices mean that board visibility is not a separate subsystem requiring its own polling or heartbeat protocol but is instead a projection derived from the same event stream that records work state.' (unbuilt_as_built: The sentence makes an unattributed present-tense mechanism projection ('is instead a projection derived from the same event stream') presenting design-only material as built fact. Both relevant candidates (c7b72b7c1724e, c2757b08cdd33) have capture_status=design, meaning this is design material not yet implemented. The sentence does not attribute the claim to the design document or specification (no 'the design specifies', 'is designed as', or similar attribution language), instead stating it as present built reality.); 'By deriving presence from run and lease state rather than from a separate heartbeat mechanism, the design ties presence to the same resource-bound controls that govern run execution.' (unbuilt_as_built: The sentence makes a present-tense mechanism projection ('the design ties presence to the same resource-bound controls that govern run execution') asserting a functional consequence not stated in any candidate artefact. The design record (c7b72b7c1724e) states presence is a computed read from run and lease state, but says nothing about tying it to resource-bound controls governing run execution. The claim that the design 'ties presence to the same resource-bound controls' is an unattributed present-tense design-only mechanism projection with capture_status=design.); 'The evidence available is the design record itself.' (process_leak: the sentence refers to 'the design record' as a process artefact (what was read/fetched), constituting process commentary about internal document provenance rather than a factual claim about conveyor's behaviour.); 'The design record is coherent and internally consistent: the mechanism of deriving presence from run and lease state, published on every transition in the same transaction, is a reasonable architectural choice for an event-sourced system.' (unbuilt_as_built: The sentence makes an unattributed present-tense absolutist evaluative claim ('is coherent and internally consistent', 'is a reasonable architectural choice') about design-only material (capture_status=design). It does not use concrete design-attribution language (e.g., 'the design specifies that...') but instead presents the design as built and sound. The phrase 'the mechanism of deriving presence from run and lease state, published on every transition in the same transaction' is present-tense design-only mechanism prose matching the pattern 'the mechanism operates...' which fails when the candidate's capture_status is design.); 'These are sound design choices within an event-sourced architecture.' (unbuilt_as_built: the sentence makes an unattributed absolutist present-tense evaluative claim ('are sound design choices') about conveyor's architecture, while all candidate artefacts carry capture_status of design or adopted, meaning the material is not built. The sentence does not attribute the claim to a design document or specification.)"
+        }
+      ],
+      "evidence": [
+        "The idea that work status should be legible at a glance without anyone having to ask is not new.",
+        "This definition, rooted in manufacturing floors where boards tracked work-in-progress, machine status and defect counts, established a principle that has since spread far beyond the factory: if the state of a system is visible to everyone who needs it, the overhead of status-seeking — the meetings, the check-ins, the manual queries — becomes unnecessary.",
+        "The lean tradition treats visibility not as a nice-to-have but as a structural precondition for flow.",
+        "A board that shows the current state of work at a glance removes the need for the manager to walk the floor asking each worker what they are doing.",
+        "The principle is deceptively simple, and its simplicity is what makes it easy to assume that any mechanism producing visibility will deliver the benefit.",
+        "That assumption is where the transfer from manufacturing to software, and from software to AI-augmented knowledge work, becomes complicated.",
+        "The lean tradition's boards worked because they were coupled to the physical flow of work: a part moved, the board changed.",
+        "The lean tradition's visual management boards worked because they were coupled to physical work flow and because their value was observable on the floor.",
+        "The recommended action is to define a measurement plan before the design is deployed: identify what feedback-loop speed and rework rates look like today, define how they will be measured after the computed-presence mechanism is live, and commit to comparing the two.",
+        "That architectural choice — deriving visibility from run and lease state rather than maintaining a separate presence signal — is specific to Conveyor's event-sourced model and cannot be assumed to work in systems that lack the same transactional coupling between run events and presence state.",
+        "Together these design choices mean that board visibility is not a separate subsystem requiring its own polling or heartbeat protocol but is instead a projection derived from the same event stream that records work state.",
+        "By deriving presence from run and lease state rather than from a separate heartbeat mechanism, the design ties presence to the same resource-bound controls that govern run execution.",
+        "The evidence available is the design record itself.",
+        "The design record is coherent and internally consistent: the mechanism of deriving presence from run and lease state, published on every transition in the same transaction, is a reasonable architectural choice for an event-sourced system.",
+        "These are sound design choices within an event-sourced architecture."
+      ],
+      "expires_at": null,
+      "gate": "blog.review",
+      "id": "01a2bb31-93e5-722d-b1f1-e9c36379909e",
+      "kind": "gate",
+      "project_id": null,
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": "01a2bb22-2572-702c-b8f3-3779624976de",
+      "status": "rejected",
+      "version": 1
+    },
+    {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T13:55:12.722830Z",
+      "decisions": [],
+      "description": "Publish the decision document 'Owner decision 2026-12-27 — OD-49 REMED — Programme remediation project admitted' (category decision) recording the owner's 2026-12-27 decision \"record the REMED project as an owner decision\" (REMED — Programme remediation, tranche 0, C-04, 11 work packages); in-tree record docs/plans/architecture/owner-decisions-2026-12-27.md §5 (PR #4232, issue #4229).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b7c8-b1c5-75a7-9623-bf7cc1d22543",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "id": "01a2b7c8-8ec5-748a-a8a5-4d0b3e1b2adf",
+        "publish": true
+      },
+      "requested_by": "01a21820-3510-7004-8233-05c71b3279e9",
+      "requested_by_label": "conveyor session (issue 760)",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "document/01a2b7c8-8ec5-748a-a8a5-4d0b3e1b2adf",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T08:55:00.565475Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T08:55:32.341928Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Owner answered the 27 pending programme decisions on 2026-12-27 (in-tree record docs/plans/architecture/owner-decisions-2026-12-27.md, PR #4163, issue #4157). Publish the decision document 'Owner decisions 2026-12-27 — 27 decisions answered' recording the verbatim answers.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the decision document 'Owner decisions 2026-12-27 — 27 decisions answered' (category decision) recording the owner's 27 answers of 2026-12-27; in-tree record docs/plans/architecture/owner-decisions-2026-12-27.md (PR #4163, issue #4157).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b6b5-d9ca-73c8-a8a2-81375696a33d",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "id": "01a2b6b5-a692-7780-8e49-4d305985d1cf",
+        "publish": true
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2b6b5-a692-7780-8e49-4d305985d1cf",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:51:13.309657Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:32.004329Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a27f47-4bb2-7946-bce0-50c6cd7bc276/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B9 from W1 web presence under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67b-738a-79fe-a58b-a1fc56f08910",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a27f47-4bb2-7946-bce0-50c6cd7bc276/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:51:09.318706Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:30.136310Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a27f47-4b7d-7aba-8cd8-60050ad9e879/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B8-LIVE-GEMBA from M4 marketing capability under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67b-6415-7be5-8d48-bd003f927e96",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a27f47-4b7d-7aba-8cd8-60050ad9e879/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:51:05.608246Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:28.008836Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a27f47-4b46-7a22-9720-fc2bb842d5af/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B8-LIVE-GEMBA from M3 sales capability under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67b-5572-7b6f-b98b-9df6709fdd2c",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a27f47-4b46-7a22-9720-fc2bb842d5af/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:51:01.747249Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:25.393408Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a22618-017a-7cb8-8860-3453c5239353/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B8-LIVE-GEMBA from 01a21bf7-39d4-7ba7-b937-a160b74c1308 under the owner-accepted 2026-12-26 re-baseline (A4); reason: not an output of this benefit in the A3 benefit schedule (A2-F-04/A2-F-05); decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67b-4659-748c-8454-77fcf9b5b601",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a22618-017a-7cb8-8860-3453c5239353/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:58.311913Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:22.697772Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a2220e-ad2b-7e7e-9560-9fd4edf377d0/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B7 from 01a20277-8d10-702f-a975-4dd6469e7b1d under the owner-accepted 2026-12-26 re-baseline (A4); reason: not an output of this benefit in the A3 benefit schedule (A2-F-04/A2-F-05); decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67b-38f2-7ab7-ba1a-b29f347366b8",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a2220e-ad2b-7e7e-9560-9fd4edf377d0/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:54.876393Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:20.080848Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a210ba-c02c-7c91-8ab1-6c51070af1f4/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B7 from T19F forum governance under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67b-2b82-72bc-ab12-538388dba8e4",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a210ba-c02c-7c91-8ab1-6c51070af1f4/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:51.449248Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:17.416140Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a20c80-c297-738d-bbfa-c19412e7be69/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B7 from T19 decision forums under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67b-1e1c-7dd6-8cb8-39a052f63076",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a20c80-c297-738d-bbfa-c19412e7be69/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:47.989783Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:15.036777Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a1e9df-9066-70a9-8050-e86503fb1b7e/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B6 from P0 + T1 plan spine under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67b-109c-7822-b30a-7ed2f1331a6c",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a1e9df-9066-70a9-8050-e86503fb1b7e/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:44.454484Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:12.437082Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a1e9df-87b8-7761-ae0d-f5bb03c66628/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B5 from T0 model and contracts under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67b-02ca-7405-8625-2419d77eaf18",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a1e9df-87b8-7761-ae0d-f5bb03c66628/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:40.728872Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:09.922007Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a1e9df-7f1f-769c-bd17-8f71322cc505/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B4 from DESIGN-PUBLISH public site under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67a-f469-76f4-aa99-948dc01230c5",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a1e9df-7f1f-769c-bd17-8f71322cc505/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:37.109566Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:07.401396Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a1e9df-732b-78a5-9b34-779be11092c5/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B3 from T6 development project under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67a-e61a-7609-a97f-5f9e6aa3ce03",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a1e9df-732b-78a5-9b34-779be11092c5/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:33.567482Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:05.592022Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a1e9df-6a8a-7e0c-bf4b-022848d53774/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B2 from T13 tool platform under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67a-d848-7291-b3f7-d541341a44fd",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a1e9df-6a8a-7e0c-bf4b-022848d53774/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:30.149130Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:03.723776Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a27f47-4c4b-7ef1-be71-5576560cb263/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B12 from A1 agent layer capability record under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67a-caef-729b-ae56-83cce5c3e391",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a27f47-4c4b-7ef1-be71-5576560cb263/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:26.529769Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:52:00.913465Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a27f47-4c1a-7c7b-9b23-58b6bd6b98d8/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B11 from C1 measurement and improvement under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67a-bcc7-7292-924e-3cc997603977",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a27f47-4c1a-7c7b-9b23-58b6bd6b98d8/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:22.796496Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:51:58.257598Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a27f47-4be6-7018-bdd9-0b04455f3220/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B10 from M5A content creation under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67a-ae36-70c4-8e46-de0230fdb161",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a27f47-4be6-7018-bdd9-0b04455f3220/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:19.117270Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:51:55.222799Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a20c80-c262-76be-9b38-184cec184a25/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B1 from T18 real V2 UI under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67a-9fd0-7505-a8fb-6eb02b2467c7",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a20c80-c262-76be-9b38-184cec184a25/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:50:15.576982Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:51:52.471377Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline (CR-A4-01, decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): unlink benefit/01a1e9df-6063-783c-a130-075067d33a17/unlink (legacy benefit link per A2-F-18/A2-F-05).",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Unlink benefit B1 from T2 decision ladder under the owner-accepted 2026-12-26 re-baseline (A4); reason: A2-F-18: the legacy link names a prose output_ref, not a WBS node; replaced by the WBS-node link of the A3 benefit schedule; decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a2b67a-9202-7f57-b249-642150c9bba7",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a1e9df-6063-783c-a130-075067d33a17/unlink",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:12:23.708379Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:12:28.073941Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the T20 cost baseline 01a2b657-e8c5-7901-ab1c-28465563492a freezes the same WBS with an empty insert.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the cost baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2b657-e994-7d68-908b-afa97002f8ab",
+      "kind": "pm",
+      "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:12:15.131282Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:12:19.287886Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the T20 schedule baseline 01a2b657-c776-7602-abf9-70e2fccbf962 freezes the same WBS with an empty insert.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the schedule baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2b657-c844-7934-b46a-07bb2b878ccb",
+      "kind": "pm",
+      "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:11:55.682164Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:12:05.417633Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the T20 scope baseline 01a2b657-7b9b-70ec-aae9-a7d105933e53 freezes the project's existing WBS and register at the post-reset record.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the scope baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2b657-7cbe-73cf-9720-812b075a5188",
+      "kind": "pm",
+      "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T07:11:37.321936Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T07:11:46.204926Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the requester georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the T20 charter asset 01a2b657-330a-7023-af07-a4bc79ebb2c6 records the delivered project's charter and scope.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the charter for T20",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a2b657-3413-7ec9-af84-4e77e6958f60",
+      "kind": "pm",
+      "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T06:26:28.739781Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T06:26:39.364886Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner's 2026-12-27 direction (ensure all of the program is fully restructured) and the accepted 2026-12-26 re-baseline, change control CR-A4-01 (decision document 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc): authorise the re-baselined tranche 0 on the accepted baseline only.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 0 to authorised under the owner-accepted 2026-12-26 re-baseline (A4); reason: 2026-12-26 re-baseline accepted by the owner: authorise the re-baselined tranche 0 on the accepted baseline (A4); decision 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b62d-de0a-72fe-b3d8-fae571cd5179",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e0-ced2-7769-b12f-f6fba0997914",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T06:18:20.215276Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T06:18:29.891237Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the owner-accepted 2026-12-26 re-baseline decision (CR-A4-01; owner direction 2026-12-27: ensure all of the program is fully restructured) as the decision document for the A4 re-baseline recording.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the owner-accepted 2026-12-26 re-baseline decision (CR-A4-01; owner direction 2026-12-27) as the decision document for the A4 re-baseline recording (current version 2)",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b626-69c3-713e-bca7-53b98e9dac67",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-27T06:16:39.850558Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-27T06:17:27.814113Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the owner-accepted 2026-12-26 re-baseline decision (CR-A4-01; owner direction 2026-12-27: ensure all of the program is fully restructured) as the decision document for the A4 re-baseline recording.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the owner-accepted 2026-12-26 re-baseline decision (CR-A4-01; owner direction 2026-12-27) as a decision document for the A4 re-baseline recording",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b624-e192-7015-8c82-dc4fca74b692",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2b624-a0d3-70da-9ec6-4f81a72ea9bc",
+      "version": 2
+    },
+    {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-26T22:41:58.291307Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:41:58.291307Z",
+          "decided_by_kind": "rule",
+          "decision": "reject",
+          "note": "the fact-verification gate failed 19 sentence(s): 'The tradition treats visibility as a property of the physical environment: a board on the factory floor, a shadow outline for a tool, a coloured indicator on a machine.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'The worker does not need to ask a colleague or consult a separate system because the information is embedded in the space where the work happens.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'This is the classical assumption that the Conveyor design must confront: in a manufacturing cell, the tool and the indicator share the same physical space, and the worker's body is the transport between them.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'That assumption holds when the information and the work coexist in the same physical location.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'It does not automatically hold when the work is distributed across processes that may crash, and the board is a separate surface entirely.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'The classical tradition therefore provides both the aspiration — visibility without asking — and the boundary condition that makes the transfer non-trivial.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'What does not transfer from lean visual management is the assumption that physical proximity to information is sufficient.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'In a manufacturing cell, the physical parts and indicators are themselves the work; a board showing the state of AI runs is a representation of work, not the work itself.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'This constraint — that visibility must survive the failure of the very process that generates it — has no analogue in the physical visual management tradition and is the governing boundary of the transfer.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'In a factory, a shadow board does not go stale when a worker leaves; in a distributed orchestration system, a presence entry can become orphaned when a writer crashes mid-operation.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'The design must therefore solve a problem that the classical tradition never had to face: the mechanism producing the visible state must itself be trustworthy, and a design that computes presence from live state rather than storing heartbeats addresses a specific failure mode that a simple display layer does not.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'The practitioner lesson generalises: any visibility mechanism that relies on a separate heartbeat or presence table introduces a class of error where the board shows work as active after the writer has crashed.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'The claim would be proven wrong if measurement showed that the computed-read design does not in fact prevent ghost presence — for example, if a crashed writer could still leave a board displaying a run as active after the run had terminated, or if the tenant-wide topic on the existing SSE surface {{claim:c1cbdeafd0864}} failed to deliver presence updates within a timeframe that made the board misleading.' (unbuilt_as_built: the supporting source has capture_status=design; describe it as design/proposed and attribute it, never as built or working); 'For a leader evaluating this design, the first step is to instrument the system to measure whether computed presence actually prevents ghost states in production.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'Without these measurements, the design remains an architectural proposal with a clear theoretical advantage over stored-heartbeat approaches but no demonstrated practical payoff.' (uncited_external: external/classical assertion has no citation marker naming a dossier source claim); 'The Lean Enterprise Institute's definition assumes that placing information in plain view is sufficient for understanding {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}.' (claim_not_grounded: the sentence is cited to imai-gemba-kaizen but adds the distinctive interpretive claim that the definition 'assumes that placing information in plain view is sufficient for understanding' — a critical characterization not present in the cited source's definition of visual management. The citation does not ground this added content.); 'Together these design choices describe a system where visibility is a derived property of live state rather than a separately maintained record.' (unbuilt_as_built: The sentence makes an unattributed present-tense design-only mechanism projection ('visibility is a derived property of live state rather than a separately maintained record') without attributing it to the design document or specification. All candidate artefacts have capture_status=design or adopted, meaning this is design material presented as built fact. The sentence should attribute the claim to the design record (e.g., 'the design record specifies that visibility is a derived property...').); 'The design specifies that the event stream itself is the source of truth for presence, which means the board cannot drift from reality through stale heartbeats or orphaned presence entries because it reads from the same state that governs execution.' (unbuilt_as_built: although the sentence opens with 'The design specifies' (design attribution), the subordinate clause 'which means the board cannot drift from reality through stale heartbeats or orphaned presence entries' is an unhedged absolutist present-tense guarantee ('cannot drift') projecting a built outcome from design-only material (capture_status=design). The design artefact describes presence as a computed read that avoids ghosts, but does not assert the absolute guarantee that drift is impossible.); 'The architectural correctness of the design — that computing presence from live state rather than storing heartbeats eliminates a class of stale-state bugs — is argued from the design's structure, not from observation.' (unbuilt_as_built: The sentence makes an absolutist present-tense claim ('eliminates a class of stale-state bugs') about the design's architectural correctness. Although it attributes the reasoning to 'the design's structure', the verb 'eliminates' is an unhedged present-tense assertion of a guarantee. The candidate artefact c59af42809a2f has capture_status=design and describes the design intent ('so that a crashed writer cannot leave a ghost'), but the sentence escalates this to an absolute claim that the approach 'eliminates' bugs, which is a present-tense mechanism projection from design-only material.)"
+        }
+      ],
+      "evidence": [
+        "The tradition treats visibility as a property of the physical environment: a board on the factory floor, a shadow outline for a tool, a coloured indicator on a machine.",
+        "The worker does not need to ask a colleague or consult a separate system because the information is embedded in the space where the work happens.",
+        "This is the classical assumption that the Conveyor design must confront: in a manufacturing cell, the tool and the indicator share the same physical space, and the worker's body is the transport between them.",
+        "That assumption holds when the information and the work coexist in the same physical location.",
+        "It does not automatically hold when the work is distributed across processes that may crash, and the board is a separate surface entirely.",
+        "The classical tradition therefore provides both the aspiration — visibility without asking — and the boundary condition that makes the transfer non-trivial.",
+        "What does not transfer from lean visual management is the assumption that physical proximity to information is sufficient.",
+        "In a manufacturing cell, the physical parts and indicators are themselves the work; a board showing the state of AI runs is a representation of work, not the work itself.",
+        "This constraint — that visibility must survive the failure of the very process that generates it — has no analogue in the physical visual management tradition and is the governing boundary of the transfer.",
+        "In a factory, a shadow board does not go stale when a worker leaves; in a distributed orchestration system, a presence entry can become orphaned when a writer crashes mid-operation.",
+        "The design must therefore solve a problem that the classical tradition never had to face: the mechanism producing the visible state must itself be trustworthy, and a design that computes presence from live state rather than storing heartbeats addresses a specific failure mode that a simple display layer does not.",
+        "The practitioner lesson generalises: any visibility mechanism that relies on a separate heartbeat or presence table introduces a class of error where the board shows work as active after the writer has crashed.",
+        "The claim would be proven wrong if measurement showed that the computed-read design does not in fact prevent ghost presence — for example, if a crashed writer could still leave a board displaying a run as active after the run had terminated, or if the tenant-wide topic on the existing SSE surface {{claim:c1cbdeafd0864}} failed to deliver presence updates within a timeframe that made the board misleading.",
+        "For a leader evaluating this design, the first step is to instrument the system to measure whether computed presence actually prevents ghost states in production.",
+        "Without these measurements, the design remains an architectural proposal with a clear theoretical advantage over stored-heartbeat approaches but no demonstrated practical payoff.",
+        "The Lean Enterprise Institute's definition assumes that placing information in plain view is sufficient for understanding {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}.",
+        "Together these design choices describe a system where visibility is a derived property of live state rather than a separately maintained record.",
+        "The design specifies that the event stream itself is the source of truth for presence, which means the board cannot drift from reality through stale heartbeats or orphaned presence entries because it reads from the same state that governs execution.",
+        "The architectural correctness of the design — that computing presence from live state rather than storing heartbeats eliminates a class of stale-state bugs — is argued from the design's structure, not from observation."
+      ],
+      "expires_at": null,
+      "gate": "blog.review",
+      "id": "01a2b484-9957-7087-8689-281f8b3c21c1",
+      "kind": "gate",
+      "project_id": null,
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": "01a2b472-d598-73e3-a2c3-655e742a3a9e",
+      "status": "rejected",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:18:24.022264Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:19:41.943618Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 17 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46f-04c1-76cc-9e10-8d02d0ee27a1",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a29281-cf55-7e8a-82bb-903f1b6a28e5",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:18:20.329325Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:19:44.768608Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 16 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-f616-7f0e-b819-1174f06f1791",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:18:16.653467Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:19:47.416937Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 15 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-e7b6-7231-8734-c9dd8bafbcae",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a249bc-72cf-700f-b323-eea5181a52b1",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:18:12.787019Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:19:49.977330Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 14 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-d89f-7fb2-b565-30a4a7a1ca56",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a249bc-72b2-7dbc-9d64-14e3fb7f962e",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:18:09.233436Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:19:52.732384Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 13 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-caff-7d5b-844a-bb3fb89c238a",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:18:04.815564Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:19:54.886095Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 12 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-b987-7f19-912f-833da77f0cfa",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:18:00.590766Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:19:57.588330Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 11 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-a8ee-7f7f-890a-182027bc1b0a",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:17:56.879756Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:20:00.246499Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 10 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-9a7c-7ce7-934b-51186d787f01",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e1-28de-7da4-a03d-3147cb34a775",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:17:53.210178Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:20:02.690240Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 9 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-8c1f-7064-8ece-d6e629a6460d",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:17:49.449435Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:20:04.692168Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 8 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-7d76-70b4-973b-6bcb7915c01c",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:17:45.679716Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:20:07.358717Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 7 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-6ebb-72b5-8f11-ea8c1dca435c",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:17:42.056298Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:20:09.810435Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 6 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-6099-7659-9847-4f15c2542d2f",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e1-07d3-75d3-8c99-4002d5bfe8f7",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:17:38.291079Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:20:12.172974Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 5 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-51d7-7f71-abca-cdd680611586",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e0-fe45-77e0-993a-d571fecc5ec1",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:17:34.590706Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:20:14.187539Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 4 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-4369-75da-98f2-8a96e13cee34",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:17:30.586294Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:20:16.351797Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 3 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-33c3-7171-9cdf-0bf65a09256a",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:17:26.827358Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:20:18.802843Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 2 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-2556-7e7a-a3b8-cdbb6bb1e8e2",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e0-e2ac-786b-ac48-3b8bcdf12188",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:17:23.024303Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:20:21.202694Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 1 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-163e-7ef9-a1e2-3a6be5cd7e5d",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e0-d787-7f5c-b5ed-15b05f3dc531",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:17:18.913184Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:20:23.071590Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved under the owner-recorded 2026-12-25 programme remediation decision (issue #3721; decision document 01a2b46c-69a8-7764-bc67-016d89607494) for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Request the tranche.reopen gate for tranche 0 under the 2026-12-25 remediation reset (R5); decision {decision_ref}",
+      "expires_at": null,
+      "gate": "tranche.reopen",
+      "id": "01a2b46e-062a-7890-a59a-5fd7c64a65b3",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "01a1e9e0-ced2-7769-b12f-f6fba0997914",
+      "version": 3
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T22:15:41.758778Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T22:15:59.670204Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the owner-recorded 2026-12-25 programme remediation decision (issue #3721) as the decision document used as the decision_ref for the U2 record reset.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the owner-recorded 2026-12-25 programme remediation decision (issue #3721) as a decision document for the U2 record reset",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b46c-8aa4-7547-b69e-8dbb56eb83a2",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2b46c-69a8-7764-bc67-016d89607494",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T21:34:41.678199Z",
+      "decisions": [
+        {
+          "approver": "FR Test",
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "decided_at": "2026-12-26T21:34:41.678199Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+          }
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b447-0191-79e9-a20d-cc15197420d1",
+      "kind": "architecture_board",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T16:17:41.257872Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T16:18:02.121791Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "owner D2 decision 2026-12-26: arm the conveyor repo dev gate set (wider protected paths, 9 required checks, auto-merge off)",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "owner D2 decision 2026-12-26: arm the conveyor repository development gate set (wider protected paths, 9 required checks, auto-merge off)",
+      "expires_at": null,
+      "gate": "dev.gate_set_set",
+      "id": "01a2b324-c68e-702f-b817-dcb5680303cc",
+      "kind": "gate_set_change",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "gate_set/01a1f2a1-b72f-7bcc-82f8-2cd5505fc2ab",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:22:42.035673Z",
+      "decisions": [
+        {
+          "approver": "FR Test",
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "decided_at": "2026-12-26T08:22:42.035673Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+          }
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b171-e9cc-7998-b015-c817a29cbc9f",
+      "kind": "architecture_board",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:05:51.582083Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:05:58.231888Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-D-GAP-04:processing (01a2ac6c-8185-7077-aed3-acac46fc8261) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-D-GAP-04 processing (Conveyor — Phase D processing (technology functions and processes)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b162-7e43-79d5-8cba-cb2dda56a959",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ac6c-8185-7077-aed3-acac46fc8261",
+      "version": 2
+    },
+    {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-26T08:05:33.792410Z",
+      "decisions": [],
+      "description": "Publish the approved architecture artefact document for ADM-D-GAP-04 processing (Conveyor — Phase D processing (technology functions and processes)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b162-38c7-7c1e-8de1-f9d2c39e6a4f",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "document/01a2ac6c-8185-7077-aed3-acac46fc8261",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:05:19.039650Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:05:22.036860Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-D-GAP-04:platform_decomposition (01a2ac6c-40b7-76cb-8979-198bbd058442) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-D-GAP-04 platform_decomposition (Conveyor — Phase D platform decomposition (technology baseline)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b162-0012-7a5d-b61b-8f55bb416e72",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ac6c-40b7-76cb-8979-198bbd058442",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:05:07.822484Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:05:11.023220Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-D-GAP-04:environments_locations (01a2ac6b-fcd9-743c-8de4-ee325a958c3f) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-D-GAP-04 environments_locations (Conveyor — Phase D environments and locations); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b161-d34d-75f7-9463-61945445c09e",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ac6b-fcd9-743c-8de4-ee325a958c3f",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:04:56.640889Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:04:59.374900Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-B-GAP-04:value_stream_stages (01a2ac6b-b482-7099-a338-dcd720dbaef7) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-B-GAP-04 value_stream_stages (Conveyor — Value Stream Stages (Phase B, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b161-a7a9-76b6-8bf4-c303c5779dd4",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ac6b-b482-7099-a338-dcd720dbaef7",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:04:45.266787Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:04:48.191390Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-B-GAP-04:functional_decomposition (01a2ac6b-70de-7594-b37b-68e91d979be1) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-B-GAP-04 functional_decomposition (Conveyor — Functional Decomposition (Phase B, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b161-7b44-723b-a11d-155d95423d4b",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ac6b-70de-7594-b37b-68e91d979be1",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:04:34.526800Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:04:37.272377Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-B-GAP-04:business_footprint (01a2ac6b-2af1-70cb-9972-53a96005f4f2) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-B-GAP-04 business_footprint (Conveyor — Business Footprint (Phase B, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b161-5143-7710-ac02-485387edb2ab",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ac6b-2af1-70cb-9972-53a96005f4f2",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:04:24.230844Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:04:26.773532Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-B-GAP-04:business_capability_map (01a2ac6a-e5a9-7107-b2e8-b129fd09abca) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-B-GAP-04 business_capability_map (Conveyor — Business Capability Map (Phase B, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b161-2958-7520-8d59-858d4e2741a5",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ac6a-e5a9-7107-b2e8-b129fd09abca",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:04:13.490249Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:04:16.113772Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-P-GAP-05:project_plan (01a2ab4f-bf2f-7333-8ca3-c01eaedd2438) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-P-GAP-05 project_plan (Conveyor — Architecture Capability Project Plan (Preliminary, PSA)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b160-ff16-7c11-8910-81777dac9323",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4f-bf2f-7333-8ca3-c01eaedd2438",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:04:03.309096Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:04:05.866301Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-P-GAP-04:terminology_register (01a2ab4f-5a65-70ab-83f3-c6f7c8e7b6bc) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-P-GAP-04 terminology_register (Conveyor — Terminology Register (Preliminary, PSA)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b160-d76b-7d8e-ba30-59925b45e4d1",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4f-5a65-70ab-83f3-c6f7c8e7b6bc",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:03:52.017826Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:03:54.622070Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-D-GAP-04:technology_portfolio (01a2ab4c-4764-76a4-b72b-6a17a22eacbb) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-D-GAP-04 technology_portfolio (Conveyor — Technology Portfolio Catalog (Phase D, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b160-ab3a-771e-9f98-3b6f45e488c2",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4c-4764-76a4-b72b-6a17a22eacbb",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:03:41.335146Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:03:43.746685Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-D-GAP-04:system_technology_matrix (01a2ab4c-022d-75bd-b636-e9d5ca4bfb91) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-D-GAP-04 system_technology_matrix (Conveyor — System/Technology Matrix (Phase D, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b160-8176-7fac-aadf-f83eae507b9a",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4c-022d-75bd-b636-e9d5ca4bfb91",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:03:30.583978Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:03:33.317846Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-D-GAP-04:application_technology_matrix (01a2ab4b-c107-716d-b099-5617aac9d2a6) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-D-GAP-04 application_technology_matrix (Conveyor — Application/Technology Matrix (Phase D, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b160-5779-7a82-8965-a54d933a00f2",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4b-c107-716d-b099-5617aac9d2a6",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:03:20.485884Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:03:22.836508Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-P-GAP-07:principle_realization (01a2ab50-7b27-72cc-a981-ebaa054d61b4) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-P-GAP-07 principle_realization (Conveyor — Principle Realization Diagram (Preliminary, PSA)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b160-300b-7125-97c4-37f55ade5f04",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab50-7b27-72cc-a981-ebaa054d61b4",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:03:09.662600Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:03:12.450221Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-P-GAP-07:principle_derivation (01a2ab50-2a98-7636-a8f9-bd530949c1f2) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-P-GAP-07 principle_derivation (Conveyor — Principle Derivation Diagram (Preliminary, PSA)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b160-05c8-7eaf-a178-90e50bf338ab",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab50-2a98-7636-a8f9-bd530949c1f2",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:02:58.723303Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:03:01.289973Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-H-GAP-04:architecture_requirement (01a2ab4f-0204-7350-9245-1b9f048f2095) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-H-GAP-04 architecture_requirement (Conveyor — Architecture Requirements for CHG-01 (Phase H, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15f-db07-7417-be76-b441e23904dc",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4f-0204-7350-9245-1b9f048f2095",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:02:48.611435Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:02:51.383201Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-H-GAP-04:architecture_change_request (01a2ab4e-b132-70cc-a16e-b16e8fca1054) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-H-GAP-04 architecture_change_request (Conveyor — Architecture Change Request CHG-01: compliance-review coverage (Phase H, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15f-b381-7dba-9f7e-1d43d2b73502",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4e-b132-70cc-a16e-b16e8fca1054",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:02:37.819513Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:02:40.442372Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-G-GAP-06:compliance_review (01a2ab4e-6579-75f7-aafa-95b1e410d821) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-G-GAP-06 compliance_review (Conveyor — Phase-G Compliance Review (Phase G, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15f-895b-7b4e-ad00-d21fa1515621",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4e-6579-75f7-aafa-95b1e410d821",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:02:27.099375Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:02:29.713829Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-F-GAP-04:implementation_migration_plan (01a2ab4e-18eb-76cf-bbf0-e6274cdce779) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-F-GAP-04 implementation_migration_plan (Conveyor — Implementation and Migration Plan (Phase F, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15f-5f80-790e-b4ff-a103cf8e52b4",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4e-18eb-76cf-bbf0-e6274cdce779",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:02:16.258456Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:02:18.867201Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-E-GAP-09:project_context_diagram (01a2ab4d-c690-7605-a23a-69c4be89dbb5) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-E-GAP-09 project_context_diagram (Conveyor — Project Context Diagram (Phase E, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15f-3521-7b08-8a17-86ea6fdd9bd3",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4d-c690-7605-a23a-69c4be89dbb5",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:02:05.337218Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:02:08.105932Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-E-GAP-09:gap_analysis (01a2ab4d-7ca0-7302-8d13-f365bc3aed2c) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-E-GAP-09 gap_analysis (Conveyor — Gap Analysis Matrix (Phase E, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15f-0a85-79c9-b5ff-52ce574c04c5",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4d-7ca0-7302-8d13-f365bc3aed2c",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:01:54.069488Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:01:56.960907Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-E-GAP-09:candidate_solutions (01a2ab4d-294d-75fb-a342-6ed4f04960e7) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-E-GAP-09 candidate_solutions (Conveyor — Candidate Solutions Catalog (Phase E, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15e-ded6-7998-beb4-85009283b804",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4d-294d-75fb-a342-6ed4f04960e7",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:01:42.636854Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:01:45.518286Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-E-GAP-09:benefits_diagram (01a2ab4c-d949-7592-aed8-a41ffdd29fbd) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-E-GAP-09 benefits_diagram (Conveyor — Benefits Diagram (Phase E, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15e-b1d3-71eb-8887-a9c83eba1655",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4c-d949-7592-aed8-a41ffdd29fbd",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:01:31.372658Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:01:34.507864Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-D-GAP-04:technology_standards (01a2ab4c-8bf7-76ea-a875-bf21f99fd563) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-D-GAP-04 technology_standards (Conveyor — Technology Standards Catalog (Phase D, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15e-86bb-70f3-8253-0a352046cc22",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4c-8bf7-76ea-a875-bf21f99fd563",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:01:20.863873Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:01:23.403065Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-C-GAP-07:data_entity_catalog (01a2ab4b-7187-77c2-a444-8e461dcd7461) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-C-GAP-07 data_entity_catalog (Conveyor — Data Entity/Data Component Catalog (Phase C, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15e-5ccb-76ab-96ef-7b60f0cf4273",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4b-7187-77c2-a444-8e461dcd7461",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:01:09.573971Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:01:12.455063Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-C-GAP-05:logical_data (01a2ab4b-0cca-74ec-99d7-da36931c558f) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-C-GAP-05 logical_data (Conveyor — Logical Data Diagram (Phase C, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15e-30a9-7f0a-9c2a-1777ed1881f7",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4b-0cca-74ec-99d7-da36931c558f",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:00:57.739597Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:01:00.275659Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-C-GAP-05:data_dissemination (01a2ab4a-a363-7792-958b-3510d352e47d) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-C-GAP-05 data_dissemination (Conveyor — Data Dissemination Diagram (Phase C, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15e-0274-76d1-8398-d09f9d1b78a1",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4a-a363-7792-958b-3510d352e47d",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:00:47.123206Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:00:49.578422Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-C-GAP-05:conceptual_data (01a2ab4a-340c-7783-b2ba-ff4b7314a328) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-C-GAP-05 conceptual_data (Conveyor — Conceptual Data Diagram (Phase C, HLD)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15d-d8f3-72ca-81ce-b64e55528e14",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab4a-340c-7783-b2ba-ff4b7314a328",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:00:36.914824Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:00:39.739977Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-A-GAP-06:stakeholder_map (01a2ab48-5598-7566-ad1a-577c1adc8059) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-A-GAP-06 stakeholder_map (Conveyor — Stakeholder Map (Phase A, PSA)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15d-b11c-7bd9-bcdb-b648e4021d98",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab48-5598-7566-ad1a-577c1adc8059",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:00:26.238654Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:00:29.041577Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-A-GAP-06:solution_concept (01a2ab49-c37d-705f-8781-626dee1146dc) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-A-GAP-06 solution_concept (Conveyor — Solution Concept Diagram (Phase A, PSA)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15d-8769-70a9-b2b5-a9ce7bac5bce",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab49-c37d-705f-8781-626dee1146dc",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T08:00:15.060166Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T08:00:18.083023Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document ADM-A-GAP-06:requirements_catalog (01a2ab49-4ace-74f5-86f7-70d338aa66d2) under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-A-GAP-06 requirements_catalog (Conveyor — Requirements Catalog (Phase A, PSA)); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15d-5bf1-76f5-9477-18273b2bc46d",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab49-4ace-74f5-86f7-70d338aa66d2",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T07:59:24.619558Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-26T07:59:30.323309Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved: publish the session-30 approved architecture artefact document for ADM-A-GAP-06 driver_goal_objective under the documents.publish gate.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the approved architecture artefact document for ADM-A-GAP-06 driver_goal_objective (Conveyor — Driver/Goal/Objective Catalog, Phase A, PSA); session-30 approved architecture artefact",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2b15c-96b5-73b9-be6d-143fe3b11a50",
+      "kind": "gate",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ab48-e7c1-77de-aba3-3da3721f74e8",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T07:53:17.022027Z",
+      "decisions": [
+        {
+          "approver": "FR Test",
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "decided_at": "2026-12-26T07:53:17.022027Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+          }
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b156-fb34-7a94-a012-1c29b2db2088",
+      "kind": "architecture_board",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T07:52:22.886543Z",
+      "decisions": [
+        {
+          "approver": "FR Test",
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "decided_at": "2026-12-26T07:52:22.886543Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+          }
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b156-27ba-7e15-8bb4-079e01d9f2fb",
+      "kind": "architecture_board",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T07:51:53.353711Z",
+      "decisions": [
+        {
+          "approver": "FR Test",
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "decided_at": "2026-12-26T07:51:53.353711Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+          }
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b155-b455-7521-a20d-74c784641072",
+      "kind": "architecture_board",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T07:47:51.053558Z",
+      "decisions": [
+        {
+          "approver": "FR Test",
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "decided_at": "2026-12-26T07:47:51.053558Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+          }
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b152-01f1-70e6-8c53-2c4032023e14",
+      "kind": "architecture_board",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-26T07:47:37.914330Z",
+      "decisions": [
+        {
+          "approver": "FR Test",
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "decided_at": "2026-12-26T07:47:37.914330Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+          }
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b151-ce88-7987-b7f9-120a99927ae0",
+      "kind": "architecture_board",
+      "project_id": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-25T18:24:56.457207Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-25T18:25:01.071288Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b by conveyor-approver: publish the superseding T1 closure-review output <compose-id> discharging the five carried items of the 2026-12-14 review on the delivered evidence (issue #3723).",
+          "via": {
+            "channel": "web",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the superseding T1 closure-review output 01a2ae72-ccfa-72aa-8633-388167925614 discharging the five carried items of the 2026-12-14 review on the delivered evidence (issue #3723).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2ae72-ec45-782e-ae6e-0507dc2a6b96",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "proposed_input": {
+        "id": "01a2ae72-ccfa-72aa-8633-388167925614",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ae72-ccfa-72aa-8633-388167925614",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-25T18:23:58.667547Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-25T18:24:03.830271Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b by conveyor-approver: publish the superseding T2 closure-review output recording the 2026-12-25 reconciliation of the three carried items (issue #3724).",
+          "via": {
+            "channel": "web",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the superseding T2 closure-review output 01a2ae71-eb66-7113-8549-93fa1ab85827 recording the 2026-12-25 reconciliation of the three carried items (issue #3724).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2ae72-0a52-7004-beec-2da46cb73f6a",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "proposed_input": {
+        "id": "01a2ae71-eb66-7113-8549-93fa1ab85827",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ae71-eb66-7113-8549-93fa1ab85827",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-25T18:23:15.152552Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-25T18:23:23.362597Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b by conveyor-approver: publish the superseding T1 closure-review output <compose-id> discharging the five carried items of the 2026-12-14 review on the delivered evidence (issue #3723).",
+          "via": {
+            "channel": "web",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the superseding T1 closure-review output 01a2ae71-2638-7221-8164-30bdb523b726 discharging the five carried items of the 2026-12-14 review on the delivered evidence (issue #3723).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2ae71-6051-7c58-91a4-3699385695ca",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "proposed_input": {
+        "id": "01a2ae71-2638-7221-8164-30bdb523b726",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ae71-2638-7221-8164-30bdb523b726",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-25T18:17:59.534966Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-25T18:18:20.821249Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approved by the distinct human approver conveyor-approver (user 01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the requester georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), over draft T20 closure asset 01a2ae6c-9011-7477-8de1-ab3b07296aa0. Latest published closure review 01a2a33d-e184-71f1-915b-ec870b7b4c62 records Open items None. and U1-U7 delivered.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "T20 closure gate requested on the 2026-12-23 reconciled closure review 01a2a33d-e184-71f1-915b-ec870b7b4c62 (Open items None.; U1–U7 delivered); the live row stays active and closure is carried by tranche rollup #1256 and the owner.",
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a2ae6c-9196-7151-8a3d-bf0b228c5c8a",
+      "kind": "pm",
+      "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-25T11:06:32.064409Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-25T11:07:59.542575Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Owner direction 2026-11-30: build gates are decided through the designated conveyor-approver account. Re-authoring output gate opened by #2414.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Re-author the tranche-review output 01a29a56-7c1e-765f-a5d1-26d1741f3d59 as a new version with the same body (sha256 b8d65a047163), then publish 01a2ace1-6cb4-749c-b896-cc6487aebc65 under this gate.",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2ace1-8bff-729d-9bec-30855610e32b",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "id": "01a2ace1-6cb4-749c-b896-cc6487aebc65",
+        "publish": true
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ace1-6cb4-749c-b896-cc6487aebc65",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-25T11:06:18.486333Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-25T11:07:57.214340Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Owner direction 2026-11-30: build gates are decided through the designated conveyor-approver account. Re-authoring output gate opened by #2414.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Re-author the tranche-review output 01a29792-4362-726f-bdb3-8c7a9d1eb9dc as a new version with the same body (sha256 137b1e7ba4e3), then publish 01a2ace1-3562-7486-a694-a13760f0a4b7 under this gate.",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2ace1-56e9-7677-ae15-bddb8961cb72",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "id": "01a2ace1-3562-7486-a694-a13760f0a4b7",
+        "publish": true
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ace1-3562-7486-a694-a13760f0a4b7",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-25T11:06:03.575766Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-25T11:07:54.908926Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Owner direction 2026-11-30: build gates are decided through the designated conveyor-approver account. Re-authoring output gate opened by #2414.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Re-author the tranche-review output 01a29783-8ccc-722c-acdf-0780c3a02efe as a new version with the same body (sha256 8743cd7e2047), then publish 01a2ace0-f552-7749-9939-282e4ed355b7 under this gate.",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2ace1-1c9c-7cea-8bfa-347d7f506567",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "id": "01a2ace0-f552-7749-9939-282e4ed355b7",
+        "publish": true
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ace0-f552-7749-9939-282e4ed355b7",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-25T10:10:28.311580Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-25T10:10:38.300086Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b by conveyor-approver: publish the superseding T10 closure-review output 01a2acae-17ca-741d-b85c-4dfb44eeee5e discharging the eight carried items on the delivered evidence and the 2026-12-25 tranche 15-17 SAFe record (issue #3654).",
+          "via": {
+            "channel": "web",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the superseding T10 closure-review output 01a2acae-17ca-741d-b85c-4dfb44eeee5e recording the 2026-12-25 reconciliation of the eight carried items and the tranche 15-17 SAFe record (issue #3654).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2acae-38d8-7ee5-a38c-72d9c30168e7",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+      "proposed_input": {
+        "id": "01a2acae-17ca-741d-b85c-4dfb44eeee5e",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2acae-17ca-741d-b85c-4dfb44eeee5e",
+      "version": 2
+    }
+  ],
+  "next_cursor": "MjAyNi0xMi0yNVQxMDoxMDoyOC4zMTE1ODArMDA6MDB8MDFhMmFjYWUtMzhkOC03ZWU1LWEzOGMtNzJkOWMzMDE2OGU3"
+}

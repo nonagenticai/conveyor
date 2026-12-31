@@ -1,0 +1,14 @@
+SET
+pos-schema
+id:uuid, tenant_id:uuid, chain:text, scope_kind:text, department_id:uuid, programme_id:uuid, project_id:uuid, work_package_id:uuid, capability_id:uuid, job_id:uuid, parent_position_id:uuid, holder_user_id:uuid, binding_id:uuid, title:text, status:text, meta:jsonb, version:bigint, created_at:timestamp with time zone, updated_at:timestamp with time zone, portfolio_id:uuid, value_stream_id:uuid, tranche_id:uuid, team_id:uuid
+pos-meta-sample
+01a2b85c-cbc7-7f1c-b839-9e62d88305a1|C2 data-architecture owner seat — conveyor buildout|{"source": "owner authorised 2026-12-27 (populate positions / RACI using agents, MSP/TOGAF common sense); role dictionary docs/architecture/programme/models/business_layer_raci.json BR-01..BR-40", "br_role": "BR-40", "population": "org-population-2026-12-27"}|2026-12-27 17:36:58.772713+01
+01a2b85c-b25e-7f92-bf60-424546626ddf|PM job — conveyor buildout|{"source": "owner authorised 2026-12-27 (populate positions / RACI using agents, MSP/TOGAF common sense); role dictionary docs/architecture/programme/models/business_layer_raci.json BR-01..BR-40", "br_role": "BR-07", "population": "org-population-2026-12-27"}|2026-12-27 17:36:52.14918+01
+01a24266-9cad-7336-ab8f-e3d0cd70febc|Programme accountable — conveyor buildout|{"created_by": "issue 1471 / 1478 session", "owner_ruling": "2026-12-04: the agent is accountable for conveyor development and consults the owner as needed; the seat is held by the designated agent-actor account conveyor-approver"}|2026-12-04 19:52:30.530566+01
+01a2b85c-94cc-70dc-88a5-498a38108f82|Programme architect — conveyor buildout|{"source": "owner authorised 2026-12-27 (populate positions / RACI using agents, MSP/TOGAF common sense); role dictionary docs/architecture/programme/models/business_layer_raci.json BR-01..BR-40", "br_role": "BR-04", "population": "org-population-2026-12-27"}|2026-12-27 17:36:44.527998+01
+01a2b85c-952d-7c0b-ac94-d66cc8555d15|Senior Responsible Owner (SRO) — conveyor buildout|{"source": "owner authorised 2026-12-27 (populate positions / RACI using agents, MSP/TOGAF common sense); role dictionary docs/architecture/programme/models/business_layer_raci.json BR-01..BR-40", "br_role": "BR-01", "population": "org-population-2026-12-27"}|2026-12-27 17:36:44.609347+01
+01a2b85c-cc7a-73b9-bbd0-033cd6ee6943|T8 knowledge job seat — conveyor buildout|{"source": "owner authorised 2026-12-27 (populate positions / RACI using agents, MSP/TOGAF common sense); role dictionary docs/architecture/programme/models/business_layer_raci.json BR-01..BR-40", "br_role": "BR-39", "population": "org-population-2026-12-27"}|2026-12-27 17:36:58.975079+01
+pos-count
+220
+pos-br-meta
+219

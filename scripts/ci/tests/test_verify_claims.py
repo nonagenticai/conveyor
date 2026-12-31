@@ -84,6 +84,7 @@ def receipt(
     generated_at: str = "2026-12-08T10:00:00+00:00",
     failures: list[str] | None = None,
     checks: list[dict] | None = None,
+    scope_coverage: bool = True,
 ) -> pathlib.Path:
     """One `project-acceptance/v1` receipt in the shape `verify-project.py` writes."""
     script = root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
@@ -91,12 +92,20 @@ def receipt(
     script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
     manifest_path = root / "acceptance" / "programme" / f"{key}.toml"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    gate_checks = [f"{key}-project", f"{key}-gate"]
+    scope_check = ""
+    if scope_coverage:
+        gate_checks.append(f"{key}-scope-coverage")
+        scope_check = (
+            f'\n[[check]]\nid = "{key}-scope-coverage"\ncheck = "scope_coverage"\n'
+            'severity = "P0"\n'
+        )
     manifest_path.write_text(
         f"""[project]
 key = "{key}"
 name = "{key}"
 gate = "the fixture gate"
-gate_checks = ["{key}-project", "{key}-gate"]
+gate_checks = {gate_checks!r}
 
 [[check]]
 id = "{key}-project"
@@ -108,7 +117,7 @@ id = "{key}-gate"
 kind = "command"
 severity = "P0"
 command = "{BEHAVIOURAL_COMMAND}"
-""",
+{scope_check}""",
         encoding="utf-8",
     )
     path = root / "docs" / "evidence" / "rework" / f"{key}.json"
@@ -144,7 +153,22 @@ command = "{BEHAVIOURAL_COMMAND}"
                 "result": "pass",
                 "detail": "exit 0",
             },
-        ],
+        ]
+        + (
+            [
+                {
+                    "id": f"{key}-scope-coverage",
+                    "check": "scope_coverage",
+                    "kind": "snapshot",
+                    "severity": "P0",
+                    "description": "the fixture scope coverage",
+                    "result": "pass",
+                    "detail": "fixture scope coverage",
+                }
+            ]
+            if scope_coverage
+            else []
+        ),
         "failures": failures or [],
         "warnings": [],
         "verdict": verdict,
@@ -821,7 +845,7 @@ class Claims(unittest.TestCase):
         self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
         self.assertIn("intake recorded 0 derived UNPROVEN row(s)", second.stdout)
 
-    # DPPUB.2: the build and precheck run the intake after fetch/materialise and before readers.
+    # DPPUB.2: the pack build runs the intake after the fetch and before readers.
     def test_build_runs_claims_intake_before_the_ledger_is_read(self) -> None:
         build = (ROOT / "scripts/ci/build-design-pack.sh").read_text(encoding="utf-8")
         fetch_at = build.index("scripts/ci/fetch-design-pack.sh")
@@ -830,12 +854,7 @@ class Claims(unittest.TestCase):
         self.assertLess(fetch_at, intake_at, "the intake runs after the fetch")
         self.assertLess(intake_at, coverage_at, "the intake runs before coverage reads the ledger")
         pack = (ROOT / "scripts/ci/design-pack.sh").read_text(encoding="utf-8")
-        precheck = pack.index("--precheck)")
-        materialise_at = pack.index("materialise_snapshot", precheck)
-        precheck_intake = pack.index("verify-claims.py --intake-missing-outputs", materialise_at)
-        run_list_at = pack.index("run_list precheck", precheck)
-        self.assertLess(materialise_at, precheck_intake)
-        self.assertLess(precheck_intake, run_list_at)
+        self.assertIn("bash scripts/ci/build-design-pack.sh", pack, "build_pack runs the build")
         result = run("bash", "scripts/ci/design-pack.sh", "--self-test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("design-pack self-test: passed=", result.stdout)
@@ -1036,9 +1055,7 @@ class Claims(unittest.TestCase):
     # @verify=CLAIM.12
     def test_the_ledger_gate_runs_on_the_affected_set(self) -> None:
         gate = (ROOT / "scripts" / "ci" / "gate-affected.sh").read_text(encoding="utf-8")
-        pack = (ROOT / "scripts" / "ci" / "design-pack.sh").read_text(encoding="utf-8")
         self.assertIn("scripts/verify-claims.py --check", gate)
-        self.assertIn("scripts/verify-claims.py --check", pack)
 
 
 class ScreenProbeLease(unittest.TestCase):
@@ -1577,8 +1594,14 @@ class WriteProofs(unittest.TestCase):
             # Re-measured at the batch merge with #3758 (content.build_verify, content.qa_record,
             # erp.invoice_from_acceptance, media.qa_page): 676 writes, one publish, 47
             # destructive, 32 spend, two send.
+            # Re-measured 2026-12-28 with the work-package PR callers
+            # (development_projects.pr_open, development_projects.pr_merge) and the T0
+            # wbs.cards_backfill / wbs.dependencies_list / wbs.dependencies_set and
+            # programme_definition_jobs.set additions, plus the agent-plan round's
+            # authoring.promote_source and tenant_services.slot_sync_replay: 685 writes,
+            # one publish, 47 destructive, 32 spend, two send.
             # @verify=WRITEPROOF.1 — the write-run proofs promote the measured write set.
-            {"write": 676, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
+            {"write": 685, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1719,11 +1742,17 @@ class WriteProofs(unittest.TestCase):
         # 653 bindings and 223 residuals reproduce.
         # Re-measured 2026-12-26 after merging batch-3 (#3780) with the research-capability lane:
         # 657 bindings and 224 residuals reproduce.
+        # Re-measured 2026-12-28 with the work-package PR callers
+        # (development_projects.pr_open, development_projects.pr_merge), the T0
+        # wbs.cards_backfill / wbs.dependencies_list / wbs.dependencies_set and
+        # programme_definition_jobs.set additions, and the agent-plan round's
+        # authoring.promote_source and tenant_services.slot_sync_replay: 666 bindings and
+        # 224 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("657 bindings and 224 residuals reproduce", generated.stdout)
+        self.assertIn("666 bindings and 224 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -2608,13 +2637,17 @@ class ProjectProbe(unittest.TestCase):
         # ledger rebuild fails this test by name.
         if "M5V" in seed_keys:
             self.assertIn("project:M5V", rows)
-        statuses = load_verify_claims().measured_statuses(ROOT)
-        for row_id, row in rows.items():
-            self.assertEqual(
-                row["claimed_status"],
-                statuses[row_id],
-                f"{row_id}: claimed_status is not the static measurement",
-            )
+        # The committed issue registry was retired in conveyor#4369; without it the static
+        # coverage cannot see open units, so the claimed_status equality is compared only
+        # when a registry snapshot is present (a clean checkout has none).
+        if (ROOT / "docs" / "design" / "data" / "issues.json").is_file():
+            statuses = load_verify_claims().measured_statuses(ROOT)
+            for row_id, row in rows.items():
+                self.assertEqual(
+                    row["claimed_status"],
+                    statuses[row_id],
+                    f"{row_id}: claimed_status is not the static measurement",
+                )
         # The row source is the seed: a seed carrying M5V (the #1749 lane) gets its row on the
         # next project-probe run without a full --build, and without a hand edit.
         module = load_verify_claims()
@@ -2646,14 +2679,15 @@ class ProjectProbe(unittest.TestCase):
             self.assertEqual(after[row_id]["verdict"], row["verdict"], row_id)
             self.assertEqual(after[row_id].get("reason"), row.get("reason"), row_id)
             self.assertEqual(after[row_id].get("evidence"), row.get("evidence"), row_id)
-        # Under U3.3 (behavioural proof rule) T1/T2 and the six reconciled receipts rest on
-        # record reads/self-tests/static gates and are honestly UNPROVEN; T12 is red and T20
-        # lacks a succeeded scenario run. The claimed-status-only refresh preserves every
-        # project verdict and reason unchanged.
+        # Under U3.3 (behavioural proof rule) and the 2026-12-27 record reset the fresh
+        # snapshot (0233ef455d) leaves every tranche planned and the WBS nodes carry zero WSJF
+        # inputs, so every project receipt re-run at the live snapshot is honestly red and no
+        # project is PROVEN. The claimed-status-only refresh preserves every project verdict
+        # and reason unchanged.
         for key in ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16"):
             self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
             self.assertIn(
-                "no qualifying behavioural evidence",
+                "the acceptance receipt is red",
                 str(after[f"project:{key}"].get("reason") or ""),
                 key,
             )
@@ -2888,7 +2922,7 @@ class ProjectProbe(unittest.TestCase):
         for label, command, needle in cases:
             with self.subTest(label=label), tempfile.TemporaryDirectory() as tmp:
                 root = pathlib.Path(tmp)
-                path = receipt(root)
+                path = receipt(root, scope_coverage=False)
                 manifest_path = root / "acceptance" / "programme" / "FIXTURE.toml"
                 manifest_path.write_text(
                     manifest_path.read_text(encoding="utf-8").replace(

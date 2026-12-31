@@ -106,7 +106,6 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "docs" / "evidence" / "claims.json"
 SEED = ROOT / "seed" / "programme.json"
 ACTIONS_DUMP = ROOT / "docs" / "design" / "data" / "actions.json"
-V2_JS = ROOT / "docs" / "design" / "v2.js"
 OUTPUTS_INDEX = ROOT / "docs" / "design" / "docs" / "outputs.js"
 LIVE = "https://conveyor.nonagentic.ai"
 
@@ -194,11 +193,10 @@ def sha256_file(path: pathlib.Path) -> str:
 
 
 def load_build_coverage(root: pathlib.Path):
-    """The page map used by the coverage instrument, imported rather than copied.
+    """The screen catalogue used by the coverage instrument, imported rather than copied.
 
-    `scripts/build-coverage.py` is the one parser for `docs/design/v2.js`; a second copy of the
-    regexes would drift from it. The module is loaded by path because the file name carries a
-    hyphen.
+    `scripts/build-coverage.py` is the one source for the measured screen rows; a second copy
+    would drift from it. The module is loaded by path because the file name carries a hyphen.
     """
     path = root / "scripts" / "build-coverage.py"
     spec = importlib.util.spec_from_file_location("build_coverage", path)
@@ -231,21 +229,19 @@ def load_claim_truth():
 
 def screen_claims(root: pathlib.Path) -> list[dict]:
     module = load_build_coverage(root)
-    text = read(root / "docs" / "design" / "v2.js")
-    pages = module.page_map(text)
-    titles = module.titles_map(text)
+    catalogue = module.SCREEN_CATALOGUE
     return [
         {
             "id": f"screen:{key}",
             "kind": "screen",
             "subject": key,
-            "title": titles.get(key, key),
-            "source": "docs/design/v2.js",
+            "title": catalogue[key]["title"],
+            "source": "docs/design/data/coverage.json",
             "claim": f"the destination {key} is a working surface",
             "probe": "browser: signed-in load; rows come from the API and every control invokes "
             "its manifest action",
         }
-        for key in sorted(pages)
+        for key in sorted(catalogue)
     ]
 
 
@@ -721,7 +717,7 @@ def refresh_claims(ledger: dict, root: pathlib.Path, kinds: tuple[str, ...]) -> 
             continue
         claim = declarations.get(row.get("id"))
         if claim:
-            for key in ("claim", "probe", "title", "source", "subject"):
+            for key in ("claim", "probe", "title", "source", "subject", "manifest"):
                 if key in claim:
                     row[key] = claim[key]
         row["claimed_status"] = statuses.get(
@@ -800,7 +796,7 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
             # Every non-PROVEN published output is a gap owned by the unit that closes it
             # (the same #2997 owner the existing output rows carry); a fresh output row
             # without one fails --check's owner rule.
-            if claim["kind"] == "output" and fresh["verdict"] != "PROVEN":
+            if fresh["verdict"] not in ("PROVEN", "HONEST-EMPTY"):
                 fresh["remediation_issue"] = PROJECT_REMEDIATION
             rows.append(fresh)
             continue
@@ -862,7 +858,7 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
         ):
             claim.pop("receipt", None)
             claim["execution"] = recorded_execution
-        if claim["kind"] == "output" and kept["verdict"] != "PROVEN" and not kept["remediation_issue"]:
+        if kept["verdict"] not in ("PROVEN", "HONEST-EMPTY") and not kept["remediation_issue"]:
             kept["remediation_issue"] = PROJECT_REMEDIATION
         rebuilt = {
             **claim,
@@ -974,9 +970,9 @@ def intake_missing_outputs(ledger: dict, index: dict) -> list[dict]:
     """Derive and append the ledger row for every published output the ledger does not carry.
 
     The published index is the output claim set (#2549). A fresh database bundle can publish a
-    new output before its row is merged on main, which reded `design-pack-publish` on every main
-    commit (measured 2026-12-23: six closure-review outputs, 2,215 published against 2,209
-    rows). The build path (`scripts/ci/build-design-pack.sh`, `design-pack.sh --precheck`) calls
+    new output before its row is merged on main, which reded the design-pack publisher on every
+    main commit (measured 2026-12-23: six closure-review outputs, 2,215 published against 2,209
+    rows). The build path (`scripts/ci/build-design-pack.sh`) calls
     this before a ledger consumer reads `docs/evidence/claims.json`, so the row exists when
     `--check` runs. It only adds: an existing row is never rewritten, and a derived row is
     always UNPROVEN with its reason and open owner (#2997), never PROVEN. A ledger that carries
@@ -1019,7 +1015,7 @@ def owner_problem(registry: dict[int, dict], value: object) -> str | None:
     number = int(digits)
     issue = registry.get(number)
     if issue is None:
-        return f"#{number} is absent from issues.json (a non-PROVEN row must name an OPEN unit)"
+        return f"#{number} is absent from the snapshot issue_registry (a non-PROVEN row must name an OPEN unit)"
     state = issue.get("state")
     if state != "OPEN":
         return f"#{number} is {state}, not OPEN (a non-PROVEN row must name an OPEN unit)"
@@ -1297,14 +1293,16 @@ def check_rows(
         failures.append(f"schema is {ledger.get('schema')!r}, expected {SCHEMA!r}")
     registry: dict[int, dict] | None = None
     if root is not None:
-        registry_path = root / "docs" / "design" / "data" / "issues.json"
-        if registry_path.is_file():
-            document = json.loads(read(registry_path))
-            registry = {
-                issue["number"]: issue
-                for issue in document.get("issues", [])
-                if isinstance(issue, dict) and "number" in issue
-            }
+        programme_path = root / "docs" / "design" / "data" / "programme.json"
+        if programme_path.is_file():
+            programme_doc = json.loads(read(programme_path))
+            embedded = programme_doc.get("issue_registry") if isinstance(programme_doc, dict) else None
+            if isinstance(embedded, dict) and isinstance(embedded.get("issues"), list):
+                registry = {
+                    issue["number"]: issue
+                    for issue in embedded.get("issues", [])
+                    if isinstance(issue, dict) and "number" in issue
+                }
     if write_rows is None:
         # The sweep records each action's effect in its own evidence, so the write set is in the
         # ledger. A caller may widen it with the bindings file's names.
@@ -4215,7 +4213,10 @@ def _derive_project_row(
     problems = claim_truth.project_proof_problems(root, key, receipt, now, window)
     if problems:
         row["verdict"] = "UNPROVEN"
-        row["reason"] = problems[0]
+        # Name every blocker, not only the first: a red acceptance receipt can sit in front of
+        # the tightened behavioural-proof rule, and a reader must see both reasons the project
+        # is not PROVEN (the red receipt and the missing behavioural evidence).
+        row["reason"] = "; ".join(problems)
         return True
     generated = parse_time(receipt.get("generated_at"))
     evidence["recorded_at"] = generated.isoformat()
@@ -4257,17 +4258,22 @@ def probe_projects(ledger: dict, root: pathlib.Path, now: dt.datetime | None = N
 
 
 def screen_inventory(root: pathlib.Path) -> dict:
-    """The control inventory the probe exercises, derived from the manifest (#2498).
+    """The read-safe action inventory the browser probe exercises, from the kept manifest.
 
-    The inventory lives in `scripts/ci/tests/claim_screens_inventory.py` so the offline gate and
-    the live probe share one derivation: every `data-v2` control, the manifest action(s) it
-    invokes, and its read/write/client safety class.
+    The action manifest (`docs/design/data/actions.json`) is the one source: every read-verb
+    action is a candidate control for the signed-in probe.
     """
-    path = root / "scripts" / "ci" / "tests" / "claim_screens_inventory.py"
-    spec = importlib.util.spec_from_file_location("claim_screens_inventory", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.build_inventory(root)
+    path = root / "docs" / "design" / "data" / "actions.json"
+    try:
+        actions = json.loads(read(path)).get("actions", {})
+    except (OSError, ValueError):
+        return {}
+    read_verbs = (".list", ".get", ".describe", ".query", ".dashboard", ".status")
+    return {
+        name: {"actions": [name], "safety": "read"}
+        for name in sorted(actions)
+        if isinstance(name, str) and name.endswith(read_verbs)
+    }
 
 
 def probe_screens(
@@ -4639,14 +4645,16 @@ def self_test() -> None:
         registry_root = pathlib.Path(registry_tmp)
         registry_dir = registry_root / "docs" / "design" / "data"
         registry_dir.mkdir(parents=True)
-        (registry_dir / "issues.json").write_text(
+        (registry_dir / "programme.json").write_text(
             json.dumps(
                 {
-                    "issues": [
-                        {"number": 2997, "state": "OPEN", "labels": [{"name": "unit"}]},
-                        {"number": 1, "state": "CLOSED", "labels": [{"name": "unit"}]},
-                        {"number": 2, "state": "OPEN", "labels": []},
-                    ]
+                    "issue_registry": {
+                        "issues": [
+                            {"number": 2997, "state": "OPEN", "labels": [{"name": "unit"}]},
+                            {"number": 1, "state": "CLOSED", "labels": [{"name": "unit"}]},
+                            {"number": 2, "state": "OPEN", "labels": []},
+                        ]
+                    }
                 }
             ),
             encoding="utf-8",

@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 //! Sources, their extracted passages and the derived seven-state transformation chain
-//! (conveyor#2671; `docs/design/STUDIO-SPEC.md` § Sources and retrieval).
+//! (conveyor#2671; the design spec § Sources and retrieval).
 //!
 //! The chain is **derived** from what is recorded — the source row, its passages, the published
 //! pack membership, the capability pin and the run context manifest — so an imported source that

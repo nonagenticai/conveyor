@@ -12,6 +12,7 @@
 //!   query is empty;
 //! - baseline: `baselines.list` (a project's approved baselines) — no tenant-wide read exists;
 //! - Lean proof: `proofs.catalogue` (proven certificates).
+//!
 //! Every kind also accepts a direct row id, for a caller who already holds the reference.
 //!
 //! [`EvidenceDialog`] wraps the same picker in the console's modal sheet; [`EvidencePanel`]
@@ -22,7 +23,8 @@
 use leptos::prelude::*;
 use serde_json::Value;
 
-use crate::api::{ApiError, InvokeOptions};
+use crate::api::InvokeOptions;
+use crate::components::error_text;
 use crate::screens::v2_data::read_all_rows;
 use crate::state::AppCtx;
 
@@ -241,10 +243,6 @@ impl EvidencePicker {
 
 fn short(value: &str) -> String {
     value.chars().take(8).collect()
-}
-
-fn error_text(error: &ApiError) -> String {
-    error.to_string()
 }
 
 /// The rows an array-or-page action output carries.

@@ -1,0 +1,66 @@
+{
+  "items": [
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a1f2c1-13d0-723a-9330-27acb8dda30c",
+      "artifact_version": 1,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "change_initiative": "T17 — Architecture buildout (conveyor#3151); ADM phase content live act",
+      "contract_id": null,
+      "document_id": "01a2ab50-7b27-72cc-a981-ebaa054d61b4",
+      "id": "01a2ab50-8e67-7ca7-8439-1eedcecf84ec",
+      "meta": {
+        "viewpoint": "Motivation"
+      },
+      "model_binding": "unbacked",
+      "phase_code": "preliminary",
+      "plateau": "psa",
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "purpose": "Prepared principle realization content: the PF-1 v5 catalogue realization evidence for AP-01…AP-33 and the existing authored P0 preliminary example view view-principle-realization (docs/architecture/p0/models/preliminary_psa.archimate.json; artefact docs/architecture/p0/artefacts/principle_realization.json), with a second authored instance in the GEMBA-WALK preliminary model (docs/architecture/gemba-walk/models/preliminary_psa.archimate.json); prepared package content, not a live architecture_artifact.",
+      "reviewed_at": "2026-12-25T03:48:37.138051Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Preliminary phase, plateau PSA; seeded mandatory type principle_realization (diagram); 33 entries AP-01…AP-33 from the PF-1 v5 catalogue realization evidence citing the P0 preliminary realization view; prepared package content only, no live artefact row claimed",
+      "stakeholders": [
+        "Architecture Board",
+        "Programme governance seats",
+        "Delivery teams and agent sessions"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Conveyor — Principle Realization Diagram (Preliminary, PSA)",
+      "version": 2
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a1f2c1-13b5-758c-8473-21d0f3e26c90",
+      "artifact_version": 1,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "change_initiative": "T17 — Architecture buildout (conveyor#3151); ADM phase content live act",
+      "contract_id": null,
+      "document_id": "01a2ab50-2a98-7636-a8f9-bd530949c1f2",
+      "id": "01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86",
+      "meta": {
+        "viewpoint": "Motivation"
+      },
+      "model_binding": "unbacked",
+      "phase_code": "preliminary",
+      "plateau": "psa",
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "purpose": "Prepared principle derivation content: the PF-1 v5 catalogue derivations for AP-01…AP-33 and the existing authored P0 preliminary example view view-principle-derivation (docs/architecture/p0/models/preliminary_psa.archimate.json; artefact docs/architecture/p0/artefacts/principle_derivation.json), with a second authored instance in the GEMBA-WALK preliminary model (docs/architecture/gemba-walk/models/preliminary_psa.archimate.json); prepared package content, not a live architecture_artifact.",
+      "reviewed_at": "2026-12-25T03:48:17.524770Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Preliminary phase, plateau PSA; seeded mandatory type principle_derivation (diagram); 33 entries AP-01…AP-33 from the PF-1 v5 catalogue derivations citing the P0 preliminary derivation view; prepared package content only, no live artefact row claimed",
+      "stakeholders": [
+        "Architecture Board",
+        "Programme governance seats",
+        "Delivery teams and agent sessions"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Conveyor — Principle Derivation Diagram (Preliminary, PSA)",
+      "version": 2
+    }
+  ]
+}

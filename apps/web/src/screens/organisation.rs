@@ -1,7 +1,7 @@
 //! Organisation — the tenant's industries, departments, catalogue positions, policy sets and
 //! decision ladder, carried in the studio's five tabs (conveyor#2730).
 //!
-//! The tabs mirror `docs/design/v2.js` organisation: Authority matrix, Approval policies,
+//! The tabs: Authority matrix, Approval policies,
 //! Decision ladder, Refinements & laya config and Job performance. `tab=` is the URL facet, so
 //! `/organisation?tab=authority` is the authority matrix deep link; an unknown tab opens the
 //! authority matrix. Every read is an existing action (no new action and no new table). A read
@@ -1022,7 +1022,7 @@ fn RequestsPanel() -> impl IntoView {
                 )
                 .await?;
             let page: Page<Value> = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("collaboration requests: {error}")))?;
+                .map_err(|error| ApiError::schema("collaboration requests", error.to_string()))?;
             Ok((page.items, page.next_cursor))
         }
     });
@@ -1061,7 +1061,7 @@ fn RequestsPanel() -> impl IntoView {
             {
                 Ok(invocation) => {
                     match serde_json::from_value::<Page<Value>>(invocation.output).map_err(
-                        |error| ApiError::Network(format!("collaboration requests: {error}")),
+                        |error| ApiError::schema("collaboration requests", error.to_string()),
                     ) {
                         Ok(page) => {
                             // Page one moved on: drop this stale page rather than append it.

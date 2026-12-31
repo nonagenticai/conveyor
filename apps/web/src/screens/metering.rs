@@ -6,7 +6,7 @@
 //! honestly: both filter `run_id`. Every tile and every row is a sum of the rows this page just
 //! read — there is no stored aggregate and no client-side estimate.
 //!
-//! The page carries the studio's three tabs (`docs/design/v2.js` metering): Roll-ups, Attribution
+//! The page carries the metering's three tabs: Roll-ups, Attribution
 //! and Metrics & maturity. Attribution renders the internal join rules and the live unattributed
 //! share of the rows; Metrics & maturity reads `metrics.maturity` (or names its manifest gate) and
 //! reconciles the metering rows against `billing.summary` (or names that gate too). `tab=` is the
@@ -35,14 +35,14 @@ const LEVELS: [(&str, &str); 8] = [
     ("call", "Call"),
 ];
 
-/// The studio's three metering tabs, in the order the design shows (`docs/design/v2.js`).
+/// The metering's three tabs.
 const TABS: [(&str, &str); 3] = [
     ("roll-ups", "Roll-ups"),
     ("attribution", "Attribution"),
     ("maturity", "Metrics & maturity"),
 ];
 
-/// The attribution rules the studio publishes (`docs/design/v2.js` metering, Attribution tab).
+/// The attribution rules (Attribution tab).
 /// They are the contract's own prose, not fixture rows: no figure below is invented.
 const ATTRIBUTION_RULES: [(&str, &str); 6] = [
     (

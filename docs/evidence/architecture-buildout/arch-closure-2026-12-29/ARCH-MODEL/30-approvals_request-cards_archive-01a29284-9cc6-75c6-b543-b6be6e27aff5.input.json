@@ -1,0 +1,19 @@
+{
+ "action": "cards.archive",
+ "description": "Archive the open architecture_task card 'P4.M1.1 \u2014 C-U2 trace_link END_TYPES 10\u219218 and trace meta column (0233) (#3148)' (01a29284-9cc6-75c6-b543-b6be6e27aff5) on ARCH-MODEL: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb5-e770-776e-acc0-33ba7eff8c23",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "cards.archive",
+ "input": {
+  "id": "01a29284-9cc6-75c6-b543-b6be6e27aff5"
+ },
+ "kind": "action",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "proposed_input": {
+  "id": "01a29284-9cc6-75c6-b543-b6be6e27aff5"
+ }
+}

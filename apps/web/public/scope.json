@@ -20,7 +20,8 @@
         "P0",
         "T1",
         "T10",
-        "T11"
+        "T11",
+        "RESEARCH"
       ]
     },
     {
@@ -30,7 +31,12 @@
       "projects": [
         "T9",
         "T16",
-        "T20"
+        "T20",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-BIZ"
       ]
     },
     {
@@ -58,7 +64,12 @@
         "T12",
         "T13",
         "T14",
-        "T15"
+        "T15",
+        "REMED",
+        "PROMPT-PARTS",
+        "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+        "PROCESS-FLOW-PROBE-2026-12-24",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"
       ]
     }
   ],
@@ -131,7 +142,12 @@
         "T12",
         "T19",
         "T19F",
-        "T20"
+        "T20",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-BIZ"
       ]
     },
     {
@@ -170,7 +186,11 @@
         "S13",
         "S14",
         "S15",
-        "S16"
+        "S16",
+        "REMED",
+        "PROMPT-PARTS",
+        "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+        "PROCESS-FLOW-PROBE-2026-12-24"
       ]
     },
     {
@@ -198,7 +218,8 @@
         "BLOG-PROGRAMME",
         "ASSET",
         "CONTENT",
-        "WEBSITE-PROSPECTS"
+        "WEBSITE-PROSPECTS",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"
       ]
     },
     {
@@ -211,7 +232,8 @@
         "S20",
         "S21",
         "C1",
-        "C2"
+        "C2",
+        "RESEARCH"
       ]
     }
   ],
@@ -247,42 +269,42 @@
     [
       "Programme architecture",
       "The programme-level target architecture across the layers",
-      "docs/plans/architecture/programme-architecture.html"
+      "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/programme-architecture.md"
     ],
     [
       "Capability model",
-      "Capabilities C-01…C-22 (21 active; C-11 deferred), their resources and the layered service map",
-      "docs/plans/architecture/capability-model.html"
+      "Capabilities C-01…C-24 (24 active; C-11 Sales, C-23 Research, C-24 HR staffing), their resources and the layered service map",
+      "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/capability-model.md"
     ],
     [
       "Resource-gap analysis",
       "The ranked resource gaps against the updated plans, with the plan-impact table",
-      "docs/plans/architecture/resource-gap-analysis.html"
+      "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/resource-gap-analysis.md"
     ],
     [
       "Service catalogue and BDD",
       "The layered services, their contracts and the per-service BDD handoff",
-      "docs/plans/architecture/service-catalogue.html"
+      "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/service-catalogue.md"
     ],
     [
       "Current state (TOGAF B–D)",
       "The measured as-is across business, application, data and technology",
-      "docs/plans/architecture/current-state.html"
+      "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/current-state.md"
     ],
     [
       "Future state (TOGAF E)",
       "The target across the same four domains and the gap-closure matrix",
-      "docs/plans/architecture/future-state.html"
+      "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/future-state.md"
     ],
     [
       "State by tranche and project",
       "Every tranche 0–16 and every project's current → future state",
-      "docs/plans/architecture/state-by-tranche.html"
+      "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/state-by-tranche.md"
     ],
     [
       "Plateau plan",
       "The programme, tranche and project plateaus and their transitions",
-      "docs/plans/architecture/plateau-plan.html"
+      "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/plateau-plan.md"
     ]
   ]
 }

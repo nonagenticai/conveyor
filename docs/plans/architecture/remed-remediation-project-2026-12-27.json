@@ -1,0 +1,243 @@
+{
+ "schema": "remediation-project-proposal/v1",
+ "measured_at": "2026-12-27",
+ "status": "proposed \u2014 NOT recorded; the next A3/A4 re-baseline applies it after the owner decision",
+ "baseline": {
+  "main_sha": "c0dc56e384ea5ad955c55e4909ee36e6268a2951",
+  "plan_path": "docs/plans/architecture/a3-remediation-plan.json",
+  "plan_sha256": "dfecb7d496b4f7e3cc3192ad372530f1ab73a691fa81e92cc519e8a99cadd141",
+  "plan_blob": "03dd800da7e4389e0a5a88224afe63891118a55d",
+  "plan_projects": 86,
+  "plan_tranches": 14,
+  "plan_work_packages": 321
+ },
+ "project": {
+  "key": "REMED",
+  "name": "Programme remediation",
+  "capability": "C-04",
+  "capability_name": "Work-package completion",
+  "tranche": 0,
+  "tranche_name": "Foundations and work-package completion",
+  "adm_phase": "g",
+  "plateau": "hld",
+  "mandatory_artefacts": [
+   "compliance_review"
+  ],
+  "requirement": "RQ-01",
+  "requirement_name": "Delivery-item standard (D69)",
+  "benefits": [],
+  "status": "active",
+  "outcome": "The programme-remediation and delivery-protocol work (ADR 0043 work-package PR lineage, ADR 0044 hierarchical branch/merge CI, the programme board and truth surface, readable work-package titles, the merge-queue ruleset, the studio programme plan, the owner-decision and A4 record, the Claude Code setup, the seed and issue registry, wave-2 acceptance truth and the re-audit of claimed and closed units) is one traced project in tranche 0 with one work package per PR stream, so every open remediation PR has a work-package home the programme board shows.",
+  "boundary": "owns the delivery-protocol and programme-remediation work that no requirement-level work package of the 80 traced projects covers; does not own any product capability, benefit or declared output of another project.",
+  "declared_outputs": [],
+  "why": "No existing project covers the remediation work: the A3 plan's 294 work packages are requirement-level WPs of the 80 traced projects (e.g. T0 \u2014 Delivery-item standard (D69) (RQ-01)); the open remediation PRs (ADR 0043/0044, lineage tools, board, titles, rulesets, studio, record, seed, wave2, re-audit) map to none of them, so work_package_lineage._wp_id_of_pr cannot link any of them and the board cannot show them."
+ },
+ "title_convention": "T<tranche> - <TrancheName> - <PROJECT-KEY> - <ProjectName> - WP<index> - <WPName> - <wp8>",
+ "streams": [
+  {
+   "wp_index": 0,
+   "stream": "branch-model",
+   "wp_name": "Branch and merge hierarchy (ADR 0044)",
+   "title_template": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP0 - Branch and merge hierarchy (ADR 0044) - <wp8>",
+   "scenario": "REMED.1",
+   "issues": [
+    4184,
+    4194,
+    4197
+   ],
+   "prs": [
+    4191,
+    4199,
+    4200
+   ]
+  },
+  {
+   "wp_index": 1,
+   "stream": "lineage",
+   "wp_name": "Work-package PR lineage (ADR 0043)",
+   "title_template": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP1 - Work-package PR lineage (ADR 0043) - <wp8>",
+   "scenario": "REMED.2",
+   "issues": [
+    3832,
+    3834,
+    3835,
+    4166
+   ],
+   "prs": [
+    3837,
+    3841,
+    3847,
+    4172
+   ]
+  },
+  {
+   "wp_index": 2,
+   "stream": "board",
+   "wp_name": "Programme board and truth surface",
+   "title_template": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP2 - Programme board and truth surface - <wp8>",
+   "scenario": "REMED.3",
+   "issues": [
+    4155,
+    4168
+   ],
+   "prs": [
+    4159,
+    4174
+   ]
+  },
+  {
+   "wp_index": 3,
+   "stream": "titles",
+   "wp_name": "Readable work-package and task titles",
+   "title_template": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP3 - Readable work-package and task titles - <wp8>",
+   "scenario": "REMED.4",
+   "issues": [
+    4164
+   ],
+   "prs": [
+    4181
+   ]
+  },
+  {
+   "wp_index": 4,
+   "stream": "rulesets",
+   "wp_name": "Merge-queue ruleset HEADGREEN",
+   "title_template": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP4 - Merge-queue ruleset HEADGREEN - <wp8>",
+   "scenario": "REMED.5",
+   "issues": [
+    2917
+   ],
+   "prs": [
+    4178
+   ]
+  },
+  {
+   "wp_index": 5,
+   "stream": "studio",
+   "wp_name": "Studio programme plan",
+   "title_template": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP5 - Studio programme plan - <wp8>",
+   "scenario": "REMED.6",
+   "issues": [
+    4170
+   ],
+   "prs": [
+    4175
+   ]
+  },
+  {
+   "wp_index": 6,
+   "stream": "decisions-record",
+   "wp_name": "Owner decisions and A4 re-baseline record",
+   "title_template": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP6 - Owner decisions and A4 re-baseline record - <wp8>",
+   "scenario": "REMED.7",
+   "issues": [
+    4157,
+    4176
+   ],
+   "prs": [
+    4163,
+    4180
+   ]
+  },
+  {
+   "wp_index": 7,
+   "stream": "claude-setup",
+   "wp_name": "Claude Code setup",
+   "title_template": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP7 - Claude Code setup - <wp8>",
+   "scenario": "REMED.8",
+   "issues": [
+    4186
+   ],
+   "prs": [
+    4189
+   ],
+   "note": "The owner direction of 2026-12-27 (PR #4189 docs) proposes a separate CLAUDE-SETUP project under C-09 / tranche 0. If the owner records that placement, this stream maps to the CLAUDE-SETUP work package instead of a REMED work package; the REMED row is the fallback home."
+  },
+  {
+   "wp_index": 8,
+   "stream": "seed",
+   "wp_name": "Seed, ledger and issue registry",
+   "title_template": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP8 - Seed, ledger and issue registry - <wp8>",
+   "scenario": "REMED.9",
+   "issues": [
+    3840,
+    4149
+   ],
+   "prs": [
+    3845,
+    4152
+   ]
+  },
+  {
+   "wp_index": 9,
+   "stream": "wave2",
+   "wp_name": "Wave-2 acceptance truth",
+   "title_template": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP9 - Wave-2 acceptance truth - <wp8>",
+   "scenario": "REMED.10",
+   "issues": [
+    3831
+   ],
+   "prs": [
+    3824
+   ]
+  },
+  {
+   "wp_index": 10,
+   "stream": "reaudit",
+   "wp_name": "Re-audit of claimed and closed units",
+   "title_template": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP10 - Re-audit of claimed and closed units - <wp8>",
+   "scenario": "REMED.11",
+   "issues": [
+    2379,
+    2410,
+    2440,
+    2453
+   ],
+   "prs": [
+    4205,
+    4206,
+    4207,
+    4208
+   ]
+  }
+ ],
+ "existing_wp_matches": {
+  "4167": {
+   "wp_id": "2d93498a-df03-5d13-8354-480c1f8bec6f",
+   "project_key": "T20",
+   "tranche": 5,
+   "anchor_issue": 4104,
+   "wp_title": "T20 \u2014 architecture contract and scope baseline",
+   "how": "PR #4167 approves T20's frozen scope baseline and wires the scope-coverage acceptance manifest \u2014 the T20 \u2014 architecture contract and scope baseline work package (anchor #4104). The closing issue #4158 carries the pre-A3 stale label wp:01a26f28 ('Deliver T20's org charts, chain of command and RACI'), which the A3 re-baseline replaced with the five T20 work packages; the PR carries the A3 work-package label wp:2d93498a. The work package derives Blocked while its 35 needs prerequisites are open."
+  }
+ },
+ "no_home": {
+  "4204": {
+   "why": "automated issue-registry refresh (head automation/issue-registry-20261227T120654Z, no closing issue, Refs #3041) \u2014 non-programme automation, not a work-package PR"
+  }
+ },
+ "prepared_change": {
+  "blocked_by": "the next A3/A4 re-baseline: the owner acceptance (A4 owner decision request \u00a73) is unsigned and change control CR-A4-01 is not approved; the plan files are modified by open PRs #4163 (owner decisions: 85 projects / 310 work packages) and #4181 (readable tranche names). A parallel edit would conflict on every one of them.",
+  "files": [
+   "docs/plans/architecture/a2-trace-matrix.json",
+   "docs/plans/architecture/capability-model.md",
+   "docs/plans/architecture/a3-remediation-plan.json",
+   "docs/plans/architecture/a3-rebaseline-2026-12-26.md",
+   "docs/plans/owner-direction-register-2026-12-26.md",
+   "scripts/check-remediation-plan.py",
+   "scripts/check-architecture-trace.py",
+   "scripts/ci/tests/test_remediation_plan.py",
+   "scripts/ci/tests/test_architecture_trace.py",
+   "scripts/ci/tests/project_board.sh"
+  ],
+  "rows": [
+   "a2-trace-matrix.json: add project REMED (capability C-04, name 'Programme remediation', status active, tranche 0, outputs []) to projects and trace; add REMED to capability C-04's projects and to requirement RQ-01's projects; scope.traced_projects 80 -> 81 (85 -> 86 after #4163).",
+   "capability-model.md: add REMED to C-04's Delivered-by column.",
+   "a3-remediation-plan.json: add the REMED project row (key REMED, name Programme remediation, capability C-04, meta.tranche 0, architecture_contract adm_phase g / plateau hld / mandatory_artefacts [compliance_review], requirements [RQ-01], benefits [], declared_outputs []); add REMED to tranches[number=0].projects; add 2 phase nodes + 11 work_package nodes (WP0..WP10, ids allocated by the re-baseline, titles per title_template) + 1 deliverable node to wbs_nodes; add the REMED.<n> scenario ids to scenario_inventory; scope.traced_projects 80 -> 81; recompute the after counts.",
+   "check-remediation-plan.py: EXPECTED_SCOPE['traced_projects'] 80 -> 81 (85 -> 86 after #4163), the 'projects are not exactly the 80 traced keys' message, and any pinned work-package / wbs-node count.",
+   "check-architecture-trace.py: the owner-direction register row count (48 -> 49) and its pinned ids when the REMED admission is recorded as an owner decision (OD-49); every other count is derived from the trace matrix.",
+   "test_remediation_plan.py, test_architecture_trace.py, project_board.sh: the pinned fixture counts (PB.8 moves to the new project / work-package count)."
+  ],
+  "owner_decision": "One owner decision admits the REMED project and its 11 work packages into the A3 plan (and, if the owner confirms it, the separate CLAUDE-SETUP project of the 2026-12-27 owner direction). No owner, approved_by, SRO or approval row is written by this unit."
+ }
+}

@@ -1,0 +1,76 @@
+---
+document: BLOG-PROGRAMME/acceptance-criteria
+version: 1
+status: draft
+project: BLOG-PROGRAMME
+category: acceptance-criteria
+owner: business-analyst
+reviewer: Board
+review_date: 2027-01-15
+artifact_kind: acceptance-criteria
+phase: g
+plateau: hld
+---
+
+# BLOG-PROGRAMME — the conveyor-native blog programme — Acceptance criteria
+
+The behavioural acceptance bound by `acceptance/programme/BLOG-PROGRAMME.toml`. Each scenario has one unique
+`@verify` id and runs `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh <id>`.
+
+```gherkin
+Feature: the blog production seam publishes a commissioned article end to end
+
+  @verify=BLOG-PROGRAMME.1
+  Scenario: the declared gate is discharged by an executable capability check
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.1` runs
+    Then it exits 0 and prints `ok: BLOG-PROGRAMME.1`
+
+  @verify=BLOG-PROGRAMME.2
+  Scenario: every closure output names its real gate and commit (OPEN: recorded, not claimed)
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.2` runs
+    Then it exits 0 and prints `ok: BLOG-PROGRAMME.2`
+
+  @verify=BLOG-PROGRAMME.3
+  Scenario: the live status is corrected to the measured state (held open, gaps recorded)
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.3` runs
+    Then it exits 0 and prints `ok: BLOG-PROGRAMME.3`
+
+  @verify=svc-32.1
+  Scenario: starting a commissioned row writes one brief and replays idempotently
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.1` runs
+    Then it exits 0 and prints `ok: svc-32.1`
+
+  @verify=svc-32.2
+  Scenario: a draft renders into the article shape and refuses an unregistered citation
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.2` runs
+    Then it exits 0 and prints `ok: svc-32.2`
+
+  @verify=svc-32.3
+  Scenario: publication opens one branch, one commit and one pull request, never a merge
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.3` runs
+    Then it exits 0 and prints `ok: svc-32.3`
+
+  @verify=svc-32.4
+  Scenario: retrieval verification refuses an unmerged pull request
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.4` runs
+    Then it exits 0 and prints `ok: svc-32.4`
+```
+
+## Gate checks (13, from the manifest)
+
+`BLOG-PROGRAMME-project`, `BLOG-PROGRAMME-baseline` (P0, approved baseline required), `BLOG-PROGRAMME-contract`, `BLOG-PROGRAMME-review`,
+`BLOG-PROGRAMME-waivers`, `BLOG-PROGRAMME-pi-cadence`, `BLOG-PROGRAMME-wsjf`, `BLOG-PROGRAMME-demo-credits`, `BLOG-PROGRAMME-product`,
+`BLOG-PROGRAMME-artefact-standard` (P1), `BLOG-PROGRAMME-rework`, `BLOG-PROGRAMME-scope-coverage` (P0), `BLOG-PROGRAMME-capability-gate` (P0).
+
+## Scope map
+
+Requirements CON-01, RQ-08, RQ-13, the deliverable node `a84b6841-10c7-5f67-81c2-cefe3840fe26` and each of the 18
+declared outputs map to all seven scenarios in the manifest's `[[scope]]` entries (22 rows). The
+A3 plan scenario inventory names exactly these seven ids; no prior id was dropped.

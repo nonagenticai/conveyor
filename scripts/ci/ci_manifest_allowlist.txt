@@ -1,0 +1,62 @@
+# scripts/ci/ci_manifest_allowlist.txt — CI scripts kept without an executable consumer.
+#
+# Read by scripts/ci/check_ci_manifest.py (#4353). One path per line, then '# reason'.
+# Files named only by scripts/ci/design-pack.sh need no entry: design-pack.sh is a consumer.
+
+# In-flight ownership: another session owns the edit to this file (#4353 out of scope).
+scripts/ci/tests/test_audit_t1.py  # in-flight session owns its edit (#4353 out of scope)
+
+# Readiness fixtures: crates/api/tests/unit_readiness_parity.rs and
+# crates/api/tests/issues.rs build the filename as `{name}.md` / `{name}.json`, so the literal
+# basename never appears in the consumer text.
+scripts/ci/tests/fixtures/unit_readiness/01-full.json  # read as {name}.json by crates/api/tests/unit_readiness_parity.rs
+scripts/ci/tests/fixtures/unit_readiness/02-partial.json  # read as {name}.json by crates/api/tests/unit_readiness_parity.rs
+scripts/ci/tests/fixtures/unit_readiness/02-partial.md  # read as {name}.md by crates/api/tests/unit_readiness_parity.rs
+scripts/ci/tests/fixtures/unit_readiness/03-non-unit.json  # read as {name}.json by crates/api/tests/unit_readiness_parity.rs
+scripts/ci/tests/fixtures/unit_readiness/03-non-unit.md  # read as {name}.md by crates/api/tests/unit_readiness_parity.rs
+
+# Local gate check 5 loops `for t in queue-alarm queue-heal served-spec-lock` and runs
+# scripts/ci/tests/$t.py, so the literal basename never appears in gate-affected.sh.
+scripts/ci/tests/queue-alarm.py  # invoked dynamically by scripts/ci/gate-affected.sh check 5 (tests/$t.py)
+
+# Manual operator tools documented outside the executable corpus.
+scripts/ci/capture_messages_counter.py  # documented re-run helper: docs/evidence/live/messages-counter-2026-12-17/README.md
+scripts/ci/coverage_register_build.py  # documented register generator: docs/plans/merqi/M5T/coverage-register.md
+scripts/ci/strip-glb-image.py  # documented asset tool: docs/evidence/walk-look2.md
+
+# Acceptance harness for this unit, run from the issue Verify commands.
+scripts/ci/tests/ci_theatre_phase1.sh  # #4353 phase-1 acceptance harness (cicut.1-cicut.3)
+scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh  # #4583 proof harness, run from the issue Verify commands; remove this line when the project's acceptance manifest, which names it, is back
+
+# Standalone acceptance/monitoring harnesses added to main after the phase-1 cut; not wired into
+# design-pack (each is run directly from its issue Verify command).
+scripts/ci/tests/betterleaks_v2.sh  # #4355/#4377 betterleaks 2.0.3 acceptance fixture (blv2.1-blv2.3)
+scripts/ci/tests/test_content_schema_diagnostic.py  # #4345/#4357 content schema diagnostic acceptance
+scripts/ci/tests/test_p_series_live_acts.sh  # #3301-#3315 P-series compliance-review live-act harness
+
+# Standalone acceptance/batch harnesses on main at the #4338 merge (pre-dating the #4353
+# manifest check); each is run directly from its issue's Verify command, not wired in a list.
+scripts/ci/tests/acceptance_manifest_1163.sh  # conveyor#1163 acceptance-manifest re-audit contract (R1163.1-P4)
+scripts/ci/tests/branch_model_batch.sh  # #4218 branch-model batch conformance fixture (BMB.1-3)
+scripts/ci/tests/ci_hygiene_audit.sh  # conveyor#4347 CI/tooling/data-hygiene fixture (cihyg.1-3)
+scripts/ci/tests/open_pr_board_map.sh  # issue #4212 open-PR board map harness
+scripts/ci/tests/project_deliveries_gate.sh  # conveyor#4295 development-project deliveries checker fixture (B6B.4-5)
+scripts/ci/tests/seed_rebaseline.sh  # conveyor#4148 A3 seed re-baseline fixture (A3SEED.1-3)
+scripts/ci/tests/snapshot_refresh_2026_12_28.sh  # conveyor#4325 live-record snapshot refresh contract (RREFRESH.P1-P3)
+scripts/ci/tests/study_snapshot_2026_12_28.sh  # conveyor#1750 2026-12-28 study re-measure contract (R1750.P1-P3)
+scripts/ci/tests/test_claude_code_setup_docs.py  # Claude Code setup programme record scenario tests (P1.1-P3.1)
+scripts/ci/tests/walk_live.sh  # walk-live workflow offline acceptance harness (walk-live.scope)
+scripts/ci/tests/walk_login.sh  # conveyor#4373 walk SPA sign-in corpus harness (walklogin.1-2)
+scripts/ci/tests/walk_rollup.sh  # issue #1923 GEMBA-WALK rollup verifier (RUP-WALK.1-5)
+scripts/ci/tests/web_robustness.sh  # issue #4346 web console error/contract/robustness fixture (WEBUI.S1-S2)
+scripts/ci/tests/work_package_ci_budget.sh  # ADR 0043 issue #3832 work-package PR CI budget harness
+scripts/ci/issue_wp_assignment_part2.py  # second half of the issue_wp_assignment.py operator tool (run with a registry fixture)
+scripts/ci/tests/u2_record_ledger.sh  # conveyor#3840 U2 record ledger acceptance harness (run from its issue Verify command)
+scripts/ci/tests/batch_a_fold.sh  # Batch A fold acceptance harness for #4392: asserts carrier ancestry at fold time; squash on main rewrites that ancestry, so it is not a CI harness
+
+# Scenario sources bound by a machine-read record, run on demand by acceptance or the plan checker
+# (#4578 removed the design data list that also ran them).
+scripts/ci/tests/safet_tranches_15_17.sh  # carries acceptance/programme/T10.toml scenarios T10SAFE.1-T10SAFE.5
+scripts/ci/tests/msp_plan_artefacts.sh  # carries a3-remediation-plan.json scenarios A1.1 and A1.2 (remediation_plan.sh)
+scripts/ci/tests/studio_roadmap.sh  # carries a3-remediation-plan.json scenarios M8-PLAN and M8-LIVE-DOCS (remediation_plan.sh)
+scripts/ci/tests/plateau_profile_extension.sh  # cited by docs/architecture/conveyor-plateau/manifest.json and the accepted #3115 scenarios PLAT.1 and PLAT.2

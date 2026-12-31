@@ -1,10 +1,10 @@
 //! The internal Executor seam (SPEC_V2 §4.5, D61; T0, issue #34 P6).
 //!
-//! T0 ships the **contract only**. Two live kinds — `procedure` and `internal_agent` — implement
-//! one [`Executor`] trait and validate the configuration a binding must carry; execution
-//! behaviour arrives with T2. A new kind is an implementation plus a [`Registry::register`]
-//! entry, never an edit to the run path: `run` records its binding by FK, and the run store
-//! contains no `match` on the kind at all.
+//! T0 ships the **contract only**. The live kinds — `procedure`, `internal_agent` and
+//! `delivery` — implement one [`Executor`] trait and validate the configuration a binding must
+//! carry. A new kind is an implementation plus a [`Registry::register`] entry, never an edit to
+//! the run path: `run` records its binding by FK, and the run store contains no `match` on the
+//! kind at all.
 //!
 //! [`ExecutorKind`] is an open slug, not a closed enum. `job_binding.executor_kind` is `TEXT`
 //! with no value CHECK for the same reason: the registry is the authority, so "register a third
@@ -21,6 +21,10 @@ use uuid::Uuid;
 pub const PROCEDURE: &str = "procedure";
 /// `internal_agent` — generation over a compiled prompt: a `capability_agent` row.
 pub const INTERNAL_AGENT: &str = "internal_agent";
+/// `delivery` — a bound work-package run driven through the external `coding` service and the
+/// GitHub gateway: workspace, implement and test jobs, pull request, the human review and merge
+/// gates, the merge and the receipt (ADR 0043/0044; status overview 2026-12-27 §2.1 C1).
+pub const DELIVERY: &str = "delivery";
 
 /// The longest slug the database accepts (`^[a-z][a-z0-9_]{1,31}$`).
 const MAX_KIND_LEN: usize = 32;
@@ -50,6 +54,11 @@ impl ExecutorKind {
     /// The built-in `internal_agent` kind.
     pub fn internal_agent() -> Self {
         Self(INTERNAL_AGENT.to_owned())
+    }
+
+    /// The built-in `delivery` kind.
+    pub fn delivery() -> Self {
+        Self(DELIVERY.to_owned())
     }
 
     /// The slug as stored.
@@ -138,6 +147,9 @@ pub enum BindingError {
     /// An `internal_agent` binding without its agent configuration.
     #[error("an internal_agent binding must name a capability agent")]
     MissingAgent,
+    /// A `delivery` binding without its agent configuration.
+    #[error("a delivery binding must name a capability agent")]
+    MissingDeliveryAgent,
 }
 
 /// The built-in `procedure` executor: a deterministic sequence of steps (0035's `process`).
@@ -151,6 +163,23 @@ impl Executor for ProcedureExecutor {
     fn validate_binding(&self, binding: &BindingConfig) -> Result<(), BindingError> {
         if binding.process_id.is_none() {
             return Err(BindingError::MissingProcess);
+        }
+        Ok(())
+    }
+}
+
+/// The built-in `delivery` executor: a bound work-package run through the external `coding`
+/// service and the GitHub gateway. Its configuration is the capability agent the run acts as.
+struct DeliveryExecutor;
+
+impl Executor for DeliveryExecutor {
+    fn kind(&self) -> ExecutorKind {
+        ExecutorKind::delivery()
+    }
+
+    fn validate_binding(&self, binding: &BindingConfig) -> Result<(), BindingError> {
+        if binding.capability_agent_id.is_none() {
+            return Err(BindingError::MissingDeliveryAgent);
         }
         Ok(())
     }
@@ -178,7 +207,7 @@ pub struct Registry {
 }
 
 impl Registry {
-    /// The two live kinds (SPEC §4.5).
+    /// The live kinds (SPEC §4.5).
     pub fn builtin() -> Self {
         let mut registry = Self {
             executors: BTreeMap::new(),
@@ -188,6 +217,9 @@ impl Registry {
             .expect("the built-in kinds are distinct");
         registry
             .register(Box::new(InternalAgentExecutor))
+            .expect("the built-in kinds are distinct");
+        registry
+            .register(Box::new(DeliveryExecutor))
             .expect("the built-in kinds are distinct");
         registry
     }
@@ -248,14 +280,15 @@ mod tests {
     }
 
     #[test]
-    fn the_builtin_registry_serves_exactly_the_two_live_kinds() {
+    fn the_builtin_registry_serves_exactly_the_live_kinds() {
         let registry = Registry::builtin();
         assert_eq!(
             registry.kinds().collect::<Vec<_>>(),
-            vec![INTERNAL_AGENT, PROCEDURE]
+            vec![DELIVERY, INTERNAL_AGENT, PROCEDURE]
         );
         assert!(registry.require(&ExecutorKind::procedure()).is_ok());
         assert!(registry.require(&ExecutorKind::internal_agent()).is_ok());
+        assert!(registry.require(&ExecutorKind::delivery()).is_ok());
     }
 
     #[test]
@@ -319,6 +352,15 @@ mod tests {
         assert_eq!(
             registry.validate(&internal),
             Err(BindingError::MissingAgent)
+        );
+        let delivery = BindingConfig {
+            executor_kind: ExecutorKind::delivery(),
+            process_id: Some(agent),
+            capability_agent_id: None,
+        };
+        assert_eq!(
+            registry.validate(&delivery),
+            Err(BindingError::MissingDeliveryAgent)
         );
     }
 

@@ -227,21 +227,18 @@ build() {
   # other process can change underneath them.
   cp -a "$inputs/data/." "$run/snapshot/"
   cp -a "$inputs/docs/." "$run/outputs/"
-  # --outputs names the registry explicitly: the audit otherwise guesses it from the snapshot's
-  # sibling `docs` dir, which this run's private layout does not mirror.
-  python3 scripts/audit-programme-conformance.py \
-    --snapshot "$run/snapshot" --outputs "$run/outputs/outputs.js" \
-    --out "$run/audit" --report >/dev/null
   # IDENTICAL flags to both passes, including the PUBLISHED register (the live publish's object,
   # never a second register derived from the snapshot). A pass without the register is not
   # like-for-like: the gap-analysis section reads the register, so the two findings sets may
   # legitimately differ. Only the output destinations differ, so `cmp` compares two derivations
-  # of the same inputs.
+  # of the same inputs. The gap register is the published pack's conformance.json when present.
   local args=(
     --snapshot "$run/snapshot" --outputs-dir "$run/outputs"
-    --gaps "$run/audit/conformance-gap-register.json"
     --register "$run/snapshot/rework.json"
   )
+  if [ -f "$run/snapshot/conformance.json" ]; then
+    args+=(--gaps "$run/snapshot/conformance.json")
+  fi
   python3 scripts/generate-standards.py "${args[@]}" \
     --data-out "$run/pass1/data" --html-out "$run/pass1/docs" \
     --findings-out "$run/standards-pass1.json" >/dev/null

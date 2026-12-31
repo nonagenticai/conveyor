@@ -13,11 +13,11 @@
       "check": null,
       "command": "python3 -c '\nimport pathlib, re\np = pathlib.Path(\"docs/plans/merqi/M0/briefs/M4-marketing-capability.md\")\nassert p.is_file(), \"brief absent: docs/plans/merqi/M0/briefs/M4-marketing-capability.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert \"## Acceptance\" in t, \"brief lacks ## Acceptance\"\nfor ident in [\"M4.1\", \"M4.2\", \"M4.3\", \"M4.4\"]:\n    assert (\"@verify=\" + ident) in t, \"brief lacks @verify=\" + ident\nassert len(re.findall(\"^Verify:\", t, re.M)) >= 4, \"brief carries fewer Verify lines than scenarios\"\nprint(\"brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M4-marketing-capability.md\")\n'",
       "description": "docs/plans/merqi/M0/briefs/M4-marketing-capability.md carries its Gherkin acceptance scenarios and Verify lines",
-      "detail": "exit 0",
+      "detail": "file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
       "exit": 0,
       "id": "M4-brief",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
       "stderr": "",
       "stdout": "brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M4-marketing-capability.md\n"
@@ -26,11 +26,11 @@
       "check": null,
       "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M4/architecture-design.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/architecture-design.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M4/architecture-design.md\"\nprint(\"acceptance target present: docs/plans/merqi/M4/architecture-design.md\")\n'",
       "description": "a target is discovered, enriched and recorded as typed cards: docs/plans/merqi/M4/architecture-design.md",
-      "detail": "exit 0",
+      "detail": "file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
       "exit": 0,
       "id": "M4.1",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
       "stderr": "",
       "stdout": "acceptance target present: docs/plans/merqi/M4/architecture-design.md\n"
@@ -39,11 +39,11 @@
       "check": null,
       "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M4/acceptance/campaign-run.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/acceptance/campaign-run.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M4/acceptance/campaign-run.md\"\nprint(\"acceptance target present: docs/plans/merqi/M4/acceptance/campaign-run.md\")\n'",
       "description": "a campaign engages through governed runs: docs/plans/merqi/M4/acceptance/campaign-run.md",
-      "detail": "exit 0",
+      "detail": "file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
       "exit": 0,
       "id": "M4.2",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
       "stderr": "",
       "stdout": "acceptance target present: docs/plans/merqi/M4/acceptance/campaign-run.md\n"
@@ -65,11 +65,11 @@
       "check": null,
       "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M4/acceptance/destinations.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M4/acceptance/destinations.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M4/acceptance/destinations.md\"\nprint(\"acceptance target present: docs/plans/merqi/M4/acceptance/destinations.md\")\n'",
       "description": "the marketing work is reachable on the existing destinations: docs/plans/merqi/M4/acceptance/destinations.md",
-      "detail": "exit 0",
+      "detail": "file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
       "exit": 0,
       "id": "M4.4",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
       "stderr": "",
       "stdout": "acceptance target present: docs/plans/merqi/M4/acceptance/destinations.md\n"
@@ -111,7 +111,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: WVD.2 D3 names produce.deck (over decks.render) and records the locally built approval-policy gate (produce.deck/decks.render declare approval_targets, approval_policies.get required, status built-locally-live-pending; real invoke controls: scope/seat authority/tenant halt/autonomy ceiling); produce.qc is omitted because it cannot consume DeckRenderOut (no job id); live-pending #3164/#3337/owner approval; 20 negative fixtures refused\n"
+      "stdout": "ok: WVD.2 D3 names produce.deck (over decks.render), the locally built approval-policy gate and deck-output QC (D3.2 produce.qc over DeckRenderOut.document_id through deck_documents/deck_requirements, built-locally-live-pending), and live-pending #3164/#3337/owner approval; 27 negative fixtures refused\n"
     },
     {
       "check": null,
@@ -137,7 +137,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: WVD.4 D6 names every D1/D3/D5 step (including D1.4 documents.create) and the shipped D4 #2916 steps with a transaction/replay-accurate action_invocation row visible through audit.list (which reads co-written audit_event) in the console audit (/audit); live read-back live-pending with zero claimed rows; 19 negative fixtures refused\n"
+      "stdout": "ok: WVD.4 D6 names every D1/D3/D5 step (including D1.4 documents.create) and the shipped D4 #2916 steps with a transaction/replay-accurate action_invocation row visible through audit.list (which reads co-written audit_event) in the console audit (/audit); live read-back live-pending with zero claimed rows; 20 negative fixtures refused\n"
     },
     {
       "check": null,
@@ -204,16 +204,16 @@
     {
       "check": "pi_cadence",
       "description": "the project's PI has a cadence row and a backlog-refinement row",
-      "detail": "no PI cadence row for tranche-15",
+      "detail": "PI cadence 01a2004a-51f4-7482-b5f8-455a4bd371b5 and refinement 01a2004a-739d-717e-81dd-15ddf37f4c2f for tranche-2",
       "id": "M4-pi-cadence",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a27f48-181b-74fe-9094-5afc9f943610: every value input is zero, 01a27f48-6e55-7c5a-89c3-175720da7dbc: every value input is zero",
+      "detail": "WBS nodes without WSJF inputs: 01a2b632-fca2-722b-8c0a-9e01e0b841ed: every value input is zero, 01a27f48-181b-74fe-9094-5afc9f943610: every value input is zero, 01a2b632-fcbb-73eb-bdaf-ae87b4d357f0: every value input is zero, 01a27f48-6e55-7c5a-89c3-175720da7dbc: every value input is zero, 01a2b632-fcd4-78e4-87b9-7c2e0c3c30f2: every value input is zero, 01a2b632-fced-7860-ac30-a4718fb7565b: every value input is zero, 01a2b632-fd06-7786-ace6-9ad375ea86f0: every value input is zero, 01a2b632-fd1f-7882-8fd6-59b745b4269d: every value input is zero, 01a2b632-fd38-7a10-8d1e-4ab38346b424: every value input is zero, 01a2b632-fd52-70bd-a13c-d2d5666cdddd: every value input is zero, 01a2b632-fd6a-7cad-9d3d-d70cc9fdd04f: every value input is zero",
       "id": "M4-wsjf",
       "kind": "snapshot",
       "result": "fail",
@@ -231,16 +231,16 @@
     {
       "check": "product_findings",
       "description": "no open P0 product finding remains for the project",
-      "detail": "no open P0 package for this project",
+      "detail": "2 open P0 package(s): std-pmp-change-control-m4:M4, std-pmp-project-baseline-m4:M4",
       "id": "M4-product",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "4 mandatory artefact package(s) open: unpublished_declared_output:M4, mandatory_artefacts:M4, project_class_outputs:M4, project_decision_record:M4",
+      "detail": "16 mandatory artefact package(s) open: std-pmp-change-control-m4:M4, std-pmp-project-baseline-m4:M4, project_in_unauthorised_tranche:M4, unpublished_declared_output:M4, std-pmp-closure-review-m4:M4, std-pmp-project-registers-m4:M4, std-safe-epic-m4:M4, mandatory_artefacts:M4, +8 more",
       "id": "M4-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -249,7 +249,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): unpublished_declared_output:M4 (P1), mandatory_artefacts:M4 (P1)",
+      "detail": "9 unresolved P0/P1 package(s): std-pmp-change-control-m4:M4 (P0), std-pmp-project-baseline-m4:M4 (P0), project_in_unauthorised_tranche:M4 (P1), unpublished_declared_output:M4 (P1), std-pmp-closure-review-m4:M4 (P1), std-pmp-project-registers-m4:M4 (P1), std-safe-epic-m4:M4 (P1), mandatory_artefacts:M4 (P1), +1 more",
       "id": "M4-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -357,7 +357,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: WVE.7.1 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, preflight pending); 2 negative fixtures refused\n"
+      "stdout": "ok: WVE.7.1 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, PR #3449 merge/deploy); 2 negative fixtures refused\n"
     },
     {
       "check": null,
@@ -370,7 +370,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: WVE.7.2 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, preflight pending); 2 negative fixtures refused\n"
+      "stdout": "ok: WVE.7.2 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, PR #3449 merge/deploy); 2 negative fixtures refused\n"
     },
     {
       "check": null,
@@ -383,7 +383,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: WVE.7.3 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, preflight pending); 2 negative fixtures refused\n"
+      "stdout": "ok: WVE.7.3 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, PR #3449 merge/deploy); 2 negative fixtures refused\n"
     },
     {
       "check": null,
@@ -396,7 +396,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: WVE.7.4 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, preflight pending); 2 negative fixtures refused\n"
+      "stdout": "ok: WVE.7.4 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, PR #3449 merge/deploy); 4 negative fixtures refused\n"
     },
     {
       "check": null,
@@ -409,7 +409,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: WVE.7.5 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, preflight pending); 2 negative fixtures refused\n"
+      "stdout": "ok: WVE.7.5 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, PR #3449 merge/deploy); 2 negative fixtures refused\n"
     },
     {
       "check": null,
@@ -422,7 +422,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: WVE.7.6 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, preflight pending); 3 negative fixtures refused\n"
+      "stdout": "ok: WVE.7.6 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, PR #3449 merge/deploy); 3 negative fixtures refused\n"
     },
     {
       "check": null,
@@ -435,7 +435,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: WVE.7.7 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, preflight pending); 2 negative fixtures refused\n"
+      "stdout": "ok: WVE.7.7 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, PR #3449 merge/deploy); 2 negative fixtures refused\n"
     },
     {
       "check": null,
@@ -448,7 +448,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: WVE.7.8 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, preflight pending); 2 negative fixtures refused\n"
+      "stdout": "ok: WVE.7.8 GTM engine local build-out (migration 0249, store/action modules, source-complete tests, doc BDD item, live-pending, PR #3449 merge/deploy); 4 negative fixtures refused\n"
     },
     {
       "check": null,
@@ -517,8 +517,26 @@
     },
     {
       "check": null,
+      "description": "no file-shape or file-existence check discharges a behavioural gate",
+      "detail": "gate check(s) M4-brief, M4.1, M4.2, M4.4 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
+      "id": "paperwork",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'M4.3' did not pass; the gate check 'M4-baseline' did not pass; the gate check 'M4-contract' did not pass; the gate check 'M4-review' did not pass; the gate check 'M4-pi-cadence' did not pass; the gate check 'M4-wsjf' did not pass; the gate check 'M4-demo-credits' did not pass; the gate check 'M4-artefact-standard' did not pass; the gate check 'M4-rework' did not pass",
+      "detail": "the gate check 'M4-brief' did not pass; the gate check 'M4.1' did not pass; the gate check 'M4.2' did not pass; the gate check 'M4.3' did not pass; the gate check 'M4.4' did not pass; the gate check 'M4-baseline' did not pass; the gate check 'M4-contract' did not pass; the gate check 'M4-review' did not pass; the gate check 'M4-wsjf' did not pass; the gate check 'M4-demo-credits' did not pass; the gate check 'M4-product' did not pass; the gate check 'M4-artefact-standard' did not pass; the gate check 'M4-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -530,23 +548,29 @@
     "M4-baseline (P0): no project baseline",
     "M4-contract (P0): no live board-approved delivery contract",
     "M4-review (P0): no Phase-G compliance review for the project's live contract",
-    "M4-pi-cadence (P0): no PI cadence row for tranche-15",
-    "M4-wsjf (P0): WBS nodes without WSJF inputs: 01a27f48-181b-74fe-9094-5afc9f943610: every value input is zero, 01a27f48-6e55-7c5a-89c3-175720da7dbc: every value input is zero",
+    "M4-wsjf (P0): WBS nodes without WSJF inputs: 01a2b632-fca2-722b-8c0a-9e01e0b841ed: every value input is zero, 01a27f48-181b-74fe-9094-5afc9f943610: every value input is zero, 01a2b632-fcbb-73eb-bdaf-ae87b4d357f0: every value input is zero, 01a27f48-6e55-7c5a-89c3-175720da7dbc: every value input is zero, 01a2b632-fcd4-78e4-87b9-7c2e0c3c30f2: every value input is zero, 01a2b632-fced-7860-ac30-a4718fb7565b: every value input is zero, 01a2b632-fd06-7786-ace6-9ad375ea86f0: every value input is zero, 01a2b632-fd1f-7882-8fd6-59b745b4269d: every value input is zero, 01a2b632-fd38-7a10-8d1e-4ab38346b424: every value input is zero, 01a2b632-fd52-70bd-a13c-d2d5666cdddd: every value input is zero, 01a2b632-fd6a-7cad-9d3d-d70cc9fdd04f: every value input is zero",
     "M4-demo-credits (P0): no accepted deliverable to demo",
-    "M4-artefact-standard (P1): 4 mandatory artefact package(s) open: unpublished_declared_output:M4, mandatory_artefacts:M4, project_class_outputs:M4, project_decision_record:M4",
-    "M4-rework (P0): 2 unresolved P0/P1 package(s): unpublished_declared_output:M4 (P1), mandatory_artefacts:M4 (P1)",
-    "gate (P0): the gate check 'M4.3' did not pass; the gate check 'M4-baseline' did not pass; the gate check 'M4-contract' did not pass; the gate check 'M4-review' did not pass; the gate check 'M4-pi-cadence' did not pass; the gate check 'M4-wsjf' did not pass; the gate check 'M4-demo-credits' did not pass; the gate check 'M4-artefact-standard' did not pass; the gate check 'M4-rework' did not pass"
+    "M4-product (P0): 2 open P0 package(s): std-pmp-change-control-m4:M4, std-pmp-project-baseline-m4:M4",
+    "M4-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-m4:M4, std-pmp-project-baseline-m4:M4, project_in_unauthorised_tranche:M4, unpublished_declared_output:M4, std-pmp-closure-review-m4:M4, std-pmp-project-registers-m4:M4, std-safe-epic-m4:M4, mandatory_artefacts:M4, +8 more",
+    "M4-rework (P0): 9 unresolved P0/P1 package(s): std-pmp-change-control-m4:M4 (P0), std-pmp-project-baseline-m4:M4 (P0), project_in_unauthorised_tranche:M4 (P1), unpublished_declared_output:M4 (P1), std-pmp-closure-review-m4:M4 (P1), std-pmp-project-registers-m4:M4 (P1), std-safe-epic-m4:M4 (P1), mandatory_artefacts:M4 (P1), +1 more",
+    "paperwork (P0): gate check(s) M4-brief, M4.1, M4.2, M4.4 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
+    "M4-brief (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
+    "M4.1 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
+    "M4.2 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
+    "M4.4 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'M4-brief' did not pass; the gate check 'M4.1' did not pass; the gate check 'M4.2' did not pass; the gate check 'M4.3' did not pass; the gate check 'M4.4' did not pass; the gate check 'M4-baseline' did not pass; the gate check 'M4-contract' did not pass; the gate check 'M4-review' did not pass; the gate check 'M4-wsjf' did not pass; the gate check 'M4-demo-credits' did not pass; the gate check 'M4-product' did not pass; the gate check 'M4-artefact-standard' did not pass; the gate check 'M4-rework' did not pass"
   ],
   "gate": "a campaign runs as an MSP programme with SAFe projects and measured pull-based content",
-  "generated_at": "2026-12-22T15:09:34.365920+00:00",
+  "generated_at": "2026-12-28T18:52:29.890781+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M4.toml",
   "name": "Marketing capability",
   "project": "M4",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-21T08:18:20Z",
-    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",
