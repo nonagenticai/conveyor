@@ -2241,7 +2241,7 @@
         ],
         "phase_code": "c",
         "plateau": "hld",
-        "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD 68cb69f25a (336 committed migration files ending 0345_campaign_anchor_guard.sql; migrations 0251–0345 committed and included, with 0262 never committed).",
+        "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD 9bee70bbe4 (336 committed migration files ending 0345_campaign_anchor_guard.sql; migrations 0251–0345 committed and included, with 0262 never committed).",
         "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type conceptual_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; no count or concept is invented",
         "stakeholders": [
           "Architecture Board",
@@ -2330,7 +2330,7 @@
                 },
                 "contexts": 13
               },
-              "description": "Each table belongs to exactly one bounded context; the catalogue is grouped by the 13 contexts: spine 46, architecture 39, delivery 58, organisation 21, work 89, knowledge 99, inference 29, benefits 6, kata 7, operations 10, benchmark 4, eval 12, licensing 3 (measured at committed HEAD 68cb69f25a).",
+              "description": "Each table belongs to exactly one bounded context; the catalogue is grouped by the 13 contexts: spine 46, architecture 39, delivery 58, organisation 21, work 89, knowledge 99, inference 29, benefits 6, kata 7, operations 10, benchmark 4, eval 12, licensing 3 (measured at committed HEAD 9bee70bbe4).",
               "measured_source": "docs/design/architecture/data-entities.json",
               "name": "Ownership: the bounded contexts",
               "section": "§4.4",
@@ -2460,7 +2460,7 @@
                 "glossary_terms": 2023,
                 "tables": 423
               },
-              "description": "The generated physical catalogue: 423 tables in 13 bounded contexts, 5315 columns, 28 core entities, 2023 glossary terms, 1134 foreign-key relationships on 385 entities, 13 tenancy_allowlist tables (410 force-RLS, 13 none), 336 committed migration files ending 0345_campaign_anchor_guard.sql at HEAD 68cb69f25a.",
+              "description": "The generated physical catalogue: 423 tables in 13 bounded contexts, 5315 columns, 28 core entities, 2023 glossary terms, 1134 foreign-key relationships on 385 entities, 13 tenancy_allowlist tables (410 force-RLS, 13 none), 336 committed migration files ending 0345_campaign_anchor_guard.sql at HEAD 9bee70bbe4.",
               "measured_source": "docs/design/architecture/data-entities.json",
               "name": "Physical catalogue (generated)",
               "section": "§10",
@@ -2502,8 +2502,8 @@
         ],
         "phase_code": "c",
         "plateau": "hld",
-        "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 68cb69f25a.",
-        "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 68cb69f25a, committed migrations 0251–0330 included, with 0262 never committed",
+        "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 9bee70bbe4.",
+        "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 9bee70bbe4, committed migrations 0251–0345 included, with 0262 never committed",
         "stakeholders": [
           "Architecture Board",
           "Programme governance seats",
@@ -2662,9 +2662,9 @@
                   "snapshot_window": 2,
                   "tenant_lifetime": 310
                 },
-                "rule": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 296, confidential 114, restricted 12 at committed HEAD 68cb69f25a); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 310, permanent 100, operational 11, snapshot-window 2)."
+                "rule": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 296, confidential 114, restricted 12 at committed HEAD 9bee70bbe4); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 310, permanent 100, operational 11, snapshot-window 2)."
               },
-              "description": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 296, confidential 114, restricted 12 at committed HEAD 68cb69f25a); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 310, permanent 100, operational 11, snapshot-window 2).",
+              "description": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 296, confidential 114, restricted 12 at committed HEAD 9bee70bbe4); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 310, permanent 100, operational 11, snapshot-window 2).",
               "name": "Storage classes and lifecycle",
               "section": "§3.3",
               "source": "docs/plans/architecture/data-architecture-review.md §3.3; docs/design/architecture/data-entities.json"
@@ -2720,8 +2720,8 @@
                 "membership",
                 "tenant"
               ],
-              "measured_head": "68cb69f25a",
-              "description": "spine bounded context: Tenancy, identity, the control plane, messaging and the approval ladder; 46 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "spine bounded context: Tenancy, identity, the control plane, messaging and the approval ladder; 46 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2739,8 +2739,8 @@
                 "artifact_type",
                 "model"
               ],
-              "measured_head": "68cb69f25a",
-              "description": "architecture bounded context: ADM artefacts, models, governance, requirements and their revisions; 39 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "architecture bounded context: ADM artefacts, models, governance, requirements and their revisions; 39 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2761,8 +2761,8 @@
                 "project_register_item",
                 "wbs_node"
               ],
-              "measured_head": "68cb69f25a",
-              "description": "delivery bounded context: Programme, tranche, project and unit delivery records; 57 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "delivery bounded context: Programme, tranche, project and unit delivery records; 58 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2776,8 +2776,8 @@
               "owns": "Jobs, departments, positions, authority and decision forums",
               "table_count": 21,
               "core_entities": [],
-              "measured_head": "68cb69f25a",
-              "description": "organisation bounded context: Jobs, departments, positions, authority and decision forums; 21 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "organisation bounded context: Jobs, departments, positions, authority and decision forums; 21 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2798,8 +2798,8 @@
                 "process_step",
                 "run"
               ],
-              "measured_head": "68cb69f25a",
-              "description": "work bounded context: Boards, cards, runs, processes and conversations; 88 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "work bounded context: Boards, cards, runs, processes and conversations; 89 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2816,8 +2816,8 @@
                 "document",
                 "procedure"
               ],
-              "measured_head": "68cb69f25a",
-              "description": "knowledge bounded context: Documents, authoring, procedures (SOPs) and knowledge retrieval; 50 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "knowledge bounded context: Documents, authoring, procedures (SOPs) and knowledge retrieval; 99 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2834,8 +2834,8 @@
                 "tool",
                 "tool_call"
               ],
-              "measured_head": "68cb69f25a",
-              "description": "inference bounded context: Model providers, prompts, tools, runners and agent capabilities; 29 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "inference bounded context: Model providers, prompts, tools, runners and agent capabilities; 29 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2851,8 +2851,8 @@
               "core_entities": [
                 "benefit_profile"
               ],
-              "measured_head": "68cb69f25a",
-              "description": "benefits bounded context: Benefit profiles, links, measurements and transitions; 6 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "benefits bounded context: Benefit profiles, links, measurements and transitions; 6 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2869,8 +2869,8 @@
                 "kata",
                 "kata_revert"
               ],
-              "measured_head": "68cb69f25a",
-              "description": "kata bounded context: Continuous-improvement cycles and their measurements; 7 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "kata bounded context: Continuous-improvement cycles and their measurements; 7 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2884,8 +2884,8 @@
               "owns": "Andon, coaching, feedback and operational metrics",
               "table_count": 10,
               "core_entities": [],
-              "measured_head": "68cb69f25a",
-              "description": "operations bounded context: Andon, coaching, feedback and operational metrics; 10 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "operations bounded context: Andon, coaching, feedback and operational metrics; 10 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2899,8 +2899,8 @@
               "owns": "Benchmark suites, cases and runs",
               "table_count": 4,
               "core_entities": [],
-              "measured_head": "68cb69f25a",
-              "description": "benchmark bounded context: Benchmark suites, cases and runs; 4 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "benchmark bounded context: Benchmark suites, cases and runs; 4 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2914,8 +2914,8 @@
               "owns": "Evaluation cases, runs, grades and traces",
               "table_count": 12,
               "core_entities": [],
-              "measured_head": "68cb69f25a",
-              "description": "eval bounded context: Evaluation cases, runs, grades and traces; 12 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "eval bounded context: Evaluation cases, runs, grades and traces; 12 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -2929,15 +2929,15 @@
               "owns": "App licences and commercial pricing",
               "table_count": 3,
               "core_entities": [],
-              "measured_head": "68cb69f25a",
-              "description": "licensing bounded context: App licences and commercial pricing; 3 tables in the pinned data-entities.json catalogue measurement at HEAD 68cb69f25a.",
+              "measured_head": "9bee70bbe4",
+              "description": "licensing bounded context: App licences and commercial pricing; 3 tables in the pinned data-entities.json catalogue measurement at HEAD 9bee70bbe4.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           }
         ],
         "phase_code": "c",
         "plateau": "hld",
-        "purpose": "Phase C data entity/data component catalogue: the 13 bounded contexts of the record database with their pinned table counts and core entities from the committed catalogue docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §4.4, §10 (423 tables in 13 bounded contexts at committed HEAD 68cb69f25a); §1.1 names the data-entities.json catalogue as the data family's one owner; prepared package content, not a live architecture_artifact.",
+        "purpose": "Phase C data entity/data component catalogue: the 13 bounded contexts of the record database with their pinned table counts and core entities from the committed catalogue docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §4.4, §10 (423 tables in 13 bounded contexts at committed HEAD 9bee70bbe4); §1.1 names the data-entities.json catalogue as the data family's one owner; prepared package content, not a live architecture_artifact.",
         "scope": "Phase C (Data Architecture), plateau HLD; seeded mandatory type data_entity_catalog (catalog/c/hld); 13 bounded-context entries with pinned table counts and core entities; prepared package content only, no live artefact row claimed",
         "stakeholders": [
           "Architecture Board",
@@ -2971,7 +2971,7 @@
         "id": "ADM-C-GAP-04",
         "scenario": "ADMC.5",
         "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0289_produce_qc_result.sql; migrations/0330_sales_acceptance_invoice_bridge.sql; migrations/0331_tranche_reopen.sql; migrations/0332_wbs_dependency.sql; migrations/0333_surface_action_nonce.sql; migrations/0334_portfolio_recommendation_truth.sql; migrations/0335_authoring_promote_provenance.sql; migrations/0336_slot_sync_replay.sql; migrations/0338_run_started_by.sql; migrations/0340_lead_held_enquiry.sql; migrations/0342_lead_held_enquiry_expiry.sql; migrations/0345_campaign_anchor_guard.sql; crates/store/src/migrate.rs",
-        "text": "Measured data-architecture state at committed HEAD: closed 2026-12-22 — re-measured 2026-12-26 from the committed tree at HEAD 68cb69f25a in phase_c.measured_state: 423 tables, 13 contexts (delivery 58, spine 46, work 89, knowledge 99, architecture 39, inference 29, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3), 5315 columns, 28 core entities, 2023 glossary terms, 13 tenancy_allowlist (410 force-RLS, 13 none), 1134 foreign-key relationships on 385 entities, lifecycle 263 mutable / 149 append-only / 11 configuration, 336 committed migration files ending 0345_campaign_anchor_guard.sql (committed migrate.rs pin 345); migrations 0251–0345 committed and included (0262 never committed)."
+        "text": "Measured data-architecture state at committed HEAD: closed 2026-12-22 — re-measured 2026-12-31 from the committed tree at HEAD 9bee70bbe4 in phase_c.measured_state: 423 tables, 13 contexts (delivery 58, spine 46, work 89, knowledge 99, architecture 39, inference 29, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3), 5315 columns, 28 core entities, 2023 glossary terms, 13 tenancy_allowlist (410 force-RLS, 13 none), 1134 foreign-key relationships on 385 entities, lifecycle 263 mutable / 149 append-only / 11 configuration, 336 committed migration files ending 0345_campaign_anchor_guard.sql (committed migrate.rs pin 345); migrations 0251–0345 committed and included (0262 never committed)."
       },
       {
         "id": "ADM-C-GAP-05",
@@ -3030,12 +3030,12 @@
         "configuration": 11,
         "mutable": 263
       },
-      "measured_at": "2026-12-26",
-      "measured_head": "68cb69f25a",
-      "measurement": "committed HEAD tree at 68cb69f25a only; 336 committed migration files through 0345_campaign_anchor_guard.sql (migrations 0251–0345 committed and included, with 0262 never committed)",
+      "measured_at": "2026-12-31",
+      "measured_head": "9bee70bbe4",
+      "measurement": "committed HEAD tree at 9bee70bbe4 only; 336 committed migration files through 0345_campaign_anchor_guard.sql (migrations 0251–0345 committed and included, with 0262 never committed)",
       "migrate_rs_pin": 345,
       "next_free_committed_id": "0346",
-      "note": "Context counts are measured from the committed data-entities.json at HEAD 68cb69f25a and match docs/plans/architecture/data-architecture-review.md §2.1 (delivery 58, spine 46, work 89, knowledge 99, architecture 39, inference 29, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3; sum 423). The conceptual model §3 of data-architecture.md describes all 13 bounded contexts: §3.1–§3.10 describe 12 and §3.11 (added 2026-12-23) describes the organisation context (21 tables), closing ADM-C-GAP-06 locally (a documentation change, no live act).",
+      "note": "Context counts are measured from the committed data-entities.json at HEAD 9bee70bbe4 and match docs/plans/architecture/data-architecture-review.md §2.1 (delivery 58, spine 46, work 89, knowledge 99, architecture 39, inference 29, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3; sum 423). The conceptual model §3 of data-architecture.md describes all 13 bounded contexts: §3.1–§3.10 describe 12 and §3.11 (added 2026-12-23) describes the organisation context (21 tables), closing ADM-C-GAP-06 locally (a documentation change, no live act).",
       "retention_counts": {
         "operational": 11,
         "permanent": 100,
@@ -5731,12 +5731,12 @@
           "position": 16,
           "value": {
             "category": "migration",
-            "description": "Migration migrations/0285_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (285, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 68cb69f25a the highest committed migration is migrations/0345_campaign_anchor_guard.sql (336 committed migration files, vector ends 345; next free 0346)",
+            "description": "Migration migrations/0285_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (285, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 9bee70bbe4 the highest committed migration is migrations/0345_campaign_anchor_guard.sql (336 committed migration files, vector ends 345; next free 0346)",
             "file": "migrations/0285_phase_d_technology_artifact_types.sql",
             "migration_id": "0285",
             "name": "phase d technology artifact types",
             "source": "migrations/0285_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs; migrations/README.md",
-            "state": "present in migrations/ and pinned in the migrate.rs vector as (285, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 68cb69f25a the highest committed migration is migrations/0345_campaign_anchor_guard.sql (336 committed migration files, vector ends 345; next free 0346)",
+            "state": "present in migrations/ and pinned in the migrate.rs vector as (285, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 9bee70bbe4 the highest committed migration is migrations/0345_campaign_anchor_guard.sql (336 committed migration files, vector ends 345; next free 0346)",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package",
             "unit": "#3157 follow-up (session 18)"
           }
@@ -5918,7 +5918,7 @@
         "id": "ADM-F-GAP-02",
         "scenario": "ADMC.4",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §6; migrations/README.md; crates/store/src/migrate.rs; migrations/0289_produce_qc_result.sql; migrations/0330_sales_acceptance_invoice_bridge.sql; migrations/0331_tranche_reopen.sql; migrations/0332_wbs_dependency.sql; migrations/0333_surface_action_nonce.sql; migrations/0334_portfolio_recommendation_truth.sql; migrations/0335_authoring_promote_provenance.sql; migrations/0336_slot_sync_replay.sql; migrations/0338_run_started_by.sql; migrations/0340_lead_held_enquiry.sql; migrations/0342_lead_held_enquiry_expiry.sql; migrations/0345_campaign_anchor_guard.sql",
-        "text": "Migration id mapping and highest migration measurement: closed 2026-12-22 — the decisions' planned ids map to the real landed files: planned 0226 (C-U4) landed as migrations/0281_strategy_architecture_join.sql, planned 0227 (C-U1) as migrations/0288_capability_domain_vocabulary.sql, planned 0228 (DU4) as migrations/0284_drop_business_capability.sql; the committed ledger at HEAD 68cb69f25a is pinned in crates/store/src/migrate.rs ending (345, campaign anchor guard), highest committed file migrations/0345_campaign_anchor_guard.sql (336 committed migration files); next free id 0346; main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql, 0270_tool_row_timeout_backfill.sql, 0271_tool_row_timeout_backfill_rls.sql and 0272_slot_sync_secret_trigger.sql kept their numbers; the lane's old 0267/0268 became 0287_skill_assessment_links.sql and 0288_capability_domain_vocabulary.sql and its old 0269–0284 became 0284–0289 at the 2026-12-24 merges (0289_produce_qc_result.sql is the new GTM G3 read model; 0330_sales_acceptance_invoice_bridge.sql adds the sales-acceptance to ERP invoice bridge, 0331_tranche_reopen.sql adds the tranche reopen link, 0332_wbs_dependency.sql adds the typed WBS dependency table, and 0333_surface_action_nonce.sql, 0334_portfolio_recommendation_truth.sql, 0335_authoring_promote_provenance.sql, 0336_slot_sync_replay.sql and 0338_run_started_by.sql add the surface nonce, recommendation truth, promotion provenance, slot-sync replay history and run started by); migrations 0251–0257, 0258–0261, 0263–0272, 0284–0289, 0290–0328, 0329–0338 are committed and included."
+        "text": "Migration id mapping and highest migration measurement: closed 2026-12-22 — the decisions' planned ids map to the real landed files: planned 0226 (C-U4) landed as migrations/0281_strategy_architecture_join.sql, planned 0227 (C-U1) as migrations/0288_capability_domain_vocabulary.sql, planned 0228 (DU4) as migrations/0284_drop_business_capability.sql; the committed ledger at HEAD 9bee70bbe4 is pinned in crates/store/src/migrate.rs ending (345, campaign anchor guard), highest committed file migrations/0345_campaign_anchor_guard.sql (336 committed migration files); next free id 0346; main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql, 0270_tool_row_timeout_backfill.sql, 0271_tool_row_timeout_backfill_rls.sql and 0272_slot_sync_secret_trigger.sql kept their numbers; the lane's old 0267/0268 became 0287_skill_assessment_links.sql and 0288_capability_domain_vocabulary.sql and its old 0269–0284 became 0284–0289 at the 2026-12-24 merges (0289_produce_qc_result.sql is the new GTM G3 read model; 0330_sales_acceptance_invoice_bridge.sql adds the sales-acceptance to ERP invoice bridge, 0331_tranche_reopen.sql adds the tranche reopen link, 0332_wbs_dependency.sql adds the typed WBS dependency table, and 0333_surface_action_nonce.sql, 0334_portfolio_recommendation_truth.sql, 0335_authoring_promote_provenance.sql, 0336_slot_sync_replay.sql and 0338_run_started_by.sql add the surface nonce, recommendation truth, promotion provenance, slot-sync replay history and run started by); migrations 0251–0257, 0258–0261, 0263–0272, 0284–0289, 0290–0328, 0329–0338 are committed and included."
       },
       {
         "id": "ADM-F-GAP-03",
@@ -5942,11 +5942,11 @@
     "migration_state": {
       "highest_committed_migration": "migrations/0345_campaign_anchor_guard.sql",
       "highest_version": 345,
-      "measured_at": "2026-12-26",
-      "measured_head": "68cb69f25a",
+      "measured_at": "2026-12-31",
+      "measured_head": "9bee70bbe4",
       "migrate_rs_vector_end": "(345, campaign anchor guard)",
       "next_free_id": "0346",
-      "note": "At the committed HEAD 68cb69f25a the committed migrations tree holds 336 files ending at 0345_campaign_anchor_guard.sql and the crates/store/src/migrate.rs expected vector ends at (345, campaign anchor guard). Main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql, 0270_tool_row_timeout_backfill.sql, 0271_tool_row_timeout_backfill_rls.sql and 0272_slot_sync_secret_trigger.sql kept their numbers at the 2026-12-23 and 2026-12-24 merges; the research lane's block is 0290–0328, and the lane's 0290/0291 were renumbered to 0330_sales_acceptance_invoice_bridge.sql and 0331_tranche_reopen.sql at the 2026-12-26 batch-3 merge; 0332_wbs_dependency.sql landed on the carrier and 0333_surface_action_nonce.sql, 0334_portfolio_recommendation_truth.sql, 0335_authoring_promote_provenance.sql, 0336_slot_sync_replay.sql and 0338_run_started_by.sql are renumbered above 0332 at the 2026-12-28 Batch A fold. Migrations 0263–0328 are committed and included; 0329_turn_client_key.sql–0338_run_started_by.sql complete the range; migration id 0262 was never committed (the ids skip it). Re-check migrations/README.md and migrate.rs at pickup; never edit an applied migration.",
+      "note": "At the committed HEAD 9bee70bbe4 the committed migrations tree holds 336 files ending at 0345_campaign_anchor_guard.sql and the crates/store/src/migrate.rs expected vector ends at (345, campaign anchor guard). Main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql, 0270_tool_row_timeout_backfill.sql, 0271_tool_row_timeout_backfill_rls.sql and 0272_slot_sync_secret_trigger.sql kept their numbers at the 2026-12-23 and 2026-12-24 merges; the research lane's block is 0290–0328, and the lane's 0290/0291 were renumbered to 0330_sales_acceptance_invoice_bridge.sql and 0331_tranche_reopen.sql at the 2026-12-26 batch-3 merge; 0332_wbs_dependency.sql landed on the carrier and 0333_surface_action_nonce.sql, 0334_portfolio_recommendation_truth.sql, 0335_authoring_promote_provenance.sql, 0336_slot_sync_replay.sql and 0338_run_started_by.sql are renumbered above 0332 at the 2026-12-28 Batch A fold. Migrations 0263–0328 are committed and included; 0329_turn_client_key.sql–0338_run_started_by.sql complete the range; migration id 0262 was never committed (the ids skip it). Re-check migrations/README.md and migrate.rs at pickup; never edit an applied migration.",
       "renumbered_landed": {
         "planned_0226": "migrations/0281_strategy_architecture_join.sql",
         "planned_0227": "migrations/0288_capability_domain_vocabulary.sql",

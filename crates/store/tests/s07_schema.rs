@@ -409,7 +409,7 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
 /// from 0340); 0345_campaign_anchor_guard.sql guards the campaign anchors (#4143, renumbered from
 /// 0340). 343 is unused and 344 is the abandoned owner_chat migration: both are permanent
 /// gaps. 339 (telegram bot identity, PR #4692) and 341 (register_agent_account) are in-flight
-/// gaps held by other lanes. 346 is the next free number.
+/// gaps held by other lanes. 346 is taken by #4713, so 347 is the next free number.
 const RESERVED_GAPS: [i64; 12] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262, 343, 344];
 
 /// Numbers held by another in-flight lane on this branch alone. Main's `0267`–`0272`

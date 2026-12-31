@@ -86,6 +86,7 @@ migration file, and records the block's files here.
 | `issue/4595-enquiry-limits` | `0340`–`0340` | `0340_lead_held_enquiry.sql` (`lead_held_enquiry`, website enquiries over a limit held for review, and two nullable `lead_capture` columns, conveyor#4595; renumbered from 0339 so 0339 stays with the telegram bot identity migration (PR #4692)) |
 | `slice/4618-held-enquiry-expiry` | `0342`–`0342` | `0342_lead_held_enquiry_expiry.sql` (`lead_held_enquiry.status` gains `expired`, and the nullable `expiry_notice_at`, conveyor#4618; renumbered from 0340 over #4595's 0340; 0339, 0341, 0343 and 0344 are not in this tree) |
 | `msp3-campaign-anchors` | `0345`–`0345` | `0345_campaign_anchor_guard.sql` (trigger on `campaign`: a new row needs its programme and project and neither can be removed; rows from before `0281` stay usable, RQ-13/MSP-3; renumbered from 0340; 0341 #4616, 0342 #4618, 0343–0344 reserved) |
+| `issue/4713-delivery-authoring` | `0346`–`0346` | not in this tree (development step per commit, conveyor#4713) |
 
 Merged through `0331_tranche_reopen.sql`. The latest migration is `0345_campaign_anchor_guard.sql`;
-the next free number is `0346`.
+the next free number is `0347`.

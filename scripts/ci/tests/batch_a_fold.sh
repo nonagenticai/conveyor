@@ -90,8 +90,8 @@ for version, name in (
     if not re.search(rf'\(\s*{version},\s*"{re.escape(name)}"', migrate):
         problems.append(f"migrate.rs lacks ({version}, {name!r})")
 readme = (root / "migrations/README.md").read_text()
-if "0345_campaign_anchor_guard.sql" not in readme or "0346" not in readme:
-    problems.append("migrations/README.md does not name the tail and next free 0346")
+if "0345_campaign_anchor_guard.sql" not in readme or "0347" not in readme:
+    problems.append("migrations/README.md does not name the tail and next free 0347")
 folded = [
     "apps/web/tests/surface_action_caps.rs",
     "crates/actions/src/service_endpoint/attribution.rs",
