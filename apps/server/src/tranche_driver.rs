@@ -567,19 +567,28 @@ async fn request_review(
         ))
         .execute(&mut *tx)
         .await?;
-    // Any existing gate for this exact target counts: a pending gate is the request already
-    // open, an approved gate is waiting for the reviewer to record the review, and a rejected
-    // gate is a human decision the driver must not re-ask on every tick.
+    // Any existing gate of the current round for this exact target counts: a pending gate is the
+    // request already open, an approved gate is waiting for the reviewer to record the review, and
+    // a rejected gate is a human decision the driver must not re-ask on every tick. A gate of an
+    // earlier round is one `tranches.review` refuses, so it is not a request for this one.
+    let floor = conveyor_store::spine::tranche_gate_floor_tx(&mut tx, tenant, tranche.id)
+        .await
+        .map_err(|error| match error {
+            conveyor_store::spine::PlanStoreError::Database(error) => DriverError::Database(error),
+            other => DriverError::Store(format!("tranches.review gate: {other}")),
+        })?;
     let existing: Option<(Uuid, String)> = sqlx::query_as(
         "SELECT id, status
            FROM approval
           WHERE tenant_id = $1 AND gate = $2 AND meta->>'target' = $3
+            AND ($4::timestamptz IS NULL OR created_at >= $4)
           ORDER BY (status IN ('pending', 'approved')) DESC, created_at DESC, id DESC
           LIMIT 1",
     )
     .bind(tenant.as_uuid())
     .bind(gate)
     .bind(&target)
+    .bind(floor)
     .fetch_optional(&mut *tx)
     .await?;
     if let Some((approval_id, status)) = existing {

@@ -118,6 +118,7 @@ done
 git archive --format=tar "$source" -- "${paths[@]}" \
   ':(exclude)docs/design/data/actions.json' \
   ':(exclude)*/issues.json' \
+  ':(exclude)docs/design/data/assessment.json' \
   | tar -x -C "$root"
 
 # #4366: the studio's rendered Markdown document site was removed with the mock UI. An older
@@ -131,7 +132,8 @@ find docs/design/docs -type f -name '*.html' \
 find docs/design/docs -mindepth 1 -type d -empty -delete
 
 # The standalone issue registry is retired (conveyor#4369); an older ref's manifest still lists
-# it, and check-data/repin-manifest refuse a listed file that is absent. Drop that one entry.
+# it, and check-data/repin-manifest refuse a listed file that is absent. Drop that entry, and the
+# delivery assessment that no screen reads and nothing generates since conveyor#4578.
 python3 -I - "$root/docs/design/data/manifest.json" <<'PY'
 import json
 import os
@@ -142,7 +144,7 @@ if os.path.exists(path):
     with open(path, encoding="utf-8") as handle:
         manifest = json.load(handle)
     files = manifest.get("files") or []
-    kept = [entry for entry in files if entry.get("path") != "issues.json"]
+    kept = [entry for entry in files if entry.get("path") not in ("issues.json", "assessment.json")]
     if len(kept) != len(files):
         manifest["files"] = kept
         with open(path, "w", encoding="utf-8") as handle:

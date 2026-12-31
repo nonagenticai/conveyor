@@ -442,7 +442,9 @@ pub use migrate::{
 // head-only writer is re-exported here too because it is the SECOND public freeze entry
 // point beside `model::publish_model_tx` (S08 Part B2).
 pub use model::write_head_revision_tx;
-pub use outbox::{EventRow, NewEvent, OutboxError, ReplayScope, append, bounds, max_seq, replay};
+pub use outbox::{
+    EventRow, NewEvent, OutboxError, ReplayScope, append, bounds, max_seq_tx, replay,
+};
 pub use parent::{Parent, ParentError, ensure_optional_parent_tx, ensure_parent_tx};
 pub use pool::{ACQUIRE_TIMEOUT, MAX_CONNECTIONS, connect, connect_bounded, connect_lazy, ping};
 pub use project::{NewProgramme, NewProject, ProjectStoreError};

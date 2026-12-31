@@ -3,10 +3,11 @@
 owner's WIP cap.
 
 WHY: the WIP cap (`scripts/ci/wip.py`, `LANE_CAP`; owner decisions 2026-12-07, 2026-12-08,
-2026-12-10, 2026-12-13 and 2026-12-15, now fifty lanes) is consulted only by `board.py --claim-check`, which sessions do not
-run. Measured 2026-12-08: 24-26 active lanes against the cap of 4 then in force. This hook puts
-the cap where every session passes: the moment a lane is made -- `git checkout -b`,
-`git switch -c`, `git worktree add -b` -- so an over-cap claim is refused unless it carries an
+2026-12-10, 2026-12-13, 2026-12-15 and 2026-12-30, now one hundred lanes) is consulted only by
+`board.py --claim-check`, which sessions do not run. Measured 2026-12-08: 24-26 active lanes
+against the cap of 4 then in force. This hook puts the cap where every session passes: the moment
+a lane is made -- `git checkout -b`, `git switch -c`, `git worktree add -b` -- so an over-cap
+claim is refused unless it carries an
 audited reason. A work-package branch (`wp/<project-key>-<wp8>-<slug>`, ADR 0043) is a lane too:
 `board.py --lane-count` counts it once per ref alongside the `issue/<n>` lanes.
 
@@ -29,7 +30,10 @@ deny message names the residue so the reaper (`aa-board-janitor`) can remove the
 
 FAILS OPEN on anything it cannot resolve -- an unparseable command, an unknown repo, an
 unreadable count -- because a wrong deny blocks every lane creation in this repo. Every
-decision that reads the count prints the count and the cap.
+decision that reads the count prints the count and the cap. An unreadable count is also reported
+to the user and the session, with its cause: stderr of an allowed command is shown to nobody, and
+the cap went unenforced unseen while the count took longer than its timeout (2026-12-30). The
+same log as an override gets one line for it, with `"tag": "lane-count-unknown"` and the cause.
 
 Tested by `.claude/hooks/tests/test-guards.py` through the same JSON payload the harness sends.
 """
@@ -47,6 +51,11 @@ from typing import NoReturn
 
 REPO = "nonagenticai/conveyor"
 BRANCH_PREFIX = "issue/"
+COUNT_TIMEOUT_SECONDS = 20
+# The start of the reason `decide` gives when it admits a lane without a count.
+COUNT_UNKNOWN = "lane count unknown"
+# The audit log tag of that admission; an override line carries no tag.
+UNCOUNTED_TAG = "lane-count-unknown"
 # A work-package branch (ADR 0043): `wp/<project-key>-<wp8>-<slug>`, wp8 = first 8 hex of the
 # WBS work_package node UUID. Mirrors `scripts/ci/work_package_lineage.py:WP_BRANCH_RE`.
 WP_BRANCH_RE = re.compile(
@@ -67,7 +76,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "scripts", "ci"))
 try:
     from wip import LANE_CAP
 except Exception:  # pragma: no cover - the repo always ships wip.py
-    LANE_CAP = 50
+    LANE_CAP = 100
 
 
 def allow() -> NoReturn:
@@ -83,6 +92,24 @@ def deny(reason: str) -> NoReturn:
                     "permissionDecision": "deny",
                     "permissionDecisionReason": reason,
                 }
+            }
+        )
+    )
+    sys.exit(0)
+
+
+def allow_uncounted(reason: str) -> NoReturn:
+    """Admit the lane and say, to the user and the session, that the cap was not checked. No
+    permission decision is given, so the command still meets the normal permission rules."""
+    message = f"block-over-cap-lane: WIP cap NOT enforced for this branch: {reason}"
+    print(
+        json.dumps(
+            {
+                "systemMessage": message,
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "additionalContext": message,
+                },
             }
         )
     )
@@ -311,8 +338,8 @@ def _override_reason(tokens: list[str]) -> str | None:
     return None
 
 
-def lane_count() -> dict | None:
-    """The lane evidence, or None when it cannot be read (the caller fails open).
+def lane_count() -> dict:
+    """The lane evidence, or `{"error": <cause>}` when it cannot be read (the caller fails open).
 
     `WIP_LANE_COUNT` pinned to an integer is the documented test/emergency path; otherwise
     `board.py --lane-count` is the single source, with the same 20 s the other guards allow.
@@ -326,21 +353,26 @@ def lane_count() -> dict | None:
             [sys.executable or "python3", script, "--repo", REPO, "--lane-count", "--json"],
             capture_output=True,
             text=True,
-            timeout=20,
+            timeout=COUNT_TIMEOUT_SECONDS,
             cwd=REPO_ROOT,
             check=False,
         )
-    except (OSError, subprocess.SubprocessError):
-        return None
+    except subprocess.TimeoutExpired:
+        return {"error": f"`board.py --lane-count` took longer than {COUNT_TIMEOUT_SECONDS} s"}
+    except (OSError, subprocess.SubprocessError) as error:
+        return {"error": f"`board.py --lane-count` did not run: {error}"}
     if out.returncode != 0:
-        return None
+        detail = (out.stderr.strip().splitlines() or ["no message"])[-1][:200]
+        return {"error": f"`board.py --lane-count` exited {out.returncode}: {detail}"}
     try:
         data = json.loads(out.stdout)
     except (json.JSONDecodeError, ValueError):
-        return None
+        data = None
+    if not isinstance(data, dict):
+        return {"error": "`board.py --lane-count` printed no JSON object"}
     count, cap = data.get("count"), data.get("cap")
     if not isinstance(count, int) or not isinstance(cap, int):
-        return None
+        return {"error": "`board.py --lane-count` printed no count and cap"}
     return {
         "count": count,
         "cap": cap,
@@ -351,17 +383,27 @@ def lane_count() -> dict | None:
 
 
 def _log_override(lane: str, info: dict, reason: str, cwd: str) -> None:
-    """Append one JSON line to the override audit log. Never fails the command."""
+    """One audit line for a lane admitted at the cap by `WIP_OVERRIDE`."""
+    _append_log(
+        {"lane": lane, "count": info["count"], "cap": info["cap"], "reason": reason, "cwd": cwd}
+    )
+
+
+def _log_uncounted(lane: str, cause: str, cwd: str) -> None:
+    """One audit line for a lane admitted because the count could not be read."""
+    _append_log(
+        {"tag": UNCOUNTED_TAG, "repo": REPO, "lane": lane, "cause": cause, "cwd": cwd}
+    )
+
+
+def _append_log(fields: dict) -> None:
+    """Append one JSON line to the audit log. Never fails the command."""
     path = os.path.expanduser(
         os.environ.get("WIP_OVERRIDE_LOG") or "~/.claude/wip-overrides.log"
     )
     entry = {
         "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-        "lane": lane,
-        "count": info["count"],
-        "cap": info["cap"],
-        "reason": reason,
-        "cwd": cwd,
+        **fields,
     }
     try:
         parent = os.path.dirname(path)
@@ -464,8 +506,9 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         if os.path.realpath(repo) != os.path.realpath(this_repo):
             continue  # another repository: out of scope, silently
         info = lane_count()
-        if info is None:
-            return True, "lane count unknown (board unreadable) — allowed (fail open)"
+        if "error" in info:
+            _log_uncounted(lane, info["error"], cwd)
+            return True, f"{COUNT_UNKNOWN} ({info['error']}) — `{lane}` allowed (fail open)"
         summary = f"lane count {info['count']}/{info['cap']}"
         if info["count"] < info["cap"]:
             return True, f"{summary} — below the cap; `{lane}` allowed"
@@ -493,6 +536,8 @@ def main() -> None:
         allow()
     if reason:
         print(f"block-over-cap-lane: {reason}", file=sys.stderr)
+    if ok and reason.startswith(COUNT_UNKNOWN):
+        allow_uncounted(reason)
     if ok:
         allow()
     deny(reason)

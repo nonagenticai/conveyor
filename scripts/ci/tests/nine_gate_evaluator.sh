@@ -832,13 +832,12 @@ def scenario_5() -> None:
     if "nine_gate_evaluator.sh" not in wiring:
         fail("NINEGATE.5 scripts/ci/tests/ci_wiring.sh does not name nine_gate_evaluator.sh")
     design_pack = (ROOT / "scripts" / "ci" / "design-pack.sh").read_text(encoding="utf-8")
-    # The fixture HARNESS stays out of the DATA list (checks-fast runs it via ci_wiring.sh);
-    # the evaluator SCRIPT itself is wired in DATA against the real T0 snapshot (conveyor#4330).
-    # Match the harness path, not the bare stem: the bare stem also names the evaluator script.
+    # conveyor#4578 removed the 525-command DATA list; the fixture HARNESS is still run by
+    # checks-fast via ci_wiring.sh, and design-pack.sh must not carry the removed DATA list.
     if "nine_gate_evaluator.sh" in design_pack:
-        fail("NINEGATE.5 scripts/ci/design-pack.sh's DATA list names the nine-gate fixture harness")
-    if "nine_gate_evaluator.py --project T0" not in design_pack:
-        fail("NINEGATE.5 scripts/ci/design-pack.sh's DATA list does not run nine_gate_evaluator.py against the real T0 snapshot")
+        fail("NINEGATE.5 scripts/ci/design-pack.sh names the nine-gate fixture harness")
+    if any(line.startswith("DATA=(") for line in design_pack.splitlines()):
+        fail("NINEGATE.5 scripts/ci/design-pack.sh still carries the removed DATA list")
     harness = ROOT / "scripts" / "ci" / "tests" / "nine_gate_evaluator.sh"
     text = harness.read_text(encoding="utf-8")
     for number in range(1, 7):
@@ -846,7 +845,7 @@ def scenario_5() -> None:
             fail(f"NINEGATE.5 the harness does not declare @verify=NINEGATE.{number}")
     if FAILURES:
         return
-    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast) and absent from design-pack.sh DATA, the evaluator is wired in DATA for T0, and the harness declares NINEGATE.1–6")
+    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast), design-pack.sh carries no DATA list, and the harness declares NINEGATE.1–6")
 
 
 def scenario_6() -> None:

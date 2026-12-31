@@ -28,7 +28,6 @@ verdict() { # id description exit-code
 REVIEW="docs/plans/architecture/data-architecture-review.md"
 ROADMAP="docs/plans/architecture/data-maturity-roadmap.md"
 DIAGRAMS="docs/design/architecture/diagrams"
-DESIGN_PACK="scripts/ci/design-pack.sh"
 EVIDENCE="docs/evidence/2026-12-15-data-maturity-issues.md"
 
 # ── P1 — the full-scope data architecture review ───────────────────────────────────────────
@@ -52,7 +51,7 @@ if missing:
     sys.exit(1)
 # The measured full-scope landscape: record DB, external service stores, strata, MinIO, served record, execution.
 for token in [
-    "422 tables", "13 bounded contexts", "333 migration files", "28 of them core",
+    "422 tables", "13 bounded contexts", "334 migration files", "28 of them core",
     "24 migration files", "88 `CREATE TABLE` statements", "strata", "MinIO",
     "record_snapshot", "record_page", "GitHub", "Kubernetes",
     "check-data-architecture.py --check", "ls migrations/*.sql",
@@ -194,7 +193,7 @@ import pathlib, sys
 p = pathlib.Path("docs/plans/architecture/current-state.md")
 text = p.read_text()
 for token in [
-    "333 migration files", "422 tables", "13 bounded contexts", "28 core",
+    "334 migration files", "422 tables", "13 bounded contexts", "28 core",
     "409 force-RLS tables and 13 globally allowlisted tables",
     "data-architecture-review.md", "data-maturity-roadmap.md",
     "strata", "MinIO", "record_snapshot",
@@ -346,14 +345,10 @@ for key in ["data-full-scope", "data-lineage-chain", "data-master-metadata", "da
         if not (d / f"{key}{suffix}").is_file():
             print(f"data-architecture diagram {key}{suffix} is absent")
             sys.exit(1)
-dp = pathlib.Path("scripts/ci/design-pack.sh").read_text()
-if "scripts/ci/tests/data_architecture_review.sh" not in dp:
-    print("design-pack.sh does not list the data-architecture harness")
-    sys.exit(1)
 PY
 }
 if runs DATA-DIA.2; then
-if check_dia2 >/tmp/da-dia2-$$.log 2>&1; then verdict DATA-DIA.2 "the diagram sources and design-pack list register the four diagrams and the harness" 0; else cat /tmp/da-dia2-$$.log; verdict DATA-DIA.2 "the diagram sources and design-pack list register the four diagrams and the harness" 1; fi
+if check_dia2 >/tmp/da-dia2-$$.log 2>&1; then verdict DATA-DIA.2 "the diagram sources carry the four diagrams" 0; else cat /tmp/da-dia2-$$.log; verdict DATA-DIA.2 "the diagram sources carry the four diagrams" 1; fi
 fi
 rm -f /tmp/da-dia2-$$.log
 

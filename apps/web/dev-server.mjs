@@ -6,6 +6,7 @@
 //   everything else apps/web/index.html        (SPA fallback)
 //   /api and /health -> http://127.0.0.1:8930
 //   POST /__dev/login sets `conveyor_dev=<login>` and redirects to /
+//   POST /__dev/logout clears `conveyor_dev` and redirects to /
 //
 // cargo-leptos 0.3.11 builds the wasm/js bundle but does NOT copy index.html, so the source
 // HTML is served directly. $CONVEYOR_WEB_ROOT can point at a fully assembled site instead.
@@ -105,6 +106,13 @@ createServer((req, res) => {
     }
     res.writeHead(303, {
       "set-cookie": `conveyor_dev=${login}; Path=/; SameSite=Lax`,
+      location: "/",
+    }).end();
+    return;
+  }
+  if (req.url === "/__dev/logout" && req.method === "POST") {
+    res.writeHead(303, {
+      "set-cookie": "conveyor_dev=; Path=/; Max-Age=0; SameSite=Lax",
       location: "/",
     }).end();
     return;

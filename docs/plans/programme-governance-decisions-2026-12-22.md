@@ -125,7 +125,7 @@ numbers although both are project keys (T18 project in tranche 4, T20 project in
   `CONVEYOR_BIN=<main-built conveyor> SNAPSHOT_DATABASE_URL=<read-only-live-url> BUNDLE_DIR=<fresh-bundle-dir> docs/design/scripts/publish-data.sh --data-only`,
   push it to `refs/heads/design-pack-data` with
   `git push --force-with-lease=refs/heads/design-pack-data:<sha> origin <bundle-commit>:refs/heads/design-pack-data`,
-  dispatch `gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data`,
+  dispatch `gh workflow run publish-pack.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data`,
   and refresh the derived records with `python3 scripts/verify-claims.py --build`,
   `python3 scripts/verify-claims.py --projects` and `python3 scripts/build-programme-progress.py`
   (the exact sequence is the #3350 plan).

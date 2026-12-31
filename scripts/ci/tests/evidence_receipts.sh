@@ -49,8 +49,8 @@ import tomllib
 
 ROOT = pathlib.Path.cwd()
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
-MERGE_SHA = "0233ef455da561b144e34d4ec137709d4d5d0cf8"
-RUN_ID = "52213701463"
+MERGE_SHA = "b1bc75cde7f820a8a596fee4a4288aabd3338d5a"
+RUN_ID = "52941172915"
 KEYS = ("CONTENT", "M4", "M8", "W1", "M5A", "M5B", "M5T", "M5V")
 EXPECTED_VALID = 34
 EXPECTED_UNPINNED = 2

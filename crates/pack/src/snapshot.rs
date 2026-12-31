@@ -1341,7 +1341,6 @@ mod private_ref_tests {
         }
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;

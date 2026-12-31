@@ -22,6 +22,13 @@ per-scenario DoD) bind to the project PR body (`docs/plans/work-package-pr-linea
 the unit-issue contract below stays the legacy protocol for in-flight pre-2026-12-27 lanes and
 the anchor's own record.
 
+**MCP route (preferred when the conveyor MCP is connected).** Dedupe with
+`mcp__conveyor__github_issues_list`, `mcp__conveyor__github_pulls_list` and
+`mcp__conveyor__github_branches_list`; create with `mcp__conveyor__github_issues_create`, fix the
+body with `mcp__conveyor__github_issues_update`, and set labels with
+`mcp__conveyor__github_issues_labels_add`. Linking a sub-issue has no MCP tool. The `gh` commands
+below are the fallback; the body contract is the same on both routes.
+
 ## Steps
 
 **Before you start:** if the source is a proposed project with no P0 §4 brief or P0 §5 inception,

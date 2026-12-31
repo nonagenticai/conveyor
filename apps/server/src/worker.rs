@@ -3910,6 +3910,17 @@ fn step_target(envelope: &Envelope) -> Option<(Uuid, i32, i32)> {
     Some((run_id, position, attempt))
 }
 
+// The tick-level proof for #536. The unit tests above prove the budget arithmetic; only a real
+// tick proves the store call, the permit hand-off and the spawned task are wired together. The
+// module borrows the integration harness by `#[path]` — the same harness, from the same file,
+// that `crates/store/tests/jobs.rs` includes — so there is still one copy of it.
+#[cfg(test)]
+#[path = "../tests/common/mod.rs"]
+pub(crate) mod tick_test_db;
+
+// S7.2 / CD-5.3: the reap sweeps and the approval-expiry worker are terminal failure paths too;
+// an ask-bound run closed by either must answer the asking conversation in the same transaction.
+
 #[cfg(test)]
 mod bus_consumer_tests {
     use super::*;
@@ -3988,7 +3999,6 @@ mod bus_consumer_tests {
         assert!(!name.starts_with('-'), "{name}");
     }
 }
-
 #[cfg(test)]
 mod claim_batch_tests {
     use super::*;
@@ -4029,15 +4039,6 @@ mod claim_batch_tests {
         assert_eq!(semaphore.available_permits(), MAX_IN_FLIGHT_JOBS);
     }
 }
-
-// The tick-level proof for #536. The unit tests above prove the budget arithmetic; only a real
-// tick proves the store call, the permit hand-off and the spawned task are wired together. The
-// module borrows the integration harness by `#[path]` — the same harness, from the same file,
-// that `crates/store/tests/jobs.rs` includes — so there is still one copy of it.
-#[cfg(test)]
-#[path = "../tests/common/mod.rs"]
-pub(crate) mod tick_test_db;
-
 #[cfg(test)]
 mod tick_claim_tests {
     use super::tick_test_db as common;
@@ -4223,9 +4224,6 @@ mod tick_claim_tests {
         );
     }
 }
-
-// S7.2 / CD-5.3: the reap sweeps and the approval-expiry worker are terminal failure paths too;
-// an ask-bound run closed by either must answer the asking conversation in the same transaction.
 #[cfg(test)]
 mod ask_terminal_tests {
     use super::tick_test_db as common;
