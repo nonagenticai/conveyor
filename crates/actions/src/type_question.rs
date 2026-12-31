@@ -357,7 +357,7 @@ async fn read_project_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     project_id: Uuid,
-) -> Result<store::project::Project, ActionError> {
+) -> Result<conveyor_domain::Project, ActionError> {
     store::project::get_project_tx(&mut *tx, ctx.tenant, project_id)
         .await
         .map_err(|error| failed(&error))?
