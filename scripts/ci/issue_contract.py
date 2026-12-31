@@ -1587,9 +1587,10 @@ def package_gaps(
 # The sequencing record travels as a plain dict (no I/O here; `scripts/ci/sequencing.py` loads
 # it): the programme's tranche rows, projects, WBS nodes, project baselines and the optional
 # typed work-package `needs` edges. For the units listed in `PHASE_R_GATE_REPAIR_UNITS` only the
-# active-tranche condition lapses. The gate is in force only when the record establishes exactly
-# one active tranche (state `authorised` or `in_review`); before the A4 re-baseline sets one it
-# reports not-in-force rather than freezing the queue.
+# active-tranche condition lapses; those in `OPEN_PREREQUISITE_UNITS` may also have open
+# prerequisites. The gate is in force only when the record establishes exactly one active tranche
+# (state `authorised` or `in_review`); before the A4 re-baseline sets one it reports not-in-force
+# rather than freezing the queue.
 ACTIVE_TRANCHE_STATES = frozenset({"authorised", "in_review"})
 WP_LABEL_PREFIX = "wp:"
 # Work-package PR lineage (ADR 0043, accepted 2026-12-26; scripts/ci/work_package_lineage.py).
@@ -1631,7 +1632,7 @@ PHASE_R_GATE_REPAIR_UNITS = frozenset(
 )
 # Asked whether these four units may go to main although the work packages they build on are not
 # accepted yet, the owner chose "Yes, let them go" (2026-12-31). For them alone a recorded
-# `needs` prerequisite may still be open; one that is absent or cannot be verified is refused.
+# `needs` prerequisite may have the status `open`; any other status or an absent one is refused.
 # Remove a unit here and above once it is merged.
 OPEN_PREREQUISITE_UNITS = frozenset({4593, 4628, 4630, 4633})
 
@@ -1970,8 +1971,8 @@ def wp_prerequisite_gaps(
     Reads both edge sources: direct work-package `needs` edges (`wbs_dependencies` / node
     `meta.depends_on`/`needs`) and the real project-key `needs` edges in the snapshot's
     `dependencies.edges` (every work-package node of a prerequisite project must be accepted).
-    `allow_open=True` (`OPEN_PREREQUISITE_UNITS`) drops only "not accepted": a prerequisite that
-    is absent, or a prerequisite project without work packages, is still a gap.
+    `allow_open=True` (`OPEN_PREREQUISITE_UNITS`) also passes the status `open`: any other status,
+    an absent prerequisite and a prerequisite project without work packages are still gaps.
     """
     if not isinstance(sequencing_table, dict):
         return []
@@ -1985,6 +1986,7 @@ def wp_prerequisite_gaps(
     def status_of(row: dict) -> str:
         return str(row.get("status") or "").strip().lower()
 
+    passing = {"accepted", "open"} if allow_open else {"accepted"}
     gaps: list[str] = []
     for prerequisite in wp_needs_edges(sequencing_table).get(str(wp_id), []):
         pre_node = nodes.get(prerequisite)
@@ -1994,7 +1996,7 @@ def wp_prerequisite_gaps(
                 "from the WBS record"
             )
             continue
-        if status_of(pre_node) != "accepted" and not allow_open:
+        if status_of(pre_node) not in passing:
             title = pre_node.get("title") or prerequisite
             gaps.append(
                 f"`needs` prerequisite work package {prerequisite} ({title}) for {subject} "
@@ -2030,7 +2032,7 @@ def wp_prerequisite_gaps(
                 )
                 continue
             for pre_node in prerequisite_wps:
-                if allow_open or status_of(pre_node) == "accepted":
+                if status_of(pre_node) in passing:
                     continue
                 title = pre_node.get("title") or pre_node.get("id")
                 gaps.append(
@@ -2051,7 +2053,7 @@ def wp_baseline_gaps(
     project's accepted scope baseline, and every `needs` prerequisite work package is accepted.
     `any_tranche=True` (an allowlisted unit) drops only the active-tranche condition: the
     baseline is the work package's own project's in either case. `open_prerequisites=True` lets
-    its recorded `needs` prerequisites be not accepted yet.
+    its recorded `needs` prerequisites still be `open`.
     """
     if not isinstance(sequencing_table, dict):
         return []

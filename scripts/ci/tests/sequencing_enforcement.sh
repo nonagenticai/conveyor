@@ -729,11 +729,17 @@ def add(key, wps, *, tranche=3, baseline=True, listed=None, needs=()):
 
 add("LATER", {main_wp: {}, "l-phase": {"kind": "phase"}, "l-unlisted": {},
               "l-needs-open": {"meta": {"needs": [main_wp]}},
-              "l-needs-absent": {"meta": {"needs": ["gone"]}}},
-    listed=[main_wp, "l-needs-open", "l-needs-absent"], needs=["PRE"])
+              "l-needs-absent": {"meta": {"needs": ["gone"]}},
+              "l-cancelled": {"status": "cancelled"}, "l-nostatus": {"status": None},
+              "l-needs-cancelled": {"meta": {"needs": ["l-cancelled"]}},
+              "l-needs-nostatus": {"meta": {"needs": ["l-nostatus"]}}},
+    listed=[main_wp, "l-needs-open", "l-needs-absent", "l-needs-cancelled", "l-needs-nostatus"],
+    needs=["PRE"])
 add("NOTRANCHE", {"l-notranche": {}}, tranche=None)
 add("NOBASE", {"l-nobase": {}}, baseline=False)
 add("EDGEOPEN", {"l-edge-open": {}}, needs=["OPENPRE"])
+add("CANCELLED", {"l-dropped": {"status": "cancelled"}})
+add("EDGECANCELLED", {"l-edge-cancelled": {}}, needs=["CANCELLED"])
 add("EDGEGONE", {"l-edge-gone": {}}, needs=["GONE"])
 add("EMPTY", {})
 add("EDGEEMPTY", {"l-edge-empty": {}}, needs=["EMPTY"])
@@ -830,6 +836,9 @@ l-notranche|whose tranche is not recorded
 l-nobase|project NOBASE has no accepted scope baseline
 l-unlisted|is not in project LATER's accepted scope baseline
 l-needs-absent|prerequisite work package gone for
+l-needs-cancelled|is cancelled, not accepted
+l-needs-nostatus|is unknown, not accepted
+l-edge-cancelled|of prerequisite project CANCELLED
 l-edge-gone|prerequisite project GONE for
 l-edge-empty|prerequisite project EMPTY for
 EOF
@@ -846,6 +855,17 @@ EOF
   ex_pr 4630 "$body" "$lane" main "$tmp/ex-labels-unlisted.json" "$tmp/ex-prs-none.json"
   ex_kept "a PR for a package outside its baseline" "unit_unsequenced"
 
+  if ! python3 - <<'PY'; then
+import sys
+
+sys.path.insert(0, "scripts/ci")
+import issue_contract as c
+
+sys.exit(0 if c.OPEN_PREREQUISITE_UNITS == {4593, 4628, 4630, 4633} else 1)
+PY
+    okx=0
+    bad "SEQEX.1 the units that may go ahead of open prerequisites are not exactly #4593, #4628, #4630 and #4633"
+  fi
   # Open prerequisites, direct and through a project: passed for the four units, on both checks;
   # refused for #3788, which is on the tranche list only.
   while IFS='|' read -r wp needle; do
