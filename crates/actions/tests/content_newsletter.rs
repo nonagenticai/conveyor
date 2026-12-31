@@ -776,7 +776,7 @@ async fn a_send_needs_a_registered_person_behind_its_gate() {
     let previewed = output(&previewed);
     let recipients = ["alice@example.com".to_owned(), "bob@example.com".to_owned()];
     for recipient in &recipients {
-        seed_server_consent(&pg, &running, recipient).await;
+        seed_server_consent(&running, recipient).await;
     }
     let target = conveyor_actions::content::newsletter::newsletter_send_target(
         Uuid::parse_str(&issue_id).expect("issue uuid"),
