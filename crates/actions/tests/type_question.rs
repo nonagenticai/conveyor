@@ -4,11 +4,14 @@
 //! Every call runs through the real HTTP action surface on a fresh Postgres database with the full
 //! catalogue; only the decision model is a stub.
 
+use crate::meetings;
+use crate::meetings_live_events::{agent_seat, call_as_agent, call_as_human};
 use crate::support;
 use crate::t1_t2_declared_rules::{
     STUBS, full_fixture, laya_choice_with_confidence, seal_laya_token,
 };
 
+use conveyor_store::type_question::{Subject, lock_project_tx, open_tx};
 use reqwest::Method;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -991,5 +994,350 @@ async fn a_project_without_a_start_card_says_it_did_not_start() {
     assert!(told.contains("not started, because its start card is missing"));
     assert_eq!(trial.start_cards(&project).await, 0, "no card is made");
     assert_eq!(trial.runs(&project).await, 0);
+    trial.running.shutdown().await;
+}
+
+/// @verify=ASKTYPE.21 — a meeting's seats, an agent's job seat among them, never answer a type
+/// question: the vote would close it without a type.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_meeting_cannot_answer_a_type_question() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    let (_, draft) = trial.idea(ALICE, IDEA).await;
+    let project = id(&draft);
+    let request = id(&trial.request("ask-21", IDEA).await);
+    let questions = [
+        trial.only_question(&project).await.id,
+        trial.only_question(&request).await.id,
+    ];
+    let (status, room) = trial
+        .call(
+            "projects.create",
+            ALICE,
+            json!({"title": "Board room", "project_type_code": "architecture"}),
+        )
+        .await;
+    assert_eq!(status, 201, "{room}");
+    let list_id: Uuid = sqlx::query_scalar(
+        "SELECT l.id FROM list l JOIN board b ON b.id = l.board_id
+          WHERE b.tenant_id = $1 AND b.project_id = $2::uuid ORDER BY l.position, l.id LIMIT 1",
+    )
+    .bind(trial.seeded.tenant_id)
+    .bind(id(&room))
+    .fetch_one(&trial.pg.super_pool)
+    .await
+    .expect("a lane");
+    let f = meetings::Fixture {
+        project_id: id(&room),
+        list_id,
+        pg: trial.pg,
+        running: trial.running,
+        seeded: trial.seeded,
+    };
+
+    let seat = agent_seat(&f).await;
+    let meeting = meetings::schedule(&f, "board", Some(meetings::policy()), None).await;
+    let meeting_id = id(&meeting);
+    meetings::open(&f, &meeting_id).await;
+    meetings::invite(&f, &meeting_id, "job_binding", seat.binding, "member", None).await;
+    call_as_agent(
+        &f,
+        seat.agent_principal,
+        "meetings.respond",
+        json!({"meeting_id": meeting_id, "participant_kind": "job_binding",
+               "participant_id": seat.binding, "response": "accepted"}),
+    )
+    .await
+    .expect("the agent takes its seat");
+
+    for (sequence, question) in (1_i32..).zip(questions) {
+        // On the agenda directly, so that closing the item is what refuses.
+        let item: Uuid = sqlx::query_scalar(
+            "INSERT INTO meeting_agenda_item
+                 (tenant_id, meeting_id, sequence, resolved_kind, resolved_id, evidence_refs)
+             VALUES ($1, $2::uuid, $3, 'approval', $4, '[]'::jsonb) RETURNING id",
+        )
+        .bind(f.seeded.tenant_id)
+        .bind(&meeting_id)
+        .bind(sequence)
+        .bind(question)
+        .fetch_one(&f.pg.super_pool)
+        .await
+        .expect("put the question on the agenda");
+        call_as_agent(
+            &f,
+            seat.agent_principal,
+            "meetings.position",
+            json!({"meeting_id": meeting_id, "agenda_item_id": item,
+                   "participant_kind": "job_binding", "participant_id": seat.binding,
+                   "stance": "approve", "rationale": "1", "surface": "mcp"}),
+        )
+        .await
+        .expect("the agent votes");
+        let closed = call_as_human(
+            &f,
+            f.seeded.user_id,
+            "meetings.close_item",
+            json!({"meeting_id": meeting_id, "agenda_item_id": item}),
+        )
+        .await;
+        let kept: (String, i64) = sqlx::query_as(
+            "SELECT status, (SELECT count(*) FROM approval_decision WHERE approval_id = a.id)
+               FROM approval a WHERE id = $1",
+        )
+        .bind(question)
+        .fetch_one(&f.pg.super_pool)
+        .await
+        .expect("read the question");
+        assert_eq!(
+            kept,
+            ("pending".to_owned(), 0),
+            "the agent's vote closed the question"
+        );
+        let refused = closed.expect_err("the meeting cannot close the question");
+        assert_eq!(refused.status, 422, "{refused:?}");
+        assert_eq!(refused.code, "type_question_meeting_unsupported");
+
+        let (status, refused) = meetings::call(
+            &f.running,
+            "meetings.agenda_add",
+            json!({"meeting_id": meeting_id, "resolved_kind": "approval",
+                   "resolved_id": question, "evidence_refs": []}),
+            None,
+        )
+        .await;
+        assert_eq!(status, 422, "{refused}");
+        assert_eq!(refused["type"], "type_question_meeting_unsupported");
+
+        // The writer refuses by itself, also for a person's seat.
+        let via = json!({"surface": "meeting", "meeting_id": meeting_id});
+        let mut tx = conveyor_store::begin_scoped(&f.pg.runtime, f.seeded.tenant)
+            .await
+            .expect("open a transaction");
+        let refused = conveyor_store::approval::record_meeting_decisions_tx(
+            &mut tx,
+            f.seeded.tenant,
+            question,
+            &[conveyor_store::approval::MeetingDecisionRow {
+                approver_id: Some(f.seeded.user_id),
+                job_binding_id: None,
+                participant_kind: "human",
+                decision: "approve",
+                note: "1",
+                via: &via,
+                decided_by_kind: "human",
+            }],
+            true,
+        )
+        .await
+        .expect_err("the meeting writer refuses a type question");
+        assert!(refused.to_string().contains("type question"), "{refused}");
+        drop(tx);
+
+        let answered = meetings::ok(
+            &f.running,
+            "approvals.decide",
+            json!({"approval_id": question, "decision": "approve", "note": "1"}),
+            None,
+        )
+        .await;
+        assert_eq!(answered["status"], "approved", "a person still answers it");
+    }
+    f.running.shutdown().await;
+}
+
+/// @verify=ASKTYPE.22 — another tenant neither sees nor answers a type question.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn another_tenant_neither_reads_nor_answers_a_question() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    let other = support::seed(&trial.pg, "dev-b", "bob", "Bob").await;
+    let bob = "dev:bob";
+    let (_, draft) = trial.idea(ALICE, IDEA).await;
+    let project = id(&draft);
+    let request = id(&trial.request("ask-22", IDEA).await);
+
+    for (action, subject) in [
+        ("projects.get", &project),
+        ("project_requests.get", &request),
+    ] {
+        let (status, refused) = trial.call(action, bob, json!({"id": subject})).await;
+        assert_eq!(status, 404, "{action}: {refused}");
+    }
+    let (status, page) = trial.call("approvals.list", bob, json!({})).await;
+    assert_eq!(status, 200, "{page}");
+    assert_eq!(page["items"], json!([]), "{page}");
+
+    let subjects = [
+        (&project, Subject::Project(uuid(&project))),
+        (&request, Subject::Request(uuid(&request))),
+    ];
+    for (subject, about) in subjects {
+        let question = trial.only_question(subject).await;
+        let mut tx = conveyor_store::begin_scoped(&trial.pg.runtime, other.tenant)
+            .await
+            .expect("open the other tenant's transaction");
+        // The caller names the right tenant, and the database still shows its rows to nobody else.
+        for tenant in [other.tenant, trial.seeded.tenant] {
+            let seen = conveyor_store::type_question::latest_tx(&mut tx, tenant, about)
+                .await
+                .expect("look for the question");
+            assert!(seen.is_none(), "{seen:?}");
+        }
+        drop(tx);
+        for decision in ["approve", "reject"] {
+            let (status, refused) = trial.answer(bob, question.id, decision, "1").await;
+            assert_eq!(status, 404, "{decision}: {refused}");
+        }
+        let kept = trial.only_question(subject).await;
+        assert_eq!(kept.status, "pending");
+        assert_eq!(kept.meta, question.meta);
+    }
+    assert_eq!(
+        trial.project(&project).await["project_type_code"],
+        Value::Null
+    );
+    trial.running.shutdown().await;
+}
+
+fn uuid(id: &str) -> Uuid {
+    id.parse().expect("a uuid")
+}
+
+impl Trial {
+    /// Wait until a statement of this database waits for a row that another transaction holds.
+    async fn someone_waits(&self) {
+        for _ in 0..200 {
+            let waiting: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                                 WHERE datname = current_database() AND wait_event_type = 'Lock')",
+            )
+            .fetch_one(&self.pg.super_pool)
+            .await
+            .expect("read the waiting statements");
+            if waiting {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        panic!("nothing waited for the row");
+    }
+
+    async fn lock_subject(&self, tx: &mut sqlx::PgConnection, about: Subject) {
+        let tenant = self.seeded.tenant;
+        match about {
+            Subject::Project(id) => lock_project_tx(tx, tenant, id).await.expect("lock it"),
+            Subject::Request(id) => {
+                conveyor_store::project_request::lock_project_request_tx(tx, tenant, id)
+                    .await
+                    .expect("lock it")
+                    .expect("the request");
+            }
+        }
+    }
+}
+
+/// @verify=ASKTYPE.23 — a question that is being opened while its subject changes by hand is
+/// withdrawn with it, and is not left open without a purpose.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_question_opened_during_a_change_by_hand_is_withdrawn() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    for action in [
+        "projects.update",
+        "projects.archive",
+        "project_requests.reject",
+    ] {
+        let (subject, about) = if action == "project_requests.reject" {
+            let request = id(&trial.request("ask-23", IDEA).await);
+            let about = Subject::Request(uuid(&request));
+            (request, about)
+        } else {
+            let (_, created) = trial
+                .call("projects.draft", ALICE, json!({"title": action}))
+                .await;
+            let about = Subject::Project(uuid(&id(&created)));
+            (id(&created), about)
+        };
+        sqlx::query(
+            "DELETE FROM approval
+              WHERE meta->>'project_id' = $1 OR meta->>'project_request_id' = $1",
+        )
+        .bind(&subject)
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("nobody was asked yet");
+
+        let mut asking = conveyor_store::begin_scoped(&trial.pg.runtime, trial.seeded.tenant)
+            .await
+            .expect("open a transaction");
+        trial.lock_subject(&mut asking, about).await;
+        open_tx(
+            &mut asking,
+            trial.seeded.tenant,
+            about,
+            None,
+            "What kind?",
+            &json!({}),
+            &json!([]),
+        )
+        .await
+        .expect("open the question");
+        let change = async {
+            match action {
+                "projects.update" => trial.set_type(&subject, "delivery").await,
+                "projects.archive" => trial.call(action, ALICE, json!({"id": subject})).await,
+                _ => {
+                    trial
+                        .call(action, ALICE, json!({"id": subject, "reason": "No"}))
+                        .await
+                }
+            }
+        };
+        let ((status, changed), ()) = tokio::join!(change, async {
+            trial.someone_waits().await;
+            asking.commit().await.expect("the question is asked");
+        });
+        assert_eq!(status, 200, "{action}: {changed}");
+        assert_eq!(
+            trial.only_question(&subject).await.status,
+            "voided",
+            "{action} left a question that nobody needs"
+        );
+    }
+    trial.running.shutdown().await;
+}
+
+/// @verify=ASKTYPE.23 — an answer takes its subject before the question, as opening and
+/// withdrawing do, so that the three cannot block each other.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_answer_waits_for_its_subject_without_holding_the_question() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    let (_, draft) = trial.idea(ALICE, IDEA).await;
+    let project = id(&draft);
+    let request = id(&trial.request("ask-23b", IDEA).await);
+    for (subject, about) in [
+        (&project, Subject::Project(uuid(&project))),
+        (&request, Subject::Request(uuid(&request))),
+    ] {
+        let question = trial.only_question(subject).await.id;
+        let mut holding = conveyor_store::begin_scoped(&trial.pg.runtime, trial.seeded.tenant)
+            .await
+            .expect("open a transaction");
+        trial.lock_subject(&mut holding, about).await;
+        let ((status, answered), free) =
+            tokio::join!(trial.answer(ALICE, question, "approve", "1"), async {
+                trial.someone_waits().await;
+                let free = sqlx::query("SELECT 1 FROM approval WHERE id = $1 FOR UPDATE NOWAIT")
+                    .bind(question)
+                    .execute(&mut *holding)
+                    .await;
+                holding.rollback().await.expect("let the answer go on");
+                free
+            });
+        free.expect("the waiting answer holds the question");
+        assert_eq!(status, 200, "{answered}");
+    }
     trial.running.shutdown().await;
 }

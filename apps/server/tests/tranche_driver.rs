@@ -763,3 +763,67 @@ async fn the_driver_requests_a_new_review_after_a_reopening() {
         }
     );
 }
+
+/// @verify=ASKTYPE.24 — a project without a type does not start, says why, and does not stop the
+/// projects after it. The driver asks nobody.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_driver_passes_over_a_project_without_a_type() {
+    let fixture = Fixture::new().await;
+    let (programme_id, tranche_id) = fixture.programme_with_tranche("T0", "authorised").await;
+    let (status, body) = fixture
+        .call(
+            "projects.create",
+            json!({"title": "No type", "key": "AA-NEW", "programme_id": programme_id,
+                   "tranche_id": tranche_id}),
+        )
+        .await;
+    assert_eq!(status, 201, "projects.create: {body}");
+    let untyped = id_of(&body["output"]["id"]);
+    let typed = fixture
+        .create_project(programme_id, tranche_id, "ZZ-READY")
+        .await;
+    fixture.activate(untyped).await;
+    fixture.activate(typed).await;
+    fixture.publish_start_process().await;
+
+    let reports = tranche_driver::advance(
+        &fixture.db.runtime,
+        "conveyor",
+        fixture.tenant,
+        Some(programme_id),
+    )
+    .await
+    .expect("the pass goes on");
+    let ProgrammeOutcome::Advanced(advance) = &reports[0].outcome else {
+        panic!("expected an advanced tranche: {:?}", reports[0].outcome);
+    };
+    assert_eq!(advance.starts.len(), 2, "{:?}", advance.starts);
+    assert_eq!(advance.starts[0].project_id, untyped);
+    assert_eq!(
+        advance.starts[0].outcome,
+        StartAttempt::Pending {
+            reason: "project_type_required".to_owned()
+        }
+    );
+    assert_eq!(advance.starts[1].project_id, typed);
+    assert!(
+        matches!(
+            advance.starts[1].outcome,
+            StartAttempt::Started { run_id: Some(_) }
+        ),
+        "{:?}",
+        advance.starts
+    );
+    assert_eq!(fixture.runs_for(untyped).await, 0);
+    assert_eq!(fixture.runs_for(typed).await, 1);
+    assert_eq!(
+        fixture.start_state(untyped).await.as_deref(),
+        Some("pending")
+    );
+    let asked: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval WHERE kind = 'project.clarify'")
+            .fetch_one(&fixture.db.super_pool)
+            .await
+            .expect("count the questions");
+    assert_eq!(asked, 0, "the driver asks nobody");
+}

@@ -327,12 +327,12 @@ async fn agent_principal(f: &meetings::Fixture) -> AgentPrincipal {
 
 /// One agent principal with a seat: its minted `app_user`, a capability agent, an active job
 /// binding whose capability agent is that agent, and an open seat holding the binding.
-struct AgentSeat {
-    agent_principal: Uuid,
-    binding: Uuid,
+pub(crate) struct AgentSeat {
+    pub(crate) agent_principal: Uuid,
+    pub(crate) binding: Uuid,
 }
 
-async fn agent_seat(f: &meetings::Fixture) -> AgentSeat {
+pub(crate) async fn agent_seat(f: &meetings::Fixture) -> AgentSeat {
     let agent = agent_principal(f).await;
     let binding = job_binding(&f.pg, f.seeded.tenant_id).await;
     sqlx::query(
@@ -385,7 +385,7 @@ fn agent_request(actor: Uuid, action: &str, input: Value) -> conveyor_actions::I
     }
 }
 
-async fn call_as_agent(
+pub(crate) async fn call_as_agent(
     f: &meetings::Fixture,
     actor: Uuid,
     action: &str,
@@ -429,7 +429,7 @@ fn human_request(actor: Uuid, action: &str, input: Value) -> conveyor_actions::I
     }
 }
 
-async fn call_as_human(
+pub(crate) async fn call_as_human(
     f: &meetings::Fixture,
     actor: Uuid,
     action: &str,
