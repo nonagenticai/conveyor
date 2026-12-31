@@ -265,6 +265,25 @@ COMMENT ON COLUMN public.license.quota_override IS 'Per-licence monthly request 
 
 
 --
+-- Name: license_addon; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.license_addon (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    license_id uuid NOT NULL,
+    code text NOT NULL,
+    scope text DEFAULT 'paid'::text NOT NULL,
+    cap_tokens bigint NOT NULL,
+    remaining_tokens bigint NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ck_license_addon_cap_tokens_nonneg CHECK ((cap_tokens >= 0)),
+    CONSTRAINT ck_license_addon_remaining_tokens_nonneg CHECK ((remaining_tokens >= 0))
+);
+
+
+--
 -- Name: offering; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -557,6 +576,14 @@ ALTER TABLE ONLY public.bundle
 
 
 --
+-- Name: license_addon license_addon_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.license_addon
+    ADD CONSTRAINT license_addon_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: license license_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -682,6 +709,14 @@ ALTER TABLE ONLY public.tenants
 
 ALTER TABLE ONLY public.token
     ADD CONSTRAINT token_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: license_addon uq_license_addon_license_code; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.license_addon
+    ADD CONSTRAINT uq_license_addon_license_code UNIQUE (license_id, code);
 
 
 --
@@ -1058,6 +1093,14 @@ ALTER TABLE ONLY public.tenant_dependency_grant
 
 ALTER TABLE ONLY public.tenants
     ADD CONSTRAINT fk_tenants_owner FOREIGN KEY (owner_key) REFERENCES public.tenant_owner(key) ON DELETE RESTRICT;
+
+
+--
+-- Name: license_addon license_addon_license_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.license_addon
+    ADD CONSTRAINT license_addon_license_id_fkey FOREIGN KEY (license_id) REFERENCES public.license(id) ON DELETE CASCADE;
 
 
 --
