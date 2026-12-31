@@ -2554,7 +2554,8 @@ async fn architecture_reviews_record(
         return Err(ActionError::new(
             422,
             "review_empty",
-            "a compliance review with no findings must list what was checked with its evidence",
+            "a compliance review with no findings must list what was checked with its evidence: \
+             `evidence.checks` holds one `{check, evidence}` entry per check",
         ));
     }
     let new = NewReview {

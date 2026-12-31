@@ -170,14 +170,18 @@ async fn chartered(running: &support::Running, binding: Uuid) -> (Uuid, Uuid) {
 async fn baselined(
     pg: &support::Pg,
     running: &support::Running,
-    seeded: &support::Seeded,
     binding: Uuid,
     project_id: Uuid,
 ) -> Uuid {
-    let card = support::close::done_card(
+    let tenant: Uuid = sqlx::query_scalar("SELECT tenant_id FROM project WHERE id = $1")
+        .bind(project_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the project's tenant");
+    let card = support::close::done_card_of(
         pg,
         running,
-        seeded,
+        tenant,
         &project_id.to_string(),
         "Deliver the charter and plan",
     )
@@ -366,7 +370,7 @@ async fn project_events(
 async fn a_project_closes_only_after_the_closure_gate() {
     let (pg, running, seeded, bindings) = fixture().await;
     let (project_id, _charter_gate) = chartered(&running, bindings.pm).await;
-    let baseline_id = baselined(&pg, &running, &seeded, bindings.pm, project_id).await;
+    let baseline_id = baselined(&pg, &running, bindings.pm, project_id).await;
 
     // ── the PM routes the closure gate (the project now has an approved baseline) ────────
     let (status, body) = running
@@ -618,7 +622,7 @@ async fn approved_closure(
 async fn pm_close_refuses_approvals_older_than_the_scope_baseline() {
     let (pg, running, seeded, bindings) = fixture().await;
     let (project_id, _) = chartered(&running, bindings.pm).await;
-    let first = baselined(&pg, &running, &seeded, bindings.pm, project_id).await;
+    let first = baselined(&pg, &running, bindings.pm, project_id).await;
     satisfy_mandatory_set(&pg, &running, &seeded, project_id, first).await;
     let old_closure =
         approved_closure(&pg, &running, &seeded, bindings.pm, project_id, first).await;
@@ -741,7 +745,7 @@ async fn pm_close_refuses_approvals_older_than_the_scope_baseline() {
 async fn pm_close_refuses_an_approval_used_before_a_reopening() {
     let (pg, running, seeded, bindings) = fixture().await;
     let (project_id, _) = chartered(&running, bindings.pm).await;
-    let baseline = baselined(&pg, &running, &seeded, bindings.pm, project_id).await;
+    let baseline = baselined(&pg, &running, bindings.pm, project_id).await;
     satisfy_mandatory_set(&pg, &running, &seeded, project_id, baseline).await;
     approved_closure(&pg, &running, &seeded, bindings.pm, project_id, baseline).await;
     let input = json!({
@@ -782,15 +786,6 @@ async fn pm_close_refuses_an_approval_used_before_a_reopening() {
         )
         .await;
     assert_eq!(status, 200, "{body}");
-    let reopened_at: chrono::DateTime<chrono::Utc> = sqlx::query_scalar(
-        "SELECT (meta->>'reopened_at')::timestamptz FROM project
-          WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(seeded.tenant_id)
-    .bind(project_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("the reopening time");
     // A review published before the reopening does not count: the project is reviewed again.
     support::close::publish_closure_review(
         &pg,
@@ -800,6 +795,15 @@ async fn pm_close_refuses_an_approval_used_before_a_reopening() {
         "None.",
     )
     .await;
+    let reopened_at: chrono::DateTime<chrono::Utc> = sqlx::query_scalar(
+        "SELECT (meta->>'reopened_at')::timestamptz FROM project
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the reopening time");
     approved_closure(&pg, &running, &seeded, bindings.pm, project_id, baseline).await;
 
     let (status, body) = running
@@ -825,7 +829,7 @@ async fn pm_close_refuses_an_approval_used_before_a_reopening() {
 async fn pm_close_refuses_a_malformed_reopening_time() {
     let (pg, running, seeded, bindings) = fixture().await;
     let (project_id, _) = chartered(&running, bindings.pm).await;
-    let baseline = baselined(&pg, &running, &seeded, bindings.pm, project_id).await;
+    let baseline = baselined(&pg, &running, bindings.pm, project_id).await;
     satisfy_mandatory_set(&pg, &running, &seeded, project_id, baseline).await;
     approved_closure(&pg, &running, &seeded, bindings.pm, project_id, baseline).await;
     let store = async |sql: &str| {

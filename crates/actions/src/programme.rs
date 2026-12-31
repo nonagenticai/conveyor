@@ -320,86 +320,68 @@ async fn counted_closure_review_bodies(
         .collect())
 }
 
-/// The lines of every plain `## Open items` section of a closure review; `None` when no such
+/// What an open-items section with nothing in it records: not a statement that none remains.
+const EMPTY_OPEN_ITEMS: &str = "the 'Open items' section is empty; it must state that none remains";
+
+/// The open items of every `## Open items` section of a closure review; `None` when no such
 /// section exists.
 ///
 /// Strict structure (Part 3 ruling 2026-12-31):
 ///
-/// * a level-two heading whose text is exactly `Open items` (case-insensitive, trailing `.` or
-///   `:` ignored) opens a section; every such section is read and its items concatenated;
-/// * a section ends at the next level-two heading;
+/// * a level-two heading that begins `Open items` opens a section, whatever the heading adds;
+///   every such section is read and its items concatenated;
+/// * a section ends at the next level-one or level-two heading;
 /// * inside a section every line that is non-empty after trim is an item — HTML comment lines
 ///   (`<!-- ...`) and level-three subheading lines (`### ...`) included;
-/// * a level-two heading that begins `Open items` and names a discharge/resolution record
-///   (`Open items of the ... review — discharged`) is not this review's own open-items list: it
-///   is read only by [`closure_review_resolves_item`]. When a review has no plain section but
-///   does carry such a level-two section, its *unresolved* table rows are returned as its open
-///   items (a discharged row is a resolution, never a new item).
+/// * a section that states none (see [`closure_review_items_are_none`]) adds no item, and the
+///   statement itself is returned when no section adds one; an empty section states nothing and
+///   is an item;
+/// * a heading that also names a discharge record (`Open items of the ... review — discharged`)
+///   lists earlier items: only the entries it does not prove discharged are items.
 fn closure_review_open_items(body: &str) -> Option<Vec<String>> {
-    #[derive(Clone, Copy, PartialEq)]
-    enum Mode {
-        Outside,
-        Plain,
-        Discharge,
-    }
-    let mut mode = Mode::Outside;
-    let mut plain_seen = false;
-    let mut discharge_seen = false;
-    let mut plain_items: Vec<String> = Vec::new();
-    let mut current_discharge: Vec<String> = Vec::new();
-    let mut discharge_sections: Vec<Vec<String>> = Vec::new();
+    let mut sections: Vec<(OpenItemsHeading, Vec<String>)> = Vec::new();
+    let mut reading = false;
     for line in body.lines() {
         let trimmed = line.trim();
-        let heading =
-            markdown_heading(trimmed).filter(|(level, _)| *level <= 2 || mode == Mode::Discharge);
-        if let Some((level, heading_text)) = heading {
-            if mode == Mode::Discharge {
-                discharge_sections.push(std::mem::take(&mut current_discharge));
-                mode = Mode::Outside;
-            }
-            if level == 2 {
-                match open_items_heading_kind(heading_text) {
-                    OpenItemsHeading::Plain => {
-                        plain_seen = true;
-                        mode = Mode::Plain;
-                    }
-                    OpenItemsHeading::Discharge => {
-                        discharge_seen = true;
-                        mode = Mode::Discharge;
-                    }
-                    OpenItemsHeading::Other => mode = Mode::Outside,
-                }
+        if let Some((level, text)) = markdown_heading(trimmed).filter(|(level, _)| *level <= 2) {
+            let kind = if level == 2 {
+                open_items_heading_kind(text)
+            } else {
+                OpenItemsHeading::Other
+            };
+            reading = kind != OpenItemsHeading::Other;
+            if reading {
+                sections.push((kind, Vec::new()));
             }
             continue;
         }
-        match mode {
-            Mode::Plain => {
-                if !trimmed.is_empty() {
-                    plain_items.push(trimmed.to_owned());
-                }
-            }
-            Mode::Discharge => {
-                if !trimmed.is_empty() {
-                    current_discharge.push(trimmed.to_owned());
-                }
-            }
-            Mode::Outside => {}
+        if reading
+            && !trimmed.is_empty()
+            && let Some((_, lines)) = sections.last_mut()
+        {
+            lines.push(trimmed.to_owned());
         }
     }
-    if mode == Mode::Discharge {
-        discharge_sections.push(current_discharge);
+    if sections.is_empty() {
+        return None;
     }
-    if plain_seen {
-        return Some(plain_items);
-    }
-    if discharge_seen {
-        let mut items = Vec::new();
-        for section in &discharge_sections {
-            items.extend(discharge_unresolved_items(section));
+    let mut statement = None;
+    let mut items = Vec::new();
+    for (kind, lines) in sections {
+        if lines.is_empty() {
+            items.push(EMPTY_OPEN_ITEMS.to_owned());
+        } else if closure_review_items_are_none(&lines) {
+            statement = lines.into_iter().next();
+        } else if kind == OpenItemsHeading::Discharge {
+            items.extend(discharge_unresolved_items(&lines));
+        } else {
+            items.extend(lines);
         }
-        return Some(items);
     }
-    None
+    if items.is_empty() {
+        items.extend(statement);
+    }
+    Some(items)
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -410,20 +392,52 @@ enum OpenItemsHeading {
 }
 
 fn open_items_heading_kind(heading: &str) -> OpenItemsHeading {
-    let lower = heading
-        .trim()
-        .trim_end_matches(['.', ':'])
-        .trim()
-        .to_ascii_lowercase();
-    if lower == "open items" {
-        OpenItemsHeading::Plain
-    } else if lower.starts_with("open items")
-        && (lower.contains("discharged") || lower.contains("resolved"))
+    let words = lower_words(heading);
+    if words.first().map(String::as_str) != Some("open")
+        || words.get(1).map(String::as_str) != Some("items")
     {
+        OpenItemsHeading::Other
+    } else if heading_names_a_discharge(&words) {
         OpenItemsHeading::Discharge
     } else {
-        OpenItemsHeading::Other
+        OpenItemsHeading::Plain
     }
+}
+
+/// The words of a text, lower-cased, without punctuation.
+fn lower_words(text: &str) -> Vec<String> {
+    text.split(|ch: char| !ch.is_ascii_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_ascii_lowercase)
+        .collect()
+}
+
+/// Words that say a thing is not settled yet.
+const UNSETTLED_WORDS: [&str; 12] = [
+    "not",
+    "never",
+    "open",
+    "pending",
+    "still",
+    "unresolved",
+    "undischarged",
+    "partly",
+    "partially",
+    "remains",
+    "remaining",
+    "reopened",
+];
+
+/// Whether a heading's words name a discharge record: `discharged` or `resolved` as a whole word,
+/// and nothing that takes it back (`Unresolved items`, `Items not resolved`, `To be resolved`).
+/// The `open` of `Open items` names the list, not its state.
+fn heading_names_a_discharge(words: &[String]) -> bool {
+    words
+        .iter()
+        .any(|word| matches!(word.as_str(), "discharged" | "resolved"))
+        && !words.iter().any(|word| {
+            word == "be" || (word != "open" && UNSETTLED_WORDS.contains(&word.as_str()))
+        })
 }
 
 /// A markdown heading line's level and text, or `None` when the line is not a heading.
@@ -461,18 +475,17 @@ struct DischargeRow {
     has_proof: bool,
 }
 
-/// Rows of the first markdown table under a discharge/resolution heading that names an item
-/// column and a status column. The evidence (or carrier) column must be substantive to count as
+/// Rows of every markdown table under a discharge/resolution heading that names an item column
+/// and a status column. The evidence (or carrier) column must be substantive to count as
 /// proof.
 fn discharge_table_rows(lines: &[String]) -> Vec<DischargeRow> {
     let mut rows = Vec::new();
     let mut header: Option<(usize, usize, Option<usize>, Option<usize>)> = None;
-    let mut table_started = false;
     for line in lines {
         let trimmed = line.trim();
         if !trimmed.contains('|') {
-            if table_started && !trimmed.is_empty() {
-                break;
+            if !trimmed.is_empty() {
+                header = None;
             }
             continue;
         }
@@ -480,7 +493,7 @@ fn discharge_table_rows(lines: &[String]) -> Vec<DischargeRow> {
         if cells.is_empty() || is_separator_row(&cells) {
             continue;
         }
-        if header.is_none() {
+        let Some((item_col, status_col, evidence_col, carrier_col)) = header else {
             let lower: Vec<String> = cells.iter().map(|cell| cell.to_ascii_lowercase()).collect();
             let item_col = lower.iter().position(|cell| cell.contains("item"));
             let status_col = lower
@@ -492,11 +505,9 @@ fn discharge_table_rows(lines: &[String]) -> Vec<DischargeRow> {
             let carrier_col = lower.iter().position(|cell| cell.contains("carrier"));
             if let (Some(item_col), Some(status_col)) = (item_col, status_col) {
                 header = Some((item_col, status_col, evidence_col, carrier_col));
-                table_started = true;
             }
             continue;
-        }
-        let (item_col, status_col, evidence_col, carrier_col) = header.unwrap();
+        };
         let item = cells.get(item_col).cloned().unwrap_or_default();
         let status = cells.get(status_col).cloned().unwrap_or_default();
         let proof = evidence_col
@@ -544,13 +555,20 @@ const RESOLVED_WORDS: [&str; 6] = [
     "completed",
 ];
 
-fn status_is_resolved(status: &str) -> bool {
-    let lower = status.trim().to_ascii_lowercase();
-    let word: String = lower
+/// The word a cell or a line tail leads with, lower-cased, past punctuation.
+fn leading_word(text: &str) -> String {
+    text.trim_start_matches(|ch: char| is_outer_punctuation(ch) || ch == '(')
         .chars()
         .take_while(|ch| ch.is_ascii_alphabetic())
-        .collect();
-    RESOLVED_WORDS.contains(&word.as_str())
+        .collect::<String>()
+        .to_ascii_lowercase()
+}
+
+fn status_is_resolved(status: &str) -> bool {
+    RESOLVED_WORDS.contains(&leading_word(status).as_str())
+        && !lower_words(status)
+            .iter()
+            .any(|word| UNSETTLED_WORDS.contains(&word.as_str()))
 }
 
 fn proof_is_substantive(cell: &str) -> bool {
@@ -561,105 +579,154 @@ fn proof_is_substantive(cell: &str) -> bool {
     let lower = trimmed.to_ascii_lowercase();
     if matches!(
         lower.as_str(),
-        "-" | "—" | "–" | "n/a" | "na" | "none" | "null"
+        "-" | "—" | "–" | "n/a" | "na" | "none" | "null" | "tbd" | "todo" | "pending"
     ) {
         return false;
     }
     trimmed.chars().any(|ch| ch.is_ascii_alphanumeric())
 }
 
+/// The entries of a discharge record that it does not prove discharged: table rows without a
+/// resolved status and proof, and list lines without a stated outcome and proof. Prose beside
+/// them is not an entry; a record with no entry at all is read line by line.
 fn discharge_unresolved_items(lines: &[String]) -> Vec<String> {
     let rows = discharge_table_rows(lines);
-    if rows.is_empty() {
-        return lines
-            .iter()
-            .filter(|line| {
-                let trimmed = line.trim();
-                !trimmed.is_empty() && !trimmed.starts_with('|')
-            })
-            .cloned()
-            .collect();
-    }
-    rows.into_iter()
+    let has_rows = !rows.is_empty();
+    let mut open: Vec<String> = rows
+        .into_iter()
         .filter(|row| !(row.status_resolved && row.has_proof) && !row.item.trim().is_empty())
         .map(|row| row.item)
-        .collect()
+        .collect();
+    let prose: Vec<&String> = lines.iter().filter(|line| !line.contains('|')).collect();
+    let listed: Vec<&String> = prose
+        .iter()
+        .copied()
+        .filter(|line| strip_list_marker(line).is_some())
+        .collect();
+    let entries = if has_rows || !listed.is_empty() {
+        listed
+    } else {
+        prose
+    };
+    if !has_rows && entries.is_empty() {
+        return vec![EMPTY_OPEN_ITEMS.to_owned()];
+    }
+    open.extend(
+        entries
+            .into_iter()
+            .filter(|line| {
+                !line.char_indices().any(|(at, ch)| {
+                    !ch.is_alphanumeric()
+                        && RESOLVED_WORDS.contains(&leading_word(&line[at..]).as_str())
+                        && states_a_proved_outcome(&line[at..])
+                })
+            })
+            .cloned(),
+    );
+    open
 }
 
 /// Whether a **later** published closure review `later_body` names `item` as resolved, with
 /// proof.
 ///
-/// Accepted forms, under any heading whose text contains `discharged` or `resolved` (at any
-/// heading level, e.g. `### Open items of the 2026-12-21 review — discharged`):
+/// Accepted forms, under any heading that names a discharge record (see
+/// [`heading_names_a_discharge`]; at any level, e.g. `### Open items of the 2026-12-21 review —
+/// discharged`):
 ///
 /// 1. a markdown table row with an item column (`item`), a status column (`status`/`state`)
-///    and an evidence or carrier column (`evidence`/`proof`/`carrier`): the item cell matches
-///    the earlier item (normalised whitespace/case/trailing punctuation; exact or containment
-///    either way), the status cell starts with a resolved word (`discharged`, `resolved`,
+///    and an evidence or carrier column (`evidence`/`proof`/`carrier`): the item cell is the
+///    earlier item (equal after normalising whitespace, case, the list marker and outer
+///    punctuation), the status cell starts with a resolved word (`discharged`, `resolved`,
 ///    `closed`, `done`, `complete`, `completed`) and the evidence (or carrier) cell is
 ///    substantive (`-`, `—`, `n/a`, `none` are not proof);
-/// 2. a non-table line under such a heading that names the item and carries a proof token: a
-///    non-empty backticked reference, a URL, `#<n>` / `issue:<n>`, or a token with a digit or a
-///    hex SHA of at least seven characters.
+/// 2. a non-table line that begins with the whole item, followed by its outcome or evidence and
+///    a proof token (see [`states_a_proved_outcome`]).
 fn closure_review_resolves_item(later_body: &str, item: &str) -> bool {
     let wanted = normalise_open_item_text(item);
     if wanted.is_empty() {
         return false;
     }
-    let mut in_discharge = false;
-    let mut discharge_level = 0usize;
-    let mut section_lines: Vec<String> = Vec::new();
+    let mut discharge_level = None;
+    let mut sections: Vec<Vec<String>> = Vec::new();
+    let mut reading = false;
     for line in later_body.lines() {
         let trimmed = line.trim();
         if let Some((level, heading)) = markdown_heading(trimmed) {
-            if in_discharge && level <= discharge_level {
-                if discharge_section_resolves(&section_lines, &wanted) {
-                    return true;
-                }
-                section_lines.clear();
-                in_discharge = false;
+            let words = lower_words(heading);
+            if heading_names_a_discharge(&words) {
+                discharge_level = Some(level);
+                reading = true;
+            } else if discharge_level.is_some_and(|open| level > open) {
+                // A subheading stays in the record unless it says its items are not settled.
+                reading = !words
+                    .iter()
+                    .any(|word| UNSETTLED_WORDS.contains(&word.as_str()));
+            } else {
+                discharge_level = None;
+                reading = false;
             }
-            if !in_discharge {
-                let lower = heading.to_ascii_lowercase();
-                if lower.contains("discharged") || lower.contains("resolved") {
-                    in_discharge = true;
-                    discharge_level = level;
-                    section_lines.clear();
-                }
+            if reading {
+                sections.push(Vec::new());
             }
             continue;
         }
-        if in_discharge {
-            section_lines.push(trimmed.to_owned());
+        if reading && let Some(lines) = sections.last_mut() {
+            lines.push(trimmed.to_owned());
         }
     }
-    in_discharge && discharge_section_resolves(&section_lines, &wanted)
+    sections
+        .iter()
+        .any(|lines| discharge_section_resolves(lines, &wanted))
 }
 
 fn discharge_section_resolves(lines: &[String], wanted: &str) -> bool {
-    for row in discharge_table_rows(lines) {
-        if row.status_resolved && row.has_proof && open_item_matches(&row.item, wanted) {
-            return true;
-        }
-    }
-    for line in lines {
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.contains('|') {
-            continue;
-        }
-        if open_item_matches(trimmed, wanted) && has_proof_token(trimmed) {
-            return true;
-        }
-    }
-    false
+    discharge_table_rows(lines).iter().any(|row| {
+        row.status_resolved && row.has_proof && normalise_open_item_text(&row.item) == wanted
+    }) || lines
+        .iter()
+        .filter(|line| !line.contains('|'))
+        .any(|line| discharge_line_resolves(line, wanted))
 }
 
-fn open_item_matches(candidate: &str, wanted: &str) -> bool {
-    let candidate = normalise_open_item_text(candidate);
-    if candidate.is_empty() || wanted.is_empty() {
-        return false;
-    }
-    candidate == wanted || candidate.contains(wanted) || wanted.contains(&candidate)
+/// Whether a line begins with the whole of `wanted` and then states its proved outcome.
+fn discharge_line_resolves(line: &str, wanted: &str) -> bool {
+    let text = line
+        .to_ascii_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let text = strip_list_marker(&text).unwrap_or(&text);
+    text.trim_start_matches(is_outer_punctuation)
+        .strip_prefix(wanted)
+        .is_some_and(|rest| {
+            rest.chars().next().is_some_and(|ch| !ch.is_alphanumeric())
+                && states_a_proved_outcome(rest)
+        })
+}
+
+/// Whether the text after an item states its outcome or evidence with proof: it leads with a
+/// resolved word, an evidence word (`see`, `evidence`, `proof`, `by`, `per`) or the proof itself,
+/// says nothing unsettled outside a code span, and carries a proof token.
+fn states_a_proved_outcome(text: &str) -> bool {
+    let text = text.trim_start_matches(|ch: char| is_outer_punctuation(ch) || ch == '(');
+    let lower = text.to_ascii_lowercase();
+    let lead = leading_word(text);
+    let leads = lower.starts_with(['`', '#'])
+        || RESOLVED_WORDS.contains(&lead.as_str())
+        || matches!(
+            lead.as_str(),
+            "see" | "evidence" | "proof" | "by" | "per" | "issue" | "http" | "https"
+        );
+    let spoken: String = lower.split('`').step_by(2).collect::<Vec<_>>().join(" ");
+    leads
+        && !lower_words(&spoken)
+            .iter()
+            .any(|word| UNSETTLED_WORDS.contains(&word.as_str()))
+        && has_proof_token(text)
+}
+
+fn is_outer_punctuation(ch: char) -> bool {
+    ch.is_whitespace() || matches!(ch, '.' | ',' | ';' | ':' | '-' | '—' | '–')
 }
 
 fn normalise_open_item_text(text: &str) -> String {
@@ -667,11 +734,7 @@ fn normalise_open_item_text(text: &str) -> String {
     let collapsed = lowered.split_whitespace().collect::<Vec<_>>().join(" ");
     let trimmed = collapsed.trim();
     let stripped = strip_list_marker(trimmed).unwrap_or(trimmed);
-    stripped
-        .trim_matches(|ch: char| {
-            ch.is_whitespace() || matches!(ch, '.' | ',' | ';' | ':' | '-' | '—' | '–')
-        })
-        .to_owned()
+    stripped.trim_matches(is_outer_punctuation).to_owned()
 }
 
 fn strip_list_marker(text: &str) -> Option<&str> {
@@ -690,10 +753,10 @@ fn strip_list_marker(text: &str) -> Option<&str> {
     None
 }
 
+/// Whether a line carries a reference to evidence: a code span, a URL, `#<n>` or `issue:<n>`, a
+/// file path, an identifier with letters and digits, or a run or commit id. A date is not one.
 fn has_proof_token(line: &str) -> bool {
-    let mut spans = line.split('`');
-    let _ = spans.next();
-    if spans.next().is_some_and(|span| !span.trim().is_empty()) {
+    if line.split('`').skip(1).step_by(2).any(proof_is_substantive) {
         return true;
     }
     let lower = line.to_ascii_lowercase();
@@ -717,10 +780,11 @@ fn has_proof_token(line: &str) -> bool {
     lower.split_whitespace().any(|token| {
         let token =
             token.trim_matches(|ch: char| !ch.is_ascii_alphanumeric() && ch != '-' && ch != '_');
-        (token.len() >= 3
-            && token.chars().any(|ch| ch.is_ascii_digit())
-            && token.chars().any(|ch| ch.is_ascii_alphanumeric()))
-            || (token.len() >= 7 && token.chars().all(|ch| ch.is_ascii_hexdigit()))
+        let letters = token.chars().any(|ch| ch.is_ascii_alphabetic());
+        let digits = token.chars().any(|ch| ch.is_ascii_digit());
+        (letters && digits && token.len() >= 3)
+            || (letters && token.contains('/') && token.contains('.'))
+            || (digits && token.len() >= 7 && token.chars().all(|ch| ch.is_ascii_hexdigit()))
     })
 }
 
@@ -1454,7 +1518,7 @@ pub(crate) async fn assert_project_can_close(
                 tracing::error!(%error, "close gate: read the project's WBS");
                 ActionError::internal()
             })?;
-        let changes = spine_store::list_register_tx(&mut *tx, tenant, project_id, Some("change"))
+        let changes = spine_store::approved_changes_tx(&mut *tx, tenant, project_id)
             .await
             .map_err(|error| {
                 tracing::error!(%error, "close gate: read the project's changes");
@@ -1491,8 +1555,8 @@ pub(crate) async fn assert_project_can_close(
                     code,
                     format!(
                         "project {} still holds a {kind} that is not done ({}): a {kind} counts \
-                         as done only when accepted, or when cancelled under an approved change \
-                         whose meta.covers_node_ids names its id",
+                         as done only when accepted, or when cancelled under a change whose \
+                         meta.covers_node_ids named its id when it was approved",
                         project.key,
                         listed.join(", ")
                     ),
@@ -1500,7 +1564,7 @@ pub(crate) async fn assert_project_can_close(
             }
         }
         // H5 (anchor #4725): scope drift against the approved scope baseline must be covered by
-        // an approved change naming every differing node id, or by a compliant newer scope
+        // approved changes naming every differing node id, or by a compliant newer scope
         // baseline.
         let scope_baseline = approved_baselines
             .iter()
@@ -1530,23 +1594,21 @@ pub(crate) async fn assert_project_can_close(
                 tracing::error!(%error, "close gate: read the project's registers");
                 ActionError::internal()
             })?;
-        // H1b/H10 (anchor #4725): refuse on any open live row of the four running kinds; a
-        // project with no live row of a kind closes only when its closure review states
-        // explicitly that there were none for that kind.
+        // H1b/H10 (anchor #4725): refuse on any open row of the four running kinds, with or
+        // without text; a project with no substantive row of a kind closes only when its closure
+        // review states explicitly that there were none for that kind.
         const REGISTER_KINDS: [&str; 4] = ["risk", "issue", "assumption", "dependency"];
         for kind in REGISTER_KINDS {
             let open: Vec<String> = registers
                 .iter()
-                .filter(|row| {
-                    row.kind == kind && register_row_is_live(row) && register_kind_is_open(row)
-                })
+                .filter(|row| row.kind == kind && register_row_is_open(row))
                 .map(|row| {
                     let label = if row.code.trim().is_empty() {
                         row.title.as_str()
                     } else {
                         row.code.as_str()
                     };
-                    format!("{label} ({})", row.id)
+                    format!("{label} ({}, status {:?})", row.id, row.status)
                 })
                 .collect();
             if !open.is_empty() {
@@ -1555,9 +1617,10 @@ pub(crate) async fn assert_project_can_close(
                     "closure_open_register_rows",
                     format!(
                         "project {} still holds open {kind} register rows ({}): a closure cannot \
-                         leave a running register open",
+                         leave a running register open; a {kind} row is settled only as {}",
                         project.key,
-                        open.join(", ")
+                        open.join(", "),
+                        settled_register_statuses(kind).join(", ")
                     ),
                 ));
             }
@@ -1565,16 +1628,16 @@ pub(crate) async fn assert_project_can_close(
         let review_bodies = counted_closure_review_bodies(&mut *tx, tenant, project_id).await?;
         let review_bodies: Vec<&str> = review_bodies.iter().map(String::as_str).collect();
         for kind in REGISTER_KINDS {
-            let has_live = registers
+            let satisfied = registers
                 .iter()
-                .any(|row| row.kind == kind && register_row_is_live(row));
-            if !has_live && !closure_review_states_no_register_rows(&review_bodies, kind) {
+                .any(|row| row.kind == kind && register_row_satisfies(row));
+            if !satisfied && !closure_review_states_no_register_rows(&review_bodies, kind) {
                 return Err(ActionError::new(
                     409,
                     "closure_register_unstated",
                     format!(
-                        "project {} has no live {kind} register rows; the closure review must \
-                         state explicitly that there were none for {kind}",
+                        "project {} has no {kind} register row with text; the closure review \
+                         must state explicitly that there were none for {kind}",
                         project.key
                     ),
                 ));
@@ -1777,47 +1840,47 @@ fn baseline_plan_gap(snapshot: &Value) -> Option<String> {
     }
 }
 
-/// Whether a JSON value carries no content: null, a blank string, or a list/object whose every
-/// member is empty.
-fn json_value_is_empty(value: &Value) -> bool {
+/// Whether a JSON value carries text a reader can use: a string that is not blank and not a
+/// placeholder, or a list or object holding one. A bare number or boolean says nothing on its own.
+fn json_value_states_something(value: &Value) -> bool {
     match value {
-        Value::Null => true,
-        Value::String(text) => text.trim().is_empty(),
-        Value::Array(items) => items.iter().all(json_value_is_empty),
-        Value::Object(map) => map.values().all(json_value_is_empty),
+        Value::String(text) => proof_is_substantive(text),
+        Value::Array(items) => items.iter().any(json_value_states_something),
+        Value::Object(map) => map.values().any(json_value_states_something),
         _ => false,
     }
 }
 
-/// Whether a Phase-G compliance review is empty (H6, anchor #4725): no findings AND no evidence
-/// beyond the mandatory `delegation_ref`. A clean review without findings passes when it lists
-/// what was checked with its evidence.
+/// Whether a Phase-G compliance review is empty (H6, anchor #4725): no findings, and no
+/// `evidence.checks` list in which every entry names what was checked (`check`) with its
+/// evidence (`evidence`).
 pub(crate) fn compliance_review_is_empty(findings: &Value, evidence: &Value) -> bool {
-    if !json_value_is_empty(findings) {
+    if json_value_states_something(findings) {
         return false;
     }
-    match evidence {
-        Value::Object(map) => !map
-            .iter()
-            .any(|(key, value)| key != "delegation_ref" && !json_value_is_empty(value)),
-        _ => true,
-    }
-}
-
-/// Whether a change register row is approved (Part 3 ruling 2026-12-31: `approved` or
-/// `accepted`).
-fn change_row_is_approved(row: &spine_store::RegisterRecord) -> bool {
-    matches!(
-        row.status.trim().to_ascii_lowercase().as_str(),
-        "approved" | "accepted"
-    )
-}
-
-/// The node ids a change row's fixed `meta.covers_node_ids` field names, lower-cased.
-fn change_covers_node_ids(row: &spine_store::RegisterRecord) -> BTreeSet<String> {
-    row.meta
-        .get("covers_node_ids")
+    !evidence
+        .get("checks")
         .and_then(Value::as_array)
+        .is_some_and(|checks| {
+            !checks.is_empty()
+                && checks.iter().all(|entry| {
+                    entry
+                        .get("check")
+                        .and_then(Value::as_str)
+                        .is_some_and(proof_is_substantive)
+                        && entry
+                            .get("evidence")
+                            .is_some_and(json_value_states_something)
+                })
+        })
+}
+
+/// The node ids an approved change covers, lower-cased: the ids its row named when its gate was
+/// approved, never the row's present text.
+fn change_covers_node_ids(change: &spine_store::ApprovedChange) -> BTreeSet<String> {
+    change
+        .covers_node_ids
+        .as_array()
         .map(|ids| {
             ids.iter()
                 .filter_map(Value::as_str)
@@ -1828,22 +1891,20 @@ fn change_covers_node_ids(row: &spine_store::RegisterRecord) -> BTreeSet<String>
         .unwrap_or_default()
 }
 
-/// Whether a change row is tied to `baseline` by `baseline_ref` or `meta.baseline_id`.
-fn change_is_tied_to_baseline(row: &spine_store::RegisterRecord, baseline: Uuid) -> bool {
-    if row.baseline_ref == Some(baseline) {
-        return true;
-    }
-    row.meta
-        .get("baseline_id")
-        .and_then(Value::as_str)
-        .is_some_and(|raw| raw.trim().eq_ignore_ascii_case(&baseline.to_string()))
+/// Whether a change belongs to `baseline`: it was requested against it, or the baseline records
+/// it as its cause.
+fn change_is_tied_to_baseline(
+    change: &spine_store::ApprovedChange,
+    baseline: &spine_store::BaselineRecord,
+) -> bool {
+    change.baseline_ref == Some(baseline.id) || baseline.change_id == Some(change.id)
 }
 
 /// Whether a WBS node counts as done (H2, anchor #4725): `accepted`, or `cancelled` when an
-/// approved change row carries its id in `meta.covers_node_ids`.
+/// approved change covers its id.
 fn wbs_node_counts_as_done(
     node: &spine_store::WbsRecord,
-    changes: &[spine_store::RegisterRecord],
+    changes: &[spine_store::ApprovedChange],
 ) -> bool {
     match node.status.trim().to_ascii_lowercase().as_str() {
         "accepted" => true,
@@ -1851,7 +1912,7 @@ fn wbs_node_counts_as_done(
             let id = node.id.to_string();
             changes
                 .iter()
-                .any(|row| change_row_is_approved(row) && change_covers_node_ids(row).contains(&id))
+                .any(|change| change_covers_node_ids(change).contains(&id))
         }
         _ => false,
     }
@@ -1889,14 +1950,15 @@ fn current_scope_node_ids(wbs: &[spine_store::WbsRecord]) -> BTreeSet<String> {
 
 /// Whether the newer approved scope baseline `newer` is a compliant re-baseline of `previous`
 /// (way (b), H5, anchor #4725): its approval was decided by someone other than the requester,
-/// and its approval request names an approved change that caused the re-baseline.
+/// and the record names an approved change that caused it — on the baseline row (`change_id`) or
+/// on the approval request, whichever holds it.
 async fn re_baseline_is_compliant_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
     newer: &spine_store::BaselineRecord,
     previous: &spine_store::BaselineRecord,
-    changes: &[spine_store::RegisterRecord],
+    changes: &[spine_store::ApprovedChange],
 ) -> Result<bool, ActionError> {
     let Some(approver) = newer.approved_by else {
         return Ok(false);
@@ -1916,37 +1978,28 @@ async fn re_baseline_is_compliant_tx(
         tracing::error!(%error, "close gate: read the baseline approval request");
         ActionError::internal()
     })?;
-    let Some((requested_by, meta)) = gate else {
-        return Ok(false);
-    };
-    let requester = requested_by.unwrap_or(newer.taken_by);
-    if requester == approver {
+    let (requested_by, meta) = gate.unwrap_or_default();
+    if requested_by.unwrap_or(newer.taken_by) == approver {
         return Ok(false);
     }
-    let Some(change_id) = meta
+    let requested_change = meta
         .get("change_id")
         .and_then(Value::as_str)
-        .and_then(|raw| raw.parse::<Uuid>().ok())
-    else {
-        return Ok(false);
-    };
-    Ok(changes.iter().any(|row| {
-        row.id == change_id
-            && change_row_is_approved(row)
-            && (change_is_tied_to_baseline(row, previous.id)
-                || change_is_tied_to_baseline(row, newer.id))
+        .and_then(|raw| raw.parse::<Uuid>().ok());
+    Ok(changes.iter().any(|change| {
+        newer.change_id == Some(change.id)
+            || (requested_change == Some(change.id) && change.baseline_ref == Some(previous.id))
     }))
 }
 
 /// The H5 (anchor #4725) scope change-control verdict: `None` when the scope drift is covered,
 /// or the refusal detail listing the uncovered node ids and naming both compliant ways.
 ///
-/// The latest approved scope baseline B is the reference. When a newer approved scope baseline
-/// supersedes an earlier one, B is a re-baseline: it covers the drift when it contains the
-/// current scope and is a compliant re-baseline (way (b)); otherwise the drift is measured
-/// against the baseline it replaced. A literal approved change row tied to the drifted-from
-/// baseline that names every differing work-package/deliverable id in `meta.covers_node_ids`
-/// is way (a). Phases never count as drift.
+/// The latest approved scope baseline is the reference, unless it replaced an earlier one
+/// without being a compliant re-baseline; then the difference is measured against the one it
+/// replaced. A compliant re-baseline that holds the whole current scope covers it (way (b)).
+/// Otherwise every differing work-package/deliverable id must be covered by the approved changes
+/// of those baselines taken together (way (a)). Phases never count as drift.
 async fn scope_change_uncovered_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -1954,7 +2007,7 @@ async fn scope_change_uncovered_tx(
     project_key: &str,
     scope: &spine_store::BaselineRecord,
     wbs: &[spine_store::WbsRecord],
-    changes: &[spine_store::RegisterRecord],
+    changes: &[spine_store::ApprovedChange],
 ) -> Result<Option<String>, ActionError> {
     let current = current_scope_node_ids(wbs);
     let all = spine_store::list_baselines_tx(&mut *tx, tenant, project_id)
@@ -1972,107 +2025,74 @@ async fn scope_change_uncovered_tx(
         .iter()
         .find(|row| row.id != scope.id && row.taken_at < scope.taken_at)
         .copied();
-    let scope_ids = baseline_scope_node_ids(&scope.snapshot);
     let mut reference = scope;
     if let Some(previous) = previous {
-        // Way (b): the newer approved scope baseline contains the current scope and was
-        // approved by someone other than its requester, its approval request naming the change.
-        if current.iter().all(|id| scope_ids.contains(id))
-            && re_baseline_is_compliant_tx(tx, tenant, project_id, scope, previous, changes).await?
-        {
+        if !re_baseline_is_compliant_tx(tx, tenant, project_id, scope, previous, changes).await? {
+            reference = previous;
+        } else if current.is_subset(&baseline_scope_node_ids(&scope.snapshot)) {
             return Ok(None);
         }
-        reference = previous;
     }
-    let drift: BTreeSet<String> = baseline_scope_node_ids(&reference.snapshot)
+    let covered: BTreeSet<String> = changes
+        .iter()
+        .filter(|change| {
+            change_is_tied_to_baseline(change, scope)
+                || previous.is_some_and(|previous| change_is_tied_to_baseline(change, previous))
+        })
+        .flat_map(change_covers_node_ids)
+        .collect();
+    let uncovered: Vec<String> = baseline_scope_node_ids(&reference.snapshot)
         .symmetric_difference(&current)
+        .filter(|id| !covered.contains(*id))
         .cloned()
         .collect();
-    if drift.is_empty() {
+    if uncovered.is_empty() {
         return Ok(None);
     }
-    // Way (a): one approved change tied to the reference baseline (or to the newer baseline
-    // that replaced it) names every differing node id.
-    let tied_baselines: Vec<Uuid> = std::iter::once(scope.id)
-        .chain(previous.map(|row| row.id))
-        .collect();
-    let mut best_covered: BTreeSet<String> = BTreeSet::new();
-    for row in changes {
-        if !change_row_is_approved(row) {
-            continue;
-        }
-        if !tied_baselines
-            .iter()
-            .any(|baseline| change_is_tied_to_baseline(row, *baseline))
-        {
-            continue;
-        }
-        let covers = change_covers_node_ids(row);
-        let hit: BTreeSet<String> = drift.intersection(&covers).cloned().collect();
-        if hit.len() == drift.len() {
-            return Ok(None);
-        }
-        if hit.len() > best_covered.len() {
-            best_covered = hit;
-        }
-    }
-    let uncovered: Vec<String> = drift.difference(&best_covered).cloned().collect();
     Ok(Some(format!(
         "project {project_key} scope differs from its approved scope baseline {}: the node ids \
-         not covered by an approved change are ({}); comply by either (a) an approved change row \
-         tied to the baseline (baseline_ref or meta.baseline_id) whose meta.covers_node_ids \
-         names every differing work_package and deliverable id, or (b) a newer approved scope \
-         baseline, approved by someone other than its requester, whose approval request names \
-         the change that caused it and whose snapshot contains the current scope",
+         not covered by an approved change are ({}); comply by either (a) a change requested \
+         against the baseline whose meta.covers_node_ids names these work_package and \
+         deliverable ids before its gate is approved, or (b) a newer approved scope baseline \
+         taken under an approved change, whose approval request was decided by someone other \
+         than its requester and whose snapshot contains the current scope",
         reference.id,
         uncovered.join(", ")
     )))
 }
 
-/// Whether a register row is a live entry, not a closed, archived or title-only one.
-///
-/// `close_gate.bpmn` reads the four running registers. A row that is archived, closed,
-/// cancelled or retired is history and does not close its kind; a risk stays live while it is
-/// open, assessed, mitigating or accepted (the programme register vocabulary; Part 3 ruling
-/// 2026-12-31, corrected — `accepted` is not terminal here), and an issue is live only while it
-/// is open. H3 (anchor #4725): a row whose body is empty after trim is a title-only stub, not a
-/// substantive register entry, and is not live.
-fn register_row_is_live(row: &spine_store::RegisterRecord) -> bool {
-    if row.body.trim().is_empty() {
-        return false;
-    }
-    let status = row.status.trim().to_ascii_lowercase();
-    if matches!(
-        status.as_str(),
-        "archived" | "closed" | "cancelled" | "retired"
-    ) {
-        return false;
-    }
-    match row.kind.as_str() {
-        "risk" => matches!(
-            status.as_str(),
-            "open" | "assessed" | "mitigating" | "accepted"
-        ),
-        "issue" => status == "open",
-        _ => !status.is_empty(),
+/// The statuses in which a row of one of the four running registers is settled. An accepted risk
+/// is still carried, so it is not settled (Part 3 ruling 2026-12-31, corrected).
+fn settled_register_statuses(kind: &str) -> &'static [&'static str] {
+    match kind {
+        "risk" => &["closed", "mitigated", "cancelled", "archived", "retired"],
+        "issue" => &["closed", "accepted", "cancelled", "archived", "retired"],
+        _ => &[
+            "accepted",
+            "met",
+            "satisfied",
+            "closed",
+            "cancelled",
+            "archived",
+            "retired",
+        ],
     }
 }
 
-/// Whether a live register row of one of the four running kinds is still open, by kind
-/// vocabulary (Part 3 ruling 2026-12-31): issue `open`; risk `open`/`assessed`/`mitigating`/
-/// `accepted`; assumption `open`/`held`; dependency `open`/`at-risk`.
-fn register_kind_is_open(row: &spine_store::RegisterRecord) -> bool {
+/// Whether a register row is still open: its status is not one of the settled ones. The column is
+/// free text, so an unknown or blocking status is open, and so is a row that carries no text.
+fn register_row_is_open(row: &spine_store::RegisterRecord) -> bool {
     let status = row.status.trim().to_ascii_lowercase();
-    match row.kind.as_str() {
-        "risk" => matches!(
-            status.as_str(),
-            "open" | "assessed" | "mitigating" | "accepted"
-        ),
-        "issue" => status == "open",
-        "assumption" => matches!(status.as_str(), "open" | "held"),
-        "dependency" => matches!(status.as_str(), "open" | "at-risk"),
-        _ => false,
-    }
+    !settled_register_statuses(&row.kind).contains(&status.as_str())
+}
+
+/// Whether a register row shows its register was kept: a settled row with text (H3, anchor
+/// #4725: a title-only row is a stub). An archived or retired row is history and does not.
+fn register_row_satisfies(row: &spine_store::RegisterRecord) -> bool {
+    let status = row.status.trim().to_ascii_lowercase();
+    !row.body.trim().is_empty()
+        && !register_row_is_open(row)
+        && !matches!(status.as_str(), "archived" | "retired")
 }
 
 /// Whether the mandatory artefact set does not bind this project.
@@ -2425,7 +2445,7 @@ mod tests {
     use serde_json::json;
 
     use super::{
-        architecture_track, closure_outputs, closure_review_items_are_none,
+        EMPTY_OPEN_ITEMS, architecture_track, closure_outputs, closure_review_items_are_none,
         closure_review_open_items, closure_review_resolves_item,
         closure_review_states_no_register_rows,
     };
@@ -2640,5 +2660,87 @@ mod tests {
             &["## Registers\n\nNo risk rows."],
             "issue"
         ));
+    }
+
+    /// CLOSEGATE.12 — an earlier item is discharged only by an entry that names the whole item,
+    /// states its outcome and cites its evidence.
+    #[test]
+    fn a_discharge_names_the_whole_item_its_outcome_and_its_evidence() {
+        let item = "1. the sandbox proof has no receipt";
+        for (record, expected) in [
+            (
+                "### Resolved items\n\n- the sandbox proof has no receipt — closed, `r.json`",
+                true,
+            ),
+            (
+                "### Resolved items\n\n#### Detail\n\n- the sandbox proof has no receipt: see #12",
+                true,
+            ),
+            (
+                "### Resolved items\n\n- the sandbox proof has no receipt — still open, see `r.json`",
+                false,
+            ),
+            (
+                "### Resolved items\n\n- the sandbox proof has no receipt or owner — see `r.json`",
+                false,
+            ),
+            (
+                "### Resolved items\n\n- the sandbox proof — closed, `r.json`",
+                false,
+            ),
+            (
+                "### Resolved items\n\n- the sandbox proof has no receipt — closed 2026-12-30",
+                false,
+            ),
+            (
+                "### Items not resolved\n\n- the sandbox proof has no receipt — closed, `r.json`",
+                false,
+            ),
+            (
+                "### Resolved items\n\n| Item | Status | Evidence |\n|---|---|---|\n\
+                 | the sandbox proof has no receipt | resolved: not yet | `r.json` |",
+                false,
+            ),
+        ] {
+            assert_eq!(
+                closure_review_resolves_item(record, item),
+                expected,
+                "{record}"
+            );
+        }
+    }
+
+    /// CLOSEGATE.1 — every section whose heading begins `Open items` is read, and a section
+    /// that states none adds nothing to the others.
+    #[test]
+    fn a_suffixed_or_empty_open_items_section_is_read() {
+        for (body, expected) in [
+            (
+                "## Open items\n\nNone.\n\n## Open items\n\nNone.\n",
+                vec!["None."],
+            ),
+            (
+                "## Open items (tranche 2)\n\n1. later\n\n## Open items\n\nNone.\n",
+                vec!["1. later"],
+            ),
+            (
+                "## Open items — unresolved\n\n- later\n\n## Open items\n\nNone.\n",
+                vec!["- later"],
+            ),
+            (
+                "## Open items — discharged\n\n- first — closed, `r.json`\n- later — see `r.json`\n",
+                vec!["- later — see `r.json`"],
+            ),
+            (
+                "## Open items\n\n## Decision\n\nClose.\n",
+                vec![EMPTY_OPEN_ITEMS],
+            ),
+        ] {
+            assert_eq!(
+                closure_review_open_items(body).expect("the section is present"),
+                expected,
+                "{body}"
+            );
+        }
     }
 }

@@ -48,42 +48,36 @@ DEBT_AT_RULING=""
 DEBT_AT_RULING_SHA="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 UNCLOSED_LEGACY="$DEBT_AT_RULING"
 
-open_items() { # file — every plain '## Open items' section; comments and subheadings are content
-  awk '
-    {
-      line=$0
-      sub(/^[[:space:]]+/, "", line)
-      sub(/[[:space:]]+$/, "", line)
-      if (line ~ /^## /) {
-        heading=substr(line, 4)
-        sub(/[[:space:]]+$/, "", heading)
-        hl=tolower(heading)
-        sub(/[.:]+$/, "", hl)
-        sub(/[[:space:]]+$/, "", hl)
-        if (hl == "open items") { inside=1 } else { inside=0 }
-        next
-      }
-      if (inside && line != "") print line
-    }
-  ' "$1"
+open_items() { # file — every '## Open items…' section, read by claim_truth.py: `open: <item>` per
+  # open item, then each statement that none remains exactly as written
+  python3 -I - "$root/scripts/ci/claim_truth.py" "$1" <<'PY'
+import importlib.util
+import pathlib
+import sys
+
+spec = importlib.util.spec_from_file_location("claim_truth", sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
+spec.loader.exec_module(module)
+state = module.markdown_open_items_state(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+items, statements = state or ([], [])
+print("\n".join([f"open: {item}" for item in items] + statements))
+PY
 }
 
-is_none() { # body — an explicit None. is the no-open-items state; an empty section is not
+is_none() { # body — only explicit None. statements; an empty section is an open item
   [ -n "$1" ] || return 1
-  local lines
-  lines="$(printf '%s\n' "$1" | grep -c . || true)"
-  [ "$lines" -eq 1 ] || return 1
-  printf '%s\n' "$1" | grep -qiE '^(none|no open items)[.]?$'
+  ! printf '%s\n' "$1" | grep -qviE '^(none|no open items)[.]?$'
 }
 
 fail=0
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1" >&2; fail=1; }
 
-check_reviews() { # root expected legacy frozen
-  local root="$1" keys="$2" legacy="$3" frozen="${4:-$3}" key file body
+check_reviews() { # dir expected legacy frozen
+  local reviews="$1" keys="$2" legacy="$3" frozen="${4:-$3}" key file body
   for key in $keys; do
-    file="$root/$key.md"
+    file="$reviews/$key.md"
     if [ ! -s "$file" ]; then bad "$key.md is missing or empty"; continue; fi
     head -1 "$file" | grep -q '^# Closure Review' || bad "$key.md does not open with '# Closure Review'"
     grep -qE '^## Open items[[:space:].:]*$' "$file" || { bad "$key.md has no '## Open items' section"; continue; }
@@ -109,8 +103,8 @@ check_reviews() { # root expected legacy frozen
   done
   # The debt list may only shrink.
   for key in $legacy; do
-    [ -f "$root/$key.md" ] || continue
-    if is_none "$(open_items "$root/$key.md")"; then
+    [ -f "$reviews/$key.md" ] || continue
+    if is_none "$(open_items "$reviews/$key.md")"; then
       bad "$key is listed as reopen debt but now carries no open item — remove it from UNCLOSED_LEGACY"
     fi
   done
@@ -126,7 +120,7 @@ self_test() { # a fixture review with an open item fails; an explicit None. pass
     echo "FAIL: self-test — the carrier-ledger parser treats None. as an open item" >&2
     return 1
   fi
-  local tmp; tmp="$(mktemp -d)"
+  local tmp record none case_key; tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
   printf '# Closure Review — A\n\n## Open items\n\n1. missing evidence\n' >"$tmp/A.md"
   printf '# Closure Review — B\n\n## Open items\n\nNone.\n' >"$tmp/B.md"
@@ -171,6 +165,23 @@ self_test() { # a fixture review with an open item fails; an explicit None. pass
     check_reviews "$tmp" "$empty_key" "" >/dev/null 2>&1
     [ "$fail" -eq 1 ] || {
       echo "FAIL: self-test — review $empty_key carried no explicit None. but did not red the gate" >&2
+      return 1
+    }
+  done
+  # A suffixed heading opens a section too, and a discharge record's unproved row is still open;
+  # a fully proved record and a second None. statement leave nothing open.
+  record='## Open items of the earlier review — discharged\n\n| Open item | Status | Evidence |\n|---|---|---|\n| settled | discharged | `proof.json` |\n'
+  none='\n## Open items\n\nNone.\n'
+  printf '# Closure Review — H\n\n## Open items for the next tranche\n\n1. later item\n'"$none" >"$tmp/H.md"
+  printf '# Closure Review — I\n\n'"$record"'| later item | open | - |\n'"$none" >"$tmp/I.md"
+  printf '# Closure Review — J\n\n## Open items\n'"$none" >"$tmp/J.md"
+  printf '# Closure Review — K\n\n'"$record$none" >"$tmp/K.md"
+  printf '# Closure Review — L\n'"$none$none" >"$tmp/L.md"
+  for case_key in H:1 I:1 J:1 K:0 L:0; do
+    fail=0
+    check_reviews "$tmp" "${case_key%:*}" "" >/dev/null 2>&1
+    [ "$fail" -eq "${case_key#*:}" ] || {
+      echo "FAIL: self-test — review ${case_key%:*}: every open-items section must be read" >&2
       return 1
     }
   done

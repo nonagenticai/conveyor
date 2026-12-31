@@ -3515,6 +3515,70 @@ pub async fn change_is_approved_tx(
     .await
 }
 
+/// A change whose `change` gate is approved, with the node ids that approval covers.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ApprovedChange {
+    /// The change's register row.
+    pub id: Uuid,
+    /// The baseline the change was requested against.
+    pub baseline_ref: Option<Uuid>,
+    /// The ids the row named in `meta.covers_node_ids` when the gate was approved (a JSON
+    /// array); null for an approval that recorded none.
+    pub covers_node_ids: Value,
+}
+
+/// The project's approved changes, one row per approved `change` gate. The approval is the second
+/// principal's decision (`change_is_approved_tx`'s rule) and carries the ids it covers
+/// ([`record_approved_change_coverage_tx`]), so neither the row's status nor a later edit of its
+/// `meta` can add one.
+pub async fn approved_changes_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<ApprovedChange>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT r.id, r.baseline_ref,
+                COALESCE(a.meta->'covers_node_ids', 'null'::jsonb) AS covers_node_ids
+           FROM project_register_item r
+           JOIN approval a
+             ON a.tenant_id = r.tenant_id
+            AND a.gate = 'change'
+            AND a.status = 'approved'
+            AND a.meta->>'change_id' = r.id::text
+          WHERE r.tenant_id = $1 AND r.project_id = $2 AND r.kind = 'change'
+          ORDER BY r.id, a.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await
+}
+
+/// Record on an approved `change` gate the node ids its change names at the decision.
+pub async fn record_approved_change_coverage_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    change_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE approval a
+            SET meta = a.meta || jsonb_build_object(
+                    'covers_node_ids',
+                    CASE WHEN jsonb_typeof(r.meta->'covers_node_ids') = 'array'
+                         THEN r.meta->'covers_node_ids' ELSE '[]'::jsonb END)
+           FROM project_register_item r
+          WHERE a.tenant_id = $1 AND a.id = $2 AND a.gate = 'change'
+            AND r.tenant_id = a.tenant_id AND r.id = $3 AND r.kind = 'change'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(change_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// True when `change_id` is the change request that authorises an edit under `baseline_id`.
 ///
 /// A change names the baseline it changes in the register's own `baseline_ref` column (the FK

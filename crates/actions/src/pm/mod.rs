@@ -1949,6 +1949,19 @@ pub(crate) async fn apply_gate_effect_tx(
                 tracing::error!(%error, "gate effect: approve change");
                 ActionError::internal()
             })?;
+        // The decision covers the ids the change names now. A baseline gate names its change too,
+        // but it decides the baseline, so the write is for a `change` gate only.
+        store::spine::record_approved_change_coverage_tx(
+            &mut *tx,
+            tenant,
+            approval.approval.id,
+            change_id,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "gate effect: record the change's coverage");
+            ActionError::internal()
+        })?;
     }
     if let (Some(project_id), Some(items)) = (
         approval.approval.project_id,

@@ -595,28 +595,38 @@ def _active_pin_waiver(
     return None
 
 
-def _json_value_is_empty(value: Any) -> bool:
-    if value is None:
-        return True
+_PLACEHOLDERS = {"-", "—", "–", "n/a", "na", "none", "null", "tbd", "todo", "pending"}
+
+
+def _states_something(value: Any) -> bool:
+    """Whether a JSON value carries text a reader can use; a bare number or boolean does not."""
     if isinstance(value, str):
-        return not value.strip()
+        text = value.strip()
+        return text.lower() not in _PLACEHOLDERS and bool(re.search(r"[A-Za-z0-9]", text))
     if isinstance(value, list):
-        return all(_json_value_is_empty(item) for item in value)
+        return any(_states_something(item) for item in value)
     if isinstance(value, dict):
-        return all(_json_value_is_empty(item) for item in value.values())
+        return any(_states_something(item) for item in value.values())
     return False
 
 
 def _compliance_review_is_empty(findings: Any, evidence: Any) -> bool:
-    """H6 (anchor #4725): no findings and no evidence beyond the mandatory delegation_ref."""
-    if not _json_value_is_empty(findings):
+    """H6 (anchor #4725): no findings, and no `evidence.checks` list naming each check with its
+    evidence. The same rule as `compliance_review_is_empty` in crates/actions/src/programme.rs."""
+    if _states_something(findings):
         return False
-    if isinstance(evidence, dict):
-        return not any(
-            key != "delegation_ref" and not _json_value_is_empty(value)
-            for key, value in evidence.items()
+    checks = evidence.get("checks") if isinstance(evidence, dict) else None
+    return not (
+        isinstance(checks, list)
+        and checks
+        and all(
+            isinstance(entry, dict)
+            and isinstance(entry.get("check"), str)
+            and _states_something(entry["check"])
+            and _states_something(entry.get("evidence"))
+            for entry in checks
         )
-    return True
+    )
 
 
 def check_review(
@@ -654,7 +664,7 @@ def check_review(
         )
     return False, (
         "the live contract's review's delegation_ref is missing or unpublished, "
-        "or the review is empty (no findings and no checked evidence), "
+        "or the review is empty (no findings and no list of checks with their evidence), "
         "or its level is non-conformant/irrelevant without an active waiver"
     )
 
@@ -4095,7 +4105,10 @@ severity = "P0"
         ],
         "compliance_reviews": [
             {"id": "rv-live", "project_id": "project-1", "contract_id": "ct-live",
-             "level": "compliant", "evidence": {"delegation_ref": "o-review"}},
+             "level": "compliant", "evidence": {
+                 "checks": [{"check": "the manifest", "evidence": "acceptance/programme/T.toml"}],
+                 "delegation_ref": "o-review",
+             }},
         ],
         "waivers": [],
     }
@@ -4125,7 +4138,11 @@ severity = "P0"
     hard_msp["project_baselines"] = [
         {"id": "b1", "project_id": "project-1", "kind": "scope",
          "taken_by": "u-taker", "approved_by": "u-approver",
-         "snapshot": {"frozen": True}}
+         "snapshot": {
+             "frozen": True,
+             "wbs": [{"id": "wp-1", "kind": "work_package"},
+                     {"id": "dl-1", "kind": "deliverable"}],
+         }}
     ]
     hard_outputs = copy.deepcopy(base_outputs) + [
         {"id": "o-review", "project_key": "P0", "category": "closure-review",
@@ -4196,6 +4213,20 @@ severity = "P0"
         lambda a, w, m, o: a["compliance_reviews"][0].update({"level": "non_conformant"}),
         False,
     )
+
+    for name, checks in (
+        ("note-only", None),
+        ("empty", []),
+        ("no-evidence", [{"check": "the manifest"}]),
+        ("bare-true", [{"check": "the manifest", "evidence": True}]),
+    ):
+        hardening_case(
+            f"review-checks-{name}",
+            lambda a, w, m, o, checks=checks: a["compliance_reviews"][0].update(
+                evidence={"note": "ok", "delegation_ref": "o-review", "checks": checks}
+            ),
+            False,
+        )
 
     def review_with_waiver(kind: str):
         def mutate(arch, work, msp, outputs) -> None:

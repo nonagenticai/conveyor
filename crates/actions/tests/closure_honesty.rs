@@ -54,6 +54,26 @@ async fn publish_review_body(
     (document, version)
 }
 
+/// Publish a closure review that states there were no issue rows.
+async fn publish_review_without_issues(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    project: &str,
+) {
+    publish_review_body(
+        pg,
+        seeded.tenant,
+        running,
+        project,
+        "closure-review stating no issue rows",
+        "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
+         ## Registers\n\nNo issue rows.\n\n\
+         ## Open items\n\nNone.\n\n## Decision\n\nClose.\n",
+    )
+    .await;
+}
+
 async fn delete_closure_reviews(pg: &support::Pg, seeded: &support::Seeded, project: &str) {
     sqlx::query(
         "DELETE FROM document
@@ -214,7 +234,7 @@ async fn a_none_review_passes_with_no_open_register_rows() {
     let (pg, running, seeded) = fixture().await;
     let project = closable_project(&pg, &running, &seeded).await;
     delete_register_kind(&pg, &seeded, &project, "issue").await;
-    publish_closure_review(&pg, seeded.tenant, &running, &project, "None.").await;
+    publish_review_without_issues(&pg, &running, &seeded, &project).await;
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "{body}");
@@ -239,7 +259,6 @@ async fn a_register_row_with_only_a_title_does_not_count() {
         &project,
         "closure-review without a dependency statement",
         "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
-         ## Registers\n\nNo risk rows; no issue rows.\n\n\
          ## Open items\n\nNone.\n\n## Decision\n\nClose.\n",
     )
     .await;
@@ -310,9 +329,8 @@ async fn a_project_with_no_issue_row_needs_none() {
         seeded.tenant,
         &running,
         &project,
-        "closure-review stating only the risk register",
+        "closure-review without an issue statement",
         "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
-         ## Registers\n\nNo risk rows.\n\n\
          ## Open items\n\nNone.\n\n## Decision\n\nClose.\n",
     )
     .await;
@@ -323,7 +341,7 @@ async fn a_project_with_no_issue_row_needs_none() {
     let detail = body["detail"].as_str().unwrap_or_default();
     assert!(detail.contains("issue"), "the refusal names issue: {body}");
 
-    publish_closure_review(&pg, seeded.tenant, &running, &project, "None.").await;
+    publish_review_without_issues(&pg, &running, &seeded, &project).await;
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "the explicit statement closes it: {body}");
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
@@ -335,6 +353,7 @@ async fn a_project_with_no_issue_row_needs_none() {
 async fn a_register_kind_with_no_live_row_needs_an_explicit_none_statement() {
     let (pg, running, seeded) = fixture().await;
     let project = closable_project(&pg, &running, &seeded).await;
+    delete_register_kind(&pg, &seeded, &project, "risk").await;
     delete_closure_reviews(&pg, &seeded, &project).await;
     publish_review_body(
         &pg,
@@ -1850,7 +1869,7 @@ async fn close_with_sections(sections: &str) -> (u16, serde_json::Value) {
         "closure-review",
         &format!(
             "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\n\
-             The fixture.\n\n## Registers\n\nNo risk rows; no issue rows.\n\n{sections}\n\n\
+             The fixture.\n\n{sections}\n\n\
              ## Decision\n\nClose.\n"
         ),
     )

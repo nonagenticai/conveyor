@@ -209,6 +209,17 @@ pub async fn done_card(
     project: &str,
     name: &str,
 ) -> String {
+    done_card_of(pg, running, seeded.tenant_id, project, name).await
+}
+
+/// [`done_card`] for a caller that holds only the tenant.
+pub async fn done_card_of(
+    pg: &super::Pg,
+    running: &super::Running,
+    tenant_id: Uuid,
+    project: &str,
+    name: &str,
+) -> String {
     let project_id: Uuid = project.parse().expect("the project uuid");
     let (board, lane): (Uuid, Uuid) = sqlx::query_as(
         "SELECT b.id, l.id
@@ -219,7 +230,7 @@ pub async fn done_card(
           ORDER BY l.position, l.id
           LIMIT 1",
     )
-    .bind(seeded.tenant_id)
+    .bind(tenant_id)
     .bind(project_id)
     .fetch_one(&pg.super_pool)
     .await
@@ -247,7 +258,7 @@ pub async fn done_card(
           ORDER BY (kind = 'done') DESC, position, id
           LIMIT 1",
     )
-    .bind(seeded.tenant_id)
+    .bind(tenant_id)
     .bind(board)
     .fetch_one(&pg.super_pool)
     .await
@@ -256,7 +267,7 @@ pub async fn done_card(
         "UPDATE card SET list_id = $3, prev_list_id = list_id, list_changed_at = now()
           WHERE tenant_id = $1 AND id = $2",
     )
-    .bind(seeded.tenant_id)
+    .bind(tenant_id)
     .bind(Uuid::parse_str(&card).expect("the card uuid"))
     .bind(done)
     .execute(&pg.super_pool)
@@ -569,8 +580,8 @@ pub const MANDATORY_DOCUMENTS: [&str; 18] = [
 /// remains). A fixture that means "clean" therefore states `None.` in all four required sections.
 pub const CLEAN_CLOSURE_REVIEW: &str = "# Closure review\n\n## Outcome vs acceptance\n\nEvery \
     acceptance criterion is met.\n\n## Evidence\n\nThe close fixture's checks and pages.\n\n\
-    ## Registers\n\nNo risk rows; no issue rows.\n\n\
-    ## Open items\n\nNone.\n\n## Decision\n\nClose.\n";
+    ## Registers\n\nEvery recorded risk, issue, assumption and dependency is in the project's \
+    registers.\n\n## Open items\n\nNone.\n\n## Decision\n\nClose.\n";
 
 /// Compose and publish one output; the standard's skeleton carries its required headings.
 pub async fn publish_output(
@@ -660,8 +671,8 @@ pub async fn publish_closure_review_document(
 ) -> (String, i64) {
     let body = format!(
         "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
-         ## Registers\n\nNo risk rows; no issue rows.\n\n\
-         ## Open items\n\n{open_items}\n\n## Decision\n\nClose.\n"
+         ## Registers\n\nEvery recorded risk, issue, assumption and dependency is in the \
+         project's registers.\n\n## Open items\n\n{open_items}\n\n## Decision\n\nClose.\n"
     );
     let (status, body) = running
         .invoke(
