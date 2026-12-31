@@ -16,6 +16,7 @@ use crate::contract::schemas::{ChatCompletionRequest, ChatCompletionResponse};
 
 pub mod anthropic;
 pub mod openai;
+pub mod progress;
 
 type DnsError = Box<dyn std::error::Error + Send + Sync>;
 

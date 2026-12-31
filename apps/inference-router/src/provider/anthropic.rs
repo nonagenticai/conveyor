@@ -270,6 +270,7 @@ impl AnthropicProvider {
         if let Some(key) = &self.api_key {
             builder = builder.header("x-api-key", key);
         }
+        super::progress::contact();
         let response = builder
             .send()
             .await
@@ -343,6 +344,7 @@ impl AnthropicProvider {
         if let Some(key) = &self.api_key {
             builder = builder.header("x-api-key", key);
         }
+        super::progress::contact();
         let response = builder
             .send()
             .await

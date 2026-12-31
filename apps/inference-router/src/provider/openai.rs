@@ -273,6 +273,7 @@ impl OpenAiProvider {
         if let Some(key) = &self.api_key {
             builder = builder.header("authorization", format!("Bearer {key}"));
         }
+        super::progress::contact();
         let response = builder
             .send()
             .await
@@ -347,6 +348,7 @@ impl OpenAiProvider {
         if let Some(key) = &self.api_key {
             builder = builder.header("authorization", format!("Bearer {key}"));
         }
+        super::progress::contact();
         let response = builder
             .send()
             .await

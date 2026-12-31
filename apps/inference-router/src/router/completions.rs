@@ -16,6 +16,7 @@ use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use futures_util::Stream;
+use tokio::sync::watch;
 
 use crate::auth::{self, CallerIdentity, EffectiveTenant};
 use crate::config::{GateMode, PolicyMode};
@@ -26,7 +27,8 @@ use crate::contract::schemas::{
 use crate::ledger::{CallContext, LedgerRow, StreamRow};
 use crate::metering::{CostEvent, ZERO_COST_USD};
 use crate::policy::{self, ResolvedHop};
-use crate::provider::{BoxFuture, ChunkStream};
+use crate::provider::progress::Progress;
+use crate::provider::{self, BoxFuture, ChunkStream};
 use crate::routing::{
     CompletionOutcome, DispatchAccess, LayaSmallRoute, OUTCOME_EMPTY, OUTCOME_EMPTY_RESULT,
     OUTCOME_ERROR, OUTCOME_OK, ProviderAttempt, Refusal, ServedHop, ServedStream, StreamOutcome,
@@ -243,111 +245,240 @@ pub async fn create_chat_completion(
         decision.is_some(),
     )
     .await;
-    let laya_route = laya_eval.as_ref().and_then(|eval| {
-        eval.decision.route_small.then(|| LayaSmallRoute {
-            provider: state.config().laya_small_provider.clone(),
-            timeout: Duration::from_millis(state.config().laya_small_timeout_ms),
-        })
-    });
-    // The guarded deterministic-hint enforce canary (see `route_hint::canary_selected`). This
-    // non-streaming path is the only place the hint can reach selection; streaming never does.
-    let canary_policy = crate::route_hint::HintCanaryPolicy::from_config(state.config());
-    let outcome = match crate::route_hint::canary_selected(
-        &canary_policy,
-        &request,
+    let call = BufferedCall {
+        state,
+        headers,
+        request,
+        identity,
+        effective,
         hint,
-        effective.tenant_id.as_deref(),
-        x_provider,
-        decision.is_some(),
-    ) {
-        Ok(()) => {
-            let canary = crate::routing::HintCanaryRoute {
-                provider: canary_policy.provider.clone(),
-                timeout: canary_policy.timeout,
-            };
-            state
-                .router()
-                .complete_with_hint_canary(
-                    &request,
-                    x_provider,
-                    hops,
-                    access,
-                    effective.tenant_id.as_deref(),
-                    &canary,
-                )
-                .await
-        }
-        Err(skip) => {
-            if state.config().route_hint_mode == crate::config::RouteHintMode::Enforce {
-                crate::metrics::record_hint_canary_skipped(skip.as_str());
-            }
-            state
-                .router()
-                .complete_with_laya_route(
-                    &request,
-                    x_provider,
-                    hops,
-                    access,
-                    effective.tenant_id.as_deref(),
-                    laya_route.as_ref(),
-                )
-                .await
-        }
+        decision,
+        access,
+        hold,
+        laya_eval,
+        pre_dispatch_started,
     };
-    // The write path runs on EVERY outcome, not only on success: a request that failed over spent
-    // money on the attempts that did not serve it, and the cost bus is billed per attempt.
-    // The "who" half of the context is decided here; `record` fills in the attribution and
-    // policy fields. Seven arguments is clippy's limit — bundling the identity fields keeps the
-    // write path inside it without an allow.
-    let context = CallContext {
-        tenant_id: effective.tenant_id.clone(),
-        license_id: identity.license_id.clone(),
-        delegated_by: effective.delegated_by.clone(),
-        actor_id: actor_id(&headers, state.config().service_actor_id.as_deref()),
-        route_hint: hint.map(|hint| hint.tier.to_owned()),
-        route_hint_reason: hint.map(|hint| hint.reason.to_owned()),
-        ..CallContext::default()
-    };
-    record(
-        &state,
-        context,
-        &headers,
-        &request,
-        &outcome,
-        decision.as_ref(),
-        &hold,
-    )
-    .await;
-    // The quality sample is spawned detached and never awaited: a sample can only lose an
-    // evidence row, never delay or fail the response. The judge runs off this path entirely.
-    if let Some(eval) = laya_eval.as_ref()
-        && eval.arm.is_some()
-        && let Some(tenant_uuid) = effective
-            .tenant_id
-            .as_deref()
-            .and_then(|id| uuid::Uuid::parse_str(id).ok())
-        && state.deps().ledger.is_some()
-        && crate::laya_gate::quality_selected(
-            &eval.request_sha256,
-            state.config().laya_quality_sample_percent,
-        )
-        && let Some(sample) = completion_quality_sample(
-            tenant_uuid,
-            eval,
-            &outcome,
-            pre_dispatch_started,
-            &request,
-            state.config().laya_small_provider.as_str(),
-        )
-    {
-        spawn_quality_sample(&state, sample);
+    if call.hold.budget_scope.is_none() {
+        return call.run(None).await;
     }
-    let last_attempt = outcome.attempts.last();
-    match outcome.response {
-        Ok(response) => Json(response).into_response(),
-        Err(refusal) => {
-            refusal.log(&request.model, effective.tenant_id.as_deref(), last_attempt);
-            refusal.into_response()
+    // A paid call outlives its caller: a provider that is already generating charges for it, and
+    // only its answer says how much. It still ends at once when no provider was contacted.
+    let progress = watch::channel(Progress::default()).0;
+    let _caller = CallerPresence(progress.clone());
+    let tasks = call.state.stream_tasks();
+    let (answer, answered) = tokio::sync::oneshot::channel();
+    tasks.spawn(async move {
+        let _ = answer.send(call.run(Some(progress)).await);
+    });
+    answered
+        .await
+        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+/// Tells a paid call that its caller left. Marking a call that already answered changes nothing.
+struct CallerPresence(watch::Sender<Progress>);
+
+impl Drop for CallerPresence {
+    fn drop(&mut self) {
+        self.0.send_modify(|progress| progress.abandoned = true);
+    }
+}
+
+/// One admitted non-streaming call, owned so that a paid one can outlive its caller.
+struct BufferedCall {
+    state: AppState,
+    headers: HeaderMap,
+    request: ChatCompletionRequest,
+    identity: CallerIdentity,
+    effective: EffectiveTenant,
+    hint: Option<crate::route_hint::RouteHint>,
+    decision: Option<PolicyDecision>,
+    access: DispatchAccess,
+    hold: Hold,
+    laya_eval: Option<crate::laya_gate::GateEvaluation>,
+    pre_dispatch_started: Instant,
+}
+
+impl BufferedCall {
+    /// Dispatch, book and answer. `progress` is set for a paid call.
+    async fn run(self, progress: Option<watch::Sender<Progress>>) -> Response {
+        let Self {
+            state,
+            headers,
+            request,
+            identity,
+            effective,
+            hint,
+            decision,
+            access,
+            hold,
+            laya_eval,
+            pre_dispatch_started,
+        } = self;
+        let started = Instant::now();
+        let x_provider = headers
+            .get("x-provider")
+            .and_then(|value| value.to_str().ok());
+        let hops = decision.as_ref().map(|decision| decision.hops.as_slice());
+        let laya_route = laya_eval.as_ref().and_then(|eval| {
+            eval.decision.route_small.then(|| LayaSmallRoute {
+                provider: state.config().laya_small_provider.clone(),
+                timeout: Duration::from_millis(state.config().laya_small_timeout_ms),
+            })
+        });
+        // The guarded deterministic-hint enforce canary (see `route_hint::canary_selected`). This
+        // non-streaming path is the only place the hint can reach selection; streaming never does.
+        let canary_policy = crate::route_hint::HintCanaryPolicy::from_config(state.config());
+        let dispatch = async {
+            match crate::route_hint::canary_selected(
+                &canary_policy,
+                &request,
+                hint,
+                effective.tenant_id.as_deref(),
+                x_provider,
+                decision.is_some(),
+            ) {
+                Ok(()) => {
+                    let canary = crate::routing::HintCanaryRoute {
+                        provider: canary_policy.provider.clone(),
+                        timeout: canary_policy.timeout,
+                    };
+                    state
+                        .router()
+                        .complete_with_hint_canary(
+                            &request,
+                            x_provider,
+                            hops,
+                            access,
+                            effective.tenant_id.as_deref(),
+                            &canary,
+                        )
+                        .await
+                }
+                Err(skip) => {
+                    if state.config().route_hint_mode == crate::config::RouteHintMode::Enforce {
+                        crate::metrics::record_hint_canary_skipped(skip.as_str());
+                    }
+                    state
+                        .router()
+                        .complete_with_laya_route(
+                            &request,
+                            x_provider,
+                            hops,
+                            access,
+                            effective.tenant_id.as_deref(),
+                            laya_route.as_ref(),
+                        )
+                        .await
+                }
+            }
+        };
+        let outcome = match &progress {
+            None => dispatch.await,
+            Some(progress) => {
+                let mut watcher = progress.subscribe();
+                let may_stop = async move {
+                    let _ = watcher.wait_for(Progress::may_stop).await;
+                };
+                let outcome = tokio::select! {
+                    biased;
+                    () = may_stop => None,
+                    outcome = provider::progress::record(progress.clone(), dispatch) => Some(outcome),
+                };
+                let Some(outcome) = outcome else {
+                    let call = PaidCall {
+                        context: stream_context(
+                            &state,
+                            &headers,
+                            &identity,
+                            &effective,
+                            decision.as_ref(),
+                            None,
+                            hint,
+                        ),
+                        x_provider: x_provider.map(str::to_owned),
+                        hops: hops.map(<[ResolvedHop]>::to_vec),
+                        progress: progress.clone(),
+                        state,
+                        request,
+                        hold,
+                        started,
+                    };
+                    if let Some(event) = call.event() {
+                        emit_cost(&call.state, &event).await;
+                    }
+                    // Nobody is left to read this.
+                    return StatusCode::REQUEST_TIMEOUT.into_response();
+                };
+                outcome
+            }
+        };
+        // The caller left and the provider that had the request timed out on it.
+        let unanswered = progress.as_ref().is_some_and(|progress| {
+            let progress = progress.borrow();
+            progress.abandoned && progress.contacted
+        }) && outcome
+            .attempts
+            .last()
+            .and_then(|attempt| attempt.failure.as_ref())
+            .is_some_and(|failure| failure.classification == "upstream_timeout");
+        let estimate = paid_estimate(&request, &hold, &outcome, unanswered);
+        // The write path runs on EVERY outcome, not only on success: a request that failed over spent
+        // money on the attempts that did not serve it, and the cost bus is billed per attempt.
+        // The "who" half of the context is decided here; `record` fills in the attribution and
+        // policy fields. Seven arguments is clippy's limit — bundling the identity fields keeps the
+        // write path inside it without an allow.
+        let context = CallContext {
+            tenant_id: effective.tenant_id.clone(),
+            license_id: identity.license_id.clone(),
+            delegated_by: effective.delegated_by.clone(),
+            actor_id: actor_id(&headers, state.config().service_actor_id.as_deref()),
+            route_hint: hint.map(|hint| hint.tier.to_owned()),
+            route_hint_reason: hint.map(|hint| hint.reason.to_owned()),
+            ..CallContext::default()
+        };
+        record(
+            &state,
+            context,
+            &headers,
+            &request,
+            &outcome,
+            decision.as_ref(),
+            &hold,
+            estimate.as_ref(),
+        )
+        .await;
+        // The quality sample is spawned detached and never awaited: a sample can only lose an
+        // evidence row, never delay or fail the response. The judge runs off this path entirely.
+        if let Some(eval) = laya_eval.as_ref()
+            && eval.arm.is_some()
+            && let Some(tenant_uuid) = effective
+                .tenant_id
+                .as_deref()
+                .and_then(|id| uuid::Uuid::parse_str(id).ok())
+            && state.deps().ledger.is_some()
+            && crate::laya_gate::quality_selected(
+                &eval.request_sha256,
+                state.config().laya_quality_sample_percent,
+            )
+            && let Some(sample) = completion_quality_sample(
+                tenant_uuid,
+                eval,
+                &outcome,
+                pre_dispatch_started,
+                &request,
+                state.config().laya_small_provider.as_str(),
+            )
+        {
+            spawn_quality_sample(&state, sample);
+        }
+        let last_attempt = outcome.attempts.last();
+        match outcome.response {
+            Ok(response) => Json(response).into_response(),
+            Err(refusal) => {
+                refusal.log(&request.model, effective.tenant_id.as_deref(), last_attempt);
+                refusal.into_response()
+            }
         }
     }
 }
@@ -677,6 +808,7 @@ async fn write_ledger(state: &AppState, row: &LedgerRow) {
 /// is enqueued with `try_send`; the response does not await the INSERT or the cost XADD. A full
 /// or closed queue drops the telemetry without failing inference and books `backpressure`. When
 /// no writer is installed (unit and integration tests), the original inline awaits are kept.
+#[allow(clippy::too_many_arguments)] // the call's whole final state
 async fn record(
     state: &AppState,
     context: CallContext,
@@ -685,6 +817,7 @@ async fn record(
     outcome: &CompletionOutcome,
     decision: Option<&PolicyDecision>,
     hold: &Hold,
+    estimate: Option<&Usage>,
 ) {
     let served_hop = outcome.served_hop.as_ref();
     let mut context = attributed(context, headers, decision, served_hop);
@@ -738,6 +871,14 @@ async fn record(
         None
     };
 
+    // The estimate stands in for the last attempt, the one the call ended with.
+    let last = outcome.attempts.len().saturating_sub(1);
+    let usage_of = |index: usize, attempt: &ProviderAttempt| {
+        estimate
+            .filter(|_| index == last)
+            .or(attempt.usage.as_ref())
+            .cloned()
+    };
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
     if let Some(writer) = state.deps().writer.as_ref() {
         // A refusal taken before dispatch has no attempt and therefore no cost event (the contract
@@ -759,6 +900,7 @@ async fn record(
                 &context,
                 request,
                 attempt,
+                usage_of(index, attempt).as_ref(),
                 index > 0,
                 hold,
                 state.router().catalog().provider(&attempt.provider),
@@ -790,6 +932,7 @@ async fn record(
                 &context,
                 request,
                 attempt,
+                usage_of(index, attempt).as_ref(),
                 index > 0,
                 hold,
                 state.router().catalog().provider(&attempt.provider),
@@ -872,13 +1015,13 @@ fn cost_event(
     context: &CallContext,
     request: &ChatCompletionRequest,
     attempt: &ProviderAttempt,
+    usage: Option<&Usage>,
     fallback_used: bool,
     hold: &Hold,
     catalog_entry: Option<&crate::catalog::ProviderEntry>,
 ) -> CostEvent {
     // Tokens are per ATTEMPT, never the served response's: every attempt spends its own tokens,
     // and a failed attempt (no usage) must bill zero rather than inherit the served usage.
-    let usage = attempt.usage.as_ref();
     let input_tokens = usage.map_or(0, |usage| usage.prompt_tokens);
     let output_tokens = usage.map_or(0, |usage| usage.completion_tokens);
     CostEvent {
@@ -1401,14 +1544,11 @@ async fn stream_completion(
             truncated: eval.truncated,
         });
     }
-    let mut unopened = hold
+    let progress = hold
         .budget_scope
-        .and_then(|_| {
-            state
-                .router()
-                .first_attempt(&request, x_provider.as_deref(), hops, Duration::ZERO)
-        })
-        .map(|attempt| UnopenedPaidStream {
+        .map(|_| watch::channel(Progress::default()).0);
+    let mut unopened = progress.clone().map(|progress| UnopenedPaidStream {
+        call: PaidCall {
             state: state.clone(),
             context: stream_context(
                 &state,
@@ -1420,17 +1560,20 @@ async fn stream_completion(
                 hint,
             ),
             request: request.clone(),
-            attempt,
+            x_provider: x_provider.clone(),
+            hops: hops.map(<[ResolvedHop]>::to_vec),
             hold: hold.clone(),
+            progress,
             started: Instant::now(),
-            armed: true,
-        });
+        },
+        armed: true,
+    });
     // Owned so the response body can keep waiting after the head has been sent.
     let open_router = state.router_shared();
     let open_request = request.clone();
     let open_hops = decision.as_ref().map(|decision| decision.hops.clone());
     let open_tenant = effective.tenant_id.clone();
-    let mut open: BoxFuture<'static, StreamOutcome> = Box::pin(async move {
+    let open = async move {
         open_router
             .stream_with_laya_route(
                 &open_request,
@@ -1441,7 +1584,11 @@ async fn stream_completion(
                 laya_route.as_ref(),
             )
             .await
-    });
+    };
+    let mut open: BoxFuture<'static, StreamOutcome> = match progress {
+        Some(progress) => Box::pin(provider::progress::record(progress, open)),
+        None => Box::pin(open),
+    };
 
     let grace_ms = state.config().stream_headers_grace_ms;
     let outcome = if grace_ms == 0 {
@@ -1583,16 +1730,52 @@ struct GracefulStream {
     stage: Stage,
 }
 
-/// Books a paid stream whose caller leaves before the open resolves. The provider may already be
-/// working on it, so the prompt it was sent is settled as an estimate. Dropped while armed, it
-/// writes the event; the ledger row stays with [`GracefulStream`].
-struct UnopenedPaidStream {
+/// A paid call that ended before dispatch reported an attempt.
+struct PaidCall {
     state: AppState,
     context: CallContext,
     request: ChatCompletionRequest,
-    attempt: ProviderAttempt,
+    x_provider: Option<String>,
+    hops: Option<Vec<ResolvedHop>>,
     hold: Hold,
+    progress: watch::Sender<Progress>,
     started: Instant,
+}
+
+impl PaidCall {
+    /// The one event that settles its reservation: the prompt as an estimate when a provider has
+    /// it, zero while the call was still waiting for a slot.
+    fn event(&self) -> Option<CostEvent> {
+        let progress = self.progress.borrow().clone();
+        let router = self.state.router();
+        let attempt = router.pending_attempt(
+            &self.request,
+            self.x_provider.as_deref(),
+            self.hops.as_deref(),
+            progress.provider.as_deref(),
+            self.started.elapsed(),
+        )?;
+        let usage = progress
+            .contacted
+            .then(|| estimated_usage(&self.request, 0));
+        Some(stream_cost_event(
+            &self.context,
+            &self.request,
+            &attempt,
+            attempt.hop_index.is_some_and(|index| index > 0),
+            &self.hold,
+            usage.as_ref(),
+            None,
+            None,
+            router.catalog().provider(&attempt.provider),
+        ))
+    }
+}
+
+/// Books a paid stream whose caller leaves before the open resolves. Dropped while armed, it
+/// writes the event; the ledger row stays with [`GracefulStream`].
+struct UnopenedPaidStream {
+    call: PaidCall,
     armed: bool,
 }
 
@@ -1607,23 +1790,11 @@ impl Drop for UnopenedPaidStream {
         if !self.armed {
             return;
         }
-        self.attempt.latency = self.started.elapsed();
-        let event = stream_cost_event(
-            &self.context,
-            &self.request,
-            &self.attempt,
-            false,
-            &self.hold,
-            Some(&estimated_usage(&self.request, 0)),
-            None,
-            None,
-            self.state
-                .router()
-                .catalog()
-                .provider(&self.attempt.provider),
-        );
-        let state = self.state.clone();
-        if !self.state.stream_tasks().spawn(async move {
+        let Some(event) = self.call.event() else {
+            return;
+        };
+        let state = self.call.state.clone();
+        if !self.call.state.stream_tasks().spawn(async move {
             emit_cost(&state, &event).await;
         }) {
             tracing::warn!("paid stream not booked: no runtime at disconnect");
@@ -1631,7 +1802,43 @@ impl Drop for UnopenedPaidStream {
     }
 }
 
-/// What an aborted paid stream is settled at when the provider never reported its usage: the
+/// The estimate a paid non-streaming call settles at when its provider had the request and never
+/// reported usage: a served answer without figures, or `unanswered`. `None` leaves the attempts'
+/// own figures.
+fn paid_estimate(
+    request: &ChatCompletionRequest,
+    hold: &Hold,
+    outcome: &CompletionOutcome,
+    unanswered: bool,
+) -> Option<Usage> {
+    hold.budget_scope?;
+    match &outcome.response {
+        Ok(response)
+            if response.usage.prompt_tokens == 0 && response.usage.completion_tokens == 0 =>
+        {
+            Some(estimated_usage(request, generated_chars(response)))
+        }
+        Err(_) if unanswered => Some(estimated_usage(request, 0)),
+        _ => None,
+    }
+}
+
+/// The characters a provider generated, counted as [`StreamCapture`] counts a stream's.
+fn generated_chars(response: &ChatCompletionResponse) -> i64 {
+    let count = |text: &str| text.chars().count() as i64;
+    let mut chars = 0;
+    for choice in &response.choices {
+        let message = &choice.message;
+        chars += message.content.as_str().map_or(0, count);
+        chars += message.reasoning_content.as_deref().map_or(0, count);
+        for call in message.tool_calls.iter().flatten() {
+            chars += count(&call.function.name) + count(&call.function.arguments);
+        }
+    }
+    chars
+}
+
+/// What a paid call is settled at when the provider never reported its usage: the
 /// prompt as it was reserved, plus what was generated so far at the same four characters a token.
 fn estimated_usage(request: &ChatCompletionRequest, generated_chars: i64) -> Usage {
     let prompt_tokens = estimate_tokens(request);
@@ -2033,8 +2240,9 @@ async fn finalise_stream(
         .iter()
         .rposition(|attempt| attempt.failure.is_none());
     // Only a paid call is estimated; a shared one keeps booking what the provider reported.
-    let estimate = (hold.budget_scope.is_some() && status != STREAM_COMPLETED)
-        .then(|| estimated_usage(&request, capture.generated_chars));
+    let estimate = hold
+        .budget_scope
+        .map(|_| estimated_usage(&request, capture.generated_chars));
     let usage = capture.usage.as_ref().or(estimate.as_ref());
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
     for (index, attempt) in attempts.iter().enumerate() {

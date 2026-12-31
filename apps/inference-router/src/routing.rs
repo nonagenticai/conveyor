@@ -1425,41 +1425,48 @@ impl RouterService {
             .is_some_and(|provider| is_commercial(&catalog, provider))
     }
 
-    /// The attempt this request starts with, for a call that ends before dispatch reports one.
-    /// `None` when no single provider is named.
-    pub(crate) fn first_attempt(
+    /// The attempt under way at `dialled`, or before dispatch the one the request starts with, for
+    /// a call that ends before dispatch reports one. `None` when no single provider is named.
+    pub(crate) fn pending_attempt(
         &self,
         request: &ChatCompletionRequest,
         x_provider: Option<&str>,
         policy: Option<&[ResolvedHop]>,
+        dialled: Option<&str>,
         latency: Duration,
     ) -> Option<ProviderAttempt> {
-        let catalog = self.catalog();
-        let hop = policy.and_then(<[ResolvedHop]>::first);
-        let target = hop.map(|hop| &hop.hop.target);
-        let credential_id = target
-            .filter(|target| target.kind == "byo")
-            .and_then(|target| target.credential_id);
-        let (provider, path) = match (target, credential_id) {
-            (_, Some(id)) => (format!("byo:{id}"), PATH_ROUTED),
-            (Some(target), None) => (target.provider.clone(), PATH_ROUTED),
-            (None, None) => (
-                named_provider(&catalog, request, x_provider)?.to_owned(),
-                PATH_PINNED,
-            ),
+        let identity = |hop: &ResolvedHop| {
+            let target = &hop.hop.target;
+            match byo_credential(hop) {
+                Some(id) => format!("byo:{id}"),
+                None => target.provider.clone(),
+            }
+        };
+        let hop = policy.and_then(|hops| match dialled {
+            Some(name) => hops.iter().find(|hop| identity(hop) == name),
+            None => hops.first(),
+        });
+        let provider = match (dialled, hop) {
+            (Some(name), _) => name.to_owned(),
+            (None, Some(hop)) => identity(hop),
+            (None, None) => named_provider(&self.catalog(), request, x_provider)?.to_owned(),
         };
         Some(ProviderAttempt {
             provider,
-            path,
+            path: if hop.is_some() {
+                PATH_ROUTED
+            } else {
+                PATH_PINNED
+            },
             model_override: None,
             latency,
             outcome: OUTCOME_ERROR,
             usage: None,
             failure: None,
             bodies: None,
-            credential_id,
+            credential_id: hop.and_then(byo_credential),
             hop_index: hop.map(|hop| hop.index),
-            hop_reason: hop.map(|_| "first"),
+            hop_reason: hop.map(hop_reason),
             served_model: None,
             provider_request_id: None,
         })
@@ -2848,6 +2855,11 @@ fn provider_has_capacity(snap: &CatalogSnapshot, name: &str) -> bool {
 }
 
 /// The policy hop reason: the first hop is `first`, every later hop follows a failure.
+fn byo_credential(hop: &ResolvedHop) -> Option<Uuid> {
+    let target = &hop.hop.target;
+    target.credential_id.filter(|_| target.kind == "byo")
+}
+
 fn hop_reason(hop: &ResolvedHop) -> &'static str {
     if hop.index == 0 {
         "first"
@@ -2940,6 +2952,7 @@ async fn dispatch_complete(
     model_override: Option<&str>,
     options: AttemptOptions,
 ) -> Result<provider::UpstreamResponse, UpstreamError> {
+    provider::progress::begin(name).await;
     let future = provider.complete_attempt(request, model_override, options);
     match options.budget {
         Some(budget) => {
@@ -3015,6 +3028,7 @@ async fn open_stream(
     request: &ChatCompletionRequest,
     options: AttemptOptions,
 ) -> Result<ServedStream, UpstreamError> {
+    provider::progress::begin(name).await;
     let future = async move {
         let mut chunks = provider
             .stream_attempt(request, model_override, options)
@@ -3527,6 +3541,43 @@ default_chain: [pgx-local, vendor-solo]
         let medium = request("medium");
         assert!(router.names_commercial_provider(&medium, None, Some(&platform)));
         assert!(!router.names_commercial_provider(&medium, None, Some(&byo)));
+    }
+
+    #[test]
+    fn a_pending_attempt_names_the_hop_that_was_dialled() {
+        let router = RouterService::new(commercial_catalog(), Duration::from_secs(1));
+        let router = router.expect("router");
+        let credential = Uuid::from_u128(7);
+        let mut policy = hops("platform", "vendor-solo");
+        policy.extend(hops("byo", "acme"));
+        policy[1].index = 1;
+        policy[1].hop.target.credential_id = Some(credential);
+        let solo = request("solo-model");
+        let pending = |policy: Option<&[ResolvedHop]>, dialled: Option<&str>| {
+            router
+                .pending_attempt(&solo, None, policy, dialled, Duration::ZERO)
+                .expect("a provider is named")
+        };
+
+        let first = pending(Some(&policy), None);
+        assert_eq!(first.provider, "vendor-solo");
+        assert_eq!(
+            (first.hop_index, first.hop_reason),
+            (Some(0), Some("first"))
+        );
+        assert_eq!(first.credential_id, None);
+
+        let byo = format!("byo:{credential}");
+        let second = pending(Some(&policy), Some(&byo));
+        assert_eq!(second.provider, byo);
+        assert_eq!(
+            (second.hop_index, second.hop_reason),
+            (Some(1), Some("failover_error"))
+        );
+        assert_eq!(second.credential_id, Some(credential));
+
+        assert_eq!(pending(None, None).provider, "vendor-solo");
+        assert_eq!(pending(None, Some("pgx-local")).provider, "pgx-local");
     }
 
     #[tokio::test]

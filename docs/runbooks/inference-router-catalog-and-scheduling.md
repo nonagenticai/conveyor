@@ -44,9 +44,10 @@ There is no cross-replica limiter.
   never open the breaker.
 - A priced provider that no paid tier names is commercial. It serves only a request that names it
   (`X-Provider`, its model or alias, or a platform policy hop) from a licence with a paid
-  entitlement, else 403 `provider_requires_paid_entitlement`. Chains skip it. With
-  `INFERENCE_ROUTER_PAID_ADDON_REQUIRED` it spends the paid-only add-on like a paid tier. A provider
-  with a key but no price is not commercial.
+  entitlement, else 403 `provider_requires_paid_entitlement`. The default chain and routing-alias
+  pools skip it for every caller, entitled or not, so listing it in `default_chain` has no effect.
+  With `INFERENCE_ROUTER_PAID_ADDON_REQUIRED` it spends the paid-only add-on like a paid tier. A
+  provider with a key but no price is not commercial.
 - `INFERENCE_ROUTER_PAID_ADDON_REQUIRED` (default `false`) makes `large` and `extra-large` need the
   licence's active paid-only add-on. Turn it on only after billing knows the `paid_only` budget
   scope and licences report `addons`. It grants nothing: a licence without the tier's entitlement
@@ -61,9 +62,11 @@ There is no cross-replica limiter.
     `INFERENCE_ROUTER_BUDGET_GATE_MODE=off` nothing is reserved, so every paid call is refused
     (`disabled`). A 4xx on a paid reserve does not count towards the breaker. The add-on belongs to
     the licence's own tenant: a paid call whose `X-Effective-Tenant-Id` names anyone else, vouched
-    or not, is a `no_active_budget`. A paid stream that ends without the provider's usage, because
-    the caller left or the provider failed midway, is settled at an estimate (four characters a
-    token: the prompt plus what was generated) with `usage_extra.estimated: 1`.
+    or not, is a `no_active_budget`. A paid call whose provider never reports usage is settled at
+    an estimate (four characters a token: the prompt plus what was generated) with
+    `usage_extra.estimated: 1`. That covers a caller that left, a stream that broke and an answer
+    without figures. A caller that leaves while the call still waits for a provider slot is charged
+    zero. A paid non-streaming call runs on after its caller left, to book the provider's figures.
 - `INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY` and `INFERENCE_ROUTER_LAYA_MIN_MARGIN` (default 0)
   make the shadow classifier record an abstain (metric plus `abstain_*` in the shadow row's error
   field) instead of a level. Routing never reads Laya.

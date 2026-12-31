@@ -257,6 +257,7 @@ impl BudgetGate for RecordingGate {
 /// alias `house` and sits in the default chain, so a local request has a paid provider to spill to.
 fn catalog(fleet: &Fleet) -> Catalog {
     let paid = fleet.paid_enabled;
+    let large_options = fleet.large_options;
     // An alias is only shared while two enabled providers declare it.
     let shared = if paid { "house" } else { "" };
     let (commercial, chained) = match &fleet.commercial {
@@ -313,7 +314,7 @@ providers:
     model_aliases:
       large: vendor-flash-model
       house: vendor-flash-model
-  - name: vendor-pro
+{large_options}  - name: vendor-pro
     enabled: {paid}
     protocol: openai
     endpoint: http://{}/v1
@@ -344,6 +345,9 @@ struct Fleet {
     paid_enabled: bool,
     /// A priced provider that no paid tier names.
     commercial: Option<Stub>,
+    /// More catalog lines for the `large` provider.
+    large_options: &'static str,
+    slot_wait: Duration,
 }
 
 impl Fleet {
@@ -355,6 +359,8 @@ impl Fleet {
             extra_large: start_provider().await,
             paid_enabled: true,
             commercial: None,
+            large_options: "",
+            slot_wait: Duration::from_millis(50),
         }
     }
 
@@ -385,7 +391,7 @@ impl Fleet {
             _ => settings.get(key).map(|value| (*value).to_owned()),
         })
         .expect("config");
-        let router = RouterService::new(catalog(self), Duration::from_millis(50)).expect("router");
+        let router = RouterService::new(catalog(self), self.slot_wait).expect("router");
         let admin = Arc::new(AdminVerifier::from_config(&config, Arc::new(SlotJwks)));
         let deps = AppDeps {
             budget,
@@ -1869,4 +1875,239 @@ async fn an_aborted_paid_stream_is_settled_at_an_estimate() {
     assert_eq!(events[0]["input_tokens"], "7");
     assert_eq!(events[0]["output_tokens"], "3");
     assert!(!events[0]["usage_extra"].contains("estimated"));
+}
+
+/// A provider that answers after `delay` with 41 generated characters, streamed or not, and
+/// reports its usage only when `reports` says so.
+async fn start_late_provider(delay: Duration, reports: bool) -> Stub {
+    let seen: Seen = Arc::default();
+    let handler = move |State(seen): State<Seen>, Json(body): Json<Value>| async move {
+        let model = body["model"].as_str().unwrap_or_default().to_owned();
+        seen.lock().expect("seen").push(model.clone());
+        tokio::time::sleep(delay).await;
+        let message = json!({
+            "role": "assistant",
+            "content": "c".repeat(20),
+            "reasoning_content": "r".repeat(21),
+        });
+        let usage = json!({"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10});
+        if body["stream"].as_bool().unwrap_or(false) {
+            let mut frames = vec![json!({"id": "s", "model": model, "choices": [
+                {"index": 0, "delta": message, "finish_reason": "stop"}]})];
+            if reports {
+                frames.push(json!({"id": "s", "model": model, "choices": [], "usage": usage}));
+            }
+            let text: String = frames
+                .iter()
+                .map(|frame| format!("data: {frame}\n\n"))
+                .chain(["data: [DONE]\n\n".to_owned()])
+                .collect();
+            return ([("content-type", "text/event-stream")], text).into_response();
+        }
+        let mut answer = json!({
+            "id": "c",
+            "model": model,
+            "choices": [{"index": 0, "message": message, "finish_reason": "stop"}],
+        });
+        if reports {
+            answer["usage"] = usage;
+        }
+        Json(answer).into_response()
+    };
+    let app = Router::new()
+        .route("/v1/chat/completions", post(handler))
+        .with_state(Arc::clone(&seen));
+    Stub {
+        address: serve(app).await,
+        seen,
+    }
+}
+
+/// A `large` call with a prompt of ten tokens.
+async fn call_large(state: &AppState, stream: bool) -> Response {
+    let body = json!({
+        "model": "large",
+        "messages": [{"role": "user", "content": "p".repeat(40)}],
+        "stream": stream
+    });
+    conveyor_inference_router::router::router(state.clone())
+        .oneshot(
+            Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("authorization", format!("Bearer {TOKEN_A}"))
+                .body(Body::from(body.to_string()))
+                .expect("request"),
+        )
+        .await
+        .expect("router answers")
+}
+
+/// Make the call and hang up as soon as `until` holds.
+async fn hang_up_when(state: &AppState, stream: bool, until: impl Fn() -> bool) {
+    let reached = async {
+        while !until() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    };
+    tokio::select! {
+        _ = call_large(state, stream) => panic!("answered before the caller hung up"),
+        () = reached => {}
+    }
+}
+
+/// The one event of a paid call, as (input tokens, output tokens, marked as an estimate).
+fn only_paid_event(cost: &CostWire, case: &str) -> (String, String, bool) {
+    let events = cost.take();
+    assert_eq!(events.len(), 1, "{case}: {events:?}");
+    let event = &events[0];
+    assert_eq!(event["provider"], "vendor-flash", "{case}");
+    assert_eq!(event["budget_scope"], "paid_only", "{case}");
+    assert_eq!(
+        event["reservation_id"], "00000000-0000-4000-8000-0000000000d1",
+        "{case}"
+    );
+    (
+        event["input_tokens"].clone(),
+        event["output_tokens"].clone(),
+        event["usage_extra"].contains("\"estimated\":1"),
+    )
+}
+
+fn figures(input: &str, output: &str, estimated: bool) -> (String, String, bool) {
+    (input.to_owned(), output.to_owned(), estimated)
+}
+
+/// A provider that answers in full and never says what it used is settled at the estimate, for a
+/// stream and for a whole answer. On the shared budget both still book zero.
+#[tokio::test]
+async fn a_completed_paid_call_without_usage_is_settled_at_an_estimate() {
+    let licences = two_licences().await;
+    let mut fleet = Fleet::start().await;
+    fleet.large = start_late_provider(Duration::ZERO, false).await;
+    for settings in [vec![REQUIRED], vec![]] {
+        for stream in [true, false] {
+            let case = format!("settings={settings:?} stream={stream}");
+            let cost = Arc::new(CostWire::default());
+            let gate = Arc::new(RecordingGate::new());
+            let state = fleet.state_with(licences, gate, cost.clone(), &settings);
+            let response = call_large(&state, stream).await;
+            assert_eq!(response.status(), StatusCode::OK, "{case}");
+            let bytes = axum::body::to_bytes(response.into_body(), 1 << 20)
+                .await
+                .expect("body");
+            if stream {
+                assert!(bytes.ends_with(b"data: [DONE]\n\n"), "{case}");
+            }
+            assert!(
+                state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
+                "{case}"
+            );
+            if settings.is_empty() {
+                let events = cost.take();
+                assert_eq!(events.len(), 1, "{case}");
+                assert_eq!(events[0]["input_tokens"], "0", "{case}");
+                assert_eq!(events[0]["output_tokens"], "0", "{case}");
+                assert!(!events[0]["usage_extra"].contains("estimated"), "{case}");
+            } else {
+                assert_eq!(
+                    only_paid_event(&cost, &case),
+                    figures("10", "11", true),
+                    "{case}"
+                );
+            }
+        }
+    }
+}
+
+/// A caller that hangs up on a paid answer leaves the provider working on it: one event carries
+/// the provider's own usage, or the estimate when none comes. A shared call ends with its caller,
+/// as before.
+#[tokio::test]
+async fn an_abandoned_paid_completion_is_booked_exactly_once() {
+    let licences = two_licences().await;
+    let soon = Duration::from_millis(300);
+    for (name, delay, reports, options, expected) in [
+        ("reports usage", soon, true, "", figures("7", "3", false)),
+        ("reports none", soon, false, "", figures("10", "11", true)),
+        (
+            "never answers",
+            Duration::from_secs(60),
+            true,
+            "    timeout: 0.5\n",
+            figures("10", "0", true),
+        ),
+    ] {
+        for settings in [vec![REQUIRED], vec![]] {
+            let case = format!("{name} settings={settings:?}");
+            let mut fleet = Fleet::start().await;
+            fleet.large = start_late_provider(delay, reports).await;
+            fleet.large_options = options;
+            let cost = Arc::new(CostWire::default());
+            let gate = Arc::new(RecordingGate::new());
+            let state = fleet.state_with(licences, gate.clone(), cost.clone(), &settings);
+            hang_up_when(&state, false, || !fleet.large.models().is_empty()).await;
+            assert!(
+                state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
+                "{case}"
+            );
+            assert_eq!(gate.calls().len(), 1, "{case}");
+            assert_eq!(fleet.large.models().len(), 1, "{case}");
+            if settings.is_empty() {
+                assert!(cost.take().is_empty(), "{case}");
+            } else {
+                assert_eq!(only_paid_event(&cost, &case), expected, "{case}");
+            }
+        }
+    }
+}
+
+/// A caller that hangs up while its paid call waits for a free slot is charged nothing: the
+/// provider never got the request and never gets it afterwards.
+#[tokio::test]
+async fn a_paid_call_that_only_waited_for_a_slot_is_not_charged() {
+    use futures_util::StreamExt;
+
+    let licences = two_licences().await;
+    for stream in [true, false] {
+        let case = format!("stream={stream}");
+        let mut fleet = Fleet::start().await;
+        fleet.large = start_unending_provider(Duration::ZERO).await;
+        fleet.large_options = "    max_concurrent: 1\n";
+        fleet.slot_wait = Duration::from_secs(60);
+        let cost = Arc::new(CostWire::default());
+        let gate = Arc::new(RecordingGate::new());
+        let state = fleet.state_with(licences, gate.clone(), cost.clone(), &[REQUIRED]);
+
+        let mut busy = call_large(&state, true)
+            .await
+            .into_body()
+            .into_data_stream();
+        busy.next().await.expect("a frame").expect("bytes");
+        let waiting = || {
+            state.router().status_json()["providers"]
+                .as_array()
+                .expect("providers")
+                .iter()
+                .any(|provider| provider["name"] == "vendor-flash" && provider["waiters"] == 1)
+        };
+        hang_up_when(&state, stream, waiting).await;
+        assert!(
+            state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
+            "{case}"
+        );
+        assert_eq!(gate.paid_calls().len(), 2, "{case}");
+        assert_eq!(
+            only_paid_event(&cost, &case),
+            figures("0", "0", false),
+            "{case}"
+        );
+
+        // The slot frees up and nobody takes it for the caller that left.
+        drop(busy);
+        assert!(
+            state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
+            "{case}"
+        );
+        assert_eq!(fleet.large.models().len(), 1, "{case}");
+    }
 }
