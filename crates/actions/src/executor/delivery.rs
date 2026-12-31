@@ -626,7 +626,7 @@ async fn prepare(request: RunRequest<'_>) -> Result<Prepared<'_>, Stop> {
     };
 
     // Anything but a plain yes or no could start the opposite of what was meant.
-    let undo = match run_record.inputs.pointer("/delivery/undo") {
+    let undo = match run.inputs.pointer("/delivery/undo") {
         None | Some(Value::Bool(false)) => false,
         Some(Value::Bool(true)) => true,
         Some(other) => {

@@ -52,7 +52,6 @@ mod log;
 #[path = "authoring/protected.rs"]
 mod protected;
 
-use again::Earlier;
 pub(super) use again::undo;
 use guard::{BASELINE_UNKNOWN, Package, REMOVES_TESTS, UNTESTED, plain, prose};
 use protected::Protected;
