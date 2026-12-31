@@ -23,6 +23,9 @@ use crate::invoke::{ActionError, HandlerCtx};
 
 /// The pending-start reason of a project that waits for its type.
 pub(crate) const TYPE_REQUIRED: &str = "project_type_required";
+/// What a project without a type says when no start was ever tried for it.
+pub(crate) const NO_TYPE: &str =
+    "This project has no type yet. Choose its type on the project page before it is started.";
 /// The most choices one question shows.
 const MAX_CHOICES: usize = 4;
 /// How much of the idea the question repeats; the project or request keeps all of it.
@@ -55,29 +58,34 @@ static WORDING: LazyLock<Wording> = LazyLock::new(|| {
         .expect("type_question/wording.json is checked by this module's tests")
 });
 
-/// Where a project's type question stands.
+/// Whether a project still waits for its type.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Asked {
-    /// A question is open.
-    Pending,
-    /// No question is open: a person declined it, or the tenant offers fewer than two types.
-    Unasked,
+    /// It waits; the plain sentence says what somebody has to do.
+    Waiting(&'static str),
     /// The project has a type.
     Known,
 }
 
-impl Asked {
-    /// The plain sentence a waiting project shows.
-    pub(crate) fn detail(self) -> &'static str {
-        match self {
-            Self::Pending => {
-                "Conveyor is not sure what kind of project this is. Answer the question under \
-                 Approvals and the project continues by itself."
-            }
-            Self::Unasked | Self::Known => {
-                "This project has no type yet. Choose its type in the project settings and the \
-                 project continues by itself."
-            }
+/// What somebody has to do for a project without a type. Only an active project continues by
+/// itself; a draft or paused one starts when somebody activates it.
+fn waiting(open: bool, active: bool) -> &'static str {
+    match (open, active) {
+        (true, true) => {
+            "Conveyor is not sure what kind of project this is. Answer the question under \
+             Approvals and the project continues by itself."
+        }
+        (true, false) => {
+            "Conveyor is not sure what kind of project this is. Answer the question under \
+             Approvals, then activate the project to start it."
+        }
+        (false, true) => {
+            "This project has no type yet. Choose its type on the project page and the project \
+             continues by itself."
+        }
+        (false, false) => {
+            "This project has no type yet. Choose its type on the project page, then activate \
+             the project to start it."
         }
     }
 }
@@ -141,7 +149,7 @@ pub(crate) async fn ask_project_tx(
         after_decline,
     )
     .await?;
-    Ok(if open { Asked::Pending } else { Asked::Unasked })
+    Ok(Asked::Waiting(waiting(open, project.status == "active")))
 }
 
 /// Open the question about a request's kind, unless one is open or was declined.
@@ -197,7 +205,9 @@ async fn ask_tx(
         return Ok(false);
     }
     // The person whose idea this is knows best what they meant, so they may answer. A machine
-    // that sent the idea is the question's requester, and a requester never decides.
+    // that sent the idea is the question's requester, and a requester never decides. This belongs
+    // to the rule in `store::type_question::may_answer_tx`: whoever changes that one (conveyor#4717)
+    // decides here too.
     let requester = store::approval::app_user_principal_tx(&mut *tx, ctx.actor_id)
         .await
         .map_err(|error| failed(&error))?
@@ -231,6 +241,21 @@ async fn ask_tx(
         json!({"id": subject.id(), "approval_id": approval_id, "changed": ["type_question"]}),
     )
     .await?;
+    // The announcement every opened gate makes, so whoever follows approvals sees this one too.
+    let mut announced = json!({"approval_id": approval_id, "gate": subject.gate()});
+    if let Subject::Project(id) = subject {
+        announced["project_id"] = json!(id);
+    }
+    event(
+        &mut *tx,
+        ctx,
+        format!("approval:{approval_id}"),
+        "approval",
+        approval_id,
+        "approval.requested",
+        announced,
+    )
+    .await?;
     Ok(true)
 }
 
@@ -248,7 +273,23 @@ pub(crate) async fn apply_answer_tx(
         .map_err(|error| failed(&error))?
         .filter(|question| question.id == approval_id)
         .ok_or_else(|| over("This question was replaced by a newer one."))?;
-    let choice = choose(&question, note)?;
+    let (choice, title) = choose(&question, note)?;
+    // The question may be old: a type that was switched off since then is no answer any more.
+    let offered = match subject {
+        Subject::Project(_) => offered_projects_tx(&mut *tx, ctx).await?,
+        Subject::Request(_) => offered_requests_tx(&mut *tx, ctx).await?,
+    };
+    if !codes(&offered).contains(&choice.as_str()) {
+        return Err(ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "“{title}” was switched off after this question was asked, so it cannot be chosen \
+                 any more. Nothing was changed and the question is still open: choose another \
+                 answer, or reject the question."
+            ),
+        ));
+    }
     store::type_question::record_answer_tx(&mut *tx, ctx.tenant, approval_id, &choice)
         .await
         .map_err(|error| failed(&error))?;
@@ -307,9 +348,19 @@ async fn apply_project_tx(
         json!({"id": project_id, "changed": ["project_type_code"]}),
     )
     .await?;
+    continue_tx(tx, ctx, project_id).await
+}
 
-    // The run starts now when it can. A start that is refused for another reason must not lose
-    // the answer: the reason is kept on the project and the worker tries again.
+/// Go on with a project that waited for its type and now has one: an active project starts, a
+/// draft says that it has to be activated.
+///
+/// A start that is refused for another reason must not lose the type: the reason is kept on the
+/// project and the worker tries again.
+pub(crate) async fn continue_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project_id: Uuid,
+) -> Result<(), ActionError> {
     let mut start_ctx = ctx.clone();
     start_ctx.version = None;
     start_ctx.if_match = None;
@@ -336,6 +387,33 @@ async fn apply_project_tx(
         }
         Err(error) => Err(error),
     }
+}
+
+/// Say again what a project that waits for its type needs, after its question was declined or the
+/// project was paused.
+pub(crate) async fn refresh_waiting_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project_id: Uuid,
+) -> Result<(), ActionError> {
+    let project = read_project_tx(&mut *tx, ctx, project_id).await?;
+    if project.project_type_code.is_some() || project.meta["start_reason"] != TYPE_REQUIRED {
+        return Ok(());
+    }
+    let open = store::type_question::latest_tx(&mut *tx, ctx.tenant, Subject::Project(project_id))
+        .await
+        .map_err(|error| failed(&error))?
+        .is_some_and(|question| question.status == "pending");
+    let detail = waiting(open, project.status == "active");
+    record_pending_start(
+        tx,
+        ctx.tenant,
+        project_id,
+        TYPE_REQUIRED,
+        detail,
+        ctx.action,
+    )
+    .await
 }
 
 /// Withdraw a question whose subject no longer needs an answer.
@@ -373,12 +451,22 @@ async fn read_project_tx(
         .ok_or_else(|| ActionError::resource_not_found("project"))
 }
 
-/// The project types a person can be offered: only types whose projects can start, worded here or
-/// described by the tenant's own option set.
+/// The project types one question shows.
 async fn project_choices_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     decision_id: Option<Uuid>,
+) -> Result<Vec<Choice>, ActionError> {
+    let offered = offered_projects_tx(&mut *tx, ctx).await?;
+    let odds = odds_tx(&mut *tx, ctx, decision_id).await?;
+    Ok(pick(offered, &WORDING.project_type.always, &odds))
+}
+
+/// The project types a person can be offered now: only types whose projects can start, worded here
+/// or described by the tenant's own option set.
+async fn offered_projects_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
 ) -> Result<Vec<Choice>, ActionError> {
     let entries =
         store::catalogue::list_entries_tx(&mut *tx, ctx.tenant, Some("project_type"), false, 500)
@@ -392,20 +480,31 @@ async fn project_choices_tx(
     let options = options_tx(&mut *tx, ctx, "project.type").await?;
     let mut offered = offer(&WORDING.project_type, &options, true);
     offered.retain(|choice| startable(&choice.key));
-    let odds = odds_tx(&mut *tx, ctx, decision_id).await?;
-    Ok(pick(offered, &WORDING.project_type.always, &odds))
+    Ok(offered)
 }
 
-/// The request kinds a person can be offered: exactly the tenant's option set.
+/// The request kinds one question shows.
 async fn request_choices_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     decision_id: Option<Uuid>,
 ) -> Result<Vec<Choice>, ActionError> {
-    let options = options_tx(&mut *tx, ctx, "request.classify").await?;
-    let offered = offer(&WORDING.request_type, &options, false);
+    let offered = offered_requests_tx(&mut *tx, ctx).await?;
     let odds = odds_tx(&mut *tx, ctx, decision_id).await?;
     Ok(pick(offered, &WORDING.request_type.always, &odds))
+}
+
+/// The request kinds a person can be offered now: exactly the tenant's option set.
+async fn offered_requests_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+) -> Result<Vec<Choice>, ActionError> {
+    let options = options_tx(&mut *tx, ctx, "request.classify").await?;
+    Ok(offer(&WORDING.request_type, &options, false))
+}
+
+fn codes(choices: &[Choice]) -> Vec<&str> {
+    choices.iter().map(|choice| choice.key.as_str()).collect()
 }
 
 /// The tenant's effective options for a decision, hidden ones included.
@@ -526,6 +625,13 @@ fn text(subject: Subject, words: &str, choices: &[Choice]) -> String {
         "Type the number or the name of your choice as the answer and approve. If none fits, \
          say so and reject this question: {later}."
     ));
+    if matches!(subject, Subject::Project(_)) {
+        lines.push(
+            "After your answer an active project continues by itself. A draft starts when somebody \
+             activates it."
+                .to_owned(),
+        );
+    }
     lines.join("\n")
 }
 
@@ -540,8 +646,8 @@ fn one_line(text: &str) -> String {
     cut
 }
 
-/// The key of the choice a person's words name: its number, its name or its code.
-fn choose(question: &TypeQuestion, note: &str) -> Result<String, ActionError> {
+/// The code and the name of the choice a person's words name by its number, its name or its code.
+fn choose(question: &TypeQuestion, note: &str) -> Result<(String, String), ActionError> {
     let choices: Vec<Choice> =
         serde_json::from_value(question.meta["choices"].clone()).map_err(|error| failed(&error))?;
     let said = plain(note);
@@ -556,7 +662,7 @@ fn choose(question: &TypeQuestion, note: &str) -> Result<String, ActionError> {
             || said == format!("{number} {title} {}", plain(&choice.explain))
     });
     if let Some((_, choice)) = named {
-        return Ok(choice.key.clone());
+        return Ok((choice.key.clone(), choice.title.clone()));
     }
     let names: Vec<String> = choices
         .iter()
@@ -625,10 +731,6 @@ fn failed(error: &dyn std::error::Error) -> ActionError {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn codes(choices: &[Choice]) -> Vec<&str> {
-        choices.iter().map(|choice| choice.key.as_str()).collect()
-    }
 
     fn option(code: &str, hidden: bool) -> Offered {
         Offered {
@@ -708,11 +810,21 @@ mod tests {
             "delivery",
             "1. Build something new",
         ] {
-            assert_eq!(choose(&asked, note).expect(note), "delivery", "{note}");
+            assert_eq!(choose(&asked, note).expect(note).0, "delivery", "{note}");
         }
         for note in ["", "5", "0", "11", "not 1", "development", "I approve"] {
             let refused = choose(&asked, note).expect_err(note);
             assert_eq!(refused.status, 422, "{note}");
+        }
+    }
+
+    #[test]
+    fn only_an_active_project_is_said_to_continue_by_itself() {
+        for open in [true, false] {
+            assert!(waiting(open, true).contains("continues by itself"));
+            let idle = waiting(open, false);
+            assert!(idle.contains("activate the project"), "{idle}");
+            assert!(!idle.contains("by itself"), "{idle}");
         }
     }
 

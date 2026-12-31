@@ -9,12 +9,12 @@
 //!
 //! One question is pending per subject: the opener holds the subject's row lock.
 
-use conveyor_domain::TenantId;
+use conveyor_domain::{DeciderKind, Decision, TenantId};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::approval::{ApprovalStoreError, NewApproval, insert_approval_tx};
+use crate::approval::{ApprovalStoreError, NewApproval, app_user_principal_tx, insert_approval_tx};
 use crate::project_request::{CLARIFY_GATE, CLARIFY_KIND};
 
 /// The gate and kind of the question about a project's type.
@@ -77,6 +77,20 @@ impl Subject {
             _ => None,
         }
     }
+}
+
+/// Who may answer or decline a type question: a person, through an active account that is
+/// registered as a person. No delegation and no policy row changes that.
+///
+/// This is the one place with that rule, so a tenant's own setting (conveyor#4717) replaces it here.
+pub async fn may_answer_tx(
+    conn: &mut PgConnection,
+    decision: &Decision,
+) -> Result<bool, ApprovalStoreError> {
+    Ok(decision.decided_by_kind == DeciderKind::Human
+        && app_user_principal_tx(&mut *conn, decision.approver_id)
+            .await?
+            .is_some_and(|account| account.active && account.kind == "human"))
 }
 
 /// The newest type question about a subject.

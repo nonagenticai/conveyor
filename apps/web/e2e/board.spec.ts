@@ -339,6 +339,7 @@ test("more than 50 projects page instead of hiding the tail", async ({ page, req
   for (let index = 0; index < 51; index += 1) {
     await invoke(request, "projects.create", {
       title: `e2e paging project ${stamp} ${index}`,
+      project_type_code: "delivery",
       // v1-e2e-1: the 51 paging rows are fixtures, not programme work.
       test_row: true,
     });

@@ -20,6 +20,7 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use super::work_package_specs::WorkPackageSpecOut;
+use crate::type_question::{NO_TYPE, TYPE_REQUIRED};
 
 /// CONTRACT §6's shared `IdIn` envelope: one row id, nothing else.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -1268,6 +1269,29 @@ pub fn position_f64(position: rust_decimal::Decimal) -> f64 {
     position.to_f64().unwrap_or(0.0)
 }
 
+/// The project's `meta`, with the reason a project without a type waits.
+///
+/// The start records that reason when it is tried; a project it was never tried for (an older one)
+/// carries none. The read adds it, so `meta.start_reason = project_type_required` finds every
+/// project whose type is what it waits for, and no stored row is changed (conveyor#4714). A
+/// project that was refused for another reason keeps that one.
+fn meta_out(project: &Project) -> Value {
+    let mut meta = project.meta.clone();
+    let open = matches!(project.status.as_str(), "draft" | "active" | "paused");
+    if !open || project.project_type_code.is_some() || meta["start_state"] == "started" {
+        return meta;
+    }
+    if let Some(map) = meta.as_object_mut()
+        && map
+            .get("start_reason")
+            .is_none_or(|reason| reason.is_null() || reason == "project_not_active")
+    {
+        map.insert("start_reason".to_owned(), TYPE_REQUIRED.into());
+        map.insert("start_detail".to_owned(), NO_TYPE.into());
+    }
+    meta
+}
+
 /// Map a stored project row.
 pub fn project_out(project: &Project) -> ProjectOut {
     ProjectOut {
@@ -1282,7 +1306,7 @@ pub fn project_out(project: &Project) -> ProjectOut {
         phase_code: project.phase_code.clone(),
         owner_user_id: project.owner_user_id.map(|id| id.to_string()),
         repo_url: project.repo_url.clone(),
-        meta: project.meta.clone(),
+        meta: meta_out(project),
         parent_project_id: project.parent_project_id.map(|id| id.to_string()),
         version: i64::try_from(project.version.get()).unwrap_or(i64::MAX),
     }

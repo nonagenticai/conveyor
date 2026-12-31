@@ -181,6 +181,79 @@ async fn load_project_types(client: Client) -> Result<Vec<CatalogueEntry>, ApiEr
     Ok(page.items)
 }
 
+/// The tenant's project types by name: the list of the New-project form and of the page of a
+/// project without a type. Without a `placeholder` the first type is chosen.
+#[component]
+pub(crate) fn ProjectTypeSelect(
+    selected: RwSignal<String>,
+    #[prop(optional)] placeholder: Option<&'static str>,
+) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let project_types = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        async move { load_project_types(ctx.client()).await }
+    });
+    Effect::new(move |_| {
+        if placeholder.is_none()
+            && let Some(Ok(types)) = project_types.get()
+            && selected.get_untracked().is_empty()
+            && let Some(first) = types.first()
+        {
+            selected.set(first.code.clone());
+        }
+    });
+    view! {
+        {move || match project_types.get() {
+            None => view! {
+                <select disabled=true>
+                    <option>"Loading project types…"</option>
+                </select>
+            }
+            .into_any(),
+            Some(Err(error)) => view! {
+                <select disabled=true>
+                    <option>{format!("Unavailable: {error}")}</option>
+                </select>
+            }
+            .into_any(),
+            Some(Ok(types)) if types.is_empty() => view! {
+                <select disabled=true>
+                    <option>"No active project type — import the catalogue"</option>
+                </select>
+            }
+            .into_any(),
+            Some(Ok(types)) => view! {
+                <select on:change=move |event| selected.set(event_target_value(&event))>
+                    {placeholder.map(|text| view! {
+                        <option value="" selected=move || selected.get().is_empty()>{text}</option>
+                    })}
+                    {types
+                        .into_iter()
+                        .map(|entry| {
+                            let code = entry.code.clone();
+                            let selected_code = code.clone();
+                            let label = if entry.label.is_empty() {
+                                entry.code.clone()
+                            } else {
+                                entry.label.clone()
+                            };
+                            view! {
+                                <option
+                                    value=code
+                                    selected=move || selected.get() == selected_code
+                                >
+                                    {label}
+                                </option>
+                            }
+                        })
+                        .collect_view()}
+                </select>
+            }
+            .into_any(),
+        }}
+    }
+}
+
 async fn load_cards(
     client: &Client,
     board_id: &str,
@@ -292,19 +365,6 @@ pub fn BoardIndex() -> impl IntoView {
     let description = RwSignal::new(String::new());
     let creating = RwSignal::new(false);
 
-    let project_types = LocalResource::new(move || {
-        let _tenant = ctx.tenant.get();
-        async move { load_project_types(ctx.client()).await }
-    });
-    Effect::new(move |_| {
-        if let Some(Ok(types)) = project_types.get()
-            && project_type.get_untracked().is_empty()
-            && let Some(first) = types.first()
-        {
-            project_type.set(first.code.clone());
-        }
-    });
-
     let load_more = move |_| {
         let Some(next) = cursor.get_untracked() else {
             return;
@@ -391,51 +451,7 @@ pub fn BoardIndex() -> impl IntoView {
                         </label>
                         <label class="filter">
                             <span>"Project type"</span>
-                            {move || match project_types.get() {
-                                None => view! {
-                                    <select disabled=true>
-                                        <option>"Loading project types…"</option>
-                                    </select>
-                                }
-                                .into_any(),
-                                Some(Err(error)) => view! {
-                                    <select disabled=true>
-                                        <option>{format!("Unavailable: {error}")}</option>
-                                    </select>
-                                }
-                                .into_any(),
-                                Some(Ok(types)) if types.is_empty() => view! {
-                                    <select disabled=true>
-                                        <option>"No active project type — import the catalogue"</option>
-                                    </select>
-                                }
-                                .into_any(),
-                                Some(Ok(types)) => view! {
-                                    <select on:change=move |event| project_type.set(event_target_value(&event))>
-                                        {types
-                                            .into_iter()
-                                            .map(|entry| {
-                                                let code = entry.code.clone();
-                                                let selected_code = code.clone();
-                                                let label = if entry.label.is_empty() {
-                                                    entry.code.clone()
-                                                } else {
-                                                    entry.label.clone()
-                                                };
-                                                view! {
-                                                    <option
-                                                        value=code
-                                                        selected=move || project_type.get() == selected_code
-                                                    >
-                                                        {label}
-                                                    </option>
-                                                }
-                                            })
-                                            .collect_view()}
-                                    </select>
-                                }
-                                .into_any(),
-                            }}
+                            <ProjectTypeSelect selected=project_type/>
                         </label>
                         <label class="filter">
                             <span>"Project description"</span>

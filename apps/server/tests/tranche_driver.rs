@@ -164,6 +164,7 @@ impl Fixture {
                 "projects.create",
                 json!({
                     "title": format!("Project {key}"),
+                    "project_type_code": "delivery",
                     "key": key,
                     "programme_id": programme_id,
                     "tranche_id": tranche_id,

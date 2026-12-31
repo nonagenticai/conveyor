@@ -366,6 +366,28 @@ test("the Edit control updates a project through the schema sheet", async ({ pag
   });
 });
 
+// @verify=ASKTYPE.17 — a draft without a type says what it needs; the type is chosen by its name in
+// the New project form's list, and then the page offers the activation.
+test("@verify=ASKTYPE.17 a project without a type gets one on its own page", async ({ page, request }) => {
+  const title = unique("e2e needs a type");
+  const created = await invoke<{ id: string }>(request, "projects.draft", { title, test_row: true });
+
+  await page.goto("/projects");
+  const row = page.getByTestId("projects-row").filter({ hasText: title });
+  await expect(row).toContainText("needs a type", { timeout: 40_000 });
+  await page.goto(`/projects/${created.id}`);
+  const save = page.getByTestId("project-type-save");
+  await expect(save).toBeDisabled({ timeout: 40_000 });
+  await page.getByLabel("Project type").selectOption("delivery");
+  await save.click();
+  await expect(save).toHaveCount(0, { timeout: 30_000 });
+
+  const draft = page.getByTestId("project-draft");
+  await expect(draft).toContainText("It starts when somebody activates it");
+  await draft.getByTestId("project-activate").click();
+  await expect(draft).toHaveCount(0, { timeout: 30_000 });
+});
+
 // The manifest decides which index controls exist: an action absent from /api/actions is not
 // rendered.
 test("the index hides project controls absent from the manifest", async ({ page, request }) => {

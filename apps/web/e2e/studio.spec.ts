@@ -981,6 +981,7 @@ test("@verify=PRB.6.2 the blueprints pane starts a course run and links to its d
 }) => {
   const project = await invoke<{ id: string }>(request, "projects.create", {
     title: unique("e2e blueprints"),
+    project_type_code: "delivery",
   });
 
   await page.goto("/studio/blueprints");

@@ -1060,7 +1060,7 @@ async fn ask_for_type_tx(
                 return Err(ActionError::new(
                     409,
                     type_question::TYPE_REQUIRED,
-                    type_question::Asked::Unasked.detail(),
+                    type_question::NO_TYPE,
                 ));
             };
             let mut own = store::begin_scoped(pool, ctx.tenant)
@@ -1081,15 +1081,15 @@ async fn ask_for_type_tx(
     match (asked, mode) {
         // Another caller set the type meanwhile.
         (type_question::Asked::Known, _) => Ok(None),
-        (_, StartProjectMode::Execute) => Err(ActionError::new(
-            409,
-            type_question::TYPE_REQUIRED,
-            asked.detail(),
-        )),
-        (_, StartProjectMode::Handoff) => Ok(Some(StartOutcome::Pending {
-            reason: type_question::TYPE_REQUIRED.to_owned(),
-            detail: asked.detail().to_owned(),
-        })),
+        (type_question::Asked::Waiting(detail), StartProjectMode::Execute) => {
+            Err(ActionError::new(409, type_question::TYPE_REQUIRED, detail))
+        }
+        (type_question::Asked::Waiting(detail), StartProjectMode::Handoff) => {
+            Ok(Some(StartOutcome::Pending {
+                reason: type_question::TYPE_REQUIRED.to_owned(),
+                detail: detail.to_owned(),
+            }))
+        }
     }
 }
 
@@ -1103,13 +1103,13 @@ async fn ask_and_wait_tx(
 ) -> Result<type_question::Asked, ActionError> {
     let asked =
         type_question::ask_project_tx(&mut *tx, ctx, project_id, decision_id, may_open).await?;
-    if asked != type_question::Asked::Known {
+    if let type_question::Asked::Waiting(detail) = asked {
         record_pending_start(
             tx,
             ctx.tenant,
             project_id,
             type_question::TYPE_REQUIRED,
-            asked.detail(),
+            detail,
             ctx.action,
         )
         .await?;
@@ -2065,7 +2065,15 @@ async fn projects_pause(
     ctx: HandlerCtx,
     input: IdIn,
 ) -> Result<ProjectView, ActionError> {
-    transition_project(tx, &ctx, input.id, &["active"], "paused", "projects.pause").await
+    let paused =
+        transition_project(tx, &ctx, input.id, &["active"], "paused", "projects.pause").await?;
+    // A paused project no longer continues by itself once its type is known.
+    type_question::refresh_waiting_tx(&mut *tx, &ctx, input.id).await?;
+    let project = load_project(tx, ctx.tenant, input.id).await?;
+    Ok(ProjectView {
+        project: project_out(&project),
+        ..paused
+    })
 }
 
 /// Archive a project. Archiving is terminal for the row; the archive *decision* is a governance
@@ -2298,6 +2306,9 @@ async fn projects_update(
         merged
     });
     // A type set by hand answers the open question about it (conveyor#4714).
+    let waited_for_type = input.project_type_code.is_some()
+        && project.project_type_code.is_none()
+        && project.meta["start_reason"] == type_question::TYPE_REQUIRED;
     if input.project_type_code.is_some() {
         type_question::withdraw_tx(
             &mut *tx,
@@ -2367,6 +2378,13 @@ async fn projects_update(
             tracing::error!(%error, "append project event");
             ActionError::internal()
         })?;
+    // The project goes on as it does after an answer. One that never waited is left alone.
+    let updated = if waited_for_type {
+        type_question::continue_tx(&mut *tx, &ctx, updated.id).await?;
+        load_project(tx, ctx.tenant, updated.id).await?
+    } else {
+        updated
+    };
     let etag = crate::control::etag_of(i64::try_from(updated.version.get()).unwrap_or(i64::MAX));
     Ok(HandlerOutput::ok(project_view(&updated, &boards)).with_etag(etag))
 }

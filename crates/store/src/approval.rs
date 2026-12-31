@@ -1909,16 +1909,11 @@ pub async fn record_decision_tx(
     if row.kind == "executor" && decision.decided_by_kind != DeciderKind::Human {
         return Err(ApprovalStoreError::ExecutorGateHumanOnly);
     }
-    // A type question asks a person what they meant (conveyor#4714). No delegation and no policy
-    // row lets a machine answer or decline it, and the account must be registered as a person.
-    if crate::type_question::Subject::of(&row.kind, &row_meta).is_some() {
-        let person = decision.decided_by_kind == DeciderKind::Human
-            && app_user_principal_tx(&mut *conn, decision.approver_id)
-                .await?
-                .is_some_and(|account| account.active && account.kind == "human");
-        if !person {
-            return Err(ApprovalStoreError::HumanOnlyGate { gate: row.gate });
-        }
+    // A type question asks a person what they meant (conveyor#4714).
+    if crate::type_question::Subject::of(&row.kind, &row_meta).is_some()
+        && !crate::type_question::may_answer_tx(&mut *conn, decision).await?
+    {
+        return Err(ApprovalStoreError::HumanOnlyGate { gate: row.gate });
     }
     // The gate's own state is the primary conflict: a resolved gate accepts no decision,
     // whoever asks. Checked before the card_done chain so an already-decided gate answers

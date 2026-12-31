@@ -221,14 +221,18 @@ async fn approvals_decide(
     // decide is refused by `record_decision_tx` (NotPending / AlreadyDecided) before reaching
     // here, so no replay can apply twice.
     //
-    // A question about a type (conveyor#4714) is applied by its own module: the note names a choice.
-    let type_question =
-        if kind.stored() == DecisionKind::Approve && approval.status == ApprovalStatus::Approved {
-            type_question_of_tx(&mut *tx, ctx.tenant, &approval).await?
-        } else {
-            None
-        };
-    if let Some(subject) = type_question {
+    // A question about a type (conveyor#4714) is applied by its own module: the note names a
+    // choice, and a declined one changes what the project says it waits for.
+    let type_question = type_question_of_tx(&mut *tx, ctx.tenant, &approval).await?;
+    if let Some(store::type_question::Subject::Project(id)) = type_question
+        && approval.status == ApprovalStatus::Rejected
+    {
+        crate::type_question::refresh_waiting_tx(&mut *tx, &ctx, id).await?;
+    }
+    if let Some(subject) = type_question
+        && approval.status == ApprovalStatus::Approved
+        && kind.stored() == DecisionKind::Approve
+    {
         crate::type_question::apply_answer_tx(&mut *tx, &ctx, subject, approval.id, &decision.note)
             .await?;
     } else if approval.status == ApprovalStatus::Approved

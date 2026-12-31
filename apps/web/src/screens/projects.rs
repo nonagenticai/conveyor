@@ -4,7 +4,8 @@
 //! `/projects/:project_id` is the project's home: an overview (boards and the WBS summary), the
 //! Deliverables tab (the register scoped to this project, from `outputs_data`) and the Work
 //! packages tab (the WBS `work_package` nodes and their §5.8 spec). Every read is an existing
-//! one; the workspace adds no action.
+//! one. The header offers what a waiting project needs: its type (`projects.update`) or its
+//! activation (`projects.activate`).
 
 use leptos::prelude::*;
 use leptos_router::components::A;
@@ -18,6 +19,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill};
 use crate::models::{ProgrammeOut, ProjectOut, ProjectView};
+use crate::screens::boards::ProjectTypeSelect;
 use crate::screens::outputs::ProjectDeliverables;
 use crate::screens::v2::load_projects;
 use crate::screens::v2_data::{read_all_items, read_all_rows};
@@ -158,7 +160,7 @@ pub fn ProjectsIndex() -> impl IntoView {
                         .filter(|project| {
                             let needle = search.get().to_lowercase();
                             needle.is_empty()
-                                || format!("{} {} {}", project.key, project.name, project.description)
+                                || format!("{} {} {} {}", project.key, project.name, project.description, type_label(project))
                                     .to_lowercase()
                                     .contains(&needle)
                         })
@@ -225,7 +227,7 @@ pub fn ProjectsIndex() -> impl IntoView {
                                                     </td>
                                                     <td>{programme_name}</td>
                                                     <td><StatusPill status=project.status.clone()/></td>
-                                                    <td>{project.project_type_code.clone().unwrap_or_else(|| "—".to_owned())}</td>
+                                                    <td>{type_label(&project)}</td>
                                                     <td>{project.phase_code.clone().unwrap_or_else(|| "—".to_owned())}</td>
                                                     <td>
                                                         <div class="row">
@@ -331,13 +333,112 @@ pub fn ProjectsIndex() -> impl IntoView {
     }
 }
 
+/// Whether a project can still go on.
+fn is_open(project: &ProjectOut) -> bool {
+    matches!(project.status.as_str(), "draft" | "active" | "paused")
+}
+
+/// The project's type in the index. A project that needs one before it can start says so, and the
+/// search finds it.
+fn type_label(project: &ProjectOut) -> String {
+    match project.project_type_code.as_ref() {
+        Some(code) => code.clone(),
+        None if is_open(project) && project.meta["start_state"] != "started" => {
+            "needs a type".to_owned()
+        }
+        None => "—".to_owned(),
+    }
+}
+
 /// Why a project waits before its first run, or `None` when it does not. A draft that only waits
-/// to be activated already says so with its status.
-fn waiting_reason(meta: &serde_json::Value) -> Option<String> {
-    if meta["start_state"] != "pending" || meta["start_reason"] == "project_not_active" {
+/// to be activated is told so next to its button.
+fn waiting_reason(meta: &Value) -> Option<String> {
+    if meta["start_reason"] == "project_not_active" {
         return None;
     }
     meta["start_detail"].as_str().map(str::to_owned)
+}
+
+/// What a project needs before it can go on, with the control that does it: its type, or its
+/// activation.
+#[component]
+fn ProjectNextStep(project: ProjectOut, on_done: Callback<()>) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let chosen = RwSignal::new(String::new());
+    let busy = RwSignal::new(false);
+    let open = is_open(&project);
+    let needs_type = open && project.project_type_code.is_none();
+    let is_draft = project.status == "draft" && !needs_type;
+    let version = project.version;
+    let run = move |name: &'static str, input: Value, if_match: Option<i64>| {
+        if busy.get_untracked() {
+            return;
+        }
+        busy.set(true);
+        leptos::task::spawn_local(async move {
+            let options = InvokeOptions {
+                if_match,
+                ..InvokeOptions::default()
+            };
+            match ctx.invoke(name, input, options).await {
+                Ok(_) => on_done.run(()),
+                Err(error) => ctx.report(&error),
+            }
+            busy.set(false);
+        });
+    };
+    let id_type = project.id.clone();
+    let save_type = move |_| {
+        let input = json!({ "id": id_type.clone(), "project_type_code": chosen.get_untracked() });
+        run("projects.update", input, Some(version));
+    };
+    let id_activate = project.id.clone();
+    let activate = move |_| {
+        run(
+            "projects.activate",
+            json!({ "id": id_activate.clone() }),
+            None,
+        )
+    };
+
+    view! {
+        {open.then(|| waiting_reason(&project.meta)).flatten().map(|reason| view! {
+            <p data-testid="project-waiting">{reason}</p>
+        })}
+        {(needs_type && ctx.has_action("projects.update")).then(|| view! {
+            <div class="formrow">
+                <label class="filter">
+                    <span>"Project type"</span>
+                    <ProjectTypeSelect selected=chosen placeholder="Choose a type…"/>
+                </label>
+                <button
+                    type="button"
+                    class="btn primary"
+                    data-testid="project-type-save"
+                    disabled=move || busy.get() || chosen.get().is_empty()
+                    on:click=save_type
+                >
+                    "Save type"
+                </button>
+            </div>
+        })}
+        {is_draft.then(|| view! {
+            <div class="row" data-testid="project-draft">
+                <span>"This project is a draft. It starts when somebody activates it."</span>
+                {ctx.has_action("projects.activate").then(|| view! {
+                    <button
+                        type="button"
+                        class="btn primary"
+                        data-testid="project-activate"
+                        disabled=move || busy.get()
+                        on:click=activate
+                    >
+                        "Activate"
+                    </button>
+                })}
+            </div>
+        })}
+    }
 }
 
 // ── the workspace ─────────────────────────────────────────────────────────────────────────
@@ -476,9 +577,10 @@ pub fn ProjectWorkspace() -> impl IntoView {
                                         project_for_header.phase_code.clone().unwrap_or_else(|| "—".to_owned()),
                                     )}
                                 </p>
-                                {waiting_reason(&project_for_header.meta).map(|reason| view! {
-                                    <p data-testid="project-waiting">{reason}</p>
-                                })}
+                                <ProjectNextStep
+                                    project=project_for_header.clone()
+                                    on_done=Callback::new(move |()| refresh.update(|count| *count += 1))
+                                />
                             </div>
                             <div class="row">
                                 <A href=format!("/outputs?project={}", project_for_header.id)>"Outputs ↗"</A>
