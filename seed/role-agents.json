@@ -59,7 +59,7 @@
     {
       "key": "project_manager",
       "capability": "project_management",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -232,7 +232,7 @@
     {
       "key": "product_owner",
       "capability": "analysis",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -262,7 +262,7 @@
     {
       "key": "architect",
       "capability": "architecture",
-      "model_ref": "tier-high",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 16,
       "timeout_secs": 300,
@@ -366,7 +366,7 @@
     {
       "key": "backend_engineer",
       "capability": "development",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -397,7 +397,7 @@
     {
       "key": "qa_engineer",
       "capability": "testing",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -421,7 +421,7 @@
     {
       "key": "reviewer",
       "capability": "testing",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -544,7 +544,7 @@
     {
       "key": "programme_manager",
       "capability": "program_management",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -599,7 +599,7 @@
     {
       "key": "business_analyst",
       "capability": "analysis",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -631,7 +631,7 @@
     {
       "key": "solution_architect",
       "capability": "architecture",
-      "model_ref": "tier-high",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 16,
       "timeout_secs": 300,
@@ -699,7 +699,7 @@
     {
       "key": "benefits_manager",
       "capability": "program_management",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -737,7 +737,7 @@
     {
       "key": "risk_manager",
       "capability": "program_management",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -765,7 +765,7 @@
     {
       "key": "quality_manager",
       "capability": "testing",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -814,7 +814,7 @@
     {
       "key": "kata_facilitator",
       "capability": "kata",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -845,7 +845,7 @@
     {
       "key": "strategic_architect",
       "capability": "architecture",
-      "model_ref": "tier-high",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 16,
       "timeout_secs": 300,
@@ -921,7 +921,7 @@
     {
       "key": "enterprise_architect",
       "capability": "architecture",
-      "model_ref": "tier-high",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 16,
       "timeout_secs": 300,
@@ -1006,7 +1006,7 @@
     {
       "key": "programme_architect",
       "capability": "architecture",
-      "model_ref": "tier-high",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 16,
       "timeout_secs": 300,
@@ -1091,7 +1091,7 @@
     {
       "key": "domain_architect",
       "capability": "architecture",
-      "model_ref": "tier-high",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 16,
       "timeout_secs": 300,
@@ -1171,7 +1171,7 @@
     {
       "key": "system_architect",
       "capability": "architecture",
-      "model_ref": "tier-high",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 16,
       "timeout_secs": 300,
@@ -1247,7 +1247,7 @@
     {
       "key": "authoring_manager",
       "capability": "project_management",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -1263,7 +1263,7 @@
     {
       "key": "content_researcher",
       "capability": "analysis",
-      "model_ref": "tier-low",
+      "model_ref": "small",
       "prompt_ref": "content_researcher@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -1278,7 +1278,7 @@
     {
       "key": "grounding_auditor",
       "capability": "analysis",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "grounding_auditor@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -1293,7 +1293,7 @@
     {
       "key": "copy_editor",
       "capability": "design",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "copy_editor@1",
       "max_iterations": 8,
       "timeout_secs": 300,
@@ -1307,7 +1307,7 @@
     {
       "key": "visual_designer",
       "capability": "design",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "visual_designer@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -1321,7 +1321,7 @@
     {
       "key": "benchmark_records",
       "capability": "analysis",
-      "model_ref": "tier-low",
+      "model_ref": "small",
       "prompt_ref": "benchmark_records@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -1335,7 +1335,7 @@
     {
       "key": "writer",
       "capability": "design",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "writer@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -1350,7 +1350,7 @@
     {
       "key": "visual_qa",
       "capability": "testing",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "visual_qa@1",
       "max_iterations": 12,
       "timeout_secs": 300,
@@ -1365,7 +1365,7 @@
     {
       "key": "verifier",
       "capability": "testing",
-      "model_ref": "tier-medium",
+      "model_ref": "medium",
       "prompt_ref": "verifier@1",
       "max_iterations": 12,
       "timeout_secs": 300,

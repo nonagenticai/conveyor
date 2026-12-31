@@ -11,7 +11,7 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
     standard in `crates/store/src/architecture.rs` (`seed_standard_tx`). Each baseline, target
     and standards entry is grounded in its OWN cited source paths: every cited path exists, every
     version token the entry names occurs in a cited file, and a named item occurs in a cited
-    file; the repository manifests are also cross-checked (Rust 1.100.0, axum 0.8.9, tokio
+    file; the repository manifests are also cross-checked (Rust 1.101.0, axum 0.8.9, tokio
     1.53.3, sqlx 0.9.0, rmcp 3.9.0, leptos 0.9.0-rc2, utoipa 6.0.0, pulldown-cmark 0.13.6,
     pgvector/pgvector:0.8.7-pg19, edoburu/pgbouncer:v1.26.1-p0, redis 8.10.1-alpine,
     cargo-leptos 0.3.11, wasm-bindgen 0.2.130, bevy_ecs 0.20.1).
@@ -249,7 +249,7 @@ DOC_SECTIONS = [
 ]
 
 VERSION_GROUNDING = [
-    ("rust-toolchain.toml", "1.100.0"),
+    ("rust-toolchain.toml", "1.101.0"),
     ("Cargo.toml", "0.8.9"),
     ("Cargo.toml", "1.53.3"),
     ("Cargo.toml", "0.9.0"),
@@ -755,7 +755,7 @@ def main() -> int:
                 errors,
             )
     d_blob = json.dumps(phase_d)
-    for needle in ("PostgreSQL 19", "MinIO", "conveyor-archimate-3.2-v1", "61 element kinds / 11 relationship kinds", "8930", "1.100.0", "0.8.7-pg19"):
+    for needle in ("PostgreSQL 19", "MinIO", "conveyor-archimate-3.2-v1", "61 element kinds / 11 relationship kinds", "8930", "1.101.0", "0.8.7-pg19"):
         if needle not in d_blob:
             errors.append(f"phase_d content does not carry the grounded standard {needle!r}")
     for rel, needle in VERSION_GROUNDING:

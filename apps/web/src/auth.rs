@@ -212,6 +212,64 @@ pub async fn dev_login(login: &str) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// Sign out of the console: clear the session-scoped refresh token and the PKCE keys, then end
+/// the session at the identity provider (`end_session_endpoint` with `client_id` and the origin
+/// root as `post_logout_redirect_uri`) — or, in dev-cookie mode, `POST /__dev/logout` and reload
+/// back into the signed-out boot.
+pub async fn sign_out(config: Option<Config>) -> Result<(), ApiError> {
+    let window = web_sys::window().ok_or_else(|| ApiError::Network("no window".into()))?;
+    clear_refresh_token();
+    if let Ok(storage) = session_storage() {
+        let _ = storage.remove_item(VERIFIER_KEY);
+        let _ = storage.remove_item(STATE_KEY);
+        let _ = storage.remove_item(RETURN_KEY);
+    }
+    match config {
+        Some(config) if config.dev_auth => dev_logout(&window).await,
+        Some(config) if !config.issuer.trim().is_empty() && !config.client_id.trim().is_empty() => {
+            let redirect = format!(
+                "{}{}",
+                window.location().origin().map_err(js)?,
+                REDIRECT_PATH
+            );
+            let url = format!(
+                "{}/protocol/openid-connect/logout?client_id={}&post_logout_redirect_uri={}",
+                config.issuer.trim_end_matches('/'),
+                encode(&config.client_id),
+                encode(&redirect),
+            );
+            window.location().set_href(&url).map_err(js)?;
+            Ok(())
+        }
+        Some(_) => {
+            window.location().set_href("/").map_err(js)?;
+            Ok(())
+        }
+        None => dev_logout(&window).await,
+    }
+}
+
+async fn dev_logout(window: &web_sys::Window) -> Result<(), ApiError> {
+    let init = RequestInit::new();
+    init.set_method("POST");
+    init.set_mode(RequestMode::SameOrigin);
+    init.set_credentials(RequestCredentials::SameOrigin);
+    let request = Request::new_with_str_and_init("/__dev/logout", &init).map_err(js)?;
+    let response = JsFuture::from(window.fetch_with_request(&request))
+        .await
+        .map_err(js)?;
+    let response: Response = response
+        .dyn_into()
+        .map_err(|_| ApiError::Network("dev logout did not return a Response".into()))?;
+    if !response.ok() {
+        return Err(ApiError::Forbidden(
+            "the server refused the dev sign-out (is CONVEYOR_DEV_AUTH on?)".into(),
+        ));
+    }
+    window.location().reload().map_err(js)?;
+    Ok(())
+}
+
 /// Redirect to Keycloak with an S256 challenge. The verifier stays in `sessionStorage`
 /// (never the token: the token is memory-only by design).
 pub fn begin_login(config: &Config) -> Result<(), ApiError> {

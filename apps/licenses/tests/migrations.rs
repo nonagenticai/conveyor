@@ -82,8 +82,8 @@ async fn migrate_creates_the_python_schema() {
     }
     // 0001 baseline + 0002 data-only backfill + 0003 fr-test unlimited plans + 0004 FR retirement
     // + 0005 plan entitlements and large-model plan + 0006 byo_mode retirement defaults
-    // + 0007 byo_mode contract drop.
-    assert_eq!(applied(&database.pool).await, 7);
+    // + 0007 byo_mode contract drop + 0008 the 1B standard cap and the unlimited plans.
+    assert_eq!(applied(&database.pool).await, 8);
 
     // The schema lock matches the migrated schema's post-0007 shape: no byo_mode column or
     // constraint anywhere, while tenant_app_byo_mode survives with its offering_code.
@@ -167,7 +167,7 @@ async fn byo_mode_columns_are_dropped() {
     db::migrate(&database.pool)
         .await
         .expect("apply the 0007 contract-drop migration");
-    assert_eq!(applied(&database.pool).await, 7);
+    assert_eq!(applied(&database.pool).await, 8);
 
     for table in ["offering", "tenant_app_byo_mode", "tenants"] {
         let columns: i64 = sqlx::query_scalar(
@@ -230,7 +230,7 @@ async fn migrate_is_idempotent() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("first migrate");
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 7);
+    assert_eq!(applied(&database.pool).await, 8);
 }
 
 /// @verify=BASELINEADOPT.1 — `baseline` adopts the Python schema by stamping only the baseline
@@ -414,8 +414,8 @@ async fn migrate_after_baseline_applies_the_backfill() {
         .expect("migrate after baseline");
     assert_eq!(
         applied(&database.pool).await,
-        7,
-        "0002, 0003, 0004, 0005, 0006 and 0007 are now applied"
+        8,
+        "0002 to 0008 are now applied"
     );
 
     let licences = holder_conveyor_licences(&database.pool).await;
@@ -435,7 +435,7 @@ async fn migrate_after_baseline_applies_the_backfill() {
 
     // A second migrate changes nothing.
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 7);
+    assert_eq!(applied(&database.pool).await, 8);
     assert_eq!(
         holder_conveyor_licences(&database.pool).await.len(),
         1,

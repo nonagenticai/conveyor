@@ -614,7 +614,7 @@ fn validate_name(name: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_provider(provider: &str) -> Result<String, String> {
+pub(crate) fn validate_provider(provider: &str) -> Result<String, String> {
     let trimmed = provider.trim().to_ascii_lowercase();
     if trimmed.is_empty() || trimmed.chars().count() > 64 {
         return Err("provider must be 1..=64 characters".to_owned());
@@ -628,7 +628,7 @@ fn validate_provider(provider: &str) -> Result<String, String> {
     Ok(trimmed)
 }
 
-fn validate_protocol(protocol: &str) -> Result<String, String> {
+pub(crate) fn validate_protocol(protocol: &str) -> Result<String, String> {
     match protocol.trim().to_ascii_lowercase().as_str() {
         "openai" => Ok("openai".to_owned()),
         "anthropic" => Ok("anthropic".to_owned()),
@@ -638,7 +638,7 @@ fn validate_protocol(protocol: &str) -> Result<String, String> {
     }
 }
 
-fn validate_model(model: &str) -> Result<String, String> {
+pub(crate) fn validate_model(model: &str) -> Result<String, String> {
     let trimmed = model.trim();
     if trimmed.is_empty() || trimmed.chars().count() > 200 {
         return Err("model must be 1..=200 characters".to_owned());

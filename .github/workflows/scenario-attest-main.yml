@@ -1,0 +1,52 @@
+# scenario-attest-main — which acceptance scenarios ran and passed on this main commit (#4598).
+#
+# `scenario-attest` in ci-public.yml judges a pull request at its head, and main merges by squash,
+# so that head never reaches main. This workflow reads the results of the merge-queue run that
+# tested the same commit and records one row per scenario of every acceptance manifest. The rules
+# are in scripts/ci/scenario_attest_main.py.
+#
+# It runs only on a push to main, so neither a pull request nor another branch can produce the
+# record. It is no required check and never delays a merge. A commit whose merge-queue run failed,
+# or whose tests were skipped, gets no record and a notice says why.
+name: scenario-attest-main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scenario-attest-main-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  scenario-attest-main:
+    name: Scenario attestation (main)
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      # Reads the merge-queue run and downloads its test results.
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: check the producer's own rules
+        run: bash scripts/ci/tests/scenario_attest_main.sh
+      - name: record which scenarios ran and passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT: ${{ runner.temp }}/scenario-attestation.json
+        run: python3 scripts/ci/scenario_attest_main.py --wait 600 --out "$OUT"
+      - name: upload the record
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scenario-attestation-${{ github.sha }}
+          path: ${{ runner.temp }}/scenario-attestation.json
+          if-no-files-found: ignore
+          retention-days: 90

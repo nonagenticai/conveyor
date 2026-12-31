@@ -131,7 +131,7 @@ kind column uses the four Technology-layer kinds of the profile (`node`, `system
 | TECH-B-08 | `technology_service` | laya System-1 decision service | `POST /v1/systemone`; 1500 ms default / 3 s hard budget; fail policy per decision policy; estate laya behind a Jev-compatible bridge on the DGX host | `docs/SPEC_V2.md` §7.2, §10.2 |
 | TECH-B-09 | `technology_service` | strata knowledge and memory service | `strata_rag` / `strata_ingest` via `knowledge.query`, `ingest.*`, `memory.consolidate`; never the system of record | `docs/SPEC_V2.md` §10.1, §10.2; `compose.yaml` |
 | TECH-B-10 | `system_software` | conveyor-server binary | `serve \| migrate \| worker \| admin`; Axum/Tokio/sqlx composition root; `BIND_ADDR 0.0.0.0:8930` | `apps/server/Cargo.toml`; `compose.yaml`; `Cargo.toml` |
-| TECH-B-11 | `system_software` | Rust 1.100.0 toolchain on Debian 12 slim | Rust 1.100.0 (edition 2024; rustfmt, clippy) on `mirror.gcr.io/library/debian:12-slim` pinned by digest; `ARG RUST_TOOLCHAIN=1.100.0` | `rust-toolchain.toml`; `Cargo.toml`; `Dockerfile` |
+| TECH-B-11 | `system_software` | Rust 1.101.0 toolchain on Debian 12 slim | Rust 1.101.0 (edition 2024; rustfmt, clippy) on `mirror.gcr.io/library/debian:12-slim` pinned by digest; `ARG RUST_TOOLCHAIN=1.101.0` | `rust-toolchain.toml`; `Cargo.toml`; `Dockerfile` |
 | TECH-B-12 | `technology_service` | MCP surface `/mcp` | `rmcp 3.9.0` streamable HTTP server/client; agent platform acts as an MCP consumer; licence bearer; MCP tasks | `Cargo.toml`; `docs/SPEC_V2.md` §0.3, §10.2 |
 | TECH-B-13 | `artifact` | Leptos web UI bundle (`apps/web`) | `conveyor-web`, Leptos `0.9.0-rc2` csr/WASM; `cargo-leptos 0.3.11`; `wasm-bindgen 0.2.130`; binaryen `version_123`; static site at `/out/site` | `docs/decisions/0001-ui-stack.md`; `apps/web/Cargo.toml`; `Cargo.toml`; `Dockerfile` |
 | TECH-B-14 | `artifact` | Gemba Walk client and game UI target | `apps/walk` static sub-site at `/walk/`; Bevy-only game UI decided (ADR 0027); `bevy_ecs =0.20.1` in `crates/walk-world` built to `wasm32-unknown-unknown` | `docs/decisions/0021-gemba-walk-client.md`; `docs/decisions/0027-bevy-game-ui.md`; `crates/walk-world/Cargo.toml`; `Dockerfile` |
@@ -159,7 +159,7 @@ that no source states, the item or §1.8 records GAP.
 | TECH-T-09 | `technology_service` | Inference and knowledge services | `inference-router` for text; `laya` on the DGX host for System-1; `strata_rag`/`strata_ingest` for knowledge; the conveyor hosts no model; every model call ledgered and budgeted | `docs/SPEC_V2.md` §7.2, §10.1, §10.2 |
 | TECH-T-10 | `artifact` | Deterministic render and publish path | `crates/render` deterministic SVG/PNG/PDF; publish-time Markdown to HTML via `pulldown-cmark 0.13.6` with raw HTML neutralised; documents byte-backed in MinIO under tenant prefixes | `Cargo.toml`; `crates/render/src/lib.rs`; `docs/SPEC_V2.md` §10.1 |
 | TECH-T-11 | `technology_service` | In-process agent loop and Executor seam | one internal agent loop (`agent.run`) configured by `capability_agent`; Executor seam (T0, D61); tools only through the broker; no external runtime dependency | `docs/SPEC_V2.md` §10.6, §10.2 |
-| TECH-T-12 | `artifact` | Technology standards catalogue (Phase D, HLD) | this `technology_standards` artefact is the applied standard set for build and runtime (Rust 1.100.0, PostgreSQL 19, PgBouncer, Redis, MinIO, Leptos, Bevy, rmcp, Debian 12 slim, port 8930) | `05-model/ADM-PHASES.md` §1; `crates/store/src/architecture.rs` `seed_standard_tx` |
+| TECH-T-12 | `artifact` | Technology standards catalogue (Phase D, HLD) | this `technology_standards` artefact is the applied standard set for build and runtime (Rust 1.101.0, PostgreSQL 19, PgBouncer, Redis, MinIO, Leptos, Bevy, rmcp, Debian 12 slim, port 8930) | `05-model/ADM-PHASES.md` §1; `crates/store/src/architecture.rs` `seed_standard_tx` |
 
 ### 1.3 `technology_standards` catalogue artefact (populated) `[S]`
 
@@ -170,7 +170,7 @@ every entry and the category lives in the entry value.
 
 | Entry | Category | Standard | Applied value | Source |
 |---|---|---|---|---|
-| TS-01 | language-toolchain | Rust toolchain pinned 1.100.0 | channel 1.100.0; edition 2024; workspace `rust-version` 1.100.0; components rustfmt, clippy | `rust-toolchain.toml`; `Cargo.toml`; `Dockerfile` |
+| TS-01 | language-toolchain | Rust toolchain pinned 1.101.0 | channel 1.101.0; edition 2024; workspace `rust-version` 1.101.0; components rustfmt, clippy | `rust-toolchain.toml`; `Cargo.toml`; `Dockerfile` |
 | TS-02 | server-runtime | Axum on Tokio | `axum 0.8.9`; `tokio 1.53.3`; `tower 0.5`; `tower-http 0.7.1`; single binary `conveyor` | `Cargo.toml`; `apps/server/Cargo.toml` |
 | TS-03 | database | PostgreSQL 19 with pgvector and sqlx 0.9.0 | `pgvector/pgvector:0.8.7-pg19`; `sqlx 0.9.0` (runtime-tokio, tls-rustls, postgres, migrate, macros, json, uuid, chrono, rust_decimal); `sqlx::migrate!` | `compose.yaml`; `Cargo.toml`; `migrations/README.md` |
 | TS-04 | pooling | PgBouncer v1.26.1-p0 transaction pooling | `edoburu/pgbouncer:v1.26.1-p0`; transaction mode; SCRAM; reset query per release | `compose.yaml`; `docs/SPEC.md` 5.9 Deployment |
@@ -250,7 +250,7 @@ technology, the relationship and its evidence.
 | `TECH-B-10` | `TECH-B-07` | calls | inference-router for text |
 | `TECH-B-10` | `TECH-B-08` | calls | laya on the DGX host for System-1 |
 | `TECH-B-10` | `TECH-B-09` | calls | `strata_rag` / `strata_ingest` for knowledge |
-| `TECH-B-10` | `TECH-B-11` | built with | Rust 1.100.0 on Debian 12 slim; one image serves API + static web + walk wasm |
+| `TECH-B-10` | `TECH-B-11` | built with | Rust 1.101.0 on Debian 12 slim; one image serves API + static web + walk wasm |
 | `TECH-B-10` | `TECH-B-12` | exposes | MCP surface `/mcp`; rmcp 3.9.0 streamable HTTP server/client |
 | `TECH-B-10` | `TECH-B-16` | hosts | in-process tool broker; no sidecar, no new port |
 | `TECH-B-10` | `TECH-B-18` | applies | `sqlx::migrate!` embeds migrations/; an applied migration is never edited |

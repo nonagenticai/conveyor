@@ -1,9 +1,10 @@
-//! S5.1 — meeting live events and agent-seat actor checks.
+//! S5.1 — meeting live events and seat-holder actor checks.
 //!
 //! `meetings.schedule`, `meetings.invite`, `meetings.respond`, `meetings.agenda_add` and
 //! `meetings.position` each append exactly one `meeting:{id}` outbox event in the same
-//! transaction as the mutation; an agent seat (`actor_kind = "agent"`) may only record its own
-//! position and its own attendance response; a human caller keeps the pre-existing path.
+//! transaction as the mutation. A participant's response and position are recorded only by
+//! that participant, a recorded delegate, or the holder of a `job_binding` seat — every other
+//! caller is refused `403 not_seat_holder` (#4410, MEETSEAT.1–4).
 //!
 //! `cargo test -p conveyor-actions --test meetings_live_events`.
 
@@ -406,6 +407,50 @@ async fn call_as_agent(
     Ok(outcome.body["output"].clone())
 }
 
+/// A direct engine invocation acting as a human principal (`actor_kind = "user"`).
+fn human_request(actor: Uuid, action: &str, input: Value) -> conveyor_actions::InvokeRequest {
+    conveyor_actions::InvokeRequest {
+        credential_alias: None,
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: actor,
+        actor_kind: "user".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Internal,
+        request_id: Some(format!("rid-human-{action}")),
+        trace_id: None,
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None,
+    }
+}
+
+async fn call_as_human(
+    f: &meetings::Fixture,
+    actor: Uuid,
+    action: &str,
+    input: Value,
+) -> Result<Value, conveyor_actions::ActionError> {
+    let outcome = conveyor_actions::invoke(
+        &f.pg.runtime,
+        conveyor_actions::registry(),
+        f.seeded.tenant,
+        human_request(actor, action, input),
+    )
+    .await?;
+    assert!(
+        matches!(outcome.status, 200 | 201),
+        "{action}: status {} — {}",
+        outcome.status,
+        outcome.body
+    );
+    Ok(outcome.body["output"].clone())
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn an_agent_seat_records_only_its_own_position_and_response() {
     let f = meetings::fixture().await;
@@ -586,7 +631,7 @@ async fn an_agent_position_holder_owns_that_binding_and_no_other_seat() {
     let agent = agent_principal(&f).await;
 
     // An active procedure binding (no capability agent), so only the position-holder branch of
-    // `agent_owns_participant_tx` can authorize it.
+    // `holds_participant_tx` can authorize it.
     let held_binding = job_binding(&f.pg, tenant).await;
     sqlx::query(
         "INSERT INTO position
@@ -775,8 +820,352 @@ async fn an_agent_position_holder_owns_that_binding_and_no_other_seat() {
     );
 }
 
+/// @verify=MEETSEAT.1 — a human cannot record another person's attendance response.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_human_caller_keeps_the_existing_path() {
+async fn a_human_cannot_record_another_participants_attendance_response() {
+    let f = meetings::fixture().await;
+    let bob = meetings::member(&f.pg, f.seeded.tenant_id, "dev:bob").await;
+    let meeting = meetings::schedule(&f, "board", Some(meetings::policy()), None).await;
+    let meeting_id = meetings::id_of(&meeting);
+    meetings::open(&f, &meeting_id).await;
+    meetings::invite(&f, &meeting_id, "app_user", bob, "member", None).await;
+
+    let refused = call_as_human(
+        &f,
+        f.seeded.user_id,
+        "meetings.respond",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "app_user",
+            "participant_id": bob,
+            "response": "declined",
+        }),
+    )
+    .await
+    .expect_err("a human cannot answer for another participant");
+    assert_eq!(refused.status, 403, "{refused:?}");
+    assert_eq!(refused.code, "not_seat_holder");
+
+    let state: String = sqlx::query_scalar(
+        "SELECT response_state FROM meeting_attendance
+          WHERE tenant_id = $1 AND meeting_id = $2 AND participant_kind = 'app_user'
+            AND participant_id = $3",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(Uuid::parse_str(&meeting_id).expect("meeting uuid"))
+    .bind(bob)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("B's attendance row");
+    assert_eq!(state, "none", "B's attendance response is unchanged");
+}
+
+/// @verify=MEETSEAT.2 — a human cannot cast another participant's position, and the close does
+/// not count the refused attempt.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_human_cannot_cast_another_participants_position() {
+    let f = meetings::fixture().await;
+    let bob = meetings::member(&f.pg, f.seeded.tenant_id, "dev:bob").await;
+    let meeting = meetings::schedule(&f, "board", Some(meetings::policy()), None).await;
+    let meeting_id = meetings::id_of(&meeting);
+    meetings::open(&f, &meeting_id).await;
+    let approval = meetings::approval(&f.pg, f.seeded.tenant_id, json!([])).await;
+    let item = meetings::agenda_add(&f, &meeting_id, "approval", approval, json!([])).await;
+    let item_id = meetings::id_of(&item);
+    meetings::invite(&f, &meeting_id, "app_user", bob, "member", None).await;
+    meetings::respond(&f, &meeting_id, "app_user", bob, "accepted").await;
+
+    let refused = call_as_human(
+        &f,
+        f.seeded.user_id,
+        "meetings.position",
+        json!({
+            "meeting_id": meeting_id,
+            "agenda_item_id": item_id,
+            "participant_kind": "app_user",
+            "participant_id": bob,
+            "stance": "approve",
+            "surface": "web",
+        }),
+    )
+    .await
+    .expect_err("a human cannot cast another participant's position");
+    assert_eq!(refused.status, 403, "{refused:?}");
+    assert_eq!(refused.code, "not_seat_holder");
+
+    let positions: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM meeting_position
+          WHERE tenant_id = $1 AND agenda_item_id = $2 AND participant_id = $3",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(Uuid::parse_str(&item_id).expect("item uuid"))
+    .bind(bob)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("count positions for B");
+    assert_eq!(positions, 0, "no position is recorded for B");
+
+    let closed = call_as_human(
+        &f,
+        f.seeded.user_id,
+        "meetings.close_item",
+        json!({"meeting_id": meeting_id, "agenda_item_id": item_id}),
+    )
+    .await
+    .expect("closing an item with no positions defers it");
+    assert_eq!(closed["item"]["outcome"], "deferred", "{closed}");
+    assert_eq!(closed["item"]["defer_reason"], "no_positions", "{closed}");
+    assert_eq!(closed["counted_positions"], 0, "{closed}");
+    let decisions: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval_decision WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(approval)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("count approval decisions");
+    assert_eq!(decisions, 0, "the close counts no refused attempt");
+    let status: String =
+        sqlx::query_scalar("SELECT status FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(f.seeded.tenant_id)
+            .bind(approval)
+            .fetch_one(&f.pg.super_pool)
+            .await
+            .expect("approval status");
+    assert_eq!(status, "pending", "the linked approval is untouched");
+}
+
+/// @verify=MEETSEAT.3 — a human who does not hold a job_binding seat cannot act for it; its
+/// holder can.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_human_cannot_claim_an_unheld_job_binding_seat() {
+    let f = meetings::fixture().await;
+    let meeting = meetings::schedule(&f, "board", Some(meetings::policy()), None).await;
+    let meeting_id = meetings::id_of(&meeting);
+    meetings::open(&f, &meeting_id).await;
+    let approval = meetings::approval(&f.pg, f.seeded.tenant_id, json!([])).await;
+    let item = meetings::agenda_add(&f, &meeting_id, "approval", approval, json!([])).await;
+    let item_id = meetings::id_of(&item);
+    let binding = job_binding(&f.pg, f.seeded.tenant_id).await;
+    meetings::invite(&f, &meeting_id, "job_binding", binding, "member", None).await;
+
+    let refused = call_as_human(
+        &f,
+        f.seeded.user_id,
+        "meetings.position",
+        json!({
+            "meeting_id": meeting_id,
+            "agenda_item_id": item_id,
+            "participant_kind": "job_binding",
+            "participant_id": binding,
+            "stance": "approve",
+            "surface": "web",
+        }),
+    )
+    .await
+    .expect_err("a human cannot vote for a job binding they do not hold");
+    assert_eq!(refused.status, 403, "{refused:?}");
+    assert_eq!(refused.code, "not_seat_holder");
+
+    let refused_response = call_as_human(
+        &f,
+        f.seeded.user_id,
+        "meetings.respond",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "job_binding",
+            "participant_id": binding,
+            "response": "accepted",
+        }),
+    )
+    .await
+    .expect_err("a human cannot answer for a job binding they do not hold");
+    assert_eq!(refused_response.status, 403, "{refused_response:?}");
+    assert_eq!(refused_response.code, "not_seat_holder");
+
+    // The holder of the seat pinned on the binding may act for it.
+    sqlx::query(
+        "INSERT INTO position (tenant_id, chain, scope_kind, holder_user_id, binding_id, title)
+         VALUES ($1, 'change', 'tenant', $2, $3, 'Job seat holder')",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(f.seeded.user_id)
+    .bind(binding)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("the binding's holder position");
+    let allowed = call_as_human(
+        &f,
+        f.seeded.user_id,
+        "meetings.respond",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "job_binding",
+            "participant_id": binding,
+            "response": "accepted",
+        }),
+    )
+    .await
+    .expect("the holder answers for the binding");
+    assert_eq!(allowed["participant_id"], binding.to_string(), "{allowed}");
+    assert_eq!(allowed["response_state"], "accepted", "{allowed}");
+}
+
+/// @verify=MEETSEAT.4 — a participant records their own response and position, and the close
+/// counts their position.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_participant_records_their_own_response_and_position() {
+    let f = meetings::fixture().await;
+    let bob = meetings::member(&f.pg, f.seeded.tenant_id, "dev:bob").await;
+    let meeting = meetings::schedule(&f, "board", Some(meetings::policy()), None).await;
+    let meeting_id = meetings::id_of(&meeting);
+    meetings::open(&f, &meeting_id).await;
+    let approval = meetings::approval(&f.pg, f.seeded.tenant_id, json!([])).await;
+    let item = meetings::agenda_add(&f, &meeting_id, "approval", approval, json!([])).await;
+    let item_id = meetings::id_of(&item);
+    meetings::invite(&f, &meeting_id, "app_user", bob, "member", None).await;
+
+    let response = call_as_human(
+        &f,
+        bob,
+        "meetings.respond",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "app_user",
+            "participant_id": bob,
+            "response": "accepted",
+        }),
+    )
+    .await
+    .expect("a participant answers for their own seat");
+    assert_eq!(response["response_state"], "accepted", "{response}");
+
+    let position = call_as_human(
+        &f,
+        bob,
+        "meetings.position",
+        json!({
+            "meeting_id": meeting_id,
+            "agenda_item_id": item_id,
+            "participant_kind": "app_user",
+            "participant_id": bob,
+            "stance": "approve",
+            "surface": "web",
+        }),
+    )
+    .await
+    .expect("a participant records their own position");
+    assert_eq!(position["stance"], "approve", "{position}");
+
+    let closed = call_as_human(
+        &f,
+        bob,
+        "meetings.close_item",
+        json!({"meeting_id": meeting_id, "agenda_item_id": item_id}),
+    )
+    .await
+    .expect("the item closes on the participant's own position");
+    assert_eq!(closed["item"]["outcome"], "decision", "{closed}");
+    assert_eq!(closed["counted_positions"], 1, "{closed}");
+    assert_eq!(closed["decisions_written"], 1, "{closed}");
+    assert_eq!(closed["approval_status"], "approved", "{closed}");
+}
+
+/// A recorded delegate (`delegated_from` on the delegate's attendance row) may act for the
+/// participant who delegated to them, and for no other seat.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_recorded_delegate_can_answer_for_the_delegator() {
+    let f = meetings::fixture().await;
+    let bob = meetings::member(&f.pg, f.seeded.tenant_id, "dev:bob").await;
+    let carol = meetings::member(&f.pg, f.seeded.tenant_id, "dev:carol").await;
+    let meeting = meetings::schedule(&f, "board", Some(meetings::policy()), None).await;
+    let meeting_id = meetings::id_of(&meeting);
+    meetings::open(&f, &meeting_id).await;
+    let approval = meetings::approval(&f.pg, f.seeded.tenant_id, json!([])).await;
+    let item = meetings::agenda_add(&f, &meeting_id, "approval", approval, json!([])).await;
+    let item_id = meetings::id_of(&item);
+
+    // Alice (the chair) invites bob as her recorded delegate, and carol as an ordinary seat.
+    let alice_attendance =
+        meetings::invite(&f, &meeting_id, "app_user", f.seeded.user_id, "chair", None).await;
+    let from = Uuid::parse_str(&meetings::id_of(&alice_attendance)).expect("attendance uuid");
+    let (status, out) = meetings::call(
+        &f.running,
+        "meetings.invite",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "app_user",
+            "participant_id": bob,
+            "seat": "delegate",
+            "delegated_from": from,
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 201, "invite the delegate: {out}");
+    meetings::invite(&f, &meeting_id, "app_user", carol, "member", None).await;
+
+    // Bob records the chair's response and position as her recorded delegate.
+    let response = call_as_human(
+        &f,
+        bob,
+        "meetings.respond",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "app_user",
+            "participant_id": f.seeded.user_id,
+            "response": "accepted",
+        }),
+    )
+    .await
+    .expect("a recorded delegate answers for the delegator");
+    assert_eq!(
+        response["participant_id"],
+        f.seeded.user_id.to_string(),
+        "{response}"
+    );
+    let position = call_as_human(
+        &f,
+        bob,
+        "meetings.position",
+        json!({
+            "meeting_id": meeting_id,
+            "agenda_item_id": item_id,
+            "participant_kind": "app_user",
+            "participant_id": f.seeded.user_id,
+            "stance": "approve",
+            "surface": "web",
+        }),
+    )
+    .await
+    .expect("a recorded delegate records the delegator's position");
+    assert_eq!(
+        position["participant_id"],
+        f.seeded.user_id.to_string(),
+        "{position}"
+    );
+
+    // The delegate link is to the chair alone: carol's seat is not bob's to answer for.
+    let refused = call_as_human(
+        &f,
+        bob,
+        "meetings.respond",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "app_user",
+            "participant_id": carol,
+            "response": "declined",
+        }),
+    )
+    .await
+    .expect_err("a delegate cannot answer for another seat");
+    assert_eq!(refused.status, 403, "{refused:?}");
+    assert_eq!(refused.code, "not_seat_holder");
+}
+
+/// The old impersonation path is closed: a human caller records only their own seat.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_human_caller_records_only_their_own_seat() {
     let f = meetings::fixture().await;
     let bob = meetings::member(&f.pg, f.seeded.tenant_id, "dev:bob").await;
     let meeting = meetings::schedule(&f, "board", Some(meetings::policy()), None).await;
@@ -786,16 +1175,65 @@ async fn a_human_caller_keeps_the_existing_path() {
     let item_out = meetings::agenda_add(&f, &meeting_id, "register_item", item, json!([])).await;
     let item_id = meetings::id_of(&item_out);
     meetings::invite(&f, &meeting_id, "app_user", bob, "member", None).await;
-    let bob_str = bob.to_string();
 
-    // The signed-in human (alice, `actor_kind = "user"`) keeps recording another attendee's
-    // response and position exactly as before the agent-seat check.
-    let response = meetings::respond(&f, &meeting_id, "app_user", bob, "accepted").await;
+    // Alice cannot answer or vote for bob.
+    let refused_response = call_as_human(
+        &f,
+        f.seeded.user_id,
+        "meetings.respond",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "app_user",
+            "participant_id": bob,
+            "response": "accepted",
+        }),
+    )
+    .await
+    .expect_err("a human cannot answer for another attendee");
+    assert_eq!(refused_response.status, 403, "{refused_response:?}");
+    assert_eq!(refused_response.code, "not_seat_holder");
+    let refused_position = call_as_human(
+        &f,
+        f.seeded.user_id,
+        "meetings.position",
+        json!({
+            "meeting_id": meeting_id,
+            "agenda_item_id": item_id,
+            "participant_kind": "app_user",
+            "participant_id": bob,
+            "stance": "approve",
+            "surface": "web",
+        }),
+    )
+    .await
+    .expect_err("a human cannot vote for another attendee");
+    assert_eq!(refused_position.status, 403, "{refused_position:?}");
+    assert_eq!(refused_position.code, "not_seat_holder");
+
+    // Alice still answers and votes for her own seat.
+    meetings::invite(
+        &f,
+        &meeting_id,
+        "app_user",
+        f.seeded.user_id,
+        "member",
+        None,
+    )
+    .await;
+    let response =
+        meetings::respond(&f, &meeting_id, "app_user", f.seeded.user_id, "accepted").await;
     assert_eq!(response["response_state"], "accepted", "{response}");
-    assert_eq!(response["participant_id"], bob_str.as_str(), "{response}");
-    let position =
-        meetings::position(&f, &meeting_id, &item_id, "app_user", bob, "approve", "web").await;
-    assert_eq!(position["participant_id"], bob_str.as_str(), "{position}");
+    let position = meetings::position(
+        &f,
+        &meeting_id,
+        &item_id,
+        "app_user",
+        f.seeded.user_id,
+        "approve",
+        "web",
+    )
+    .await;
+    assert_eq!(position["participant_id"], f.seeded.user_id.to_string());
 }
 
 #[test]
