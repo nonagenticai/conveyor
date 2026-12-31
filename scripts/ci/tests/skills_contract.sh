@@ -470,8 +470,8 @@ for tok in 'preflight.yml' 'early-gate.sh' 'install-hooks.sh' 'push-check.sh' \
   '#2803' '#2804' '#2805' 'merge_proven.py' 'checks-fast' 'checks-shard' 'checks-merge'; do
   grep -qF -- "$tok" docs/plans/03-DELIVERY.md || docs_missing="$docs_missing [03-DELIVERY:$tok]"
 done
-grep -qF 'no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks' \
-  docs/plans/03-DELIVERY.md || docs_missing="$docs_missing [03-DELIVERY:nine-context-sentence]"
+grep -qF 'checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate' \
+  docs/plans/03-DELIVERY.md || docs_missing="$docs_missing [03-DELIVERY:eight-context-sentence]"
 for tok in 'install-hooks.sh' 'early-gate.sh' 'preflight.yml' \
   'Every dispatch names a type the session already lists' \
   'block-shared-root-commit.py' 'block-unissued-pr.py' 'block-over-cap-lane.py' \

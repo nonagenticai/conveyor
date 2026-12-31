@@ -27,10 +27,12 @@ use crate::contract::schemas::{
     Body_activate_inference_policy_api_admin_tenants__tenant_id__inference_policy_activate_post,
     HTTPValidationError,
 };
+use crate::platform_model;
 use crate::policy::PLATFORM_MODEL;
 use crate::routing::Refusal;
 use crate::state::AppState;
 use crate::tenant_provider::{self, ProviderError};
+use crate::tiers::PaidTier;
 use std::time::Instant;
 
 /// The reference's `Depends(require_admin)`: 404 / 503 / 401 / 403, or the principal.
@@ -1654,4 +1656,264 @@ pub async fn get_laya_quality_summary(
         }
         Err(error) => internal(error),
     }
+}
+
+// ── the operator's provider, model and token for the paid tiers ──────────────────────────────
+
+/// Only the platform's own administrator may see or change what the platform pays for.
+async fn require_super_admin(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<AdminPrincipal, Refusal> {
+    let principal = require_admin(state, headers).await?;
+    if principal.kind != crate::admin_auth::AdminKind::SuperAdmin {
+        return Err(forbidden_admin());
+    }
+    Ok(principal)
+}
+
+fn paid_tier(raw: &str) -> Result<PaidTier, Refusal> {
+    PaidTier::from_model(raw).ok_or_else(|| {
+        Refusal::detail(
+            StatusCode::NOT_FOUND,
+            "tier must be 'large' or 'extra-large'",
+            "tier_unknown",
+        )
+    })
+}
+
+/// Serve a saved change on this replica now; the others follow within the poll interval.
+async fn apply_platform_models(state: &AppState, pool: &sqlx::PgPool) -> Result<(), Response> {
+    match platform_model::refresh(state.router(), pool, provider_sealer(state).as_ref()).await {
+        Ok(crate::routing::ReloadOutcome::Rejected { reason }) => Err(Refusal::detail(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("the selection is saved but could not be applied: {reason}"),
+            "platform_model_not_applied",
+        )
+        .into_response()),
+        Ok(_) => Ok(()),
+        Err(error) => Err(internal(error)),
+    }
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/platform-models",
+    tag = "admin-platform",
+    summary = "List what serves the paid tiers",
+    responses((status = 200, body = inline(AnyObject)))
+)]
+pub async fn list_platform_models(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(refusal) = require_super_admin(&state, &headers).await {
+        return refusal.into_response();
+    }
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let rows = match platform_model::list(pool).await {
+        Ok(rows) => rows,
+        Err(error) => return internal(error),
+    };
+    let base = state.router().base_catalog();
+    let models: Vec<Value> = PaidTier::ALL
+        .into_iter()
+        .map(|tier| {
+            rows.iter()
+                .find(|row| row.tier == tier.model())
+                .map_or_else(
+                    || platform_model::catalog_json(&base, tier),
+                    platform_model::PlatformModelRow::metadata_json,
+                )
+        })
+        .collect();
+    Json(json!({"models": models})).into_response()
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/admin/platform-models/{tier}",
+    tag = "admin-platform",
+    summary = "Select the provider, model and token for a paid tier",
+    params(("tier" = String, Path)),
+    request_body = serde_json::Value,
+    responses(
+        (status = 200, body = inline(AnyObject)),
+        (status = 422, body = inline(AnyObject))
+    )
+)]
+pub async fn put_platform_model(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(tier): Path<String>,
+    body: Bytes,
+) -> Response {
+    let principal = match require_super_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let tier = match paid_tier(&tier) {
+        Ok(tier) => tier,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let document: Value = match axum::Json::<Value>::from_bytes(&body) {
+        Ok(axum::Json(document)) => document,
+        Err(_) => return invalid_json().into_response(),
+    };
+    let input = match platform_model::parse_input(&document, &state.config().byo_base_url_allowlist)
+    {
+        Ok(input) => input,
+        Err(message) => return provider_error(ProviderError::Invalid(message)),
+    };
+    let row = match platform_model::upsert(
+        pool,
+        provider_sealer(&state).as_ref(),
+        &state.router().base_catalog(),
+        tier,
+        &input,
+        &provider_actor(&principal),
+    )
+    .await
+    {
+        Ok(row) => row,
+        Err(error) => return provider_error(error),
+    };
+    match apply_platform_models(&state, pool).await {
+        Ok(()) => Json(row.metadata_json()).into_response(),
+        Err(response) => response,
+    }
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/admin/platform-models/{tier}",
+    tag = "admin-platform",
+    summary = "Return a paid tier to the catalog's own provider",
+    params(("tier" = String, Path)),
+    responses(
+        (status = 200, body = inline(AnyObject)),
+        (status = 404, body = inline(AnyObject))
+    )
+)]
+pub async fn delete_platform_model(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(tier): Path<String>,
+) -> Response {
+    let principal = match require_super_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let tier = match paid_tier(&tier) {
+        Ok(tier) => tier,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    match platform_model::delete(pool, tier, &provider_actor(&principal)).await {
+        Ok(true) => {}
+        Ok(false) => {
+            return Refusal::detail(
+                StatusCode::NOT_FOUND,
+                "no selection is stored for this tier",
+                "platform_model_not_found",
+            )
+            .into_response();
+        }
+        Err(error) => return internal(error),
+    }
+    match apply_platform_models(&state, pool).await {
+        Ok(()) => Json(platform_model::catalog_json(
+            &state.router().base_catalog(),
+            tier,
+        ))
+        .into_response(),
+        Err(response) => response,
+    }
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/admin/platform-models/{tier}/test",
+    tag = "admin-platform",
+    summary = "Call the provider that serves a paid tier",
+    params(("tier" = String, Path)),
+    responses(
+        (status = 200, body = inline(AnyObject)),
+        (status = 404, body = inline(AnyObject))
+    )
+)]
+pub async fn test_platform_model(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(tier): Path<String>,
+) -> Response {
+    let principal = match require_super_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let tier = match paid_tier(&tier) {
+        Ok(tier) => tier,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let Some((provider, model)) = state.router().alias_provider(tier.model()) else {
+        return Refusal::detail(
+            StatusCode::NOT_FOUND,
+            "no provider serves this tier",
+            "platform_model_not_found",
+        )
+        .into_response();
+    };
+    let request =
+        serde_json::from_value::<crate::contract::schemas::ChatCompletionRequest>(json!({
+            "model": tier.model(),
+            "messages": [{"role": "user", "content": "Reply with the word ok."}],
+            "max_tokens": 16,
+        }))
+        .expect("a minimal completion request");
+    let started = Instant::now();
+    let result = provider.complete(&request, Some(model.as_str())).await;
+    let latency_ms = started.elapsed().as_millis() as i64;
+    // A vendor's error body may quote the token, so no body is relayed or audited.
+    let error = result.as_ref().err().map(|error| match error {
+        crate::provider::UpstreamError::Status {
+            status: 401 | 403, ..
+        } => "the provider refused the API token".to_owned(),
+        crate::provider::UpstreamError::Status { status, .. } => {
+            format!("the provider answered HTTP {status}; check the model name and the base URL")
+        }
+        crate::provider::UpstreamError::BadRequest { .. } => {
+            "the provider rejected the request; check the model name".to_owned()
+        }
+        other => other.describe(),
+    });
+    let answer = json!({
+        "ok": error.is_none(),
+        "provider": provider.name(),
+        "model": model,
+        "latency_ms": latency_ms,
+        "error": error,
+    });
+    if let Err(error) = platform_model::audit(
+        pool,
+        tier,
+        "test",
+        &provider_actor(&principal),
+        answer.clone(),
+    )
+    .await
+    {
+        tracing::warn!(%error, "platform model test not audited");
+    }
+    Json(answer).into_response()
 }

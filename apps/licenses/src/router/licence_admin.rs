@@ -49,7 +49,7 @@ use utoipa::ToSchema;
 use crate::auth::{User, get_tenant_id, require_any_realm_role};
 use crate::billing::metering::{
     BILLING_SENTINEL_TENANT_IDS, METERING_FAILURE_MARKER, METERING_RECONCILE_PATH,
-    MeteringProvisioner, UNLIMITED_TOKEN_BUDGET_CAP, effective_metering_values,
+    MeteringProvisioner, effective_metering_values, licence_budget_cap,
 };
 use crate::commands::reconcile_metering::{MeteringReconcileResult, run_metering_reconcile};
 use crate::db::internal_reads::effective_status;
@@ -856,9 +856,8 @@ fn spawn_plan_metering_push(state: &AppState, license_id: uuid::Uuid) {
 }
 
 /// Re-push BOTH billing mirrors (token budget + request quota) for one licence after a plan
-/// change. Unlimited (`None`) is expressed as an ACTIVE budget with
-/// [`UNLIMITED_TOKEN_BUDGET_CAP`] — the Rust inference-router refuses `no_active_budget` —
-/// and as a deleted quota-config row.
+/// change. [`licence_budget_cap`] decides the budget row (a plan that owes none has a stale one
+/// torn down); an unlimited quota is pushed as `null`, which keeps the row billing attributes spend by.
 async fn push_plan_metering(
     pool: sqlx::PgPool,
     metering: Arc<MeteringProvisioner>,
@@ -903,22 +902,54 @@ async fn push_plan_metering(
             "plan-change token budget push skipped: sentinel tenant"
         );
     } else {
-        let cap = match effective_budget {
-            Some(value) if value >= 0 => i64::from(value),
-            _ => UNLIMITED_TOKEN_BUDGET_CAP,
+        budget_ok = match licence_budget_cap(&row.plan_code, effective_budget) {
+            Some(cap) => {
+                metering
+                    .push_token_budget(license_id, tenant, cap, authorization.as_deref())
+                    .await
+            }
+            None => match billing.as_ref() {
+                Some(billing) => {
+                    billing
+                        .teardown_budget(&tenant_key, &license_id.to_string())
+                        .await
+                }
+                None => false,
+            },
         };
-        budget_ok = metering
-            .push_token_budget(license_id, tenant, cap, authorization.as_deref())
-            .await;
+        match crate::db::addons::active_paid_addon_cap(&pool, license_id).await {
+            Ok(Some(addon_cap)) => {
+                budget_ok = budget_ok
+                    && metering
+                        .push_paid_only_budget(
+                            license_id,
+                            tenant,
+                            addon_cap,
+                            authorization.as_deref(),
+                        )
+                        .await;
+            }
+            Ok(None) => {}
+            Err(error) => {
+                tracing::error!(
+                    marker = METERING_FAILURE_MARKER,
+                    license = %license_id,
+                    %error,
+                    repair = METERING_RECONCILE_PATH,
+                    "plan-change paid add-on lookup failed"
+                );
+                budget_ok = false;
+            }
+        }
     }
 
     let quota_ok = match effective_quota {
-        Some(value) if value >= 0 => {
+        value if value.is_none_or(|value| value >= 0) => {
             metering
                 .push_quota_config(
                     license_id,
                     tenant,
-                    i64::from(value),
+                    value.map(i64::from),
                     Some(row.app_id),
                     row.app_name.as_deref(),
                     authorization.as_deref(),
@@ -1027,8 +1058,8 @@ fn spawn_effective_budget_push(
 /// `push_effective_token_budgets(license_ids=[id], reason=...)`, one licence.
 ///
 /// The reference's legs, in its order: the LIVE selection, the money-tenant skip, billing's
-/// sentinel skip, then `effective_metering_values` — a value `>= 0` pushes `POST /api/budget`,
-/// `None`/negative tears the stale cap down. A failure is never propagated: it logs
+/// sentinel skip, then [`licence_budget_cap`] — a cap (unlimited included) pushes
+/// `POST /api/budget`, a licence that owes no row has a stale one torn down. A failure is never propagated: it logs
 /// [`METERING_FAILURE_MARKER`] and clears `metering_verified_at` so the reconcile sweep
 /// selects and repairs the licence.
 async fn push_effective_budget(
@@ -1082,19 +1113,14 @@ async fn push_effective_budget(
         return;
     }
 
-    let applied = match budget.filter(|value| *value >= 0) {
+    let mut applied = match licence_budget_cap(&row.plan_code, budget) {
         Some(budget_tokens) => {
             let authorization = metering.authorization().await;
             metering
-                .push_token_budget(
-                    license_id,
-                    tenant,
-                    i64::from(budget_tokens),
-                    authorization.as_deref(),
-                )
+                .push_token_budget(license_id, tenant, budget_tokens, authorization.as_deref())
                 .await
         }
-        // `None` (unlimited) and a negative value both owe a TEARDOWN: a cap left active in
+        // A tenant-pooled plan and a corrupt negative value own no row: a cap left active in
         // billing would keep enforcing a limit the licence no longer has.
         None => match billing.as_ref() {
             Some(billing) => {
@@ -1107,6 +1133,26 @@ async fn push_effective_budget(
             None => false,
         },
     };
+    match crate::db::addons::active_paid_addon_cap(&pool, license_id).await {
+        Ok(Some(addon_cap)) => {
+            let authorization = metering.authorization().await;
+            applied = applied
+                && metering
+                    .push_paid_only_budget(license_id, tenant, addon_cap, authorization.as_deref())
+                    .await;
+        }
+        Ok(None) => {}
+        Err(error) => {
+            tracing::error!(
+                marker = METERING_FAILURE_MARKER,
+                license = %license_id,
+                %error,
+                repair = METERING_RECONCILE_PATH,
+                "token budget re-push paid add-on lookup failed"
+            );
+            applied = false;
+        }
+    }
 
     if applied {
         tracing::info!(

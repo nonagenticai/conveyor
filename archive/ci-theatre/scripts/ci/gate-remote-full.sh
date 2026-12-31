@@ -166,7 +166,7 @@ else
   echo "provision: betterleaks $BL_VERSION missing; install the pinned release (https://github.com/betterleaks/betterleaks)" >&2
   fail=1
 fi
-toolchain="1.100.0"
+toolchain="1.101.0"
 if [ -f "$HOME/gate/$REPO_NAME/rust-toolchain.toml" ]; then
   got="$(sed -n 's/^channel[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' "$HOME/gate/$REPO_NAME/rust-toolchain.toml" | head -1)"
   [ -n "$got" ] && toolchain="$got"

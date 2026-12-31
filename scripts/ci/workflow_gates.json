@@ -8,18 +8,17 @@
     },
     "bevy.yml": {
       "class": "pr-path-non-required",
-      "reason": "Runs on pushes to issue/** and bevy/** PR branches plus workflow_dispatch; no pull_request/merge_group trigger and no required context.",
+      "reason": "Runs on a game-input path-filtered pull_request and workflow_dispatch only; no merge_group trigger and no required context.",
       "required_contexts": []
     },
     "ci-public.yml": {
       "class": "required-gate",
-      "reason": "PR, merge_group, main push and dispatch workflow whose jobs provide seven required status contexts; the checks aggregator is workflow-local and gates the PR path.",
+      "reason": "PR, merge_group, main push and dispatch workflow whose jobs provide six required status contexts; the checks aggregator is workflow-local and gates the PR path.",
       "required_contexts": [
         "checks",
         "checks-fast",
         "secret-scan",
         "no-private-refs",
-        "design-pack",
         "image",
         "service-image"
       ],
@@ -36,11 +35,6 @@
     "coding-claude-ci.yml": {
       "class": "non-pr-event",
       "reason": "Manual workflow_dispatch only; produces no required context.",
-      "required_contexts": []
-    },
-    "design-pack-publish.yml": {
-      "class": "non-pr-event",
-      "reason": "Main push paths, daily schedule and workflow_dispatch to publish the design pack; no PR trigger and no required context.",
       "required_contexts": []
     },
     "gate-evidence.yml": {
@@ -70,7 +64,7 @@
     },
     "proof.yml": {
       "class": "pr-path-non-required",
-      "reason": "Path-filtered pull_request, issue/lane/slice branch push and workflow_dispatch proof checks; produces no required status context.",
+      "reason": "Path-filtered pull_request and workflow_dispatch proof checks only; produces no required status context.",
       "required_contexts": []
     },
     "publish-record.yml": {
@@ -81,6 +75,11 @@
     "release.yml": {
       "class": "non-pr-event",
       "reason": "Tag push v* and workflow_dispatch release pipeline; no PR trigger and no required context.",
+      "required_contexts": []
+    },
+    "scenario-attest-main.yml": {
+      "class": "non-pr-event",
+      "reason": "Main push only; reads the merge-queue run of the same commit and uploads the scenario record; no PR trigger and no required context.",
       "required_contexts": []
     },
     "walk.yml": {
@@ -100,6 +99,11 @@
     "walk-live.yml": {
       "class": "non-pr-event",
       "reason": "Main push and workflow_dispatch only: the executed walk corpus on the deployed application, after the deploy; no PR trigger and no required context.",
+      "required_contexts": []
+    },
+    "publish-pack.yml": {
+      "class": "non-pr-event",
+      "reason": "Main push paths, daily schedule and workflow_dispatch to publish refs/heads/design-pack-live, which the production pods sync; no PR trigger and no required context.",
       "required_contexts": []
     }
   }

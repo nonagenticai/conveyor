@@ -866,28 +866,17 @@ scenarios = ["FIX.1"]
         if result["verdict"] != "green":
             fail(f"VPB.5 a T15-shaped content-bound gate fixture was refused: {result.get('failures')}")
 
-    # The behavioural harness is wired into the repository's one gate source; a synthetic
-    # file missing VPB.5 is the red fixture for the wiring check itself.
-    expected_commands = [
-        f"bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.{index}"
-        for index in range(1, 9)
-    ]
+    # The behavioural harness runs in checks-fast (#4578 removed the design data list that ran it).
+    command = "bash scripts/ci/tests/verify_project_behavioural_checks.sh"
 
-    def wiring_problems(path: pathlib.Path) -> list[str]:
-        text = path.read_text(encoding="utf-8")
-        return [command for command in expected_commands if f'"{command}"' not in text]
+    def wired(text: str) -> bool:
+        return any(line.strip().removeprefix("run: ") == command for line in text.splitlines())
 
-    design_pack = ROOT / "scripts" / "ci" / "design-pack.sh"
-    if wiring_problems(design_pack):
-        fail(f"VPB.5 the harness is not wired into scripts/ci/design-pack.sh DATA: {wiring_problems(design_pack)}")
-    with tempfile.TemporaryDirectory(prefix="vpb5-wiring-") as tmp:
-        red_wiring = pathlib.Path(tmp) / "design-pack.sh"
-        red_wiring.write_text(
-            "\n".join(f'  "{command}"' for command in expected_commands[:-1]) + "\n",
-            encoding="utf-8",
-        )
-        if wiring_problems(red_wiring) != [expected_commands[-1]]:
-            fail("VPB.5 the design-pack wiring red fixture did not name the missing VPB.8 entry")
+    workflow = (ROOT / ".github" / "workflows" / "ci-public.yml").read_text(encoding="utf-8")
+    if not wired(workflow):
+        fail("VPB.5 the harness is not run by ci-public.yml")
+    if wired(workflow.replace(command, "true")):
+        fail("VPB.5 the wiring check accepted a workflow without the harness")
 
     self_test = subprocess.run(
         [sys.executable, "-I", str(ROOT / "scripts" / "verify-project.py"), "--self-test"],

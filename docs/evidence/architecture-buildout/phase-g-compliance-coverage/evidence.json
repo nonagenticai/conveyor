@@ -22,13 +22,13 @@
       {
         "path": "docs/plans/architecture/preliminary/governance-baseline.md",
         "section": "\u00a77",
-        "line": 123,
+        "line": 157,
         "quote_contains": "100 of 151 live contracts carry no review"
       },
       {
         "path": "docs/plans/architecture/preliminary/governance-baseline.md",
         "section": "\u00a77",
-        "line": 246,
+        "line": 302,
         "quote_contains": "G-07: 100 of 151 live contracts carry no compliance review"
       }
     ],

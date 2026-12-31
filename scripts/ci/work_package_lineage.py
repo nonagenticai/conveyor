@@ -82,6 +82,10 @@ BOARD_FIELDS = (
 WP_BRANCH_RE = re.compile(
     r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
 )
+# ADR 0044 hierarchy heads (mirrors scripts/ci/branch_model.py): the project's one PR branch
+# and its tranche roll-up branch.
+PROJECT_BRANCH_RE = re.compile(r"^project/(?P<key>[A-Za-z0-9][A-Za-z0-9._-]*)$")
+TRANCHE_BRANCH_RE = re.compile(r"^tranche/(?P<number>\d+)-(?P<slug>[a-z0-9][a-z0-9-]*)$")
 LEGACY_BRANCH_RE = re.compile(r"^issue/(?P<issue>\d+)-(?P<slug>.+)$")
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 UUID_IN_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
@@ -170,7 +174,7 @@ def _uuid_in(raw: str | None) -> str | None:
 
 
 def parse_branch(ref: str) -> dict[str, Any] | None:
-    """Parse a work-package or legacy unit branch ref; None for any other shape."""
+    """Parse a work-package, project/tranche roll-up or legacy unit branch ref; None otherwise."""
     text = (ref or "").strip()
     match = WP_BRANCH_RE.match(text)
     if match:
@@ -178,6 +182,16 @@ def parse_branch(ref: str) -> dict[str, Any] | None:
             "kind": "wp",
             "project_key": match.group("project"),
             "wp8": match.group("wp8"),
+            "slug": match.group("slug"),
+        }
+    match = PROJECT_BRANCH_RE.match(text)
+    if match:
+        return {"kind": "project", "project_key": match.group("key")}
+    match = TRANCHE_BRANCH_RE.match(text)
+    if match:
+        return {
+            "kind": "tranche",
+            "number": int(match.group("number")),
             "slug": match.group("slug"),
         }
     match = LEGACY_BRANCH_RE.match(text)
@@ -518,6 +532,13 @@ def resolve_work_package(
 
     branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
     anchor_issue: dict[str, Any] | None = None
+    rollup_head = branch is not None and branch["kind"] in ("project", "tranche")
+    if rollup_head:
+        # A project/<KEY> PR is the project's one PR (owner direction 2026-12-28) and a
+        # tranche/<n>-<slug> PR its parent roll-up: both carry their identity through the
+        # branch, not through a wp:<uuid> work package.
+        wp_id = None
+        gaps = [gap for gap in gaps if gap.code != "no_work_package_identity"]
     if branch is None:
         gaps.append(
             Gap(
@@ -526,6 +547,8 @@ def resolve_work_package(
                 "nor issue/<n>-<slug>",
             )
         )
+    elif branch["kind"] == "tranche":
+        pass  # a tranche roll-up PR carries no work-package identity; its base rule lives in branch_model
     elif branch["kind"] == "wp" and wp_id and not wp_id.lower().startswith(branch["wp8"].lower()):
         gaps.append(
             Gap(
@@ -600,6 +623,20 @@ def resolve_work_package(
             else:
                 project_key = _string(project.get("key") or project.get("id"))
                 tranche_number = project_tranche_number(record, project)
+    elif branch is not None and branch["kind"] == "project":
+        project = projects_by_key.get(branch["project_key"])
+        project_key = branch["project_key"]
+        if project is None:
+            gaps.append(
+                Gap(
+                    "unknown_project",
+                    f"project branch {pr.get('head_ref')} names project {branch['project_key']} "
+                    "which is not in the programme record",
+                )
+            )
+        else:
+            project_key = _string(project.get("key") or project.get("id"))
+            tranche_number = project_tranche_number(record, project)
 
     label_projects: list[str] = []
     for label in labels:
@@ -1024,8 +1061,13 @@ def _pr_matches_wp(
 ) -> bool:
     """Whether any identity on the PR (wp: label, body UUID, closing anchor, branch wp8) names wp_id."""
     target = str(wp_id).strip().lower()
-    if any(identity.strip().lower() == target for identity in _wp_ids_of_pr(pr, issue_index)):
+    ids = _wp_ids_of_pr(pr, issue_index)
+    if any(identity.strip().lower() == target for identity in ids):
         return True
+    if ids:
+        # The PR names its own work package(s) explicitly; a shared branch wp8 prefix is not
+        # an identity — two UUIDv7 ids minted in the same millisecond share their first 8 hex.
+        return False
     wp8 = _branch_wp8(pr)
     return bool(wp8 and target.startswith(wp8))
 
@@ -1054,24 +1096,162 @@ def _wp_id_of_pr(
     return None
 
 
+def project_key_of_wp(wp_id: Any, record: Any) -> str | None:
+    """The project key a WBS work-package id belongs to, from the programme record/table."""
+    if not isinstance(record, dict) or not wp_id:
+        return None
+    nodes = record.get("wbs_nodes") if isinstance(record.get("wbs_nodes"), list) else []
+    projects = record.get("projects") if isinstance(record.get("projects"), list) else []
+    target = _string(wp_id).strip().lower()
+    project_id: Any = None
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        if _string(node.get("id")).strip().lower() == target:
+            project_id = node.get("project_id")
+            break
+    if project_id is None:
+        return None
+    for project in projects:
+        if not isinstance(project, dict):
+            continue
+        if _string(project.get("id")) == _string(project_id):
+            return _string(project.get("key") or project.get("id")) or None
+    return None
+
+
+def _is_tranche_label(name: str) -> bool:
+    """Whether a label looks like a tranche label `T<n>` (also a possible project key)."""
+    return bool(re.fullmatch(r"T\d+", name, re.IGNORECASE))
+
+
+def project_keys_of_labels(labels: Any, record: Any = None) -> list[str]:
+    """Project keys a label list names (`project:<KEY>` or a bare key of the record).
+
+    A work-package anchor carries its project-key label (`<KEY>`, possibly `T0`); a unit issue
+    may carry a tranche label `T<n>` that is also the name of a project key, so a bare `T<n>`
+    counts as a project key only on an anchor or when the same label set carries no other
+    project label (`T0` on a unit issue is the tranche-0 label, never the project key).
+    """
+    names = [name for name in (labels or []) if isinstance(name, str)]
+    known: list[str] = []
+    if isinstance(record, dict):
+        for project in record.get("projects") or []:
+            if isinstance(project, dict):
+                key = _string(project.get("key") or project.get("id"))
+                if key and key not in known:
+                    known.append(key)
+    anchor = "work-package" in names
+    keys: list[str] = []
+    for name in names:
+        if name.startswith(PROJECT_LABEL_PREFIX):
+            value = name[len(PROJECT_LABEL_PREFIX) :].strip()
+            if value and value not in keys:
+                keys.append(value)
+        elif name in known and name not in keys:
+            if not anchor and _is_tranche_label(name):
+                continue  # T<n> on a unit issue is the tranche label, not the project key
+            keys.append(name)
+    return keys
+
+
+def _project_key_from_row(value: str | None, record: Any) -> str | None:
+    """The project key named by a Programme `Project` row value (`T1`, `REMED — …`)."""
+    if not value:
+        return None
+    text = str(value).strip()
+    known: list[str] = []
+    if isinstance(record, dict):
+        for project in record.get("projects") or []:
+            if isinstance(project, dict):
+                key = _string(project.get("key") or project.get("id"))
+                if key and key not in known:
+                    known.append(key)
+    for key in known:
+        if re.search(rf"(?<![A-Za-z0-9._-]){re.escape(key)}(?![A-Za-z0-9._-])", text):
+            return key
+    token = re.split(r"[\s—–]+", text.strip("`* "))[0].strip("`* ").strip()
+    return token or None
+
+
+def pr_project_keys(
+    pr: Any,
+    record: Any = None,
+    issues: Any = (),
+    issue_index: dict[int, list[str]] | None = None,
+) -> list[str]:
+    """Every project key a PR names: branch (`project/<KEY>`, `wp/<KEY>-…`), labels, the
+    Programme `Project` row, its `wp:<uuid>` work packages and its closing anchor issues."""
+    if not isinstance(pr, dict):
+        return []
+    keys: list[str] = []
+
+    def add(value: str | None) -> None:
+        key = _string(value).strip()
+        if key and key not in keys:
+            keys.append(key)
+
+    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
+    if branch and branch["kind"] in ("project", "wp"):
+        add(branch["project_key"])
+    for key in project_keys_of_labels(_labels(pr), record):
+        add(key)
+    add(_project_key_from_row(_row_value(programme_rows(_string(pr.get("body"))), "project"), record))
+    index = issue_index if issue_index is not None else _issue_wp_index(issues)
+    for wp_id in _wp_ids_of_pr(pr, index):
+        add(project_key_of_wp(wp_id, record))
+    return keys
+
+
+def is_transitional_anchor_lane(pr: Any, issues: Any = ()) -> bool:
+    """Whether a PR is a transitional work-package anchor lane (`issue/<anchor>-<slug>`).
+
+    The documented transitional branch form (03-DELIVERY § hierarchy; CLAUDE.md): while the
+    project-PR path and the `wp/**` enforcement are not wired, a work-package anchor opens its
+    one PR from `issue/<anchor>-<slug>`. Two such anchor lanes of the same project are both
+    accepted during the transition; the one-PR-per-project refusal binds every other pair (a
+    `project/<KEY>` head, a `wp/<KEY>-…` head, or a PR carrying a wp of the project).
+    """
+    if not isinstance(pr, dict):
+        return False
+    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
+    if not branch or branch["kind"] != "legacy_issue":
+        return False
+    issue = _find_issue(issues, branch["issue"])
+    if issue is not None:
+        labels = _labels(issue)
+        return "work-package" in labels and bool(_wp_ids_from_labels(labels))
+    # In the PR contract the open-PR list is enriched with the linked anchor's wp:<uuid> label.
+    return bool(_wp_ids_of_pr(pr))
+
+
 def multiplicity_gaps(
-    resolved: dict[str, Any], pr: dict[str, Any], issues: Any = (), pull_requests: Any = ()
+    resolved: dict[str, Any],
+    pr: dict[str, Any],
+    issues: Any = (),
+    pull_requests: Any = (),
+    record: Any = None,
+    project_keys: Any = None,
 ) -> list[Gap]:
-    """A second PR for the same work package, or a task issue owning a branch/PR."""
+    """A second PR for the same work package or the same project, or a task owning a PR."""
     gaps: list[Gap] = []
     wp_id = resolved.get("wp_id")
     current = _int_value(pr.get("number"))
+    reported: set[int] = set()
     if wp_id:
         for other in pull_requests or []:
             if not isinstance(other, dict):
                 continue
-            if current is not None and _int_value(other.get("number")) == current:
+            number = _int_value(other.get("number"))
+            if current is not None and number == current:
                 continue
             state = _string(other.get("state")).upper()
             merged = bool(other.get("merged_at")) or other.get("merged") is True
             if state == "CLOSED" and not merged:
                 continue
             if _pr_matches_wp(other, wp_id):
+                if number is not None:
+                    reported.add(number)
                 gaps.append(
                     Gap(
                         "duplicate_work_package_pr",
@@ -1079,6 +1259,51 @@ def multiplicity_gaps(
                         f"work package {wp_id}",
                     )
                 )
+    # Owner direction 2026-12-28: one project = one PR. The delivery unit is the project; its
+    # work packages are commits (or nested issues) inside that one PR, so a second PR naming the
+    # same project — another project/<KEY> head, a wp/<KEY>-… head, or any PR carrying a wp of
+    # the project — is refused duplicate_work_package_pr. The transitional anchor lanes
+    # (`issue/<anchor>-<slug>`) are accepted side by side until the project PR path is wired.
+    keys: list[str] = []
+    raw_keys = list(project_keys or [])
+    if resolved.get("project_key"):
+        raw_keys.append(resolved["project_key"])
+    raw_keys.extend(pr_project_keys(pr, record, issues))
+    for key in raw_keys:
+        value = _string(key).strip()
+        if value and value not in keys:
+            keys.append(value)
+    if keys:
+        issue_index = _issue_wp_index(issues)
+        current_anchor_lane = is_transitional_anchor_lane(pr, issues)
+        for other in pull_requests or []:
+            if not isinstance(other, dict):
+                continue
+            number = _int_value(other.get("number"))
+            if current is not None and number == current:
+                continue
+            if number is not None and number in reported:
+                continue
+            state = _string(other.get("state")).upper()
+            merged = bool(other.get("merged_at")) or other.get("merged") is True
+            if state == "CLOSED" and not merged:
+                continue
+            if current_anchor_lane and is_transitional_anchor_lane(other, issues):
+                continue
+            other_keys = pr_project_keys(other, record, issues, issue_index)
+            shared = [key for key in keys if key in other_keys]
+            if not shared:
+                continue
+            if number is not None:
+                reported.add(number)
+            gaps.append(
+                Gap(
+                    "duplicate_work_package_pr",
+                    f"PR #{other.get('number')} "
+                    f"({other.get('head_ref') or other.get('head')}) already delivers project "
+                    f"{shared[0]} — one project = one PR (owner direction 2026-12-28)",
+                )
+            )
     branch = parse_branch(_string(pr.get("head_ref")))
     if branch and branch["kind"] == "legacy_issue":
         issue = _find_issue(issues, branch["issue"])
@@ -1288,8 +1513,12 @@ def lineage_verdict(
     wp_id = resolved.get("wp_id")
     if wp_id and resolved.get("node") and resolved.get("project"):
         gaps.extend(sequencing_gaps(record, resolved))
-        gaps.extend(multiplicity_gaps(resolved, pr, issues, pull_requests))
+        gaps.extend(multiplicity_gaps(resolved, pr, issues, pull_requests, record=record))
         gaps.extend(task_gaps(resolved, pr, issues, require_anchor))
+    elif resolved.get("project") is not None:
+        # A project/<KEY> PR is the project's one PR (owner direction 2026-12-28): its identity
+        # is the branch, not a wp:<uuid>, so sequencing and anchor-task rules do not apply.
+        gaps.extend(multiplicity_gaps(resolved, pr, issues, pull_requests, record=record))
     body = _string(pr.get("body"))
     gaps.extend(bdd_gaps(body))
     specs = scenario_specs(body)

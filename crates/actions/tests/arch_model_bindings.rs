@@ -437,8 +437,9 @@ async fn binding_fixture(pg: &support::Pg, seeded: &support::Seeded) -> BindingF
         .await;
         capability_elements.insert(code.clone(), element);
         let row: Uuid = sqlx::query_scalar(
-            "INSERT INTO capability (tenant_id, portfolio_id, code, label, status)
-             VALUES ($1, $2, $3, $4, 'active') RETURNING id",
+            "INSERT INTO capability (tenant_id, portfolio_id, code, label, status, meta)
+             VALUES ($1, $2, $3, $4, 'active', '{\"catalogue_id\": \"business\"}'::jsonb)
+             RETURNING id",
         )
         .bind(tenant)
         .bind(portfolio_id)
@@ -721,6 +722,53 @@ async fn cu6_every_binding_is_counted() {
         fixture.benefit_id,
         fixture.strategy_set_id,
     );
+}
+
+/// An active agent capability (no `meta.catalogue_id`) is not part of the business catalogue, so
+/// it is neither counted nor listed as unbound; a catalogue code outside the catalogue is missing.
+///
+/// @verify=ARCHPK.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cu6_agent_capabilities_are_outside_the_binding_check() {
+    let (pg, running, seeded) = agent_fixture().await;
+    let fixture = binding_fixture(&pg, &seeded).await;
+
+    sqlx::query(
+        "INSERT INTO capability (tenant_id, portfolio_id, code, label, status)
+         SELECT tenant_id, portfolio_id, 'binding.agent_probe', 'Agent probe', 'active'
+           FROM capability WHERE id = $1",
+    )
+    .bind(fixture.capability_rows["C-01"])
+    .execute(&pg.super_pool)
+    .await
+    .expect("agent capability row");
+    let trace = traceability(&running, fixture.model_id).await;
+    let bindings = &trace["bindings"];
+    assert_eq!(bindings["complete"], json!(true), "{trace}");
+    assert_eq!(
+        bindings["counts"]["capabilities_active"],
+        json!(24),
+        "{trace}"
+    );
+    assert_eq!(bindings["unbound"], json!([]), "{trace}");
+
+    // C-21 loses its catalogue id: the row no longer stands for the catalogue capability.
+    sqlx::query("UPDATE capability SET meta = meta - 'catalogue_id' WHERE id = $1")
+        .bind(fixture.capability_rows["C-21"])
+        .execute(&pg.super_pool)
+        .await
+        .expect("clear the C-21 catalogue id");
+    let trace = traceability(&running, fixture.model_id).await;
+    let bindings = &trace["bindings"];
+    assert_eq!(bindings["complete"], json!(false), "{trace}");
+    assert_eq!(
+        bindings["counts"]["capabilities_active"],
+        json!(23),
+        "{trace}"
+    );
+    let unbound = bindings["unbound"].as_array().expect("unbound array");
+    assert_eq!(unbound.len(), 1, "{trace}");
+    assert_eq!(unbound[0]["key"], json!("C-21"), "{trace}");
 }
 
 /// @verify=CU6.4

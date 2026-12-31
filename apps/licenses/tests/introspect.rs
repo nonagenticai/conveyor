@@ -153,8 +153,10 @@ async fn an_active_token_reports_the_captured_payload() {
     assert!(body["subject_match"].is_null());
     // An ordinary token carries no granted roles, and the field is present as [].
     assert_eq!(body["roles"], json!([]));
+    // A licence with no paid add-on carries an empty addons array.
+    assert_eq!(body["addons"], json!([]));
     // The whole model is serialised, including nulls (Pydantic's default behaviour).
-    assert_eq!(body.as_object().expect("object").len(), 20);
+    assert_eq!(body.as_object().expect("object").len(), 21);
 }
 
 #[tokio::test]

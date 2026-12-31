@@ -6,17 +6,18 @@
 //!
 //! * The licence's own `token_budget_override` / `quota_override` beat the plan's values; a NULL
 //!   falls back to the plan. `0` is a real BLOCK-ALL value and is pushed — NULL alone means
-//!   unlimited, and owes nothing.
+//!   unlimited. An unlimited TOKEN budget is still pushed, as [`UNLIMITED_TOKEN_BUDGET_CAP`]
+//!   ([`licence_budget_cap`]); an unlimited QUOTA is pushed as `null`,
+//!   because billing attributes spend to a licence through its quota row.
 //! * A MONEY tenant (`tenants.budget_currency` set) owes NO token budget: billing pools token caps
 //!   per tenant, so a `license_sync` budget would be a second cap on top of the money budget. It
 //!   still owes the quota.
 //! * billing's sentinel tenant (`00000000-0000-0000-0000-000000000001`, mirrors billing
 //!   `src/tenancy.py` `SENTINEL_TENANT_IDS`) refuses budgets by design, so a budget push for it is
 //!   SKIPPED, not failed.
-//! * `metering_provisioned_at` is stamped ONLY when every push the plan owes was accepted. A plan
-//!   that owes nothing (quota AND budget both NULL) counts as complete and is stamped, so a NULL
-//!   stamp stays a clean "unfinished" signal. On any failure the stamp stays NULL and the licence
-//!   is repairable by `POST /licenses/admin/metering/reconcile`.
+//! * `metering_provisioned_at` is stamped ONLY when every push the plan owes was accepted. A leg
+//!   that owes nothing counts as complete, so a NULL stamp stays a clean "unfinished" signal. On
+//!   any failure the stamp stays NULL and the licence is repairable by `POST /licenses/admin/metering/reconcile`.
 //! * A failure NEVER propagates into the caller's request: this returns a typed
 //!   [`MeteringError`] carrying [`METERING_FAILURE_MARKER`], and the caller discards it. It never
 //!   panics.
@@ -51,6 +52,12 @@ pub const METERING_RECONCILE_PATH: &str = "/licenses/admin/metering/reconcile";
 /// no tenant can exhaust rather than a torn-down row. 1.5e15 is below 2^53 (exact in Lua's
 /// double arithmetic) and large enough that no real workload approaches it.
 pub const UNLIMITED_TOKEN_BUDGET_CAP: i64 = 1_500_000_000_000_000;
+
+/// The plan code whose NULL token budget means "draws from the tenant's pool", NOT unlimited.
+///
+/// Such a licence owes billing no budget of its own. Pushing the unlimited cap for it would lift
+/// the tenant's pool, because the tenant gate sums every active row.
+pub const TENANT_POOLED_PLAN_CODE: &str = "tenant-pooled";
 
 /// Tenants billing will NEVER hold a token budget for: it answers 422 for them by design, so a
 /// budget push is skipped rather than turned into a false failure.
@@ -106,8 +113,8 @@ fn failure(reason: impl Into<String>) -> MeteringError {
 /// The rule for what a licence owes billing: `(token_budget, quota)`.
 ///
 /// A licence's own override wins when it is not NULL; NULL falls back to the plan. `0` is a real
-/// BLOCK-ALL value and is returned as `0` — never collapsed into "unset". A `None` means unlimited
-/// (owes nothing on that leg), which only an unlimited plan can produce.
+/// BLOCK-ALL value and is returned as `0` — never collapsed into "unset". A `None` means unlimited,
+/// which only a plan can express; [`licence_budget_cap`] turns the token leg into billing's row.
 pub fn effective_metering_values(
     token_budget_override: Option<i32>,
     quota_override: Option<i32>,
@@ -118,6 +125,24 @@ pub fn effective_metering_values(
         token_budget_override.or(plan_token_budget_monthly),
         quota_override.or(plan_quota_monthly),
     )
+}
+
+/// The ONE rule for the `license_sync` token cap billing must hold for a licence.
+///
+/// `Some(cap)` must be an ACTIVE row at exactly that value; `None` means no row is owed. Every
+/// path that writes or repairs a budget goes through this, so "unlimited" cannot mean an
+/// inexhaustible row on one path and a missing row (which the router refuses) on another.
+///
+/// * a value, `0` included, is the cap;
+/// * NULL is [`UNLIMITED_TOKEN_BUDGET_CAP`], except on a [`TENANT_POOLED_PLAN_CODE`] plan;
+/// * a negative value is corrupt: it is never a cap and never read as unlimited.
+pub fn licence_budget_cap(plan_code: &str, effective_budget: Option<i32>) -> Option<i64> {
+    match effective_budget {
+        Some(value) if value >= 0 => Some(i64::from(value)),
+        Some(_) => None,
+        None if plan_code == TENANT_POOLED_PLAN_CODE => None,
+        None => Some(UNLIMITED_TOKEN_BUDGET_CAP),
+    }
 }
 
 /// The billing-facing metering provisioner, built once at startup.
@@ -231,10 +256,7 @@ impl MeteringProvisioner {
         let mut budget_ok = true;
         let mut quota_ok = true;
 
-        // A negative effective value is skipped (defence in depth: the API and the CHECK
-        // constraints already reject negatives) and must NOT be pushed as a negative cap. A NULL
-        // is unlimited and correctly skipped; a zero IS pushed.
-        if let Some(budget_tokens) = effective_budget.filter(|value| *value >= 0) {
+        if let Some(budget_tokens) = licence_budget_cap(&snapshot.plan_code, effective_budget) {
             let tenant_key = tenant_id.to_string();
             if let Some(currency) = snapshot.budget_currency.as_deref() {
                 tracing::info!(
@@ -274,7 +296,39 @@ impl MeteringProvisioner {
             }
         }
 
-        if let Some(quota_monthly) = effective_quota.filter(|value| *value >= 0) {
+        // The paid-only add-on is a SEPARATE budget row beside the shared licence budget, marked
+        // with the additive `scope: paid_only` field. A licence with no active add-on pushes no
+        // paid-only row; the shared row above is untouched.
+        if let Some(addon_cap) = snapshot.paid_addon_cap {
+            let tenant_key = tenant_id.to_string();
+            if let Some(currency) = snapshot.budget_currency.as_deref() {
+                tracing::info!(
+                    license = %license_id,
+                    tenant = %tenant_id,
+                    budget_currency = currency,
+                    "paid_addon_budget_skipped_money_tenant: no paid-only budget pushed"
+                );
+            } else if BILLING_SENTINEL_TENANT_IDS.contains(&tenant_key.as_str()) {
+                tracing::info!(
+                    license = %license_id,
+                    tenant = %tenant_id,
+                    "skipping paid-only budget for sentinel tenant; billing refuses budgets by design"
+                );
+            } else if !self
+                .push_paid_only_budget(license_id, tenant_id, addon_cap, authorization.as_deref())
+                .await
+            {
+                tracing::warn!(
+                    license = %license_id,
+                    "failed to provision paid add-on token budget"
+                );
+                budget_ok = false;
+            }
+        }
+
+        // An unlimited quota is pushed as `null`, never skipped: billing attributes spend to a
+        // licence through this row. Only a corrupt negative value owes nothing.
+        if effective_quota.is_none_or(|value| value >= 0) {
             // Read only when a quota is owed: the reference does the same, and a display string
             // that cannot be read must never abort the push (`app_id` alone is resolvable).
             let app_name = match app_id {
@@ -286,7 +340,7 @@ impl MeteringProvisioner {
                 // header, and a header-only tenant is a deterministic 422.
                 "tenant_id": tenant_id.to_string(),
                 "license_id": license_id.to_string(),
-                "quota_monthly": quota_monthly,
+                "quota_monthly": effective_quota,
                 "app_id": app_id.map(|id| id.to_string()),
                 "app_name": app_name,
             });
@@ -454,14 +508,16 @@ impl MeteringProvisioner {
     /// `GET /api/budget/list/{tenant}` — the reference's `_fetch_license_sync_budget_ids`.
     ///
     /// Maps each licence billing already covers with an ACTIVE `source='license_sync'` budget to
-    /// that row's `budget_tokens` for the monthly period, or `None` when the licence is covered but
-    /// no monthly value could be read. `None` for the whole map means billing did not answer:
-    /// "unknown" is NOT "empty", and creating on an unknown state is how a duplicate row happens.
+    /// that row's `budget_tokens` for the monthly period, split into the shared licence budget and
+    /// the separate `scope: paid_only` add-on row; `None` inside a map means the licence is
+    /// covered but no monthly value could be read. `None` for the whole result means billing did
+    /// not answer: "unknown" is NOT "empty", and creating on an unknown state is how a duplicate
+    /// row happens.
     pub async fn fetch_license_sync_budget_ids(
         &self,
         tenant_id: Uuid,
         authorization: Option<&str>,
-    ) -> Option<HashMap<String, Option<i64>>> {
+    ) -> Option<LicenceSyncBudgets> {
         let path = format!("/api/budget/list/{tenant_id}");
         let value = match self.get_json(&path, tenant_id, authorization).await {
             Ok(value) => value,
@@ -556,8 +612,31 @@ impl MeteringProvisioner {
             .is_ok()
     }
 
+    /// `POST /api/budget` for the PAID-ONLY add-on scope: the same monthly `license_sync` upsert
+    /// carrying the additive `scope: "paid_only"` field, beside the shared licence budget row.
+    /// True iff accepted.
+    pub async fn push_paid_only_budget(
+        &self,
+        license_id: Uuid,
+        tenant_id: Uuid,
+        budget_tokens: i64,
+        authorization: Option<&str>,
+    ) -> bool {
+        let body = json!({
+            "tenant_id": tenant_id.to_string(),
+            "license_id": license_id.to_string(),
+            "budget_tokens": budget_tokens,
+            "period": "monthly",
+            "source": "license_sync",
+            "scope": crate::db::addons::PAID_ONLY_BUDGET_SCOPE,
+        });
+        self.post("/api/budget", tenant_id, &body, authorization)
+            .await
+            .is_ok()
+    }
+
     /// `POST /api/quota/config` — create a missing row, or (force_plan_quota only) overwrite a
-    /// differing one. True iff accepted.
+    /// differing one. `None` stores an unlimited quota. True iff accepted.
     ///
     /// `app_id` is load-bearing: billing's resolver ignores any quota row whose `app_id` is NULL,
     /// so a repair without it reopens the gap one field lower down.
@@ -565,7 +644,7 @@ impl MeteringProvisioner {
         &self,
         license_id: Uuid,
         tenant_id: Uuid,
-        quota_monthly: i64,
+        quota_monthly: Option<i64>,
         app_id: Option<Uuid>,
         app_name: Option<&str>,
         authorization: Option<&str>,
@@ -642,22 +721,40 @@ impl MeteringProvisioner {
     }
 }
 
+/// What billing holds for one tenant's active `license_sync` budgets, by scope.
+///
+/// The shared licence budget and the paid-only add-on row are separate scopes on the same
+/// `(licence, period)` upsert, so they are tracked separately: the shared map keeps the original
+/// no-scope comparison and the `paid_only` map compares the add-on cap.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LicenceSyncBudgets {
+    /// licence id → monthly `budget_tokens` of the shared licence budget row.
+    pub shared: HashMap<String, Option<i64>>,
+    /// licence id → monthly `budget_tokens` of the `scope: paid_only` add-on row.
+    pub paid_only: HashMap<String, Option<i64>>,
+}
+
 /// What the licence, its plan and its tenant owe, snapshotted BEFORE any HTTP call.
 struct Snapshot {
+    plan_code: String,
     plan_token_budget_monthly: Option<i32>,
     plan_quota_monthly: Option<i32>,
     license_token_budget_override: Option<i32>,
     license_quota_override: Option<i32>,
     budget_currency: Option<String>,
+    /// The active paid-only add-on's monthly cap, when the licence carries one.
+    paid_addon_cap: Option<i64>,
 }
 
-/// The five scalars [`read_snapshot`] selects, in column order.
+/// The seven scalars [`read_snapshot`] selects, in column order.
 type SnapshotRow = (
+    String,
     Option<i32>,
     Option<i32>,
     Option<i32>,
     Option<i32>,
     Option<String>,
+    Option<i64>,
 );
 
 /// One round-trip for the plan, the licence's overrides and the tenant's currency.
@@ -672,11 +769,21 @@ async fn read_snapshot(
     plan_id: Uuid,
 ) -> Result<Option<Snapshot>, MeteringError> {
     let row: Option<SnapshotRow> = sqlx::query_as(
-        "SELECT p.token_budget_monthly,
+        "SELECT p.code,
+                    p.token_budget_monthly,
                     p.quota_monthly,
                     l.token_budget_override,
                     l.quota_override,
-                    t.budget_currency::text
+                    t.budget_currency::text,
+                    (SELECT la.cap_tokens
+                       FROM license_addon la
+                      WHERE la.license_id = l.id
+                        AND la.code = $4
+                        AND la.scope = $5
+                        AND la.active = true
+                        AND $6 = ANY(p.entitlements)
+                      ORDER BY la.code
+                      LIMIT 1)
                FROM plan p
                LEFT JOIN license l ON l.id = $2
                LEFT JOIN tenants t ON t.id = $3
@@ -685,6 +792,9 @@ async fn read_snapshot(
     .bind(plan_id)
     .bind(license_id)
     .bind(tenant_id)
+    .bind(crate::db::addons::PAID_ADDON_CODE)
+    .bind(crate::db::addons::PAID_ADDON_SCOPE)
+    .bind(crate::db::addons::PAID_ADDON_ENTITLEMENT)
     .fetch_optional(pool)
     .await
     .map_err(|error| {
@@ -695,17 +805,21 @@ async fn read_snapshot(
     })?;
     Ok(row.map(
         |(
+            plan_code,
             plan_token_budget_monthly,
             plan_quota_monthly,
             license_token_budget_override,
             license_quota_override,
             budget_currency,
+            paid_addon_cap,
         )| Snapshot {
+            plan_code,
             plan_token_budget_monthly,
             plan_quota_monthly,
             license_token_budget_override,
             license_quota_override,
             budget_currency,
+            paid_addon_cap,
         },
     ))
 }
@@ -816,12 +930,12 @@ fn parse_quota_check(value: &Value) -> QuotaRead {
     }
 }
 
-/// The reference's `_fetch_license_sync_budget_ids` payload parse: licence id → monthly
-/// `budget_tokens`, or `None` for a covered licence whose monthly value could not be read.
+/// The reference's `_fetch_license_sync_budget_ids` payload parse, split by scope.
 ///
-/// Only `active` rows with `source='license_sync'` count as coverage. `None` means the payload
-/// could not be read at all (an unknown, never an empty list).
-fn license_sync_budget_values(value: &Value) -> Option<HashMap<String, Option<i64>>> {
+/// Only `active` rows with `source='license_sync'` count as coverage. A row carrying
+/// `scope: paid_only` is the paid-only add-on budget; every other row is the shared licence
+/// budget. `None` means the payload could not be read at all (an unknown, never an empty list).
+fn license_sync_budget_values(value: &Value) -> Option<LicenceSyncBudgets> {
     let empty = Value::Array(Vec::new());
     // The reference: `payload.get("data") if isinstance(payload, dict) else payload`, then
     // `rows or []` — so an object without `data` folds to empty, exactly as it does there.
@@ -830,7 +944,7 @@ fn license_sync_budget_values(value: &Value) -> Option<HashMap<String, Option<i6
         other => other,
     };
     let array = rows.as_array()?;
-    let mut covered: HashMap<String, Option<i64>> = HashMap::new();
+    let mut covered = LicenceSyncBudgets::default();
     for row in array {
         let Value::Object(row) = row else { continue };
         if row.get("source").and_then(Value::as_str) != Some("license_sync") {
@@ -851,12 +965,19 @@ fn license_sync_budget_values(value: &Value) -> Option<HashMap<String, Option<i6
             .and_then(Value::as_str)
             .unwrap_or("monthly")
             == "monthly";
+        let paid_only = row.get("scope").and_then(Value::as_str)
+            == Some(crate::db::addons::PAID_ONLY_BUDGET_SCOPE);
+        let map = if paid_only {
+            &mut covered.paid_only
+        } else {
+            &mut covered.shared
+        };
         match (monthly, row.get("budget_tokens")) {
             (true, Some(value)) if !value.is_null() => {
-                covered.insert(key, Some(json_int(value)?));
+                map.insert(key, Some(json_int(value)?));
             }
             _ => {
-                covered.entry(key).or_insert(None);
+                map.entry(key).or_insert(None);
             }
         }
     }

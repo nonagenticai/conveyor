@@ -69,6 +69,7 @@ pub struct ActiveIntrospection {
     pub subject_kind: Option<String>,
     pub app: Value,
     pub plan: Value,
+    pub addons: Vec<crate::db::addons::LicenceAddon>,
     pub status: String,
     pub starts_at: String,
     pub expires_at: Option<String>,
@@ -346,6 +347,8 @@ pub async fn introspect(pool: &PgPool, raw_token: &str) -> Result<Outcome, sqlx:
         return Ok(Outcome::Inactive(Inactive::TenantArchived));
     }
 
+    let addons = crate::db::addons::for_license(pool, license_id).await?;
+
     let app = json!({
         "id": row.app_id.map(|id| id.to_string()),
         "key": row.app_key,
@@ -386,6 +389,7 @@ pub async fn introspect(pool: &PgPool, raw_token: &str) -> Result<Outcome, sqlx:
         subject_kind,
         app,
         plan,
+        addons,
         status,
         starts_at: py_iso(starts_at),
         expires_at: row.license_expires_at.map(py_iso),

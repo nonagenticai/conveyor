@@ -21,6 +21,9 @@
 # @verify=WPL.7 the branch slug and anchor labels resolve the same work package
 # @verify=WPL.8 the work-package lineage drift rules are declared in the conformance standard and its coverage register
 # @verify=WPL.9 the early gate wires the lineage fixture and the gate-level rules pass
+# @verify=REMED.2 one project = one PR (owner direction 2026-12-28): a second PR for the same
+#   project (project/<KEY> or wp/<KEY>-… head) is refused duplicate_work_package_pr at the
+#   pure lineage verdict and the PR contract, and a single project PR is accepted
 set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "work_package_lineage.sh: not inside a git work tree" >&2
@@ -105,11 +108,13 @@ WPS = {
     "unlisted": "66666666-6666-4666-8666-666666666666",
     "other": "77777777-7777-4777-8777-777777777777",
     "needs_missing": "88888888-8888-4888-8888-888888888888",
+    "collide": "11111111-2222-4222-8222-222222222222",
 }
 
 anchors = {
     "ok": 5001, "pre": 5011, "needs_pre": 5012, "blocked_pre": 5013,
     "needs_open": 5014, "needs_missing": 5015, "unlisted": 5016, "other": 5017,
+    "collide": 5019,
 }
 
 
@@ -133,6 +138,7 @@ tranches = [
 projects = [
     {"id": "p1", "key": "T1", "name": "Lineage project", "status": "active", "meta": {"tranche": 2}},
     {"id": "p0", "key": "T0", "name": "Foundation project", "status": "active", "meta": {"tranche": 0}},
+    {"id": "p2", "key": "T2", "name": "Collision project", "status": "active", "meta": {"tranche": 2}},
 ]
 
 
@@ -161,6 +167,7 @@ wbs_nodes = [
          {"needs": ["99999999-9999-4999-8999-999999999999"]}),
     node("unlisted", "p1", "open", "Not in the accepted baseline"),
     node("other", "p0", "open", "Other project work package"),
+    node("collide", "p2", "open", "Colliding wp8 work package"),
 ]
 baselines = [
     {
@@ -226,7 +233,11 @@ for key, number in anchors.items():
             "number": number,
             "title": f"Anchor for {key}",
             "state": "OPEN",
-            "labels": ["work-package", "wp:" + WPS[key], "T0" if key == "other" else "T1"],
+            "labels": [
+                "work-package",
+                "wp:" + WPS[key],
+                "T2" if key == "collide" else "T0" if key == "other" else "T1",
+            ],
             "body": "",
         }
     )
@@ -405,6 +416,11 @@ pr_legacy_anchor = pr(
     4013, "issue/5001-legacy-anchor", "ok", include_wp=False,
     labels=["T1"], closes=("#5001", "#5002"), milestone="T2",
 )
+# A second transitional anchor lane of the same project (different work package).
+pr_legacy_anchor_sibling = pr(
+    4043, "issue/5011-legacy-anchor", "pre", include_wp=False,
+    labels=["T1"], closes=("#5011",), milestone="T2",
+)
 pr_legacy_unknown = pr(
     4014, "issue/9999-no-such-issue", None, include_wp=False, labels=["T1"],
     closes=("#9999",),
@@ -442,6 +458,28 @@ pr_wrong_wp = pr(
     4030, f"wp/T0-{WPS['other'][:8]}-other-project", "other",
     project="T0", tranche=0, closes=("#5017",), milestone="T0",
     state="MERGED", merged_at="2026-12-27T10:00:00Z", merge_commit_sha="abc1234",
+)
+# Owner direction 2026-12-28: one project = one PR. A project/<KEY> PR is the project's one
+# PR; a second PR for the same project (another project/<KEY> or a wp/<KEY>-… sibling) is
+# refused duplicate_work_package_pr.
+pr_project = pr(
+    4040, "project/T1", None, include_wp=False, labels=["T1"],
+    closes=("#5001",), milestone="T2",
+)
+pr_project_second = pr(
+    4041, "project/T1", None, include_wp=False, labels=["T1"],
+    closes=("#5001",), milestone="T2",
+)
+pr_wp_sibling = pr(
+    4042, f"wp/T1-{WPS['pre'][:8]}-accepted-prereq", "pre",
+    closes=("#5011",), milestone="T2",
+)
+# Two UUIDv7 work-package ids minted in the same millisecond share their first 8 hex
+# (`01a2cabe` on the real T11/T13 pair). This PR names its own work package explicitly in
+# another project; its branch wp8 alone must not claim the first PR's work package.
+pr_wp8_collision = pr(
+    4099, f"wp/T2-{WPS['collide'][:8]}-collision-resolver", "collide",
+    project="T2", tranche=2, closes=("#5019",), milestone="T2",
 )
 pr_good_no_sha = dict(pr_good)
 pr_good_no_sha.pop("head_sha", None)
@@ -485,6 +523,7 @@ for name, payload in {
     "pr_bad8.json": pr_bad8,
     "pr_badproject.json": pr_badproject,
     "pr_legacy_anchor.json": pr_legacy_anchor,
+    "pr_legacy_anchor_sibling.json": pr_legacy_anchor_sibling,
     "pr_legacy_unknown.json": pr_legacy_unknown,
     "pr_feature.json": pr_feature,
     "pr_no_wp.json": pr_no_wp,
@@ -497,6 +536,10 @@ for name, payload in {
     "pr_no_task_close.json": pr_no_task_close,
     "pr_legacy_old.json": pr_legacy_old,
     "pr_wrong_wp.json": pr_wrong_wp,
+    "pr_project.json": pr_project,
+    "pr_project_second.json": pr_project_second,
+    "pr_wp_sibling.json": pr_wp_sibling,
+    "pr_wp8_collision.json": pr_wp8_collision,
     "pr_good_no_sha.json": pr_good_no_sha,
     "pr_merged_no_sha.json": pr_merged_no_sha,
     "pr_boundary_legacy.json": pr_boundary_legacy,
@@ -516,6 +559,12 @@ write("prs_branch_sibling.json", [pr_merged, pr_branch_sibling])
 write("prs_reordered_sibling.json", [pr_merged, pr_reordered_sibling])
 write("prs_wrong_wp.json", [pr_wrong_wp])
 write("prs_board.json", [pr_merged, pr_other])
+write("prs_project_duplicate.json", [pr_project, pr_project_second])
+write("prs_project_vs_wp.json", [pr_project])
+write("prs_same_project_siblings.json", [pr_good, pr_wp_sibling])
+write("prs_wp8_collision.json", [pr_good, pr_wp8_collision])
+write("prs_two_projects.json", [pr_good, pr_other])
+write("prs_legacy_anchor_siblings.json", [pr_legacy_anchor, pr_legacy_anchor_sibling])
 
 write("receipts.json", {"LINEAGE.1": {"result": "pass", "sha": "abc1234"}})
 write("receipts_missing.json", {})
@@ -674,7 +723,42 @@ if wants WPPR.3; then
   run_cli "$tmp/o3taskclose" --record "$tmp/record.json" --pr "$tmp/pr_no_task_close.json" \
     --issues "$tmp/issues.json" --json
   expect_refused "$tmp/o3taskclose" task_not_closed "WPPR.3 task not closed" || w3=0
-  [ "$w3" -eq 1 ] && ok "WPPR.3 one PR per work package; a second PR or a task-owned PR/branch is refused"
+  # Owner direction 2026-12-28: one project = one PR. A single project/<KEY> PR is ready; a
+  # second PR for the same project (project head, wp head, or a sibling work package) is
+  # refused; PRs in different projects do not collide.
+  run_cli "$tmp/o3proj" --record "$tmp/record.json" --pr "$tmp/pr_project.json" \
+    --issues "$tmp/issues.json" --head-sha abc1234 --json
+  expect_ready "$tmp/o3proj" "WPPR.3 single project PR" || w3=0
+  run_cli "$tmp/o3projdup" --record "$tmp/record.json" --pr "$tmp/pr_project.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_project_duplicate.json" --head-sha abc1234 --json
+  expect_refused "$tmp/o3projdup" duplicate_work_package_pr "WPPR.3 second project PR" || w3=0
+  run_cli "$tmp/o3wpvsproj" --record "$tmp/record.json" --pr "$tmp/pr_good.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_project_vs_wp.json" --head-sha abc1234 --json
+  expect_refused "$tmp/o3wpvsproj" duplicate_work_package_pr "WPPR.3 wp PR where the project has its PR" || w3=0
+  run_cli "$tmp/o3siblings" --record "$tmp/record.json" --pr "$tmp/pr_good.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_same_project_siblings.json" --head-sha abc1234 --json
+  expect_refused "$tmp/o3siblings" duplicate_work_package_pr "WPPR.3 second wp PR for the same project" || w3=0
+  run_cli "$tmp/o3diff" --record "$tmp/record.json" --pr "$tmp/pr_good.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_two_projects.json" --head-sha abc1234 --json
+  expect_ready "$tmp/o3diff" "WPPR.3 PRs of different projects do not collide" || w3=0
+  # Transitional anchor lanes (issue/<anchor>-<slug>) of one project are accepted side by side
+  # until the project PR path is wired; a project/<KEY> PR of the same project still refuses.
+  run_cli "$tmp/o3anchors" --record "$tmp/record.json" --pr "$tmp/pr_legacy_anchor.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_legacy_anchor_siblings.json" --head-sha abc1234 --json
+  expect_ready "$tmp/o3anchors" "WPPR.3 two transitional anchor lanes of one project" || w3=0
+  run_cli "$tmp/o3anchorproj" --record "$tmp/record.json" --pr "$tmp/pr_legacy_anchor.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_project_vs_wp.json" --head-sha abc1234 --json
+  expect_refused "$tmp/o3anchorproj" duplicate_work_package_pr "WPPR.3 anchor lane where the project PR exists" || w3=0
+  # A shared branch wp8 prefix is not a work-package identity when the other PR names its own
+  # work package explicitly (two UUIDv7 ids minted in one millisecond share 8 hex). A sibling
+  # with no explicit identity still claims the work package through its branch wp8.
+  run_cli "$tmp/o3wp8" --record "$tmp/record.json" --pr "$tmp/pr_good.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_wp8_collision.json" --head-sha abc1234 --json
+  expect_ready "$tmp/o3wp8" "WPPR.3 shared branch wp8 with explicit distinct work packages" || w3=0
+  run_cli "$tmp/o3branchonly" --record "$tmp/record.json" --pr "$tmp/pr_good.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_branch_sibling.json" --head-sha abc1234 --json
+  expect_refused "$tmp/o3branchonly" duplicate_work_package_pr "WPPR.3 branch-only sibling still refused by shared wp8" || w3=0
+  [ "$w3" -eq 1 ] && ok "WPPR.3 one PR per work package and one project = one PR; a second PR (same work package or same project) or a task-owned PR/branch is refused; transitional anchor lanes are accepted side by side; a shared branch wp8 with explicit distinct work packages is accepted"
 fi
 
 # ---------------------------------------------------------------- WPPR.4
@@ -1369,6 +1453,24 @@ JSON
 cat >"$tmp/wpl-prs-duplicate.json" <<'JSON'
 [{"number": 4505, "head_ref": "wp/T1-11111111-second", "state": "OPEN", "labels": ["wp:wp-ok"], "body": ""}]
 JSON
+cat >"$tmp/wpl-p-project.json" <<'JSON'
+{"number": 4509, "head_ref": "project/T1", "created_at": "2026-12-27T10:00:00Z", "labels": [], "state": "OPEN"}
+JSON
+cat >"$tmp/wpl-prs-anchor-sibling.json" <<'JSON'
+[{"number": 4511, "head_ref": "issue/1234-anchor", "state": "OPEN", "labels": ["wp:wp-dep"], "body": ""}]
+JSON
+cat >"$tmp/wpl-prs-project-sibling.json" <<'JSON'
+[{"number": 4506, "head_ref": "wp/T1-22222222-dep", "state": "OPEN", "labels": ["wp:wp-dep"], "body": ""}]
+JSON
+cat >"$tmp/wpl-prs-project-other.json" <<'JSON'
+[{"number": 4507, "head_ref": "wp/T0-77777777-other", "state": "OPEN", "labels": ["wp:wp-other"], "body": ""}]
+JSON
+cat >"$tmp/wpl-prs-project-head.json" <<'JSON'
+[{"number": 4508, "head_ref": "project/T1", "state": "OPEN", "labels": [], "body": ""}]
+JSON
+cat >"$tmp/wpl-prs-project-self.json" <<'JSON'
+[{"number": 4510, "head_ref": "project/T1", "state": "OPEN", "labels": [], "body": ""}]
+JSON
 
 # ---------------------------------------------------------------- WPL.4
 if wants WPL.4; then
@@ -1391,7 +1493,65 @@ if wants WPL.5; then
     wpl5=0
     bad "WPL.5 a second open PR for the same work package was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5")"
   fi
-  [ "$wpl5" -eq 1 ] && ok "WPL.5 a second open PR for the same work package is refused duplicate_work_package_pr"
+  # Owner direction 2026-12-28: one project = one PR. A sibling work package of the same
+  # project, a project/<KEY> PR of the same project and a current project/<KEY> PR duplicated
+  # are refused; a PR of another project is not.
+  run_pr_contract "$tmp/wpl-o5sibling" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-project-sibling.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 1 ] || ! grep -Fq 'duplicate_work_package_pr' "$tmp/wpl-o5sibling"; then
+    wpl5=0
+    bad "WPL.5 a second open PR for the same project was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5sibling")"
+  fi
+  run_pr_contract "$tmp/wpl-o5projhead" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-project-head.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 1 ] || ! grep -Fq 'duplicate_work_package_pr' "$tmp/wpl-o5projhead"; then
+    wpl5=0
+    bad "WPL.5 a work-package PR where the project has its PR was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5projhead")"
+  fi
+  run_pr_contract "$tmp/wpl-o5proj" "$tmp/wpl-p-project.json" "$tmp/wpl-prs-project-self.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 1 ] || ! grep -Fq 'duplicate_work_package_pr' "$tmp/wpl-o5proj"; then
+    wpl5=0
+    bad "WPL.5 a second project/<KEY> PR was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5proj")"
+  fi
+  run_pr_contract "$tmp/wpl-o5projok" "$tmp/wpl-p-project.json" "$tmp/wpl-prs-empty.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 0 ] || ! grep -Fq 'the PR carries the delivery contract for issue #1233' "$tmp/wpl-o5projok"; then
+    wpl5=0
+    bad "WPL.5 a first project/<KEY> PR was refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5projok")"
+  fi
+  run_pr_contract "$tmp/wpl-o5otherproj" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-project-other.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 0 ] || ! grep -Fq 'the PR carries the delivery contract for issue #1233' "$tmp/wpl-o5otherproj"; then
+    wpl5=0
+    bad "WPL.5 a PR of another project was refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5otherproj")"
+  fi
+  # Transitional anchor lanes of one project are accepted side by side until the project PR
+  # path is wired.
+  run_pr_contract "$tmp/wpl-o5anchors" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-anchor-sibling.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 0 ] || ! grep -Fq 'the PR carries the delivery contract for issue #1233' "$tmp/wpl-o5anchors"; then
+    wpl5=0
+    bad "WPL.5 a transitional anchor sibling was refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5anchors")"
+  fi
+  # T0 is both a project key and the tranche-0 label: a bare T<n> label is the tranche label
+  # on a unit issue and must not key a project.
+  if ! python3 -I - <<'PY'
+import sys
+sys.path.insert(0, "scripts/ci")
+import work_package_lineage as lineage
+
+record = {"projects": [{"id": "p0", "key": "T0"}, {"id": "pr", "key": "REMED"}], "wbs_nodes": []}
+assert lineage.project_keys_of_labels(["unit", "T0", "REMED"], record) == ["REMED"]
+assert lineage.project_keys_of_labels(["work-package", "T0", "wp:x"], record) == ["T0"]
+assert lineage.project_keys_of_labels(["unit", "T0"], record) == []
+assert lineage.project_keys_of_labels(["project:T0"], record) == ["T0"]
+PY
+  then
+    wpl5=0
+    bad "WPL.5 a tranche label T<n> on a unit issue keyed a project"
+  fi
+  [ "$wpl5" -eq 1 ] && ok "WPL.5 a second open PR for the same work package or the same project is refused duplicate_work_package_pr; a lone project PR, another project's PR and two transitional anchor lanes are accepted; a tranche label T<n> is not keyed as a project"
 fi
 
 # ---------------------------------------------------------------- WPL.6
