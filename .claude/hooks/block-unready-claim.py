@@ -338,13 +338,15 @@ def _project_order_gaps(raw, norm: dict, key: str, lineage) -> list[tuple[str, s
     gaps: list[tuple[str, str]] = []
     state = lineage.sequencing_state(norm)
     if state["in_force"]:
+        live = state.get("work_tranches") or []
         number = lineage.project_tranche_number(norm, project)
-        if number != state["active_tranche"]:
+        if number not in live:
+            listed = ", ".join(str(item) for item in live)
             gaps.append(
                 (
                     "sequencing_tranche",
-                    f"project {key} is in tranche {number}, not the authorised active "
-                    f"tranche {state['active_tranche']}",
+                    f"project {key} is in tranche {number}, not a work-authorised "
+                    f"(non-retired) tranche ({listed})",
                 )
             )
     for prerequisite in _project_needs(raw, norm).get(str(key), []):
@@ -374,12 +376,13 @@ def _tranche_order_gaps(norm: dict, number: int, lineage) -> list[tuple[str, str
         return [("unknown_tranche", f"tranche {number} is not in the programme record")]
     gaps: list[tuple[str, str]] = []
     state = lineage.sequencing_state(norm)
-    if state["in_force"] and state["active_tranche"] != number:
+    live = state.get("work_tranches") or []
+    if state["in_force"] and number not in live:
+        listed = ", ".join(str(item) for item in live)
         gaps.append(
             (
                 "tranche_not_active",
-                f"tranche {number} is not the authorised active tranche "
-                f"{state['active_tranche']}",
+                f"tranche {number} is not a work-authorised (non-retired) tranche ({listed})",
             )
         )
     deps = row.get("depends_on_tranches")
