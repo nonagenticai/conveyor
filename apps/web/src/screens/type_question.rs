@@ -233,7 +233,7 @@ pub fn QuestionCard(
             <p>{format!("The idea: “{}”", question.words)}</p>
             <p>"Click the answer that fits best. " {question.after}</p>
             {refusal.map(|reason| view! { <p class="refusal">{reason}</p> })}
-            <div class="question-choices" role="group" aria-labelledby=title_id>
+            <div class="question-choices" role="group" aria-labelledby=title_id.clone()>
                 {choices}
             </div>
             <button
