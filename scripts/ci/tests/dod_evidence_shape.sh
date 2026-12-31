@@ -47,6 +47,7 @@ TMP = Path(sys.argv[3])
 RULE = "wbs_accepted_without_verified_dod"
 EVAL = ROOT / "scripts" / "ci" / "nine_gate_evaluator.py"
 sys.dont_write_bytecode = True
+# The fixture project shared by the evaluator harnesses: scripts/ci/tests/nine_gate_fixture.py.
 sys.path.insert(0, str(ROOT / "scripts" / "ci" / "tests"))
 from nine_gate_fixture import KEY, build, run_eval, write_json  # noqa: E402
 

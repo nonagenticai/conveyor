@@ -54,6 +54,7 @@ import tempfile
 
 ROOT = pathlib.Path.cwd()
 sys.dont_write_bytecode = True
+# The fixture project shared by the evaluator harnesses: scripts/ci/tests/nine_gate_fixture.py.
 sys.path.insert(0, str(ROOT / "scripts" / "ci" / "tests"))
 from nine_gate_fixture import KEY, SHA, build, live_record, run_eval, stub_gh, write_json  # noqa: E402
 
