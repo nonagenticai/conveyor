@@ -637,6 +637,42 @@ fn spawn(
             });
             return;
         }
+        runtime::Status::NoWorkspace => {
+            let line = style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Label,
+                "No workspace membership".to_string(),
+            );
+            commands
+                .entity(line)
+                .insert(UiKey::new("dest.gate.no-workspace"));
+            let hint = style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                "Your account is not a member of any workspace. Ask an administrator to add you, then sign in again.".to_string(),
+            );
+            commands
+                .entity(hint)
+                .insert(UiKey::new("dest.gate.no-workspace.detail"));
+            let sign_out = button::spawn_button(
+                commands,
+                root,
+                tokens,
+                &ButtonSpec {
+                    key: "dest.signout".to_string(),
+                    label: "Sign out".to_string(),
+                    kind: ButtonKind::Default,
+                },
+            );
+            commands.entity(sign_out).observe(|_: On<Activate>| {
+                runtime::sign_out();
+            });
+            return;
+        }
         runtime::Status::SignedIn => {
             let who = runtime::principal_label().unwrap_or_else(|| "a signed-in user".to_string());
             let line = style::spawn_line(

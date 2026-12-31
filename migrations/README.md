@@ -83,8 +83,8 @@ migration file, and records the block's files here.
 | `issue/3772-slot-sync-replay` | `0336`–`0336` | `0336_slot_sync_replay.sql` (operator replay history, attribution and failed partial index for `slot_sync_outbox`, conveyor#3772; renumbered from 0335) |
 | `issue/3769-router-judge` | `0337`–`0337` | `0337_capability_agent_timeout_bound_1560.sql` (`capability_agent.timeout_secs` bound raised 1,500 s → 1,560 s, conveyor#3769 P6; renumbered from 0336) |
 | `lane/c1-delivery-charter-workspace` | `0338`–`0338` | `0338_run_started_by.sql` (`run.started_by`, the run's starter so a run-scoped delivery gate refuses their decision, conveyor#4371 Batch B finding 3; reserved above Batch A's `0333`–`0337`) |
-| `issue/4595-enquiry-limits` | `0339`–`0339` | `0339_lead_held_enquiry.sql` (`lead_held_enquiry`, website enquiries over a limit held for review, and two nullable `lead_capture` columns, conveyor#4595) |
-| `slice/4618-held-enquiry-expiry` | `0340`–`0340` | `0340_lead_held_enquiry_expiry.sql` (`lead_held_enquiry.status` gains `expired`, and the nullable `expiry_notice_at`, conveyor#4618; `0340` is for this branch's test runs only: `0340`–`0343` are reserved by other work, so it takes the first free number at merge, planned `0344`) |
+| `issue/4595-enquiry-limits` | `0340`–`0340` | `0340_lead_held_enquiry.sql` (`lead_held_enquiry`, website enquiries over a limit held for review, and two nullable `lead_capture` columns, conveyor#4595; renumbered from 0339 so 0339 stays with the telegram bot identity migration (PR #4692)) |
+| `slice/4618-held-enquiry-expiry` | `0342`–`0342` | `0342_lead_held_enquiry_expiry.sql` (`lead_held_enquiry.status` gains `expired`, and the nullable `expiry_notice_at`, conveyor#4618; renumbered from 0340 over #4595's 0340; 0339, 0341, 0343 and 0344 are not in this tree) |
 
-Merged through `0331_tranche_reopen.sql`. The latest migration is `0340_lead_held_enquiry_expiry.sql`;
-the next free number is `0341`.
+Merged through `0331_tranche_reopen.sql`. The latest migration is `0342_lead_held_enquiry_expiry.sql`;
+the next free number is `0343`.

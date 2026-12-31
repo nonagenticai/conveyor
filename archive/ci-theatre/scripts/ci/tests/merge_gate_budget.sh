@@ -8,13 +8,12 @@
 # queue build: the queue now runs the four package-partitioned `checks-shard` jobs and a thin
 # `checks-merge` aggregate.
 #
-# Three halves, all offline and read from the tree at the head:
+# Both halves are offline and read from the tree at the head:
 #   1. MERGEDISK.1 — the queue's build job (`checks-shard`) measures and names the disk: the
 #      #1907 account invoked before the suite and the same account on failure;
-#   2. MERGEDISK.3 — `checks-shard` pins nextest and the package split, and `gate-affected.sh`
-#      check 2b still keeps both its routes intact (the local gate still uses it);
-#   3. the behavioral check extracts `run_package_tests` and runs it against a stub nextest and
-#      a stub guard, asserting the exact argv on both routes.
+#   2. MERGEDISK.3 — `checks-shard` pins nextest and runs the archive's balanced plan. The local
+#      gate no longer runs tests (owner direction 2026-11-20), so it has no route to pin;
+#      gate_affected_scope.sh proves it compiles nothing.
 #
 # MERGEDISK.2's static half is asserted below (the merge group runs the package-partitioned
 # shards, `checks-merge` is a thin aggregate requiring them, and the required aggregation
@@ -23,7 +22,6 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 WF=.github/workflows/ci-public.yml
-GATE=scripts/ci/gate-affected.sh
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail=0
@@ -61,8 +59,6 @@ checks = [
     ("the account names the database count", "pg_database_size(datname)" in job),
     ("the failure account runs on failure",
      "disk account (on failure)" in job and "if: failure()" in job),
-    ("check 2b prints the test-phase free space",
-     "check 2b: $TEST_PKGS; disk free" in Path("scripts/ci/gate-affected.sh").read_text(encoding="utf-8")),
 ]
 for label, passed in checks:
     print(("ok" if passed else "FAIL") + ": " + label)
@@ -145,15 +141,13 @@ rc=$?
 [ "$rc" -eq 0 ] && ok "MERGEDISK.2 the merge group runs the package-partitioned shards and a non-success blocks the merge" || bad "MERGEDISK.2 the merge-group path is not wired to the shards"
 
 # @verify=MERGEDISK.3
-# The shard pins nextest and the package split; gate-affected.sh keeps both of its routes
-# (the local gate still uses it), and check 2b still names the affected packages.
-python3 - "$WF" "$GATE" <<'PY'
+# The shard pins nextest and the balanced plan.
+python3 - "$WF" <<'PY'
 import re
 import sys
 from pathlib import Path
 
 workflow = Path(sys.argv[1]).read_text(encoding="utf-8")
-gate = Path(sys.argv[2]).read_text(encoding="utf-8")
 lines = workflow.splitlines()
 
 def job_block(name: str) -> str:
@@ -172,14 +166,6 @@ merge = job_block("checks-merge")
 pin = "cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
 sum_ = "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f"
 
-helper = gate.split("run_package_tests() {", 1)
-if len(helper) != 2:
-    sys.exit("FAIL: gate-affected.sh has no run_package_tests")
-body = helper[1].split("\n}\n", 1)[0]
-
-calls_2b = "run_package_tests \"$TEST_PKGS\"" in gate
-calls_2 = "run_package_tests \"$PKGS\"" in gate
-
 failures = []
 checks = [
     ("the pinned nextest is installed in the archive build job", pin in build and sum_ in build),
@@ -191,17 +177,6 @@ checks = [
      and '-E "$filter_expr"' in shard and "--partition" not in shard
      and "actions/download-artifact@" in shard),
     ("the shard job no longer uses the package split", "shard_packages.py" not in shard),
-    ("check 2b passes the affected packages", calls_2b),
-    ("check 2 passes its packages", calls_2),
-    ("the queue route builds the whole workspace", "--workspace" in body),
-    ("the queue route filters by package", 'package($p)' in body),
-    ("the queue route keeps the no-tests refusal", "--no-tests=fail" in body),
-    ("the queue route is locked", "--locked" in body),
-    ("the queue route is gated on the merge variable", "MERGE_GATE_NEXTEST" in body),
-    ("the local nextest route is gated on the host opt-in",
-     "GATE_LOCAL_NEXTEST" in body and "NEXTEST_BIN" in body),
-    ("the fallback keeps the package-scoped target set", "--lib --tests" in body),
-    ("no test-dropping flag appears", "--skip" not in gate),
 ]
 for label, passed in checks:
     print(("ok" if passed else "FAIL") + ": " + label)
@@ -210,60 +185,6 @@ for label, passed in checks:
 sys.exit(1 if failures else 0)
 PY
 rc=$?
-[ "$rc" -eq 0 ] && ok "MERGEDISK.3 the queue route runs the same tests, cache-compatible" || bad "MERGEDISK.3 the queue route's test selection is wrong"
-
-# ── the behavioral half: extract run_package_tests and pin both routes' argv ────────────────
-{
-  echo 'run_guarded() { printf "%s\n" "$@" >"$GUARD_LOG"; return 0; }'
-  echo 'CARGO_RUN=(cargo)'
-  awk '/^run_package_tests\(\) \{/{on=1} on{print} on && /^\}$/{exit}' "$GATE"
-} >"$tmp/helper.sh"
-
-cat >"$tmp/nextest-stub" <<'SH'
-#!/usr/bin/env bash
-printf '%s\n' "$@" >"$NEXTEST_LOG"
-echo "stub: ok"
-SH
-chmod +x "$tmp/nextest-stub"
-
-NEXTEST_LOG="$tmp/nextest.argv" GUARD_LOG="$tmp/guard.argv" \
-  MERGE_GATE_NEXTEST=1 NEXTEST_BIN="$tmp/nextest-stub" \
-  bash -c 'source "$1"; shift; run_package_tests "conveyor-api conveyor-pack"' _ "$tmp/helper.sh"
-
-expected="$tmp/nextest.expected"
-printf '%s\n' nextest run --workspace --no-tests=fail --color never --locked \
-  -E 'package(conveyor-api) + package(conveyor-pack)' >"$expected"
-if diff -u "$expected" "$tmp/nextest.argv" >"$tmp/nextest.diff"; then
-  ok "the queue route's argv is nextest run --workspace ... -E 'package(a) + package(b)'"
-else
-  cat "$tmp/nextest.diff"
-  bad "the queue route's argv differs from the expected filter"
-fi
-
-NEXTEST_LOG="$tmp/nextest.argv2" GUARD_LOG="$tmp/guard.argv2" \
-  MERGE_GATE_NEXTEST=0 GATE_LOCAL_NEXTEST=0 NEXTEST_BIN="$tmp/nextest-stub" \
-  bash -c 'source "$1"; shift; run_package_tests "conveyor-api conveyor-pack"' _ "$tmp/helper.sh"
-
-expected2="$tmp/guard.expected"
-printf '%s\n' test -p conveyor-api -p conveyor-pack --lib --tests -- --test-threads=1 >"$expected2"
-if diff -u "$expected2" "$tmp/guard.argv2" >"$tmp/guard.diff"; then
-  ok "the local route's argv keeps the package-scoped test form"
-else
-  cat "$tmp/guard.diff"
-  bad "the local route's argv changed"
-fi
-
-NEXTEST_LOG="$tmp/nextest.argv3" GUARD_LOG="$tmp/guard.argv3" \
-  MERGE_GATE_NEXTEST=0 GATE_LOCAL_NEXTEST=1 NEXTEST_BIN="$tmp/nextest-stub" \
-  bash -c 'source "$1"; shift; run_package_tests "conveyor-api conveyor-pack"' _ "$tmp/helper.sh"
-
-expected3="$tmp/guard.expected3"
-printf '%s\n' nextest run -p conveyor-api -p conveyor-pack --no-tests=fail --color never --locked >"$expected3"
-if diff -u "$expected3" "$tmp/guard.argv3" >"$tmp/guard3.diff"; then
-  ok "the local nextest route's argv uses -p with --no-tests=fail --locked"
-else
-  cat "$tmp/guard3.diff"
-  bad "the local nextest route's argv changed"
-fi
+[ "$rc" -eq 0 ] && ok "MERGEDISK.3 the shards run the archive's balanced plan" || bad "MERGEDISK.3 the shards' test selection is wrong"
 
 exit "$fail"

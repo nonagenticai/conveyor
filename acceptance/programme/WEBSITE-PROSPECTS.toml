@@ -116,14 +116,20 @@ surface = "code"
 description = "every WEBSITE-PROSPECTS closure output names its real gate, commit and owner (test_audit_website_prospects.py OutputProvenanceTests)"
 command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.10"
 
+[[scenario]]
+id = "WEBSITEPROSPECTS.11"
+surface = "code"
+description = "the approved WEBSITE-PROSPECTS baseline and contract cover exactly the packages that exist (scripts/ci/tests/test_website_prospects_architecture_contract.py::ArchitectureContractAndScope)"
+command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.11"
+
 # ── the scope map: WEBSITE-PROSPECTS's requirement and deliverable ─────────────────────────
 
 [[scope]]
 kind = "requirement"
 id = "RQ-13"
-scenarios = ["WEBSITEPROSPECTS.1", "WEBSITEPROSPECTS.2", "WEBSITEPROSPECTS.3", "WEBSITEPROSPECTS.4", "WEBSITEPROSPECTS.5", "WEBSITEPROSPECTS.6", "WEBSITEPROSPECTS.7", "WEBSITEPROSPECTS.8", "WEBSITEPROSPECTS.9", "WEBSITEPROSPECTS.10"]
+scenarios = ["WEBSITEPROSPECTS.1", "WEBSITEPROSPECTS.2", "WEBSITEPROSPECTS.3", "WEBSITEPROSPECTS.4", "WEBSITEPROSPECTS.5", "WEBSITEPROSPECTS.6", "WEBSITEPROSPECTS.7", "WEBSITEPROSPECTS.8", "WEBSITEPROSPECTS.9", "WEBSITEPROSPECTS.10", "WEBSITEPROSPECTS.11"]
 
 [[scope]]
 kind = "output"
 id = "700bec49-4d40-5cd4-90a5-a9bb7318d97f"
-scenarios = ["WEBSITEPROSPECTS.1", "WEBSITEPROSPECTS.2", "WEBSITEPROSPECTS.3", "WEBSITEPROSPECTS.4", "WEBSITEPROSPECTS.5", "WEBSITEPROSPECTS.6", "WEBSITEPROSPECTS.7", "WEBSITEPROSPECTS.8", "WEBSITEPROSPECTS.9", "WEBSITEPROSPECTS.10"]
+scenarios = ["WEBSITEPROSPECTS.1", "WEBSITEPROSPECTS.2", "WEBSITEPROSPECTS.3", "WEBSITEPROSPECTS.4", "WEBSITEPROSPECTS.5", "WEBSITEPROSPECTS.6", "WEBSITEPROSPECTS.7", "WEBSITEPROSPECTS.8", "WEBSITEPROSPECTS.9", "WEBSITEPROSPECTS.10", "WEBSITEPROSPECTS.11"]

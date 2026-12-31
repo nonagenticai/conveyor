@@ -51764,7 +51764,7 @@
           "nullable": true,
           "default": null,
           "constraints": [],
-          "definition": "Checksum that recognises an identical resend; empty on rows recorded before 0339.",
+          "definition": "Checksum that recognises an identical resend; empty on rows recorded before 0340.",
           "glossary_term": "enquiry_content_sha256",
           "owner": "conveyor-work-data-owner",
           "classification": "confidential",
@@ -52027,7 +52027,7 @@
     {
       "table": "lead_held_enquiry",
       "context": "work",
-      "created_in": "0339_lead_held_enquiry.sql",
+      "created_in": "0340_lead_held_enquiry.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `lead_held_enquiry` table holds website enquiries that arrived over a limit until a person releases or dismisses them, or until they are erased after 90 days without a decision (#4595, #4618).",

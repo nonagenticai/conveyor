@@ -334,7 +334,7 @@ if tag == "ADMC.1":
         must_contain(blob, needle, "ADM-PHASE-ARTEFACTS.json phase_d")
     # Version and image grounding: the stated standard must exist in the source file it cites.
     grounding = [
-        ("rust-toolchain.toml", "1.100.0"),
+        ("rust-toolchain.toml", "1.101.0"),
         ("Cargo.toml", "0.8.9"),
         ("Cargo.toml", "1.53.3"),
         ("Cargo.toml", "0.9.0"),
@@ -349,7 +349,7 @@ if tag == "ADMC.1":
         ("Dockerfile", "0.3.11"),
         ("Dockerfile", "0.2.130"),
         ("Dockerfile", "version_123"),
-        ("Dockerfile", "1.100.0"),
+        ("Dockerfile", "1.101.0"),
         ("crates/walk-world/Cargo.toml", "0.20.1"),
         ("docs/decisions/0001-ui-stack.md", "Leptos"),
         ("docs/decisions/0027-bevy-game-ui.md", "Bevy-only"),
@@ -458,7 +458,7 @@ if tag == "ADMC.1":
     negative_fixture(bogus_type, "ADMC.1 unseeded artifact_type_key technology_baseline", "artifact_type_key 'technology_baseline' is not in the seeded standard")
     negative_fixture(bogus_kind, "ADMC.1 baseline element with an out-of-profile kind", "kind 'database' is not a Technology profile kind")
     negative_fixture(tamper_version, "ADMC.1 tampered TS-02 version axum 9.9.9", "version token '9.9.9' does not occur")
-    negative_fixture(wrong_source_path, "ADMC.1 TS-01 wrong existing source docs/SPEC_V2.md", "version token '1.100.0' does not occur")
+    negative_fixture(wrong_source_path, "ADMC.1 TS-01 wrong existing source docs/SPEC_V2.md", "version token '1.101.0' does not occur")
     negative_fixture(missing_source_path, "ADMC.1 TS-01 nonexistent source path", "docs/NO-SUCH-FILE.md")
     negative_fixture(tamper_baseline_version, "ADMC.1 tampered TECH-B-03 version 0.8.8-pg19", "version token '0.8.8-pg19' does not occur")
     negative_fixture(wrong_baseline_source, "ADMC.1 TECH-B-01 wrong source rust-toolchain.toml", "TECH-B-01: named item is not stated")
@@ -927,15 +927,15 @@ elif tag == "ADMC.4":
             error(f"implementation_migration_plan {eid} has unknown category {cat!r}")
     ms = phase_f.get("migration_state") or {}
     highest = str(ms.get("highest_committed_migration", ""))
-    if highest != "migrations/0340_lead_held_enquiry_expiry.sql":
-        error(f"highest committed migration is {highest!r}, expected migrations/0340_lead_held_enquiry_expiry.sql")
+    if highest != "migrations/0342_lead_held_enquiry_expiry.sql":
+        error(f"highest committed migration is {highest!r}, expected migrations/0342_lead_held_enquiry_expiry.sql")
     if not (ROOT / highest).is_file():
         error("highest committed migration file does not exist")
-    if ms.get("highest_version") != 340 or ms.get("next_free_id") != "0341":
-        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 340/0341")
+    if ms.get("highest_version") != 342 or ms.get("next_free_id") != "0343":
+        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 342/0343")
     migrate_text = read("crates/store/src/migrate.rs")
-    if not re.search(r'\(\s*340,\s*"lead held enquiry expiry"', migrate_text):
-        error("crates/store/src/migrate.rs vector does not pin migration 340")
+    if not re.search(r'\(\s*342,\s*"lead held enquiry expiry"', migrate_text):
+        error("crates/store/src/migrate.rs vector does not pin migration 342")
     if not re.search(r'\(\s*285,\s*"phase d technology artifact types"', migrate_text):
         error("crates/store/src/migrate.rs vector does not pin migration 279")
     renumbered = ms.get("renumbered_landed") or {}
@@ -1284,12 +1284,12 @@ elif tag == "ADMC.5":
     for key, want in (("tables", 423), ("contexts", 13), ("columns", 5315), ("core_entities", 28),
                       ("glossary_terms", 2023), ("tenancy_allowlist", 13), ("force_rls_tables", 410),
                       ("fk_relationships", 1134), ("entities_with_fk", 385), ("external_stores", 7),
-                      ("committed_migration_files", 335), ("highest_version", 340), ("migrate_rs_pin", 340)):
+                      ("committed_migration_files", 335), ("highest_version", 342), ("migrate_rs_pin", 342)):
         if ms.get(key) != want:
             error(f"Phase C measured_state.{key} is {ms.get(key)!r}, expected {want!r}")
     if ms.get("measured_head") != "68cb69f25a":
         error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected 68cb69f25a")
-    if ms.get("highest_committed_migration") != "migrations/0340_lead_held_enquiry_expiry.sql":
+    if ms.get("highest_committed_migration") != "migrations/0342_lead_held_enquiry_expiry.sql":
         error(f"Phase C highest_committed_migration is {ms.get('highest_committed_migration')!r}")
     want_contexts = {"delivery": 58, "spine": 46, "work": 89, "knowledge": 99, "architecture": 39, "inference": 29, "organisation": 21, "eval": 12, "operations": 10, "kata": 7, "benefits": 6, "benchmark": 4, "licensing": 3}
     if ms.get("context_table_counts") != want_contexts:
@@ -1391,7 +1391,7 @@ elif tag == "ADMC.5":
         "`data_dissemination`",
         "423 tables",
         "5315 columns",
-        "0340_lead_held_enquiry_expiry.sql",
+        "0342_lead_held_enquiry_expiry.sql",
         "68cb69f25a",
         "closed 2026-12-22",
         "open — live-pending",
@@ -1755,7 +1755,7 @@ elif tag == "ADMC.4":
     print(
         "ok: ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (26 "
         "entries: evolution phases 0-4, waves 1-4, measured migration files and the plateau "
-        "roadmap) with highest committed migration 0340_lead_held_enquiry_expiry.sql measured at HEAD 68cb69f25a; Phase G carries a "
+        "roadmap) with highest committed migration 0342_lead_held_enquiry_expiry.sql measured at HEAD 68cb69f25a; Phase G carries a "
         "prepared compliance_review catalogue (13 entries: six compliance levels, review/waiver/"
         "PDCA calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live "
         "acts and contract chain); gaps are closed or live-pending with no approval or live "
@@ -1769,7 +1769,7 @@ elif tag == "ADMC.5":
         "work packages); Phase C carries prepared conceptual_data (10), logical_data (12) and "
         "data_dissemination (10) diagram views under the seeded c/hld types with the measured "
         "committed-HEAD state (423 tables, 13 contexts, 5315 columns, 2023 glossary terms, 335 "
-        "committed migration files ending 0340, next free 0341); gaps are closed or live-pending "
+        "committed migration files ending 0342, next free 0343); gaps are closed or live-pending "
         "with no live row, profile "
         "row or approval claimed"
     )

@@ -7,12 +7,12 @@
 # @verify=ci-policy.consolidate.1 one policy job carries the four gates
 # @verify=ci-policy.consolidate.2 the classify path gate runs its own self-test
 # @verify=ci-policy.gate.1 the classify self-test proves the fail-safe and batch path gates
-# @verify=ci-policy.gate.2 design-pack and lean-model carry their path gates
+# @verify=ci-policy.gate.2 lean-model carries its path gate
 # @verify=ci-policy.protect.1 the workflow comment names the live required set
 # @verify=ci-policy.static.1 the four sub-second static checks run in the always-on policy job
 # @verify=ci-policy.fastfail.1 the cheap invariants refuse before the compile and the suites
 # @verify=ci-policy.fastfail.2 the merge gate needs policy, so a policy red skips the compile
-# @verify=CI-HK.2 the required-set contract names the live nine contexts (workflow, DELIVERY, stale seven refused)
+# @verify=CI-HK.2 the required-set contract names the live eight contexts (workflow, DELIVERY, stale seven refused)
 # @verify=ci-flow.queue-audit.4 checks-fast always runs the three merge-queue attribution fixtures
 # @verify=ci-flow.queue-batch.6 image and service-image skip at job level on merge_group
 # @verify=ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired
@@ -43,21 +43,27 @@ clean_env=(PATH="$PATH" HOME="$HOME")
 if [ -n "${RUSTUP_HOME:-}" ]; then clean_env+=("RUSTUP_HOME=$RUSTUP_HOME"); fi
 if [ -n "${CARGO_HOME:-}" ]; then clean_env+=("CARGO_HOME=$CARGO_HOME"); fi
 if [ -n "${RUSTUP_TOOLCHAIN:-}" ]; then clean_env+=("RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN"); fi
-# #2636: checks-fast runs this script, so the design-pack-publish main-only guard fixture is
-# wired into CI through it (ci-public.yml job bodies are owned by #2635).
-bash scripts/ci/tests/design_pack_publish_guard.sh || fail=1
 bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
 # #3261: the static currency check for the preflight reusable-workflow SHA pin.
 bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
+# #4553: the development project type's architecture_task lane matrix (MATRIX.1–MATRIX.3).
+bash scripts/ci/tests/arch_task_matrix.sh all || fail=1
 # conveyor#4289: the scenario-runs/v1 receipt producer fixture (scripts/ci/scenario_runs.py) —
 # the runner executes a manifest's @verify scenarios at HEAD and writes the receipt the verifier
 # reads; wired through this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
+# conveyor#4142: the WEBSITE-PROSPECTS architecture contract and scope baseline rule — the
+# approved baseline, the live delivery contract and the live WBS hold the same packages; every
+# break (and a stale saved readback) is refused by name.
+python3 -I scripts/ci/tests/test_website_prospects_architecture_contract.py || fail=1  # WEBSITE-PROSPECTS #4142
 # #4305: the G1–G9 nine-gate evaluator fixture (close plan B8) — composed checkers over a fixture.
 bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
+# #4543: the evaluator's G3 accepts a DoD row only when it cites a recorded run that executed.
+bash scripts/ci/tests/dod_evidence_shape.sh || fail=1
 # #4515: the owner decisions of 2026-12-29 record and its offline harness (ODR29.1–ODR29.4).
 bash scripts/ci/tests/owner_decisions_2026_12_29.sh || fail=1
+bash scripts/ci/tests/process_flow_probe.sh || fail=1
 bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
@@ -119,6 +125,10 @@ bash scripts/ci/tests/t9_closure_batch.sh || fail=1
 # scenario commands, the scenario-run receipts and the rebuilt claims ledger); wired through
 # this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/svc_closure_batch.sh || fail=1
+# conveyor#4494: the svc unproven-gap harness (the S17 benchmark gate bound to its hermetic
+# proofs and re-probed receipt, the T11 risk rows, the seven projects' WSJF inputs, the T19 links
+# and the verified T4 epic and T19 review).
+bash scripts/ci/tests/svc_unproven_gaps.sh || fail=1
 # conveyor#4490: the B4 CI-evidence pins for CONTENT, M4, M8 and W1 validate at the pinned
 # snapshot merge SHA for every --ci-evidence-pin check their manifests declare, and the claims
 # ledger's project probes name their manifests' current gate checks (B4/B7).
@@ -142,17 +152,21 @@ python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
 # the PR's CI actually executes them.
 bash scripts/ci/tests/service_image_cache.sh || fail=1
 bash scripts/ci/tests/dep_bot_single.sh || fail=1
+# conveyor#4504: the record_page / readiness / snapshot-read latency contract (@verify DB.LAT.1-4).
+bash scripts/ci/tests/conveyor_db_latency.sh || fail=1
 # conveyor#4416 (batch): the slow-pages read harness (@verify WMODES.1/.2, WPROG.1/.2) — runs
 # the walk destination tests, so the scenarios are executed in the PR's CI.
 bash scripts/ci/tests/walk_page_reads.sh || fail=1
+# conveyor#4430: the game and console auth-session harness (its twelve @verify scenarios) — offline,
+# bash + python3 + node only; the browser specs it names run in the web and walk gates.
+bash scripts/ci/tests/walk_auth_session.sh || fail=1
 
-# conveyor#4330 (close plan B5): the evidence checkers run against the real tree through the
-# design-pack DATA list — the remediation plan checker and its fixture harness, the
-# development-project deliveries checker fixture, and the wiring fixture that asserts all
-# three DATA entries (with mutation controls).
+# conveyor#4330 (close plan B5): the evidence checkers run against the real tree — the
+# remediation plan checker and its fixture harness, and the development-project deliveries
+# checker fixture. The DATA-list wiring fixture was archived with the 525-command list (#4578).
+bash scripts/ci/tests/promote_latest.sh || fail=1  # conveyor#4620 (@verify LATEST.1-5)
 bash scripts/ci/tests/remediation_plan.sh all || fail=1
 bash scripts/ci/tests/project_deliveries_gate.sh || fail=1
-bash scripts/ci/tests/evidence_checkers_wiring.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 
@@ -200,7 +214,7 @@ rm -f "$guards_out"
 # ---- #2470 Phase 0b: each gate the policy job carries ships an executed self-test --------------
 # The two tags above bind these runs. `check-data-architecture.py` is the delivery-governance
 # data-drift gate; its own `--self-test` proves the replay/scanner/lifecycle/wiring cases.
-# `classify_paths.py` computes the design/lean path gates; its `--self-test` proves the
+# `classify_paths.py` computes the lean/service-image path gates; its `--self-test` proves the
 # fail-safe and batch cases. Running them here makes the tag an executed test, not a prose
 # mention, in a file this pull request changes.
 python3 -I scripts/check-data-architecture.py --self-test || fail=1
@@ -261,7 +275,7 @@ early_gaps() { # <workflow> -> every missing early-gate assertion, one per line
     && out+="checks-fast still runs cargo fmt; "
   grep -qF -- 'cargo fmt --all -- --check' <<<"$fast" \
     && out+="checks-fast still runs cargo fmt --all -- --check; "
-  grep -qF -- 'needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build]' <<<"$shard" \
+  grep -qF -- 'needs: [classify, policy, no-private-refs, checks-early, shard-plan, checks-build]' <<<"$shard" \
     || out+="checks-shard needs checks-early; "
   grep -qF -- "(needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped')" <<<"$shard" \
     || out+="checks-shard does not gate on checks-early result; "
@@ -298,21 +312,15 @@ staging_gaps() {
   # history. Without it, `git rev-list BASE..HEAD` fails on a depth-1 clone and dco passes
   # vacuously.
   grep -q 'fetch-depth: 0' <<<"$policy" || out+="the policy checkout must fetch full history (fetch-depth: 0); "
-  grep -q 'needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build\]' "$wf" \
-    || out+="checks-shard does not need design-precheck, checks-early, shard-plan and checks-build; "
+  grep -q 'needs: \[classify, policy, no-private-refs, checks-early, shard-plan, checks-build\]' "$wf" \
+    || out+="checks-shard does not need checks-early, shard-plan and checks-build; "
   checks_shard="$(job_block checks-shard "$wf")"
   grep -q 'needs.policy.result' <<<"$checks_shard" || out+="checks-shard does not read policy; "
-  grep -q 'needs.design-precheck.result' <<<"$checks_shard" || out+="checks-shard does not read design-precheck; "
-  grep -q 'needs.design-pack.result' <<<"$checks_shard" && out+="checks-shard still waits on the full design-pack (#2657); "
-  grep -q 'needs.classify.outputs.design_needed' <<<"$(job_block design-precheck "$wf")" \
-    || out+="design-precheck carries no design_needed gate; "
   # The queue's shards are expensive (a full package group compile). Gating the queue aggregate
   # on `policy` keeps the same fast-stop the shard has: a DCO/lint refusal in a queued entry
   # must not pay the compile. #2575: the aggregate also needs the four shards it reports on.
   grep -q 'needs: \[classify, policy, checks-build, checks-shard, checks-doc, checks-early, shard-plan\]' <<<"$(job_block checks-merge "$wf")" \
     || out+="checks-merge does not need policy, checks-build, checks-shard, checks-doc, checks-early and shard-plan (a policy- or early-red queue entry pays the whole gate); "
-  grep -q 'needs.classify.outputs.design_needed' <<<"$(job_block design-pack "$wf")" \
-    || out+="design-pack carries no design_needed gate; "
   grep -q 'needs.classify.outputs.lean_needed' <<<"$(job_block lean-model "$wf")" \
     || out+="lean-model carries no lean_needed gate; "
   local img svc
@@ -322,19 +330,18 @@ staging_gaps() {
     || out+="image still runs on merge_group; "
   grep -q "^    if:.*github.event_name != 'merge_group'" <<<"$svc" \
     || out+="service-image still runs on merge_group; "
-  grep -q 'classify_paths.py design' "$wf" || out+="classify does not compute design_needed; "
   grep -q 'classify_paths.py lean' "$wf" || out+="classify does not compute lean_needed; "
   local required stale flat_wf flat_doc
-  required='no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks'
+  required='checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate'
   stale='checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate'
   # Collapse line wrapping and comment markers so the assertion tests the contract text, not its
   # line breaks; the mutation controls still substitute the exact phrase on one line.
   flat_wf="$(sed 's/^[[:space:]]*#\{1,2\}[[:space:]]*//' "$wf" | tr '\n' ' ' | tr -s ' ')"
   flat_doc="$(sed 's/^[[:space:]]*//' "$doc" | tr '\n' ' ' | tr -s ' ')"
   grep -qF -- "$required" <<<"$flat_wf" \
-    || out+="the required-set comment does not name the live nine contexts; "
+    || out+="the required-set comment does not name the live eight contexts; "
   grep -qF -- "$required" <<<"$flat_doc" \
-    || out+="docs/plans/03-DELIVERY.md does not name the live nine contexts; "
+    || out+="docs/plans/03-DELIVERY.md does not name the live eight contexts; "
   grep -qF -- "$stale" <<<"$flat_wf" \
     && out+="the old seven-context required list is back in the workflow; "
   grep -qF -- "$stale" <<<"$flat_doc" \
@@ -354,7 +361,7 @@ proven_gaps() { # <workflow> -> missing parts, one per line
     || out+="classify has no merge_proven output"$'\n'
   grep -q 'checks-fast finished .* on the merge queue' "$wf" \
     || out+="checks does not require checks-fast on merge_group"$'\n'
-  for g in checks-fast policy design-pack design-precheck secret-scan no-private-refs; do
+  for g in checks-fast checks-lint policy secret-scan no-private-refs; do
     grep -q "^    if:.*merge_proven == 'true'" <<<"$(job_block "$g" "$wf")" \
       || out+="$g has no merge-proven push skip"$'\n'
   done
@@ -405,11 +412,6 @@ grep -v '^  policy:$' "$workflow" > "$tmpd/no-policy.yml"
 if staging_gaps "$tmpd/no-policy.yml" >/dev/null; then
   echo "FAIL: mutation control (a) was not refused"; fail=1
 fi
-# Mutation (b): design-pack loses its gate -> the gate case must fail.
-sed 's/needs.classify.outputs.design_needed == .true./false/' "$workflow" > "$tmpd/no-gate.yml"
-if staging_gaps "$tmpd/no-gate.yml" >/dev/null; then
-  echo "FAIL: mutation control (b) was not refused"; fail=1
-fi
 # Mutation (d): the always-on static checks removed -> the static case must fail.
 sed '/name: "lint: perf budgets + platform evidence"/d' "$workflow" > "$tmpd/no-statics.yml"
 if staging_gaps "$tmpd/no-statics.yml" >/dev/null; then
@@ -426,33 +428,28 @@ if staging_gaps "$tmpd/no-merge-gate.yml" >/dev/null; then
   echo "FAIL: mutation control (h) was not refused"; fail=1
 fi
 # Mutation (c): the stale required-set claim reintroduced -> the comment case must fail.
-sed 's/no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks/ruleset 27178695 (active) requires lint/' \
+sed 's/checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate/ruleset 27178695 (active) requires lint/' \
   "$workflow" > "$tmpd/stale-set.yml"
 if staging_gaps "$tmpd/stale-set.yml" >/dev/null; then
   echo "FAIL: mutation control (c) was not refused"; fail=1
 fi
 # Mutation (i): the old seven-context list reintroduced -> refused even though it names contexts.
-sed 's/no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/' \
+sed 's/checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/' \
   "$workflow" > "$tmpd/old-seven.yml"
 if staging_gaps "$tmpd/old-seven.yml" >/dev/null; then
   echo "FAIL: mutation control (i) was not refused"; fail=1
 fi
-# Mutation (j): docs/plans/03-DELIVERY.md drops the live nine -> the doc case must fail.
-sed 's/no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/' \
+# Mutation (j): docs/plans/03-DELIVERY.md drops the live eight -> the doc case must fail.
+sed 's/checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/' \
   docs/plans/03-DELIVERY.md > "$tmpd/doc-old-seven.md"
 if staging_gaps "$workflow" "$tmpd/doc-old-seven.md" >/dev/null; then
   echo "FAIL: mutation control (j) was not refused"; fail=1
 fi
-# Mutation (k): the old serial pack need restored -> refused (#2657).
-sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build\]/needs: [classify, policy, no-private-refs, design-pack]/' \
+# Mutation: the old checks-shard need restored (no checks-build) -> refused.
+sed 's/needs: \[classify, policy, no-private-refs, checks-early, shard-plan, checks-build\]/needs: [classify, policy, no-private-refs, checks-early, shard-plan]/' \
   "$workflow" > "$tmpd/old-serial-need.yml"
 if staging_gaps "$tmpd/old-serial-need.yml" >/dev/null; then
-  echo "FAIL: mutation control (k) was not refused"; fail=1
-fi
-# #2657 @verify=ci-flow.precheck.5 — the wiring fixture refuses the restored serial design-pack
-# need and a missing design-precheck gate.
-if [ "$fail" -eq 0 ]; then
-  echo "ok: ci-flow.precheck.5 the wiring fixture refuses checks-shard needing design-pack and a missing precheck gate"
+  echo "FAIL: mutation control (shard need) was not refused"; fail=1
 fi
 
 # Mutation (k): image/service-image lose the merge_group job skip -> the queue-job case fails.
@@ -486,7 +483,7 @@ if [ -z "$emut" ] || [[ "$emut" != *"ubuntu-latest"* ]]; then
   echo "FAIL: mutation control (checks-early arc-medium) was not refused with its assertion named"; fail=1
 fi
 # Mutation: checks-shard drops its checks-early need -> refused, naming the shard need.
-sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build\]/needs: [classify, policy, no-private-refs, design-precheck, shard-plan]/' \
+sed 's/needs: \[classify, policy, no-private-refs, checks-early, shard-plan, checks-build\]/needs: [classify, policy, no-private-refs, shard-plan, checks-build]/' \
   "$workflow" > "$tmpd/shard-no-early.yml"
 emut="$(early_gaps "$tmpd/shard-no-early.yml")"
 if [ -z "$emut" ] || [[ "$emut" != *"checks-shard needs checks-early"* ]]; then
@@ -545,7 +542,7 @@ classify_fixture() { # <workflow> <dir> -> the GITHUB_OUTPUT lines for a chained
   classify_script "$wf" "$dir/classify.sh" || return 1
   rm -rf "$dir/repo"
   mkdir -p "$dir/repo/scripts/ci"
-  cp scripts/ci/classify_paths.py scripts/ci/service-images-affected.py "$dir/repo/scripts/ci/"
+  cp scripts/ci/classify_paths.py scripts/ci/rust_inputs.py scripts/ci/service-images-affected.py "$dir/repo/scripts/ci/"
   (
     cd "$dir/repo"
     git init -q
@@ -574,8 +571,6 @@ classify_fixture() { # <workflow> <dir> -> the GITHUB_OUTPUT lines for a chained
 c_real="$(classify_fixture "$workflow" "$tmpd/classify-real")" || { echo "FAIL: classify fixture did not run"; fail=1; }
 grep -qx 'generated_only=false' <<<"$c_real" \
   || { echo "FAIL: a chained merge_group stack classified as generated-only (the last entry leaked into classify): $c_real"; fail=1; }
-grep -qx 'design_needed=true' <<<"$c_real" \
-  || { echo "FAIL: chained stack lost design_needed: $c_real"; fail=1; }
 grep -qx 'image_needed=false' <<<"$c_real" \
   || { echo "FAIL: chained stack mis-set image_needed: $c_real"; fail=1; }
 # Mutation control: restore the old base_sha..head range -> the same chained stack becomes
@@ -601,7 +596,7 @@ mq_docs_fixture() { # <dir> <case> -> GITHUB_OUTPUT lines
   classify_script "$workflow" "$dir/classify.sh" || return 1
   rm -rf "$dir/repo"
   mkdir -p "$dir/repo/scripts/ci"
-  cp scripts/ci/classify_paths.py scripts/ci/service-images-affected.py \
+  cp scripts/ci/classify_paths.py scripts/ci/rust_inputs.py scripts/ci/service-images-affected.py \
      scripts/ci/affected.py scripts/ci/shard_packages.py "$dir/repo/scripts/ci/"
   # Match the outer repository's pinned toolchain so cargo metadata works in the minimal env.
   cp rust-toolchain.toml "$dir/repo/rust-toolchain.toml"
@@ -1367,7 +1362,7 @@ def classify_output_keys(text: str) -> set[str]:
 
 EXPECTED_CLASSIFY_OUTPUTS = {
     "merge_proven", "docs_only", "generated_only", "image_needed",
-    "service_image_needed", "design_needed", "lean_needed", "game_touch",
+    "service_image_needed", "lean_needed", "game_touch",
     "service_matrix", "shard_plan", "shard_of", "shard_matrix",
     "shard_plan_matrix",
 }
@@ -1400,7 +1395,7 @@ def run_classify_fixture(
         shutil.rmtree(work)
     scripts_dir = work / "scripts" / "ci"
     scripts_dir.mkdir(parents=True)
-    for script in ("classify_paths.py", "service-images-affected.py", "affected.py", "shard_packages.py"):
+    for script in ("classify_paths.py", "rust_inputs.py", "service-images-affected.py", "affected.py", "shard_packages.py"):
         shutil.copy2(Path("scripts/ci") / script, scripts_dir / script)
     (work / "classify.sh").write_text(extract_step_script(wftext, "classify"), encoding="utf-8")
     env = {
@@ -1660,19 +1655,12 @@ def image_push_gaps(text: str) -> list[str]:
         (j for j in range(start + 1, len(block)) if re.match(r"^      - ", block[j])),
         len(block),
     )
-    step = "\n".join(block[start:end])
+    step = "\n".join(block[start:end]) + "\n"
     for needle, message in (
-        ("GH_TOKEN: ${{ github.token }}", "image push step lost the GH_TOKEN env for gh api"),
-        ("REPO: ${{ github.repository }}", "image push step lost the REPO env for gh api"),
-        ("gh api \"repos/${REPO}/git/ref/heads/main\" --jq .object.sha",
-         "image push does not read the current refs/heads/main tip"),
-        ("attempt=0", "image push lost the 3-attempt main-tip retry"),
-        ('while [ "$attempt" -lt 3 ]; do', "image push main-tip retry is not 3 attempts"),
-        ("sleep 3", "image push main-tip retry has no backoff"),
-        ('if [ -z "$tip" ]; then', "image push does not fail closed when the main-tip read fails"),
-        ('[ "$tip" = "$GITHUB_SHA" ]', "image push does not gate latest on the main tip SHA"),
+        ("REPO: ${{ github.repository }}", "image push step lost the REPO env"),
+        ('\n          python3 -I scripts/ci/promote_latest.py --image "$ref" --built "$GITHUB_SHA"\n',
+         "image push does not promote latest through promote_latest.py"),
         ('for tag in "$sha" "$run"; do', "image push no longer pushes immutable sha/run tags unconditionally"),
-        ("docker push \"$ref:latest\"", "image push lost the conditional latest push"),
         ('docker login ghcr.io -u "$GH_ACTOR" --password-stdin', "image push lost the ghcr login"),
         ('sha="sha-${GITHUB_SHA::7}"', "image push changed the sha tag shape"),
         ('run="$(printf \'main-%06d\' "${{ github.run_number }}")"', "image push changed the main-* tag shape"),
@@ -1681,20 +1669,12 @@ def image_push_gaps(text: str) -> list[str]:
             gaps.append(message)
     if re.search(r"for tag in[^;]*\blatest\b", step):
         gaps.append("image push has an unconditional latest in the tag loop")
-    if_marker = 'if [ "$tip" = "$GITHUB_SHA" ]; then'
-    retry_at = step.find('while [ "$attempt" -lt 3 ]; do')
-    tip_at = step.find('gh api "repos/${REPO}/git/ref/heads/main"')
-    fail_at = step.find('if [ -z "$tip" ]; then')
-    if retry_at >= 0 and tip_at >= 0 and not (retry_at < tip_at):
-        gaps.append("image push main-tip read is outside the retry loop")
-    if fail_at >= 0 and if_marker in step and not (fail_at < step.find(if_marker)):
-        gaps.append("image push fail-closed check does not precede the latest guard")
-    if if_marker in step:
-        before_if, _, after_if = step.partition(if_marker)
-        if re.search(r'"\$ref:latest"', before_if) or "docker push \"$ref:latest\"" in before_if:
-            gaps.append("image push pushes latest before the main-tip guard")
-        if after_if.find("docker push \"$ref:latest\"") < 0 and after_if.find('"$ref:latest"') < 0:
-            gaps.append("image push does not push latest inside the main-tip guard")
+    if re.search(r":latest\b", step):
+        gaps.append("image push writes latest itself instead of through promote_latest.py")
+    tags_at = step.find('for tag in "$sha" "$run"; do')
+    promote_at = step.find("scripts/ci/promote_latest.py --image")
+    if 0 <= promote_at < tags_at:
+        gaps.append("image push promotes latest before the immutable tags are pushed")
     return gaps
 
 
@@ -1705,7 +1685,7 @@ c2 += image_push_gaps(wf_text)
 report(
     "ci-followup.image-cost.2",
     c2,
-    "push-main runs do not serialise or cancel, image has no job-level concurrency lock, and latest is tip-ordered with a retry",
+    "push-main runs do not serialise or cancel, image has no job-level concurrency lock, and only promote_latest.py moves latest, after the immutable tags",
 )
 # Mutation controls, each must be refused by name.
 mutants_c2 = []
@@ -1750,6 +1730,25 @@ if mut_latest == wf_text:
     failures.append("ci-followup.image-cost.2")
 else:
     mutants_c2.append(("unconditional latest", image_push_gaps(mut_latest), ("unconditional latest",)))
+promote_line = '          python3 -I scripts/ci/promote_latest.py --image "$ref" --built "$GITHUB_SHA"\n'
+tag_loop = '          for tag in "$sha" "$run"; do\n'
+for label, mutant, keyword in (
+    ("promotion removed", wf_text.replace(promote_line, "", 1), "does not promote latest"),
+    ("promotion commented out",
+     wf_text.replace(promote_line, promote_line.replace("python3", ": # python3"), 1),
+     "does not promote latest"),
+    ("direct latest push",
+     wf_text.replace(promote_line, promote_line + '          docker push "$ref:latest"\n', 1),
+     "writes latest itself"),
+    ("promotion before the immutable tags",
+     wf_text.replace(promote_line, "", 1).replace(tag_loop, promote_line + tag_loop, 1),
+     "before the immutable tags"),
+):
+    if mutant == wf_text:
+        print(f"FAIL: ci-followup.image-cost.2 mutation anchor missing ({label})")
+        failures.append("ci-followup.image-cost.2")
+    else:
+        mutants_c2.append((label, image_push_gaps(mutant), (keyword,)))
 for name, mgaps, keywords in mutants_c2:
     joined = " ".join(mgaps)
     if not mgaps or not any(k in joined for k in keywords):
@@ -1961,7 +1960,10 @@ def eval_gh_expr(value: str | None, ctx: dict):
 def cache_gaps(ci_text: str) -> list[str]:
     gaps = []
     contexts = cache_contexts()
-    for job in ("checks-fast", "checks-build", "checks-doc"):
+    # #4584: checks-fast compiles nothing; a save from it would take the key checks-lint restores.
+    if "Swatinem/rust-cache@" in "\n".join(job_block(ci_text, "checks-fast")):
+        gaps.append("checks-fast carries a rust-cache step but compiles nothing")
+    for job in ("checks-lint", "checks-build", "checks-doc"):
         try:
             block = job_block(ci_text, job)
         except ValueError as exc:
@@ -2038,7 +2040,9 @@ else:
          "save-if: ${{ github.ref == 'refs/heads/main' }}",
          "save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}"),
     ):
-        mutant = wf_text.replace(old, new, 1)
+        # Mutate a job the check reads (the first match in the file may be another job).
+        head, mark, tail = wf_text.partition("\n  checks-lint:\n")
+        mutant = head + mark + tail.replace(old, new, 1)
         if mutant == wf_text or not cache_gaps(mutant):
             print(f"FAIL: CI-LATENCY.7 mutation control did not refuse {label}")
             failures.append("CI-LATENCY.7")
@@ -2047,7 +2051,7 @@ else:
 def latency_skill_gaps(ci_flow: str, queue_ops: str) -> list[str]:
     gaps = []
     ci_needles = (
-        "docs-only", "merge_group", "design-data", "checks-doc",
+        "docs-only", "merge_group", "checks-doc",
         "checks-pr-", "shard-plan (docs-only)", "measured nextest weights",
         "web-gate", "walk-gate", "paths:",
     )
@@ -2055,7 +2059,7 @@ def latency_skill_gaps(ci_flow: str, queue_ops: str) -> list[str]:
         if needle not in ci_flow:
             gaps.append(f"conveyor-ci-flow skill lacks {needle!r}")
     queue_needles = (
-        "checks-doc", "design-data", "docs-only", "merge_group",
+        "checks-doc", "docs-only", "merge_group",
         "web-gate", "walk-gate",
     )
     for needle in queue_needles:
@@ -2070,7 +2074,7 @@ lat8 = latency_skill_gaps(ci_flow_skill, queue_ops_skill)
 report(
     "CI-LATENCY.8",
     lat8,
-    "conveyor-ci-flow and queue-operations document docs-only merge_group, parallel design-pack, checks-doc, folded gates, path filters and PR-scoped cache",
+    "conveyor-ci-flow and queue-operations document docs-only merge_group, checks-doc, folded gates, path filters and PR-scoped cache",
 )
 if not latency_skill_gaps(ci_flow_skill.replace("checks-doc", ""), queue_ops_skill):
     print("FAIL: CI-LATENCY.8 mutation control accepted the skill without checks-doc")
@@ -2080,7 +2084,13 @@ if not latency_skill_gaps(ci_flow_skill, queue_ops_skill.replace("checks-doc", "
     failures.append("CI-LATENCY.8")
 
 # ── walk-forkguard.1: the live corpus reaches the self-hosted pool only from main ───────────
-OPERATOR_SECRETS = ("WALK_API_TOKEN", "WALK_LOGIN_JSON", "CONVEYOR_SSH_KEY", "CONVEYOR_HOST")
+OPERATOR_SECRETS = (
+    "WALK_API_TOKEN",
+    "WALK_LOGIN_JSON",
+    "CONVEYOR_CI_SSH_KEY",
+    "CONVEYOR_CI_KNOWN_HOSTS",
+    "CONVEYOR_CI_HOST",
+)
 
 
 def walk_live_guard_gaps(live: str, premerge: str) -> list[str]:
@@ -2126,6 +2136,108 @@ for label, old, new in (
         failures.append("walk-forkguard.1")
 
 
+# ── cikey: CI holds a restricted key, never the operator's (conveyor#4637) ──────────────────
+# @verify=cikey.1 — the corpus job uses the restricted login with a pinned host key.
+# @verify=cikey.2 — no workflow reads the operator key; one that does is refused.
+def uncommented(text: str) -> str:
+    """The text without `#` comments, so a value that only a comment names does not count."""
+    return re.sub(r"(?m)(^|\s)#.*$", r"\1", text)
+
+
+# The one line that may touch the key: into the 0600 file, never to the log.
+KEY_LINE = """if [ -n "$CONVEYOR_CI_SSH_KEY" ]; then printf '%s\\n' "$CONVEYOR_CI_SSH_KEY" > "$key"; fi"""
+
+
+def restricted_key_gaps(live: str) -> list[str]:
+    """cikey.1: the corpus uses the restricted login, with the host key pinned."""
+    raw = "\n".join(job_block(live, "walk-corpus"))
+    block = uncommented(raw)
+    gaps = [
+        f"walk-corpus does not read secrets.{name}"
+        for name in ("CONVEYOR_CI_SSH_KEY", "CONVEYOR_CI_KNOWN_HOSTS", "CONVEYOR_CI_HOST")
+        if f"secrets.{name}" not in block
+    ]
+    for needle in ("StrictHostKeyChecking=yes", "UserKnownHostsFile=$WALK_KNOWN_HOSTS_FILE"):
+        if needle not in block:
+            gaps.append(f"walk-corpus does not set {needle}")
+        # ssh takes the first value it sees, in any letter case and also as `-oName=`, so a second
+        # one is refused.
+        if len(re.findall(rf"{needle.split('=')[0]}\b", raw, re.I)) != 1:
+            gaps.append(f"walk-corpus sets {needle.split('=')[0]} more than once, or not at all")
+    if "ACCEPT_NEW" in raw or re.search(r"ssh-keyscan", raw, re.I):
+        gaps.append("walk-corpus trusts a host key on first contact")
+    uses = [l.strip() for l in block.splitlines() if re.search(r"\$\{?CONVEYOR_CI_SSH_KEY\b", l)]
+    if uses != [KEY_LINE]:
+        gaps.append("walk-corpus uses the key outside the line that writes its file")
+    return gaps
+
+
+def operator_key_gaps(workflows: dict[str, str]) -> list[str]:
+    """cikey.2: no workflow reads the operator key or its login, by name or with all secrets.
+
+    GitHub ignores the case of a secret's name and expands `${{ }}` inside comments of a `run`
+    block too, so comments stay in."""
+    literal = r"\s*\[\s*(?:'\w+'|\"\w+\")\s*\]"
+    forms = (
+        ("the operator's administrator login",
+         r"\bsecrets\s*(?:\.\s*|\[\s*['\"])(?:CONVEYOR_SSH_KEY|CONVEYOR_HOST)\b"),
+        ("every secret at once", r"\btoJSON\s*\(\s*secrets\s*\)|\bsecrets\s*\.\s*\*"),
+        ("every secret of the caller", r"\bsecrets['\"]?\s*:\s*['\"]?inherit\b"),
+        ("a secret whose name is computed", rf"\bsecrets(?!{literal})\s*\["),
+    )
+    return [
+        f"{name} reads {what}"
+        for name, text in sorted(workflows.items())
+        for what, form in forms
+        if re.search(form, text, re.I)
+    ]
+
+
+report("cikey.1", restricted_key_gaps(walk_live_text),
+       "the live corpus uses the restricted login with a pinned host key")
+STRICT = "-o StrictHostKeyChecking=yes"
+CI_HOST = "CONVEYOR_HOST: ${{ secrets.CONVEYOR_CI_HOST }}"
+for old, new in (
+    ("secrets.CONVEYOR_CI_SSH_KEY", "secrets.CONVEYOR_SSH_KEY"),
+    (STRICT, "-o StrictHostKeyChecking=accept-new"),
+    (f'{STRICT}"', '-o StrictHostKeyChecking=no"  # StrictHostKeyChecking=yes'),
+    (STRICT, f"-o StrictHostKeyChecking=no {STRICT}"),
+    (STRICT, f"-o stricthostkeychecking=no {STRICT}"),
+    (STRICT, f"-oStrictHostKeyChecking=no {STRICT}"),
+    (STRICT, f"-oUserKnownHostsFile=/dev/null {STRICT}"),
+    (KEY_LINE, f'{KEY_LINE}\n          ssh-keyscan "$CONVEYOR_HOST" >> "$known_hosts"'),
+    (CI_HOST, "CONVEYOR_HOST: ${{ secrets.OTHER_HOST }}  # secrets.CONVEYOR_CI_HOST"),
+    (KEY_LINE, f'{KEY_LINE}\n          echo "$CONVEYOR_CI_SSH_KEY" | base64'),
+):
+    mutant = walk_live_text.replace(old, new, 1)
+    if mutant == walk_live_text or not restricted_key_gaps(mutant):
+        print(f"FAIL: cikey.1 mutation control accepted {new}")
+        failures.append("cikey.1")
+
+workflow_texts = {
+    str(p): p.read_text(encoding="utf-8")
+    for pattern in ("workflows/*.y*ml", "actions/**/*.y*ml")
+    for p in Path(".github").glob(pattern)
+}
+report("cikey.2", operator_key_gaps(workflow_texts), "no workflow reads the operator key")
+for mutant in (
+    "KEY: ${{ secrets.CONVEYOR_SSH_KEY }}",
+    "KEY: ${{ secrets['CONVEYOR_SSH_KEY'] }}",
+    "KEY: ${{ secrets.conveyor_ssh_key }}",
+    "KEY: ${{ secrets[format('CONVEYOR_{0}', 'SSH_KEY')] }}",
+    "KEY: ${{ secrets[matrix.name] }}",
+    "ALL: ${{ toJSON(secrets) }}",
+    "secrets: inherit",
+):
+    if not operator_key_gaps({"mutant.yml": mutant}):
+        print(f"FAIL: cikey.2 mutation control accepted {mutant}")
+        failures.append("cikey.2")
+for allowed in ("KEY: ${{ secrets.CONVEYOR_CI_SSH_KEY }}", "KEY: ${{ secrets['GITHUB_TOKEN'] }}"):
+    if operator_key_gaps({"allowed.yml": allowed}):
+        print(f"FAIL: cikey.2 refused {allowed}, which names another secret")
+        failures.append("cikey.2")
+
+
 # ── walk-live-fixtures.1: the live-corpus fixtures run on every pull request ────────────────
 def walk_live_fixture_gaps(ci: str) -> list[str]:
     block = "\n".join(job_block(ci, "checks-fast"))
@@ -2154,5 +2266,5 @@ else
 fi
 
 [ "$fail" -eq 0 ] || exit 1
-echo "ok: CI-HK.2 the required-set contract names the live nine contexts in the workflow and DELIVERY and refuses the old seven"
+echo "ok: CI-HK.2 the required-set contract names the live eight contexts in the workflow and DELIVERY and refuses the old seven"
 echo "ci_wiring: OK"

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Which changed paths require the heavy conditional jobs.
 
-`design-pack`, `lean-model` and (on a pull request) `service-image` cost runner minutes and run
-on every event today. This predicate is the one place that decides whether their inputs changed;
-`classify` in `.github/workflows/ci-public.yml` calls it and the three jobs gate on its answer.
+`lean-model` and (on a pull request) `service-image` cost runner minutes and run on every event
+today. This predicate is the one place that decides whether their inputs changed; `classify` in
+`.github/workflows/ci-public.yml` calls it and the two jobs gate on its answer.
 
 Fail-safe: an absent, empty, unreadable or unparseable diff prints `true`. A gate that cannot see
 the diff has not seen that the paths are untouched, so it must run (the same rule as
@@ -29,50 +29,6 @@ import tempfile
 from pathlib import Path
 
 # @verify=ci-policy.gate.1 — the fail-safe and batch cases below are the tagged test.
-# The data/claims half of the design pack: docs/design (data + docs + claims sources),
-# docs/decisions and seed, plus the claims documents the data checks read.
-DESIGN_PREFIXES = ("docs/design/", "docs/decisions/", "seed/", "docs/evidence/claims")
-DESIGN_FILES = (
-    "docs/evidence/claims.json",
-    "scripts/ci/board.py",
-    "scripts/ci/control_snapshot.py",
-    ".github/workflows/ci-public.yml",
-    "scripts/ci/classify_paths.py",
-)
-# #3565: the paths the design-data gate evidence hashes are design inputs. A change to any
-# `test_files` / `source_files` entry of a rework gate evidence JSON must run design-data in
-# PR CI, or the PR passes PR CI and is ejected from the merge queue by the design-data gate.
-EVIDENCE_DIR = Path(__file__).resolve().parents[2] / "docs" / "evidence" / "rework"
-EVIDENCE_FILES = (
-    "T16-sop-gate.json",
-    "T2-gate.json",
-    "T4-coach-gate.json",
-    "GEMBA-WALK-gate.json",
-)
-
-
-@functools.lru_cache(maxsize=1)
-def _evidence_design_paths() -> frozenset[str]:
-    """Every repo-relative path bound by the committed design-data gate evidence.
-
-    A missing or unreadable evidence file contributes nothing (the existing prefix and file
-    rules still apply); the bound set is read at run time so an evidence refresh never drifts.
-    """
-    bound: set[str] = set()
-    for name in EVIDENCE_FILES:
-        try:
-            data = json.loads((EVIDENCE_DIR / name).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if not isinstance(data, dict):
-            continue
-        for key in ("test_files", "source_files"):
-            files = data.get(key)
-            if isinstance(files, dict):
-                bound.update(path for path in files if isinstance(path, str))
-            elif isinstance(files, list):
-                bound.update(path for path in files if isinstance(path, str))
-    return frozenset(bound)
 LEAN_PREFIXES = ("docs/spec/lean/", "scripts/lean/")
 LEAN_FILES = ("scripts/ci/tests/lean_model_workflow.sh",)
 # #2803: the inputs of the `docker/Dockerfile.service` build of conveyor-platform/conveyor-health,
@@ -145,14 +101,6 @@ def needed(kind: str, paths: list[str]) -> bool:
     if not paths:
         # Fail-safe: no readable diff means the gate has not seen the paths are untouched.
         return True
-    if kind == "design":
-        bound = _evidence_design_paths()
-        for path in paths:
-            if path.startswith(DESIGN_PREFIXES) or path in DESIGN_FILES or path in bound:
-                return True
-            if path.startswith("scripts/ci/") and "design-pack" in path and path.endswith((".sh", ".py")):
-                return True
-        return False
     if kind == "lean":
         return any(path.startswith(LEAN_PREFIXES) or path in LEAN_FILES for path in paths)
     if kind == "service-image":
@@ -358,7 +306,7 @@ def read_paths(source: str | None) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="which changed paths need a heavy CI job")
-    parser.add_argument("kind", nargs="?", choices=("design", "lean", "service-image"))
+    parser.add_argument("kind", nargs="?", choices=("lean", "service-image"))
     parser.add_argument("--diff", default=None, help="changed-path list (default: stdin)")
     parser.add_argument("--self-test", action="store_true", help="run the fixture cases")
     args = parser.parse_args(argv)
@@ -378,16 +326,6 @@ def main(argv: list[str] | None = None) -> int:
 
 def _cases() -> list[tuple[str, list[str], bool]]:
     return [
-        ("design", ["docs/design/data/standards.json"], True),
-        ("design", ["docs/design/architecture/a.mmd"], True),
-        ("design", ["scripts/ci/design-pack.sh"], True),
-        ("design", ["scripts/ci/board.py"], True),
-        ("design", ["seed/programme.json"], True),
-        ("design", ["docs/evidence/claims.json"], True),
-        ("design", ["docs/evidence/claims/claims-feed.json"], True),
-        ("design", ["src/main.rs"], False),
-        ("design", ["docs/plans/readme.md"], False),
-        ("design", [], True),
         ("lean", ["docs/spec/lean/DeliveryModel.lean"], True),
         ("lean", ["scripts/lean/check-model.sh"], True),
         ("lean", ["scripts/ci/tests/lean_model_workflow.sh"], True),
@@ -460,17 +398,6 @@ def self_test() -> int:
         got = needed(kind, paths)
         if got != want:
             failures.append(f"{kind} {paths!r}: got {got}, want {want}")
-    # #3565: every path the design-data gate evidence binds is a design input; an unrelated
-    # Rust file stays out of the classifier even though no prefix rule covers it.
-    bound = _evidence_design_paths()
-    if bound:
-        for path in sorted(bound):
-            if not needed("design", [path]):
-                failures.append(
-                    f"design evidence-bound path {path!r}: not classified as design input"
-                )
-        if needed("design", ["crates/media/src/lib.rs"]):
-            failures.append("design crates/media/src/lib.rs: classified as design input")
     for text, want in _parse_cases():
         try:
             got = parse_changed_paths(text)

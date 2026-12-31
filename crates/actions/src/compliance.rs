@@ -4164,7 +4164,7 @@ async fn compliance_dashboard(
     let obligation_coverage = CoverageOut {
         numerator: obligation_covered,
         denominator: obligation_live,
-        ratio: (obligation_live > 0).then(|| obligation_covered as f64 / obligation_live as f64),
+        ratio: (obligation_live > 0).then_some(obligation_covered as f64 / obligation_live as f64),
         measured: obligation_live > 0,
     };
     if obligation_live == 0 {
@@ -4255,7 +4255,7 @@ async fn compliance_dashboard(
         numerator: control_covered,
         denominator: scoped_controls.len() as i64,
         ratio: (!scoped_controls.is_empty())
-            .then(|| control_covered as f64 / scoped_controls.len() as f64),
+            .then_some(control_covered as f64 / scoped_controls.len() as f64),
         measured: !scoped_controls.is_empty(),
     };
     if scoped_controls.is_empty() {

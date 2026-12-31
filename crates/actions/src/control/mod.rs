@@ -421,8 +421,7 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
             422,
             "development_gate_meeting_unsupported",
             format!(
-                "{action:?}: a run-scoped development gate is decided through approvals.decide, \
-                 not a meeting"
+                "{action:?}: a development gate is decided through approvals.decide, not a meeting"
             ),
         ),
         store::ApprovalStoreError::Database(error) => store_error(error, action),

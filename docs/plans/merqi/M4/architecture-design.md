@@ -44,7 +44,7 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
   card and one `lead_capture` row in the same transaction. Every different enquiry gets its own lead
   card; only identical content within 24 hours is recognised as a resend. Enquiries over a limit are
   held for review (`docs/plans/merqi/M4/enquiry-limits.md`). Schema migrations `migrations/0192_lead_capture.sql`
-  and `migrations/0339_lead_held_enquiry.sql` create those records. `crates/actions/src/campaign.rs`
+  and `migrations/0340_lead_held_enquiry.sql` create those records. `crates/actions/src/campaign.rs`
   registers `campaign.create` and `lead.intake`, writing a typed `crm_lead` card with ensured
   custom fields, a consent state and an accountable seat; migration
   `migrations/0208_campaign_lead_sales.sql` creates the `campaign`, `lead` and
@@ -118,7 +118,7 @@ PR #3449 CI; no live discovery run is claimed.
 - `crates/actions/tests/lead_qualification_handover.rs`
 - `crates/actions/tests/m4.rs`
 - `migrations/0192_lead_capture.sql`
-- `migrations/0339_lead_held_enquiry.sql`
+- `migrations/0340_lead_held_enquiry.sql`
 - `migrations/0194_email_suppression.sql`
 - `migrations/0208_campaign_lead_sales.sql`
 - `migrations/0212_lead_qualification_handover.sql`

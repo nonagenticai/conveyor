@@ -22,6 +22,7 @@
 # @verify=WEBSITEPROSPECTS.8 a cross-tenant lead link is refused
 # @verify=WEBSITEPROSPECTS.9 opportunity create validates typed lead links
 # @verify=WEBSITEPROSPECTS.10 every WEBSITE-PROSPECTS closure output names its real gate, commit and owner
+# @verify=WEBSITEPROSPECTS.11 the approved WEBSITE-PROSPECTS baseline and contract cover exactly the packages that exist
 #
 # Usage: bash scripts/ci/tests/website_prospects_acceptance_proof.sh [<scenario-id>]
 #   an id runs that one scenario; no argument runs all of them.
@@ -47,6 +48,7 @@ ROWS=(
   "WEBSITEPROSPECTS.8|rust|crates/actions/tests/crm_typed_links.rs::crml_1_cross_tenant_link_is_refused|a cross-tenant lead link is refused"
   "WEBSITEPROSPECTS.9|rust|crates/actions/tests/crm_typed_links.rs::crml_2_opportunity_validates_typed_lead_links|opportunity create validates typed lead links"
   "WEBSITEPROSPECTS.10|py|scripts/ci/tests/test_audit_website_prospects.py::OutputProvenanceTests.test_every_closure_output_names_its_real_gate_and_commit|every WEBSITE-PROSPECTS closure output names its real gate, commit and owner"
+  "WEBSITEPROSPECTS.11|py|scripts/ci/tests/test_website_prospects_architecture_contract.py::ArchitectureContractAndScope|the approved WEBSITE-PROSPECTS baseline and contract cover exactly the packages that exist"
 )
 
 not_ignored() { # <file> <fn-name>: exit 0 when the test is not #[ignore]d

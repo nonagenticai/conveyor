@@ -1,4 +1,4 @@
--- 0340_lead_held_enquiry_expiry.sql — undecided held enquiries expire after 90 days (#4618).
+-- 0342_lead_held_enquiry_expiry.sql — undecided held enquiries expire after 90 days (#4618).
 --
 -- `expired` marks a row whose address and content the `lead.held.sweep` job erased, so an
 -- automatic deletion is never mistaken for a person's dismissal. `decided_at` is then the time of

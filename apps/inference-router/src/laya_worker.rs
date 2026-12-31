@@ -511,12 +511,18 @@ impl JudgeClient {
             question = rest.trim_start();
         }
         let question: String = question.chars().take(JUDGE_TEXT_CHAR_LIMIT).collect();
+        // An excerpt that opens with the system prompt already names its own sections.
+        let question = if question.starts_with("SYSTEM:") {
+            question
+        } else {
+            format!("QUESTION:\n{question}")
+        };
         let answer: String = response_text.chars().take(JUDGE_TEXT_CHAR_LIMIT).collect();
         let body = json!({
             "model": self.model,
             "messages": [
                 {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
-                {"role": "user", "content": format!("QUESTION:\n{question}\n\nANSWER:\n{answer}")},
+                {"role": "user", "content": format!("{question}\n\nANSWER:\n{answer}")},
             ],
             "temperature": 0,
             "max_tokens": 256,
