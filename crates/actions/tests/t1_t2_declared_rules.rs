@@ -13,7 +13,7 @@ use uuid::Uuid;
 const TOKEN: &str = "dev:alice";
 
 /// Serialises the tests that bind the process-global `CONVEYOR_EXTERNAL_LAYA_URL`.
-static STUBS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+pub(crate) static STUBS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
@@ -36,7 +36,7 @@ async fn fixture() -> (support::Pg, support::Seeded, support::Running) {
     (pg, seeded, running)
 }
 
-async fn full_fixture() -> (support::Pg, support::Seeded, support::Running) {
+pub(crate) async fn full_fixture() -> (support::Pg, support::Seeded, support::Running) {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     // The light catalogue carries the dev card types (feature) and standard board template;
@@ -143,7 +143,7 @@ fn ready_dor() -> Value {
 const FEATURE: &str = "Feature: the work package\n\n  @verify=V1\n  Scenario: the first part\n    Given a work package\n    When the first part is executed\n    Then the first scenario passes\n";
 
 /// Seal the tenant's canonical `decision_model.token` so `request.classify` reaches its service.
-async fn seal_laya_token(pg: &support::Pg, tenant: conveyor_domain::TenantId) {
+pub(crate) async fn seal_laya_token(pg: &support::Pg, tenant: conveyor_domain::TenantId) {
     let mut tx = begin_scoped(&pg.runtime, tenant)
         .await
         .expect("scope the decision_model token");
@@ -777,7 +777,7 @@ fn laya_choice(key: &str) -> Value {
     laya_choice_with_confidence(key, 0.9)
 }
 
-fn laya_choice_with_confidence(key: &str, confidence: f64) -> Value {
+pub(crate) fn laya_choice_with_confidence(key: &str, confidence: f64) -> Value {
     json!({"answers": {"decision": {
         "choice": key,
         "confidence": confidence,
@@ -1104,12 +1104,12 @@ async fn mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladde
     running.shutdown().await;
 }
 
-/// RULESP4.2 — a low-confidence answer and an unavailable laya answer both apply the
-/// configured fail policy and leave the decision on the ladder (no silent pass).
+/// RULESP4.2 — a low-confidence answer applies the configured hand-over: the decision stays on the
+/// ladder as escalated, the idea is kept as a draft and a person is asked (conveyor#4714).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
+async fn a_low_confidence_decision_is_handed_to_a_person() {
     let _guard = STUBS.lock().await;
-    let (pg, seeded, running) = fixture().await;
+    let (pg, seeded, running) = full_fixture().await;
     store::seed_ladder::seed_decision_policies(&pg.owner, Some("dev-a"))
         .await
         .expect("seed the default decision policies");
@@ -1120,7 +1120,7 @@ async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
         .await;
 
     let intent = format!("A project for {}", Uuid::now_v7().simple());
-    let (status, refused) = running
+    let (status, created) = running
         .invoke(
             "projects.from_intent",
             TOKEN,
@@ -1130,13 +1130,25 @@ async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
             None,
         )
         .await;
-    assert_eq!(status, 503, "{refused}");
-    assert_eq!(refused["type"], "gate_unavailable", "{refused}");
-    let detail = refused["detail"].as_str().unwrap_or_default();
-    assert!(
-        detail.contains("fail_policy=closed"),
-        "the low-confidence refusal names the closed fail policy: {refused}"
+    assert_eq!(status, 201, "{created}");
+    let draft = output(&created);
+    assert_eq!(draft["status"], "draft", "{created}");
+    assert_eq!(
+        draft["project_type_code"],
+        Value::Null,
+        "the unsure answer is not used: {created}"
     );
+    let asked: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval
+          WHERE tenant_id = $1 AND kind = 'project.clarify' AND status = 'pending'
+            AND project_id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(text(draft, "id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the questions");
+    assert_eq!(asked, 1, "a person is asked once");
     let (
         rung,
         answer,
@@ -1169,10 +1181,25 @@ async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
         has_set,
         "the option set is pinned on the low-confidence decision"
     );
+    running.shutdown().await;
+}
 
-    // The laya answer is unreadable (an outage): the fail policy is applied, and the
-    // invocation boundary records the unavailable rule-rung decision.
-    stub.set(json!({"answers": {"decision": {"error": "unavailable"}}}));
+/// RULESP4.2, @verify=ASKTYPE.8 — an outage is not an unsure answer: the closed fail policy refuses,
+/// the invocation boundary records the unavailable rule-rung decision, nothing is created and
+/// nobody is asked.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unavailable_project_type_decision_is_an_error_not_a_question() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = full_fixture().await;
+    store::seed_ladder::seed_decision_policies(&pg.owner, Some("dev-a"))
+        .await
+        .expect("seed the default decision policies");
+    add_refinement(&pg, seeded.tenant, "project.type").await;
+    seal_laya_token(&pg, seeded.tenant).await;
+    let stub =
+        support::LayaStub::start(json!({"answers": {"decision": {"error": "unavailable"}}})).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
     let (status, refused) = running
         .invoke(
             "projects.from_intent",
@@ -1185,6 +1212,35 @@ async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
         .await;
     assert_eq!(status, 503, "{refused}");
     assert_eq!(refused["type"], "gate_unavailable", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("not answering right now")),
+        "the refusal says what is wrong in plain words: {refused}"
+    );
+    let fail_policy: String = sqlx::query_scalar(
+        "SELECT p.fail_policy FROM decision d
+           JOIN decision_policy p ON p.tenant_id = d.tenant_id AND p.id = d.policy_id
+          WHERE d.tenant_id = $1 AND d.kind = 'project.type' AND d.answer = 'unavailable'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the policy the refusal enforced");
+    assert_eq!(
+        format!("fail_policy={fail_policy}"),
+        "fail_policy=closed",
+        "the refusal enforces the closed fail policy"
+    );
+    let (projects, questions): (i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM project WHERE tenant_id = $1),
+                (SELECT count(*) FROM approval WHERE tenant_id = $1)",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count what was created");
+    assert_eq!((projects, questions), (0, 0), "an outage creates nothing");
     let (rung, answer, outcome, policy_version, refinement_version, laya_config_version): (
         String,
         String,

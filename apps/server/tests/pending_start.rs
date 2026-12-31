@@ -156,7 +156,10 @@ async fn pending_project_start_retried_when_ready() {
     // No start process is published yet, so `projects.create` creates the project, board and
     // start card and records the pending start instead of failing.
     let (status, _, created) = fixture
-        .call("projects.create", json!({"title": "Pending start"}))
+        .call(
+            "projects.create",
+            json!({"title": "Pending start", "project_type_code": "delivery"}),
+        )
         .await;
     assert_eq!(status, 201, "projects.create: {created}");
     let project_id = id_of(&created["output"]["id"]);

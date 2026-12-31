@@ -109,7 +109,7 @@ async fn create_writes_the_start_card_and_its_root_run() {
         .invoke(
             "projects.create",
             TOKEN,
-            json!({"title": "Start request analysis fixture", "key": "START"}),
+            json!({"title": "Start request analysis fixture", "key": "START", "project_type_code": "delivery"}),
             None,
             None,
             None,
@@ -320,7 +320,7 @@ async fn an_unready_start_capability_creates_the_project_and_card_with_no_run() 
         .invoke(
             "projects.create",
             TOKEN,
-            json!({"title": "Unready start capability", "key": "UNREADY"}),
+            json!({"title": "Unready start capability", "key": "UNREADY", "project_type_code": "delivery"}),
             None,
             None,
             None,

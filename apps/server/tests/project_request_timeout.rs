@@ -92,8 +92,37 @@ async fn sweep(db: &common::TestDb, tenant: TenantId) {
 async fn the_timeout_expires_a_stale_draft_once_and_never_a_fresh_one() {
     let db = common::TestDb::fresh().await;
     let fixture = seed(&db).await;
+    // Both requests wait for a person to say what kind of request they are (conveyor#4714).
+    for request in [fixture.old_id, fixture.fresh_id] {
+        sqlx::query(
+            "INSERT INTO approval (tenant_id, gate, kind, meta)
+             VALUES ($1, 'project_request.clarify', 'project_request.clarify',
+                     jsonb_build_object('question_kind', 'request_type',
+                                        'project_request_id', $2::text))",
+        )
+        .bind(fixture.tenant_id)
+        .bind(request.to_string())
+        .execute(&db.super_pool)
+        .await
+        .expect("seed the question");
+    }
 
     sweep(&db, fixture.tenant).await;
+
+    let questions: Vec<String> = sqlx::query_scalar(
+        "SELECT a.status FROM approval a
+           JOIN project_request r ON r.id::text = a.meta->>'project_request_id'
+          WHERE a.tenant_id = $1 ORDER BY r.created_at",
+    )
+    .bind(fixture.tenant_id)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the questions");
+    assert_eq!(
+        questions,
+        ["voided", "pending"],
+        "the expired request takes its question with it"
+    );
 
     let (old_status, old_version) = status(&db, fixture.old_id).await;
     assert_eq!(

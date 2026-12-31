@@ -1262,5 +1262,7 @@ mod meetings;
 #[path = "support/mod.rs"]
 mod support;
 
+#[path = "type_question.rs"]
+mod type_question;
 #[path = "web_schema_fixture.rs"]
 mod web_schema_fixture;
