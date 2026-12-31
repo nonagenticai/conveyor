@@ -227,6 +227,7 @@ pub fn Approvals() -> impl IntoView {
                                 crate::approvals::question_refusal(
                                     &row.gate,
                                     row.description.as_deref(),
+                                    row.run_id.as_deref(),
                                 )
                                 .or(crate::approvals::self_gate_refusal(mine, &self_approval));
                             let waive_gate = row.gate.clone();

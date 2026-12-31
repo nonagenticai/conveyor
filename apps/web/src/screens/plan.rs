@@ -1059,6 +1059,21 @@ fn PlanChangesTab(
         .filter(|row| text(row, "kind") == "change")
         .collect();
     let show_request = !project_id.is_empty();
+    // `change_gate` ties a gate to its change by the question, so a pending gate without one is
+    // named here: which change it belongs to is not in the reply.
+    let withheld: Vec<(String, &'static str)> = approvals
+        .iter()
+        .filter(|row| text(row, "status") == "pending")
+        .filter_map(|row| {
+            let field = |key: &str| row.get(key).and_then(Value::as_str);
+            crate::approvals::question_refusal(
+                field("gate").unwrap_or_default(),
+                field("description"),
+                field("run_id"),
+            )
+            .map(|refusal| (text(row, "id"), refusal))
+        })
+        .collect();
 
     let submit = {
         let project_id = project_id.clone();
@@ -1102,6 +1117,11 @@ fn PlanChangesTab(
     view! {
         <section data-testid="plan-changes-panel">
             <h2 id="changes">"Change control"</h2>
+            {withheld.into_iter().map(|(gate, refusal)| view! {
+                <p class="notice" data-testid="plan-change-withheld">
+                    {format!("A change gate is pending ({gate}). {refusal}")}
+                </p>
+            }).collect_view()}
             {if project_id.is_empty() {
                 view! { <Empty message="Choose a project to load its change control.".to_owned()/> }.into_any()
             } else if changes.is_empty() {

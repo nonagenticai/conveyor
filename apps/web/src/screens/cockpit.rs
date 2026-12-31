@@ -427,6 +427,7 @@ fn CockpitBody(
                                         crate::approvals::question_refusal(
                                             &approval.gate,
                                             approval.description.as_deref(),
+                                            approval.run_id.as_deref(),
                                         )
                                         .or(crate::approvals::self_gate_refusal(
                                             mine,

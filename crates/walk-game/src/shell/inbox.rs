@@ -841,14 +841,8 @@ fn approval_detail(
             format!("Proposed answer: {proposed}"),
         );
     }
-    if item.question_missing() {
-        style::spawn_line(
-            commands,
-            body,
-            tokens,
-            TextRole::Hint,
-            "The question of this gate is missing, so it cannot be decided here.",
-        );
+    if let Some(refusal) = item.question_refusal() {
+        style::spawn_line(commands, body, tokens, TextRole::Hint, refusal);
     }
     let decisions = item.offered_decisions();
     if sending || !runtime::granted("approvals.decide") || decisions.is_empty() {

@@ -3600,7 +3600,8 @@ fn is_blank(c: char) -> bool {
 
 /// The characters of a title a reader can see, on one line, with single spaces between words. An
 /// ignorable character is kept only where writing needs it: one variation selector after a visible
-/// character, and a joiner between two of them. ASCII never needs either.
+/// character, and a joiner between two of them. ASCII needs neither, except that a keycap such as
+/// 1️⃣ has a selector between its two characters.
 fn visible_line(title: &str) -> String {
     let is_visible = |c: char| !c.is_ascii() && !is_blank(c) && !c.is_control() && !is_ignorable(c);
     let is_selector = |c: char| matches!(c, '\u{fe00}'..='\u{fe0f}');
@@ -3613,7 +3614,12 @@ fn visible_line(title: &str) -> String {
                 line.push(' ');
                 continue;
             }
-            _ if is_selector(c) => before.is_some_and(is_visible),
+            _ if is_selector(c) => {
+                let keycap = chars.peek() == Some(&'\u{20e3}');
+                before.is_some_and(|b| {
+                    is_visible(b) || (keycap && matches!(b, '0'..='9' | '#' | '*'))
+                })
+            }
             '\u{200c}' | '\u{200d}' => {
                 before.is_some_and(|b| is_visible(b) || is_selector(b))
                     && chars.peek().copied().is_some_and(is_visible)

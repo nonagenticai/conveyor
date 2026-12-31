@@ -13,6 +13,8 @@ pub(crate) struct ApprovalPage {
 pub(crate) struct Approval {
     pub id: String,
     pub gate: String,
+    /// The run that waits on this gate, when a run opened it.
+    pub run_id: Option<String>,
     pub description: Option<String>,
     pub target: Option<String>,
     pub proposed_answer: Option<String>,
@@ -32,7 +34,7 @@ impl Approval {
     /// An approved change covers the ids its question names, so a `change` gate whose question
     /// did not arrive offers none (anchor #4725).
     pub fn offered_decisions(&self) -> Vec<String> {
-        if self.question_missing() {
+        if self.question_refusal().is_some() {
             return Vec::new();
         }
         match self.allowed_decisions.as_deref() {
@@ -41,13 +43,13 @@ impl Approval {
         }
     }
 
-    /// Whether this is a `change` gate without the question its approver has to read.
-    pub fn question_missing(&self) -> bool {
-        self.gate == "change"
-            && self
-                .description
-                .as_deref()
-                .is_none_or(|text| text.trim().is_empty())
+    /// Why nobody may decide this request, in the words of the approvals table. The inbox reads
+    /// pending requests only.
+    pub fn question_refusal(&self) -> Option<&'static str> {
+        crate::destinations::screens::question_refusal(&json!({
+            "gate": self.gate, "description": self.description,
+            "status": "pending", "run_id": self.run_id,
+        }))
     }
 
     pub fn allows(&self, decision: &str) -> bool {
@@ -306,6 +308,15 @@ mod tests {
             change.description = description;
             assert!(change.offered_decisions().is_empty());
             assert!(change.answer("approve", "").is_err());
+            // A new gate does not resume a waiting run, so only the other gate names one.
+            change.run_id = None;
+            let next = change.question_refusal().unwrap();
+            change.run_id = Some("run-1".to_owned());
+            let missing = change.question_refusal().unwrap();
+            assert_eq!(
+                next,
+                format!("{missing} Request a new gate for the same change with a description.")
+            );
         }
         change.description = Some("Approve the scope move.\n- id-1: deliverable".into());
         assert_eq!(change.offered_decisions(), ["approve", "reject"]);

@@ -47,8 +47,10 @@ class SeedError(RuntimeError):
 
 
 def review_is_empty(review: dict[str, Any]) -> bool:
-    """Whether `architecture.reviews_record` refuses this review as empty (#4725): no findings, no
-    `evidence.checks` and no typed outcome. The rule is `verify-project.py`'s, not a copy."""
+    """Whether this review is empty (#4725): no findings, and no `evidence.checks` list that names
+    each check with its evidence. `architecture.reviews_record` refuses such a review unless it
+    carries a typed Phase-H outcome, which this check does not read. The rule is
+    `verify-project.py`'s, not a copy."""
     path = Path(__file__).resolve().parent / "verify-project.py"
     module = sys.modules.get("verify_project")
     if module is None:

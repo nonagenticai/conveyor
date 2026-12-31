@@ -19,13 +19,19 @@ function text(row, key) {
 }
 
 /**
- * The question the gate stored for its approver, one line per line of its text.
+ * The question the gate stored for its approver, one line per line of its text. For a missing one,
+ * a new gate is the way forward only while the gate is pending and no run waits on it: it would
+ * not resume the run.
  * @param {any} approval
  */
 export function question(approval) {
+  const missing = "The question of this gate is missing, so it cannot be decided here.";
+  const next = "Request a new gate for the same change with a description.";
   const asked = readable(approval)
     ? String(approval?.description ?? "—")
-    : "The question of this gate is missing, so it cannot be decided here.";
+    : approval?.status === "pending" && !approval?.run_id
+      ? `${missing} ${next}`
+      : missing;
   return el("div", { class: "approval-question" }, ...asked.split("\n").map((line) => el("div", { text: line })));
 }
 
