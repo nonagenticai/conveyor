@@ -65,6 +65,10 @@ elif "/pulls/4185" in args:
                       "created_at": "2026-12-02T00:00:00Z", "merged_at": None, "body": text("pr_body.md"),
                       "user": {"login": "someone", "type": "User"}, "base": {"ref": "main"},
                       "head": {"ref": "issue/4185-x", "sha": sha, "repo": {"full_name": "nonagenticai/conveyor"}}}))
+elif "/issues/comments/7" in args:
+    print(json.dumps({"user": {"login": "reviewer", "type": "User"}, "author_association": "MEMBER",
+                      "issue_url": "https://api.github.com/repos/nonagenticai/conveyor/issues/4185",
+                      "body": f"Urgent-review: agreed {sha}"}))
 elif "/issues/4185" in args:
     print(json.dumps({"number": 4185, "state": "open", "labels": [], "created_at": "2026-12-02T00:00:00Z",
                       "body": text("issue_body.md")}))
@@ -103,6 +107,10 @@ cat > "$fix/pr_body.md" <<'EOF'
 Closes #4185
 
 Urgent-fix: this fixture must pass on any date
+Urgent-review: abc1234000000000000000000000000000000000 https://github.com/nonagenticai/conveyor/issues/4185#issuecomment-7
+
+## Undo
+Revert the merge commit; the fixture holds no data.
 
 ## User story
 As a wrapper tester, I want a different story, so that the gap is visible.
