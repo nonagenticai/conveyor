@@ -107,13 +107,13 @@
       "required_contexts": []
     },
     "branch-hierarchy.yml": {
-      "class": "pr-path-non-required",
-      "reason": "Pull-request advisory workflow for the ADR 0044 branch hierarchy; produces no required status context.",
+      "class": "non-pr-event",
+      "reason": "Runs on main push, schedule and workflow_dispatch only; ensures tranche/project branches and routes PR bases; no PR trigger and no required context.",
       "required_contexts": []
     },
     "work-package-gate.yml": {
       "class": "pr-path-non-required",
-      "reason": "Advisory work-package PR completeness job gated on wp/ heads; produces no required status context.",
+      "reason": "Runs on wp/** pull_request only as an advisory work-package completeness verdict; produces no required status context.",
       "required_contexts": []
     }
   }
