@@ -783,7 +783,7 @@ async fn a_held_start_card_does_not_stop_the_board() {
     let start_card: Uuid = sqlx::query_scalar(
         "SELECT c.id FROM card c
            JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
-          WHERE c.tenant_id = $1 AND c.board_id = $2 AND t.code = 'project_start'",
+          WHERE c.tenant_id = $1 AND c.board_id = $2 AND t.code = 'project_start_request_analysis'",
     )
     .bind(seeded.tenant_id)
     .bind(Uuid::parse_str(&board).expect("board"))
