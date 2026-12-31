@@ -1061,8 +1061,13 @@ def _pr_matches_wp(
 ) -> bool:
     """Whether any identity on the PR (wp: label, body UUID, closing anchor, branch wp8) names wp_id."""
     target = str(wp_id).strip().lower()
-    if any(identity.strip().lower() == target for identity in _wp_ids_of_pr(pr, issue_index)):
+    ids = _wp_ids_of_pr(pr, issue_index)
+    if any(identity.strip().lower() == target for identity in ids):
         return True
+    if ids:
+        # The PR names its own work package(s) explicitly; a shared branch wp8 prefix is not
+        # an identity — two UUIDv7 ids minted in the same millisecond share their first 8 hex.
+        return False
     wp8 = _branch_wp8(pr)
     return bool(wp8 and target.startswith(wp8))
 
