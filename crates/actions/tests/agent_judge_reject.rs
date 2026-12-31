@@ -641,7 +641,7 @@ async fn commenting_router(
     (base, down)
 }
 
-/// @verify=AGCHK.4 — the write is in the attempt's first pass, and only the second pass is in the
+/// @verify=AGCHK.6 — the write is in the attempt's first pass, and only the second pass is in the
 /// step's output.
 ///
 /// A 5xx after the write makes the job run the agent again under the same attempt. The first
