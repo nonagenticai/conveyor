@@ -2673,6 +2673,76 @@ mod tests {
         }
     }
 
+    /// @verify=PROTMERGE.26 — the branch of a push can be a refspec, whose destination is written,
+    /// or no branch name at all.
+    #[test]
+    fn a_push_is_judged_by_the_destination_of_its_refspec() {
+        for (branch, branches) in [
+            ("HEAD:main", &["main"][..]),
+            ("+lane:refs/heads/main", &["main"]),
+            ("+main", &["main"]),
+            ("HEAD:lane", &["lane"]),
+            (":main", &["main"]),
+            ("HEAD", &[]),
+            ("@", &[]),
+            ("--all", &[]),
+            ("lane main", &[]),
+            ("refs/heads/*:refs/heads/*", &[]),
+        ] {
+            for input in [
+                json!({"path": ".", "remote": "origin", "branch": branch}),
+                json!({"path": ".", "remote": "origin", "branch": "x", "refspec": branch}),
+            ] {
+                let found = in_tool("", "git_push", &input);
+                let kind = Kind::Branch {
+                    branches: branches.iter().map(|&branch| branch.to_owned()).collect(),
+                    paths: None,
+                };
+                assert_eq!(found.len(), 1, "{input}: {found:?}");
+                assert_eq!(found[0].kind, kind, "{input}");
+            }
+        }
+        let tag = json!({"path": ".", "branch": "HEAD:refs/tags/v1"});
+        assert_eq!(in_tool("", "git_push", &tag), vec![]);
+    }
+
+    /// @verify=PROTMERGE.15 — text that a command only carries is not run.
+    #[test]
+    fn a_quoted_command_is_not_run() {
+        let judged = |input: &Value| in_tool("", "execute_command", input);
+        for command in [
+            json!("git commit -m 'docs: explain `gh pr merge 7`'"),
+            json!("git commit -m \"docs: explain \\`gh pr merge 7\\`\""),
+            json!("gh pr create --title Docs --body 'Queue it with `gh pr merge 7 --auto`.'"),
+            json!("gh pr create --body 'Use $(gh pr merge 7)'"),
+            json!(["git", "commit", "-m", "docs: explain `gh pr merge`"]),
+            json!("cat > docs/merge.md <<'EOF'\nRun `gh pr merge 7`, or\ngh pr merge 7\nEOF\nls"),
+            json!("cat > docs/merge.md <<EOF\ngh pr merge 7\nEOF"),
+            json!("grep -rc 'gh pr merge' docs"),
+            json!("gh repo sync"),
+        ] {
+            assert_eq!(judged(&json!({"command": command})), vec![], "{command}");
+        }
+        for input in [
+            json!({"command": "git commit -m \"see `gh pr merge 7`\""}),
+            json!({"command": "echo \"it's $(gh pr merge \"7\")\""}),
+            json!({"command": "gh pr merge $(gh pr view --json number -q .number)"}),
+            json!({"command": "cat <<'EOF' > a.md\nit's text\nEOF\ngh pr merge 7"}),
+            json!({"command": "cat <<EOF > a.md\n$(gh pr merge 7)\nEOF"}),
+            json!({"command": "bash <<'EOF'\ngh pr merge 7\nEOF"}),
+            json!({"command": "echo $((1 <<2))\ngh pr merge 7"}),
+            json!({"command": "sudo bash -o pipefail -c 'gh pr merge 7'"}),
+            json!({"command": ["gh pr view 7", "gh pr merge 7"]}),
+            json!({"commands": ["ls", "gh pr merge 7"]}),
+            json!({"command": "gh repo edit acme/site --default-branch other"}),
+            json!({"command": "gh repo sync acme/site --branch main"}),
+        ] {
+            let found = judged(&input);
+            assert_eq!(found.len(), 1, "{input}: {found:?}");
+            assert_eq!(found[0].kind, Kind::Unpinned, "{input}");
+        }
+    }
+
     /// @verify=PROTMERGE.18 — a name with several steps merges when one of them does.
     #[test]
     fn a_later_step_that_merges_is_recognised() {

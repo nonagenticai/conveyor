@@ -962,6 +962,14 @@ async fn a_registered_mcp_tool_cannot_write_to_a_protected_branch() {
             json!({"workspace_id": "w", "repo": "acme/site", "branch": "issue/7-lane",
                 "remote_branch": "release/1"}),
         ),
+        (
+            "git_push",
+            json!({"path": "/srv/site", "remote": "origin", "branch": "HEAD:main"}),
+        ),
+        (
+            "git_push",
+            json!({"path": "/srv/site", "remote": "origin", "branch": "HEAD"}),
+        ),
         // Where the work is kept says nothing about what a push changes.
         (
             "git_push",
@@ -1032,6 +1040,57 @@ async fn a_registered_mcp_tool_cannot_write_to_a_protected_branch() {
         (
             "write_file",
             json!({"path": "migrations/9.sql", "content": "x"}),
+        ),
+    ] {
+        g.sent(tool, input).await;
+    }
+}
+
+/// @verify=PROTMERGE.26 — a folder is changed with all that is below it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_above_a_protected_path_is_protected() {
+    let g = Guarded::new().await;
+    crate::protected_merge::set_protected(
+        &g.fixture.pg,
+        g.fixture.tenant,
+        json!(["db/migrations/**", "**/Cargo.toml"]),
+    )
+    .await;
+    let main = |more: Value| {
+        let mut input = json!({"repo": "acme/site", "branch": "main"});
+        let object = input.as_object_mut().expect("an object");
+        object.extend(more.as_object().expect("an object").clone());
+        input
+    };
+    for (tool, input) in [
+        ("delete_directory", main(json!({"path": "db"}))),
+        ("delete_directory", main(json!({"path": "crates/"}))),
+        ("delete_folder", main(json!({"path": "v1.2"}))),
+        ("commit_files", main(json!({"files": ["."]}))),
+        ("commit_files", main(json!({"files": ["*"]}))),
+        ("commit_files", main(json!({"files": ["db/*"]}))),
+        (
+            "commit_files",
+            main(json!({"files": ["guides/a.md", "crates"]})),
+        ),
+        // Without a branch it is the default one.
+        (
+            "delete_directory",
+            json!({"repo": "acme/site", "path": "db"}),
+        ),
+    ] {
+        g.refused(tool, input).await;
+    }
+    for (tool, input) in [
+        ("delete_file", main(json!({"path": "LICENSE"}))),
+        ("commit_files", main(json!({"files": ["guides/a.md"]}))),
+        (
+            "commit_files",
+            main(json!({"files": [{"path": "site/[id]/Makefile", "content": "x"}]})),
+        ),
+        (
+            "delete_directory",
+            json!({"repo": "acme/site", "branch": "issue/7-lane", "path": "db"}),
         ),
     ] {
         g.sent(tool, input).await;
