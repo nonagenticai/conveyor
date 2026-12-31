@@ -35,10 +35,7 @@ fn gate_config(laya_url: &str) -> Config {
     let map: HashMap<String, String> = [
         ("INFERENCE_ROUTER_LAYA_MODE", "enforce"),
         ("INFERENCE_ROUTER_LAYA_URL", laya_url),
-        (
-            "INFERENCE_ROUTER_LAYA_LICENCE_TOKEN",
-            "test-licence-token",
-        ),
+        ("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN", "test-licence-token"),
         ("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "2000"),
     ]
     .into_iter()
