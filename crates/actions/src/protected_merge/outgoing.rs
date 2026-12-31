@@ -789,6 +789,18 @@ fn general_document(
             .filter_map(|(name, value)| Some((name.as_str(), value.as_str()?)))
             .collect()
     }
+    // The call of a tool carried as a document, as MCP itself writes one.
+    if let (Some(tool), Some(arguments)) = (
+        object.get("name").and_then(Value::as_str),
+        object.get("arguments").filter(|value| value.is_object()),
+    ) {
+        let mut fields = Vec::new();
+        collect_fields(arguments, &mut fields);
+        if says_merge(tool, names_a_pull(&fields)) {
+            out.push(unpinned(tool.to_owned(), repository(&fields)));
+        }
+        out.extend(write(Host::Unknown, tool, arguments, &fields));
+    }
     let document = DOCUMENTS
         .iter()
         .flat_map(|key| texts(object, key))
@@ -1172,29 +1184,33 @@ fn in_doubt(tool: &str, fields: &[(String, String)]) -> bool {
 }
 
 /// Every text in `value`, at any depth, with the name it stands under. A set of files can be an
-/// object whose names are the files, and can itself be written as text.
+/// object whose names are the files, or a list whose rows have a `name`, and can itself be written
+/// as text.
 fn named_texts(value: &Value) -> Vec<(String, String)> {
-    fn walk(value: &Value, key: &str, out: &mut Vec<(String, String)>) {
+    fn walk(value: &Value, key: &str, a_row: bool, out: &mut Vec<(String, String)>) {
         let a_set = FILE_SETS.contains(&key);
         match value {
             Value::Object(object) => {
                 for (name, child) in object {
-                    if a_set {
+                    let mut key = squashed(name);
+                    if a_set && !a_row {
                         out.push(("path".to_owned(), name.clone()));
+                    } else if a_set && key == "name" {
+                        key = "path".to_owned();
                     }
-                    walk(child, &squashed(name), out);
+                    walk(child, &key, false, out);
                 }
             }
-            Value::Array(items) => items.iter().for_each(|item| walk(item, key, out)),
+            Value::Array(items) => items.iter().for_each(|item| walk(item, key, true, out)),
             Value::String(text) => match json_document(text).filter(|_| a_set) {
-                Some(document) if !document.is_string() => walk(&document, key, out),
+                Some(document) if !document.is_string() => walk(&document, key, a_row, out),
                 _ => out.push((key.to_owned(), text.clone())),
             },
             _ => {}
         }
     }
     let mut out = Vec::new();
-    walk(value, "", &mut out);
+    walk(value, "", false, &mut out);
     out
 }
 
@@ -1837,6 +1853,64 @@ mod tests {
             ("read_file", json!({"path": "crates/actions/src/lib.rs"})),
         ] {
             assert_eq!(in_tool("", tool, &arguments), vec![], "{tool}");
+        }
+    }
+
+    /// @verify=PROTMERGE.26 — the files and the branch of a write are read however they are written.
+    #[test]
+    fn a_tool_that_says_it_writes_is_recognised() {
+        let wrote = |name: &str, branches: &[&str], paths: Option<&[&str]>| Found {
+            name: name.to_owned(),
+            repo: Some("acme/site".to_owned()),
+            kind: Kind::Branch {
+                branches: branches.iter().map(|&branch| branch.to_owned()).collect(),
+                paths: paths.map(|paths| paths.iter().map(|&path| path.to_owned()).collect()),
+            },
+        };
+        for (files, paths) in [
+            (
+                json!([{"path": "a.md", "content": "x"}, {"name": "b.md"}]),
+                &["a.md", "b.md"][..],
+            ),
+            (
+                json!({"a.md": "x", "b.md": {"content": "y"}}),
+                &["a.md", "b.md"],
+            ),
+            (json!("[{\"path\": \"a.md\"}]"), &["a.md"]),
+            (
+                json!(["a.md", "/b%2Fc.md"]),
+                &["a.md", "b%2Fc.md", "b/c.md"],
+            ),
+        ] {
+            let arguments =
+                json!({"repo": "acme/site", "branch": "refs/heads/x/y", "files": files});
+            let want = vec![wrote("push_files", &["x/y"], Some(paths))];
+            assert_eq!(in_tool("", "push_files", &arguments), want, "{arguments}");
+            let call = json!({"method": "tools/call", "params": {"name": "push_files", "arguments": arguments}});
+            assert_eq!(
+                request("POST", "https://tools.test/mcp", call.clone()),
+                want,
+                "{call}"
+            );
+        }
+        let site = json!({"repo": "acme/site"});
+        assert_eq!(
+            in_tool("", "commit", &site),
+            vec![wrote("commit", &[], None)]
+        );
+        assert_eq!(
+            in_tool("", "force_push", &site),
+            vec![wrote("force_push", &[], None)]
+        );
+        for tool in [
+            "get_file",
+            "list_commits",
+            "create_branch",
+            "create_issue",
+            "update_label",
+            "upload_asset",
+        ] {
+            assert_eq!(in_tool("", tool, &site), vec![], "{tool}");
         }
     }
 }
