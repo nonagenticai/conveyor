@@ -76,7 +76,18 @@ static ALLOW_LOOPBACK_FOR_TESTS: std::sync::atomic::AtomicBool =
 #[cfg(any(test, debug_assertions))]
 #[doc(hidden)]
 pub fn allow_loopback_targets_for_tests() {
-    ALLOW_LOOPBACK_FOR_TESTS.store(true, std::sync::atomic::Ordering::SeqCst);
+    set_loopback_targets_allowed_for_tests(true);
+}
+
+/// Restore the loopback test hatch to a previous state; returns the state it replaced.
+///
+/// The hatch is process-wide, and the merged integration-test binary arms it in some tests for
+/// their loopback stubs. A test that asserts literal loopback targets are refused toggles it off
+/// for its own checks and restores the previous value afterwards.
+#[cfg(any(test, debug_assertions))]
+#[doc(hidden)]
+pub fn set_loopback_targets_allowed_for_tests(allowed: bool) -> bool {
+    ALLOW_LOOPBACK_FOR_TESTS.swap(allowed, std::sync::atomic::Ordering::SeqCst)
 }
 
 /// Undo the test-only hatch so a test that asserts literal loopback refusal is not affected by

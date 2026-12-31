@@ -81,8 +81,13 @@ fn refusal_lines(log: &LogBuffer, model: &str, tenant: &str) -> Vec<String> {
         .collect()
 }
 
-/// Capture WARN lines on this test's thread for its whole body. A thread-local subscriber keeps
-/// these tests independent of a global subscriber another module installed in the binary.
+/// Captures this test's WARN lines on its own thread, returning the buffer and the thread-local
+/// subscriber guard (held for the test body).
+///
+/// The subscriber is thread-local (and dropped with the capture), so the merged integration-test
+/// binary's other logging module (laya_runtime_defects) can hold the process-wide subscriber
+/// without either capture going empty. A `#[tokio::test]` current-thread runtime runs the handler
+/// on this thread, so the request's log lines reach this buffer wherever the test is ordered.
 fn capture_log() -> (LogBuffer, tracing::subscriber::DefaultGuard) {
     let buffer = LogBuffer::default();
     let subscriber = tracing_subscriber::fmt()

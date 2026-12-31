@@ -143,8 +143,25 @@ fn licence_payload(entitlements: Option<Vec<&str>>) -> Value {
         "expires_at": "2030-01-01T00:00:00Z",
     });
     match entitlements {
-        Some(list) => payload["plan"] = json!({"code": "large-model", "entitlements": list}),
-        None => payload["plan"] = json!({"code": "large-model"}),
+        Some(list) => {
+            let paid = list.contains(&LARGE_ENTITLEMENT);
+            payload["plan"] = json!({"code": "large-model", "entitlements": list});
+            // A licence entitled to a paid tier carries the active paid-only add-on (#4651).
+            payload["addons"] = if paid {
+                json!([{
+                    "scope": "paid",
+                    "cap_tokens": 1_000_000_000_i64,
+                    "remaining_tokens": 900_000_000_i64,
+                    "active": true
+                }])
+            } else {
+                json!([])
+            };
+        }
+        None => {
+            payload["plan"] = json!({"code": "large-model"});
+            payload["addons"] = json!([]);
+        }
     }
     payload
 }

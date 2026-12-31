@@ -125,6 +125,13 @@ async fn start_licences(entitlements: &[&str]) -> SocketAddr {
         "app": {"key": "inference-router"},
         "expires_at": "2030-01-01T00:00:00Z",
         "plan": {"code": "test", "entitlements": entitlements},
+        // Every paid-tier licence carries the active paid-only add-on (#4651 ADDON.5).
+        "addons": [{
+            "scope": "paid",
+            "cap_tokens": 1_000_000_000_i64,
+            "remaining_tokens": 900_000_000_i64,
+            "active": true
+        }],
     });
     serve(Router::new().route(
         "/license/introspect",

@@ -62,6 +62,8 @@ mod metrics_port;
 mod migrations;
 #[path = "model_tiers.rs"]
 mod model_tiers;
+#[path = "paid_addon.rs"]
+mod paid_addon;
 #[path = "provider_status.rs"]
 mod provider_status;
 #[path = "reasoning_dialect.rs"]

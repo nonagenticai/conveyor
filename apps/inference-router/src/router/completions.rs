@@ -212,24 +212,23 @@ pub async fn create_chat_completion(
         return refusal.into_response();
     }
     // The pre-spend gate is at ADMISSION: every path that can spend money passes through here
-    // first, including the failover attempts and the (future) canary forward.
+    // first, including the failover attempts and the (future) canary forward. Paid tiers reserve
+    // from the licence's paid-only add-on scope; local tiers keep the shared budget.
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
-    let gate = state
-        .deps()
-        .budget
-        .reserve(tenant, estimate_tokens(&request))
-        .await;
-    if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
-        crate::metrics::record_unrouted("budget");
-        crate::metrics::record_router_pre_dispatch(
-            "buffered",
-            "budget_refused",
-            pre_dispatch_started.elapsed(),
-        );
-        let refusal = budget_refusal(&gate);
-        refusal.log(&request.model, effective.tenant_id.as_deref(), None);
-        return refusal.into_response();
-    }
+    let gate = match admit_budget(&state, &identity, tenant, &request).await {
+        Ok(gate) => gate,
+        Err(gate) => {
+            crate::metrics::record_unrouted("budget");
+            crate::metrics::record_router_pre_dispatch(
+                "buffered",
+                "budget_refused",
+                pre_dispatch_started.elapsed(),
+            );
+            let refusal = budget_refusal(&gate);
+            refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+            return refusal.into_response();
+        }
+    };
     crate::metrics::record_router_pre_dispatch(
         "buffered",
         "admitted",
@@ -375,6 +374,51 @@ pub(crate) fn estimate_tokens(request: &ChatCompletionRequest) -> i64 {
         }
     }
     (chars / 4).max(1)
+}
+
+/// The pre-spend admission for one request.
+///
+/// A paid tier (`large`, `extra-large`) reserves from the licence's own active paid-only add-on
+/// scope, carrying the scope, cap and remaining the licence introspection reported. A paid call
+/// with an absent or inactive paid add-on is refused with the same budget refusal billing's own
+/// `no_active_budget` verdict produces, never served. Local tiers (`small`, `medium`) keep the
+/// shared budget and never reserve from — or get rate limited by — the paid add-on.
+async fn admit_budget(
+    state: &AppState,
+    identity: &CallerIdentity,
+    tenant: &str,
+    request: &ChatCompletionRequest,
+) -> Result<crate::billing::GateDecision, crate::billing::GateDecision> {
+    let estimated = estimate_tokens(request);
+    if crate::tiers::PaidTier::from_model(&request.model).is_some() {
+        let Some(addon) = identity.active_paid_addon() else {
+            return Err(crate::billing::GateDecision {
+                reason: crate::billing::GateReason::NoActiveBudget,
+                reservation_id: None,
+                remaining_tokens: Some(0),
+                cap_tokens: None,
+            });
+        };
+        let scope = crate::billing::PaidScope {
+            scope: addon.scope.as_str(),
+            cap_tokens: addon.cap_tokens,
+            remaining_tokens: addon.remaining_tokens,
+        };
+        let gate = state
+            .deps()
+            .budget
+            .reserve_paid(tenant, estimated, scope)
+            .await;
+        if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
+            return Err(gate);
+        }
+        return Ok(gate);
+    }
+    let gate = state.deps().budget.reserve(tenant, estimated).await;
+    if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
+        return Err(gate);
+    }
+    Ok(gate)
 }
 
 /// The measured 429 body: FastAPI wraps the detail, and the detail carries the numbers so the
@@ -1259,22 +1303,20 @@ async fn stream_completion(
         return refusal.into_response();
     }
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
-    let gate = state
-        .deps()
-        .budget
-        .reserve(tenant, estimate_tokens(&request))
-        .await;
-    if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
-        crate::metrics::record_unrouted("budget");
-        crate::metrics::record_router_pre_dispatch(
-            "stream",
-            "budget_refused",
-            pre_dispatch_started.elapsed(),
-        );
-        let refusal = budget_refusal(&gate);
-        refusal.log(&request.model, effective.tenant_id.as_deref(), None);
-        return refusal.into_response();
-    }
+    let gate = match admit_budget(&state, &identity, tenant, &request).await {
+        Ok(gate) => gate,
+        Err(gate) => {
+            crate::metrics::record_unrouted("budget");
+            crate::metrics::record_router_pre_dispatch(
+                "stream",
+                "budget_refused",
+                pre_dispatch_started.elapsed(),
+            );
+            let refusal = budget_refusal(&gate);
+            refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+            return refusal.into_response();
+        }
+    };
     crate::metrics::record_router_pre_dispatch(
         "stream",
         "admitted",

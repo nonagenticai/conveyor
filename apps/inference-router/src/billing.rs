@@ -91,6 +91,15 @@ impl GateDecision {
     }
 }
 
+/// The paid-only add-on scope a paid-tier request reserves against: the scope name and the cap
+/// and remaining the licence introspection reported for that licence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PaidScope<'a> {
+    pub scope: &'a str,
+    pub cap_tokens: Option<i64>,
+    pub remaining_tokens: Option<i64>,
+}
+
 /// The reserve call. Called at admission — before any provider is dialled, and before the canary
 /// forward, because both spend money.
 pub trait BudgetGate: Send + Sync {
@@ -98,6 +107,14 @@ pub trait BudgetGate: Send + Sync {
         &'a self,
         tenant_id: &'a str,
         estimated_tokens: i64,
+    ) -> BoxFuture<'a, GateDecision>;
+
+    /// Reserve a paid-tier call from the licence's own paid-only add-on scope.
+    fn reserve_paid<'a>(
+        &'a self,
+        tenant_id: &'a str,
+        estimated_tokens: i64,
+        scope: PaidScope<'a>,
     ) -> BoxFuture<'a, GateDecision>;
 }
 
@@ -109,6 +126,15 @@ impl BudgetGate for AllowAllGate {
         &'a self,
         _tenant_id: &'a str,
         _estimated_tokens: i64,
+    ) -> BoxFuture<'a, GateDecision> {
+        Box::pin(async { GateDecision::allow(GateReason::Disabled) })
+    }
+
+    fn reserve_paid<'a>(
+        &'a self,
+        _tenant_id: &'a str,
+        _estimated_tokens: i64,
+        _scope: PaidScope<'a>,
     ) -> BoxFuture<'a, GateDecision> {
         Box::pin(async { GateDecision::allow(GateReason::Disabled) })
     }
@@ -218,95 +244,139 @@ impl HttpBudgetGate {
     }
 }
 
+impl HttpBudgetGate {
+    /// The reserve body: a shared call keeps its captured shape; a paid-tier call adds the
+    /// licence's paid-only add-on scope with the cap and remaining introspection reported.
+    fn reserve_body(
+        estimated_tokens: i64,
+        ttl_seconds: i64,
+        scope: Option<PaidScope<'_>>,
+    ) -> serde_json::Value {
+        match scope {
+            Some(scope) => serde_json::json!({
+                "estimated_tokens": estimated_tokens,
+                "ttl_seconds": ttl_seconds,
+                "scope": scope.scope,
+                "cap_tokens": scope.cap_tokens,
+                "remaining_tokens": scope.remaining_tokens,
+            }),
+            None => serde_json::json!({
+                "estimated_tokens": estimated_tokens,
+                "ttl_seconds": ttl_seconds,
+            }),
+        }
+    }
+
+    async fn reserve_http(
+        &self,
+        tenant_id: &str,
+        estimated_tokens: i64,
+        scope: Option<PaidScope<'_>>,
+    ) -> GateDecision {
+        if self.mode == crate::config::GateMode::Off {
+            return GateDecision::allow(GateReason::Disabled);
+        }
+        if tenant_id.trim().is_empty() {
+            return GateDecision::allow(GateReason::NoTenant);
+        }
+        if let Err(reason) = self
+            .breaker
+            .lock()
+            .expect("budget breaker lock")
+            .admit(self.breaker_threshold)
+        {
+            crate::metrics::record_budget_breaker("short_circuit");
+            return GateDecision::allow(reason);
+        }
+        let url = format!("{}/api/budget/reserve", self.base.trim_end_matches('/'));
+        let sent = self
+            .client
+            .post(&url)
+            .header("X-Tenant-Id", tenant_id)
+            .json(&Self::reserve_body(
+                estimated_tokens,
+                self.reserve_ttl_seconds,
+                scope,
+            ))
+            .send()
+            .await;
+        let response = match sent {
+            Ok(response) => response,
+            Err(error) => {
+                let reason = if error.is_timeout() {
+                    GateReason::Timeout
+                } else {
+                    GateReason::Transport
+                };
+                self.record_infra_failure();
+                return GateDecision::allow(reason);
+            }
+        };
+        let status = response.status();
+        let body: serde_json::Value = match response.json().await {
+            Ok(body) => body,
+            Err(_) => {
+                self.record_infra_failure();
+                return GateDecision::allow(GateReason::BadBody);
+            }
+        };
+        if status.is_success() {
+            self.record_verdict();
+            let details = Self::details(&body);
+            return GateDecision {
+                reason: GateReason::Ok,
+                reservation_id: details
+                    .get("reservation_id")
+                    .and_then(|value| value.as_str())
+                    .map(str::to_owned),
+                remaining_tokens: details.get("remaining_tokens").and_then(|v| v.as_i64()),
+                cap_tokens: details.get("cap_tokens").and_then(|v| v.as_i64()),
+            };
+        }
+        if status.as_u16() == 429 {
+            let details = Self::details(&body);
+            let reason = match details.get("reason").and_then(|value| value.as_str()) {
+                Some("over_budget") => GateReason::OverBudget,
+                Some("tenant_archived") => GateReason::TenantArchived,
+                Some("no_active_budget") => GateReason::NoActiveBudget,
+                Some("redis_unavailable") => GateReason::RedisUnavailable,
+                _ => GateReason::Unexpected,
+            };
+            if reason == GateReason::RedisUnavailable {
+                self.record_infra_failure();
+            } else {
+                self.record_verdict();
+            }
+            return GateDecision {
+                reason,
+                reservation_id: None,
+                remaining_tokens: details.get("remaining_tokens").and_then(|v| v.as_i64()),
+                cap_tokens: details.get("cap_tokens").and_then(|v| v.as_i64()),
+            };
+        }
+        self.record_infra_failure();
+        GateDecision::allow(GateReason::BadStatus)
+    }
+}
+
 impl BudgetGate for HttpBudgetGate {
     fn reserve<'a>(
         &'a self,
         tenant_id: &'a str,
         estimated_tokens: i64,
     ) -> BoxFuture<'a, GateDecision> {
+        Box::pin(async move { self.reserve_http(tenant_id, estimated_tokens, None).await })
+    }
+
+    fn reserve_paid<'a>(
+        &'a self,
+        tenant_id: &'a str,
+        estimated_tokens: i64,
+        scope: PaidScope<'a>,
+    ) -> BoxFuture<'a, GateDecision> {
         Box::pin(async move {
-            if self.mode == crate::config::GateMode::Off {
-                return GateDecision::allow(GateReason::Disabled);
-            }
-            if tenant_id.trim().is_empty() {
-                return GateDecision::allow(GateReason::NoTenant);
-            }
-            if let Err(reason) = self
-                .breaker
-                .lock()
-                .expect("budget breaker lock")
-                .admit(self.breaker_threshold)
-            {
-                crate::metrics::record_budget_breaker("short_circuit");
-                return GateDecision::allow(reason);
-            }
-            let url = format!("{}/api/budget/reserve", self.base.trim_end_matches('/'));
-            let sent = self
-                .client
-                .post(&url)
-                .header("X-Tenant-Id", tenant_id)
-                .json(&serde_json::json!({
-                    "estimated_tokens": estimated_tokens,
-                    "ttl_seconds": self.reserve_ttl_seconds,
-                }))
-                .send()
-                .await;
-            let response = match sent {
-                Ok(response) => response,
-                Err(error) => {
-                    let reason = if error.is_timeout() {
-                        GateReason::Timeout
-                    } else {
-                        GateReason::Transport
-                    };
-                    self.record_infra_failure();
-                    return GateDecision::allow(reason);
-                }
-            };
-            let status = response.status();
-            let body: serde_json::Value = match response.json().await {
-                Ok(body) => body,
-                Err(_) => {
-                    self.record_infra_failure();
-                    return GateDecision::allow(GateReason::BadBody);
-                }
-            };
-            if status.is_success() {
-                self.record_verdict();
-                let details = Self::details(&body);
-                return GateDecision {
-                    reason: GateReason::Ok,
-                    reservation_id: details
-                        .get("reservation_id")
-                        .and_then(|value| value.as_str())
-                        .map(str::to_owned),
-                    remaining_tokens: details.get("remaining_tokens").and_then(|v| v.as_i64()),
-                    cap_tokens: details.get("cap_tokens").and_then(|v| v.as_i64()),
-                };
-            }
-            if status.as_u16() == 429 {
-                let details = Self::details(&body);
-                let reason = match details.get("reason").and_then(|value| value.as_str()) {
-                    Some("over_budget") => GateReason::OverBudget,
-                    Some("tenant_archived") => GateReason::TenantArchived,
-                    Some("no_active_budget") => GateReason::NoActiveBudget,
-                    Some("redis_unavailable") => GateReason::RedisUnavailable,
-                    _ => GateReason::Unexpected,
-                };
-                if reason == GateReason::RedisUnavailable {
-                    self.record_infra_failure();
-                } else {
-                    self.record_verdict();
-                }
-                return GateDecision {
-                    reason,
-                    reservation_id: None,
-                    remaining_tokens: details.get("remaining_tokens").and_then(|v| v.as_i64()),
-                    cap_tokens: details.get("cap_tokens").and_then(|v| v.as_i64()),
-                };
-            }
-            self.record_infra_failure();
-            GateDecision::allow(GateReason::BadStatus)
+            self.reserve_http(tenant_id, estimated_tokens, Some(scope))
+                .await
         })
     }
 }

@@ -53,6 +53,22 @@ pub struct Presentation {
     pub absent_outcome: &'static str,
 }
 
+/// The scope name licence introspection uses for the paid-only add-on budget.
+pub const PAID_ADDON_SCOPE: &str = "paid";
+
+/// One budget add-on reported by licence introspection (`addons`).
+///
+/// The paid-only add-on is an entry with scope [`PAID_ADDON_SCOPE`] and `active: true`; its cap
+/// and remaining ride beside the licence's shared budget so a paid-tier request can reserve
+/// against that scope without spending the local one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Addon {
+    pub scope: String,
+    pub cap_tokens: Option<i64>,
+    pub remaining_tokens: Option<i64>,
+    pub active: bool,
+}
+
 /// A licence the server vouched for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Licence {
@@ -66,6 +82,17 @@ pub struct Licence {
     /// `plan.entitlements` from the introspected payload. A missing plan or missing list is
     /// empty — absence is never an entitlement.
     pub entitlements: Vec<String>,
+    /// `addons` from the introspected payload. A missing or empty list is no add-on.
+    pub addons: Vec<Addon>,
+}
+
+impl Licence {
+    /// The licence's active paid-only add-on, if it carries one.
+    pub fn active_paid_addon(&self) -> Option<&Addon> {
+        self.addons
+            .iter()
+            .find(|addon| addon.scope.eq_ignore_ascii_case(PAID_ADDON_SCOPE) && addon.active)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -104,6 +131,8 @@ pub struct CallerIdentity {
     pub subject_id: Option<String>,
     /// The plan entitlements carried by a verified licence. Always empty on every asserted path.
     pub entitlements: Vec<String>,
+    /// The add-ons carried by a verified licence. Always empty on every asserted path.
+    pub addons: Vec<Addon>,
 }
 
 impl CallerIdentity {
@@ -111,6 +140,16 @@ impl CallerIdentity {
     /// carries `entitlement`.
     pub fn has_entitlement(&self, entitlement: &str) -> bool {
         self.verified && self.entitlements.iter().any(|entry| entry == entitlement)
+    }
+
+    /// The caller's own active paid-only add-on, only from a verified licence.
+    pub fn active_paid_addon(&self) -> Option<&Addon> {
+        if !self.verified {
+            return None;
+        }
+        self.addons
+            .iter()
+            .find(|addon| addon.scope.eq_ignore_ascii_case(PAID_ADDON_SCOPE) && addon.active)
     }
 }
 
@@ -412,6 +451,9 @@ struct Payload {
     license_id: Option<String>,
     app: Option<AppInfo>,
     plan: Option<PlanInfo>,
+    /// The licence's budget add-ons; absent or `null` is none.
+    #[serde(default)]
+    addons: Option<Vec<AddonInfo>>,
     expires_at: Option<String>,
     /// The licence server's answer to "who is this token?": the only value allowed to vouch for
     /// a cross-tenant delegation.
@@ -428,6 +470,16 @@ struct PlanInfo {
     /// A licence plan's entitlements; absent or `null` is the empty list.
     #[serde(default)]
     entitlements: Option<Vec<String>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct AddonInfo {
+    #[serde(default)]
+    scope: String,
+    cap_tokens: Option<i64>,
+    remaining_tokens: Option<i64>,
+    #[serde(default)]
+    active: bool,
 }
 
 impl Introspector {
@@ -505,6 +557,17 @@ impl Introspector {
             .plan
             .and_then(|plan| plan.entitlements)
             .unwrap_or_default();
+        let addons = payload
+            .addons
+            .unwrap_or_default()
+            .into_iter()
+            .map(|addon| Addon {
+                scope: addon.scope,
+                cap_tokens: addon.cap_tokens,
+                remaining_tokens: addon.remaining_tokens,
+                active: addon.active,
+            })
+            .collect();
         Resolution::new(
             Verdict::Resolved(Licence {
                 tenant_id,
@@ -513,6 +576,7 @@ impl Introspector {
                 expires_at: payload.expires_at,
                 subject_id: payload.subject_id,
                 entitlements,
+                addons,
             }),
             "resolved",
         )
@@ -559,6 +623,7 @@ pub async fn authorize(
         verified: false,
         subject_id: None,
         entitlements: Vec::new(),
+        addons: Vec::new(),
     };
     if mode == Mode::Off {
         // The inert path: no header is read, no request is made, nothing is counted.
@@ -596,6 +661,7 @@ pub async fn authorize(
             verified: true,
             subject_id: licence.subject_id.clone(),
             entitlements: licence.entitlements.clone(),
+            addons: licence.addons.clone(),
         }),
         Verdict::Denied => {
             if enforced {
@@ -673,6 +739,7 @@ pub async fn authorize_tier(
                 verified: true,
                 subject_id: licence.subject_id,
                 entitlements: licence.entitlements,
+                addons: licence.addons,
             })
         }
         Verdict::Denied => Err(denied("licence_not_active")),
