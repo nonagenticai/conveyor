@@ -1892,6 +1892,7 @@ async fn a_test_that_closed_one_card_does_not_close_another() {
     let gate = world.cite(first).await.expect("the first card's gate");
     approve(pg, seeded, &gate).await;
 
+    seed_laya_decision(pg, seeded, &waiting, "accepted").await;
     let refused = decide_as_reviewer_agent(pg, seeded, &waiting)
         .await
         .expect_err("the waiting gate rests on the same test");
@@ -2122,7 +2123,8 @@ async fn a_missing_github_permission_is_named() {
         .fetch_one(&world.pg.super_pool)
         .await
         .expect("the step");
-    assert_eq!(output, None, "nothing is recorded");
+    // A started step holds an empty object until it finishes.
+    assert_eq!(output, Some(json!({})), "nothing is recorded");
 }
 
 // ── the stored output ───────────────────────────────────────────────────────────────────
