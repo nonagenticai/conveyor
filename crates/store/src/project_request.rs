@@ -1746,6 +1746,7 @@ pub async fn ensure_project_request_clarification_tx(
            FROM approval
           WHERE tenant_id = $1 AND kind = $2 AND status = 'pending'
             AND meta->>'project_request_id' = $3
+            AND meta->>'question_kind' IS DISTINCT FROM 'request_type'
           ORDER BY created_at DESC, id DESC
           LIMIT 1",
     )

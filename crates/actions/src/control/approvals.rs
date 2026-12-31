@@ -220,7 +220,18 @@ async fn approvals_decide(
     // reject leaves the request unchanged, a pending quorum applies nothing, and a repeated
     // decide is refused by `record_decision_tx` (NotPending / AlreadyDecided) before reaching
     // here, so no replay can apply twice.
-    if approval.status == ApprovalStatus::Approved
+    //
+    // A question about a type (conveyor#4714) is applied by its own module: the note names a choice.
+    let type_question =
+        if kind.stored() == DecisionKind::Approve && approval.status == ApprovalStatus::Approved {
+            type_question_of_tx(&mut *tx, ctx.tenant, &approval).await?
+        } else {
+            None
+        };
+    if let Some(subject) = type_question {
+        crate::type_question::apply_answer_tx(&mut *tx, &ctx, subject, approval.id, &decision.note)
+            .await?;
+    } else if approval.status == ApprovalStatus::Approved
         && approval.kind == store::project_request::CLARIFY_KIND
         && kind.stored() == DecisionKind::Approve
     {
@@ -2339,6 +2350,24 @@ fn decider_kind(actor_kind: &str) -> DeciderKind {
         "service" => DeciderKind::Service,
         _ => DeciderKind::Human,
     }
+}
+
+/// The subject of a type question, or `None` when the approval asks something else.
+async fn type_question_of_tx(
+    tx: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    approval: &conveyor_domain::Approval,
+) -> Result<Option<store::type_question::Subject>, ActionError> {
+    if !matches!(
+        approval.kind.as_str(),
+        store::type_question::PROJECT_GATE | store::project_request::CLARIFY_KIND
+    ) {
+        return Ok(None);
+    }
+    let record = store::approval::get_approval_tx(&mut *tx, tenant, approval.id)
+        .await
+        .map_err(|error| approval_error(error, "approvals.decide"))?;
+    Ok(record.and_then(|record| store::type_question::Subject::of(&approval.kind, &record.meta)))
 }
 
 /// A store failure on the decide path.

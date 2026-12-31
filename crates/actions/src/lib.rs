@@ -279,6 +279,8 @@ pub mod ladder;
 pub mod decision_case;
 // #1693: `verify.command` — the second scenario executor, a non-browser argv command.
 pub mod verify;
+// conveyor#4714: a person answers what kind of project or request an unsure idea is.
+pub(crate) mod type_question;
 pub mod views;
 // #450 (SPEC_V2 §11.2): the worker and provider inventory — the durable queue and the host
 // registry, served where the retired `worker-management` external used to be read.

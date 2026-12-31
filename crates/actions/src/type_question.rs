@@ -1,0 +1,725 @@
+#![forbid(unsafe_code)]
+//! Ask a person which type an idea has, and continue with the answer (conveyor#4714).
+//!
+//! The question is an approval ([`store::type_question`]), decided by `approvals.decide` like
+//! every other. This module chooses the two to four choices, words them, reads the answer back
+//! and applies it in the decision's own transaction. The wording is `type_question/wording.json`.
+//!
+//! Lock order: the approval, then its subject. A handler that changes a subject withdraws its
+//! question before it touches the subject's row.
+
+use std::sync::LazyLock;
+
+use conveyor_store as store;
+use conveyor_store::type_question::{Subject, TypeQuestion};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use crate::board::events::{RawEvent, append_raw_event};
+use crate::board::projects::{START_CARD_TYPE_CODE, record_pending_start};
+use crate::invoke::{ActionError, HandlerCtx};
+
+/// The pending-start reason of a project that waits for its type.
+pub(crate) const TYPE_REQUIRED: &str = "project_type_required";
+/// The most choices one question shows.
+const MAX_CHOICES: usize = 4;
+/// How much of the idea the question repeats; the project or request keeps all of it.
+const QUOTED_CHARS: usize = 400;
+
+#[derive(Deserialize)]
+struct Wording {
+    project_type: Kind,
+    request_type: Kind,
+}
+
+#[derive(Deserialize)]
+struct Kind {
+    question: String,
+    /// The choice every question offers: the commonest answer.
+    always: String,
+    choices: Vec<Choice>,
+}
+
+/// One answer a person can pick.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+struct Choice {
+    key: String,
+    title: String,
+    explain: String,
+}
+
+static WORDING: LazyLock<Wording> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("type_question/wording.json"))
+        .expect("type_question/wording.json is checked by this module's tests")
+});
+
+/// Where a project's type question stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Asked {
+    /// A question is open.
+    Pending,
+    /// No question is open: a person declined it, or the tenant offers fewer than two types.
+    Unasked,
+    /// The project has a type.
+    Known,
+}
+
+impl Asked {
+    /// The plain sentence a waiting project shows.
+    pub(crate) fn detail(self) -> &'static str {
+        match self {
+            Self::Pending => {
+                "Conveyor is not sure what kind of project this is. Answer the question under \
+                 Approvals and the project continues by itself."
+            }
+            Self::Unasked | Self::Known => {
+                "This project has no type yet. Choose its type in the project settings and the \
+                 project continues by itself."
+            }
+        }
+    }
+}
+
+/// Whether a decision is an unsure answer, which a person can settle. An outage is not one: the
+/// model said nothing.
+pub(crate) fn is_unsure(decision: &crate::decision_case::CaseDecision) -> bool {
+    decision.outcome == "escalated"
+        && decision.confidence.is_some()
+        && decision.answer != "unavailable"
+}
+
+/// The refusal of an idea while the decision model does not answer.
+pub(crate) fn outage() -> ActionError {
+    ActionError::new(
+        503,
+        "gate_unavailable",
+        "The service that recognises the kind of project is not answering right now. Nothing was \
+         created. Try again in a few minutes.",
+    )
+}
+
+/// Open the question about a project without a type, unless one is open already.
+pub(crate) async fn ask_project_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project_id: Uuid,
+    decision_id: Option<Uuid>,
+) -> Result<Asked, ActionError> {
+    store::type_question::lock_project_tx(&mut *tx, ctx.tenant, project_id)
+        .await
+        .map_err(|error| failed(&error))?;
+    let project = read_project_tx(&mut *tx, ctx, project_id).await?;
+    if project.project_type_code.is_some() {
+        return Ok(Asked::Known);
+    }
+    let words = project.meta["intent"]
+        .as_str()
+        .or(Some(project.description.as_str()))
+        .filter(|text| !text.trim().is_empty())
+        .unwrap_or(&project.name)
+        .to_owned();
+    let choices = project_choices_tx(&mut *tx, ctx, decision_id).await?;
+    // The worker's retry has nobody in front of it: it never repeats a question a person declined.
+    let after_decline = ctx.actor_kind != "service";
+    let open = ask_tx(
+        &mut *tx,
+        ctx,
+        Subject::Project(project_id),
+        &words,
+        choices,
+        after_decline,
+    )
+    .await?;
+    Ok(if open { Asked::Pending } else { Asked::Unasked })
+}
+
+/// Open the question about a request's kind, unless one is open or was declined.
+pub(crate) async fn ask_request_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    record: &store::project_request::ProjectRequestRecord,
+    decision_id: Option<Uuid>,
+) -> Result<(), ActionError> {
+    let words = [
+        record.objective.as_deref(),
+        record.payload["intent"].as_str(),
+        record.payload["description"].as_str(),
+        record.payload["title"].as_str(),
+    ]
+    .into_iter()
+    .flatten()
+    .find(|text| !text.trim().is_empty())
+    .unwrap_or(&record.external_ref)
+    .to_owned();
+    let choices = request_choices_tx(&mut *tx, ctx, decision_id).await?;
+    // A re-post usually comes from a machine that retries, so a declined question stays declined.
+    ask_tx(
+        &mut *tx,
+        ctx,
+        Subject::Request(record.id),
+        &words,
+        choices,
+        false,
+    )
+    .await?;
+    Ok(())
+}
+
+/// `true` when a question is open afterwards.
+async fn ask_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    subject: Subject,
+    words: &str,
+    choices: Vec<Choice>,
+    after_decline: bool,
+) -> Result<bool, ActionError> {
+    let latest = store::type_question::latest_tx(&mut *tx, ctx.tenant, subject)
+        .await
+        .map_err(|error| failed(&error))?;
+    match latest.as_ref().map(|question| question.status.as_str()) {
+        Some("pending") => return Ok(true),
+        Some("rejected") if !after_decline => return Ok(false),
+        _ => {}
+    }
+    if choices.len() < 2 {
+        return Ok(false);
+    }
+    // The person whose idea this is knows best what they meant, so they may answer. A machine
+    // that sent the idea is the question's requester, and a requester never decides.
+    let requester = store::approval::app_user_principal_tx(&mut *tx, ctx.actor_id)
+        .await
+        .map_err(|error| failed(&error))?
+        .filter(|principal| principal.kind != "human")
+        .map(|_| ctx.actor_id);
+    let approval_id = store::type_question::open_tx(
+        &mut *tx,
+        ctx.tenant,
+        subject,
+        requester,
+        &text(subject, words, &choices),
+        &json!(choices),
+    )
+    .await
+    .map_err(|error| failed(&error))?;
+    let (topic, aggregate_type, event_type) = match subject {
+        Subject::Project(id) => (format!("project:{id}"), "project", "project.updated"),
+        Subject::Request(id) => (
+            format!("project_request:{id}"),
+            "project_request",
+            "project_request.clarify_requested",
+        ),
+    };
+    event(
+        &mut *tx,
+        ctx,
+        topic,
+        aggregate_type,
+        subject.id(),
+        event_type,
+        json!({"id": subject.id(), "approval_id": approval_id, "changed": ["type_question"]}),
+    )
+    .await?;
+    Ok(true)
+}
+
+/// Apply the answer of an approved type question, inside the decision's transaction. A refusal
+/// rolls the decision back, so the question stays open.
+pub(crate) async fn apply_answer_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    subject: Subject,
+    approval_id: Uuid,
+    note: &str,
+) -> Result<(), ActionError> {
+    let question = store::type_question::latest_tx(&mut *tx, ctx.tenant, subject)
+        .await
+        .map_err(|error| failed(&error))?
+        .filter(|question| question.id == approval_id)
+        .ok_or_else(|| over("This question was replaced by a newer one."))?;
+    let choice = choose(&question, note)?;
+    store::type_question::record_answer_tx(&mut *tx, ctx.tenant, approval_id, &choice)
+        .await
+        .map_err(|error| failed(&error))?;
+    match subject {
+        Subject::Project(id) => apply_project_tx(tx, ctx, id, &choice).await,
+        Subject::Request(id) => {
+            let set = store::type_question::set_request_type_tx(&mut *tx, ctx.tenant, id, &choice)
+                .await
+                .map_err(|error| failed(&error))?;
+            if !set {
+                return Err(over("This request is no longer a draft."));
+            }
+            event(
+                &mut *tx,
+                ctx,
+                format!("project_request:{id}"),
+                "project_request",
+                id,
+                "project_request.updated",
+                json!({"id": id, "classification": choice}),
+            )
+            .await
+        }
+    }
+}
+
+async fn apply_project_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project_id: Uuid,
+    code: &str,
+) -> Result<(), ActionError> {
+    let set = store::type_question::set_project_type_tx(&mut *tx, ctx.tenant, project_id, code)
+        .await
+        .map_err(|error| failed(&error))?;
+    if !set {
+        return Err(over("This project already has a type, or it is closed."));
+    }
+    let project = read_project_tx(&mut *tx, ctx, project_id).await?;
+    store::architecture::materialise_adm_phases_for_project_tx(
+        &mut *tx,
+        ctx.tenant,
+        project_id,
+        Some(code),
+        &project.meta,
+    )
+    .await
+    .map_err(|error| failed(&error))?;
+    event(
+        &mut *tx,
+        ctx,
+        format!("project:{project_id}"),
+        "project",
+        project_id,
+        "project.updated",
+        json!({"id": project_id, "changed": ["project_type_code"]}),
+    )
+    .await?;
+
+    // The run starts now when it can. A start that is refused for another reason must not lose
+    // the answer: the reason is kept on the project and the worker tries again.
+    let mut start_ctx = ctx.clone();
+    start_ctx.version = None;
+    start_ctx.if_match = None;
+    start_ctx.approval_id = None;
+    let mut attempt = sqlx::Connection::begin(&mut *tx)
+        .await
+        .map_err(|error| failed(&error))?;
+    let started =
+        crate::board::projects::start_project_for_handoff_tx(&mut attempt, start_ctx, project_id)
+            .await;
+    match started {
+        Ok(_) => attempt.commit().await.map_err(|error| failed(&error)),
+        Err(error) if error.status < 500 => {
+            attempt.rollback().await.map_err(|error| failed(&error))?;
+            record_pending_start(
+                tx,
+                ctx.tenant,
+                project_id,
+                error.code,
+                &error.detail,
+                ctx.action,
+            )
+            .await
+        }
+        Err(error) => Err(error),
+    }
+}
+
+/// Withdraw a question whose subject no longer needs an answer.
+pub(crate) async fn withdraw_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    subject: Subject,
+) -> Result<(), ActionError> {
+    let voided = store::type_question::void_pending_tx(&mut *tx, ctx.tenant, subject)
+        .await
+        .map_err(|error| failed(&error))?;
+    for approval_id in voided {
+        event(
+            &mut *tx,
+            ctx,
+            format!("approval:{approval_id}"),
+            "approval",
+            approval_id,
+            "approval.voided",
+            json!({"approval_id": approval_id}),
+        )
+        .await?;
+    }
+    Ok(())
+}
+
+async fn read_project_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project_id: Uuid,
+) -> Result<store::project::Project, ActionError> {
+    store::project::get_project_tx(&mut *tx, ctx.tenant, project_id)
+        .await
+        .map_err(|error| failed(&error))?
+        .ok_or_else(|| ActionError::resource_not_found("project"))
+}
+
+/// The project types a person can be offered: only types whose projects can start, worded here or
+/// described by the tenant's own option set.
+async fn project_choices_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    decision_id: Option<Uuid>,
+) -> Result<Vec<Choice>, ActionError> {
+    let entries =
+        store::catalogue::list_entries_tx(&mut *tx, ctx.tenant, Some("project_type"), false, 500)
+            .await
+            .map_err(|error| failed(&error))?;
+    let startable = |code: &str| {
+        entries.iter().any(|entry| {
+            entry.code.as_str() == code && entry.meta["matrix"][START_CARD_TYPE_CODE].is_object()
+        })
+    };
+    let options = options_tx(&mut *tx, ctx, "project.type").await?;
+    let mut offered = offer(&WORDING.project_type, &options, true);
+    offered.retain(|choice| startable(&choice.key));
+    let odds = odds_tx(&mut *tx, ctx, decision_id).await?;
+    Ok(pick(offered, &WORDING.project_type.always, &odds))
+}
+
+/// The request kinds a person can be offered: exactly the tenant's option set.
+async fn request_choices_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    decision_id: Option<Uuid>,
+) -> Result<Vec<Choice>, ActionError> {
+    let options = options_tx(&mut *tx, ctx, "request.classify").await?;
+    let offered = offer(&WORDING.request_type, &options, false);
+    let odds = odds_tx(&mut *tx, ctx, decision_id).await?;
+    Ok(pick(offered, &WORDING.request_type.always, &odds))
+}
+
+/// The tenant's effective options for a decision, hidden ones included.
+async fn options_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    kind: &str,
+) -> Result<Vec<Offered>, ActionError> {
+    let set = store::ladder::effective_option_set_tx(&mut *tx, ctx.tenant, kind, None)
+        .await
+        .map_err(|error| failed(&error))?;
+    Ok(set
+        .map(|set| set.options)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|option| Offered {
+            hidden: option.hidden,
+            choice: Choice {
+                key: option.key,
+                title: option.label.trim().to_owned(),
+                explain: one_line(&option.criteria),
+            },
+        })
+        .collect())
+}
+
+/// How likely the model found each option, as the recorded decision holds it. It only orders the
+/// choices; a person never sees it.
+async fn odds_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    decision_id: Option<Uuid>,
+) -> Result<Value, ActionError> {
+    let Some(id) = decision_id else {
+        return Ok(Value::Null);
+    };
+    let decision = store::ladder::get_decision_tx(&mut *tx, ctx.tenant, id)
+        .await
+        .map_err(|error| failed(&error))?;
+    Ok(decision.map_or(Value::Null, |decision| decision.probabilities))
+}
+
+/// One option of the tenant's own set.
+struct Offered {
+    hidden: bool,
+    choice: Choice,
+}
+
+/// The worded choices in their fixed order, then the tenant's own options that describe
+/// themselves. `unlisted` also offers a worded choice the option set does not name.
+fn offer(kind: &Kind, options: &[Offered], unlisted: bool) -> Vec<Choice> {
+    let worded = kind.choices.iter().filter(|choice| {
+        options
+            .iter()
+            .find(|option| option.choice.key == choice.key)
+            .map_or(unlisted, |option| !option.hidden)
+    });
+    let own = options.iter().filter(|option| {
+        !option.hidden
+            && !option.choice.title.is_empty()
+            && !option.choice.explain.is_empty()
+            && !kind
+                .choices
+                .iter()
+                .any(|choice| choice.key == option.choice.key)
+    });
+    worded
+        .chain(own.map(|option| &option.choice))
+        .cloned()
+        .collect()
+}
+
+/// At most [`MAX_CHOICES`]: the commonest one, then the likeliest, shown in their fixed order.
+fn pick(offered: Vec<Choice>, always: &str, odds: &Value) -> Vec<Choice> {
+    let weight = |choice: &Choice| {
+        if choice.key == always {
+            f64::INFINITY
+        } else {
+            odds[&choice.key].as_f64().unwrap_or(-1.0)
+        }
+    };
+    let mut ranked: Vec<(usize, Choice)> = offered.into_iter().enumerate().collect();
+    // Stable, so equally likely choices keep their fixed order.
+    ranked.sort_by(|a, b| weight(&b.1).total_cmp(&weight(&a.1)));
+    ranked.truncate(MAX_CHOICES);
+    ranked.sort_by_key(|(position, _)| *position);
+    ranked.into_iter().map(|(_, choice)| choice).collect()
+}
+
+/// The question as a person reads it.
+fn text(subject: Subject, words: &str, choices: &[Choice]) -> String {
+    let (kind, later) = match subject {
+        Subject::Project(_) => (
+            &WORDING.project_type,
+            "your project stays saved and you can choose its type yourself later",
+        ),
+        Subject::Request(_) => (
+            &WORDING.request_type,
+            "your request stays saved and can still be handled",
+        ),
+    };
+    let mut lines = vec![
+        kind.question.clone(),
+        String::new(),
+        format!("Your words: “{}”", one_line(words)),
+        String::new(),
+    ];
+    for (index, choice) in choices.iter().enumerate() {
+        lines.push(format!(
+            "{}. {} – {}",
+            index + 1,
+            choice.title,
+            choice.explain
+        ));
+    }
+    lines.push(String::new());
+    lines.push(format!(
+        "Type the number or the name of your choice as the answer and approve. If none fits, \
+         say so and reject this question: {later}."
+    ));
+    lines.join("\n")
+}
+
+/// Text on one line, cut at [`QUOTED_CHARS`].
+fn one_line(text: &str) -> String {
+    let joined = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if joined.chars().count() <= QUOTED_CHARS {
+        return joined;
+    }
+    let mut cut: String = joined.chars().take(QUOTED_CHARS).collect();
+    cut.push('…');
+    cut
+}
+
+/// The key of the choice a person's words name: its number, its name or its code.
+fn choose(question: &TypeQuestion, note: &str) -> Result<String, ActionError> {
+    let choices: Vec<Choice> =
+        serde_json::from_value(question.meta["choices"].clone()).map_err(|error| failed(&error))?;
+    let said = plain(note);
+    let named = choices.iter().enumerate().find(|(index, choice)| {
+        let number = (index + 1).to_string();
+        let title = plain(&choice.title);
+        said == number
+            || said == title
+            || said == plain(&choice.key)
+            // The line as the question prints it, with or without its explanation.
+            || said == format!("{number} {title}")
+            || said == format!("{number} {title} {}", plain(&choice.explain))
+    });
+    if let Some((_, choice)) = named {
+        return Ok(choice.key.clone());
+    }
+    let names: Vec<String> = choices
+        .iter()
+        .enumerate()
+        .map(|(index, choice)| format!("{}. {}", index + 1, choice.title))
+        .collect();
+    Err(crate::control::invalid(
+        "note",
+        "invalid_value",
+        format!(
+            "That is not one of the choices. Answer with a number or a name: {}.",
+            names.join(", ")
+        ),
+    ))
+}
+
+/// Lower-case words without punctuation, so `2.`, `“Build something new”` and `Build something
+/// new` are what they look like.
+fn plain(text: &str) -> String {
+    text.to_lowercase()
+        .split(|letter: char| !letter.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+async fn event(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    topic: String,
+    aggregate_type: &'static str,
+    aggregate_id: Uuid,
+    event_type: &'static str,
+    payload: Value,
+) -> Result<(), ActionError> {
+    append_raw_event(
+        tx,
+        ctx,
+        &RawEvent {
+            topic,
+            board_id: None,
+            aggregate_type,
+            aggregate_id,
+            event_type,
+            payload,
+            data: Value::Null,
+            prev_data: Value::Null,
+        },
+    )
+    .await
+}
+
+fn over(detail: &str) -> ActionError {
+    ActionError::new(
+        409,
+        "conflict",
+        format!("{detail} Your answer was not needed and nothing was changed."),
+    )
+}
+
+fn failed(error: &dyn std::error::Error) -> ActionError {
+    tracing::error!(%error, "type question");
+    ActionError::internal()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn codes(choices: &[Choice]) -> Vec<&str> {
+        choices.iter().map(|choice| choice.key.as_str()).collect()
+    }
+
+    fn option(code: &str, hidden: bool) -> Offered {
+        Offered {
+            hidden,
+            choice: Choice {
+                key: code.to_owned(),
+                title: format!("Label {code}"),
+                explain: format!("Description of {code}"),
+            },
+        }
+    }
+
+    fn usual_choices() -> Vec<Choice> {
+        pick(
+            WORDING.project_type.choices.clone(),
+            "delivery",
+            &Value::Null,
+        )
+    }
+
+    #[test]
+    fn every_worded_choice_is_one_plain_line() {
+        for kind in [&WORDING.project_type, &WORDING.request_type] {
+            assert!(kind.choices.iter().any(|choice| choice.key == kind.always));
+            for choice in &kind.choices {
+                for line in [&choice.title, &choice.explain] {
+                    assert!(!line.trim().is_empty(), "{choice:?}");
+                    assert!(!line.contains(['\n', '_', '%']), "{line}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_likeliest_choices_are_shown_in_a_fixed_order_with_the_commonest_one() {
+        let odds = json!({"operations": 0.3, "development": 0.4, "media": 0.2, "delivery": 0.01,
+                          "architecture": 0.05});
+        assert_eq!(
+            codes(&pick(
+                WORDING.project_type.choices.clone(),
+                "delivery",
+                &odds
+            )),
+            ["delivery", "operations", "development", "media"]
+        );
+        assert_eq!(
+            codes(&usual_choices()),
+            ["delivery", "improvement", "operations", "research"]
+        );
+    }
+
+    #[test]
+    fn a_tenants_option_set_adds_and_hides_choices() {
+        let options = [
+            option("bug", true),
+            option("new_feature", false),
+            option("wish", false),
+        ];
+        assert_eq!(
+            codes(&offer(&WORDING.request_type, &options, false)),
+            ["new_feature", "wish"]
+        );
+    }
+
+    #[test]
+    fn an_answer_is_a_number_or_a_name() {
+        let asked = TypeQuestion {
+            id: Uuid::nil(),
+            status: "pending".to_owned(),
+            meta: json!({ "choices": usual_choices() }),
+        };
+        for note in [
+            "1",
+            " 1. ",
+            "build something new",
+            "“Build something new”",
+            "delivery",
+            "1. Build something new",
+        ] {
+            assert_eq!(choose(&asked, note).expect(note), "delivery", "{note}");
+        }
+        for note in ["", "5", "0", "11", "not 1", "development", "I approve"] {
+            let refused = choose(&asked, note).expect_err(note);
+            assert_eq!(refused.status, 422, "{note}");
+        }
+    }
+
+    #[test]
+    fn the_question_repeats_the_idea_and_shows_no_code() {
+        let shown = text(
+            Subject::Project(Uuid::nil()),
+            "A shared\nshopping list",
+            &usual_choices(),
+        );
+        assert!(shown.contains("“A shared shopping list”"), "{shown}");
+        assert!(shown.contains("1. Build something new – "), "{shown}");
+        assert!(
+            !shown.contains("delivery") && !shown.contains('%'),
+            "{shown}"
+        );
+        assert!(one_line(&"word ".repeat(400)).chars().count() <= QUOTED_CHARS + 1);
+    }
+}

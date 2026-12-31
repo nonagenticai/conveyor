@@ -144,7 +144,11 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
         (
             "crates/actions/tests/t1_t2_declared_rules.rs",
-            "a_low_confidence_or_unavailable_decision_applies_the_fail_policy",
+            "a_low_confidence_decision_is_handed_to_a_person",
+        ),
+        (
+            "crates/actions/tests/t1_t2_declared_rules.rs",
+            "an_unavailable_project_type_decision_is_an_error_not_a_question",
         ),
         (
             "crates/actions/tests/internal_agent_runtime.rs",

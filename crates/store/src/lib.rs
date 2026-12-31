@@ -392,6 +392,8 @@ pub mod tool_authoring;
 pub mod tenant_service_endpoint;
 pub mod tenants;
 pub mod trace_link;
+// conveyor#4714: the question a person answers when a project's or request's type is unsure.
+pub mod type_question;
 pub mod validation;
 pub mod view;
 pub mod webhook;

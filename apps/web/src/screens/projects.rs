@@ -331,6 +331,15 @@ pub fn ProjectsIndex() -> impl IntoView {
     }
 }
 
+/// Why a project waits before its first run, or `None` when it does not. A draft that only waits
+/// to be activated already says so with its status.
+fn waiting_reason(meta: &serde_json::Value) -> Option<String> {
+    if meta["start_state"] != "pending" || meta["start_reason"] == "project_not_active" {
+        return None;
+    }
+    meta["start_detail"].as_str().map(str::to_owned)
+}
+
 // ── the workspace ─────────────────────────────────────────────────────────────────────────
 
 const TABS: [(&str, &str); 5] = [
@@ -467,6 +476,9 @@ pub fn ProjectWorkspace() -> impl IntoView {
                                         project_for_header.phase_code.clone().unwrap_or_else(|| "—".to_owned()),
                                     )}
                                 </p>
+                                {waiting_reason(&project_for_header.meta).map(|reason| view! {
+                                    <p data-testid="project-waiting">{reason}</p>
+                                })}
                             </div>
                             <div class="row">
                                 <A href=format!("/outputs?project={}", project_for_header.id)>"Outputs ↗"</A>

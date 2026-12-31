@@ -2272,6 +2272,26 @@ async fn project_request_timeout(pool: &PgPool, tenant: TenantId) -> Result<(), 
             }),
         )
         .await?;
+        // An expired request takes no answer, so its open type question goes with it.
+        let voided = store::type_question::void_pending_tx(
+            &mut tx,
+            tenant,
+            store::type_question::Subject::Request(record.id),
+        )
+        .await
+        .map_err(retryable)?;
+        for approval_id in voided {
+            emit_event(
+                &mut tx,
+                tenant,
+                &format!("approval:{approval_id}"),
+                "approval",
+                approval_id,
+                "approval.voided",
+                serde_json::json!({ "approval_id": approval_id }),
+            )
+            .await?;
+        }
     }
     tx.commit().await.map_err(retryable)?;
     Ok(())

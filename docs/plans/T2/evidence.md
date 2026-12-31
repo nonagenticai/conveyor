@@ -36,7 +36,8 @@ declared gate or the live T2 acceptance receipt.
 
 - `crates/actions/tests/t1_t2_declared_rules.rs::the_seeded_default_decision_policies_exist_for_freshly_seeded_tenants`
 - `crates/actions/tests/t1_t2_declared_rules.rs::mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladder`
-- `crates/actions/tests/t1_t2_declared_rules.rs::a_low_confidence_or_unavailable_decision_applies_the_fail_policy`
+- `crates/actions/tests/t1_t2_declared_rules.rs::a_low_confidence_decision_is_handed_to_a_person`
+- `crates/actions/tests/t1_t2_declared_rules.rs::an_unavailable_project_type_decision_is_an_error_not_a_question`
 - `crates/actions/tests/internal_agent_runtime.rs::no_policy_refuses_the_named_gate_precheck_instead_of_skipping_it`
 - `crates/actions/tests/internal_agent_runtime.rs::a_configured_gate_precheck_records_a_laya_decision_with_its_pins`
 - `seed/decision-policies.json` and `crates/store/src/seed_ladder.rs`

@@ -296,7 +296,8 @@ fi
 
 if runs RULESP4.2; then
   have_test RULESP4.2 "$TESTS" "mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladder" || true
-  have_test RULESP4.2 "$TESTS" "a_low_confidence_or_unavailable_decision_applies_the_fail_policy" || true
+  have_test RULESP4.2 "$TESTS" "a_low_confidence_decision_is_handed_to_a_person" || true
+  have_test RULESP4.2 "$TESTS" "an_unavailable_project_type_decision_is_an_error_not_a_question" || true
   have_text RULESP4.2 "$ACTION_DECISION" "pub async fn decide" || true
   have_text RULESP4.2 "$ACTION_DECISION" "ladder.prepare" || true
   have_text RULESP4.2 "$ACTION_DECISION" "laya.classify" || true
@@ -320,10 +321,12 @@ if runs RULESP4.2; then
   done
   have_text RULESP4.2 "$TESTS" "assert_laya_decision" || true
   have_text RULESP4.2 "$TESTS" '"coach.remedy", "note"' || true
-  have_text RULESP4.2 "$TESTS" "fail_policy=closed" || true
+  have_text RULESP4.2 "$TESTS" "project.clarify" || true
+  have_text RULESP4.2 "$TESTS" "gate_unavailable" || true
   have_text RULESP4.2 "$TESTS" '"unavailable"' || true
   have_text RULESP4.2 "$T2_GATE" "mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladder" || true
-  have_text RULESP4.2 "$T2_GATE" "a_low_confidence_or_unavailable_decision_applies_the_fail_policy" || true
+  have_text RULESP4.2 "$T2_GATE" "a_low_confidence_decision_is_handed_to_a_person" || true
+  have_text RULESP4.2 "$T2_GATE" "an_unavailable_project_type_decision_is_an_error_not_a_question" || true
 fi
 
 if runs RULESP4.3; then

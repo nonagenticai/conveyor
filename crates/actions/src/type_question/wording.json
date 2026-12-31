@@ -1,0 +1,57 @@
+{
+  "note": "Plain wording of the type options (conveyor#4714). A person reads `title` and `explain` in a question, in this order. `criteria` is the proposed text for the decision model: it is not published, and scripts/measure-type-options.py compares it with the published text.",
+  "project_type": {
+    "question": "What kind of project is this?",
+    "always": "delivery",
+    "choices": [
+      {"key": "delivery", "title": "Build something new", "explain": "A website, an app, a tool or another result that people will use.", "criteria": "Build something new for people to use: an app, a website, a page, a tool, a service or a feature for customers, staff or a household"},
+      {"key": "improvement", "title": "Improve how work is done", "explain": "Something already works, but it should go faster, better or with fewer mistakes.", "criteria": "Improve an existing way of working by measuring it and changing it step by step; nothing new is built for users"},
+      {"key": "operations", "title": "Keep something running", "explain": "A live service has a problem, or needs regular care.", "criteria": "Look after a service that is already live: a fault, an outage, a restore, monitoring or a runbook"},
+      {"key": "research", "title": "Find something out", "explain": "Collect sources, compare them and write down what they show.", "criteria": "Answer a question by collecting and weighing sources; the result is a finding or a report, not a product"},
+      {"key": "architecture", "title": "Design how systems fit together", "explain": "Decide on structure and principles before anything is built.", "criteria": "Design the structure of an organisation's systems with principles, models and contracts; no product is built in this project"},
+      {"key": "development", "title": "Change conveyor itself", "explain": "Add or repair a part of conveyor, the system you are using now.", "criteria": "Change the source code of conveyor itself, the system that runs these projects; never for an app that users asked for"},
+      {"key": "media", "title": "Make a video or audio piece", "explain": "Write, record and publish a video, a clip or a recording.", "criteria": "Produce a video, animation, clip or audio recording from brief to publication"},
+      {"key": "blog_article", "title": "Write one article", "explain": "Research, write and publish a single article.", "criteria": "Write and publish a single blog article"},
+      {"key": "blog_programme", "title": "Plan a series of articles", "explain": "Set the subjects and the order, and look after the whole series.", "criteria": "Plan and govern a series of blog articles; each article is its own project"},
+      {"key": "it", "title": "Change an existing program", "explain": "Start from source code that already exists and end with a proposed change to it.", "criteria": "Change an existing source code repository that is not conveyor; ends with a pull request"},
+      {"key": "py2rust", "title": "Rewrite a Python program in Rust", "explain": "Rebuild an existing Python program in Rust and show that it behaves the same.", "criteria": "Rewrite an existing Python code base as a Rust service and prove that both behave the same"},
+      {"key": "kata", "title": "Solve a problem that keeps coming back", "explain": "Find the cause of a blocked step, fix it and check that it stays fixed.", "criteria": "Find and remove the root cause of one recurring obstacle in the way conveyor works"},
+      {"key": "setup", "title": "Prepare conveyor for a new kind of work", "explain": "Write and test the instructions conveyor needs before it can do that work.", "criteria": "Write and publish the procedures, prompts and processes conveyor needs for a new kind of work"}
+    ]
+  },
+  "project_type_without_start": [
+    {"key": "kaizen", "criteria": "Improve the workflows of the system in small, continuous steps"},
+    {"key": "meta_procedure", "criteria": "Improve the written procedures that other projects follow"},
+    {"key": "meta_prompt", "criteria": "Improve the prompts that other projects use"},
+    {"key": "program", "criteria": "Direct several related projects and the dependencies between them"},
+    {"key": "crm", "criteria": "Follow leads, contacts and companies through a sales pipeline"},
+    {"key": "action_reel", "criteria": "Edit existing footage into one montage"},
+    {"key": "app_review", "criteria": "Assess an existing application and report what to improve"},
+    {"key": "audiobook", "criteria": "Record a long text as a narrated audiobook"},
+    {"key": "audit_video", "criteria": "Check the quality of an existing video"},
+    {"key": "course", "criteria": "Make a course of several lessons"},
+    {"key": "cro_audit", "criteria": "Find out why visitors of an existing site do not buy or sign up"},
+    {"key": "demo_video", "criteria": "Make a video that shows how a product works"},
+    {"key": "generic", "criteria": "Make a short media piece that fits no other media type"},
+    {"key": "growth_bundle", "criteria": "Make a combined set of marketing pieces"},
+    {"key": "lesson", "criteria": "Make one narrated lesson"},
+    {"key": "marketing_scorecard", "criteria": "Score how well an existing campaign did"},
+    {"key": "promo", "criteria": "Make a short promotional clip"},
+    {"key": "seo_audit", "criteria": "Check how well search engines find an existing site"},
+    {"key": "web_design", "criteria": "Redesign the look of an existing website"},
+    {"key": "web_design_v2", "criteria": "Redesign the look of an existing website with the second-generation process"},
+    {"key": "website_review", "criteria": "Assess an existing website and report what to improve"},
+    {"key": "showcase", "criteria": "Make a demonstration video from lines that are already written"}
+  ],
+  "request_type": {
+    "question": "What kind of request is this?",
+    "always": "new_feature",
+    "choices": [
+      {"key": "new_feature", "title": "Something new", "explain": "You want something that does not exist yet.", "criteria": "Asks for something that does not exist yet, including a whole new app, page or tool"},
+      {"key": "improvement", "title": "Make something better", "explain": "It exists and works, but it should work better.", "criteria": "Asks to make something that exists and works better"},
+      {"key": "bug", "title": "Something is broken", "explain": "It worked, or should work, and now it does not.", "criteria": "Reports that something that exists does not do what it should; never a wish for something new"},
+      {"key": "incident", "title": "Something is down right now", "explain": "People cannot use a live service and it needs attention at once.", "criteria": "Reports that a live service is down or harming its users right now"},
+      {"key": "question", "title": "A question", "explain": "You want an answer, not a change.", "criteria": "Asks for information or advice; nothing has to change"}
+    ]
+  }
+}

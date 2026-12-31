@@ -34,6 +34,7 @@ use conveyor_store::project_request::{
     ClarificationOpenError, DEFAULT_SCOPE_KIND, NewProjectRequest, ProjectRequestRecord,
     ProjectRequestStoreError, ProjectRequestUpdate, SCOPE_KINDS,
 };
+use conveyor_store::type_question::Subject;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -46,6 +47,7 @@ use crate::control::approvals::approval_out;
 use crate::control::views::ApprovalOut;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{FieldError, HandlerOutput};
+use crate::type_question;
 
 use super::{
     IdIn, Page, ProjectRequestCreateIn, ProjectRequestListIn, ProjectRequestMappingIn,
@@ -418,34 +420,61 @@ async fn project_requests_create(
         "autonomy": &input.autonomy,
         "payload": &input.payload,
     });
-    let mut classification: Option<String> = None;
-    if let Some(decision) = crate::decision_case::decide(
-        &mut *tx,
-        &ctx,
-        crate::decision_case::CaseInput {
-            kind: "request.classify",
-            gate: None,
-            question: "What kind of request is this?",
-            facts: &classification_facts,
-            project_id: None,
-            card_id: None,
-            meta: Some(serde_json::json!({
-                "external_ref": external_ref,
-                "external_origin": external_origin,
-            })),
-        },
-    )
-    .await?
+    // An answer a person already gave for this request stands; the model is not asked again.
+    let mut classification =
+        store::type_question::answered_request_type_tx(&mut *tx, ctx.tenant, external_ref)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    let mut unsure = None;
+    if classification.is_none()
+        && let Some(decision) = crate::decision_case::decide(
+            &mut *tx,
+            &ctx,
+            crate::decision_case::CaseInput {
+                kind: "request.classify",
+                gate: None,
+                question: "What kind of request is this?",
+                facts: &classification_facts,
+                project_id: None,
+                card_id: None,
+                meta: Some(serde_json::json!({
+                    "external_ref": external_ref,
+                    "external_origin": external_origin,
+                })),
+            },
+        )
+        .await?
     {
         if decision.accepted() {
             classification = Some(decision.answer.clone());
+        } else if type_question::is_unsure(&decision) {
+            unsure = Some(decision.decision_id);
         } else {
-            tracing::info!(
+            // An outage asks nobody: the request opens without a kind, as its open policy says.
+            tracing::warn!(
                 outcome = %decision.outcome,
                 external_ref,
-                "project_requests.create: request classification deferred to a human by fail policy"
+                "project_requests.create: the decision model did not answer; the request has no kind"
             );
         }
+    }
+    // The answer may be given while the model was asked; it wins, and is not overwritten below.
+    store::type_question::lock_request_question_tx(&mut *tx, ctx.tenant, external_ref)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let answered =
+        store::type_question::answered_request_type_tx(&mut *tx, ctx.tenant, external_ref)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    let mut payload = input
+        .payload
+        .unwrap_or_else(|| Value::Object(serde_json::Map::new()));
+    if let Some(answer) = answered {
+        if let Some(map) = payload.as_object_mut() {
+            map.insert("classification".to_owned(), Value::String(answer.clone()));
+        }
+        classification = Some(answer);
+        unsure = None;
     }
 
     let record = store::project_request::create_project_request_tx(
@@ -454,9 +483,7 @@ async fn project_requests_create(
         &NewProjectRequest {
             external_ref: external_ref.to_owned(),
             external_origin: external_origin.to_owned(),
-            payload: input
-                .payload
-                .unwrap_or_else(|| Value::Object(serde_json::Map::new())),
+            payload,
             repository_url: input
                 .repository_url
                 .map(|url| url.trim().to_owned())
@@ -522,6 +549,12 @@ async fn project_requests_create(
         data,
     )
     .await?;
+
+    if let Some(decision_id) = unsure {
+        type_question::ask_request_tx(&mut *tx, &ctx, &record, decision_id).await?;
+    } else if classification.is_some() {
+        type_question::withdraw_tx(&mut *tx, &ctx, Subject::Request(record.id)).await?;
+    }
 
     let etag = etag_of(out.version);
     Ok(HandlerOutput::created(out).with_etag(etag))
@@ -875,6 +908,7 @@ async fn project_requests_approve(
     ctx: HandlerCtx,
     input: IdIn,
 ) -> Result<HandlerOutput<ProjectRequestOut>, ActionError> {
+    type_question::withdraw_tx(&mut *tx, &ctx, Subject::Request(input.id)).await?;
     let record = store::project_request::approve_project_request_tx(&mut *tx, ctx.tenant, input.id)
         .await
         .map_err(|error| request_error(error, "project_requests.approve"))?;
@@ -920,6 +954,7 @@ async fn project_requests_reject(
     ctx: HandlerCtx,
     input: ProjectRequestRejectIn,
 ) -> Result<HandlerOutput<ProjectRequestOut>, ActionError> {
+    type_question::withdraw_tx(&mut *tx, &ctx, Subject::Request(input.id)).await?;
     let record = store::project_request::reject_project_request_tx(&mut *tx, ctx.tenant, input.id)
         .await
         .map_err(|error| request_error(error, "project_requests.reject"))?;

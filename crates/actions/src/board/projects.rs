@@ -33,6 +33,7 @@ use crate::control::views::RunOut;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::process::views::ProcessRunStartIn;
 use crate::spec::HandlerOutput;
+use crate::type_question;
 use crate::views::Page;
 use conveyor_store::project_deliverable::{
     DeliverablePatch, DeliverableRecord, DeliverableStoreError, NewDeliverable,
@@ -531,11 +532,14 @@ fn derive_intent_name(intent: &str) -> String {
 /// every tenant); the facts name the tenant's active project-type codes. When the tenant has
 /// no effective `project.type` policy the deterministic fallback is the tenant's `generic`
 /// type, never a keyword substring match on the intent.
+///
+/// An unsure answer is a question for a person (conveyor#4714), so it is not a refusal; a model
+/// that does not answer still is.
 async fn derive_intent_project_type_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     intent: &str,
-) -> Result<Option<String>, ActionError> {
+) -> Result<IntentType, ActionError> {
     let entries =
         store::catalogue::list_entries_tx(&mut *tx, ctx.tenant, Some("project_type"), false, 500)
             .await
@@ -564,6 +568,12 @@ async fn derive_intent_project_type_tx(
     .await?
     {
         if !decision.accepted() {
+            if type_question::is_unsure(&decision) {
+                return Ok(IntentType::Unsure(decision.decision_id));
+            }
+            if decision.confidence.is_none() || decision.answer == "unavailable" {
+                return Err(type_question::outage());
+            }
             return Err(crate::decision_case::refusal("project.type", &decision));
         }
         let code = decision.answer.trim().to_owned();
@@ -571,25 +581,29 @@ async fn derive_intent_project_type_tx(
             .iter()
             .any(|entry| entry.code.as_str() == code.as_str())
         {
-            return Err(ActionError::new(
-                503,
-                "gate_unavailable",
-                format!(
-                    "the project.type decision answered {code:?}, which is not an active \
-                     project type in this tenant"
-                ),
-            ));
+            tracing::warn!(%code, "projects.from_intent: the answer is no active project type");
+            return Ok(IntentType::Unsure(decision.decision_id));
         }
-        return Ok(Some(code));
+        return Ok(IntentType::Known(Some(code)));
     }
     if entries.iter().any(|entry| entry.code.as_str() == "generic") {
-        return Ok(Some("generic".to_owned()));
+        return Ok(IntentType::Known(Some("generic".to_owned())));
     }
-    Ok(None)
+    Ok(IntentType::Known(None))
+}
+
+/// What the decision made of an idea.
+enum IntentType {
+    /// The type, or none when the tenant decides none.
+    Known(Option<String>),
+    /// A person has to say; the recorded decision orders the choices.
+    Unsure(Option<Uuid>),
 }
 
 /// Create a draft project from a free-text intent: name, description and project type are
-/// derived deterministically and the intent is recorded under `meta.intent`.
+/// derived deterministically and the intent is recorded under `meta.intent`. When the type is
+/// unsure the draft is kept and a person is asked for it; the same idea sent again returns that
+/// draft.
 #[crate::action(
     name = "projects.from_intent",
     version = 1,
@@ -610,14 +624,37 @@ async fn projects_from_intent(
     if intent.is_empty() {
         return Err(invalid("intent", "required", "must not be empty"));
     }
+    let place = store::type_question::Placement {
+        project_key: input.key.as_deref(),
+        programme_id: input.programme_id,
+        portfolio_id: input.portfolio_id,
+        tranche_id: input.tranche_id,
+        parent_project_id: input.parent_project_id,
+    };
+    if let Some(project_id) = store::type_question::asked_draft_for_intent_tx(
+        &mut *tx,
+        ctx.tenant,
+        ctx.actor_id,
+        intent,
+        place,
+    )
+    .await
+    .map_err(|error| store_error(error, "projects.from_intent"))?
+    {
+        return asked_draft_tx(tx, &ctx, project_id, None).await;
+    }
     let name = derive_intent_name(intent);
-    let project_type_code = derive_intent_project_type_tx(&mut *tx, &ctx, intent).await?;
+    let (project_type_code, unsure) =
+        match derive_intent_project_type_tx(&mut *tx, &ctx, intent).await? {
+            IntentType::Known(code) => (code, None),
+            IntentType::Unsure(decision_id) => (None, Some(decision_id)),
+        };
     let mut meta = serde_json::Map::new();
     meta.insert(
         "intent".to_owned(),
         serde_json::Value::String(intent.to_owned()),
     );
-    create_project_tx(
+    let created = create_project_tx(
         &mut *tx,
         &ctx,
         ProjectCreateSpec {
@@ -634,7 +671,29 @@ async fn projects_from_intent(
             status: Some("draft".to_owned()),
         },
     )
-    .await
+    .await?;
+    let Some(decision_id) = unsure else {
+        return Ok(created);
+    };
+    let project_id = Uuid::parse_str(&created.value.id).map_err(|error| {
+        tracing::error!(%error, "projects.from_intent: the created project carries no uuid");
+        ActionError::internal()
+    })?;
+    let mut asked = asked_draft_tx(tx, &ctx, project_id, decision_id).await?;
+    asked.status = created.status;
+    Ok(asked)
+}
+
+/// The draft of an idea whose type a person decides, with its question open unless it is answered.
+async fn asked_draft_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project_id: Uuid,
+    decision_id: Option<Uuid>,
+) -> Result<HandlerOutput<ProjectOut>, ActionError> {
+    ask_and_wait_tx(&mut *tx, ctx, project_id, decision_id).await?;
+    let project = load_project(tx, ctx.tenant, project_id).await?;
+    Ok(HandlerOutput::ok(project_out(&project)).with_etag(project.version.etag()))
 }
 
 /// Create the project's start card in the board's intake lane and hand it to the one project
@@ -814,7 +873,7 @@ pub(crate) async fn start_project_tx(
             project_id,
             &project.key,
             mode,
-            state == Some(START_STATE_PENDING),
+            state == Some(START_STATE_STARTED),
             action,
         )
         .await;
@@ -825,6 +884,12 @@ pub(crate) async fn start_project_tx(
     // prior one is terminal, or re-attaches when it is live.
     if mode == StartProjectMode::Handoff && state == Some(START_STATE_STARTED) {
         return Ok(StartOutcome::AlreadyStarted);
+    }
+
+    if project.project_type_code.is_none()
+        && let Some(waiting) = ask_for_type_tx(&mut *tx, &ctx, project_id, card_id, mode).await?
+    {
+        return Ok(waiting);
     }
 
     // Serialise concurrent starts on this start card. The lock is held until this transaction
@@ -841,7 +906,7 @@ pub(crate) async fn start_project_tx(
             project_id,
             &project.key,
             mode,
-            state == Some(START_STATE_PENDING),
+            state == Some(START_STATE_STARTED),
             action,
         )
         .await;
@@ -938,15 +1003,122 @@ pub(crate) async fn start_project_tx(
     }
 }
 
+/// Ask for the type of a project that has none before its first run (conveyor#4714): without a
+/// type the run would fail at its first card move. `None` lets the start go on.
+///
+/// The type is asked for only when it is what stops the start: a live run, a missing or
+/// mismatched start process and every start gate keep their own answer.
+async fn ask_for_type_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project_id: Uuid,
+    card_id: Uuid,
+    mode: StartProjectMode,
+) -> Result<Option<StartOutcome>, ActionError> {
+    if store::run::live_run_for_card_tx(&mut *tx, ctx.tenant, card_id)
+        .await
+        .map_err(|error| run_error(error, ctx.action))?
+        .is_some()
+    {
+        return Ok(None);
+    }
+    let process = store::process::published_by_key_tx(&mut *tx, ctx.tenant, START_PROCESS_KEY)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "projects.start: read the start process");
+            ActionError::internal()
+        })?;
+    let card_type =
+        store::board::get_card_type_by_code_tx(&mut *tx, ctx.tenant, START_CARD_TYPE_CODE)
+            .await
+            .map_err(|error| store_error(error, ctx.action))?;
+    let runnable = process.is_some_and(|process| {
+        process.card_type_id.is_none()
+            || process.card_type_id == card_type.map(|card_type| card_type.id)
+    });
+    if !runnable {
+        return Ok(None);
+    }
+    match crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, project_id).await {
+        Ok(()) => {}
+        Err(error) if error.status < 500 => return Ok(None),
+        Err(error) => return Err(error),
+    }
+
+    let asked = match mode {
+        StartProjectMode::Handoff => ask_and_wait_tx(&mut *tx, ctx, project_id, None).await?,
+        // An explicit start is refused, and a refusal rolls this transaction back; the question
+        // is kept by its own.
+        StartProjectMode::Execute => {
+            let Some(pool) = ctx.pool.as_ref() else {
+                return Err(ActionError::new(
+                    409,
+                    type_question::TYPE_REQUIRED,
+                    type_question::Asked::Unasked.detail(),
+                ));
+            };
+            let mut own = store::begin_scoped(pool, ctx.tenant)
+                .await
+                .map_err(|error| store_error(error, ctx.action))?;
+            // This handler waits for that transaction, so it must never wait for this one.
+            sqlx::query("SET LOCAL lock_timeout = '5s'")
+                .execute(&mut *own)
+                .await
+                .map_err(|error| store_error(error, ctx.action))?;
+            let asked = ask_and_wait_tx(&mut own, ctx, project_id, None).await?;
+            own.commit()
+                .await
+                .map_err(|error| store_error(error, ctx.action))?;
+            asked
+        }
+    };
+    match (asked, mode) {
+        // Another caller set the type meanwhile.
+        (type_question::Asked::Known, _) => Ok(None),
+        (_, StartProjectMode::Execute) => Err(ActionError::new(
+            409,
+            type_question::TYPE_REQUIRED,
+            asked.detail(),
+        )),
+        (_, StartProjectMode::Handoff) => Ok(Some(StartOutcome::Pending {
+            reason: type_question::TYPE_REQUIRED.to_owned(),
+            detail: asked.detail().to_owned(),
+        })),
+    }
+}
+
+/// Open the type question and record that the project waits for it.
+async fn ask_and_wait_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project_id: Uuid,
+    decision_id: Option<Uuid>,
+) -> Result<type_question::Asked, ActionError> {
+    let asked = type_question::ask_project_tx(&mut *tx, ctx, project_id, decision_id).await?;
+    if asked != type_question::Asked::Known {
+        record_pending_start(
+            tx,
+            ctx.tenant,
+            project_id,
+            type_question::TYPE_REQUIRED,
+            asked.detail(),
+            ctx.action,
+        )
+        .await?;
+    }
+    Ok(asked)
+}
+
 /// The outcome when a project has no live start card: `Execute` refuses `409 start_card_missing`;
-/// a `Handoff` keeps a pending start naming the missing card, and otherwise does nothing.
+/// a `Handoff` records on the project that it did not start and why. Only a project that did start
+/// earlier is `AlreadyStarted`.
 async fn missing_start_card(
     tx: &mut PgConnection,
     tenant: conveyor_store::TenantId,
     project_id: Uuid,
     project_key: &str,
     mode: StartProjectMode,
-    pending: bool,
+    started: bool,
     action: &str,
 ) -> Result<StartOutcome, ActionError> {
     if mode == StartProjectMode::Execute {
@@ -959,14 +1131,16 @@ async fn missing_start_card(
             ),
         ));
     }
-    if pending {
-        let reason = "start_card_missing".to_owned();
-        let detail =
-            format!("project {project_key} has no active {START_CARD_TYPE_CODE} start card");
-        record_pending_start(tx, tenant, project_id, &reason, &detail, action).await?;
-        return Ok(StartOutcome::Pending { reason, detail });
+    if started {
+        return Ok(StartOutcome::AlreadyStarted);
     }
-    Ok(StartOutcome::AlreadyStarted)
+    let reason = "start_card_missing".to_owned();
+    let detail = "This project is not started, because its start card is missing. Restore the \
+                  card from the board's archive, or ask an administrator to create the project \
+                  again."
+        .to_owned();
+    record_pending_start(tx, tenant, project_id, &reason, &detail, action).await?;
+    Ok(StartOutcome::Pending { reason, detail })
 }
 
 /// The only start refusals a handoff may hold as a pending start: the tenant's start content is
@@ -1146,7 +1320,7 @@ fn map_start_prerequisite(error: ActionError) -> ActionError {
     }
 }
 
-async fn record_pending_start(
+pub(crate) async fn record_pending_start(
     tx: &mut PgConnection,
     tenant: conveyor_store::TenantId,
     project_id: Uuid,
@@ -1334,6 +1508,12 @@ async fn projects_close(
             ),
         ));
     }
+    type_question::withdraw_tx(
+        &mut *tx,
+        &ctx,
+        store::type_question::Subject::Project(input.id),
+    )
+    .await?;
     crate::programme::assert_project_can_close(&mut *tx, ctx.tenant, input.id).await?;
     crate::programme::assert_close_approval_current(&mut *tx, &ctx, &current).await?;
     let closed =
@@ -1908,6 +2088,12 @@ async fn projects_archive(
     input: IdIn,
 ) -> Result<ProjectView, ActionError> {
     let action = "projects.archive";
+    type_question::withdraw_tx(
+        &mut *tx,
+        &ctx,
+        store::type_question::Subject::Project(input.id),
+    )
+    .await?;
     let current = load_project(tx, ctx.tenant, input.id).await?;
     match current.status.as_str() {
         // The closed -> archived path is unchanged: the close gate already ran.
@@ -2103,6 +2289,15 @@ async fn projects_update(
         }
         merged
     });
+    // A type set by hand answers the open question about it (conveyor#4714).
+    if input.project_type_code.is_some() {
+        type_question::withdraw_tx(
+            &mut *tx,
+            &ctx,
+            store::type_question::Subject::Project(input.id),
+        )
+        .await?;
+    }
     let patch = ProjectPatch {
         name: input.name.map(|name| name.trim().to_owned()),
         description: input.description,
