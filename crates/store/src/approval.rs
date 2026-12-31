@@ -1626,8 +1626,8 @@ pub struct AppUserPrincipal {
 }
 
 /// The gates that close a project or a tranche. By default, until the tenant setting of #4717
-/// exists, a project's `closure` gate needs a person's approval (`approved_for_closure_tx`); the
-/// gate set itself is the closure route.
+/// exists, a person decides each of them ([`record_decision_tx`]) and the approval is read again
+/// when it is used ([`approved_for_closure_tx`]). The gate set itself is the closure route.
 pub const CLOSURE_GATES: [&str; 4] = ["closure", "projects.close", "pm.close", "tranches.review"];
 
 /// The gate that carries a project's closure decision.
@@ -2398,6 +2398,11 @@ pub async fn record_decision_tx(
     };
     let prior = u16::try_from(prior).unwrap_or(u16::MAX);
     let gate = row.gate.clone();
+    // conveyor#4616: by default, until the tenant setting of #4717 exists, a person decides a
+    // closure. Neither a policy row nor a delegation admits another decider, approving or not.
+    if is_closure_gate(&gate) && decision.decided_by_kind != DeciderKind::Human {
+        return Err(ApprovalStoreError::HumanOnlyGate { gate });
+    }
     // M8 (#2779 P3): the strategy claim and brand-identity gates are person-only, unconditionally.
     // A policy row or a delegation authorisation never admits a machine decision on either gate.
     // D8 (conveyor#3326): a repository gate-set change is a governance change with its own

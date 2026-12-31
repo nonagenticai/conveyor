@@ -12,7 +12,7 @@
 //! `project_type_code`/`repo_url` and S06a maps them (S05 §5).
 
 use conveyor_domain::project_meta::{self, MetaOwner};
-use conveyor_domain::{AssetKind, CatalogueKind, ListKind};
+use conveyor_domain::{AssetKind, CatalogueKind, DeciderKind, ListKind};
 use conveyor_store as store;
 use conveyor_store::governance::NewAsset;
 use conveyor_store::project::{NewProject, ProjectPatch};
@@ -1971,7 +1971,8 @@ async fn projects_pause(
 /// closure gate approved by a distinct person's approval, by default until the tenant setting of
 /// #4717 exists), and an active/paused project must still
 /// be unstarted — no start recorded, no run, no card beyond its start card, no WBS node
-/// (`store::project::project_is_unstarted_tx`). A started project, a programme project
+/// (`store::project::project_is_unstarted_tx`). An agent may archive a draft; an active or paused
+/// project is archived by a person (`403` otherwise). A started project, a programme project
 /// (which closes through its closure gate), and any other status are refused `409`; an absent
 /// project is `404`.
 #[crate::action(
@@ -2040,6 +2041,16 @@ async fn projects_archive(
                             current.id, current.status
                         ),
                     ));
+                }
+                // conveyor#4616: this ends an open project without a closure approval, so a
+                // person does it.
+                if crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?
+                    != DeciderKind::Human
+                {
+                    return Err(crate::control::approvals::closure_person_required(format!(
+                        "project {} is {}; an open project is archived by a person",
+                        current.id, current.status
+                    )));
                 }
             }
             // Only from the status the checks above read: a draft activated meanwhile is refused.
