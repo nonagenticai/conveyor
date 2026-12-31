@@ -1036,9 +1036,10 @@ async fn assert_closure_decision_document_current_tx(
         };
         let current_published_at = current.published_at.map(|at| at.to_rfc3339());
         let current_updated_at = current.updated_at.to_rfc3339();
+        let current_revision = i64::try_from(current.version.get()).unwrap_or(i64::MAX);
         if current.status != "active"
             || current.published_at.is_none()
-            || Some(current.version) != revision
+            || Some(current_revision) != revision
             || current.content_hash.as_deref() != content_hash
             || current_published_at.as_deref() != published_at
             || Some(current_updated_at.as_str()) != updated_at
@@ -1047,8 +1048,8 @@ async fn assert_closure_decision_document_current_tx(
                 409,
                 "closure_document_stale",
                 format!(
-                    "the closure-review document {id} changed after the closure decision: it was revision {revision:?} / content_hash {content_hash:?} / published_at {published_at:?} / updated_at {updated_at:?}, now revision {} / content_hash {:?} / published_at {:?} / updated_at {current_updated_at:?}; request a new closure decision",
-                    current.version, current.content_hash, current_published_at
+                    "the closure-review document {id} changed after the closure decision: it was revision {revision:?} / content_hash {content_hash:?} / published_at {published_at:?} / updated_at {updated_at:?}, now revision {current_revision} / content_hash {:?} / published_at {:?} / updated_at {current_updated_at:?}; request a new closure decision",
+                    current.content_hash, current_published_at
                 ),
             ));
         }

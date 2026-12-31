@@ -200,11 +200,7 @@ async fn approvals_decide(
         ) {
             (None, None, None) => None,
             (Some(id), Some(revision), Some(content_hash)) => {
-                Some(store::approval::ClosureDocumentRef {
-                    id,
-                    revision,
-                    content_hash: content_hash.to_owned(),
-                })
+                Some((id, revision, content_hash.to_owned()))
             }
             _ => {
                 return Err(invalid(
@@ -215,8 +211,8 @@ async fn approvals_decide(
             }
         };
         let document = match named {
-            Some(named) => {
-                let current = store::document::get_document_tx(&mut *tx, ctx.tenant, named.id)
+            Some((document_id, named_revision, named_content_hash)) => {
+                let current = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
                     .await
                     .map_err(|error| {
                         tracing::error!(%error, "approvals.decide: read the closure review document");
@@ -227,8 +223,7 @@ async fn approvals_decide(
                         409,
                         "closure_document_stale",
                         format!(
-                            "the closure-review document {} does not exist in this tenant",
-                            named.id
+                            "the closure-review document {document_id} does not exist in this tenant"
                         ),
                     ));
                 };
@@ -248,25 +243,22 @@ async fn approvals_decide(
                         "the named closure-review document is not published and active",
                     ));
                 }
-                if current.version != named.revision
-                    || current.content_hash.as_deref() != Some(named.content_hash.as_str())
+                let current_revision = i64::try_from(current.version.get()).unwrap_or(i64::MAX);
+                if current_revision != named_revision
+                    || current.content_hash.as_deref() != Some(named_content_hash.as_str())
                 {
                     return Err(ActionError::new(
                         409,
                         "closure_document_stale",
                         format!(
-                            "the closure-review document {} is at revision {} / content_hash {:?}, not the revision {} / content_hash {} the decision named",
-                            named.id,
-                            current.version,
-                            current.content_hash,
-                            named.revision,
-                            named.content_hash
+                            "the closure-review document {document_id} is at revision {current_revision} / content_hash {:?}, not the revision {named_revision} / content_hash {named_content_hash} the decision named",
+                            current.content_hash
                         ),
                     ));
                 }
                 store::approval::ClosureDocumentRef {
                     id: current.id,
-                    revision: current.version,
+                    revision: current_revision,
                     content_hash: current.content_hash.clone().unwrap_or_default(),
                     published_at: current
                         .published_at
