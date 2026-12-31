@@ -770,6 +770,134 @@ async fn pr_merge_requires_the_ci_verdict_the_review_gate_and_the_merge_gate() {
     assert_eq!(wrong_pr.code, "pr_mismatch");
 }
 
+/// A reworked change adds its commit's evidence and replaces nothing (conveyor#4713).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_second_attempt_adds_its_evidence_and_needs_its_own_approvals() {
+    let _serial = SERIAL.lock().await;
+    let fx = Fixture::new().await;
+    fx.register_repository().await;
+    let step = async |dev: &str, step: &str, evidence: Value| {
+        invoke(
+            &fx.pg.runtime,
+            registry(),
+            fx.tenant,
+            request(
+                fx.implementer,
+                "development_projects.record_step",
+                json!({"development_project_id": dev, "step": step, "evidence": evidence}),
+            ),
+        )
+        .await
+        .map(|outcome| outcome.body["output"]["evidence"].clone())
+        .map_err(|error| error.code)
+    };
+    let pull = |head: &str| {
+        json!({
+            "number": 77,
+            "url": format!("https://github.com/{REPO_SLUG}/pull/77"),
+            "head_sha": head,
+        })
+    };
+    let ci = |sha: &str| json!({"run_id": "run-again", "sha": sha, "verdict": "green"});
+    let already: Result<Value, &str> = Err("step_already_recorded");
+    let approve = async |dev: &str| {
+        for (gate, person) in [
+            ("development_projects.review_gate", fx.reviewer),
+            ("development_projects.merge_gate", fx.admin),
+        ] {
+            let approval = fx.gate(fx.implementer, gate, dev).await;
+            fx.decide(person, &approval).await;
+        }
+    };
+
+    // The first commit is approved at both gates and not merged.
+    let (dev, first) = ready_to_merge(&fx, "again").await;
+    approve(&dev).await;
+
+    // The same branch is answered with the recorded row; another branch or base is refused.
+    let branch = json!({"name": LANE, "base": "project/t0"});
+    assert_eq!(step(&dev, "branch", branch.clone()).await, Ok(branch));
+    for other in [
+        json!({"name": "wp/t0-1d8b9fcb-other", "base": "project/t0"}),
+        json!({"name": LANE, "base": "project/t1"}),
+    ] {
+        assert_eq!(step(&dev, "branch", other).await, already);
+    }
+
+    // Nothing is said twice about one commit, and CI follows the pull request's head.
+    let second = head_sha();
+    assert_eq!(step(&dev, "pull_request", pull(&first)).await, already);
+    assert_eq!(step(&dev, "ci", ci(&first)).await, already);
+    assert_eq!(step(&dev, "ci", ci(&second)).await, already);
+    fx.record(fx.implementer, &dev, "pull_request", pull(&second))
+        .await;
+    fx.record(fx.implementer, &dev, "ci", ci(&second)).await;
+
+    // The approvals of the first commit do not merge the second.
+    let early = fx
+        .merge(fx.admin, &dev, json!({}))
+        .await
+        .expect_err("nobody has judged the second commit");
+    assert_eq!(early.code, "review_gate_pending", "{}", early.detail);
+    let merge = |sha: &str| json!({"merge_sha": sha});
+    assert_eq!(
+        step(&dev, "merge", merge(&second)).await,
+        Err("merge_gate_pending")
+    );
+    assert!(fx.stub.seen().is_empty(), "no merge reached the gateway");
+
+    approve(&dev).await;
+    assert_eq!(
+        step(&dev, "merge", merge(&first)).await,
+        Err("merge_head_mismatch")
+    );
+    fx.record(fx.implementer, &dev, "merge", merge(&second))
+        .await;
+    assert_eq!(
+        step(&dev, "pull_request", pull(&head_sha())).await,
+        already,
+        "it is merged"
+    );
+
+    // Both attempts are on record, and readers see the latest.
+    let mut tx = store::begin_scoped(&fx.pg.owner, fx.tenant)
+        .await
+        .expect("scope the step read");
+    let rows: Vec<(String, Option<String>)> = sqlx::query_as(
+        "SELECT step, COALESCE(evidence->>'head_sha', evidence->>'sha') FROM development_step
+          WHERE development_project_id = $1 AND step IN ('branch', 'pull_request', 'ci')
+          ORDER BY step, created_at",
+    )
+    .bind(Uuid::parse_str(&dev).expect("a uuid"))
+    .fetch_all(&mut *tx)
+    .await
+    .expect("the recorded steps");
+    tx.commit().await.expect("commit");
+    let row = |step: &str, sha: Option<&str>| (step.to_owned(), sha.map(str::to_owned));
+    assert_eq!(
+        rows,
+        [
+            row("branch", None),
+            row("ci", Some(&first)),
+            row("ci", Some(&second)),
+            row("pull_request", Some(&first)),
+            row("pull_request", Some(&second)),
+        ]
+    );
+    let read = ok(
+        &fx.pg,
+        fx.tenant,
+        fx.admin,
+        "development_projects.get",
+        json!({"development_project_id": dev}),
+    )
+    .await;
+    let seen = read["steps"].as_array().expect("the steps");
+    assert_eq!(seen.len(), 4, "one row per step: {seen:?}");
+    assert_eq!(seen[1]["evidence"]["head_sha"], json!(second));
+    assert_eq!(seen[2]["evidence"]["sha"], json!(second));
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn pr_merge_refuses_a_red_ci_and_a_skipped_ci_step() {
     let _serial = SERIAL.lock().await;
