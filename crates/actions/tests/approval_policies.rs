@@ -177,6 +177,11 @@ async fn set_policy_kind(
                 "approval": approval,
                 "self_approval": self_approval,
                 "approver_kind": approver_kind,
+                "conditions": if approver_kind == "agent" {
+                    json!({"agent_role": "operations"})
+                } else {
+                    json!({})
+                },
             }),
             None,
         ),

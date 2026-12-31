@@ -768,3 +768,80 @@ async fn the_same_requester_cannot_decide_through_another_recorded_role() {
         still_pending(&pg, gate, "the starter of the run").await;
     }
 }
+
+/// A publication carries the same choice: a person gives it to an agent role through
+/// `approval_policies.set`, the agent's approval then publishes, and an approval of an agent no
+/// longer publishes once the person takes the gate back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_publication_given_to_an_agent_role_is_published_on_its_decision() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    for (code, given_back, expected) in [
+        ("agent_publish", false, 200),
+        ("agent_publish_given_back", true, 403),
+    ] {
+        let set =
+            |input: Value| running.invoke("approval_policies.set", TOKEN, input, None, None, None);
+        let (status, body) = set(json!({
+            "action": "capabilities.publish", "approval": "required",
+            "self_approval": "forbidden", "approver_kind": "agent",
+            "conditions": {"agent_role": "quality"},
+        }))
+        .await;
+        assert_eq!(status, 200, "{body}");
+
+        let (status, body) = running
+            .invoke(
+                "capabilities.design",
+                TOKEN,
+                json!({"code": code, "label": "A capability"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+        let capability = output(&body)["id"].clone();
+        let version = format!("\"{}\"", output(&body)["version"]);
+        let (status, body) = running
+            .invoke(
+                "approvals.request",
+                TOKEN,
+                json!({"gate": "capabilities.publish", "kind": "human_approval",
+                       "target": capability, "description": "publish the capability"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{body}");
+        let gate: Uuid = output(&body)["id"]
+            .as_str()
+            .and_then(|id| id.parse().ok())
+            .expect("the gate's id");
+        let (status, body) = decide(&running, &agent, gate, None).await;
+        assert_eq!(status, 200, "{body}");
+        if given_back {
+            let (status, body) = set(json!({
+                "action": "capabilities.publish", "approval": "required",
+                "self_approval": "forbidden", "approver_kind": "human",
+            }))
+            .await;
+            assert_eq!(status, 200, "{body}");
+        }
+
+        let (status, body) = running
+            .invoke_approved(
+                "capabilities.publish",
+                TOKEN,
+                json!({"capability_id": capability}),
+                Some(&version),
+                gate,
+            )
+            .await;
+        assert_eq!(status, expected, "{code}: {body}");
+        if expected == 403 {
+            assert_eq!(body["type"], "human_decision_required", "{body}");
+        }
+    }
+}
