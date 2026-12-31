@@ -162,6 +162,56 @@ fn string_array(evidence: &Value, key: &str) -> Result<Vec<String>, EvidenceErro
         .collect()
 }
 
+/// Whether two recorded shas name one commit; the evidence may carry an abbreviated sha.
+fn same_commit(left: &str, right: &str) -> bool {
+    let length = left.len().min(right.len());
+    left.get(..length)
+        .zip(right.get(..length))
+        .is_some_and(|(left, right)| left.eq_ignore_ascii_case(right))
+}
+
+/// Whether `evidence` may be recorded for a step that already has evidence (conveyor#4713).
+///
+/// A reworked change is a new commit on the same pull request, so it brings its own pull request
+/// head and its own CI verdict. `recorded` holds the project's evidence, oldest first. What was
+/// recorded stays true, so the later evidence is refused:
+///
+/// - after the merge, and for every step other than `pull_request` and `ci`;
+/// - for a commit the step already names: a red verdict is never replaced by a green one;
+/// - for a CI verdict on a commit that is not the pull request's current head.
+#[must_use]
+pub fn is_later_evidence(step: Step, evidence: &Value, recorded: &[(&str, &Value)]) -> bool {
+    fn commit(evidence: &Value, step: Step) -> Option<&str> {
+        let key = match step {
+            Step::PullRequest => "head_sha",
+            Step::Ci => "sha",
+            _ => return None,
+        };
+        evidence.get(key).and_then(Value::as_str)
+    }
+    let of = |wanted: Step| {
+        recorded
+            .iter()
+            .filter(move |(name, _)| *name == wanted.as_str())
+            .map(move |(_, evidence)| commit(evidence, wanted))
+    };
+    let Some(new) = commit(evidence, step) else {
+        return false;
+    };
+    if recorded
+        .iter()
+        .any(|(name, _)| *name == Step::Merge.as_str())
+        || of(step).any(|old| old.is_none_or(|old| same_commit(old, new)))
+    {
+        return false;
+    }
+    step != Step::Ci
+        || of(Step::PullRequest)
+            .next_back()
+            .flatten()
+            .is_some_and(|head| head.eq_ignore_ascii_case(new))
+}
+
 // ── the rollback boundary (issue #669) ──────────────────────────────────────────────────
 
 // `AppliedVersionCase` is re-exported from `conveyor-proof-core` above. These cases are
@@ -841,6 +891,51 @@ mod tests {
                 rule.case
             );
         }
+    }
+
+    #[test]
+    fn later_evidence_names_a_new_commit_and_never_follows_the_merge() {
+        let (one, two) = ("1".repeat(40), "2".repeat(40));
+        let pull = |sha: &str| json!({"number": 1, "url": "https://x/1", "head_sha": sha});
+        let ci = |sha: &str, verdict: &str| json!({"run_id": "r", "sha": sha, "verdict": verdict});
+        let branch = json!({"name": "wp/a", "base": "project/A"});
+        let (pull_one, pull_two, red) = (pull(&one), pull(&two), ci(&one, "red"));
+        let first = [
+            ("branch", &branch),
+            ("pull_request", &pull_one),
+            ("ci", &red),
+        ];
+        assert!(is_later_evidence(Step::PullRequest, &pull_two, &first));
+        assert!(!is_later_evidence(Step::PullRequest, &pull_one, &first));
+        assert!(!is_later_evidence(
+            Step::PullRequest,
+            &pull(&one[..8]),
+            &first
+        ));
+        assert!(!is_later_evidence(Step::Ci, &ci(&one, "green"), &first));
+        assert!(
+            !is_later_evidence(Step::Ci, &ci(&two, "green"), &first),
+            "the pull request does not name that commit yet"
+        );
+        assert!(!is_later_evidence(
+            Step::Branch,
+            &json!({"name": "wp/b", "base": "project/A"}),
+            &first
+        ));
+
+        let mut second = first.to_vec();
+        second.push(("pull_request", &pull_two));
+        assert!(is_later_evidence(Step::Ci, &ci(&two, "green"), &second));
+        assert!(!is_later_evidence(Step::PullRequest, &pull_one, &second));
+
+        let merge = json!({"merge_sha": two});
+        second.push(("merge", &merge));
+        assert!(!is_later_evidence(Step::Ci, &ci(&two, "green"), &second));
+        assert!(!is_later_evidence(
+            Step::PullRequest,
+            &pull(&"3".repeat(40)),
+            &second
+        ));
     }
 
     #[test]

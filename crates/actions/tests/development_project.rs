@@ -717,6 +717,140 @@ async fn a_red_ci_run_refuses_the_merge_gate() {
     assert_eq!(review.code, "ci_red");
 }
 
+// ── a reworked change (conveyor#4713) ────────────────────────────────────────────────────
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_second_attempt_adds_its_evidence_and_replaces_nothing() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let implementer = coder(&pg, alice.tenant).await;
+    let project = charter(&pg, alice.tenant, alice.user_id, implementer, "again").await;
+    let dev = project["id"].as_str().expect("a project id").to_owned();
+    let step = |step: &str, evidence: Value| json!({"development_project_id": dev, "step": step, "evidence": evidence});
+    let pull = |head: &str| {
+        step(
+            "pull_request",
+            json!({
+                "number": 80,
+                "url": "https://github.com/nonagenticai/conveyor/pull/80",
+                "head_sha": head,
+            }),
+        )
+    };
+    let ci =
+        |run: &str, sha: &str| step("ci", json!({"run_id": run, "sha": sha, "verdict": "green"}));
+    let attempt = async |input: Value| {
+        invoke(
+            &pg.runtime,
+            registry(),
+            alice.tenant,
+            request(implementer, "development_projects.record_step", input),
+        )
+        .await
+        .map(|outcome| outcome.body["output"].clone())
+        .map_err(|error| error.code)
+    };
+    let already: Result<Value, &str> = Err("step_already_recorded");
+
+    // The first attempt: reviewed and approved, then rejected at the merge gate.
+    let first = pipeline(&pg, alice.tenant, implementer, &dev, "again").await;
+    let old_review = review_approved(&pg, alice.tenant, implementer, reviewer, &dev).await;
+    let merge_gate = "development_projects.merge_gate";
+    let opened = gate(&pg, alice.tenant, implementer, merge_gate, &dev).await;
+    ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "approvals.decide",
+        json!({"approval_id": opened["approval_id"], "decision": "reject", "note": "Not yet."}),
+    )
+    .await;
+
+    // The same branch is answered with the recorded row; another branch or base is refused.
+    let branch = json!({"name": "issue/80-again", "base": "main"});
+    let same = attempt(step("branch", branch.clone())).await;
+    assert_eq!(same.expect("the same branch")["evidence"], branch);
+    for other in [
+        json!({"name": "issue/80-other", "base": "main"}),
+        json!({"name": "issue/80-again", "base": "other"}),
+    ] {
+        assert_eq!(attempt(step("branch", other)).await, already);
+    }
+
+    // Nothing is said twice about one commit, and CI follows the pull request's head.
+    let second = head_sha();
+    assert_eq!(attempt(pull(&first)).await, already);
+    assert_eq!(attempt(ci("run-other", &first)).await, already);
+    assert_eq!(attempt(ci("run-second", &second)).await, already);
+    attempt(pull(&second)).await.expect("the new head");
+    attempt(ci("run-second", &second))
+        .await
+        .expect("the new verdict");
+
+    // The approval of the first commit does not carry over to the second.
+    let input = json!({"development_project_id": dev});
+    let early = refused(&pg, alice.tenant, implementer, merge_gate, input).await;
+    assert_eq!(early.code, "review_gate_pending", "{}", early.detail);
+    let new_review = review_approved(&pg, alice.tenant, implementer, reviewer, &dev).await;
+    assert_ne!(new_review, old_review);
+    let opened = gate(&pg, alice.tenant, implementer, merge_gate, &dev).await;
+    let merge_id = opened["approval_id"].as_str().expect("a merge approval id");
+    decide(&pg, alice.tenant, alice.user_id, merge_id).await;
+    assert_eq!(
+        attempt(step("merge", json!({"merge_sha": first}))).await,
+        Err("merge_head_mismatch")
+    );
+    attempt(step("merge", json!({"merge_sha": second})))
+        .await
+        .expect("the merge of the second commit");
+    assert_eq!(attempt(pull(&head_sha())).await, already, "it is merged");
+
+    // Both attempts are on record, and readers see the latest.
+    let mut tx = store::begin_scoped(&pg.owner, alice.tenant)
+        .await
+        .expect("scope the step read");
+    let rows: Vec<(String, Option<String>)> = sqlx::query_as(
+        "SELECT step, COALESCE(evidence->>'head_sha', evidence->>'sha')
+           FROM development_step
+          WHERE development_project_id = $1 AND step IN ('branch', 'pull_request', 'ci')
+          ORDER BY step, created_at",
+    )
+    .bind(Uuid::parse_str(&dev).expect("a uuid"))
+    .fetch_all(&mut *tx)
+    .await
+    .expect("the recorded steps");
+    tx.commit().await.expect("commit");
+    let row = |step: &str, sha: Option<&str>| (step.to_owned(), sha.map(str::to_owned));
+    assert_eq!(
+        rows,
+        [
+            row("branch", None),
+            row("ci", Some(&first)),
+            row("ci", Some(&second)),
+            row("pull_request", Some(&first)),
+            row("pull_request", Some(&second)),
+        ]
+    );
+    let read = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.get",
+        json!({"development_project_id": dev}),
+    )
+    .await;
+    let seen: Vec<(&str, &Value)> = read["steps"]
+        .as_array()
+        .expect("the steps")
+        .iter()
+        .map(|step| (step["step"].as_str().expect("a name"), &step["evidence"]))
+        .collect();
+    assert_eq!(seen.len(), 4, "one row per step: {seen:?}");
+    assert_eq!(seen[1].1["head_sha"], json!(second));
+    assert_eq!(seen[2].1["sha"], json!(second));
+}
+
 // ── P2.1 ─────────────────────────────────────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

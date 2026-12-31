@@ -121,10 +121,10 @@ which the decision writer refuses `403 human_only_gate`; see the `conveyor-gate-
      deployed image lacks the Batch A charter fix.
    - **One chartered development project carries ONE work package.** `development_project` is
      one row per project (`development_project_one_per_project UNIQUE (tenant_id, project_id)`,
-     `migrations/0068_development_project.sql:81`), and `development_step` is one immutable row
-     per `(development_project_id, step)` (`development_step_one_per_step`,
-     `0068_development_project.sql:109`). `development_projects.record_step` refuses a duplicate
-     step `409 step_already_recorded` (`crates/store/src/development.rs:327-331`), which the
+     `migrations/0068_development_project.sql:81`), and it names one branch. A reworked commit on that
+     branch adds its own pull request and CI rows (`development_step_one_per_commit`,
+     `migrations/0346_development_step_per_commit.sql`), but `development_projects.record_step`
+     refuses another branch `409 step_already_recorded` (`record_step_tx`), which the
      executor turns into a failed run `delivery_action_refused` at position 7 (`branch`); and a
      second run on the same project hits `delivery_gate_conflict` at position 10 because
      `find_gate` finds the first run's gate for the project. **So the drill uses THREE scratch

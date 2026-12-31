@@ -48,6 +48,9 @@ requester.
   that look like errors. Keys are removed from the log first.
 - It opens the branch at its real head and adds a commit. The open pull request is reused and its
   text is replaced; warnings about earlier commits stay in it.
+- It records the new commit beside the earlier ones: the first pull request head and its CI verdict
+  stay, and a new head and verdict get rows of their own until the merge. The branch is recorded
+  once; another branch is refused. A review or merge approval counts only for the commit it judged.
 - It ends as done only when a file changed, or when the agent answers the finding with a reason. An
   answer pushes nothing, stands word for word in the pull request, and goes to the same reviewer.
 - After three reworks on the same text of the package it stops: the card says so and goes to the

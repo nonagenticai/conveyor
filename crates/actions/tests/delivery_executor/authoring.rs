@@ -2059,6 +2059,28 @@ async fn a_rejected_change_is_reworked_with_the_reviewers_reason() {
     a.h.approve(second, "development_projects.merge_gate").await;
     a.h.execute(second).await.expect("run.execute");
     assert_eq!(a.h.run_row(second).await.0, "succeeded");
+
+    // The first attempt's evidence is still there, beside the second's.
+    let heads: Vec<(String, Option<String>)> = sqlx::query_as(
+        "SELECT step, COALESCE(evidence->>'head_sha', evidence->>'sha') FROM development_step
+          WHERE tenant_id = $1 AND step IN ('branch', 'pull_request', 'ci')
+          ORDER BY step, created_at",
+    )
+    .bind(a.h.seeded.tenant_id)
+    .fetch_all(&a.h.pg.super_pool)
+    .await
+    .expect("the recorded evidence");
+    let (one, two) = (Some(pushed[0].sha.clone()), Some(pushed[1].sha.clone()));
+    assert_eq!(
+        heads,
+        [
+            ("branch".to_owned(), None),
+            ("ci".to_owned(), one.clone()),
+            ("ci".to_owned(), two.clone()),
+            ("pull_request".to_owned(), one),
+            ("pull_request".to_owned(), two),
+        ]
+    );
 }
 
 /// @verify=AUTHOR.21

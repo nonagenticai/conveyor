@@ -6,9 +6,10 @@
 //! 1. [`development_project`] — the charter. The repo, the lane, the implementer, the gate set
 //!    and the measuring instrument are written once; only the status moves. The project's own
 //!    actions never rewrite the fields that judge it (§9.3).
-//! 2. [`development_step`] — one immutable evidence row per step. [`record_step_tx`] checks every
+//! 2. [`development_step`] — immutable evidence rows. [`record_step_tx`] checks every
 //!    predecessor in the same transaction and the unique key stops a second writer; together
-//!    they are P1.1's "no step may be skipped".
+//!    they are P1.1's "no step may be skipped". A reworked change adds a later `pull_request`
+//!    and `ci` row beside the earlier ones; the reads here answer each step's latest row.
 //! 3. [`development_closure`] — the closure record, written once. It links the lane, PR, CI run,
 //!    reviewer, merge SHA, deployed digest and live check; the runtime role holds no UPDATE or
 //!    DELETE on it (`scripts/grants-runtime.sql`).
@@ -20,7 +21,7 @@
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
-use conveyor_domain::development::Step;
+use conveyor_domain::development::{Step, is_later_evidence};
 use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -125,7 +126,7 @@ pub enum DevelopmentStoreError {
     IssueAlreadyChartered(String),
     /// The implementer is not a member of this tenant.
     ImplementerNotFound(Uuid),
-    /// A step is evidence: it is written once.
+    /// A step is evidence: nothing replaces it, and this is not evidence for a later commit.
     StepAlreadyRecorded(String),
     /// A predecessor step is missing, so this step would skip the path.
     StepOutOfOrder { step: String, missing: Vec<String> },
@@ -296,7 +297,8 @@ pub async fn list_tx(
 ///
 /// The project row is locked first, so two concurrent writers cannot both see the same set of
 /// predecessors and both pass the order check. Every predecessor must already exist; a missing
-/// one is a typed refusal that names all of them, never a silent gap.
+/// one is a typed refusal that names all of them, never a silent gap. A step that already has
+/// evidence gets another row only when [`is_later_evidence`] allows it; no row ever changes.
 pub async fn record_step_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -316,15 +318,22 @@ pub async fn record_step_tx(
         return Err(DevelopmentStoreError::NotFound(development_project_id));
     }
 
-    let recorded: Vec<String> = sqlx::query_scalar(
-        "SELECT step FROM development_step
-          WHERE tenant_id = $1 AND development_project_id = $2",
+    let recorded: Vec<(String, Value)> = sqlx::query_as(
+        "SELECT step, evidence FROM development_step
+          WHERE tenant_id = $1 AND development_project_id = $2
+          ORDER BY created_at, id",
     )
     .bind(tenant.as_uuid())
     .bind(development_project_id)
     .fetch_all(&mut *conn)
     .await?;
-    if recorded.iter().any(|current| current == step.as_str()) {
+    let recorded: Vec<(&str, &Value)> = recorded
+        .iter()
+        .map(|(name, evidence)| (name.as_str(), evidence))
+        .collect();
+    if recorded.iter().any(|(name, _)| *name == step.as_str())
+        && !is_later_evidence(step, evidence, &recorded)
+    {
         return Err(DevelopmentStoreError::StepAlreadyRecorded(
             step.as_str().to_owned(),
         ));
@@ -332,7 +341,11 @@ pub async fn record_step_tx(
     let missing: Vec<String> = step
         .requires()
         .iter()
-        .filter(|required| !recorded.iter().any(|current| current == required.as_str()))
+        .filter(|required| {
+            !recorded
+                .iter()
+                .any(|(current, _)| *current == required.as_str())
+        })
         .map(|required| required.as_str().to_owned())
         .collect();
     if !missing.is_empty() {
@@ -342,10 +355,12 @@ pub async fn record_step_tx(
         });
     }
 
+    // The clock under the project's row lock, not the transaction's start: the latest row is the last
+    // one written.
     let sql = format!(
         "INSERT INTO development_step (tenant_id, development_project_id, step, evidence, \
-                                       recorded_by)
-         VALUES ($1, $2, $3, $4, $5)
+                                       recorded_by, created_at)
+         VALUES ($1, $2, $3, $4, $5, clock_timestamp())
          RETURNING {STEP_COLUMNS}"
     );
     let row: DevelopmentStepRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -369,7 +384,7 @@ pub async fn record_step_tx(
     Ok(row)
 }
 
-/// One step, when it exists.
+/// One step's latest evidence, when it exists.
 pub async fn step_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -378,7 +393,8 @@ pub async fn step_tx(
 ) -> Result<Option<DevelopmentStepRow>, DevelopmentStoreError> {
     let sql = format!(
         "SELECT {STEP_COLUMNS} FROM development_step
-          WHERE tenant_id = $1 AND development_project_id = $2 AND step = $3"
+          WHERE tenant_id = $1 AND development_project_id = $2 AND step = $3
+          ORDER BY created_at DESC, id DESC LIMIT 1"
     );
     let row: Option<DevelopmentStepRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
@@ -389,15 +405,18 @@ pub async fn step_tx(
     Ok(row)
 }
 
-/// Every step recorded for a project, in delivery order.
+/// The latest evidence of every step recorded for a project, in delivery order.
 pub async fn steps_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     development_project_id: Uuid,
 ) -> Result<Vec<DevelopmentStepRow>, DevelopmentStoreError> {
     let sql = format!(
-        "SELECT {STEP_COLUMNS} FROM development_step
-          WHERE tenant_id = $1 AND development_project_id = $2
+        "SELECT {STEP_COLUMNS} FROM (
+             SELECT DISTINCT ON (step) * FROM development_step
+              WHERE tenant_id = $1 AND development_project_id = $2
+              ORDER BY step, created_at DESC, id DESC
+         ) latest
           ORDER BY created_at, id"
     );
     let rows: Vec<DevelopmentStepRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))

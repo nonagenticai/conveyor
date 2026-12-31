@@ -349,7 +349,7 @@ fn evidence_matches(claimed: &Value, stored: &Value) -> bool {
 }
 
 /// A recorded step as `development_projects.record_step` returns it (`DevelopmentStepOut`).
-fn step_out_json(row: &store::development::DevelopmentStepRow) -> Value {
+pub(super) fn step_out_json(row: &store::development::DevelopmentStepRow) -> Value {
     json!({
         "step": row.step.clone(),
         "evidence": row.evidence.clone(),

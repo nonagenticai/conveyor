@@ -84,7 +84,8 @@ REVOKE UPDATE, DELETE ON kata_get, kata_measurement FROM conveyor_runtime;
 REVOKE UPDATE, DELETE ON kata_revert, kata_adoption FROM conveyor_runtime;
 
 -- T6 (0068): a development project's step evidence and closure record are the audit trail the
--- self-development path is judged on. A step is written once (the unique key says so) and the
+-- self-development path is judged on. A step's row is written once (a reworked change adds a later
+-- pull request and CI row beside it, 0346) and the
 -- closure links what was delivered; UPDATE and DELETE are withheld so an application bug cannot
 -- rewrite either. The `development_project` charter row stays mutable for its status.
 REVOKE UPDATE, DELETE ON development_step, development_closure FROM conveyor_runtime;

@@ -1310,6 +1310,9 @@ mod tests {
                 // conveyor#4675: one active Telegram binding per bot identity, globally
                 // (0339_telegram_bot_identity.sql).
                 (339, "telegram bot identity".to_owned()),
+                // conveyor#4713: a reworked change records its own pull request and CI evidence
+                // (0346_development_step_per_commit.sql; 0340-0345 are held by open lanes).
+                (346, "development step per commit".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -110,7 +110,7 @@ use std::pin::Pin;
 
 use chrono::Utc;
 use conveyor_auth::Role;
-use conveyor_domain::development::CiVerdict;
+use conveyor_domain::development::{CiVerdict, Step};
 use conveyor_domain::executor::ExecutorKind;
 use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_domain::{ApprovalStatus, RunStatus, TenantId};
@@ -134,6 +134,7 @@ use crate::registry::registry;
 use crate::sources::IntegrationSources;
 use crate::spec::{Effect, admitted_by};
 
+use super::evidence_bridge::step_out_json;
 use super::{ExecutorFailure, RunExecutor, RunRequest, finish_failed, finish_succeeded, rework};
 
 #[path = "authoring.rs"]
@@ -2197,6 +2198,37 @@ async fn ci_run_id(ctx: &Delivery<'_>, check_run_id: i64) -> Result<String, Exec
     }
 }
 
+/// The recorded pull request or CI evidence, when it already says what this run found.
+///
+/// A rework that answers the finding without a new commit leaves the head where it was. An earlier
+/// run recorded that head, and evidence is recorded once per commit, so this run cites it.
+async fn already_recorded(
+    ctx: &Delivery<'_>,
+    step: &str,
+    evidence: &Value,
+) -> Result<Option<Value>, ExecutorFailure> {
+    let (step, same): (Step, [&str; 2]) = match step {
+        "pull_request" => (Step::PullRequest, ["number", "head_sha"]),
+        "ci" => (Step::Ci, ["sha", "verdict"]),
+        _ => return Ok(None),
+    };
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    let row = store::development::step_tx(&mut tx, ctx.tenant, ctx.development_project_id, step)
+        .await
+        .map_err(|error| {
+            ExecutorFailure::retryable(format!("read the recorded {step:?} step: {error:?}"))
+        })?;
+    tx.commit().await.map_err(db)?;
+    Ok(row
+        .filter(|row| {
+            same.iter()
+                .all(|key| row.evidence.get(key) == evidence.get(key))
+        })
+        .map(|row| json!({"output": step_out_json(&row), "already_recorded": true})))
+}
+
 /// Record one development-project step through its action (`development_projects.record_step`).
 async fn record_step(
     ctx: &Delivery<'_>,
@@ -2204,7 +2236,13 @@ async fn record_step(
     step: &str,
     evidence: Value,
 ) -> Result<(), Stop> {
+    // On the heap for the reason `call_action` names.
+    let recorded = Box::pin(already_recorded(ctx, step, &evidence)).await?;
     let input = start_record(ctx, position, step, evidence).await?;
+    if let Some(recorded) = recorded {
+        finish_step(ctx, position, "succeeded", &recorded).await?;
+        return Ok(());
+    }
     let body = step_action(
         ctx,
         position,

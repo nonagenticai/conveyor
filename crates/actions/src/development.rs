@@ -7,9 +7,11 @@
 //!
 //! - [`development_projects.charter`] — one repo, one lane, the implementer and the gate set the
 //!   project is judged by, written before any branch;
-//! - [`development_projects.record_step`] — one immutable evidence row per step, in §9.1's order:
+//! - [`development_projects.record_step`] — immutable evidence rows, one per step, in §9.1's order:
 //!   branch → PR → CI → merge → rollback plan → deploy → live check. A predecessor that is
-//!   missing is a refusal, never a skipped step;
+//!   missing is a refusal, never a skipped step. Until the merge, a reworked change adds the pull
+//!   request and CI evidence of its new commit beside the earlier rows, and a gate counts only for
+//!   the commit it judged (conveyor#4713);
 //! - [`development_projects.review_gate`], [`.merge_gate`], [`.deploy_gate`] — the three gates,
 //!   as ordinary `approval` rows of kind `development`. The implementing principal can never
 //!   decide them (the store's one decision writer refuses that);
@@ -979,6 +981,32 @@ pub(crate) async fn find_gate(
     project_id: Uuid,
     gate: &str,
 ) -> Result<Option<ApprovalRecord>, ActionError> {
+    find_gate_on(tx, tenant, project_id, gate, None).await
+}
+
+/// Whether a gate was opened for the commit `ci` judged.
+///
+/// A reworked change has a later CI verdict on another commit; a decision about the earlier commit
+/// says nothing about it. A gate that names no commit counts for the evidence it was opened after.
+fn gate_judges(record: &ApprovalRecord, ci: &DevelopmentStepRow) -> bool {
+    match record.meta.get("head_sha").and_then(Value::as_str) {
+        Some(head) => ci
+            .evidence
+            .get("sha")
+            .and_then(Value::as_str)
+            .is_some_and(|sha| sha.eq_ignore_ascii_case(head)),
+        None => record.created_at >= ci.created_at,
+    }
+}
+
+/// [`find_gate`], counting only the gates on the commit `ci` judged when it is given.
+async fn find_gate_on(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    project_id: Uuid,
+    gate: &str,
+    ci: Option<&DevelopmentStepRow>,
+) -> Result<Option<ApprovalRecord>, ActionError> {
     let rows = store::approval::list_approvals_tx(
         &mut *tx,
         tenant,
@@ -998,6 +1026,7 @@ pub(crate) async fn find_gate(
     let matching: Vec<ApprovalRecord> = rows
         .into_iter()
         .filter(|row| row.approval.gate == gate && row.approval.kind == GATE_KIND)
+        .filter(|row| ci.is_none_or(|ci| gate_judges(row, ci)))
         .collect();
     // A pending gate is the current one; otherwise the newest approved gate is the resolved
     // decision. A rejected gate is history, not a gate the caller can still use.
@@ -1024,8 +1053,10 @@ async fn request_gate(
     gate: &'static str,
     target: String,
     extra_meta: Value,
+    ci: Option<&DevelopmentStepRow>,
 ) -> Result<(ApprovalRecord, bool), ActionError> {
-    if let Some(existing) = find_gate(&mut *tx, ctx.tenant, project.project_id, gate).await? {
+    if let Some(existing) = find_gate_on(&mut *tx, ctx.tenant, project.project_id, gate, ci).await?
+    {
         return Ok((existing, false));
     }
     let mut meta = match extra_meta {
@@ -2053,8 +2084,27 @@ async fn development_projects_record_step(
     verify_step_against_github_facts(&mut *tx, ctx.tenant, &project, step, &mut evidence).await?;
 
     match step {
+        // A second run on the same branch repeats the first step. It says nothing new, so the
+        // recorded row is the answer; another branch or base is refused below.
+        Step::Branch => {
+            if let Some(recorded) = load_step(&mut *tx, ctx.tenant, project.id, step).await?
+                && ["name", "base"]
+                    .iter()
+                    .all(|key| recorded.evidence.get(key) == evidence.get(key))
+            {
+                return Ok(HandlerOutput::ok(step_out(&recorded)));
+            }
+        }
         Step::Merge => {
-            let gate = find_gate(&mut *tx, ctx.tenant, project.project_id, MERGE_GATE).await?;
+            let ci = load_step(&mut *tx, ctx.tenant, project.id, Step::Ci).await?;
+            let gate = find_gate_on(
+                &mut *tx,
+                ctx.tenant,
+                project.project_id,
+                MERGE_GATE,
+                ci.as_ref(),
+            )
+            .await?;
             if !gate_approved(&gate) {
                 return Err(ActionError::new(
                     409,
@@ -2065,15 +2115,13 @@ async fn development_projects_record_step(
             }
             // AS-29 svc-29.1: the merge is recorded against the exact CI head. Any other
             // 40-hex sha is refused before the row is written.
-            let ci = load_step(&mut *tx, ctx.tenant, project.id, Step::Ci)
-                .await?
-                .ok_or_else(|| {
-                    ActionError::new(
-                        409,
-                        "step_out_of_order",
-                        "the merge step follows the CI verdict at the lane head",
-                    )
-                })?;
+            let ci = ci.ok_or_else(|| {
+                ActionError::new(
+                    409,
+                    "step_out_of_order",
+                    "the merge step follows the CI verdict at the lane head",
+                )
+            })?;
             let ci_head = ci
                 .evidence
                 .get("sha")
@@ -2722,9 +2770,16 @@ async fn development_projects_pr_merge(
         ));
     }
 
-    // The human review gate: approved, by a human other than the implementer and the gate's
-    // requester.
-    let review = find_gate(&mut *tx, ctx.tenant, project.project_id, REVIEW_GATE).await?;
+    // The human review gate on the CI head: approved, by a human other than the implementer and
+    // the gate's requester.
+    let review = find_gate_on(
+        &mut *tx,
+        ctx.tenant,
+        project.project_id,
+        REVIEW_GATE,
+        Some(&ci),
+    )
+    .await?;
     if !gate_approved(&review) {
         return Err(ActionError::new(
             409,
@@ -2750,7 +2805,14 @@ async fn development_projects_pr_merge(
 
     // The merge gate: approved, by a person or the tenant's earned auto-merge policy; never a
     // self-approval.
-    let merge_gate = find_gate(&mut *tx, ctx.tenant, project.project_id, MERGE_GATE).await?;
+    let merge_gate = find_gate_on(
+        &mut *tx,
+        ctx.tenant,
+        project.project_id,
+        MERGE_GATE,
+        Some(&ci),
+    )
+    .await?;
     if !gate_approved(&merge_gate) {
         return Err(ActionError::new(
             409,
@@ -2957,6 +3019,7 @@ async fn development_projects_review_gate(
         REVIEW_GATE,
         target,
         json!({"head_sha": head, "verdict": verdict}),
+        Some(&ci),
     )
     .await?;
     let policy = GatePolicy::human();
@@ -3026,7 +3089,14 @@ async fn merge_gate_policy(
                     .collect()
             })
     });
-    let review = find_gate(&mut *tx, ctx.tenant, project.project_id, REVIEW_GATE).await?;
+    let review = find_gate_on(
+        &mut *tx,
+        ctx.tenant,
+        project.project_id,
+        REVIEW_GATE,
+        Some(ci),
+    )
+    .await?;
     let independent_reviewer = match review {
         Some(record) if record.approval.status == conveyor_domain::ApprovalStatus::Approved => {
             let decisions = store::approval::list_decisions_for_approvals_tx(
@@ -3101,7 +3171,14 @@ async fn development_projects_merge_gate(
              until green",
         ));
     }
-    let review = find_gate(&mut *tx, ctx.tenant, project.project_id, REVIEW_GATE).await?;
+    let review = find_gate_on(
+        &mut *tx,
+        ctx.tenant,
+        project.project_id,
+        REVIEW_GATE,
+        Some(&ci),
+    )
+    .await?;
     if !gate_approved(&review) {
         return Err(ActionError::new(
             409,
@@ -3124,6 +3201,7 @@ async fn development_projects_merge_gate(
         MERGE_GATE,
         target,
         json!({"head_sha": head}),
+        Some(&ci),
     )
     .await?;
 
@@ -3271,6 +3349,7 @@ async fn development_projects_deploy_gate(
         DEPLOY_GATE,
         target,
         json!({"merge_sha": merge_sha}),
+        None,
     )
     .await?;
     let policy = GatePolicy::human();

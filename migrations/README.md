@@ -84,6 +84,7 @@ migration file, and records the block's files here.
 | `issue/3769-router-judge` | `0337`–`0337` | `0337_capability_agent_timeout_bound_1560.sql` (`capability_agent.timeout_secs` bound raised 1,500 s → 1,560 s, conveyor#3769 P6; renumbered from 0336) |
 | `lane/c1-delivery-charter-workspace` | `0338`–`0338` | `0338_run_started_by.sql` (`run.started_by`, the run's starter so a run-scoped delivery gate refuses their decision, conveyor#4371 Batch B finding 3; reserved above Batch A's `0333`–`0337`) |
 | `issue/4675-telegram-channel-hardening` | `0339`–`0339` | `0339_telegram_bot_identity.sql` (partial unique index enforcing one active Telegram binding per bot identity across tenants, conveyor#4675) |
+| `issue/4713-delivery-authoring` | `0346`–`0346` | `0346_development_step_per_commit.sql` (the unique key of `development_step` counts per commit for pull request and CI evidence, so a reworked change adds its own rows, conveyor#4713; `0340`–`0345` are held by open lanes) |
 
-Merged through `0331_tranche_reopen.sql`. The latest migration is `0339_telegram_bot_identity.sql`;
-the next free number is `0340`.
+Merged through `0331_tranche_reopen.sql`. The latest migration is `0346_development_step_per_commit.sql`;
+the next free number is `0347`.
