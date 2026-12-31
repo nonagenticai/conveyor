@@ -834,6 +834,8 @@ pub async fn card_project_tx(
 ///
 /// The history rows (`revision`) record content, not the public bit; the state change is an
 /// outbox event plus these columns. Published rows therefore keep their content version.
+/// Publishing a published row keeps its first instant and publisher, as an edit does: a new
+/// instant means that the row was withdrawn in between.
 ///
 /// `gate` is the approving approval the publish was decided by (`documents.publish`); `Some`
 /// merges its id into `meta.gate` in the same UPDATE as the public bit, so the row can never be
@@ -857,8 +859,8 @@ pub async fn set_publishable_tx(
     let sql = format!(
         "UPDATE document
             SET publishable = $3,
-                published_at = CASE WHEN $3 THEN now() ELSE NULL END,
-                published_by = CASE WHEN $3 THEN $4 ELSE NULL END,
+                published_at = CASE WHEN $3 THEN COALESCE(published_at, now()) ELSE NULL END,
+                published_by = CASE WHEN $3 THEN COALESCE(published_by, $4) ELSE NULL END,
                 publish_requested_at = NULL,
                 meta = CASE
                          WHEN $5::text IS NULL THEN meta

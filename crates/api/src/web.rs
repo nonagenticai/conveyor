@@ -348,6 +348,9 @@ async fn serve_host(
     // resolved from the image root exactly as before. Both roots carry the same layout, so the
     // same sanitized relative path is joined to whichever root answers.
     let live_design = is_design_subtree(&relative);
+    if crate::design::is_stored_copy(&relative) {
+        return None;
+    }
     if relative.extension().is_some() {
         let live = if live_design {
             live_design_file(design_root, &relative).await
@@ -483,7 +486,7 @@ async fn live_design_index(design_root: Option<&Path>, relative: &Path) -> Optio
 }
 
 /// A path that cannot escape the site root: only normal components are accepted.
-fn sanitize(path: &str) -> Option<PathBuf> {
+pub(crate) fn sanitize(path: &str) -> Option<PathBuf> {
     let mut out = PathBuf::new();
     for component in Path::new(path.trim_start_matches('/')).components() {
         match component {
@@ -907,12 +910,9 @@ mod tests {
         )
         .await
         .expect("the design index");
-        tokio::fs::write(
-            root.join("design/data/snapshot.js"),
-            "window.CONVEYOR_SNAPSHOT = {};",
-        )
-        .await
-        .expect("the design data file");
+        tokio::fs::write(root.join("design/data/coverage.json"), "{}")
+            .await
+            .expect("the design data file");
         tokio::fs::write(root.join("design/assets/plex.css"), "body{}")
             .await
             .expect("the design asset");
@@ -978,7 +978,7 @@ mod tests {
             Some(&root),
             None,
             &Method::GET,
-            &Uri::from_static("/design/data/snapshot.js"),
+            &Uri::from_static("/design/data/coverage.json"),
         )
         .await
         .expect("the design data file");
@@ -1570,6 +1570,73 @@ mod tests {
             "the served bytes are the live root's bytes"
         );
 
+        let _ = tokio::fs::remove_dir_all(&base).await;
+    }
+
+    /// @verify=DFRESH.7 @verify=DVIEW.12 — the image and the synced pack both hold an older copy of a file that a
+    /// live route answers. No spelling of its path serves that copy; the files beside it that
+    /// have no live route are still served.
+    #[tokio::test]
+    async fn a_stored_copy_of_a_live_file_is_never_served() {
+        let (base, image, live) = design_pack_roots("stored-copy").await;
+        let id = uuid::Uuid::nil();
+        let files = [
+            "design/data/snapshot.js".to_owned(),
+            "design/data/programme.json".to_owned(),
+            "design/data/programme.csv".to_owned(),
+            "design/data/standards.json".to_owned(),
+            "design/data/issues.json".to_owned(),
+            "design/docs/outputs.js".to_owned(),
+            format!("design/docs/output-{id}.html"),
+        ];
+        for root in [&image, &live] {
+            for folder in ["design/data", "design/docs"] {
+                tokio::fs::create_dir_all(root.join(folder))
+                    .await
+                    .expect("a folder");
+            }
+            tokio::fs::write(root.join("index.html"), "app")
+                .await
+                .expect("the app page");
+            tokio::fs::write(root.join("design/docs/control.json"), "STORED")
+                .await
+                .expect("a file with no live route");
+            for file in &files {
+                tokio::fs::write(root.join(file), "STORED")
+                    .await
+                    .expect("a stored copy");
+            }
+        }
+        let get = async |path: String| {
+            let uri: Uri = path.parse().expect("a uri");
+            match serve(&config(), Some(&image), Some(&live), &Method::GET, &uri).await {
+                Some(response) => body_text(response).await,
+                None => String::new(),
+            }
+        };
+        assert_eq!(get("/design/docs/control.json".to_owned()).await, "STORED");
+        for file in &files {
+            let (folder, name) = file.rsplit_once('/').expect("a folder");
+            for spelling in [
+                format!("/{file}"),
+                format!("/{file}/"),
+                format!("/{file}."),
+                format!("/{file}.."),
+                format!("/{folder}//{name}"),
+                format!("/{folder}/./{name}"),
+                format!("/{folder}/{}", name.to_uppercase()),
+                format!("/{folder}%2F{name}"),
+                format!("/{folder}/%2e/{name}"),
+                format!("/{folder}/{}", name.replace('.', "%2E")),
+                format!("/{folder}/{name}%2e"),
+                format!(
+                    "/{folder}/%2e%2e/{}/{name}",
+                    folder.trim_start_matches("design/")
+                ),
+            ] {
+                assert_ne!(get(spelling.clone()).await, "STORED", "{spelling}");
+            }
+        }
         let _ = tokio::fs::remove_dir_all(&base).await;
     }
 

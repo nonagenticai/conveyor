@@ -20,6 +20,7 @@ use conveyor_domain::TenantId;
 use conveyor_store as store;
 #[cfg(test)]
 use conveyor_store::document::DocumentRecord;
+use conveyor_store::public_rows::PublicRows;
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -48,6 +49,8 @@ pub struct SiteView {
     pub programme_csv: String,
     /// One rendered page per published output, by document id.
     pub pages: HashMap<Uuid, String>,
+    /// The rows this view shows, for the check that they are still public (#4600).
+    pub shown: PublicRows,
     /// The newest published document's `updated_at`, or [`EMPTY_GENERATED_AT`].
     pub generated_at: String,
 }
@@ -102,6 +105,7 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
     let attachments = in_programme(attachments, &bound, |attachment| attachment.project_id);
 
     let generated_at = snapshot_generated_at(&data);
+    let shown = shown_rows(&data, &records, &attachments, &projects);
 
     // The issue registry is a commit-time artefact, not a database row: inject it before the
     // wrapper is built, exactly as `snapshot::run_with_pool` does — including the provenance
@@ -173,8 +177,45 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
         programme_json,
         programme_csv,
         pages,
+        shown,
         generated_at,
     })
+}
+
+/// The rows a built view shows, read from the data it was built from.
+fn shown_rows(
+    data: &store::snapshot::SnapshotData,
+    records: &[store::document::DocumentRecord],
+    attachments: &[store::document::DocumentRecord],
+    projects: &[conveyor_domain::Project],
+) -> PublicRows {
+    fn rows<'a>(section: &'a Value, key: &str) -> impl Iterator<Item = (Uuid, &'a Value)> {
+        section
+            .get(key)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|row| Some((row.get("id")?.as_str()?.parse().ok()?, row)))
+    }
+    // The snapshot lists documents of in-flight standalone projects too; the index lists
+    // documents of test projects. The union is what the files show.
+    let mut documents: HashMap<Uuid, chrono::DateTime<chrono::Utc>> = records
+        .iter()
+        .filter_map(|record| Some((record.id, record.published_at?)))
+        .collect();
+    documents.extend(rows(&data.artefacts, "documents").filter_map(|(id, row)| {
+        let at = chrono::DateTime::parse_from_rfc3339(row.get("published_at")?.as_str()?).ok()?;
+        Some((id, at.to_utc()))
+    }));
+    PublicRows {
+        documents: documents.into_iter().collect(),
+        attachments: attachments.iter().map(|row| row.id).collect(),
+        projects: rows(&data.programme, "projects")
+            .map(|(id, _)| id)
+            .collect(),
+        programme_projects: projects.iter().map(|project| project.id).collect(),
+        cards: rows(&data.work, "cards").map(|(id, _)| id).collect(),
+    }
 }
 
 /// The programme's projects as CSV — the download for a reader who does not want the JSON.
