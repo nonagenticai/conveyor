@@ -209,6 +209,7 @@ pub fn ProjectsIndex() -> impl IntoView {
                                                 .unwrap_or_else(|| "—".to_owned());
                                             let can_update = ctx.has_action("projects.update");
                                             let can_close = ctx.has_action("projects.close");
+                                            let type_text = type_label(&project);
                                             let row_status = project.status.clone();
                                             let row_version = project.version;
                                             let id_edit = project.id.clone();
@@ -227,7 +228,7 @@ pub fn ProjectsIndex() -> impl IntoView {
                                                     </td>
                                                     <td>{programme_name}</td>
                                                     <td><StatusPill status=project.status.clone()/></td>
-                                                    <td>{type_label(&project)}</td>
+                                                    <td>{type_text}</td>
                                                     <td>{project.phase_code.clone().unwrap_or_else(|| "—".to_owned())}</td>
                                                     <td>
                                                         <div class="row">
