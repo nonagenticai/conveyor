@@ -4037,6 +4037,101 @@ mod tests {
         );
     }
 
+    /// @verify=PROTMERGE.15 — a shell takes a redirection out of a command.
+    #[test]
+    fn a_redirection_is_no_part_of_a_command() {
+        let judged = |command: &str| in_tool("", "execute_command", &json!({"command": command}));
+        let merge = "https://api.github.com/repos/acme/site/pulls/7/merge";
+        for command in [
+            format!("curl -X PUT {merge}>/dev/null"),
+            format!("curl -X PUT {merge}>>log 2>&1"),
+            format!("curl -sS 2>&1 -X PUT {merge}"),
+            format!("curl -sS &>log -X PUT {merge}"),
+            format!("curl -sS > log -X PUT {merge}"),
+            format!("curl -X PUT -d <(echo '{{}}') {merge}"),
+            "gh api -X PUT repos/acme/site/pulls/7/merge>/dev/null".to_owned(),
+            "gh pr merge -R acme/site 7 2>/dev/null".to_owned(),
+        ] {
+            let found = judged(&command);
+            assert_eq!(found.len(), 1, "{command}: {found:?}");
+            assert_eq!(found[0].kind, Kind::Unpinned, "{command}");
+            assert_eq!(found[0].repo.as_deref(), Some("acme/site"), "{command}");
+        }
+        let found = judged(
+            "gh api -X PUT repos/acme/site/contents/migrations/9.sql -f message=m -f branch=main>log",
+        );
+        let kind = Kind::Branch {
+            branches: vec!["main".to_owned()],
+            paths: Some(vec!["migrations/9.sql".to_owned()]),
+        };
+        assert_eq!(
+            found.iter().map(|one| &one.kind).collect::<Vec<_>>(),
+            vec![&kind]
+        );
+        // Between double quotes a backslash stays before a letter.
+        let escaped = r#"curl https://api.github.com/graphql -d "{\"query\":\"mutation {\nmergePullRequest(input: {}) { id } }\"}""#;
+        assert_eq!(judged(escaped).len(), 1);
+        for command in [
+            "echo merged > 'gh pr merge 7'",
+            "gh pr view 7 2>&1 > merge",
+            "gh pr merge 7 --disable-auto",
+        ] {
+            assert_eq!(judged(command), vec![], "{command}");
+        }
+        for command in [
+            "gh pr merge 7 --disable-auto=false",
+            "gh pr merge 7 --body --disable-auto",
+        ] {
+            assert_eq!(judged(command).len(), 1, "{command}");
+        }
+    }
+
+    /// @verify=PROTMERGE.25 — a branch and a file count where the request names them.
+    #[test]
+    fn a_write_with_its_names_in_the_address_is_judged_by_them() {
+        for (url, branches, paths) in [
+            (
+                "https://tools.test/delete_file?repo=acme/site&branch=issue/7-lane&path=guides/a.md",
+                vec!["issue/7-lane"],
+                Some(vec!["guides/a.md"]),
+            ),
+            (
+                "https://tools.test/delete_branch?repo=acme/site&branch=main",
+                vec!["main"],
+                None,
+            ),
+        ] {
+            let found = in_request("DELETE", &Url::parse(url).expect("an address"), None);
+            assert_eq!(found.len(), 1, "{url}: {found:?}");
+            assert_eq!(found[0].repo.as_deref(), Some("acme/site"), "{url}");
+            let owned = |names: Vec<&str>| names.into_iter().map(str::to_owned).collect();
+            let kind = Kind::Branch {
+                branches: owned(branches),
+                paths: paths.map(owned),
+            };
+            assert_eq!(found[0].kind, kind, "{url}");
+        }
+        // A push that names no branch is the same request through either door.
+        let push = json!({"workspace_id": "w"});
+        let not_named = Kind::Branch {
+            branches: vec![],
+            paths: None,
+        };
+        for found in [
+            in_tool("", "coding_action_git_push", &push),
+            request("POST", "https://coding.test/api/git/push", push.clone()),
+        ] {
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert_eq!(found[0].kind, not_named);
+        }
+        let other = request(
+            "POST",
+            "https://phone.test/api/push",
+            json!({"title": "Hello"}),
+        );
+        assert_eq!(other, vec![]);
+    }
+
     /// @verify=PROTMERGE.27 — one word that reads, or that names a pull request, does not say what
     /// an unknown tool does.
     #[test]
