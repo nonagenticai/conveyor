@@ -232,6 +232,10 @@ mod signup_portal_admin;
 mod sse_board;
 #[path = "sse_control.rs"]
 mod sse_control;
+#[path = "telegram_binding.rs"]
+mod telegram_binding;
+#[path = "telegram_inbound.rs"]
+mod telegram_inbound;
 #[path = "tenant_readiness.rs"]
 mod tenant_readiness;
 #[path = "tenant_rollup.rs"]
