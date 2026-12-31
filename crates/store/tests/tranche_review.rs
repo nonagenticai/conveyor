@@ -230,40 +230,21 @@ async fn a_review_records_continue_pause_or_stop() {
     let db = support::TestDb::fresh().await;
     let f = fixture(&db).await;
 
-    review(&db, &f, f.tranche0, "continue")
-        .await
-        .expect("the review continues");
-    let (state, review_id) = tranche_state(&db, f.tenant, f.tranche0).await;
-    assert_eq!(state, "closed", "the reviewed tranche closes");
+    // #4677/#4597 split: a continue review is refused unconditionally until the engine exit
+    // gate exists; it writes no review and leaves both tranches unchanged.
+    let refused = review(&db, &f, f.tranche0, "continue").await;
     assert!(
-        review_id.is_none(),
-        "the reviewed tranche is not 'authorised'"
+        matches!(
+            refused,
+            Err(PlanStoreError::Illegal(
+                PlanError::TrancheExitGateUnavailable { .. }
+            ))
+        ),
+        "continue is refused by the unavailable exit gate: {refused:?}"
     );
-    // The audit reads the closed tranche's `review_at`; it must be the review's own date, not
-    // NULL (the T4 spot-audit defect: tranches 3 and 4 closed with a null date) and not the
-    // wall clock.
-    let (review_at, reviewed_at): (Option<DateTime<Utc>>, DateTime<Utc>) = sqlx::query_as(
-        "SELECT t.review_at, r.reviewed_at
-           FROM programme_tranche t
-           JOIN programme_tranche_review r
-             ON r.tenant_id = t.tenant_id AND r.tranche_id = t.id
-          WHERE t.id = $1 AND r.decision = 'continue'",
-    )
-    .bind(f.tranche0)
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("read the recorded review date");
-    assert_eq!(
-        review_at,
-        Some(reviewed_at),
-        "a continue records the review's own date on the tranche"
-    );
-    let (next_state, review_id) = tranche_state(&db, f.tenant, f.tranche1).await;
-    assert_eq!(
-        next_state, "authorised",
-        "continue authorises the next tranche"
-    );
-    assert!(review_id.is_some(), "the authorisation names its review");
+    assert_eq!(tranche_state(&db, f.tenant, f.tranche0).await.0, "planned");
+    assert_eq!(tranche_state(&db, f.tenant, f.tranche1).await.0, "planned");
+    assert_eq!(review_count(&db, f.tenant, f.tranche0).await, 0);
 
     // The other decisions are the other outcomes, each on its own tranche: a tranche close has
     // one review, so a second decision over the same row is refused by `review_refuses_a_second_review`.
@@ -301,7 +282,7 @@ async fn a_review_without_evidence_is_refused() {
         &mut tx,
         f.tenant,
         f.tranche0,
-        "continue",
+        "pause",
         &json!({ "baselines": {} }),
         None,
         f.reviewer,
@@ -331,10 +312,10 @@ async fn a_rebaseline_goes_through_change_control() {
     let db = support::TestDb::fresh().await;
     let f = fixture(&db).await;
 
-    // The review never touches the baseline.
-    review(&db, &f, f.tranche0, "continue")
+    // The review never touches the baseline (a pause exercises the review without the exit gate).
+    review(&db, &f, f.tranche0, "pause")
         .await
-        .expect("the review continues");
+        .expect("the review pauses");
     let (baseline,): (Option<Uuid>,) =
         sqlx::query_as("SELECT baseline_ref FROM programme_tranche WHERE id = $1")
             .bind(f.tranche0)
@@ -404,22 +385,26 @@ async fn a_project_in_a_planned_tranche_is_work_authorised() {
         "a planned tranche is work-authorised: {allowed:?}"
     );
 
-    // Only a retired tranche is refused.
-    sqlx::query("UPDATE programme_tranche SET state = 'retired' WHERE id = $1")
-        .bind(f.tranche1)
-        .execute(&db.super_pool)
-        .await
-        .expect("retire the tranche");
-    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let refused = spine::assert_project_tranche_authorised_tx(&mut tx, f.tenant, f.project).await;
-    tx.rollback().await.expect("rollback");
-    assert!(
-        matches!(
-            refused,
-            Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
-        ),
-        "a retired tranche does not authorise work: {refused:?}"
-    );
+    // Paused, stopped and retired tranches do not authorise work.
+    for state in ["paused", "stopped", "retired"] {
+        sqlx::query("UPDATE programme_tranche SET state = $2 WHERE id = $1")
+            .bind(f.tranche1)
+            .bind(state)
+            .execute(&db.super_pool)
+            .await
+            .expect("set tranche state");
+        let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+        let refused =
+            spine::assert_project_tranche_authorised_tx(&mut tx, f.tenant, f.project).await;
+        tx.rollback().await.expect("rollback");
+        assert!(
+            matches!(
+                refused,
+                Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
+            ),
+            "a {state} tranche does not authorise work: {refused:?}"
+        );
+    }
     let _ = f.programme;
 }
 
@@ -514,11 +499,11 @@ async fn review_count(db: &support::TestDb, tenant: TenantId, tranche: Uuid) -> 
 async fn review_refuses_a_second_review() {
     let db = support::TestDb::fresh().await;
     let f = fixture(&db).await;
-    review(&db, &f, f.tranche0, "continue")
+    review(&db, &f, f.tranche0, "pause")
         .await
         .expect("the first review");
 
-    let refused = review(&db, &f, f.tranche0, "pause").await;
+    let refused = review(&db, &f, f.tranche0, "stop").await;
     assert!(
         matches!(
             refused,
@@ -573,9 +558,11 @@ async fn continue_refuses_a_missing_next_tranche() {
     assert!(
         matches!(
             refused,
-            Err(PlanStoreError::Illegal(PlanError::NextTrancheMissing))
+            Err(PlanStoreError::Illegal(
+                PlanError::TrancheExitGateUnavailable { .. }
+            ))
         ),
-        "a continue with nothing to authorise is refused: {refused:?}"
+        "a continue is refused by the unavailable exit gate: {refused:?}"
     );
     assert_eq!(
         review_count(&db, f.tenant, f.tranche1).await,
@@ -599,12 +586,15 @@ async fn continue_refuses_a_next_tranche_not_planned() {
         .expect("authorise the next tranche out of band");
 
     let refused = review(&db, &f, f.tranche0, "continue").await;
-    match &refused {
-        Err(PlanStoreError::Illegal(PlanError::NextTrancheNotPlanned { state })) => {
-            assert_eq!(state, "authorised")
-        }
-        other => panic!("a continue needs a planned next tranche: {other:?}"),
-    }
+    assert!(
+        matches!(
+            refused,
+            Err(PlanStoreError::Illegal(
+                PlanError::TrancheExitGateUnavailable { .. }
+            ))
+        ),
+        "a continue is refused by the unavailable exit gate: {refused:?}"
+    );
     assert_eq!(
         review_count(&db, f.tenant, f.tranche0).await,
         0,
@@ -664,24 +654,24 @@ async fn continue_records_an_earlier_tranche_review_after_the_successor_closed()
         "tranche 2 was authorised by tranche 1's review"
     );
 
-    review(&db, &f, f.tranche0, "continue")
-        .await
-        .expect("the earlier tranche's continue review records after the successor closed");
+    let refused = review(&db, &f, f.tranche0, "continue").await;
+    assert!(
+        matches!(
+            refused,
+            Err(PlanStoreError::Illegal(
+                PlanError::TrancheExitGateUnavailable { .. }
+            ))
+        ),
+        "continue is refused by the unavailable exit gate: {refused:?}"
+    );
     assert_eq!(
         review_count(&db, f.tenant, f.tranche0).await,
-        1,
-        "the review row is recorded for the reviewed tranche"
+        0,
+        "the refused continue writes no review row"
     );
-    let (state0, _) = tranche_state(&db, f.tenant, f.tranche0).await;
-    assert_eq!(
-        state0, "closed",
-        "the reviewed tranche closes on its continue review"
-    );
+    assert_eq!(tranche_state(&db, f.tenant, f.tranche0).await.0, "planned");
     let (state1, _) = tranche_state(&db, f.tenant, f.tranche1).await;
-    assert_eq!(
-        state1, "closed",
-        "the already-closed successor keeps its state"
-    );
+    assert_eq!(state1, "closed", "the historical successor stays closed");
     let (state2_after, _) = tranche_state(&db, f.tenant, tranche2).await;
     assert_eq!(
         state2_after, "authorised",
@@ -717,18 +707,29 @@ async fn the_last_tranche_closes_terminally() {
     let db = support::TestDb::fresh().await;
     let f = fixture(&db).await;
     close_tranche(&db, &f, f.tranche0).await;
-    review(&db, &f, f.tranche1, "close")
-        .await
-        .expect("the last tranche closes without a successor");
-    let (state, review_id) = tranche_state(&db, f.tenant, f.tranche1).await;
-    assert_eq!(state, "closed", "a close records the terminal state");
-    assert!(review_id.is_none(), "a close authorises no successor");
+    let refused = review(&db, &f, f.tranche1, "close").await;
+    assert!(
+        matches!(
+            refused,
+            Err(PlanStoreError::Illegal(
+                PlanError::TrancheExitGateUnavailable { .. }
+            ))
+        ),
+        "a close is refused by the unavailable exit gate: {refused:?}"
+    );
+    assert_eq!(review_count(&db, f.tenant, f.tranche1).await, 0);
 
     let refused = fixture(&db).await;
-    match review(&db, &refused, refused.tranche0, "close").await {
-        Err(PlanStoreError::Illegal(PlanError::TrancheCloseNotTerminal)) => {}
-        other => panic!("a close with a later tranche is refused: {other:?}"),
-    }
+    let refused_close = review(&db, &refused, refused.tranche0, "close").await;
+    assert!(
+        matches!(
+            refused_close,
+            Err(PlanStoreError::Illegal(
+                PlanError::TrancheExitGateUnavailable { .. }
+            ))
+        ),
+        "a close is refused by the unavailable exit gate: {refused_close:?}"
+    );
     assert_eq!(
         review_count(&db, refused.tenant, refused.tranche0).await,
         0,
@@ -747,18 +748,21 @@ async fn a_stopped_last_tranche_closes_terminally() {
         .await
         .expect("the tranche stops");
     close_tranche(&db, &f, f.tranche0).await;
-    review(&db, &f, f.tranche1, "close")
-        .await
-        .expect("the terminal close follows the stop");
-    let (state, _) = tranche_state(&db, f.tenant, f.tranche1).await;
-    assert_eq!(
-        state, "closed",
-        "the terminal close records the closed state"
+    let refused = review(&db, &f, f.tranche1, "close").await;
+    assert!(
+        matches!(
+            refused,
+            Err(PlanStoreError::Illegal(
+                PlanError::TrancheExitGateUnavailable { .. }
+            ))
+        ),
+        "the terminal close is refused by the unavailable exit gate: {refused:?}"
     );
+    assert_eq!(tranche_state(&db, f.tenant, f.tranche1).await.0, "stopped");
     assert_eq!(
         review_count(&db, f.tenant, f.tranche1).await,
-        2,
-        "the stop and the close both stay on record"
+        1,
+        "only the stop remains on record"
     );
 }
 
@@ -774,7 +778,7 @@ async fn a_review_refuses_evidence_ids_that_do_not_resolve() {
         cited[class] = json!([Uuid::now_v7()]);
         let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
         let refused = spine::review_tranche_tx(
-            &mut tx, f.tenant, f.tranche0, "continue", &cited, None, f.reviewer,
+            &mut tx, f.tenant, f.tranche0, "pause", &cited, None, f.reviewer,
         )
         .await;
         tx.rollback().await.expect("rollback");
@@ -814,7 +818,7 @@ async fn a_review_refuses_an_unapproved_or_wrong_kind_baseline() {
     cited["baselines"] = json!([unapproved]);
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
     let refused = spine::review_tranche_tx(
-        &mut tx, f.tenant, f.tranche0, "continue", &cited, None, f.reviewer,
+        &mut tx, f.tenant, f.tranche0, "pause", &cited, None, f.reviewer,
     )
     .await;
     tx.rollback().await.expect("rollback");
@@ -849,7 +853,7 @@ async fn a_review_refuses_an_unapproved_or_wrong_kind_baseline() {
     cited["baselines"] = json!([foreign]);
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
     let refused = spine::review_tranche_tx(
-        &mut tx, f.tenant, f.tranche0, "continue", &cited, None, f.reviewer,
+        &mut tx, f.tenant, f.tranche0, "pause", &cited, None, f.reviewer,
     )
     .await;
     tx.rollback().await.expect("rollback");
@@ -907,21 +911,94 @@ async fn a_project_in_a_live_tranche_starts_without_an_authorisation_review() {
         "an authorised tranche starts its project without a review link: {allowed:?}"
     );
 
-    sqlx::query("UPDATE programme_tranche SET state = 'retired' WHERE id = $1")
+    for state in ["paused", "stopped", "retired"] {
+        sqlx::query("UPDATE programme_tranche SET state = $2 WHERE id = $1")
+            .bind(f.tranche1)
+            .bind(state)
+            .execute(&db.super_pool)
+            .await
+            .expect("set tranche state");
+        let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+        let refused =
+            spine::assert_project_tranche_authorised_tx(&mut tx, f.tenant, f.project).await;
+        tx.rollback().await.expect("rollback");
+        assert!(
+            matches!(
+                refused,
+                Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
+            ),
+            "a {state} tranche does not start its project: {refused:?}"
+        );
+    }
+    let _ = f.programme;
+}
+
+/// #4690: the shared automatic-start brake requires the closure turn AND `authorised`/
+/// `in_review`; planned, paused and stopped tranches are not auto-started, and a later
+/// authorised tranche is not started while an earlier tranche is still the closure turn.
+#[tokio::test]
+async fn automatic_start_gate_requires_closure_turn_and_authorisation() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let planned = spine::automatic_project_start_gate_tx(&mut tx, f.tenant, f.project).await;
+    tx.commit().await.expect("commit");
+    assert!(
+        matches!(
+            planned,
+            spine::AutomaticStartGate::NotClosureTurn {
+                number: 1,
+                turn: Some(0)
+            }
+        ),
+        "tranche 1 is not the closure turn while tranche 0 is live: {planned:?}"
+    );
+
+    sqlx::query("UPDATE programme_tranche SET state = 'closed' WHERE id = $1")
+        .bind(f.tranche0)
+        .execute(&db.super_pool)
+        .await
+        .expect("close tranche 0");
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let planned = spine::automatic_project_start_gate_tx(&mut tx, f.tenant, f.project).await;
+    tx.commit().await.expect("commit");
+    assert!(
+        matches!(
+            planned,
+            spine::AutomaticStartGate::TrancheNotAuthorised { ref state } if state == "planned"
+        ),
+        "closure turn planned is not auto-started: {planned:?}"
+    );
+
+    sqlx::query("UPDATE programme_tranche SET state = 'authorised' WHERE id = $1")
         .bind(f.tranche1)
         .execute(&db.super_pool)
         .await
-        .expect("retire the tranche");
+        .expect("authorise tranche 1");
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let refused = spine::assert_project_tranche_authorised_tx(&mut tx, f.tenant, f.project).await;
-    tx.rollback().await.expect("rollback");
-    assert!(
-        matches!(
-            refused,
-            Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
-        ),
-        "a retired tranche does not start its project: {refused:?}"
-    );
+    let allowed = spine::automatic_project_start_gate_tx(&mut tx, f.tenant, f.project).await;
+    tx.commit().await.expect("commit");
+    assert_eq!(allowed, spine::AutomaticStartGate::Allowed);
+
+    for state in ["paused", "stopped"] {
+        sqlx::query("UPDATE programme_tranche SET state = $2 WHERE id = $1")
+            .bind(f.tranche1)
+            .bind(state)
+            .execute(&db.super_pool)
+            .await
+            .expect("set tranche state");
+        let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+        let refused = spine::automatic_project_start_gate_tx(&mut tx, f.tenant, f.project).await;
+        tx.rollback().await.expect("rollback");
+        assert!(
+            matches!(
+                refused,
+                spine::AutomaticStartGate::TrancheNotAuthorised { .. }
+            ),
+            "a {state} closure turn is not auto-started: {refused:?}"
+        );
+    }
 }
 
 /// The seed asserts no authorisation of its own: every seeded tranche starts `planned`, and a

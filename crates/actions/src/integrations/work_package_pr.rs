@@ -659,7 +659,16 @@ async fn sequencing_gaps(
             tracing::error!(%error, action, "read the programme tranches");
             ActionError::internal()
         })?;
-    let mut live: Vec<i32> = tranches.iter().map(|tranche| tranche.number).collect();
+    let mut live: Vec<i32> = tranches
+        .iter()
+        .filter(|tranche| {
+            matches!(
+                tranche.state.as_str(),
+                "planned" | "authorised" | "in_review" | "closed"
+            )
+        })
+        .map(|tranche| tranche.number)
+        .collect();
     live.sort_unstable();
     live.dedup();
     if live.is_empty() {
@@ -674,9 +683,11 @@ async fn sequencing_gaps(
             })? {
             store::spine::ProjectTrancheState::Standalone => return Ok(Vec::new()),
             store::spine::ProjectTrancheState::Missing => None,
-            store::spine::ProjectTrancheState::State { number, state } => {
-                (state != "retired").then_some(number)
-            }
+            store::spine::ProjectTrancheState::State { number, state } => matches!(
+                state.as_str(),
+                "planned" | "authorised" | "in_review" | "closed"
+            )
+            .then_some(number),
         };
     if !project_tranche.is_some_and(|number| live.contains(&number)) {
         return Ok(vec![(

@@ -1425,7 +1425,7 @@ async fn a_tranche_review_without_evidence_is_refused() {
 
     let delegation = support::delegation_ref(&running, "dev:alice").await;
     let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
-    let input = json!({"id": id, "decision": "continue", "delegation_ref": delegation,
+    let input = json!({"id": id, "decision": "pause", "delegation_ref": delegation,
                        "document_id": document, "evidence": {}});
     let gate = support::review_gate(&running, "dev:alice", &input).await;
     let (status, refused) = running
@@ -1437,7 +1437,8 @@ async fn a_tranche_review_without_evidence_is_refused() {
         "{refused}"
     );
 
-    // U4: a `continue` authorises the next tranche, so the plan needs one to authorise.
+    // #4677/#4597 split: a continue review is refused unconditionally; no review row and no
+    // successor authorisation is written (to be restored by the engine exit gate).
     let (status, next) = running
         .invoke(
             "tranches.create",
@@ -1456,7 +1457,6 @@ async fn a_tranche_review_without_evidence_is_refused() {
         uuid::Uuid::parse_str(&id).expect("tranche id"),
     )
     .await;
-    // v1-tr2-2: the review names the snapshot it judged.
     evidence["snapshot_sha"] = json!("0123456789abcdef0123456789abcdef01234567");
     let input = json!({
         "id": id,
@@ -1466,11 +1466,14 @@ async fn a_tranche_review_without_evidence_is_refused() {
         "evidence": evidence
     });
     let gate = support::review_gate(&running, "dev:alice", &input).await;
-    let (status, reviewed) = running
+    let (status, refused) = running
         .invoke_approved("tranches.review", "dev:alice", input, None, gate)
         .await;
-    assert_eq!(status, 200, "{reviewed}");
-    assert_eq!(output(&reviewed)["state"], "closed");
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "tranche_exit_gate_unavailable",
+        "{refused}"
+    );
 }
 
 /// The cadence row and the stakeholder profile are T1's MSP rows; their actions are ordinary

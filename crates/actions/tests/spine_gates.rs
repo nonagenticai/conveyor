@@ -1191,10 +1191,10 @@ async fn a_resumed_tranche_reviews_again_and_authorises_its_successor() {
     // before the resume is refused and writes nothing.
     let refused =
         try_review_tranche(&pg, &running, &seeded, tranche1, "continue", &delegation).await;
-    let refused = refused.expect_err("a paused tranche's pause is its one review");
+    let refused = refused.expect_err("continue is refused while the exit gate is unavailable");
     assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(
-        refused.code, "tranche_already_reviewed",
+        refused.code, "tranche_exit_gate_unavailable",
         "{}",
         refused.detail
     );
@@ -1223,51 +1223,38 @@ async fn a_resumed_tranche_reviews_again_and_authorises_its_successor() {
     .expect("resume the tranche");
     assert_eq!(outcome.status, 200, "{}", outcome.body);
 
-    // The second, dated review — the programme's forward path — is recordable on the resumed
-    // tranche, and its `continue` authorises tranche 2 in the same write.
-    review_tranche(&pg, &running, &seeded, tranche1, "continue", &delegation).await;
-    let (state1, reviews1): (String, i64) = sqlx::query_as(
-        "SELECT state, (SELECT count(*) FROM programme_tranche_review
-                         WHERE tenant_id = $1 AND tranche_id = $2)
-           FROM programme_tranche WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(seeded.tenant_id)
-    .bind(tranche1)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("read tranche 1");
-    assert_eq!(state1, "closed", "the continue review closes the tranche");
+    // #4677/#4597 split: the resumed tranche still cannot continue/close until the engine
+    // exit gate exists; the resume itself works and no second review or successor authorisation
+    // is written (to be restored by the exit gate).
+    let refused =
+        try_review_tranche(&pg, &running, &seeded, tranche1, "continue", &delegation).await;
+    let refused = refused.expect_err("continue is refused until the engine exit gate exists");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(
-        reviews1, 2,
-        "the pause and the resumed continue are both on record"
+        refused.code, "tranche_exit_gate_unavailable",
+        "{}",
+        refused.detail
     );
-    let (state2, authorisation): (String, Option<Uuid>) = sqlx::query_as(
-        "SELECT state, authorisation_review_id FROM programme_tranche
-          WHERE tenant_id = $1 AND id = $2",
+    let (state1, reviews1, state2): (String, i64, String) = sqlx::query_as(
+        "SELECT t.state,
+                (SELECT count(*) FROM programme_tranche_review
+                  WHERE tenant_id = $1 AND tranche_id = t.id),
+                (SELECT state FROM programme_tranche
+                  WHERE tenant_id = $1 AND id = $2)
+           FROM programme_tranche t WHERE t.tenant_id = $1 AND t.id = $3",
     )
     .bind(seeded.tenant_id)
     .bind(tranche2)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("read tranche 2");
-    assert_eq!(
-        state2, "authorised",
-        "the continue review authorises tranche 2"
-    );
-    let latest: Uuid = sqlx::query_scalar(
-        "SELECT id FROM programme_tranche_review
-          WHERE tenant_id = $1 AND tranche_id = $2 AND decision = 'continue'",
-    )
-    .bind(seeded.tenant_id)
     .bind(tranche1)
     .fetch_one(&pg.super_pool)
     .await
-    .expect("the resumed continue review");
+    .expect("read tranche states");
     assert_eq!(
-        authorisation,
-        Some(latest),
-        "tranche 2 is authorised by the resumed review, never by the pause"
+        state1, "in_review",
+        "the resume keeps the tranche in review"
     );
+    assert_eq!(reviews1, 1, "only the pause review remains");
+    assert_eq!(state2, "planned", "no successor is authorised");
 }
 
 /// v1-tr2-2 — a tranche review must name the snapshot it judged. Evidence that carries the
@@ -1846,11 +1833,11 @@ async fn project_status(running: &support::Running, project: &str) -> String {
     text(&output(&body)["project"], "status")
 }
 
-/// #4677 — a paused tranche is still work-authorised (only a retired tranche refuses work), so
-/// a compliant project in it closes without a resume; the resume path stays covered by the
-/// delegated-rule test below.
+/// v1-tr2-1 — the defect: a paused tranche froze its projects and `projects.close` refused them
+/// `closure_tranche_not_authorised` forever. After the gate-approved resume the same close
+/// passes; `projects.close`'s accepted states are unchanged.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_compliant_project_closes_in_a_paused_tranche() {
+async fn a_compliant_project_closes_in_a_resumed_tranche() {
     let (pg, running, seeded) = running_fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
@@ -1872,12 +1859,44 @@ async fn a_compliant_project_closes_in_a_paused_tranche() {
     let gate = close_request(&running, &project, &delegation).await;
     approve(&running, &gate).await;
 
+    // The freeze the finding names: every close record is in place, and the paused tranche
+    // still refuses the close.
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_tranche_not_authorised", "{body}");
+
+    // Resume under its approved gate, then the same close passes.
+    let resume_gate = gate_approval(
+        &pg,
+        seeded.tenant_id,
+        TRANCHE_RESUME_GATE,
+        "approved",
+        &tranche.to_string(),
+        Some(("approve", "human")),
+    )
+    .await;
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        resume_request(seeded.user_id, tranche, resume_gate, None),
+    )
+    .await
+    .expect("resume the tranche");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(
+        output(&outcome.body)["state"],
+        "in_review",
+        "{}",
+        outcome.body
+    );
+
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(
         output(&body)["project"]["status"],
         "closed",
-        "a paused tranche does not freeze its project's close: {body}"
+        "the compliant close closes after the resume: {body}"
     );
     assert_eq!(project_status(&running, &project).await, "closed");
 }

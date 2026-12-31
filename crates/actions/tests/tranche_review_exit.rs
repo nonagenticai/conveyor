@@ -213,295 +213,136 @@ async fn a_pmp_closure_reads_every_baseline() {
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
 }
 
-/// @verify=UNLOCK.2
+/// @verify=UNLOCK.2 — #4677/#4597 split: continue and close are refused unconditionally
+/// until the engine exit gate exists; no review is recorded and no tranche moves.
 #[tokio::test(flavor = "multi_thread")]
-async fn closure_turn_is_the_lowest_unclosed_tranche_and_owner_decided() {
+async fn close_and_continue_reviews_are_refused_until_the_engine_exit_gate_exists() {
     let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Refused closing programme").await;
+    let tranche = create_last_tranche(&running, &programme).await;
     let delegation = support::delegation_ref(&running, "dev:alice").await;
+    let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
 
-    // Programme A: tranches 1-13 unclosed. A review of the higher tranche 13 is refused
-    // naming the lowest unclosed tranche (1).
-    let programme_a = create_programme(&running, "Turn programme").await;
-    let programme_a_id = Uuid::parse_str(&programme_a).expect("programme uuid");
-    let mut tranches = Vec::new();
-    for number in 1..=13 {
-        let id: Uuid = sqlx::query_scalar(
-            "INSERT INTO programme_tranche (tenant_id, programme_id, number, state)
-             VALUES ($1, $2, $3, 'planned') RETURNING id",
+    for decision in ["close", "continue"] {
+        let mut input = review_input(
+            &pg,
+            &seeded,
+            &tranche,
+            &delegation,
+            &document,
+            json!([{"criterion": "definition set accepted", "met": true,
+                    "evidence": "the definition set is accepted"}]),
         )
-        .bind(seeded.tenant_id)
-        .bind(programme_a_id)
-        .bind(number)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("insert the tranche");
-        tranches.push(id);
-    }
-    let higher = tranches[12];
-    let document = support::tranche_review_document(&running, "dev:alice", &programme_a).await;
-    for decision in ["continue", "close"] {
-        let mut evidence = support::tranche_review_evidence(&pg, &seeded, higher).await;
-        evidence["snapshot_sha"] = json!("0123456789abcdef0123456789abcdef01234567");
-        let input = json!({
-            "id": higher,
-            "decision": decision,
-            "delegation_ref": delegation,
-            "document_id": document,
-            "evidence": evidence,
-        });
+        .await;
+        input["decision"] = json!(decision);
         let gate = support::review_gate(&running, "dev:alice", &input).await;
         let (status, refused) = running
             .invoke_approved("tranches.review", "dev:alice", input, None, gate)
             .await;
-        assert_eq!(status, 409, "{decision} out of turn: {refused}");
+        assert_eq!(status, 409, "{decision}: {refused}");
+        assert_eq!(
+            refused["type"], "tranche_exit_gate_unavailable",
+            "{decision}: {refused}"
+        );
         let text = refused.to_string();
-        assert!(text.contains("tranche_not_closure_turn"), "{text}");
-        assert!(text.contains("tranche 1"), "names tranche 1: {text}");
-        assert!(text.contains("lowest-numbered unclosed tranche"), "{text}");
+        assert!(text.contains("#4677/#4597"), "{decision}: {text}");
+        assert!(text.contains("not built yet"), "{decision}: {text}");
+        assert!(
+            text.contains("closing/continuing is refused"),
+            "{decision}: {text}"
+        );
     }
-
-    // Programme B: a single tranche 0. A close approved by a rule decision (not a person) is
-    // refused; the human-approved close succeeds.
-    let programme_b = create_programme(&running, "Owner-decided programme").await;
-    let programme_b_id = Uuid::parse_str(&programme_b).expect("programme uuid");
-    let tranche: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme_tranche (tenant_id, programme_id, number, state)
-         VALUES ($1, $2, 0, 'planned') RETURNING id",
+    let state: (String, Option<Uuid>) = sqlx::query_as(
+        "SELECT state, authorisation_review_id FROM programme_tranche WHERE tenant_id = $1 AND id = $2",
     )
     .bind(seeded.tenant_id)
-    .bind(programme_b_id)
+    .bind(Uuid::parse_str(&tranche).expect("tranche uuid"))
     .fetch_one(&pg.super_pool)
     .await
-    .expect("insert tranche 0");
-    let document_b = support::tranche_review_document(&running, "dev:alice", &programme_b).await;
-    let mut evidence = support::tranche_review_evidence(&pg, &seeded, tranche).await;
-    evidence["snapshot_sha"] = json!("0123456789abcdef0123456789abcdef01234567");
-    let input = json!({
-        "id": tranche,
-        "decision": "close",
-        "delegation_ref": delegation,
-        "document_id": document_b,
-        "evidence": evidence,
-    });
-    let target = conveyor_actions::spine::tranche_review_target(tranche);
-    let reviewer = support::reviewer_id(&pg).await;
-    let approval: Uuid = sqlx::query_scalar(
-        "INSERT INTO approval (tenant_id, gate, kind, status, meta)
-         VALUES ($1, 'tranches.review', 'action', 'approved', jsonb_build_object('target', $2::text))
-         RETURNING id",
-    )
-    .bind(seeded.tenant_id)
-    .bind(&target)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("insert the rule approval");
-    sqlx::query(
-        "INSERT INTO approval_decision (tenant_id, approval_id, approver_id, decision, decided_by_kind)
-         VALUES ($1, $2, $3, 'approve', 'rule')",
-    )
-    .bind(seeded.tenant_id)
-    .bind(approval)
-    .bind(reviewer)
-    .execute(&pg.super_pool)
-    .await
-    .expect("insert the rule decision");
-    let (status, refused) = running
-        .invoke_approved(
-            "tranches.review",
-            "dev:alice",
-            input.clone(),
-            None,
-            approval,
-        )
-        .await;
-    assert_eq!(status, 409, "a rule-decided close: {refused}");
-    assert!(
-        refused
-            .to_string()
-            .contains("tranche_close_human_decision_required"),
-        "{refused}"
-    );
-
-    let gate = support::review_gate(&running, "dev:alice", &input).await;
-    let (status, body) = running
-        .invoke_approved("tranches.review", "dev:alice", input, None, gate)
-        .await;
-    assert_eq!(status, 200, "the human-decided close records: {body}");
-    assert_eq!(output(&body)["state"], "closed", "{body}");
+    .expect("read the tranche state");
+    assert_eq!(state, ("planned".to_owned(), None));
 }
 
-/// @verify=UNLOCK.3
+/// @verify=UNLOCK.3 — no caller-supplied `tranche_exit` combination (missing, malformed,
+/// fabricated green members, mismatched snapshot, or empty evidence) gets past the refusal;
+/// there is no green path through the engine until the follow-up exit gate exists.
 #[tokio::test(flavor = "multi_thread")]
-async fn exit_gate_is_judged_at_the_accepted_snapshot_sha_in_the_engine() {
+async fn no_caller_supplied_exit_evidence_gets_past_the_refusal() {
     let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Evidence cannot pass programme").await;
+    let tranche = create_last_tranche(&running, &programme).await;
     let delegation = support::delegation_ref(&running, "dev:alice").await;
+    let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
+    let sha = "0123456789abcdef0123456789abcdef01234567";
 
-    fn git_sha(args: &[&str]) -> Option<String> {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let out = std::process::Command::new("git")
-            .arg("-C")
-            .arg(root)
-            .args(args)
-            .output()
-            .ok()?;
-        if !out.status.success() {
-            return None;
-        }
-        Some(String::from_utf8_lossy(&out.stdout).trim().to_owned())
-    }
-    let tip = git_sha(&["rev-parse", "HEAD"]).expect("the test checkout has a HEAD commit");
-    let older = git_sha(&["rev-parse", "HEAD~1"])
-        .filter(|sha| *sha != tip)
-        .unwrap_or_else(|| tip.clone());
-
-    async fn make_case(
-        running: &support::Running,
-        pg: &support::Pg,
-        seeded: &support::Seeded,
-        name: &str,
-    ) -> (String, Uuid, String, String) {
-        let programme = create_programme(running, name).await;
-        let programme_id = Uuid::parse_str(&programme).expect("programme uuid");
-        let tranche: Uuid = sqlx::query_scalar(
-            "INSERT INTO programme_tranche (tenant_id, programme_id, number, state)
-             VALUES ($1, $2, 0, 'planned') RETURNING id",
-        )
-        .bind(seeded.tenant_id)
-        .bind(programme_id)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("insert tranche 0");
-        let key = format!("M-{}", Uuid::now_v7().simple());
-        sqlx::query(
-            "INSERT INTO project (tenant_id, key, name, status, programme_id, tranche_id)
-             VALUES ($1, $2, 'Exit member', 'active', $3, $4)",
-        )
-        .bind(seeded.tenant_id)
-        .bind(&key)
-        .bind(programme_id)
-        .bind(tranche)
-        .execute(&pg.super_pool)
-        .await
-        .expect("insert the member project");
-        let document = support::tranche_review_document(running, "dev:alice", &programme).await;
-        (programme, tranche, key, document)
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    async fn close_input(
-        pg: &support::Pg,
-        seeded: &support::Seeded,
-        tranche: Uuid,
-        document: &str,
-        delegation: &str,
-        key: &str,
-        snapshot: &str,
-        main_sha: &str,
-        floor_sha: &str,
-    ) -> Value {
-        let mut evidence = support::tranche_review_evidence(pg, seeded, tranche).await;
-        evidence["snapshot_sha"] = json!(snapshot);
-        let mut members = serde_json::Map::new();
-        members.insert(
-            key.to_owned(),
-            json!({
-                "verdict": "green",
-                "checks": [{"id": "member-project", "result": "pass"}],
-                "snapshot": {"git_sha": snapshot},
-            }),
-        );
-        evidence["tranche_exit"] = json!({
-            "snapshot_sha": snapshot,
-            "main_sha": main_sha,
-            "floor_sha": floor_sha,
-            "members": Value::Object(members),
-        });
+    let mut fabricated_members = serde_json::Map::new();
+    fabricated_members.insert(
+        "M-anything".to_owned(),
         json!({
-            "id": tranche,
-            "decision": "close",
-            "delegation_ref": delegation,
-            "document_id": document,
-            "evidence": evidence,
-        })
+            "verdict": "green",
+            "checks": [{"id": "member-project", "result": "pass"}],
+            "snapshot": {"git_sha": sha},
+        }),
+    );
+    let variants: Vec<(&str, Value)> = vec![
+        (
+            "missing tranche_exit",
+            json!({
+                "id": tranche, "decision": "close", "delegation_ref": delegation,
+                "document_id": document,
+                "evidence": support::tranche_review_evidence(&pg, &seeded, Uuid::parse_str(&tranche).expect("tranche uuid")).await,
+            }),
+        ),
+        (
+            "empty evidence",
+            json!({
+                "id": tranche, "decision": "close", "delegation_ref": delegation,
+                "document_id": document, "evidence": {},
+            }),
+        ),
+        (
+            "fabricated green members",
+            json!({
+                "id": tranche, "decision": "close", "delegation_ref": delegation,
+                "document_id": document,
+                "evidence": {
+                    "baselines": [], "benefit_status": [], "risk_register": [],
+                    "blueprint_alignment": [], "snapshot_sha": sha,
+                    "tranche_exit": {
+                        "snapshot_sha": sha, "main_sha": sha, "floor_sha": sha,
+                        "members": Value::Object(fabricated_members.clone()),
+                    },
+                },
+            }),
+        ),
+        (
+            "fabricated continue evidence",
+            json!({
+                "id": tranche, "decision": "continue", "delegation_ref": delegation,
+                "document_id": document,
+                "evidence": {
+                    "snapshot_sha": sha,
+                    "tranche_exit": {
+                        "snapshot_sha": sha, "main_sha": sha, "floor_sha": sha,
+                        "members": Value::Object(fabricated_members.clone()),
+                    },
+                },
+            }),
+        ),
+    ];
+    for (name, input) in variants {
+        let gate = support::review_gate(&running, "dev:alice", &input).await;
+        let (status, refused) = running
+            .invoke_approved("tranches.review", "dev:alice", input, None, gate)
+            .await;
+        assert_eq!(status, 409, "{name}: {refused}");
+        assert_eq!(
+            refused["type"], "tranche_exit_gate_unavailable",
+            "{name}: {refused}"
+        );
+        assert!(
+            refused.to_string().contains("#4677/#4597"),
+            "{name}: {refused}"
+        );
     }
-
-    // An accepted snapshot sha that is an ancestor of main (not the tip) and at or after the
-    // round floor, with every member receipt green at that sha: the review is accepted.
-    let (_p, tranche, key, document) = make_case(&running, &pg, &seeded, "Accepted snapshot").await;
-    let input = close_input(
-        &pg,
-        &seeded,
-        tranche,
-        &document,
-        &delegation,
-        &key,
-        &older,
-        &tip,
-        &older,
-    )
-    .await;
-    let gate = support::review_gate(&running, "dev:alice", &input).await;
-    let (status, body) = running
-        .invoke_approved("tranches.review", "dev:alice", input, None, gate)
-        .await;
-    assert_eq!(status, 200, "accepted snapshot sha: {body}");
-    assert_eq!(output(&body)["state"], "closed", "{body}");
-
-    // A snapshot sha that is not an ancestor of main is refused.
-    let (_p, tranche, key, document) =
-        make_case(&running, &pg, &seeded, "Non-ancestor snapshot").await;
-    let not_ancestor_main = if older != tip {
-        older.clone()
-    } else {
-        "0".repeat(40)
-    };
-    let input = close_input(
-        &pg,
-        &seeded,
-        tranche,
-        &document,
-        &delegation,
-        &key,
-        &tip,
-        &not_ancestor_main,
-        &tip,
-    )
-    .await;
-    let gate = support::review_gate(&running, "dev:alice", &input).await;
-    let (status, refused) = running
-        .invoke_approved("tranches.review", "dev:alice", input, None, gate)
-        .await;
-    assert_eq!(status, 409, "a non-ancestor sha is refused: {refused}");
-    let text = refused.to_string();
-    assert!(text.contains("tranche_exit_gate_refused"), "{text}");
-    assert!(text.contains("not in main's ancestry"), "{text}");
-
-    // A snapshot sha older than the round floor is refused.
-    let (_p, tranche, key, document) =
-        make_case(&running, &pg, &seeded, "Pre-floor snapshot").await;
-    let floor = if older != tip {
-        tip.clone()
-    } else {
-        "f".repeat(40)
-    };
-    let input = close_input(
-        &pg,
-        &seeded,
-        tranche,
-        &document,
-        &delegation,
-        &key,
-        &older,
-        &tip,
-        &floor,
-    )
-    .await;
-    let gate = support::review_gate(&running, "dev:alice", &input).await;
-    let (status, refused) = running
-        .invoke_approved("tranches.review", "dev:alice", input, None, gate)
-        .await;
-    assert_eq!(status, 409, "a pre-floor sha is refused: {refused}");
-    let text = refused.to_string();
-    assert!(text.contains("tranche_exit_gate_refused"), "{text}");
-    assert!(text.contains("older than the round floor"), "{text}");
 }

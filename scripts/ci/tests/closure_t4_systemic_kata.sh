@@ -7,31 +7,27 @@
 #   bash scripts/ci/tests/closure_t4_systemic_kata.sh CLOWN.T4.2
 #   bash scripts/ci/tests/closure_t4_systemic_kata.sh CLOWN.T4.3
 #
-# #3066: the three T4 systemic and kata P1 findings were delivered on this branch. On the
-# 2026-12-30 live record the T4 closure review is superseded (output-01a2c243-772a-72eb-b0f1-
-# 89dcf0337bc2) and leaves no open item: each finding is recorded as discharged on current
-# evidence (commit fa0ba44ac and its test). The OPEN T4 unit #3066 still owns the delivered work.
-# Each scenario checks the ledger has no open item naming its finding and that the superseding
-# closure-review page records the discharge, or (if an open item is present) requires it to be
-# carried by OPEN + `unit` + `T4` #3066 rather than former CLOSED carrier #2091; a CLOSED-carrier
-# temp fixture is refused; and the delivered Rust tests and source paths are witnessed statically
-# (the compile/test verdict is preflight; this harness is offline and runs no cargo).
+# #3066: the three T4 systemic and kata P1 findings were delivered on this branch and the
+# closure-review items in `docs/evidence/closure-open-items.json` are carried by this OPEN T4
+# unit rather than former CLOSED carrier #2091. Each scenario resolves the ledger carrier for
+# its finding against the retained issue registry (and the owners supplement
+# `docs/evidence/closure-open-owners.json` for units newer than the registry snapshot), requires
+# OPEN + `unit` + `T4`, verifies a CLOSED-carrier temp fixture is refused, and statically
+# witnesses the delivered Rust tests and source paths (the compile/test verdict is preflight;
+# this harness is offline and runs no cargo).
 #
-# @verify=CLOWN.T4.1 — v1-p6-2: the T4 superseding review records v1-p6-2 discharged (or the
-#                      ledger item is carried by OPEN T4 unit #3066), the T4 coach gate
-#                      self-test maps and asserts its clauses, and the systemic-class kata
-#                      delivery tests (one measured kata, no pinned instrument escalates,
+# @verify=CLOWN.T4.1 — v1-p6-2: the ledger item is carried by OPEN T4 unit #3066, the T4 coach
+#                      gate self-test maps and asserts its clauses, and the systemic-class
+#                      kata delivery tests (one measured kata, no pinned instrument escalates,
 #                      transient opens none, held-out measurement, adoption not self-approved)
 #                      plus the coach/kata source witnesses exist.
-# @verify=CLOWN.T4.2 — v1-p6-4: the T4 superseding review records v1-p6-4 discharged (or the
-#                      ledger item is carried by OPEN T4 unit #3066), and the distinct-signature
-#                      tests (card-level count never suppresses, live-run skip preserves distinct
-#                      signatures, repeat escalates instead of a second card) plus the
-#                      coach/board-pull source witnesses exist.
-# @verify=CLOWN.T4.3 — v1-p6-5: the T4 superseding review records v1-p6-5 discharged (or the
-#                      ledger item is carried by OPEN T4 unit #3066), and the flow-input
-#                      interruption tests (gate timeout, stale lease, every failing terminal
-#                      state, flow cause/signature, move events) plus the
+# @verify=CLOWN.T4.2 — v1-p6-4: the ledger item is carried by OPEN T4 unit #3066, and the
+#                      distinct-signature tests (card-level count never suppresses, live-run
+#                      skip preserves distinct signatures, repeat escalates instead of a second
+#                      card) plus the coach/board-pull source witnesses exist.
+# @verify=CLOWN.T4.3 — v1-p6-5: the ledger item is carried by OPEN T4 unit #3066, and the
+#                      flow-input interruption tests (gate timeout, stale lease, every failing
+#                      terminal state, flow cause/signature, move events) plus the
 #                      coach/invoke/board-pull/store-migrate source witnesses exist.
 set -uo pipefail
 
@@ -109,37 +105,8 @@ for row in ledger.get("reviews", []):
             problems.append(
                 f"{row.get('review')} :: {token} item is not a P1 text: {text[:60]!r}"
             )
-superseding = []
 if found == 0:
-    # The 2026-12-30 live record supersedes the T4 closure review and lists the discharged
-    # findings on its closure-review page rather than as open items.
-    import glob
-    token_re = re.compile(
-        r"(?<![A-Za-z0-9_-])" + re.escape(token) + r"(?![A-Za-z0-9_-])"
-    )
-    for path in sorted(glob.glob("docs/design/docs/output-*.html")):
-        page = open(path, encoding="utf-8").read()
-        if 'data-provenance-kind="closure-review"' not in page:
-            continue
-        title = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
-        if title is None or "T4 Kanban coach (superseding" not in title.group(1):
-            continue
-        if token_re.search(page):
-            superseding.append(path)
-    if not superseding:
-        problems.append(
-            f"neither the ledger nor a T4 superseding closure-review page records {token}"
-        )
-    else:
-        page = open(superseding[0], encoding="utf-8").read()
-        if not re.search(r"resolved at[^<]*<code>fa0ba44ac", page):
-            problems.append(
-                f"{superseding[0]} does not record {token} resolved at fa0ba44ac"
-            )
-        if "docs/evidence/v1-conformance-findings.json" not in page:
-            problems.append(
-                f"{superseding[0]} does not cite docs/evidence/v1-conformance-findings.json"
-            )
+    problems.append(f"the ledger records no closure-review item naming {token}")
 
 row = rows.get(issue)
 source = "registry"
@@ -161,10 +128,7 @@ else:
 if problems:
     print("; ".join(problems[:10]))
     raise SystemExit(1)
-if found:
-    print(f"the {token} item(s) ({found}) are carried by OPEN T4 unit #{issue}")
-else:
-    print(f"{token} is discharged in the T4 superseding review ({superseding[0]}) with OPEN unit #{issue}")
+print(f"the {token} item(s) ({found}) are carried by OPEN T4 unit #{issue}")
 PY
 }
 
@@ -196,12 +160,7 @@ for row in ledger.get("reviews", []):
             item["carrier"] = f"issue:{former}"
             mutated = True
 if not mutated:
-    # The superseding review leaves no open item to mutate: inject the finding as an open
-    # ledger item carried by the former closed carrier; the witness must refuse it.
-    row = ledger["reviews"][0]
-    row.setdefault("items", []).append(
-        {"text": f"{token} (P1) — fixture item carried by closed #{former}", "carrier": f"issue:{former}"}
-    )
+    raise SystemExit(f"no ledger item names {token} to mutate")
 with open(sys.argv[2], "w", encoding="utf-8") as handle:
     json.dump(ledger, handle)
 PY
@@ -391,7 +350,7 @@ clown_t4_1() {
     "held_out_scores_tx" "kata_self_approval" "\"kata.measure\""
 
   if [ "$cur_fail" -eq 0 ]; then
-    echo "ok: CLOWN.T4.1 v1-p6-2 is discharged in the T4 superseding review (OPEN unit #3066) and the measured-kata/held-out/adoption witnesses exist"
+    echo "ok: CLOWN.T4.1 v1-p6-2 is carried by OPEN T4 unit #3066 and the measured-kata/held-out/adoption witnesses exist"
   fi
 }
 
@@ -418,7 +377,7 @@ clown_t4_2() {
     "no per-card breadth cap and no live-run skip" "coach_skipped" "\"coach.interrupt\""
 
   if [ "$cur_fail" -eq 0 ]; then
-    echo "ok: CLOWN.T4.2 v1-p6-4 is discharged in the T4 superseding review (OPEN unit #3066) and the distinct-signature/no-suppression witnesses exist"
+    echo "ok: CLOWN.T4.2 v1-p6-4 is carried by OPEN T4 unit #3066 and the distinct-signature/no-suppression witnesses exist"
   fi
 }
 
@@ -471,7 +430,7 @@ clown_t4_3() {
     "0091_coach_interruption_trigger.sql" "(91, \"coach interruption trigger\""
 
   if [ "$cur_fail" -eq 0 ]; then
-    echo "ok: CLOWN.T4.3 v1-p6-5 is discharged in the T4 superseding review (OPEN unit #3066) and the flow-input interruption witnesses exist"
+    echo "ok: CLOWN.T4.3 v1-p6-5 is carried by OPEN T4 unit #3066 and the flow-input interruption witnesses exist"
   fi
 }
 

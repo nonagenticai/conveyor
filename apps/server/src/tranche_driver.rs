@@ -46,6 +46,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use conveyor_actions::board::projects::{StartOutcome, handoff_project_start};
 use conveyor_domain::TenantId;
+use conveyor_store::spine::{AutomaticStartGate, automatic_start_gate_for_tranche};
 use conveyor_store::{approval as approval_store, begin_scoped};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -492,8 +493,7 @@ async fn advance_tranche(
     // #4677 brake: every non-retired tranche is work-authorised for human/session work, but
     // this unattended pass auto-starts only the closure turn whose state is authorised/in_review
     // and at most MAX_AUTO_STARTS_PER_TRANCHE_PASS members per tranche per pass.
-    let in_closure_turn = closure_turn == Some(tranche.number);
-    let tranche_authorised = ACTIVE_TRANCHE_STATES.contains(&tranche.state.as_str());
+    let start_gate = automatic_start_gate_for_tranche(tranche.number, &tranche.state, closure_turn);
     let mut start_attempts = 0usize;
     let order = order_members(&members, &prerequisites);
     for project_id in order {
@@ -543,26 +543,39 @@ async fn advance_tranche(
             });
             continue;
         }
-        if !in_closure_turn {
-            skipped.push(ProjectSkip {
-                project_id,
-                key: member.key.clone(),
-                reason: SkipReason::NotClosureTurn {
-                    tranche: tranche.number,
-                    closure_turn,
-                },
-            });
-            continue;
-        }
-        if !tranche_authorised {
-            skipped.push(ProjectSkip {
-                project_id,
-                key: member.key.clone(),
-                reason: SkipReason::TrancheNotAuthorised {
-                    state: tranche.state.clone(),
-                },
-            });
-            continue;
+        match &start_gate {
+            AutomaticStartGate::Allowed | AutomaticStartGate::Standalone => {}
+            AutomaticStartGate::Missing => {
+                skipped.push(ProjectSkip {
+                    project_id,
+                    key: member.key.clone(),
+                    reason: SkipReason::TrancheNotAuthorised {
+                        state: "missing".to_owned(),
+                    },
+                });
+                continue;
+            }
+            AutomaticStartGate::NotClosureTurn { .. } => {
+                skipped.push(ProjectSkip {
+                    project_id,
+                    key: member.key.clone(),
+                    reason: SkipReason::NotClosureTurn {
+                        tranche: tranche.number,
+                        closure_turn,
+                    },
+                });
+                continue;
+            }
+            AutomaticStartGate::TrancheNotAuthorised { state } => {
+                skipped.push(ProjectSkip {
+                    project_id,
+                    key: member.key.clone(),
+                    reason: SkipReason::TrancheNotAuthorised {
+                        state: state.clone(),
+                    },
+                });
+                continue;
+            }
         }
         if start_attempts >= MAX_AUTO_STARTS_PER_TRANCHE_PASS {
             skipped.push(ProjectSkip {

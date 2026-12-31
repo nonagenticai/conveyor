@@ -136,6 +136,12 @@ t10_1() {
     echo "FAIL: CLOWN.T10.1 v1-p83-1 is not carried by OPEN T10 unit #$unit" >&2; fail=1
     return
   fi
+  # #4677 witness equivalence: the pre-unlock witness
+  # a_project_cannot_start_on_a_tranche_without_an_authorisation_review asserted that a bare
+  # authorised state without a review link was refused. The owner's unlock ruling removed that
+  # link requirement (planned/live tranches are work-authorised), so the equivalent present
+  # witness is the planned/live work-authorisation pair below, which now also asserts the
+  # paused/stopped/retired refusal (closure_tranche_not_authorised remains in programme.rs).
   grep -qF -- "fn a_project_in_a_planned_tranche_is_work_authorised(" crates/store/tests/tranche_review.rs 2>/dev/null || missing="$missing crates/store/tests/tranche_review.rs:a_project_in_a_planned_tranche_is_work_authorised"
   grep -qF -- "fn a_project_in_a_live_tranche_starts_without_an_authorisation_review(" crates/store/tests/tranche_review.rs 2>/dev/null || missing="$missing crates/store/tests/tranche_review.rs:a_project_in_a_live_tranche_starts_without_an_authorisation_review"
   grep -qF -- "fn a_review_refuses_an_unapproved_or_wrong_kind_baseline(" crates/store/tests/tranche_review.rs 2>/dev/null || missing="$missing crates/store/tests/tranche_review.rs:a_review_refuses_an_unapproved_or_wrong_kind_baseline"

@@ -284,8 +284,8 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
                 ),
             )
         }
-        PlanStoreError::Illegal(PlanError::TrancheExitGateRefused { detail }) => {
-            ActionError::new(409, "tranche_exit_gate_refused", detail)
+        PlanStoreError::Illegal(PlanError::TrancheExitGateUnavailable { detail }) => {
+            ActionError::new(409, "tranche_exit_gate_unavailable", detail)
         }
         PlanStoreError::Illegal(PlanError::TrancheExitSetUnmet { criterion }) => invalid(
             "evidence",
@@ -4647,6 +4647,15 @@ async fn tranches_review(
     // exact tranche review the gate authorises.
     let target = target_tranches_review(&input)
         .map_err(|detail| invalid("input", "invalid_value", &detail))?;
+    // #4677 split: the engine exit gate is not built yet. Continue/close are refused
+    // unconditionally, before any caller-supplied evidence or tranche_exit block is read.
+    if matches!(input.decision.trim(), "continue" | "close") {
+        return Err(ActionError::new(
+            409,
+            "tranche_exit_gate_unavailable",
+            "#4677/#4597: the engine tranche exit gate is not built yet; tranche closing/continuing is refused until it exists",
+        ));
+    }
     let approval_id = crate::control::approvals::require_approval_tx(
         &mut *tx,
         &ctx,

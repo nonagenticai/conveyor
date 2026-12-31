@@ -220,7 +220,7 @@ class StatusTruthTests(unittest.TestCase):
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         passed = {r["id"]: r["result"] for r in receipt.get("checks", [])}
-        p1_pass = passed.get("BLOG-PROGRAMME-capability-gate") == "pass"
+        p1_pass = receipt.get("verdict") == "green"
         gap = json.loads(GAP.read_text(encoding="utf-8"))
         p2_pass = gap.get("state") == "CLOSED"
         self.assertTrue(p1_pass, "P1 receipt is not green")

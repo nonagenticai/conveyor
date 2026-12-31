@@ -11196,7 +11196,7 @@ fn spine_samples() -> Vec<Sample> {
                     "evidence": {},
                 })
             });
-            expecting(sample, 422)
+            expecting(sample, 409)
         },
         {
             let mut sample = plain("tranches.list", json!({}), None);

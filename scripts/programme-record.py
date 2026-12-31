@@ -68,8 +68,10 @@ A create whose read input is the created row's id needs no --read-id-from-output
 READBACK_ID_FROM_OUTPUT table supplies the field, unless --read-input (or an explicit
 --read-id-from-output) overrides it.
 
-Tranche exit gate: a passing `tranches.review` (`continue` or `close`) and every
-`tranches.authorise` require `--gate-snapshot DIR` (a fresh snapshot, built BEFORE the write)
+Tranche exit gate pre-check (reporting only; the engine is authoritative): #4677/#4597
+currently refuses every `tranches.review` continue/close and `tranches.authorise` in the
+engine until the engine exit gate is built. The script-side gate below remains the operator's
+pre-check and requires `--gate-snapshot DIR` (a fresh snapshot, built BEFORE the write)
 and `--gate-head-sha SHA` (the fresh head the snapshot must be at, for example
 `$(git rev-parse origin/main)`), and run `scripts/check-tranche-exit.py`'s shared gate
 (`scripts/tranche_exit_gate.py`) over the reviewed tranche — resolved by `input.id` for a
@@ -793,6 +795,11 @@ if stdout_log in ("before", "only"):
     }))
 if stdout_log == "only":
     sys.exit(0)
+if name == "tranches.review" and os.environ.get("PROGRAMME_RECORD_ENGINE_REFUSE") == "tranches.review":
+    decision = payload.get("decision") if isinstance(payload, dict) else None
+    if decision in ("continue", "close"):
+        print("tranche_exit_gate_unavailable: #4677/#4597: the engine tranche exit gate is not built yet; tranche closing/continuing is refused until it exists", file=sys.stderr)
+        sys.exit(1)
 if name and os.environ.get("PROGRAMME_RECORD_EMPTY") == name:
     print("null")
 elif name == "documents.compose":
@@ -818,7 +825,7 @@ def self_test():
     cleared = (
         "CONVEYOR_SSH_KEY", "CONVEYOR_HOST", "CONVEYOR_NAMESPACE", "CONVEYOR_DEPLOY",
         "TENANT", "PROGRAMME_RECORD_CMD", "PROGRAMME_RECORD_LOG", "PROGRAMME_RECORD_EMPTY",
-        "PROGRAMME_RECORD_STDOUT_LOG", "CONVEYOR_SSH_ACCEPT_NEW",
+        "PROGRAMME_RECORD_STDOUT_LOG", "PROGRAMME_RECORD_ENGINE_REFUSE", "CONVEYOR_SSH_ACCEPT_NEW",
     )
     failures = []
     total = 0
@@ -1256,6 +1263,33 @@ def self_test():
         ),
     )
     gate_receipt()
+
+    def verify_engine_refusal(completed):
+        text = completed.stdout + completed.stderr
+        problems = []
+        if "tranche_exit_gate_unavailable" not in text:
+            problems.append("the CLI did not surface the engine's typed refusal")
+        if "#4677/#4597" not in text:
+            problems.append("the refusal does not name the issue")
+        if "tranches.review_list" in actions():
+            problems.append("a read-back ran after the refusal")
+        return problems
+
+    for decision in ("continue", "close"):
+        cli_argv = [
+            "--action", "tranches.review",
+            "--input", json.dumps({"id": "tranche-1", "decision": decision}),
+            "--read-input", '{"programme_id":"p1"}',
+            "--evidence", evidence,
+            *gate_argv,
+        ]
+        run_case(
+            f"engine exit gate refuses a {decision} review through the CLI",
+            cli_argv,
+            dict(fake_env, PROGRAMME_RECORD_ENGINE_REFUSE="tranches.review"),
+            False,
+            verify_engine_refusal,
+        )
 
     def verify_quiet_read(completed):
         problems = []

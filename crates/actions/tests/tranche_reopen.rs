@@ -2184,6 +2184,50 @@ async fn every_non_retired_tranche_is_work_authorised() {
         ),
         "a retired tranche is refused: {refused:?}"
     );
+
+    // Paused and stopped tranches refuse activation and work authorisation as well.
+    for (number, state) in [(18u32, "paused"), (19u32, "stopped")] {
+        let id = tranche(&pg, seeded.tenant_id, programme, number, state).await;
+        let project: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name, status, programme_id, tranche_id, project_type_code)
+             VALUES ($1, $2, 'Refused project', 'draft', $3, $4, 'delivery') RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(format!("WA-{}", Uuid::now_v7().simple()))
+        .bind(programme)
+        .bind(id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("insert the refused project");
+        let (status, refused) = running
+            .invoke(
+                "projects.activate",
+                "dev:alice",
+                json!({"id": project}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 409, "{state}: {refused}");
+        assert_eq!(
+            refused["type"], "tranche_not_authorised",
+            "{state}: {refused}"
+        );
+        let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+        let refused =
+            spine::assert_project_tranche_authorised_tx(&mut tx, seeded.tenant, project).await;
+        tx.rollback().await.expect("rollback");
+        assert!(
+            matches!(
+                refused,
+                Err(spine::PlanStoreError::Illegal(
+                    conveyor_domain::spine::PlanError::TrancheNotAuthorised
+                ))
+            ),
+            "a {state} tranche is refused: {refused:?}"
+        );
+    }
 }
 
 /// @verify=UNLOCK.6

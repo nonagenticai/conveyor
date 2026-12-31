@@ -686,7 +686,7 @@ def g6_closure_turn_cases(tmp: pathlib.Path) -> None:
     """#4677: G6 composes the engine's closure turn, not the old authorised/closed state."""
     cases = []
     for name, state, verdict, needle in (
-        ("paused", "paused", "PASS", ""),
+        ("paused", "paused", "FAIL", "paused"),
         ("planned", "planned", "PASS", ""),
         ("out-of-turn", "planned", "FAIL", "closure turn 0"),
         ("retired", "retired", "FAIL", "retired"),

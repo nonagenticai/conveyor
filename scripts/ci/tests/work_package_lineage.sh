@@ -755,11 +755,7 @@ if wants WPPR.4; then
   expect_refused "$tmp/o4missing" sequencing_prerequisite_missing "WPPR.4 prerequisite absent" || w4=0
   run_cli "$tmp/o4none" --record "$tmp/record_no_active.json" --pr "$tmp/pr_other.json" \
     --issues "$tmp/issues.json" --json
-  if expect_ready "$tmp/o4none" "WPPR.4 no active tranche"; then
-    expect_field "$tmp/o4none" "p['sequencing']['in_force'] is False and p['sequencing']['active_tranche'] is None" "WPPR.4 gate not in force (none)" || w4=0
-  else
-    w4=0
-  fi
+  expect_refused "$tmp/o4none" sequencing_tranche "WPPR.4 all-retired fails closed" || w4=0
   run_cli "$tmp/o4multi" --record "$tmp/record_multi_active.json" --pr "$tmp/pr_needs_pre.json" \
     --issues "$tmp/issues.json" --json
   if expect_ready "$tmp/o4multi" "WPPR.4 several live tranches"; then
@@ -767,7 +763,7 @@ if wants WPPR.4; then
   else
     w4=0
   fi
-  [ "$w4" -eq 1 ] && ok "WPPR.4 sequencing refuses a retired-tranche, baseline-absent and unaccepted-prerequisite work; in-sequence ready; several live tranches are work-authorised in parallel; all-retired is not in force"
+  [ "$w4" -eq 1 ] && ok "WPPR.4 sequencing refuses a retired-tranche, baseline-absent and unaccepted-prerequisite work; in-sequence ready; several live tranches are work-authorised in parallel; all-retired fails closed"
 fi
 
 # ---------------------------------------------------------------- WPPR.5

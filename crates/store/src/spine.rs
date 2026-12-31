@@ -1951,11 +1951,6 @@ pub async fn review_tranche_tx(
     document_id: Option<Uuid>,
     reviewed_by: Uuid,
 ) -> Result<TrancheRecord, PlanStoreError> {
-    if !tranche_review_has_evidence(evidence) {
-        return Err(PlanStoreError::Illegal(
-            PlanError::TrancheReviewEvidenceMissing,
-        ));
-    }
     let state = match decision {
         "continue" => "closed",
         "pause" => "paused",
@@ -1968,6 +1963,21 @@ pub async fn review_tranche_tx(
             });
         }
     };
+    // #4677/#4597 split: the engine cannot yet establish the tranche-exit facts itself (the
+    // member projects' stored closure state plus commit ancestry in a synced repository). Until
+    // it can, continue and close are refused unconditionally, before any caller-supplied
+    // evidence or tranche_exit block is read; no self-attested path exists. Pause/stop keep
+    // working.
+    if matches!(decision, "continue" | "close") {
+        return Err(exit_refused(
+            "#4677/#4597: the engine tranche exit gate is not built yet; tranche closing/continuing is refused until it exists",
+        ));
+    }
+    if !tranche_review_has_evidence(evidence) {
+        return Err(PlanStoreError::Illegal(
+            PlanError::TrancheReviewEvidenceMissing,
+        ));
+    }
     // Lock the reviewed tranche: two concurrent reviews of the same close must not both pass
     // the one-review check. The lock is held until the transaction commits, so the second
     // reviewer waits, sees the first review and is refused.
@@ -1983,15 +1993,6 @@ pub async fn review_tranche_tx(
         .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
     // Evidence is citation, not prose: every id must resolve inside the reviewed programme.
     resolve_tranche_review_evidence_tx(&mut *conn, tenant, reviewed.programme_id, evidence).await?;
-    // #4677: an exit-gate evidence block is adjudicated by the engine on the review path.
-    validate_tranche_exit_evidence_tx(
-        &mut *conn,
-        tenant,
-        reviewed.programme_id,
-        reviewed.id,
-        evidence,
-    )
-    .await?;
     // The round of the tranche's reviews starts at the gate floor (conveyor#4617,
     // conveyor#4672): the latest of its current authorisation (`authorised_at`), its last
     // `pause` or `stop` review, and its last return to the plan (`tranche.reopen`). The repair
@@ -2118,14 +2119,20 @@ pub async fn review_tranche_tx(
     // `continue` with nothing to authorise leaves no review row behind. A `close` is the mirror
     // case: it is the last tranche's terminal decision, refused when a later tranche exists.
     let next = if decision == "continue" {
+        // #4677 C: the successor is the next non-retired tranche, not blindly number + 1; a
+        // retired successor is skipped so continue can reach the next live tranche.
         let sql = format!(
             "SELECT {TRANCHE_COLUMNS} FROM programme_tranche
-              WHERE tenant_id = $1 AND programme_id = $2 AND number = $3 FOR UPDATE"
+              WHERE tenant_id = $1 AND programme_id = $2 AND number > $3
+                AND state <> 'retired'
+              ORDER BY number
+              LIMIT 1
+              FOR UPDATE"
         );
         let row: Option<TrancheRecord> = sqlx::query_as(AssertSqlSafe(sql))
             .bind(tenant.as_uuid())
             .bind(reviewed.programme_id)
-            .bind(reviewed.number + 1)
+            .bind(reviewed.number)
             .fetch_optional(&mut *conn)
             .await?;
         match row {
@@ -2268,6 +2275,13 @@ pub async fn authorise_tranche_from_review_tx(
     if review.decision != "continue" {
         return Err(PlanStoreError::Illegal(PlanError::TrancheReviewNotContinue));
     }
+    // #4677 split: continue reviews are refused, so authorising from one is refused too; no
+    // caller-supplied exit block can repair-authorise a successor.
+    if review.decision == "continue" {
+        return Err(exit_refused(
+            "#4677/#4597: the engine tranche exit gate is not built yet; tranche closing/continuing is refused until it exists",
+        ));
+    }
     // Both rows are locked in the order `review_tranche_tx` locks them, so neither can change
     // between the checks and the write.
     let reviewed_sql = format!(
@@ -2280,29 +2294,24 @@ pub async fn authorise_tranche_from_review_tx(
         .fetch_optional(&mut *conn)
         .await?
         .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
-    // #4677: the repair/authorise path adjudicates the same exit-gate block as the review path.
-    validate_tranche_exit_evidence_tx(
-        &mut *conn,
-        tenant,
-        reviewed.programme_id,
-        review.tranche_id,
-        &review.evidence,
-    )
-    .await?;
-    let number = reviewed.number + 1;
     let next_sql = format!(
         "SELECT {TRANCHE_COLUMNS} FROM programme_tranche
-          WHERE tenant_id = $1 AND programme_id = $2 AND number = $3 FOR UPDATE"
+          WHERE tenant_id = $1 AND programme_id = $2 AND number > $3
+            AND state <> 'retired'
+          ORDER BY number
+          LIMIT 1
+          FOR UPDATE"
     );
     let next: Option<TrancheRecord> = sqlx::query_as(AssertSqlSafe(next_sql))
         .bind(tenant.as_uuid())
         .bind(reviewed.programme_id)
-        .bind(number)
+        .bind(reviewed.number)
         .fetch_optional(&mut *conn)
         .await?;
     let next = next.ok_or(PlanStoreError::NotFound {
         what: "next tranche",
     })?;
+    let number = next.number;
     if next.state == "authorised" && next.authorisation_review_id == Some(review.id) {
         return Ok(next);
     }
@@ -6841,12 +6850,12 @@ pub async fn close_retro_tx(
 
 /// Refuse a project when its programme tranche is not work-authorised (#4677).
 ///
-/// Every non-retired tranche is work-authorised automatically: `planned`, `authorised`,
-/// `in_review`, `closed`, `paused` and `stopped` are all admitted, with no per-tranche
-/// authorisation gate. Only a `retired` tranche (and a programme-bound project whose programme
-/// declares no row for its tranche, `Missing`) is refused (`PlanError::TrancheNotAuthorised`).
-/// A project outside a programme keeps its legacy allowance (`Standalone`). Closure order is a
-/// separate rule ([`assert_project_tranche_can_close_tx`]).
+/// Owner direction 2026-12-31: every planned/authorised/in_review/closed tranche is
+/// work-authorised automatically; `paused`, `stopped` and `retired` tranches refuse work, and
+/// a programme-bound project whose programme declares no row for its tranche (`Missing`) is
+/// refused (`PlanError::TrancheNotAuthorised`). A project outside a programme keeps its legacy
+/// allowance (`Standalone`). Closure order is a separate rule
+/// ([`assert_project_tranche_can_close_tx`]).
 pub async fn assert_project_tranche_authorised_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -6854,9 +6863,97 @@ pub async fn assert_project_tranche_authorised_tx(
 ) -> Result<(), PlanStoreError> {
     match project_tranche_state_tx(&mut *conn, tenant, project_id).await? {
         ProjectTrancheState::Standalone => Ok(()),
-        ProjectTrancheState::State { state, .. } if state != "retired" => Ok(()),
+        ProjectTrancheState::State { state, .. }
+            if matches!(
+                state.as_str(),
+                "planned" | "authorised" | "in_review" | "closed"
+            ) =>
+        {
+            Ok(())
+        }
         ProjectTrancheState::State { .. } | ProjectTrancheState::Missing => {
             Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
+        }
+    }
+}
+
+/// The one automatic-start brake (#4677/#4690): an unattended project start is permitted only
+/// when the project is standalone, or its tranche is the closure turn AND the tranche state is
+/// `authorised` or `in_review`. Explicit person starts (`projects.execute`) bypass this brake
+/// and are governed only by the work-authorisation predicate above. Every automatic caller
+/// (driver, cadence tick/plan, activation handoff, pending retry, pull handoff) runs through
+/// `start_project_tx` in `Handoff` mode, which reads this gate before starting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AutomaticStartGate {
+    /// Automatic start is allowed (standalone project, or closure turn and authorised).
+    Allowed,
+    /// A project outside a programme: no tranche brake applies.
+    Standalone,
+    /// The project belongs to a programme that declares no tranche row for it.
+    Missing,
+    /// The project's tranche is not the closure turn.
+    NotClosureTurn { number: i32, turn: Option<i32> },
+    /// The tranche state is not `authorised` or `in_review` (e.g. planned, paused, stopped).
+    TrancheNotAuthorised { state: String },
+}
+
+/// The pure automatic-start decision shared by the driver and the seam: closure turn first,
+/// then the pre-#4677 authorisation state (`authorised` or `in_review`). A plan tranche is
+/// work-authorised for explicit person work but never auto-started at present.
+pub fn automatic_start_gate_for_tranche(
+    number: i32,
+    state: &str,
+    closure_turn: Option<i32>,
+) -> AutomaticStartGate {
+    if closure_turn != Some(number) {
+        return AutomaticStartGate::NotClosureTurn {
+            number,
+            turn: closure_turn,
+        };
+    }
+    if !matches!(state, "authorised" | "in_review") {
+        return AutomaticStartGate::TrancheNotAuthorised {
+            state: state.to_owned(),
+        };
+    }
+    AutomaticStartGate::Allowed
+}
+
+/// Read the shared automatic-start brake for one project.
+pub async fn automatic_project_start_gate_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<AutomaticStartGate, PlanStoreError> {
+    match project_tranche_state_tx(&mut *conn, tenant, project_id).await? {
+        ProjectTrancheState::Standalone => Ok(AutomaticStartGate::Standalone),
+        ProjectTrancheState::Missing => Ok(AutomaticStartGate::Missing),
+        ProjectTrancheState::State { number, state } => {
+            let programme: Option<Uuid> = sqlx::query_scalar(
+                "SELECT programme_id FROM project WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(project_id)
+            .fetch_optional(&mut *conn)
+            .await?
+            .flatten();
+            let Some(programme) = programme else {
+                return Ok(AutomaticStartGate::Standalone);
+            };
+            let closure_turn: Option<i32> = sqlx::query_scalar(
+                "SELECT MIN(number) FROM programme_tranche
+                  WHERE tenant_id = $1 AND programme_id = $2
+                    AND state NOT IN ('closed', 'retired')",
+            )
+            .bind(tenant.as_uuid())
+            .bind(programme)
+            .fetch_one(&mut *conn)
+            .await?;
+            Ok(automatic_start_gate_for_tranche(
+                number,
+                &state,
+                closure_turn,
+            ))
         }
     }
 }
@@ -6878,7 +6975,7 @@ pub async fn assert_project_tranche_can_close_tx(
             Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
         }
         ProjectTrancheState::State { number, state } => {
-            if state == "retired" {
+            if matches!(state.as_str(), "retired" | "paused" | "stopped") {
                 return Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised));
             }
             let programme: Option<Uuid> = sqlx::query_scalar(
@@ -6914,197 +7011,10 @@ pub async fn assert_project_tranche_can_close_tx(
     }
 }
 
-/// Validate the optional `tranche_exit` evidence block on a gated tranche review (#4677).
-///
-/// The exit gate is judged at the review's accepted snapshot sha (`evidence.snapshot_sha`), not at
-/// the tip of main: when the review carries the `tranche_exit` block, its `snapshot_sha` must
-/// equal the review's snapshot, its `main_sha` and `floor_sha` must be 40-hex commit ids, git
-/// must prove the snapshot is an ancestor of main and at or after the round floor, and every
-/// member project of the tranche must carry a green receipt with a passing check at that sha.
-/// The HTTP/MCP review and authorise paths both call this, so the engine and the gate scripts
-/// agree on the accepted snapshot sha.
-pub async fn validate_tranche_exit_evidence_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    programme_id: Uuid,
-    tranche_id: Uuid,
-    evidence: &Value,
-) -> Result<(), PlanStoreError> {
-    let Some(exit) = evidence.get("tranche_exit") else {
-        return Ok(());
-    };
-    let Some(object) = exit.as_object() else {
-        return Err(exit_refused("tranche_exit is not a JSON object"));
-    };
-    let snapshot_sha = object
-        .get("snapshot_sha")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .unwrap_or("");
-    if !is_sha40(snapshot_sha) {
-        return Err(exit_refused(
-            "tranche_exit.snapshot_sha is not a 40-character hex commit id",
-        ));
-    }
-    let review_sha = evidence
-        .get("snapshot_sha")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .unwrap_or("");
-    if review_sha != snapshot_sha {
-        return Err(exit_refused(format!(
-            "tranche_exit.snapshot_sha {snapshot_sha} is not the review's snapshot_sha {review_sha}"
-        )));
-    }
-    let main_sha = object
-        .get("main_sha")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .unwrap_or("");
-    if !is_sha40(main_sha) {
-        return Err(exit_refused(
-            "tranche_exit.main_sha is not a 40-character hex commit id",
-        ));
-    }
-    let floor_sha = object
-        .get("floor_sha")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .unwrap_or("");
-    if !is_sha40(floor_sha) {
-        return Err(exit_refused(
-            "tranche_exit.floor_sha is not a 40-character hex commit id",
-        ));
-    }
-    if !git_is_ancestor(snapshot_sha, main_sha)? {
-        return Err(exit_refused(format!(
-            "snapshot {snapshot_sha} is not in main's ancestry ({main_sha})"
-        )));
-    }
-    if !git_is_ancestor(floor_sha, snapshot_sha)? {
-        return Err(exit_refused(format!(
-            "snapshot {snapshot_sha} is older than the round floor {floor_sha}"
-        )));
-    }
-    let Some(members) = object.get("members").and_then(Value::as_object) else {
-        return Err(exit_refused(
-            "tranche_exit.members is missing or not an object",
-        ));
-    };
-    let tranche_number: Option<i32> =
-        sqlx::query_scalar("SELECT number FROM programme_tranche WHERE tenant_id = $1 AND id = $2")
-            .bind(tenant.as_uuid())
-            .bind(tranche_id)
-            .fetch_optional(&mut *conn)
-            .await?;
-    let Some(number) = tranche_number else {
-        return Err(PlanStoreError::NotFound { what: "tranche" });
-    };
-    let keys: Vec<String> = sqlx::query_scalar(
-        "SELECT key FROM project
-          WHERE tenant_id = $1 AND programme_id = $2
-            AND (tranche_id = $3
-                 OR (tranche_id IS NULL AND meta->>'tranche' = $4))
-          ORDER BY key, id",
-    )
-    .bind(tenant.as_uuid())
-    .bind(programme_id)
-    .bind(tranche_id)
-    .bind(number.to_string())
-    .fetch_all(&mut *conn)
-    .await?;
-    for key in keys {
-        let Some(receipt) = members.get(&key).and_then(Value::as_object) else {
-            return Err(exit_refused(format!(
-                "member {key} has no exit receipt at {snapshot_sha}"
-            )));
-        };
-        let receipt_sha = receipt
-            .get("snapshot")
-            .and_then(|value| value.get("git_sha"))
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .unwrap_or("");
-        if receipt_sha != snapshot_sha {
-            return Err(exit_refused(format!(
-                "member {key} receipt is at {receipt_sha:?}, not the accepted snapshot {snapshot_sha}"
-            )));
-        }
-        let verdict = receipt.get("verdict").and_then(Value::as_str).unwrap_or("");
-        if verdict != "green" {
-            return Err(exit_refused(format!(
-                "member {key} receipt verdict is {verdict:?}, not green"
-            )));
-        }
-        let passing = receipt
-            .get("checks")
-            .and_then(Value::as_array)
-            .is_some_and(|checks| {
-                checks.iter().any(|check| {
-                    check
-                        .get("result")
-                        .and_then(Value::as_str)
-                        .is_some_and(|result| result.eq_ignore_ascii_case("pass"))
-                })
-            });
-        if !passing {
-            return Err(exit_refused(format!(
-                "member {key} receipt carries no passing check"
-            )));
-        }
-    }
-    Ok(())
-}
-
-fn is_sha40(raw: &str) -> bool {
-    raw.len() == 40 && raw.chars().all(|character| character.is_ascii_hexdigit())
-}
-
 fn exit_refused(detail: impl Into<String>) -> PlanStoreError {
-    PlanStoreError::Illegal(PlanError::TrancheExitGateRefused {
+    PlanStoreError::Illegal(PlanError::TrancheExitGateUnavailable {
         detail: detail.into(),
     })
-}
-
-/// Whether git proves `older` is `newer` or one of its ancestors, in the checkout the engine
-/// runs from (`CONVEYOR_REPO_ROOT` or the nearest parent holding `.git`).
-fn git_is_ancestor(older: &str, newer: &str) -> Result<bool, PlanStoreError> {
-    let root = repo_root();
-    let status = std::process::Command::new("git")
-        .arg("-C")
-        .arg(&root)
-        .args(["merge-base", "--is-ancestor", older, newer])
-        .status();
-    match status {
-        Ok(status) => Ok(status.success()),
-        Err(_) => Err(exit_refused(format!(
-            "the engine cannot verify git ancestry {older} -> {newer} (no git in {})",
-            root.display()
-        ))),
-    }
-}
-
-fn repo_root() -> std::path::PathBuf {
-    if let Ok(root) = std::env::var("CONVEYOR_REPO_ROOT")
-        && !root.trim().is_empty()
-    {
-        return root.into();
-    }
-    if let Ok(cwd) = std::env::current_dir() {
-        let mut dir = cwd.as_path();
-        loop {
-            if dir.join(".git").exists() {
-                return dir.to_path_buf();
-            }
-            match dir.parent() {
-                Some(parent) => dir = parent,
-                None => break,
-            }
-        }
-    }
-    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
 }
 
 /// Record a dependency slip: the slipped project's output is late, so the benefits mapped to

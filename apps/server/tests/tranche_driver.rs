@@ -750,8 +750,8 @@ async fn the_driver_requests_the_tranche_review_and_never_approves_it() {
     .expect("count the review gates");
     assert_eq!(gates, 1, "one tranche, one review request");
 
-    // The review action refuses the pending gate: it is not approved, and the driver did not
-    // approve it.
+    // #4677/#4597 split: the review action refuses continue before checking the pending gate
+    // (unconditionally until the engine exit gate exists); the driver did not approve it.
     let (status, body) = fixture
         .call_with_approval(
             "tranches.review",
@@ -764,8 +764,22 @@ async fn the_driver_requests_the_tranche_review_and_never_approves_it() {
             Some(approval_id),
         )
         .await;
-    assert_eq!(status, 403, "tranches.review with the pending gate: {body}");
-    assert_eq!(body["type"], "approval_not_approved", "{body}");
+    assert_eq!(
+        status, 409,
+        "tranches.review continue with the pending gate: {body}"
+    );
+    assert_eq!(body["type"], "tranche_exit_gate_unavailable", "{body}");
+    let approval_status: String =
+        sqlx::query_scalar("SELECT status FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(fixture.tenant.as_uuid())
+            .bind(approval_id)
+            .fetch_one(&fixture.db.super_pool)
+            .await
+            .expect("read the review gate status");
+    assert_eq!(
+        approval_status, "pending",
+        "the driver did not approve the gate"
+    );
 }
 
 /// @verify=TRREV.8

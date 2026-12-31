@@ -186,11 +186,11 @@ pub enum PlanError {
         /// The closure-turn tranche number.
         turn: i32,
     },
-    /// The review's exit-gate evidence (`tranche_exit`) failed its member-receipt, ancestry or
-    /// round-floor rule (#4677).
-    #[error("tranche exit gate refused: {detail}")]
-    TrancheExitGateRefused {
-        /// Why the exit gate refused the review.
+    /// The engine tranche exit gate is not built yet (#4677/#4597 split): continue/close reviews
+    /// are refused unconditionally until it can establish the exit facts itself.
+    #[error("tranche exit gate unavailable: {detail}")]
+    TrancheExitGateUnavailable {
+        /// The refusal detail.
         detail: String,
     },
     /// A terminal `close` was recorded without every declared exit criterion assessed met.

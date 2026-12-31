@@ -91,7 +91,7 @@ async fn a_review_without_blueprint_alignment_is_refused() {
 
     let input = json!({
         "id": tranche,
-        "decision": "continue",
+        "decision": "pause",
         "delegation_ref": delegation,
         "document_id": document,
         "evidence": evidence,
@@ -111,7 +111,7 @@ async fn a_review_without_blueprint_alignment_is_refused() {
     full["snapshot_sha"] = json!("0123456789abcdef0123456789abcdef01234567");
     let input = json!({
         "id": tranche,
-        "decision": "continue",
+        "decision": "pause",
         "delegation_ref": delegation,
         "document_id": document,
         "evidence": full,
@@ -121,7 +121,7 @@ async fn a_review_without_blueprint_alignment_is_refused() {
         .invoke_approved("tranches.review", "dev:alice", input, None, gate)
         .await;
     assert_eq!(status, 200, "{reviewed}");
-    assert_eq!(output(&reviewed)["state"], "closed");
+    assert_eq!(output(&reviewed)["state"], "paused");
 }
 
 /// A full four-class evidence object for the tranche's programme.
@@ -227,18 +227,21 @@ async fn authorisation_and_review_evidence_are_typed() {
         "a live tranche needs no review link: {refused}"
     );
 
-    // A retired tranche is refused closure.
-    sqlx::query("UPDATE programme_tranche SET state = 'retired' WHERE tenant_id = $1 AND id = $2")
-        .bind(seeded.tenant_id)
-        .bind(tranche)
-        .execute(&pg.super_pool)
-        .await
-        .expect("retire the tranche");
-    let (status, refused) = support::close::close(&pg, &running, &seeded, &project).await;
-    assert_eq!(status, 409, "{refused}");
-    assert_eq!(
-        refused["type"], "closure_tranche_not_authorised",
-        "a retired tranche refuses the close: {refused}"
-    );
+    // Paused, stopped and retired tranches are refused closure.
+    for state in ["paused", "stopped", "retired"] {
+        sqlx::query("UPDATE programme_tranche SET state = $3 WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(tranche)
+            .bind(state)
+            .execute(&pg.super_pool)
+            .await
+            .expect("set tranche state");
+        let (status, refused) = support::close::close(&pg, &running, &seeded, &project).await;
+        assert_eq!(status, 409, "{state}: {refused}");
+        assert_eq!(
+            refused["type"], "closure_tranche_not_authorised",
+            "a {state} tranche refuses the close: {refused}"
+        );
+    }
     let _ = review;
 }

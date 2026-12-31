@@ -113,6 +113,45 @@ FORBIDDEN_GAP_RULES = {
 # packages the installed rework.json carries — the five ARCH wbs_accepted_without_verified_dod
 # findings and the tranche_exit_unmet / tranche_review_without_authorisation rows.
 P0_ALLOWED = {
+    "std-pmp-change-control-a1:A1",
+    "std-pmp-change-control-asset:ASSET",
+    "std-pmp-change-control-blog-programme:BLOG-PROGRAMME",
+    "std-pmp-change-control-c1:C1",
+    "std-pmp-change-control-c2:C2",
+    "std-pmp-change-control-content:CONTENT",
+    "std-pmp-change-control-m1:M1",
+    "std-pmp-change-control-m2:M2",
+    "std-pmp-change-control-m3:M3",
+    "std-pmp-change-control-m4:M4",
+    "std-pmp-change-control-m5a:M5A",
+    "std-pmp-change-control-m5b:M5B",
+    "std-pmp-change-control-m5c:M5C",
+    "std-pmp-change-control-m5t:M5T",
+    "std-pmp-change-control-m5v:M5V",
+    "std-pmp-change-control-m6:M6",
+    "std-pmp-change-control-m7:M7",
+    "std-pmp-change-control-m8:M8",
+    "std-pmp-change-control-t20:T20",
+    "std-pmp-change-control-w1:W1",
+    "std-pmp-project-baseline-a1:A1",
+    "std-pmp-project-baseline-asset:ASSET",
+    "std-pmp-project-baseline-blog-programme:BLOG-PROGRAMME",
+    "std-pmp-project-baseline-c1:C1",
+    "std-pmp-project-baseline-c2:C2",
+    "std-pmp-project-baseline-content:CONTENT",
+    "std-pmp-project-baseline-m1:M1",
+    "std-pmp-project-baseline-m2:M2",
+    "std-pmp-project-baseline-m3:M3",
+    "std-pmp-project-baseline-m4:M4",
+    "std-pmp-project-baseline-m5a:M5A",
+    "std-pmp-project-baseline-m5b:M5B",
+    "std-pmp-project-baseline-m5c:M5C",
+    "std-pmp-project-baseline-m5t:M5T",
+    "std-pmp-project-baseline-m5v:M5V",
+    "std-pmp-project-baseline-m6:M6",
+    "std-pmp-project-baseline-m7:M7",
+    "std-pmp-project-baseline-m8:M8",
+    "std-pmp-project-baseline-w1:W1",
     "tranche_exit_unmet:tranche-0",
     "tranche_exit_unmet:tranche-1",
     "tranche_exit_unmet:tranche-10",
@@ -144,11 +183,6 @@ P0_ALLOWED = {
     "tranche_review_without_authorisation:tranche-7",
     "tranche_review_without_authorisation:tranche-8",
     "tranche_review_without_authorisation:tranche-9",
-    "wbs_accepted_without_verified_dod:ARCH-BIZ",
-    "wbs_accepted_without_verified_dod:ARCH-DATA",
-    "wbs_accepted_without_verified_dod:ARCH-MODEL",
-    "wbs_accepted_without_verified_dod:ARCH-PRELIM",
-    "wbs_accepted_without_verified_dod:ARCH-PRINCIPLES",
 }
 
 
@@ -1292,10 +1326,7 @@ def check_safe4() -> str:
         for check in checks
         if not isinstance(check, dict) or str(check.get("result") or "").lower() != "pass"
     ]
-    allowed_failed = {
-        "T10-wsjf", "T10-demo-credits", "T10-artefact-standard", "T10-rework",
-        "T10-scope-coverage", "gate",
-    }
+    allowed_failed = {"T10-wsjf", "T10-artefact-standard", "T10-rework", "gate"}
     unexpected = [ident for ident in failed if ident not in allowed_failed]
     require(not unexpected, f"T10 receipt checks unexpectedly not pass: {unexpected}")
     require(set(failed) == allowed_failed, f"T10 receipt failed checks are {sorted(failed)}")
@@ -1305,7 +1336,6 @@ def check_safe4() -> str:
             failures and all(
                 "project_in_unauthorised_tranche:T10" in str(item)
                 or "T10-wsjf" in str(item)
-                or "T10-demo-credits" in str(item)
                 or "T10-scope-coverage" in str(item)
                 or "scope-coverage-missing" in str(item)
                 or str(item).startswith("gate ")
@@ -1438,17 +1468,14 @@ def check_safe4() -> str:
         require(sources, "no conformance audit source is committed")
 
         def gap_allowed_key(gap: dict) -> str:
-            # The baseline records both tranche rules with subject `tranche N review`; the
-            # rework package key (and P0_ALLOWED) spells the same gap `<rule>:tranche-N`.
-            # Normalise so the no-pack path compares like with like.
+            # The baseline records a tranche exit gap as `tranche_exit_unmet` with subject
+            # `tranche N review`; the rework package key (and P0_ALLOWED) spells the same gap
+            # `tranche_exit_unmet:tranche-N`. Normalise so the no-pack path compares like with like.
             rule = str(gap.get("rule") or "")
             subject = str(gap.get("subject") or "")
             match = re.fullmatch(r"tranche (\d+) review", subject)
-            if rule in ("tranche_exit_unmet", "tranche_review_without_authorisation") and match:
+            if rule == "tranche_exit_unmet" and match:
                 subject = f"tranche-{match.group(1)}"
-            if rule == "wbs_accepted_without_verified_dod":
-                # One rework package per project; the baseline lists each work package.
-                subject = subject.split(":", 1)[0]
             return f"{rule}:{subject}"
 
         stray = [

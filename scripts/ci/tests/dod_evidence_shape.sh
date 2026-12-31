@@ -277,7 +277,7 @@ def run_snapshot(name: str, repo_root: Path = ROOT, **kwargs) -> tuple[str, str]
         timeout=300,
     )
     require(
-        proc.returncode in (0, 1),
+        proc.returncode == 0,
         f"{name}: evaluator exit {proc.returncode}: {proc.stdout[:300]}{proc.stderr[:300]}",
     )
     try:

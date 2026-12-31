@@ -855,10 +855,10 @@ def _closure_engine_composition(
         by_number = {t.get("number"): t for t in programme_tranches}
         project_tranche = by_number.get(number)
         state = str((project_tranche or {}).get("state") or "")
-        if project_tranche is None or state == "retired":
+        if project_tranche is None or state in {"retired", "paused", "stopped"}:
             problems.append(
-                f"the project's tranche {number} is {state or 'absent'}; a retired or "
-                "undeclared tranche cannot close"
+                f"the project's tranche {number} is {state or 'absent'}; a paused, stopped, "
+                "retired or undeclared tranche cannot close"
             )
         else:
             live_numbers: list[int] = []

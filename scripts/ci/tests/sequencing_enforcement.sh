@@ -628,11 +628,26 @@ for path in sys.argv[1:]:
     ), (path, state)
     assert issue_contract.sequencing_gaps("| Tranche | 14 |", [], table), (path, "retired/undeclared tranche admitted")
 
-# An all-retired plan has no live work (not in force); a plan with no tranche row fails closed.
+# An all-retired plan has no work-authorised tranche and fails closed; paused/stopped rows are
+# not work-authorised either (planned/authorised/in_review/closed remain workable).
 all_retired = {"tranches": [{"number": n, "state": "retired"} for n in range(0, 4)]}
 state = issue_contract.sequencing_state(all_retired)
 assert state["in_force"] is False and state["work_tranches"] == [], state
-assert issue_contract.sequencing_gaps("| Tranche | 0 |", [], all_retired) == []
+retired_gaps = issue_contract.sequencing_gaps("| Tranche | 0 |", [], all_retired)
+assert retired_gaps and "unprovable" in retired_gaps[0], retired_gaps
+paused_stopped = {
+    "tranches": [
+        {"number": 0, "state": "paused"},
+        {"number": 1, "state": "stopped"},
+        {"number": 2, "state": "planned"},
+    ]
+}
+state = issue_contract.sequencing_state(paused_stopped)
+assert state["work_tranches"] == [2], state
+assert issue_contract.sequencing_gaps("## Programme\n| Tranche | 0 |", [], paused_stopped), "paused tranche admitted"
+assert issue_contract.sequencing_gaps("## Programme\n| Tranche | 1 |", [], paused_stopped), "stopped tranche admitted"
+planned_gaps = issue_contract.sequencing_gaps("## Programme\n| Tranche | 2 |", [], paused_stopped)
+assert not any("Tranche 2" in gap for gap in planned_gaps), ("planned tranche refused", planned_gaps)
 empty = {
     "tranches": [],
     "projects": [],
@@ -671,10 +686,10 @@ sys.exit(0)
 SEQPY
   then
     ok8=0
-    bad "SEQ.8 sequencing_state did not report every non-retired tranche as work-authorised and fail closed on an empty tranche plan"
+    bad "SEQ.8 sequencing_state did not report work-authorised tranches, paused/stopped refusal and fail closed on all-retired/empty plans"
   fi
   if [ "$ok8" -eq 1 ]; then
-    ok "SEQ.8 every non-retired tranche is work-authorised in parallel; a retired tranche is refused; an empty tranche plan fails closed"
+    ok "SEQ.8 planned/authorised/in_review/closed are work-authorised in parallel; paused/stopped/retired are refused; all-retired and empty fail closed"
   fi
 fi
 

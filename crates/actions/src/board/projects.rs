@@ -877,6 +877,53 @@ pub(crate) async fn start_project_tx(
         return Ok(StartOutcome::AlreadyStarted);
     }
 
+    // #4677/#4690 one shared automatic-start brake: every Handoff caller (creation,
+    // activation, cadence tick/plan, pending retry, wip.pull, driver) reaches this point, and
+    // an unattended start is refused to a pending with a named reason unless the project is
+    // standalone or its tranche is the closure turn and `authorised`/`in_review`. Explicit
+    // `projects.execute` (StartProjectMode::Execute) bypasses only this brake, not the
+    // work-authorisation predicate.
+    if mode == StartProjectMode::Handoff {
+        let gate = store::spine::automatic_project_start_gate_tx(&mut *tx, ctx.tenant, project_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "projects.start: read the automatic-start brake");
+                ActionError::internal()
+            })?;
+        let refusal = match gate {
+            store::spine::AutomaticStartGate::Allowed
+            | store::spine::AutomaticStartGate::Standalone => None,
+            store::spine::AutomaticStartGate::Missing => Some((
+                "tranche_not_authorised".to_owned(),
+                format!(
+                    "project {} belongs to a programme that declares no tranche row",
+                    project.id
+                ),
+            )),
+            store::spine::AutomaticStartGate::NotClosureTurn { number, turn } => Some((
+                "not_closure_turn".to_owned(),
+                format!(
+                    "project {} sits in tranche {number}, not the closure turn {}; automatic                      starts wait for the closure turn",
+                    project.id,
+                    turn.map(|value| value.to_string())
+                        .unwrap_or_else(|| "none".to_owned())
+                ),
+            )),
+            store::spine::AutomaticStartGate::TrancheNotAuthorised { state } => Some((
+                "tranche_not_authorised".to_owned(),
+                format!(
+                    "project {} sits in tranche state {state}; automatic starts require                      authorised or in_review",
+                    project.id
+                ),
+            )),
+        };
+        if let Some((reason, detail)) = refusal {
+            record_pending_start(&mut *tx, ctx.tenant, project_id, &reason, &detail, action)
+                .await?;
+            return Ok(StartOutcome::Pending { reason, detail });
+        }
+    }
+
     // Every project-start run declares its spend ceiling (D45 / #526): the start process's first
     // step is `agent.run`, which calls `inference.chat` and `enforce_run_budget` refuses a run
     // with no ceiling. A project override in `meta.limits.cost_budget_usd` is validated; an
@@ -1819,9 +1866,10 @@ async fn transition_project(
     Ok(project_view(&project, &boards))
 }
 
-/// Activate a draft (or paused) project. Every non-retired tranche is work-authorised
-/// automatically (#4677): a programme project activates in any live tranche and is refused only
-/// in a retired (or undeclared) one.
+/// Activate a draft (or paused) project. Every planned/authorised/in_review/closed tranche is
+/// work-authorised automatically (#4677); a programme project activates there and is refused
+/// in a paused, stopped, retired or undeclared tranche. The automatic start after activation
+/// still obeys the shared closure-turn/authorisation brake (Handoff mode).
 #[crate::action(
     name = "projects.activate",
     version = 1,
@@ -1871,12 +1919,15 @@ async fn projects_activate(
                 ));
             }
             store::spine::ProjectTrancheState::State { number, state } => {
-                if state == "retired" {
+                if !matches!(
+                    state.as_str(),
+                    "planned" | "authorised" | "in_review" | "closed"
+                ) {
                     return Err(ActionError::new(
                         409,
                         "tranche_not_authorised",
                         format!(
-                            "project {} sits in retired tranche {number}; retired tranches are not work-authorised",
+                            "project {} sits in {state} tranche {number}; paused, stopped and retired tranches are not work-authorised",
                             project.id
                         ),
                     ));

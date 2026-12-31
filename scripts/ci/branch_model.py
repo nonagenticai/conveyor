@@ -660,8 +660,17 @@ def project_order_gaps(record: Any, project_key: str, accepted: Any = None) -> l
         return [Gap("unknown_project", f"project {project_key} is not in the programme record")]
     gaps: list[Gap] = []
     state = lineage.sequencing_state(norm)
-    if state["in_force"]:
-        live = state.get("work_tranches") or []
+    live = state.get("work_tranches") or []
+    if not state["in_force"]:
+        gaps.append(
+            Gap(
+                "sequencing_tranche",
+                "the programme sequencing state is unprovable: no work-authorised tranche "
+                "(planned, authorised, in_review or closed) is declared; the sequencing gate "
+                "fails closed",
+            )
+        )
+    else:
         number = lineage.project_tranche_number(norm, project)
         if number not in live:
             listed = ", ".join(str(item) for item in live)
@@ -669,7 +678,7 @@ def project_order_gaps(record: Any, project_key: str, accepted: Any = None) -> l
                 Gap(
                     "sequencing_tranche",
                     f"project {project_key} is in tranche {number}, not a work-authorised "
-                    f"(non-retired) tranche ({listed})",
+                    f"tranche ({listed})",
                 )
             )
     for prerequisite in project_needs(norm).get(str(project_key), []):
@@ -703,12 +712,21 @@ def tranche_order_gaps(
     gaps: list[Gap] = []
     state = lineage.sequencing_state(norm)
     live = state.get("work_tranches") or []
-    if state["in_force"] and number not in live:
+    if not state["in_force"]:
+        gaps.append(
+            Gap(
+                "sequencing_tranche",
+                "the programme sequencing state is unprovable: no work-authorised tranche "
+                "(planned, authorised, in_review or closed) is declared; the sequencing gate "
+                "fails closed",
+            )
+        )
+    elif number not in live:
         listed = ", ".join(str(item) for item in live)
         gaps.append(
             Gap(
                 "tranche_not_active",
-                f"tranche {number} is not a work-authorised (non-retired) tranche ({listed})",
+                f"tranche {number} is not a work-authorised tranche ({listed})",
             )
         )
     gaps.extend(tranche_dependency_gaps(norm, number, complete_tranches))
