@@ -52,7 +52,13 @@ from pathlib import Path
 from typing import Any, Iterable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from rework_register import RegisterError, check_register, load as load_document  # noqa: E402
+from rework_register import (  # noqa: E402
+    RegisterError,
+    announce,
+    for_a_build,
+    is_not_calculated,
+    load as load_document,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 STANDARD_PATH = ROOT / "seed" / "output-standard.json"
@@ -3283,6 +3289,18 @@ def render_index(instances: list[dict[str, Any]], generated_at: str, git_sha: st
 """
 
 
+def with_register_note(page: str, reason: str) -> str:
+    """Every page names or counts rework packages, so every page says when they are unknown."""
+    if not reason:
+        return page
+    note = (
+        '<p style="border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed">'
+        f"Rework register: not calculated. Which rework packages are open is unknown. "
+        f"Reason: {escape(reason)}</p>"
+    )
+    return page.replace("</h1>", f"</h1>\n      {note}", 1)
+
+
 # --- the document --------------------------------------------------------------------------
 
 def build_document(
@@ -3291,7 +3309,9 @@ def build_document(
     instances: list[dict[str, Any]],
     findings: list[dict[str, Any]],
     html_out: Path | None,
+    not_calculated: str = "",
 ) -> dict[str, Any]:
+    """The record and its pages; `not_calculated` is why the rework register has no packages."""
     manifest = snapshot.get("manifest") or {}
     generated_at = str(manifest.get("generated_at") or "1970-01-01T00:00:00Z")
     git_sha = str(manifest.get("git_sha") or "")
@@ -3303,6 +3323,7 @@ def build_document(
         page = render_page(
             artefact, generated_at, git_sha, skeletons.get(artefact["category"])
         )
+        page = with_register_note(page, not_calculated)
         artefact["document"] = {
             "path": f"docs/standards/{artefact['id']}.html",
             "sha256": sha256_text(page),
@@ -3312,7 +3333,8 @@ def build_document(
             (html_out / f"{artefact['id']}.html").write_text(page, encoding="utf-8")
     if html_out is not None:
         html_out.mkdir(parents=True, exist_ok=True)
-        (html_out / "index.html").write_text(render_index(instances, generated_at, git_sha), encoding="utf-8")
+        index = with_register_note(render_index(instances, generated_at, git_sha), not_calculated)
+        (html_out / "index.html").write_text(index, encoding="utf-8")
     due = [item for item in instances if item.get("due_state") == "due"]
     required = [item for item in due if item["mandatory"]]
     optional = [item for item in due if not item["mandatory"]]
@@ -3360,6 +3382,8 @@ def build_document(
         "by_standard": by_standard,
         "artefacts": instances,
     }
+    if not_calculated:
+        document["rework_register"] = {"state": "not_calculated", "reason": not_calculated}
     canonical = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     document["payload_sha256"] = sha256_text(canonical)
     return document
@@ -3382,7 +3406,7 @@ def load_register(snapshot_dir: Path) -> dict[str, Any] | None:
     document as `rework.js`. `--check` must use it, or every artefact renders without
     `package_published` and a reproducible record can never be verified. A register of another
     snapshot, or one changed after it was derived, raises `RegisterError`: the record would name
-    packages that are not this snapshot's.
+    packages that are not this snapshot's. One that is not calculated is used, and shown.
     """
     json_path = snapshot_dir / "rework.json"
     if json_path.is_file():
@@ -3398,14 +3422,11 @@ def load_register(snapshot_dir: Path) -> dict[str, Any] | None:
     if payload.endswith(";"):
         payload = payload[:-1]
     register = json.loads(payload)
-    check_register(register, snapshot_dir, js_path)
-    return register
+    return for_a_build(register, snapshot_dir, js_path)
 
 
 def read_checked_register(path: Path, snapshot_dir: Path) -> dict[str, Any]:
-    register = load_document(path)
-    check_register(register, snapshot_dir, path)
-    return register
+    return for_a_build(load_document(path), snapshot_dir, path)
 
 
 def write_outputs(
@@ -3462,6 +3483,9 @@ def generate(
             if artefact["status"] == "evidenced":
                 artefact.pop("package_published", None)
                 continue
+            if is_not_calculated(register):
+                artefact["package_published"] = None  # unknown, which is not "none"
+                continue
             expected_rule = (
                 artefact.get("covered_key") if artefact["status"] == "absent" else ""
             )
@@ -3492,7 +3516,8 @@ def generate(
                 artefact["package_published"] = False
     # Render only after the register has been resolved: the page and its hash must name the
     # published package, not the pre-register fallback.
-    document = build_document(std, snapshot, instances, findings, html_out)
+    note = str(register["reason"]) if is_not_calculated(register) else ""
+    document = build_document(std, snapshot, instances, findings, html_out, note)
     findings_doc = findings_document(findings, snapshot)
     return document, findings_doc
 
@@ -5339,6 +5364,8 @@ def main() -> int:
         except RegisterError as error:
             print(f"generate-standards: --register: {error}", file=sys.stderr)
             return 1
+        if is_not_calculated(register):
+            announce(register, "generate-standards")
     document, findings = generate(
         std, snapshot, args.outputs_dir, register, args.html_out, covered_keys, declared_phases
     )

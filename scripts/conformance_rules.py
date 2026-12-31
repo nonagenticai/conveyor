@@ -2,8 +2,13 @@
 
 A library, not a gate: it has no command line, accepts nothing and writes nothing.
 `scripts/derive_rework_register.py` is its caller. The rules were moved here from the
-conformance audit that conveyor#4369 cut; its strict, baseline-writing and report modes did
-not come back.
+conformance audit that conveyor#4369 cut. Its strict mode came back as `baseline_report`, which
+lists and stops nothing (owner decision 2026-12-31: every rule returns, report only). Its
+baseline-writing, markdown and command-line modes, which hold no rule, did not come back. The rules
+of `check-registers.py`, another script, are still in `archive/ci-theatre/`.
+
+`fail` ends a derivation, never a build: the producer turns it into a register that says
+"not calculated" with the message as its reason.
 
 It compares the checked-in seed (the plan), one public snapshot (the live record at publish
 time), the output standard and the repository. A seed row is never evidence that a gate happened.
@@ -3238,6 +3243,65 @@ def _delivery_artefacts(
         "definition_of_ready": readiness,
         "definition_of_done": done,
     }
+
+
+DISPOSITIONS = ("rework", "fold", "waiver", "correct-the-claim", "unprovable")
+BASELINE_SEVERITIES = ("P0", "P1")
+
+
+def baseline_report(gaps: list[dict[str, Any]], baseline: dict[str, Any]) -> dict[str, Any]:
+    """What the accepted baseline does not cover, as text: the audit's strict checks, report only.
+
+    `findings` holds a missing acceptance header, an entry without an owner or a legal disposition,
+    an expired entry, and a P0 or P1 gap that is new or worse than accepted. `closed` names the
+    entries whose gap this snapshot no longer has; those are judged no further.
+    """
+    findings: list[str] = []
+    for field in (
+        "version", "accepted_at", "accepted_by", "approver", "acceptance_ref", "delegation_ref",
+    ):
+        if not baseline.get(field):
+            findings.append(f"baseline header is missing {field}")
+    snapshot = baseline.get("snapshot") or {}
+    for field in ("git_sha", "generated_at", "manifest_sha256", "outputs"):
+        if not snapshot.get(field):
+            findings.append(f"baseline snapshot is missing {field}")
+    current = {(str(gap["rule"]), str(gap["subject"])): gap for gap in gaps}
+    recorded: dict[tuple[str, str], dict[str, Any]] = {}
+    closed: list[str] = []
+    today = datetime.now(timezone.utc).date()
+    for entry in baseline.get("entries", []):
+        if not isinstance(entry, dict):
+            continue
+        key = (str(entry.get("rule")), str(entry.get("subject")))
+        name = " ".join(key)
+        if key not in current:
+            closed.append(name)
+            continue
+        recorded[key] = entry
+        if not str(entry.get("owner") or "").strip():
+            findings.append(f"baseline entry has no owner: {name}")
+        if entry.get("disposition") not in DISPOSITIONS:
+            findings.append(
+                f"baseline entry has no valid disposition: {name} ({entry.get('disposition')!r})"
+            )
+        expires = entry.get("expires")
+        try:
+            expired = datetime.fromisoformat(expires).date() < today
+        except (TypeError, ValueError):
+            expired = True
+        if expired:
+            findings.append(f"baseline expired: {name} (expires {expires!r})")
+    for key, gap in current.items():
+        if gap["severity"] not in BASELINE_SEVERITIES:
+            continue
+        entry = recorded.get(key)
+        line = f"{gap['severity']}: {gap['rule']} {gap['subject']} — {gap['detail']}"
+        if entry is None:
+            findings.append(f"new {line}")
+        elif SEVERITY_ORDER[gap["severity"]] < SEVERITY_ORDER.get(str(entry.get("severity")), 9):
+            findings.append(f"worsened to {line}")
+    return {"findings": findings, "closed": closed}
 
 
 def build_register(

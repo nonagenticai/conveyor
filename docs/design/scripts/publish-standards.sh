@@ -14,8 +14,9 @@
 # The REWORK REGISTER belongs to one snapshot. A register that is valid for the installed snapshot is
 # kept as published and only re-serialised into `rework.js`, so a branch cannot make the pack disagree
 # with it (measured on the automated refresh #665, 2026-11-24). When the installed snapshot has none
-# of its own, the builder's carry mode derives it (`scripts/derive_rework_register.py --ensure`);
-# every other mode refuses.
+# of its own, the builder's carry mode derives it (`scripts/derive_rework_register.py --ensure`).
+# The rules only report: when they fail, the carry mode ships a register that says "not calculated"
+# with the reason, and goes on. The hand-run modes derive nothing and refuse a broken register.
 #
 # Run:
 #   docs/design/scripts/publish-standards.sh          # write the pack
@@ -202,7 +203,13 @@ fi
 #     the ADR carry, which changes a rule's input, and before the gap report is read, because a
 #     derivation writes both.
 if [ "$mode" = "" ] && [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
-  python3 scripts/derive_rework_register.py --ensure
+  stopped=""
+  python3 scripts/derive_rework_register.py --ensure || stopped="the producer stopped (exit $?)"
+  # Whatever the producer did, this build has a register it can ship.
+  python3 scripts/rework_register.py --snapshot "$snapshot" --settle --reason "$stopped" \
+    --gaps-at docs/evidence/conformance-gap-register.json
+  mkdir -p docs/evidence
+  cp "$snapshot/rework.json" docs/evidence/rework-register.json
 fi
 
 # 1. The installed pack's gap register, when it carries one: fetch-design-pack.sh carries docs/evidence/conformance-gap-register.json from
@@ -222,14 +229,14 @@ python3 scripts/generate-standards.py \
   "${gaps_args[@]}" \
   --findings-out "$tmp/standards-findings.json" >/dev/null
 
-# 3. The register must be this snapshot's. The reader refuses a missing, unreadable or empty one,
-#    and one that names another commit or time than the snapshot manifest.
+# 3. The register must be this snapshot's, or say that it is not calculated. The generator's
+#    pass 2 refuses a missing, unreadable or empty one, and one that names another commit or time
+#    than the snapshot manifest; after 0b a build never has such a register.
 register="$pack/data/rework.json"
 test -f "$register" || {
   echo "publish-standards: no register at $register; run scripts/ci/build-design-pack.sh" >&2
   exit 1
 }
-python3 scripts/rework_register.py --snapshot "$snapshot" --out "$tmp/rework-read.json" >/dev/null
 
 # 3b. The snapshot embeds the published register, and check-data refuses a pack whose two copies
 #     disagree. The live publish writes snapshot.js through `snapshot --conformance`; the build

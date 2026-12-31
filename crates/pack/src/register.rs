@@ -361,10 +361,14 @@ fn gap_posture(gaps: &Value) -> Value {
 ///
 /// The CLI publish runs from a checkout, so it does; the live view runs in a pod that may carry no
 /// `docs/` tree, and an absent register is `None` rather than a failure: the posture line says
-/// "not recorded" instead of inventing zero gaps.
+/// "not recorded" instead of inventing zero gaps. So is a report without a gap list: that is what
+/// `scripts/derive_rework_register.py` writes when its rules could not run.
 pub(crate) fn read_gaps(root: &Path) -> Option<Value> {
     let text = std::fs::read_to_string(root.join(GAP_REGISTER)).ok()?;
-    serde_json::from_str(&text).ok()
+    let gaps: Value = serde_json::from_str(&text).ok()?;
+    gaps.get("gaps")
+        .is_some_and(Value::is_array)
+        .then_some(gaps)
 }
 
 #[cfg(test)]
@@ -516,6 +520,25 @@ mod tests {
             t17["due_state"], "scheduled",
             "tranche 9 is beyond the scope"
         );
+    }
+
+    /// @verify=RWR.16 — a gap report that is not calculated is "not recorded", never zero gaps.
+    #[test]
+    fn a_gap_report_that_is_not_calculated_is_not_zero_gaps() {
+        let root = std::env::temp_dir().join(format!("conveyor-gaps-{}", std::process::id()));
+        let path = root.join(super::GAP_REGISTER);
+        std::fs::create_dir_all(path.parent().expect("a parent")).expect("the evidence directory");
+        for (text, recorded) in [
+            (
+                r#"{"state": "not_calculated", "reason": "a waiver expired"}"#,
+                false,
+            ),
+            (r#"{"gaps": []}"#, true),
+        ] {
+            std::fs::write(&path, text).expect("the gap report");
+            assert_eq!(super::read_gaps(&root).is_some(), recorded, "{text}");
+        }
+        std::fs::remove_dir_all(&root).expect("the fixture is removed");
     }
 
     /// The posture is computed from the register's own rows, so a stale count cannot be quoted.
