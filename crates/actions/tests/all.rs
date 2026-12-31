@@ -969,6 +969,8 @@ mod speech_voices;
 mod spine_gates;
 #[path = "spine_msp.rs"]
 mod spine_msp;
+#[path = "start_analysis.rs"]
+mod start_analysis;
 #[path = "static_insert.rs"]
 mod static_insert;
 #[path = "step_judge_decisions.rs"]
