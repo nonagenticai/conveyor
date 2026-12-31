@@ -169,7 +169,7 @@
           "crates/actions/tests/documents_compose_gate.rs::a_declared_generated_draft_cannot_attach_a_card",
           "crates/actions/tests/documents_compose_gate.rs::a_person_authored_output_may_attach"
         ],
-        "output_digest": "sha256:c6b25c1b096a4b536d887fbe2052fc0e9f219204c229a41011ec80d3bad1de1c",
+        "output_digest": "sha256:19dfbb5abc37291ccbeb69584f4ab2db6adf46d46c7c63a8ea315a4ae718b2ab",
         "schema": "gate-content/v1",
         "script": "scripts/check-t2-decision-ladder-gate.py",
         "snapshot": {
@@ -177,7 +177,7 @@
           "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {
-          "crates/actions/src/board/projects.rs": "sha256:7d7c1f321b653781e4e35a9ac97b6eee554a74db41183bde04ccad0c2d6f81bd",
+          "crates/actions/src/board/projects.rs": "sha256:52c23eb5dd662fe4b96adc009a455082b239182c3ee873bb6f2238aecb60de2b",
           "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
           "crates/actions/src/control/approvals.rs": "sha256:4b82e977187c458485eadda38fddd77169f969212dc223df178c7fe546a85389",
           "crates/actions/src/control/run_create.rs": "sha256:f96e9e0a478d5079e7d66a888453897221a3dbf3fb6b6adbd17f9622fca8a6d8",
@@ -237,7 +237,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t2-decision-ladder-gate: evidence at d4ac0aa3a555fef4bedc55d770d7b72c4b4dc228 covers all 22 named tests\n"
+      "stdout": "t2-decision-ladder-gate: evidence at 9c118d1cf9793c01583d99f68dc607fda54d91bd covers all 22 named tests\n"
     },
     {
       "check": "benefit_baseline",
@@ -313,7 +313,7 @@
     "gate (P0): the gate check 'T2-wsjf' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass"
   ],
   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-  "generated_at": "2026-12-31T17:27:23.964493+00:00",
+  "generated_at": "2026-12-31T20:33:29.208792+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T2.toml",
   "name": "Decision ladder",
