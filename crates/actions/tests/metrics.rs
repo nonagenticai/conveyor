@@ -1858,8 +1858,8 @@ async fn a_threshold_update_without_measured_evidence_is_refused() {
     );
 }
 
-/// `metrics.threshold_update` refused for want of a crossing measurement.
-async fn uncrossed(running: &support::Running, level: &str, metrics: Value) {
+/// `metrics.threshold_update` refused for want of measured evidence of `metric`.
+async fn unmeasured(running: &support::Running, level: &str, metrics: Value, metric: &str) {
     let (status, body) = running
         .invoke(
             "metrics.threshold_update",
@@ -1871,7 +1871,47 @@ async fn uncrossed(running: &support::Running, level: &str, metrics: Value) {
         )
         .await;
     assert_eq!(status, 409, "{metrics}: {body}");
-    assert_eq!(body["type"], "threshold_not_crossed", "{body}");
+    assert_eq!(body["type"], "threshold_unmeasured", "{body}");
+    assert!(body.to_string().contains(metric), "names {metric}: {body}");
+}
+
+/// Store a level's first version directly: a level configured while its evidence existed.
+async fn recorded_threshold(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    level: &str,
+    metrics: &Value,
+) {
+    sqlx::query(
+        "INSERT INTO metric_threshold (tenant_id, level, version, metrics) VALUES ($1, $2, 1, $3)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(level)
+    .bind(metrics)
+    .execute(&pg.super_pool)
+    .await
+    .expect("record the first threshold version");
+}
+
+/// Wait until a backend in this test database is blocked on a lock.
+async fn wait_for_lock_waiter(pg: &support::Pg) {
+    for _ in 0..500 {
+        let waiting: i64 = sqlx::query_scalar(
+            "SELECT count(*)::bigint
+               FROM pg_stat_activity
+              WHERE datname = current_database()
+                AND pid <> pg_backend_pid()
+                AND wait_event_type = 'Lock'",
+        )
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read pg_stat_activity");
+        if waiting > 0 {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    panic!("the threshold update never blocked on the other writer");
 }
 
 /// The stored versions of one level, oldest first.
@@ -1891,70 +1931,257 @@ async fn stored_thresholds(
     .expect("read the stored thresholds")
 }
 
-/// Evidence that exists but sits on one side of both minimums does not carry the change.
-// @verify=T11-RQ09.1
+/// Measured evidence is enough to change a minimum, whichever side of the figure it lands on.
+/// A change made in two steps therefore reaches nothing that the direct change does not.
+// @verify=T11-SVC20.2.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_threshold_change_needs_a_measurement_that_crosses_it() {
+async fn a_measured_threshold_may_move_to_either_side_of_its_figure() {
     let (pg, running, seeded) = fixture().await;
     for _ in 0..5 {
         approval(&pg, &seeded, "quality_gate", false, true).await;
     }
     threshold(&running, "C1", json!({"approvals.approval_rate": 0.8})).await;
-    threshold(&running, "C2", json!({"runs.total": 1})).await;
+    threshold(&running, "C2", json!({"approvals.approval_rate": 0.8})).await;
 
-    // Every approval passed (1.0), and no run exists: neither figure lies between the minimums.
-    uncrossed(&running, "C1", json!({"approvals.approval_rate": 0.9})).await;
-    uncrossed(&running, "C1", json!({"approvals.decided": 1})).await;
-    uncrossed(&running, "C2", json!({"runs.total": 2})).await;
-    assert_eq!(
-        stored_thresholds(&pg, &seeded, "C1").await,
-        vec![(1, json!({"approvals.approval_rate": 0.8}))]
-    );
-    assert_eq!(
-        stored_thresholds(&pg, &seeded, "C2").await,
-        vec![(1, json!({"runs.total": 1.0}))]
-    );
+    // Every approval passed (1.0): the raise to 0.9 stays below the figure.
+    let direct = threshold(&running, "C1", json!({"approvals.approval_rate": 0.9})).await;
+    assert_eq!(direct["version"], 2, "{direct}");
+    threshold(&running, "C2", json!({"approvals.approval_rate": 1.5})).await;
+    let detour = threshold(&running, "C2", json!({"approvals.approval_rate": 0.9})).await;
+    assert_eq!(detour["metrics"], direct["metrics"], "{detour}");
 
-    // One rejection measures 0.833, which meets 0.8 and misses 0.9.
+    // One rejection measures 0.833: a minimum above the figure is a target, not an error.
     approval(&pg, &seeded, "quality_gate", true, true).await;
-    let raised = threshold(&running, "C1", json!({"approvals.approval_rate": 0.9})).await;
-    assert_eq!(raised["version"], 2, "{raised}");
-    // The same figure misses the recorded 0.9, so the level may drop that metric.
-    let replaced = threshold(&running, "C1", json!({"approvals.decided": 1})).await;
-    assert_eq!(replaced["version"], 3, "{replaced}");
-    // An unchanged minimum needs no crossing.
-    let repeated = threshold(&running, "C1", json!({"approvals.decided": 1})).await;
-    assert_eq!(repeated["version"], 4, "{repeated}");
+    let above = threshold(&running, "C1", json!({"approvals.approval_rate": 0.95})).await;
+    assert_eq!(above["version"], 3, "{above}");
 }
 
-/// A benefits figure is measured per programme; one programme that crosses is enough.
-// @verify=T11-RQ09.2
+/// Dropping a metric changes the level, so it needs the same evidence as moving its minimum.
+// @verify=T11-SVC20.2.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_benefits_threshold_moves_on_one_programmes_crossing_figure() {
+async fn a_metric_leaves_a_level_only_while_it_is_measured() {
     let (pg, running, seeded) = fixture().await;
-    let single = programme(&pg, &seeded).await;
-    benefit(&pg, &seeded, single, "B1", None, Some(json!({"value": 1}))).await;
-    threshold(&running, "C3", json!({"benefits.planned": 3})).await;
-    uncrossed(&running, "C3", json!({"benefits.planned": 2})).await;
+    let recorded = json!({"approvals.approval_rate": 0.8});
+    recorded_threshold(&pg, &seeded, "C1", &recorded).await;
 
-    let double = programme(&pg, &seeded).await;
-    for reference in ["B2", "B3"] {
-        benefit(
-            &pg,
-            &seeded,
-            double,
-            reference,
-            None,
-            Some(json!({"value": 1})),
-        )
-        .await;
+    // Nothing was decided: neither the removal nor a raise that would prepare it is accepted.
+    for change in [
+        json!({"runs.total": 0}),
+        json!({"approvals.approval_rate": 1.5}),
+    ] {
+        unmeasured(&running, "C1", change, "approvals.approval_rate").await;
     }
-    let lowered = threshold(&running, "C3", json!({"benefits.planned": 2})).await;
-    assert_eq!(lowered["version"], 2, "{lowered}");
+    assert_eq!(
+        stored_thresholds(&pg, &seeded, "C1").await,
+        vec![(1, recorded)]
+    );
+
+    approval(&pg, &seeded, "quality_gate", false, true).await;
+    let removed = threshold(&running, "C1", json!({"runs.total": 0})).await;
+    assert_eq!(removed["version"], 2, "{removed}");
+    assert_eq!(removed["metrics"], json!({"runs.total": 0.0}), "{removed}");
+}
+
+/// A minimum that stays as recorded needs no evidence, so the level's other metrics stay
+/// editable.
+// @verify=T11-SVC20.2.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unchanged_unmeasured_minimum_does_not_block_the_other_metrics() {
+    let (pg, running, seeded) = fixture().await;
+    recorded_threshold(
+        &pg,
+        &seeded,
+        "C1",
+        &json!({"approvals.approval_rate": 0.8, "runs.total": 0}),
+    )
+    .await;
+
+    let edited = threshold(
+        &running,
+        "C1",
+        json!({"approvals.approval_rate": 0.8, "runs.total": 2}),
+    )
+    .await;
+    assert_eq!(edited["version"], 2, "{edited}");
+    // An added metric has no recorded minimum to keep, so it needs evidence.
+    unmeasured(
+        &running,
+        "C1",
+        json!({"approvals.approval_rate": 0.8, "runs.total": 2, "approvals.decided": 1}),
+        "approvals.decided",
+    )
+    .await;
+    assert_eq!(stored_thresholds(&pg, &seeded, "C1").await.len(), 2);
+}
+
+/// Retiring every benefit profile takes the benefits evidence away without freezing the level.
+// @verify=T11-SVC20.2.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_level_with_retired_benefits_keeps_them_until_a_profile_is_live_again() {
+    let (pg, running, seeded) = fixture().await;
+    let owner = programme(&pg, &seeded).await;
+    let target = Some(json!({"value": 1}));
+    benefit(&pg, &seeded, owner, "B1", None, target.clone()).await;
+    threshold(
+        &running,
+        "C3",
+        json!({"benefits.planned": 1, "runs.total": 0}),
+    )
+    .await;
+    sqlx::query("UPDATE benefit_profile SET status = 'retired' WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("retire the benefit profile");
+
+    let kept = threshold(
+        &running,
+        "C3",
+        json!({"benefits.planned": 1, "runs.total": 2}),
+    )
+    .await;
+    assert_eq!(kept["version"], 2, "{kept}");
+    for change in [
+        json!({"runs.total": 2}),
+        json!({"benefits.planned": 2, "runs.total": 2}),
+    ] {
+        unmeasured(&running, "C3", change, "benefits.planned").await;
+    }
+
+    benefit(&pg, &seeded, owner, "B2", None, target).await;
+    let removed = threshold(&running, "C3", json!({"runs.total": 2})).await;
+    assert_eq!(removed["version"], 3, "{removed}");
+}
+
+/// Another tenant's approvals and benefits are no evidence for this tenant's thresholds.
+// @verify=T11-SVC20.2.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn another_tenants_evidence_does_not_carry_a_threshold_change() {
+    let (pg, running, seeded) = fixture().await;
+    let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    approval(&pg, &other, "quality_gate", false, true).await;
+    let foreign = programme(&pg, &other).await;
+    benefit(&pg, &other, foreign, "B1", None, Some(json!({"value": 1}))).await;
+    let recorded = json!({"approvals.approval_rate": 0.8, "benefits.planned": 1});
+    recorded_threshold(&pg, &seeded, "C1", &recorded).await;
+
+    for (change, metric) in [
+        (
+            json!({"approvals.approval_rate": 0.9, "benefits.planned": 1}),
+            "approvals.approval_rate",
+        ),
+        (
+            json!({"approvals.approval_rate": 0.8, "benefits.planned": 2}),
+            "benefits.planned",
+        ),
+    ] {
+        unmeasured(&running, "C1", change, metric).await;
+    }
+    // A first version has no recorded minimum either: every proposed metric needs evidence.
+    unmeasured(
+        &running,
+        "C2",
+        json!({"approvals.decided": 1}),
+        "approvals.decided",
+    )
+    .await;
+    assert_eq!(
+        stored_thresholds(&pg, &seeded, "C1").await,
+        vec![(1, recorded)]
+    );
+    assert!(stored_thresholds(&pg, &seeded, "C2").await.is_empty());
+}
+
+/// Two writers judged against the same version: the second is refused, whether it meets the
+/// other's row while that is still uncommitted or only after it has committed.
+// @verify=T11-SVC20.2.6
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_threshold_update_that_lost_to_another_writer_is_refused() {
+    let (pg, running, seeded) = fixture().await;
+    for (level, hold) in [
+        // The update waits on the other writer's unique (tenant, level, version) row.
+        ("C1", "SELECT 1"),
+        // The update waits before its insert starts, so it would number itself after the other.
+        (
+            "C2",
+            "LOCK TABLE metric_threshold IN SHARE ROW EXCLUSIVE MODE",
+        ),
+    ] {
+        recorded_threshold(&pg, &seeded, level, &json!({"runs.total": 0})).await;
+        let mut other = pg.super_pool.begin().await.expect("the other writer");
+        sqlx::query(hold).execute(&mut *other).await.expect("hold");
+        sqlx::query(
+            "INSERT INTO metric_threshold (tenant_id, level, version, metrics)
+             VALUES ($1, $2, 2, '{\"runs.total\": 5}'::jsonb)",
+        )
+        .bind(seeded.tenant_id)
+        .bind(level)
+        .execute(&mut *other)
+        .await
+        .expect("the other writer's version");
+
+        let ((status, body), ()) = tokio::join!(
+            running.invoke(
+                "metrics.threshold_update",
+                TOKEN,
+                json!({"level": level, "metrics": {"runs.total": 7}}),
+                None,
+                None,
+                None,
+            ),
+            async {
+                wait_for_lock_waiter(&pg).await;
+                other.commit().await.expect("commit the other writer");
+            }
+        );
+        assert_eq!(status, 409, "{level}: {body}");
+        assert_eq!(
+            body["type"], "threshold_version_conflict",
+            "{level}: {body}"
+        );
+        assert_eq!(
+            stored_thresholds(&pg, &seeded, level).await,
+            vec![(1, json!({"runs.total": 0})), (2, json!({"runs.total": 5}))],
+            "{level}: only the other writer's version was added"
+        );
+    }
+}
+
+/// With nothing decided there is no approval rate: the evidence leaves it out instead of
+/// reporting 0.0, and a level that names it is not met, even at a minimum of zero.
+// @verify=T11-SVC20.2.7
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rate_over_no_decisions_is_missing_from_the_evidence() {
+    let (pg, running, seeded) = fixture().await;
+    recorded_threshold(&pg, &seeded, "C0", &json!({"approvals.approval_rate": 0})).await;
+
+    let undecided = maturity(&running).await;
+    let evidence = &undecided["evidence"];
+    assert_eq!(evidence["approvals.decided"], 0.0, "{undecided}");
+    for rate in ["approvals.approval_rate", "approvals.evidence_completeness"] {
+        assert!(evidence.get(rate).is_none(), "{rate}: {undecided}");
+    }
+    assert!(undecided["level"].is_null(), "{undecided}");
+    assert_eq!(
+        undecided["levels"][0]["unmet"],
+        json!(["approvals.approval_rate"]),
+        "{undecided}"
+    );
+
+    // One rejection measures a real 0.0.
+    approval(&pg, &seeded, "quality_gate", true, true).await;
+    let decided = maturity(&running).await;
+    assert_eq!(
+        decided["evidence"]["approvals.approval_rate"], 0.0,
+        "{decided}"
+    );
+    assert_eq!(decided["level"], "C0", "{decided}");
 }
 
 /// No threshold row means no configured level: the ladder has no value in code to fall back on,
 /// and another tenant's rows are not a default. The first row the tenant writes takes effect.
+///
+/// This records that the platform default D50 asks for is missing. It is no proof of D50.
 // @verify=T11-RQ10.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_tenant_without_threshold_rows_has_no_level_until_it_writes_one() {
