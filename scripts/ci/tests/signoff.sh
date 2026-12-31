@@ -6,6 +6,7 @@
 # @verify=signoff.3 an unresolvable base is a skip, never a verdict
 # @verify=signoff.4 a merge commit without a trailer does not fail the check
 # @verify=signoff.5 the pre-PR gate runs the check
+# @verify=LONGLIST.5 a sign-off followed by more than 64 KB of text counts as signed
 # @verify=SK8 the DCO contract of #2017 P6: an unsigned commit is refused, a signed range passes
 set -uo pipefail
 
@@ -85,5 +86,19 @@ else
   fail "signoff.5-gate-calls-check" "gate-affected.sh does not call check-signoff.sh"
 fi
 
-printf '\n%s/5 signoff cases passed\n' "$((5 - fails))"
+# ---- 6: a sign-off early in a long message counts --------------------------------------------
+new_repo "$WORK/c"
+{ printf 'long message\n\nSigned-off-by: Fixture <fixture@example.invalid>\n\n'
+  for i in $(seq 1 4000); do printf 'line %s of a message that does not fit in one pipe\n' "$i"; done; } >"$WORK/long-message"
+git -C "$WORK/c" commit -q --allow-empty -F "$WORK/long-message"
+out="$(cd "$WORK/c" && bash "$CHECK" base HEAD 2>&1)"; rc=$?
+if [ "$rc" -eq 0 ]; then
+  pass "signoff.6-long-message" "exit=$rc"
+  echo "ok: LONGLIST.5 a sign-off in a long message counts"
+else
+  fail "signoff.6-long-message" "exit=$rc out=$(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+  echo "FAIL: LONGLIST.5 a sign-off in a long message must count"
+fi
+
+printf '\n%s/6 signoff cases passed\n' "$((6 - fails))"
 [ "$fails" -eq 0 ]
