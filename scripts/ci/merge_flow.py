@@ -37,10 +37,18 @@ For every open, non-draft, same-repo PR:
   P3  a PR whose base is `project/**` or `tranche/**` has NO merge queue (ADR 0044 §5): the
       sweep still runs P1 against that base and reports `no-queue`; the PR is merged directly on
       green (strict up-to-date + squash). It is never enqueued.
+  P4  #4643: the sweep reads the merge queue as well. An `AWAITING_CHECKS` entry that has waited
+      over ten minutes and whose queue commit has no workflow run and no check run is commented
+      once per queue commit on its pull request (naming the queue commit and the next step).
+      An entry with runs, a recent entry and an entry whose runs just started get no comment.
+  P2  token check (#4643): the enqueue mutation runs with the GitHub App token
+      (`ENQUEUE_TOKEN`); a missing App token or the workflow's own token passed in its place is
+      refused before the mutation. Every other call stays on the workflow token (`GH_TOKEN`).
 
 INVARIANT: it never pushes, merges, approves or labels. Its only writes are the conflict
-comment, the non-required `merge-conflict` check run, and the queue enqueue of a required-green
-head whose base is `main`.
+comment, the non-required `merge-conflict` check run, one queue-stall comment per stalled queue
+commit, and the queue enqueue of a required-green head whose base is `main` (made with the App
+token).
 
 Usage:
     python3 scripts/ci/merge_flow.py --repo owner/name                  # dry-run (default)
@@ -55,6 +63,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 BASE_DEFAULT = "main"
@@ -64,6 +73,18 @@ ENQUEUE_Q = ("mutation($id: ID!) { enqueuePullRequest(input: { pullRequestId: $i
              "{ mergeQueueEntry { position state } } }")
 QUEUE_Q = ("query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, "
            "name: $name) { pullRequest(number: $number) { mergeQueueEntry { position state } } } }")
+ENQUEUE_TOKEN_ENV = "ENQUEUE_TOKEN"
+WORKFLOW_TOKEN_ENVS = ("GH_TOKEN", "GITHUB_TOKEN")
+TOKEN_REFUSAL_REASON = (
+    "GitHub starts no workflow runs for merge_group events caused by GITHUB_TOKEN"
+)
+QUEUE_LIST_Q = (
+    "query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, "
+    "name: $name) { mergeQueue(branch: $branch) { entries(first: 100) { nodes { position "
+    "state enqueuedAt baseCommit { oid } headCommit { oid } pullRequest { number } } } } } }"
+)
+STALL_MARKER_FMT = "<!-- merge-flow-queue-stall:{sha} -->"
+QUEUE_STALL_SECONDS = 600
 
 
 class FlowError(RuntimeError):
@@ -71,22 +92,24 @@ class FlowError(RuntimeError):
 
 
 def run(cmd: list[str], *, cwd: str | None = None, timeout: int = 120,
-        stdin_text: str | None = None) -> subprocess.CompletedProcess:
+        stdin_text: str | None = None,
+        env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     try:
         return subprocess.run(cmd, cwd=cwd, input=stdin_text, capture_output=True,
-                              text=True, timeout=timeout)
+                              text=True, timeout=timeout, env=env)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise FlowError(f"{cmd[0]}: {exc}") from exc
 
 
-def gh_json(args: list[str], *, payload: object | None = None, timeout: int = 120):
+def gh_json(args: list[str], *, payload: object | None = None, timeout: int = 120,
+            env: dict[str, str] | None = None):
     """One `gh` call. A payload goes to `--input -` as JSON (POST body); always returns JSON."""
     cmd = ["gh", *args]
     text = None
     if payload is not None:
         cmd += ["--input", "-"]
         text = json.dumps(payload)
-    cp = run(cmd, timeout=timeout, stdin_text=text)
+    cp = run(cmd, timeout=timeout, stdin_text=text, env=env)
     if cp.returncode != 0:
         raise FlowError(f"gh {' '.join(args[:4])} failed ({cp.returncode}): {cp.stderr.strip()[:300]}")
     try:
@@ -311,6 +334,39 @@ def queue_entry(repo: str, n: int) -> dict | None:
     return entry if isinstance(entry, dict) else None
 
 
+def enqueue_token() -> str:
+    """The GitHub App token for the enqueue mutation, checked before it is used (#4643).
+
+    GitHub starts no workflow runs for `merge_group` events caused by a workflow's own
+    GITHUB_TOKEN, so the enqueue must be an App action. A missing App token (ENQUEUE_TOKEN) is
+    refused without falling back to the workflow token, and the workflow's own token passed in
+    its place is refused, naming the token and the reason.
+    """
+    app = (os.environ.get(ENQUEUE_TOKEN_ENV) or "").strip()
+    if not app:
+        raise FlowError(
+            f"refusing to enqueue: the App token is missing ({ENQUEUE_TOKEN_ENV} is unset or "
+            "empty); the workflow's own token (GH_TOKEN/GITHUB_TOKEN) is not used instead "
+            f"because {TOKEN_REFUSAL_REASON}"
+        )
+    own = [name for name in WORKFLOW_TOKEN_ENVS
+           if (os.environ.get(name) or "").strip() == app]
+    if own:
+        raise FlowError(
+            f"refusing to enqueue with the workflow's own token: {ENQUEUE_TOKEN_ENV} equals "
+            f"{'/'.join(own)} (secrets.GITHUB_TOKEN), not a GitHub App token; "
+            f"{TOKEN_REFUSAL_REASON}"
+        )
+    return app
+
+
+def with_enqueue_token(token: str) -> dict[str, str]:
+    """The environment for the enqueue call: the App token as GH_TOKEN, nothing else moved."""
+    env = dict(os.environ)
+    env["GH_TOKEN"] = token
+    return env
+
+
 ALREADY_QUEUED_MARKER = "already in the queue"
 
 
@@ -327,6 +383,8 @@ def enqueue_pr(repo: str, n: int) -> tuple[bool, str]:
     the mutation. If another actor enqueues between the first read and the mutation, GitHub
     refuses with "Pull request is already in the queue"; the refusal is verified by re-reading
     queue_entry and is success only when the entry is non-null. Any other refusal still raises.
+    The enqueue mutation itself runs with the GitHub App token (ENQUEUE_TOKEN); every other
+    call stays on the workflow token (GH_TOKEN).
     """
     entry = queue_entry(repo, n)
     if entry:
@@ -334,8 +392,10 @@ def enqueue_pr(repo: str, n: int) -> tuple[bool, str]:
     node = gh_json(["pr", "view", str(n), "--repo", repo, "--json", "id"]).get("id")
     if not node:
         raise FlowError(f"PR #{n}: node id is unreadable")
+    token = enqueue_token()
     try:
-        gh_json(["api", "graphql", "-f", f"query={ENQUEUE_Q}", "-F", f"id={node}"])
+        gh_json(["api", "graphql", "-f", f"query={ENQUEUE_Q}", "-F", f"id={node}"],
+                env=with_enqueue_token(token))
     except FlowError as exc:
         if ALREADY_QUEUED_MARKER not in str(exc).lower():
             raise
@@ -347,6 +407,120 @@ def enqueue_pr(repo: str, n: int) -> tuple[bool, str]:
     if entry:
         return True, _queued_detail(entry)
     return False, "enqueue returned but mergeQueueEntry is null"
+
+
+def parse_time(value: object) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def queue_entries(repo: str, base: str) -> list[dict]:
+    """The merge queue's entries on `base` (empty when the branch has no queue)."""
+    owner, name = repo.split("/", 1)
+    gql = gh_json(["api", "graphql", "-f", f"query={QUEUE_LIST_Q}",
+                   "-F", f"owner={owner}", "-F", f"name={name}", "-F", f"branch={base}"])
+    queue = (((gql or {}).get("data") or {}).get("repository") or {}).get("mergeQueue")
+    if not isinstance(queue, dict):
+        return []
+    nodes = (queue.get("entries") or {}).get("nodes") or []
+    return [node for node in nodes if isinstance(node, dict)]
+
+
+def stall_marker(sha: str) -> str:
+    return STALL_MARKER_FMT.format(sha=sha)
+
+
+def queue_commit_for(repo: str, base: str, n: int, entry: dict) -> str | None:
+    """The queue commit for PR <n>'s entry, from the `gh-readonly-queue` ref GitHub pushed."""
+    prefix = f"heads/gh-readonly-queue/{base}/pr-{n}-"
+    data = gh_json(["api", f"repos/{repo}/git/matching-refs/{prefix}"])
+    refs = [r for r in data if isinstance(r, dict)] if isinstance(data, list) else []
+    if not refs:
+        return None
+    base_oid = str((entry.get("baseCommit") or {}).get("oid") or "")
+    chosen = next((r for r in refs
+                   if base_oid and str(r.get("ref") or "").endswith("-" + base_oid)), refs[-1])
+    return str((chosen.get("object") or {}).get("sha") or "") or None
+
+
+def queue_commit_runs(repo: str, sha: str) -> list[dict]:
+    """Workflow runs on the queue commit (any event); a run that just started counts."""
+    data = gh_json(["api", f"repos/{repo}/actions/runs?head_sha={sha}&per_page=100"])
+    runs = data.get("workflow_runs") if isinstance(data, dict) else None
+    return [r for r in runs or [] if isinstance(r, dict)]
+
+
+def queue_stall_comment_body(n: int, sha: str, enqueued_at: str) -> str:
+    dequeue = ("gh api graphql -f 'mutation($id:ID!){dequeuePullRequest(input:{id:$id})"
+               "{pullRequest{number}}}' -F id=\"$PR_NODE\"")
+    lines = [
+        stall_marker(sha),
+        f"**merge-flow: queue entry #{n} has waited over 10 minutes with no run on its queue "
+        f"commit `{sha}`.**",
+        "",
+        f"This pull request's merge-queue entry (enqueued `{enqueued_at}`) was built on queue "
+        f"commit `{sha}`, but no workflow run or check run has started for that commit. GitHub "
+        "starts no workflow runs for `merge_group` events caused by a workflow's own "
+        "`GITHUB_TOKEN` (an automatic enqueue must be an App action), so its required checks "
+        "never start.",
+        "",
+        "Next step: dequeue this pull request and enqueue it again (or push the next commit):",
+        "",
+        "```bash",
+        f"PR_NODE=$(gh pr view {n} --json id --jq .id)",
+        dequeue,
+        f"gh pr merge {n} --auto",
+        "```",
+        "",
+        f"This comment posts once per queue commit (`{sha[:12]}`).",
+    ]
+    return "\n".join(lines)
+
+
+def sweep_queue(repo: str, base: str, apply: bool, *,
+                now: datetime | None = None) -> int:
+    """Comment once per stalled queue commit: an AWAITING_CHECKS entry over ten minutes old
+    whose queue commit has no workflow run and no check run."""
+    if not queue_for_base(base):
+        return 0
+    now = now or datetime.now(timezone.utc)
+    reported = 0
+    for entry in queue_entries(repo, base):
+        if str(entry.get("state") or "").upper() != "AWAITING_CHECKS":
+            continue
+        pr = (entry.get("pullRequest") or {}).get("number")
+        enqueued = parse_time(entry.get("enqueuedAt"))
+        if not pr or enqueued is None:
+            continue
+        if (now - enqueued).total_seconds() <= QUEUE_STALL_SECONDS:
+            continue
+        sha = queue_commit_for(repo, base, int(pr), entry)
+        if not sha:
+            continue
+        if queue_commit_runs(repo, sha) or head_check_runs(repo, sha):
+            continue
+        if any(stall_marker(sha) in body for body in pr_comments(repo, int(pr))):
+            print(f"PR #{pr}: queue stall already reported for queue commit {sha}")
+            continue
+        if apply:
+            gh_call(["pr", "comment", str(pr), "--repo", repo, "--body",
+                     queue_stall_comment_body(int(pr), sha,
+                                              str(entry.get("enqueuedAt") or ""))])
+            print(f"PR #{pr}: queue stall reported for queue commit {sha}")
+        else:
+            print(f"PR #{pr}: would report queue stall for queue commit {sha}")
+        reported += 1
+    return reported
 
 
 def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
@@ -458,6 +632,12 @@ def sweep(repo: str, base: str, cwd: str, apply: bool, limit: int) -> int:
             print(f"PR #{n}: ERROR {exc}", file=sys.stderr)
             continue
         print(f"PR #{n}: {decision} — {detail}")
+    queue_branch = base if queue_for_base(base) else BASE_DEFAULT
+    try:
+        sweep_queue(repo, queue_branch, apply)
+    except FlowError as exc:
+        failures += 1
+        print(f"merge queue: ERROR {exc}", file=sys.stderr)
     return 1 if failures else 0
 
 
