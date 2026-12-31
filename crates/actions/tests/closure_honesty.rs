@@ -449,6 +449,103 @@ async fn a_closure_review_from_before_the_reopening_does_not_count() {
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
 }
 
+/// The project's closure reviews with their publication state.
+async fn closure_reviews(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    project: &str,
+) -> Vec<(Uuid, i64, Option<chrono::DateTime<chrono::Utc>>)> {
+    sqlx::query_as(
+        "SELECT id, version::bigint, published_at FROM document
+          WHERE tenant_id = $1 AND project_id = $2::uuid AND category = 'closure-review'
+          ORDER BY id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the closure reviews")
+}
+
+/// `documents.publish` at the document's current version.
+async fn set_published(
+    running: &support::Running,
+    document: Uuid,
+    version: i64,
+    publish: bool,
+) -> (u16, serde_json::Value) {
+    running
+        .invoke(
+            "documents.publish",
+            TOKEN,
+            json!({"id": document, "publish": publish}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await
+}
+
+/// CLOSEGATE.8 — publishing a published review again is no new decision, so it does not carry the
+/// review past the reopening.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publishing_a_published_review_again_does_not_renew_it() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "the initial close: {body}");
+    reopen(&pg, &running, &seeded, &project).await;
+
+    let before = closure_reviews(&pg, &seeded, &project).await;
+    assert!(!before.is_empty(), "the fixture publishes a closure review");
+    for (document, version, _) in &before {
+        let (status, body) = set_published(&running, *document, *version, true).await;
+        assert_eq!(status, 200, "{body}");
+    }
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_review_stale", "{body}");
+    let after = closure_reviews(&pg, &seeded, &project).await;
+    assert!(
+        before
+            .iter()
+            .map(|row| row.2)
+            .eq(after.iter().map(|row| row.2)),
+        "the first publication time stays: {before:?} / {after:?}"
+    );
+}
+
+/// CLOSEGATE.8 — a review withdrawn and published under a new gate after the reopening is a new
+/// publication, and it counts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_review_published_again_under_a_new_gate_counts() {
+    let (pg, running, seeded) = fixture().await;
+    let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "the initial close: {body}");
+    reopen(&pg, &running, &seeded, &project).await;
+
+    for (document, version, _) in closure_reviews(&pg, &seeded, &project).await {
+        let (status, body) = set_published(&running, document, version, false).await;
+        assert_eq!(status, 200, "withdraw the review: {body}");
+        let (status, body) = set_published(&running, document, version, true).await;
+        assert_eq!(
+            status, 409,
+            "the old gate does not publish it again: {body}"
+        );
+        assert_eq!(body["type"], "approval_required", "{body}");
+        support::publish_gate(&pg, seeded.tenant, document).await;
+        let (status, body) = set_published(&running, document, version, true).await;
+        assert_eq!(status, 200, "publish under the new gate: {body}");
+    }
+
+    let gate = close_request(&running, &project, &delegation).await;
+    approve(&running, &gate).await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "a new publication counts: {body}");
+}
+
 /// @verify=CLOSEGATE.12 — an earlier open item plus a later published review naming it
 /// discharged on recorded evidence no longer refuses the close; a discharge without evidence or
 /// naming another item still refuses.
@@ -717,13 +814,14 @@ async fn scope_baseline_id(pg: &support::Pg, seeded: &support::Seeded, project: 
     .expect("the approved scope baseline")
 }
 
-/// `changes.request` against the project's current approved scope baseline: the change row and
-/// its pending `change` gate.
+/// `changes.request` against the project's current approved scope baseline, asking to cover
+/// `covers`: the change row and its pending `change` gate.
 async fn request_change(
     pg: &support::Pg,
     running: &support::Running,
     seeded: &support::Seeded,
     project: &str,
+    covers: &[Uuid],
 ) -> (Uuid, String) {
     let baseline = scope_baseline_id(pg, seeded, project).await;
     let (status, body) = running
@@ -736,6 +834,7 @@ async fn request_change(
                 "title": "Change the scope",
                 "body": "The scope changes for the reason this request records.",
                 "impact": {"scope": "the scope changed"},
+                "covers_node_ids": covers,
             }),
             None,
             None,
@@ -798,7 +897,42 @@ async fn approve_change(running: &support::Running, gate: &str) {
     assert_eq!(status, 200, "{body}");
 }
 
-/// A change that names `covers` before its gate is approved.
+/// A new `change` gate for a change that already has one, through `approvals.request`.
+async fn request_change_gate(running: &support::Running, project: &str, change: Uuid) -> String {
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            TOKEN,
+            json!({
+                "project_id": project,
+                "gate": "change",
+                "kind": "pm",
+                "change_id": change,
+                "description": "Decide the change again",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(status == 200 || status == 201, "{status}: {body}");
+    text(output(&body), "id")
+}
+
+/// The question a gate puts to its approver.
+async fn gate_description(pg: &support::Pg, seeded: &support::Seeded, gate: &str) -> String {
+    sqlx::query_scalar(
+        "SELECT COALESCE(meta->>'description', '') FROM approval
+          WHERE tenant_id = $1 AND id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(gate)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the gate's description")
+}
+
+/// A change requested for `covers` and approved.
 async fn approved_change(
     pg: &support::Pg,
     running: &support::Running,
@@ -806,8 +940,7 @@ async fn approved_change(
     project: &str,
     covers: &[Uuid],
 ) -> Uuid {
-    let (change, gate) = request_change(pg, running, seeded, project).await;
-    name_covered_nodes(running, change, covers).await;
+    let (change, gate) = request_change(pg, running, seeded, project, covers).await;
     approve_change(running, &gate).await;
     change
 }
@@ -1155,11 +1288,14 @@ async fn an_open_change_does_not_count_as_change_control() {
         detail.contains("baseline") && detail.contains("approval request"),
         "the refusal names way (b): {body}"
     );
+    assert!(
+        detail.contains("new gate for the same change"),
+        "the refusal says what an earlier approval needs: {body}"
+    );
     assert_eq!(project_status(&running, &project).await, "active");
 
     // An open change naming the id does not count.
-    let (change, gate) = request_change(&pg, &running, &seeded, &project).await;
-    name_covered_nodes(&running, change, &[added]).await;
+    let (_change, gate) = request_change(&pg, &running, &seeded, &project, &[added]).await;
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 409, "an open change does not count: {body}");
     assert_eq!(body["type"], "closure_scope_change_uncovered", "{body}");
@@ -1200,7 +1336,8 @@ async fn a_newer_approved_baseline_under_a_change_covers_the_difference() {
     assert_eq!(status, 409, "before the re-baseline: {body}");
     assert_eq!(body["type"], "closure_scope_change_uncovered", "{body}");
 
-    let (rebaseline_change, change_gate) = request_change(&pg, &running, &seeded, &way_b).await;
+    let (rebaseline_change, change_gate) =
+        request_change(&pg, &running, &seeded, &way_b, &[]).await;
     approve_change(&running, &change_gate).await;
     let baseline_gate = rebaseline_under(&running, &way_b, rebaseline_change).await;
     // The newer baseline makes the old closure gate stale: re-request and approve a fresh one.
@@ -1524,7 +1661,7 @@ async fn an_id_added_after_the_decision_is_not_covered() {
         "accepted",
     )
     .await;
-    let (change, gate) = request_change(&pg, &running, &seeded, &project).await;
+    let (change, gate) = request_change(&pg, &running, &seeded, &project, &[]).await;
     approve_change(&running, &gate).await;
     name_covered_nodes(&running, change, &[added]).await;
 
@@ -1541,6 +1678,85 @@ async fn an_id_added_after_the_decision_is_not_covered() {
     assert_eq!(status, 200, "a decided id is covered: {body}");
 }
 
+/// CLOSEGATE.6 — the approver is shown the ids the decision covers, and those are the ids it
+/// covers: an id written on the row between the request and the decision is not one of them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_id_added_between_the_request_and_the_decision_is_not_covered() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let mut nodes = Vec::new();
+    for title in ["The requested addition", "The unseen addition"] {
+        nodes.push(insert_wbs_node(&pg, &seeded, &project, "deliverable", title, "accepted").await);
+    }
+    let (requested, unseen) = (nodes[0], nodes[1]);
+    let (change, gate) = request_change(&pg, &running, &seeded, &project, &[requested]).await;
+    name_covered_nodes(&running, change, &[requested, unseen]).await;
+    approve_change(&running, &gate).await;
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "the approver never saw the second id: {body}");
+    assert_eq!(body["type"], "closure_scope_change_uncovered", "{body}");
+    let detail = detail_of(&body);
+    assert!(
+        detail.contains(&unseen.to_string()) && !detail.contains(&requested.to_string()),
+        "only the unseen id is uncovered: {body}"
+    );
+}
+
+/// CLOSEGATE.6 — a change gate names the ids it asks to cover in the question it puts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_change_gate_shows_the_ids_it_asks_to_cover() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let added = insert_wbs_node(
+        &pg,
+        &seeded,
+        &project,
+        "deliverable",
+        "An added deliverable",
+        "accepted",
+    )
+    .await;
+    let (_change, gate) = request_change(&pg, &running, &seeded, &project, &[added]).await;
+    let shown = gate_description(&pg, &seeded, &gate).await;
+    assert!(
+        shown.contains(&added.to_string()),
+        "the question names the id: {shown}"
+    );
+}
+
+/// CLOSEGATE.6 — a change approved without its ids is decided again under a new gate, which
+/// shows the ids the row names by then.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_earlier_approval_is_repaired_by_a_new_gate_for_the_same_change() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let added = insert_wbs_node(
+        &pg,
+        &seeded,
+        &project,
+        "deliverable",
+        "An added deliverable",
+        "accepted",
+    )
+    .await;
+    let change = approved_change(&pg, &running, &seeded, &project, &[]).await;
+    name_covered_nodes(&running, change, &[added]).await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_scope_change_uncovered", "{body}");
+
+    let gate = request_change_gate(&running, &project, change).await;
+    let shown = gate_description(&pg, &seeded, &gate).await;
+    assert!(
+        shown.starts_with("Decide the change again") && shown.contains(&added.to_string()),
+        "the question keeps its text and names the id: {shown}"
+    );
+    approve_change(&running, &gate).await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "the second decision covers the id: {body}");
+}
+
 /// CLOSEGATE.3 — the same decision rule for a cancelled node.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_cancelled_package_named_after_the_decision_is_not_done() {
@@ -1555,7 +1771,7 @@ async fn a_cancelled_package_named_after_the_decision_is_not_done() {
         "cancelled",
     )
     .await;
-    let (change, gate) = request_change(&pg, &running, &seeded, &project).await;
+    let (change, gate) = request_change(&pg, &running, &seeded, &project, &[]).await;
     approve_change(&running, &gate).await;
     name_covered_nodes(&running, change, &[extra]).await;
 
@@ -1632,7 +1848,7 @@ async fn a_rebaselined_project_equal_to_its_baseline_closes() {
         "accepted",
     )
     .await;
-    let (change, gate) = request_change(&pg, &running, &seeded, &project).await;
+    let (change, gate) = request_change(&pg, &running, &seeded, &project, &[]).await;
     approve_change(&running, &gate).await;
     let baseline_gate = rebaseline_under(&running, &project, change).await;
     sqlx::query(
@@ -1666,7 +1882,7 @@ async fn drift_after_a_rebaseline_is_measured_against_the_new_baseline() {
         "accepted",
     )
     .await;
-    let (change, gate) = request_change(&pg, &running, &seeded, &project).await;
+    let (change, gate) = request_change(&pg, &running, &seeded, &project, &[]).await;
     approve_change(&running, &gate).await;
     rebaseline_under(&running, &project, change).await;
     let closure = close_request(&running, &project, &delegation).await;
@@ -1742,10 +1958,12 @@ async fn an_open_dependency_row_without_text_refuses_closure() {
 async fn a_blocked_or_unknown_register_status_is_open() {
     let (pg, running, seeded) = fixture().await;
     let project = closable_project(&pg, &running, &seeded).await;
+    // The rows stay open, and the gate names the first kind that has one: assumptions come before
+    // dependencies, so the assumption is written last.
     for (kind, written) in [
         ("dependency", "blocked"),
-        ("assumption", "blocked"),
         ("dependency", "waiting for a supplier"),
+        ("assumption", "blocked"),
     ] {
         let row = create_register_row(
             &running,
@@ -1812,6 +2030,68 @@ async fn publish_item_then_record(
         ),
     )
     .await;
+}
+
+/// CLOSEGATE.12 — an item wrapped over several lines is one item, and quoting it whole discharges
+/// it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_wrapped_item_is_discharged_by_quoting_it_whole() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    publish_item_then_record(
+        &pg,
+        &running,
+        &seeded,
+        &project,
+        "1. the sandbox proof has no receipt\n   and nobody owns it",
+        "### Resolved items\n\n- the sandbox proof has no receipt and nobody owns it — closed,\n  \
+         see `docs/receipt.json`",
+    )
+    .await;
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "the whole item is discharged: {body}");
+}
+
+/// CLOSEGATE.12 — the refusal shows the line that discharges the item, and that line does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_open_item_refusal_shows_the_line_that_discharges_it() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let (older, _version) = publish_closure_review_document(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
+        "1. the sandbox proof has no receipt.",
+    )
+    .await;
+    age_document(&pg, &older).await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_open_items_present", "{body}");
+    let heading = "## Open items of the earlier review — discharged";
+    let line = "- the sandbox proof has no receipt — discharged by <evidence>";
+    assert!(
+        detail_of(&body).contains(heading) && detail_of(&body).contains(line),
+        "the refusal shows the section and the line: {body}"
+    );
+
+    publish_review_body(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
+        "closure review reconciliation",
+        &format!(
+            "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
+             {heading}\n\n{}\n\n## Open items\n\nNone.\n\n## Decision\n\nClose.\n",
+            line.replace("<evidence>", "`docs/receipt.json`")
+        ),
+    )
+    .await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "the shown line discharges the item: {body}");
 }
 
 /// CLOSEGATE.12 — a list of unresolved items discharges nothing.
@@ -1889,6 +2169,38 @@ async fn a_suffixed_open_items_section_is_read_beside_a_plain_one() {
     assert!(
         detail_of(&body).contains("the leftover item"),
         "the refusal names the item: {body}"
+    );
+}
+
+/// CLOSEGATE.1 — a numbered heading is the same section.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_numbered_open_items_section_is_read() {
+    let (status, body) =
+        close_with_sections("## 7. Open items\n\n1. the leftover item\n\n## Open items\n\nNone.")
+            .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_open_items_present", "{body}");
+    assert!(
+        detail_of(&body).contains("the leftover item"),
+        "the refusal names the item: {body}"
+    );
+}
+
+/// CLOSEGATE.12 — prose under a subheading that says its matter is not settled is an open item
+/// of the record, although the record lists settled items beside it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn prose_under_an_unsettled_subheading_is_open() {
+    let (status, body) = close_with_sections(
+        "## Open items of the earlier review — discharged\n\n\
+         - the settled item — closed, `proof.json`\n\n### Still open\n\n\
+         The leftover item has no owner.\n\n## Open items\n\nNone.",
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_open_items_present", "{body}");
+    assert!(
+        detail_of(&body).contains("The leftover item has no owner"),
+        "the refusal names the prose item: {body}"
     );
 }
 
