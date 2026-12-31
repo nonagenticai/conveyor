@@ -30,13 +30,14 @@ The evaluator COMPOSES the existing checkers and never duplicates their rules:
   G7  merge-SHA CI                          verify-project.py --ci-evidence-pin with --merge-sha
                                              + walk_live.py proof (the merge SHA is contained in a
                                              live version with a complete green live run)
-  G8  order                                 sequencing.py + issue_contract.active_tranche +
+  G8  order                                 sequencing.py + issue_contract.work_tranches +
                                              check-tranche-exit.py
   G9  benefit measurement                   verify-project.py `benefit_measurement` (else
                                              `benefit_baseline`) when declared
 
-A gate whose checker is missing or fail-open is UNKNOWN, never PASS: no unique authorised active
-tranche (G3/G8), no WBS, card, run or step projection or no readable scenario executor list (G3),
+A gate whose checker is missing or fail-open is UNKNOWN, never PASS: no work-authorised
+(non-retired) tranche (G3/G8), no WBS, card, run or step projection or no readable scenario executor
+list (G3),
 no per-project benefit measurement checker (G9), no ci-evidence-pin check in the manifest (G7), no
 behavioural check in the manifest (G2), the snapshot lacks the data the engine close composition
 reads (G6), no retained closure owner-state input (G6). The evaluator is read-only on the

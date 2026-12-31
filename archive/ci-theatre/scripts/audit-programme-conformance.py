@@ -1055,41 +1055,46 @@ class Audit:
         )
         return table
 
-    def _sequencing_active(self, table: dict[str, Any]) -> int | None:
-        active, _reason = issue_contract_rules.active_tranche(table)
-        return active
+    def _sequencing_work_tranches(self, table: dict[str, Any] | None) -> list[int]:
+        """The work-authorised (non-retired) tranche numbers of the record (#4677)."""
+        if not isinstance(table, dict) or issue_contract_rules is None:
+            return []
+        return issue_contract_rules.work_tranches(table)
+
+    def _sequencing_in_force(self, table: dict[str, Any] | None) -> bool:
+        """The sequencing gate is in force whenever any work-authorised tranche is live."""
+        return bool(self._sequencing_work_tranches(table))
 
     def _sequencing_unprovable(self, rule: str, table: dict[str, Any] | None) -> bool:
         """Stop the rule when the sequencing gate is not in force or its state is unprovable.
 
-        Returns True when the caller must stop. The documented post-reset freeze (no tranche is
-        accepted at all: every tranche planned/retired awaiting the A4 re-baseline,
-        docs/plans/procedures/programme-record-reset.md) leaves the sequencing gate not in
-        force, so the rule is skipped cleanly. Any other missing, unreadable or non-unique
-        active tranche is reported as a P2 gap with disposition `unprovable`, never read as a
-        clean pass (#4290).
+        Returns True when the caller must stop. Every non-retired tranche is work-authorised
+        (#4677), so the gate is in force whenever the record declares at least one live
+        non-retired tranche; several live tranches do not silence a rule. The documented
+        post-reset freeze (every tranche retired/planned with no accepted state) leaves no live
+        tranche and is skipped cleanly, while an unreadable or empty tranche record is reported
+        as a P2 gap with disposition `unprovable`, never read as a clean pass (#4290).
         """
-        if table is None:
+        if table is None or issue_contract_rules is None:
             self.unprovable(
                 rule,
                 "sequencing.tranches",
-                "the sequencing record is unreadable; the authorised active tranche is "
+                "the sequencing record is unreadable; the work-authorised tranche state is "
                 "unprovable",
             )
             return True
-        active, reason = issue_contract_rules.active_tranche(table)
-        if active is None:
-            if issue_contract_rules.post_reset_freeze(table):
-                return True
-            self.unprovable(
-                rule,
-                "sequencing.tranches",
-                "the authorised active tranche is unprovable ("
-                + (reason or "no unique active tranche")
-                + "); the sequencing rule fails closed",
-            )
+        live = issue_contract_rules.work_tranches(table)
+        if live:
+            return False
+        if issue_contract_rules.post_reset_freeze(table):
             return True
-        return False
+        self.unprovable(
+            rule,
+            "sequencing.tranches",
+            "the sequencing state is unprovable: no work-authorised (non-retired) tranche is "
+            "declared; the sequencing rule fails closed",
+        )
+        return True
 
     def _project_tranche(self, project: dict[str, Any], tranche_by_id: dict[str, int]) -> int | None:
         meta = project.get("meta") if isinstance(project.get("meta"), dict) else {}
@@ -1103,7 +1108,7 @@ class Audit:
     # Coordination with sibling U3.2 (#3736, origin/issue/3736-sequencing-conformance-rules):
     # that branch adds `tranche_closed_with_open_projects` and `wbs_accepted_without_verified_dod`
     # under the same rule ids. These implementations are gated on the sequencing record being in
-    # force (one authorised active tranche), which keeps the base-pinned strict conformance gate
+    # force (at least one work-authorised non-retired tranche, #4677), which keeps the base-pinned strict conformance gate
     # green; at rebase keep exactly one implementation of each shared rule. For
     # `wbs_accepted_without_verified_dod` this branch narrows to `kind == work_package`
     # ("accepted WP without verified DoD"): the merge keeps this narrowing and drops U3.2's
@@ -1375,11 +1380,11 @@ class Audit:
             )
 
     def unsequenced_pr(self) -> None:
-        """An open PR whose linked issue is outside the active tranche's accepted baseline."""
+        """An open PR whose linked issue is outside the work-authorised tranches' accepted baseline."""
         table = self.sequencing_table()
         if self._sequencing_unprovable("unsequenced_pr", table):
             return
-        active = self._sequencing_active(table)
+        live = self._sequencing_work_tranches(table)
         issues = self.data.issues.get("issues", self.data.issues)
         if not isinstance(issues, list):
             return
@@ -1415,8 +1420,10 @@ class Audit:
                     "unsequenced_pr",
                     "P1",
                     subject,
-                    f"open PR for #{issue.get('number')} is outside the authorised active "
-                    f"tranche {active}'s accepted scope baseline: " + "; ".join(gaps),
+                    "open PR for #"
+                    f"{issue.get('number')} is outside the work-authorised tranches "
+                    f"({', '.join(str(number) for number in live)}) accepted scope baseline: "
+                    + "; ".join(gaps),
                 )
 
     def node_subject(self, node: dict[str, Any]) -> str:
@@ -1501,7 +1508,7 @@ class Audit:
     def prerequisite_order(self) -> None:
         """A started project whose `needs` prerequisite is not FULLY DONE is out of order."""
         table = self.sequencing_table()
-        if table is None or self._sequencing_active(table) is None:
+        if not self._sequencing_in_force(table):
             return
         for project in self.data.projects:
             key = str(project.get("key") or "?")
@@ -1532,7 +1539,7 @@ class Audit:
     def work_packages(self) -> None:
         """Work-package presence, DoR and scenario verification from the work projection."""
         table = self.sequencing_table()
-        if table is None or self._sequencing_active(table) is None:
+        if not self._sequencing_in_force(table):
             return
         nodes = self.data.projection("wbs_nodes")
         if nodes is None:
@@ -2027,16 +2034,13 @@ class Audit:
                 )
 
     def project_tranche(self) -> None:
-        authorising = set(
-            self.standard.get("programme", {}).get("tranche_states_authorising_delivery", [])
-        )
-        # Sequencing rules are in force only when the record names exactly one authorised
-        # active tranche; before the A4 re-baseline (two or more authorised, or none) a closed
-        # tranche still authorises delivery so the base-pinned strict conformance gate stays
-        # green (the same gating the R2 sequencing drift detectors use).
-        table = self.sequencing_table()
-        if table is None or self._sequencing_active(table) is None:
-            authorising = authorising | {"closed"}
+        """A project's tranche must be work-authorised (non-retired), subject to the closure rule.
+
+        Every non-retired tranche is work-authorised (#4677), so planned/paused/stopped are
+        admitted. The closure rule is kept as before: an active project in a closed tranche is
+        still not delivering under that tranche, while a closed project in a closed tranche is
+        judged by the closure rules; a retired or absent tranche authorises nothing.
+        """
         for project in self.data.projects:
             key = project.get("key", "?")
             status = project.get("status")
@@ -2057,12 +2061,11 @@ class Audit:
                     f"tranche {number} is not in the register",
                 )
                 continue
-            if tranche.get("state") in authorising:
-                continue
-            # A closed tranche grants no delivery authority to active work; a closed project is
-            # no longer delivering (its closure truth is the closure rules' subject), except when
-            # the tranche never authorised it at all (planned/paused).
-            if tranche.get("state") == "closed" and status != "active":
+            state = str(tranche.get("state") or "").strip().lower()
+            # Work is authorised in every non-retired tranche. A closed tranche no longer
+            # authorises active delivery, and a closed/archived project there is handled by the
+            # closure rules, not this rule.
+            if state != "retired" and (state != "closed" or status != "active"):
                 continue
             severity = "P0" if status == "closed" else "P1"
             if status == "archived":
@@ -2078,7 +2081,7 @@ class Audit:
     def tranche_authorisation_review(self) -> None:
         """An authorised/closed tranche needs its authorisation fields and a prior review."""
         table = self.sequencing_table()
-        if table is None or self._sequencing_active(table) is None:
+        if not self._sequencing_in_force(table):
             return
         for tranche in self.data.tranches:
             if tranche.get("state") not in {"authorised", "closed"}:
@@ -4359,7 +4362,14 @@ def self_test() -> None:
         data.tranche_by_number[1]["authorisation_review_id"] = None
 
     expect(drop_authorisation, "tranche_review_without_authorisation")
-    expect(drop_authorisation, "project_in_unauthorised_tranche")
+    # #4677: a planned tranche is work-authorised automatically, so the project is admitted;
+    # a retired tranche authorises nothing and is the unauthorised-tranche case.
+    expect_absent(drop_authorisation, "project_in_unauthorised_tranche")
+
+    def retired_tranche_member(data: Dataset) -> None:
+        data.tranche_by_number[1]["state"] = "retired"
+
+    expect(retired_tranche_member, "project_in_unauthorised_tranche", "P1")
 
     # Tranche exit gate (U3.5): a recorded passing tranche review (continue|close) needs every
     # member project's receipt green and fresh at the snapshot manifest git_sha; a stale, red
@@ -4651,22 +4661,33 @@ def self_test() -> None:
 
     def unsequenced_pr_wrong_tranche(data: Dataset) -> None:
         in_sequence_pr(data)
-        next(row for row in data.projects if row.get("key") == "T1")["meta"]["tranche"] = 0
+        # #4677: a planned tranche is work-authorised; only a retired/absent tranche is outside
+        # the work-authorised set, so place the project there while two other tranches stay live.
+        next(row for row in data.projects if row.get("key") == "T1")["meta"]["tranche"] = 3
         tranche_one = next(
             row for row in data.msp["tranches"] if row.get("number") == 1
         )
         tranche_one["state"] = "planned"
         tranche_one["authorisation_review_id"] = None
-        data.msp["tranches"].append(
-            {
-                "id": "tr2",
-                "number": 2,
-                "state": "authorised",
-                "authorised_at": "2026-11-20T00:00:00+00:00",
-                "authorisation_review_id": "rev0",
-                "entry_criteria": "x",
-                "exit_criteria": "y",
-            }
+        data.msp["tranches"].extend(
+            [
+                {
+                    "id": "tr2",
+                    "number": 2,
+                    "state": "authorised",
+                    "authorised_at": "2026-11-20T00:00:00+00:00",
+                    "authorisation_review_id": "rev0",
+                    "entry_criteria": "x",
+                    "exit_criteria": "y",
+                },
+                {
+                    "id": "tr3",
+                    "number": 3,
+                    "state": "retired",
+                    "entry_criteria": "x",
+                    "exit_criteria": "y",
+                },
+            ]
         )
 
     expect(unsequenced_pr_wrong_tranche, "unsequenced_pr", "P1")
@@ -4759,9 +4780,10 @@ def self_test() -> None:
 
     expect_absent(wp_with_pr, "work_package_pr_missing")
 
-    # Fail-closed sequencing (B6A.3 / #4290): with no unique authorised active tranche the four
-    # sequencing drift rules report a P2 gap with disposition `unprovable` naming the state
-    # instead of reading the missing tranche as a clean pass.
+    # Fail-closed sequencing (B6A.3 / #4290) under #4677: the sequencing gate is in force
+    # whenever at least one work-authorised (non-retired) tranche exists, so several live
+    # tranches do NOT silence the drift rules. A genuinely unprovable state is an empty tranche
+    # record; an all-retired record has no work to sequence and is skipped cleanly.
     def expect_unprovable(mutate, rule: str) -> None:
         data = base()
         mutate(data)
@@ -4779,10 +4801,8 @@ def self_test() -> None:
                 f"{[gap for gap in audit(data) if gap['rule'] == rule]}"
             )
 
-    def no_active_tranche(data: Dataset) -> None:
-        tranche_one = next(row for row in data.msp["tranches"] if row.get("number") == 1)
-        tranche_one["state"] = "planned"
-        tranche_one["authorisation_review_id"] = None
+    def empty_tranches(data: Dataset) -> None:
+        data.msp["tranches"] = []
 
     def two_active_tranches(data: Dataset) -> None:
         data.msp["tranches"].append(
@@ -4797,23 +4817,48 @@ def self_test() -> None:
             }
         )
 
-    def post_reset_freeze(data: Dataset) -> None:
-        # The documented post-reset freeze: every tranche planned/retired, no accepted tranche
-        # at all (docs/plans/procedures/programme-record-reset.md). The sequencing gate is not
-        # in force, so the four drift rules stay silent rather than reporting unprovable.
+    def all_retired(data: Dataset) -> None:
         for row in data.msp["tranches"]:
-            row["state"] = "planned"
+            row["state"] = "retired"
             row["authorisation_review_id"] = None
 
-    for rule in (
-        "tranche_closed_with_open_projects",
-        "task_before_prerequisite_done",
-        "wbs_accepted_without_verified_dod",
-        "unsequenced_pr",
-    ):
-        expect_unprovable(no_active_tranche, rule)
-        expect_unprovable(two_active_tranches, rule)
-        expect_absent(post_reset_freeze, rule)
+    def trigger_tranche_closed(data: Dataset) -> None:
+        open_project_in_closed_tranche(data)
+
+    def trigger_task_before(data: Dataset) -> None:
+        accepted_task_before_prerequisite(data)
+
+    def trigger_wbs(data: Dataset) -> None:
+        node = next(n for n in data.msp["wbs_nodes"] if n.get("id") == "wp-t1")
+        node["status"] = "accepted"
+        node.pop("evidence", None)
+        node.pop("meta", None)
+
+    def trigger_unsequenced(data: Dataset) -> None:
+        data.issues["issues"].append(
+            {
+                "number": 9101,
+                "labels": [],
+                "state": "OPEN",
+                "prs": [{"number": 9102, "state": "OPEN"}],
+            }
+        )
+
+    multi_live_triggers = {
+        "tranche_closed_with_open_projects": trigger_tranche_closed,
+        "task_before_prerequisite_done": trigger_task_before,
+        "wbs_accepted_without_verified_dod": trigger_wbs,
+        "unsequenced_pr": trigger_unsequenced,
+    }
+    for rule, trigger in multi_live_triggers.items():
+        expect_unprovable(empty_tranches, rule)
+
+        def triggered(data: Dataset, trigger=trigger) -> None:
+            two_active_tranches(data)
+            trigger(data)
+
+        expect(triggered, rule)
+        expect_absent(all_retired, rule)
 
     # SPEC_V2 §8.1/§8.3: the typed MSP set, the ADR register, and each project's class outputs
     # and decision record are measured (issue #1442).
