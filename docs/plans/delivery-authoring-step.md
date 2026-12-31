@@ -149,8 +149,7 @@ Not run. It needs an owner's go-ahead, because it changes live configuration and
   shows.
 - A refused commit is reported with the coding service's error code and one short line of plain
   words. Addresses, paths, identifiers and anything about a secret are left out, so the line can
-  miss the part that matters; conveyor's own log keeps
-  the start of the answer.
+  miss the part that matters; conveyor's own log keeps the start of the answer.
 - A crash between creating a workspace and recording it leaves one that the coding service's expiry
   removes.
 - The person who started the run, or is its implementer, cannot answer its question: the existing

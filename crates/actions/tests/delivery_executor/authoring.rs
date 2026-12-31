@@ -695,19 +695,6 @@ impl Author {
         opened["body"].as_str().expect("its body").to_owned()
     }
 
-    /// End a run that waits for its review, so the next one may open its own gate.
-    async fn reject_review(&self, run: Uuid) {
-        let (id, _) = self
-            .h
-            .gate_approval(run, "development_projects.review")
-            .await
-            .expect("the review gate");
-        self.h
-            .decide(self.h.reviewer, &id, "reject")
-            .await
-            .expect("reject");
-    }
-
     /// The run ended with `class`, and the lane holds only what somebody else put there.
     async fn assert_not_overwritten(&self, run: Uuid) {
         let (status, class) = self.h.run_row(run).await;
@@ -736,6 +723,9 @@ impl Author {
             json!({"approval_id": id, "decision": "approve", "note": "checked"}),
         );
         request.actor_kind = "agent".to_owned();
+        request.authority = conveyor_actions::Authority::Channel(
+            conveyor_auth::ChannelAuthority::new("mcp", None, Default::default()),
+        );
         work_package::call(&self.h.pg, &self.h.seeded, request)
             .await
             .map(|outcome| outcome.body)
@@ -1398,11 +1388,9 @@ async fn a_restart_during_the_push_pushes_once() {
 async fn a_call_that_is_still_running_is_waited_for() {
     let _serial = SERIAL.lock().await;
     let _router = support::ROUTER_ENV.lock().await;
-    let a = author().await;
     for held in ["job:lint", "commits_create_file_changes"] {
-        let before = a.calls(held).len();
+        let a = author().await;
         a.stub.world().hold = Some(held);
-        a.stub.world().lane.truncate(1);
         a.script([write("src/two.rs", "two\n"), done()]);
         let run = a.start().await;
         // A second dispatch meets the first one's call while it is still running.
@@ -1426,10 +1414,9 @@ async fn a_call_that_is_still_running_is_waited_for() {
         );
         assert_eq!(a.pushed().len(), 1, "{held}");
         if held.starts_with("commits") {
-            assert_eq!(a.calls(held).len(), before + 1, "one commit call");
+            assert_eq!(a.calls(held).len(), 1, "one commit call");
         }
         a.closed_workspaces();
-        a.reject_review(run).await;
     }
 }
 
