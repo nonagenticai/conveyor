@@ -768,19 +768,17 @@ pub async fn err_card(
         Some(class) => format!("run {run_id} failed ({class})"),
         None => format!("run {run_id} failed"),
     };
-    let rework = if outcome.coach_skipped {
-        Rework::None
-    } else {
-        Box::pin(rework::start(
-            pool,
-            app_key,
-            tenant,
-            card_id,
-            run_id,
-            class.as_deref(),
-        ))
-        .await?
-    };
+    // Also when a run is live: on a repeat of this job that is the rework it started, which the key
+    // finds again; any other live run makes `runs.create` refuse.
+    let rework = Box::pin(rework::start(
+        pool,
+        app_key,
+        tenant,
+        card_id,
+        run_id,
+        class.as_deref(),
+    ))
+    .await?;
     if let Rework::Started {
         run_id: next,
         number,
