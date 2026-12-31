@@ -64,7 +64,8 @@ main                              ← receives completed tranches only (merge qu
      final merge). Its roll-up PR targets `main`.
    - `project/<KEY>` (e.g. `project/T1`, the project key from the programme record) is cut from the
      tranche branch of the project's tranche. Work packages land on it as commits, or from a
-     `wp/<project-key>-<wp8>-<slug>` branch merged into it without a PR. The free compile loop runs on
+     `wp/<project-key>-<wp8>-<slug>` branch that needs no PR: it takes in the project, that exact
+     commit is tested, and the project moves forward to it. The free compile loop runs on
      `wp/**` and not on `project/**`, so Rust work starts on a `wp/` branch.
    - **A project has one PR**, `project/<KEY>` → `tranche/<n>-<slug>`, with `Rolls-up: project <KEY>`
      (`project_tranche_mismatch`, `rollup_marker_missing` otherwise), squash-merged. A second open PR
@@ -236,7 +237,8 @@ judged on its evidence, and acceptance follows the merge.
 A cancelled package leaves the scope by a change request and a new approved scope baseline.
 
 **Sync of main into a tranche.** Cut `sync/<n>-main` from the tranche branch, run
-`git merge origin/main`, push it and open the PR. Merge it with a merge commit. The `branch-model` job
+`git merge origin/main`, push it and open the PR. Merge it with a merge commit. Only the tranche takes in
+`main`; a project takes in its tranche and a package its project. The `branch-model` job
 runs `sync_main.py`, which refuses:
 
 | Refusal | What is wrong |

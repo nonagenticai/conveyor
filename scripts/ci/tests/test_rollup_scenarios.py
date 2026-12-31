@@ -421,6 +421,12 @@ def scenario_6():
         code, out = rollup(*ALPHA, rec=record(**WAITING), results={**results, "FIX.3": results.get("FIX.4", "pass")} if "FIX.4" in results
                            else {k: v for k, v in ALL.items() if k != "FIX.3"})
         check(f"a listed scenario that {said} stops the project PR", code == 1 and "FIX.3" in out, out)
+    # MQTOKEN.1-5 (#4680): a script that no CI job runs. The attestation runs it itself, or refuses.
+    for name, want in (("MQFLOW.1", 0), ("MQFLOW.9", 1)):
+        body = project_body({A1: OWN[A1], A2: [name]}).replace(
+            f"crates/actions/tests/fixture.rs::{case_name(name)}", f"python3 scripts/ci/tests/test_merge_flow.py {name}")
+        code, out = rollup(*ALPHA[:2], body, rec=record(**WAITING))
+        check(f"a script that no CI job runs is run here, and {name} gives exit {want}", code == want and f"{name} [script]" in out, out)
     plan, attested = SB / "plan.json", SB / "attested.json"
     plan.write_text(json.dumps({"required": {"p": ["FIX.1"]}}), encoding="utf-8")
     for said, rows, want in (("passed", [{"id": "FIX.1", "passed": True}], 0),

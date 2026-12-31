@@ -152,20 +152,31 @@ tool meets the same rule as one opened with `gh`.
 - **An urgent fix** states `Urgent-fix: <reason>` on its own line in the PR body, and the same line in
   the body of an issue the PR closes. The job prints who used it, for which issue and why. The
   exception waives the branch rule only: the issue's contract still applies.
+  It is for a repair of something that is broken in live conveyor, never for a new feature. Such a repair
+  may go to `main` on its own when all four conditions hold (owner decision of 2026-12-31):
+  1. it solves one problem;
+  2. an independent reviewer agrees at the exact head;
+  3. all checks are green;
+  4. the way to undo it is written down.
+
+  The check reads only the line and the issue. The author and the reviewer answer for the four conditions.
 - **A `fix/` branch in this repository is refused**, whoever opened it.
 - **A batch reaches `main` as a tranche roll-up**:
-  1. Bring the tranche branch and its project branches up to `main`: a fast-forward when the branch has
-     no commits of its own, otherwise a merge commit. A squash or a cherry-pick does not count: the
-     branch stays behind `main`, and its next PR shows the changes of `main` as its own. A PR from
-     `main` is refused `head_is_main`. The rules on `project/**` allow such a push: they forbid a force
-     push and a deletion. The rules on `tranche/**` want a PR: `sync/<n>-main` → `tranche/<n>-<slug>`,
-     merged with `gh pr merge <n> --merge`. It may carry only commits of `main`; `sync_main.py` refuses
-     any other commit or change and prints the files that a person merged by hand (ADR 0044).
-     *Manual step:* the rules on `tranche/**` ask for a PR, so a maintainer pauses them for this push and
-     puts them back.
-     After a project has entered the tranche, the next project takes in the tranche in the same way,
-     because its PR must be up to date.
-  2. Land every work package on `project/<KEY>`, then open its one PR, `project/<KEY>` →
+  1. Take in newer work one level at a time, never `main` directly into a project or a package:
+     - **Only the tranche takes in `main`**, through a normal PR `sync/<n>-main` → `tranche/<n>-<slug>`,
+       merged with a merge commit: `gh pr merge <n> --merge`. The rules on `tranche/**` allow that. It may
+       carry only commits of `main`; `sync_main.py` refuses any other commit or change and prints the
+       files that a person merged by hand (ADR 0044). A PR from `main` itself is refused `head_is_main`.
+     - **A project takes in only its tranche**, and does so again after another project has entered the
+       tranche, because its PR must be up to date. The rules on `project/**` allow the push.
+     - **A package takes in only its project.**
+
+     Use a fast-forward when the branch has no commits of its own, otherwise a merge commit. A squash or
+     a cherry-pick does not count: the branch stays behind, and its next PR shows the other changes as
+     its own.
+  2. Land every work package on `project/<KEY>`: the package branch takes in the project, that exact
+     commit is tested, and the project moves forward to the same commit. So nothing untested enters the
+     project. Then open its one PR, `project/<KEY>` →
      `tranche/<n>-<slug>`, with `Rolls-up: project <KEY>`, `Closes #<n>` and a `## #<n>` part for each
      issue, and the list of packages. Refresh and publish the record, run the checks again, and
      squash-merge it when it is green. `package_missing` names each package that is not listed. A
@@ -911,8 +922,10 @@ Every `@verify` id in the body must be in that list, because the engine wants a 
 finds there. A package that was delivered before stays in the list too, with its scenarios.
 
 ```bash
-# bring a package into the project (repeat for each one):
-git switch project/<KEY> && git merge origin/wp/<project-key>-<wp8>-<slug> && git push origin project/<KEY>
+# bring a package into the project (repeat for each one). The package first takes in its project:
+git fetch origin && git switch wp/<project-key>-<wp8>-<slug> && git merge origin/project/<KEY> && git push
+# test that exact commit; when it is green, move the project forward to it (refused if the project moved):
+git push origin <tested sha>:project/<KEY>
 
 # the one PR, when every package in scope is on the branch:
 gh pr create --base tranche/<n>-<slug> --head project/<KEY> \
