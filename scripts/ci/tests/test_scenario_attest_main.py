@@ -1103,6 +1103,26 @@ class ATMAIN_11(InGit):
                 self.assertEqual(done.returncode, code, done.stdout + done.stderr)
                 self.assertEqual("DEMO.toml::R.1: " in done.stdout, bool(code), done.stdout)
 
+    def test_a_test_shared_by_two_packages_fails(self) -> None:
+        self.reviewed = REVIEW
+        self.manifest({"R.1": MOVES}, wp=json.dumps([LIVE, ATMAIN_12.OTHER]))
+        self.commit()
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn(f"{MOVES} is the proof of 2 work packages", done.stdout)
+        # One test under two ids, in two manifests.
+        self.manifest({"R.1": MOVES})
+        self.manifest({"S.1": MOVES}, key="OTHER", wp=f'"{ATMAIN_12.OTHER}"')
+        self.commit()
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn(f"{MOVES} is the proof of 2 work packages", done.stdout)
+        # One package may use its test for two scenarios.
+        self.manifest({"S.1": MOVES}, key="OTHER")
+        self.commit()
+        done = self.check()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_an_unknown_base_is_refused(self) -> None:
         self.assertEqual(self.check("nowhere").returncode, 1)
 

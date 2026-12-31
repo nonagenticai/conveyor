@@ -368,6 +368,19 @@ def packages(given: object, plan: set[str], snapshot: set[str] | None) -> tuple[
     return named, WP_NOT_IN, f"`wp` {_line(named)} is no work package of the live record's snapshot"
 
 
+def shared_tests(rows: list[dict]) -> dict[str, list[str]]:
+    """{test: its work packages} of every test on which more than one package relies.
+
+    The engine takes such a row as proof for neither package (`ci_evidence_shared`).
+    """
+    using: dict[str, set[str]] = {}
+    for row in rows:
+        named = row["wp"] if isinstance(row["wp"], list) else [row["wp"]]
+        if row["test"]:
+            using.setdefault(row["test"], set()).update(one for one in named if isinstance(one, str))
+    return {test: sorted(named) for test, named in using.items() if len(named) > 1}
+
+
 def read_review(root: Path) -> tuple[dict[str, dict], dict[str, str], dict[str, str]]:
     """(the test entries that count, {test: why} of the others, {helper file: why} of bad entries).
 
@@ -551,6 +564,12 @@ def check_review(root: Path, base: str) -> int:
             caused = row["manifest"] in changed
             failed = failed or caused
             note("error" if caused else "warning", row["manifest"], f"{row['id']}: {why}")
+    for test, named in shared_tests(rows).items():
+        caused = test in bound
+        failed = failed or caused
+        note("error" if caused else "warning", MANIFEST_DIR,
+             f"{test} is the proof of {len(named)} work packages ({', '.join(named)}) and so counts for "
+             "none of them: each package needs a test of its own")
     print(
         f"{REVIEW_FILE}: {len(good)} of {len(now[0])} test entries and {len(now[1]) - len(bad)} of "
         f"{len(now[1])} helper entries count; {len(lines)} changed since {start}"

@@ -5,8 +5,12 @@
 //! A scenario whose test runs in CI has no runner job of its own. The producer workflow
 //! ([`record::WORKFLOW`]) writes one record per commit of the default branch: which `@verify` ids
 //! had a test that really ran, and whether it passed. This action reads that record for one card
-//! and stores what it found as its step's output. A step proves every scenario it names or none. The close gate then judges the stored output
-//! ([`judge_tx`]) and never calls GitHub.
+//! and stores what it found as its step's output. A step proves every scenario it names or none.
+//! The close gate then judges the stored output ([`judge_tx`]) and never calls GitHub.
+//!
+//! A test proves one work package. A row that names two packages, and a test that rows of two
+//! packages name, prove neither ([`only_this_package`]); a test that already closed one card does
+//! not close another ([`closed_another_tx`]).
 //!
 //! The caller chooses only the commit. The card, the scenarios, the work package and the
 //! repository all come from the step this action runs in, so a workflow cannot point it at
@@ -977,6 +981,7 @@ fn result(
             format!("the record does not bind {verify} to work package {package}"),
         ));
     }
+    only_this_package(rows, row, package)?;
     if !class_counts(&row.evidence_class) {
         return Err(refused(
             "ci_evidence_not_executed",
@@ -1019,6 +1024,34 @@ fn result(
         manifest: row.manifest.clone(),
         description_sha256: row.description_sha256.clone(),
         review,
+    })
+}
+
+/// Refuse a row whose proof another work package also relies on: the row names both, or another
+/// row binds the same test to the other one.
+///
+/// Every row counts, also one that did not pass: it says what the other package will rely on.
+fn only_this_package(
+    rows: &[record::Row],
+    row: &record::Row,
+    package: &str,
+) -> Result<(), ActionError> {
+    let other = rows
+        .iter()
+        .filter(|other| other.id == row.id || (row.test.is_some() && other.test == row.test))
+        .find_map(|other| {
+            let named = other.work_packages.iter().find(|named| *named != package)?;
+            Some((&other.id, named))
+        });
+    other.map_or(Ok(()), |(id, named)| {
+        Err(refused(
+            "ci_evidence_shared",
+            format!(
+                "{} is proven by a test that work package {named} relies on too, by {id}: each \
+                 package needs a test of its own",
+                row.id
+            ),
+        ))
     })
 }
 
@@ -1321,12 +1354,46 @@ pub(crate) enum Verdict {
     Elsewhere,
     /// The output is not the one the step wrote.
     Altered,
+    /// The test already closed another card.
+    Shared,
 }
 
-/// Show the approver which commit a cited CI result is for, and when it was tested.
+/// One test of one repository, as an approved gate's evidence stores it.
+fn tested(repository: &Value, test: &str) -> Value {
+    serde_json::json!({"github_repository_id": repository, "test": test})
+}
+
+/// Whether an approved gate of another card rests on this test.
+///
+/// The record shows only the rows of one commit. A manifest that moves a test from a closed
+/// package to the next one passes there and is refused here.
+async fn closed_another_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    repository: u64,
+    test: &str,
+) -> Result<bool, sqlx::Error> {
+    let evidence = serde_json::json!([{"ci_results": [tested(&repository.into(), test)]}]);
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM approval
+                         WHERE tenant_id = $1 AND gate = $2 AND status = 'approved'
+                           AND card_id <> $3 AND meta -> 'evidence' @> $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(crate::board::CARD_DONE_GATE)
+    .bind(card_id)
+    .bind(evidence)
+    .fetch_one(conn)
+    .await
+}
+
+/// Show the approver which commit a cited CI result is for, when it was tested, and who the
+/// review entry says read the test.
 ///
 /// The default branch can move on after a result was recorded, and the result stays valid, so
-/// whoever accepts the work must see its age.
+/// whoever accepts the work must see its age. `reviewed_by` is free text in the repository that
+/// nothing checks, so the approver must see it too. [`closed_another_tx`] reads the stored tests.
 pub(crate) async fn describe_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1354,16 +1421,16 @@ pub(crate) async fn describe_tx(
         let results: Vec<Value> = outputs
             .iter()
             .map(|output| {
-                let test = items(output, "/scenarios")
+                let result = items(output, "/scenarios")
                     .iter()
                     .find(|result| text(result, "/scenario") == key)
-                    .map(|result| text(result, "/test"));
-                serde_json::json!({
-                    "commit": output["commit"],
-                    "test": test,
-                    "ci_run_id": output["ci_run_id"],
-                    "ci_run_started_at": output["ci_run_started_at"],
-                })
+                    .unwrap_or(&Value::Null);
+                let mut shown = tested(&output["github_repository_id"], text(result, "/test"));
+                shown["commit"] = output["commit"].clone();
+                shown["ci_run_id"] = output["ci_run_id"].clone();
+                shown["ci_run_started_at"] = output["ci_run_started_at"].clone();
+                shown["reviewed_by_unchecked"] = result["review"]["reviewed_by"].clone();
+                shown
             })
             .collect();
         if let (false, Some(item)) = (results.is_empty(), item.as_object_mut()) {
@@ -1426,9 +1493,14 @@ pub(crate) async fn judge_tx(
         && is_named_test(scenario, &result.test)
         && Some(proof.spec_version) == spec_version
         && packages == [proof.work_package_id];
-    Ok(if here {
-        Verdict::Proves
+    if !here {
+        return Ok(Verdict::Elsewhere);
+    }
+    let repository = proof.github_repository_id;
+    let shared = closed_another_tx(conn, tenant, card_id, repository, &result.test).await?;
+    Ok(if shared {
+        Verdict::Shared
     } else {
-        Verdict::Elsewhere
+        Verdict::Proves
     })
 }

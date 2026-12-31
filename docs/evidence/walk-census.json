@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-29",
-    "git_sha": "0a1a6f14c58bcea518d0ff6cc463282ad44e262b",
+    "date": "2026-12-31",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 96,
-    "actions": 1548,
+    "actions": 1549,
     "attrs": 1432,
-    "manual": 116
+    "manual": 117
   },
   "provenance": {
-    "app_sha256": "bb7cd485971c31a1d6e2aa611ce89be78fc525548125a19c2788464b6551d7de",
-    "actions_sha256": "65ff1f46e42a308fa6663f620e931f1973a6534a7246906f0bc6babb883ec7d6",
-    "actions_json_sha256": "45e0cc12a61ba69ca8f65ed8f72120e7b183b6de5fccd4db6b021c30371d04ec",
+    "app_sha256": "e399e8daf009ab0d4fc11e1c1b80899236b5e12ce6f47898cde3084610846a38",
+    "actions_sha256": "ef6104bfd691b65ecb0f6c8a8b68c7bfaaf7c1f13e20a1316d0f9a0d6e2c71de",
+    "actions_json_sha256": "b34ed9888c7823b4bad07b4e597137384a232528776275da961fdfc8101312ed",
     "scope_map_entries": 87
   },
   "routes": [
@@ -5414,6 +5414,19 @@
         "channels:write"
       ],
       "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ci.scenario_attestation",
+      "source": "manual",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "absent"
     },
     {

@@ -1957,6 +1957,8 @@ enum NotProof {
     OtherJobKind,
     /// The CI result is for another card, work package, scenario or spec version.
     OtherCiRecord,
+    /// The CI result is of a test that already closed another card.
+    SharedTest,
     /// The step names no job.
     NoJob,
     /// The step stores no complete CI result.
@@ -1992,6 +1994,10 @@ impl NotProof {
             Self::OtherJobKind => "the job the step names is not one its action dispatches",
             Self::OtherCiRecord => {
                 "the step's CI result is for another card, work package, scenario or spec version"
+            }
+            Self::SharedTest => {
+                "the step's CI result is of a test that already closed another card, and each work \
+                 package needs a test of its own"
             }
             Self::NoJob => "the step names no runner job",
             Self::NoCiRecord => {
@@ -2185,6 +2191,7 @@ async fn step_proves_scenario(
                 ci_evidence::Verdict::NoRecord => Some(NotProof::NoCiRecord),
                 ci_evidence::Verdict::Elsewhere => Some(NotProof::OtherCiRecord),
                 ci_evidence::Verdict::Altered => Some(NotProof::OutputEdited),
+                ci_evidence::Verdict::Shared => Some(NotProof::SharedTest),
             });
         }
     };

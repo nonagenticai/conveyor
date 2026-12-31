@@ -444,7 +444,7 @@ if CASE == "DODEV.1":
         (root / source).parent.mkdir(parents=True)
         (root / "docs").mkdir()
         (root / "docs" / "SPEC.md").write_text("fixture\n", encoding="utf-8")
-        for module in ("media.rs", "verify.rs"):
+        for module in ("media.rs", "verify.rs", "ci_evidence.rs"):
             path = source.with_name(module)
             (root / path).write_bytes((ROOT / path).read_bytes())
         if text is not None:

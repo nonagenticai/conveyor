@@ -141,7 +141,7 @@ impl Ci {
                     "evidence_class": "executed",
                     "passed": true,
                     "detail": "passed",
-                    "review": {"reviewer": "a reviewer"},
+                    "review": {"reviewed_by": "a reviewer"},
                 }],
             }),
             archive: None,
@@ -678,9 +678,11 @@ async fn an_executed_scenario_is_recorded_and_cited() {
         evidence,
         Some(json!([{"scenario": KEY, "step_id": step, "ci_results": [{
             "commit": COMMIT,
+            "github_repository_id": REPO_ID,
             "test": TEST,
             "ci_run_id": PRODUCER_RUN,
             "ci_run_started_at": proof["ci_run_started_at"],
+            "reviewed_by_unchecked": "a reviewer",
         }]}]))
     );
     assert!(proof["ci_run_started_at"].is_string());
@@ -1824,6 +1826,89 @@ async fn a_shared_id_on_another_card_is_refused() {
             })
             .await;
     }
+}
+
+/// Two packages cannot rest on one test: not on one shared row, not on one test under two ids, and
+/// not one after the other.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn two_packages_cannot_share_one_proof() {
+    let world = World::new().await;
+    world.proves().await;
+    let other = Uuid::now_v7();
+    let bound = |ci: &mut Ci, id: &str, test: &str, package: Uuid| {
+        let mut row = ci.row().clone();
+        row["id"] = json!(id);
+        row["test"] = json!(test);
+        row["work_packages"] = json!([package]);
+        // What the other row is worth does not matter: its package names this test.
+        row["passed"] = json!(false);
+        let rows = ci.record["scenarios"].as_array_mut().expect("the rows");
+        rows.push(row);
+    };
+    world
+        .refuses("ci_evidence_shared", "one row for two packages", |ci| {
+            ci.row()["work_packages"] = json!([world.package, other]);
+        })
+        .await;
+    world
+        .refuses("ci_evidence_shared", "one test under two ids", |ci| {
+            bound(ci, "V9", TEST, other);
+        })
+        .await;
+    // The same package may use its test twice, and another package may have a test of its own.
+    world.change(|ci| {
+        bound(ci, "V8", TEST, world.package);
+        bound(ci, "V9", "crates/actions/tests/some_module.rs::own", other);
+    });
+    world
+        .attest(&world.run, COMMIT)
+        .await
+        .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+}
+
+/// The record shows one commit. A manifest that moves a test from a closed package to the next one
+/// is sound there, and the gate still refuses it: when it is requested and when it is approved.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_test_that_closed_one_card_does_not_close_another() {
+    let world = World::new().await;
+    let (pg, seeded) = (&world.pg, &world.seeded);
+    let (first, _) = world.proves().await;
+    let (card, _) = create_card_of_type(pg, seeded, &world.board, &world.active, "delivery").await;
+    let package = work_package(pg, seeded, world.project, &card).await;
+    put_spec(pg, seeded, &card, &named(TWO_SCENARIOS), None).await;
+    let run = run_to_success(pg, seeded, &card, &[KEY]).await;
+    world.change(|ci| ci.row()["work_packages"] = json!([package]));
+    let (second, _) = world
+        .attest(&run, COMMIT)
+        .await
+        .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+    let cited = json!([{"scenario": KEY, "step_id": second}]);
+    // While no gate rests on the test, either card may ask.
+    let waiting = request_scenario_gate(pg, seeded, &card, cited.clone())
+        .await
+        .expect("no other card is closed by the test yet");
+    let waiting = text(output(&waiting.body), "id");
+
+    let gate = world.cite(first).await.expect("the first card's gate");
+    approve(pg, seeded, &gate).await;
+
+    let refused = decide_as_reviewer_agent(pg, seeded, &waiting)
+        .await
+        .expect_err("the waiting gate rests on the same test");
+    assert_eq!(refused.code, "gate_evidence_step_not_executed");
+    assert!(
+        refused.detail.contains("already closed another card"),
+        "{}",
+        refused.detail
+    );
+    let refused = request_scenario_gate(pg, seeded, &card, cited)
+        .await
+        .expect_err("a new gate rests on it too");
+    assert!(
+        refused.detail.contains("already closed another card"),
+        "{}",
+        refused.detail
+    );
 }
 
 /// The database's tenant separation stops this one: the other tenant cannot see the step. The test

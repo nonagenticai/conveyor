@@ -880,6 +880,8 @@ attempt, the artifact's digest, and per scenario the test and its review. It ref
 - That test is the one the card's spec names, in the tag `@test=<file>::<test>` beside the scenario's `@verify` tag. It
   is written as the acceptance manifest names the test, without any `@`. An `@verify` id alone proves nothing: it can
   sit on a test of something else.
+- No other work package relies on that test. A record row that names two packages, or a test that rows of two
+  packages name, proves neither. The gate also refuses a test on which an approved gate of another card rests.
 - The card's spec is the version the run pinned, and was written after the project's repository link. The
   record's run and each run that executed the tests started after that spec was written, in the attempt that is read.
 - That attempt ran every job itself and made every test result itself. A rerun of only the failed jobs keeps the others'
@@ -932,6 +934,9 @@ the job tested the scenario, and it does not cover every way to close a package:
   commit and the time of its run, so the approver can judge its age.
 - Scenarios of one card that are recorded by different steps may be proven on different commits. The gate's evidence
   shows the commit of each scenario to the approver.
+- The review entry's `reviewed_by` is free text that its author writes; nothing checks that somebody else read the
+  test. The gate shows it to the approver as `reviewed_by_unchecked`.
+- Two tests with the same content under two names count as two tests.
 - A CI result shows that the reviewed test passed on that commit; the review, not the gate, judges that the test covers
   the scenario. The artifact is kept for 90 days, so an older commit can no longer be recorded.
 - Unlinking a repository and linking it again makes every spec of that project too old, without a warning.

@@ -41,8 +41,11 @@ sends no alert.
 
 ### Which work package it proves
 
-`wp` names the package, as one id or a list: `wp = "01a2c138-0000-7000-8000-000000000001"`.
+`wp` names the package: `wp = "01a2c138-0000-7000-8000-000000000001"`.
 
+- One test proves one package. A row may list several ids, but then the engine takes it as proof for
+  none of them (`ci_evidence_shared`), and the same holds for a test that rows of two packages name.
+  The pull request that adds such a row fails. A test that already closed one card never closes another.
 - It is the id of the live WBS node, the one `wbs.get` finds. It is not the plan's id. The same
   package has both, and most `wp:<id>` issue labels carry the plan's id.
 - A plan id, or a value that is not a lowercase UUID, makes the row not pass and fails the pull request
@@ -78,7 +81,8 @@ helpers that it uses through another helper.
 
 **An independent reviewer signs, never the author of the change. Nothing enforces that:**
 `reviewed_by` is only a claim by the author of the pull request. The pull request job prints each
-added, changed or removed entry so that somebody can ask.
+added, changed or removed entry so that somebody can ask, and the close gate shows the name to its
+approver as `reviewed_by_unchecked`.
 
 A complete file:
 
