@@ -17,8 +17,10 @@
 # refused.
 #
 # @verify=CLOWN.T10.1 — v1-p83-1 (tranche authorisation/review evidence) is carried by OPEN T10
-#                        #3064 and delivered: store/actions tranche-review tests + typed evidence
-#                        test + the `closure_tranche_not_authorised` refusal exist in the tree.
+#                        #3064 and delivered: store/actions tranche-review tests (work is
+#                        authorised in every non-retired tranche; a retired tranche is refused)
+#                        + typed evidence test + the `closure_tranche_not_authorised` refusal
+#                        exist in the tree.
 # @verify=CLOWN.T10.2 — v1-p83-2 (benefit measurement typed baseline/post) is carried by OPEN T10
 #                        #3064 and delivered: the benefit_lifecycle tests (realized needs evidence,
 #                        timestamps alone refused, placeholder refused, typed baseline/post) and
@@ -134,7 +136,8 @@ t10_1() {
     echo "FAIL: CLOWN.T10.1 v1-p83-1 is not carried by OPEN T10 unit #$unit" >&2; fail=1
     return
   fi
-  grep -qF -- "fn a_project_cannot_start_on_a_tranche_without_an_authorisation_review(" crates/store/tests/tranche_review.rs 2>/dev/null || missing="$missing crates/store/tests/tranche_review.rs:a_project_cannot_start_on_a_tranche_without_an_authorisation_review"
+  grep -qF -- "fn a_project_in_a_planned_tranche_is_work_authorised(" crates/store/tests/tranche_review.rs 2>/dev/null || missing="$missing crates/store/tests/tranche_review.rs:a_project_in_a_planned_tranche_is_work_authorised"
+  grep -qF -- "fn a_project_in_a_live_tranche_starts_without_an_authorisation_review(" crates/store/tests/tranche_review.rs 2>/dev/null || missing="$missing crates/store/tests/tranche_review.rs:a_project_in_a_live_tranche_starts_without_an_authorisation_review"
   grep -qF -- "fn a_review_refuses_an_unapproved_or_wrong_kind_baseline(" crates/store/tests/tranche_review.rs 2>/dev/null || missing="$missing crates/store/tests/tranche_review.rs:a_review_refuses_an_unapproved_or_wrong_kind_baseline"
   grep -qF -- "fn authorisation_and_review_evidence_are_typed(" crates/actions/tests/tranche_review_evidence.rs 2>/dev/null || missing="$missing crates/actions/tests/tranche_review_evidence.rs:authorisation_and_review_evidence_are_typed"
   grep -qF -- "@verify=LIFE.6" crates/actions/tests/tranche_review_evidence.rs 2>/dev/null || missing="$missing crates/actions/tests/tranche_review_evidence.rs:@verify=LIFE.6"

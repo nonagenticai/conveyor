@@ -708,7 +708,7 @@ pub(crate) async fn assert_project_can_close(
                     conveyor_domain::spine::PlanError::TrancheNotClosureTurn { number, turn },
                 ) => ActionError::new(
                     409,
-                    "closure_tranche_not_in_turn",
+                    "closure_tranche_not_authorised",
                     format!(
                         "project tranche {number} cannot close: the closure turn is tranche {turn}, the lowest-numbered unclosed tranche"
                     ),
