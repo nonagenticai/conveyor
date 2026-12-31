@@ -1309,7 +1309,7 @@ mod tests {
                 (338, "run started by".to_owned()),
                 // conveyor#4616: the approver account that agents use is registered as an agent
                 // (register_agent_account.sql).
-                (339, "register agent account".to_owned()),
+                (341, "register agent account".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

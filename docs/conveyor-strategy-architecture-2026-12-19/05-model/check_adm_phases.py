@@ -67,7 +67,7 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
     from the snapshot, no live row claimed.
   * Phase C (ADMC.5): the measured committed-HEAD state (422 tables, 13 contexts, 5300 columns,
     28 core entities, 2019 glossary terms, 13 tenancy_allowlist, 409 force-RLS, 1130 FK
-    relationships on 384 entities, lifecycle 262/149/11, 334 committed migration files ending 0339,
+    relationships on 384 entities, lifecycle 262/149/11, 334 committed migration files ending 0341,
     migrate.rs pin 337, HEAD 68cb69f25a) and three prepared diagram artefacts under the seeded
     c/hld types `conceptual_data` (10 entries CD-01..CD-10), `logical_data` (12 entries
     LD-01..LD-12) and `data_dissemination` (10 entries DD-01..DD-10: 7 external stores + 3
@@ -182,7 +182,7 @@ C_MEASURED = {
     "tables": 422, "contexts": 13, "columns": 5300, "core_entities": 28, "glossary_terms": 2019,
     "tenancy_allowlist": 13, "force_rls_tables": 409, "fk_relationships": 1130,
     "entities_with_fk": 384, "external_stores": 7, "committed_migration_files": 334,
-    "highest_version": 339, "migrate_rs_pin": 339,
+    "highest_version": 341, "migrate_rs_pin": 341,
 }
 C_CONTEXT_COUNTS = {"delivery": 58, "spine": 46, "work": 88, "knowledge": 99, "architecture": 39,
                     "inference": 29, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
@@ -1426,7 +1426,7 @@ def main() -> int:
     f_gap2 = next((g for g in f_gaps if isinstance(g, dict) and g.get("id") == "ADM-F-GAP-02"), None)
     if f_gap2 is not None:
         ft = str(f_gap2.get("text", ""))
-        for needle in ("68cb69f25a", "0339_register_agent_account.sql", "register agent account", "339"):
+        for needle in ("68cb69f25a", "0341_register_agent_account.sql", "register agent account", "341"):
             if needle not in ft:
                 errors.append(f"phase_f ADM-F-GAP-02 text lacks the current ledger fact {needle!r}")
     forbidden_live_keys(phase_f, "phase_f", errors)
@@ -1921,10 +1921,10 @@ def main() -> int:
         for field in ("measured_at", "measurement", "highest_committed_migration", "next_free_committed_id", "note", "source"):
             if not isinstance(c_ms.get(field), str) or not c_ms[field].strip():
                 errors.append(f"phase_c.measured_state missing {field}")
-        if c_ms.get("highest_committed_migration") != "migrations/0339_register_agent_account.sql":
-            errors.append("phase_c.measured_state.highest_committed_migration must be 0339_register_agent_account.sql")
-        if c_ms.get("next_free_committed_id") != "0340":
-            errors.append("phase_c.measured_state.next_free_committed_id must be 0340")
+        if c_ms.get("highest_committed_migration") != "migrations/0341_register_agent_account.sql":
+            errors.append("phase_c.measured_state.highest_committed_migration must be 0341_register_agent_account.sql")
+        if c_ms.get("next_free_committed_id") != "0342":
+            errors.append("phase_c.measured_state.next_free_committed_id must be 0342")
         if c_ms.get("lifecycle") != C_LIFECYCLE:
             errors.append(f"phase_c.measured_state.lifecycle is {c_ms.get('lifecycle')!r}, expected {C_LIFECYCLE}")
         if c_ms.get("classification_counts") != C_CLASSIFICATION:
@@ -1959,8 +1959,8 @@ def main() -> int:
             errors.append(f"phase_c {ckey}: purpose/scope still calls migrations untracked")
         if ckey in ("conceptual_data", "logical_data") and "68cb69f25a" not in blob:
             errors.append(f"phase_c {ckey}: purpose/scope does not state committed HEAD 68cb69f25a")
-        if not (ROOT / "migrations/0339_register_agent_account.sql").is_file():
-            errors.append("committed migration 0339_register_agent_account.sql is missing")
+        if not (ROOT / "migrations/0341_register_agent_account.sql").is_file():
+            errors.append("committed migration 0341_register_agent_account.sql is missing")
         c_migrate_text = read_text(ROOT / MIGRATE_REL, errors, MIGRATE_REL)
         if not re.search(r'\(\s*288,\s*"capability domain vocabulary"', c_migrate_text):
             errors.append(f"{MIGRATE_REL}: migration 288 pin is missing")
@@ -1973,7 +1973,7 @@ def main() -> int:
             "2019 glossary terms", "1130 foreign-key relationships on 384 entities",
             "262 mutable / 149 append-only / 11 configuration lifecycle classes",
             "13 `tenancy_allowlist` tables (409 force-RLS, 13 none)",
-            "334 migration files", "0339_register_agent_account.sql",
+            "334 migration files", "0341_register_agent_account.sql",
         ):
             if needle not in review_norm:
                 errors.append(f"{C_REVIEW_REL}: missing the committed measurement statement {needle!r}")
@@ -2316,7 +2316,7 @@ def main() -> int:
     ):
         for gap in gaps_list:
             if isinstance(gap, dict) and gap.get("id") == gid:
-                if "migrations/0339_register_agent_account.sql" not in str(gap.get("source", "")):
+                if "migrations/0341_register_agent_account.sql" not in str(gap.get("source", "")):
                     errors.append(f"{label} gap {gid}: source does not cite the highest committed migration 0337")
     payload_text = json.dumps(data, ensure_ascii=False)
     for stale_range in ("0258–265", "0258–0265", "0258–0266"):
@@ -2359,7 +2359,7 @@ def main() -> int:
             "architecture_soi_missing",
             "architecture_review_missing",
             "architecture_artifact_model_stale",
-            "0339_register_agent_account.sql",
+            "0341_register_agent_account.sql",
             "0285_phase_d_technology_artifact_types.sql",
             "P-tranche-16",
             "plan | do | check | act",

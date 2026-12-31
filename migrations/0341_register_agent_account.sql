@@ -1,4 +1,4 @@
--- 0339_register_agent_account.sql — the approver account that agents use is registered as an agent.
+-- 0341_register_agent_account.sql — the approver account that agents use is registered as an agent.
 --
 -- The owner decides every project closure personally (decision 2026-12-30, conveyor#4616). For that
 -- the record must tell a person's account from an agent's, and this account was created with the
