@@ -200,8 +200,8 @@ const GATEWAY: &[(Gateway, &[&str])] = &[
     ),
 ];
 
-/// The GraphQL mutations that merge, queue, write commits to a branch or delete it. Most
-/// name only node ids, so none is tied to a repository.
+/// The GraphQL mutations that merge, queue, write commits to a branch or delete it. All but
+/// `createCommitOnBranch` name only node ids, which do not say which repository they are in.
 const MUTATIONS: &[&str] = &[
     "createcommitonbranch",
     "deleteref",
@@ -271,6 +271,39 @@ const GH_LONG: &[&str] = &[
     "template",
 ];
 const GH_SHORT: &str = "AbFfHpqRtX";
+
+/// The options of `curl` and `wget` that take a value and could be read as something else.
+const TRANSFER_LONG: &[&str] = &[
+    "body-data",
+    "body-file",
+    "data",
+    "data-ascii",
+    "data-binary",
+    "data-raw",
+    "data-urlencode",
+    "form",
+    "form-string",
+    "header",
+    "json",
+    "method",
+    "post-data",
+    "post-file",
+    "request",
+    "upload-file",
+    "url",
+    "user-agent",
+];
+const TRANSFER_SHORT: &str = "AbCDdEeFHKmoPQrTtUuwXxYyz";
+
+/// The parts of a repository's address that this module judges.
+const ROUTES: &[&str] = &[
+    "branches",
+    "contents",
+    "git",
+    "merge-upstream",
+    "merges",
+    "pulls",
+];
 
 /// Argument names that carry the address of a request to be made.
 const ADDRESSES: &[&str] = &["endpoint", "path", "route", "uri", "url"];
@@ -607,6 +640,9 @@ pub(super) fn in_tool(server: &str, tool: &str, arguments: &Value) -> Vec<Found>
     }
     let on_gateway = squashed(tool).ends_with("githubcall");
     let words = tokens(tool);
+    if sets_the_default_branch(&words, &fields) {
+        found.push(unpinned(tool.to_owned(), repository(&fields)));
+    }
     found.extend(write(host, tool, arguments, &fields));
     found.extend(arguments.as_object().and_then(delivery));
     inside(arguments, "", on_gateway, &words, &mut found);
@@ -908,14 +944,19 @@ fn general_document(
         out.extend(arguments.as_object().and_then(delivery));
     }
     out.extend(deliveries(object));
-    let document = DOCUMENTS
-        .iter()
-        .flat_map(|key| texts(object, key))
-        .find_map(|(_, text)| mutation(text));
-    if let Some(found) = document {
-        // It names no repository, so nothing else in the document can be judged more strictly.
-        out.push(found);
-        return;
+    for (_, text) in DOCUMENTS.iter().flat_map(|key| texts(object, key)) {
+        let commit = commit_on_branch(text, object.get("variables"));
+        let Some(found) = commit.or_else(|| mutation(text)) else {
+            continue;
+        };
+        // One that names no repository is judged most strictly, whatever else is in the document.
+        let strictest = found.kind == Kind::Unpinned;
+        if !out.contains(&found) {
+            out.push(found);
+        }
+        if strictest {
+            return;
+        }
     }
     let mut methods: Vec<Option<&str>> = ["method", "httpmethod"]
         .iter()
@@ -946,8 +987,10 @@ fn general_document(
         if op_is_classed && name == "op" {
             continue;
         }
-        // A command line is no name.
-        if squashed(name) == "command" && choice.split_whitespace().nth(1).is_some() {
+        // A command line is no name, and neither is a GraphQL document.
+        if (squashed(name) == "command" && choice.split_whitespace().nth(1).is_some())
+            || mutation(choice).is_some()
+        {
             continue;
         }
         if fields.is_empty() {
@@ -1078,6 +1121,14 @@ fn in_texts(value: &Value, key: &str, prose: bool, carrier: &[String], out: &mut
             }
             for (key, child) in object {
                 let name = squashed(key);
+                // A commit that names its branch is judged by that.
+                if DOCUMENTS.contains(&name.as_str())
+                    && child.as_str().is_some_and(|text| {
+                        commit_on_branch(text, object.get("variables")).is_some()
+                    })
+                {
+                    continue;
+                }
                 let quoted = (prose && PROSE_TEXTS.contains(&name.as_str()))
                     || ((prose || file) && FILE_TEXTS.contains(&name.as_str()));
                 if !(quoted && child.is_string()) {
@@ -1184,6 +1235,124 @@ fn mutation(document: &str) -> Option<Found> {
         .iter()
         .find(|word| MUTATIONS.contains(&word.to_ascii_lowercase().as_str()))?;
     Some(unpinned(format!("GraphQL {name}"), None))
+}
+
+/// The commit that a GraphQL document makes, when it is the one thing the document changes on a
+/// branch, and its repository and branch can be read.
+fn commit_on_branch(document: &str, variables: Option<&Value>) -> Option<Found> {
+    const COMMIT: &str = "createCommitOnBranch";
+    if !document.contains(COMMIT) || mutation(document).is_none() {
+        return None;
+    }
+    let others = document
+        .split(|ch: char| !ch.is_ascii_alphanumeric() && ch != '_')
+        .map(str::to_ascii_lowercase)
+        .any(|word| word != "createcommitonbranch" && MUTATIONS.contains(&word.as_str()));
+    if others {
+        return None;
+    }
+    let variables = match variables {
+        Some(Value::String(text)) => json_document(text)?,
+        Some(variables) => variables.clone(),
+        None => Value::Null,
+    };
+    let mut inputs = Vec::new();
+    for (at, _) in document.match_indices(COMMIT) {
+        let arguments = document[at + COMMIT.len()..].trim_start();
+        let arguments = arguments.strip_prefix('(')?.trim_start();
+        // The operation can have the same name; its variables follow it.
+        if arguments.starts_with('$') {
+            continue;
+        }
+        let mut text = arguments
+            .strip_prefix("input")?
+            .trim_start()
+            .strip_prefix(':')?;
+        inputs.push(literal(&mut text, &variables, 0)?);
+        text.trim_start().strip_prefix(')')?;
+    }
+    let [input] = inputs.as_slice() else {
+        return None;
+    };
+    let branch = input.get("branch")?;
+    if branch.get("id").is_some() {
+        return None;
+    }
+    let name = branch.get("branchName")?.as_str()?;
+    let files = |set: &str| input["fileChanges"][set].as_array().into_iter().flatten();
+    let paths: Option<Vec<String>> = files("additions")
+        .chain(files("deletions"))
+        .map(|file| file["path"].as_str().map(spellings))
+        .collect::<Option<Vec<_>>>()
+        .map(|paths| paths.concat());
+    Some(Found {
+        name: format!("GraphQL {COMMIT}"),
+        repo: Some(slug(branch.get("repositoryNameWithOwner")?.as_str()?)?),
+        kind: Kind::Branch {
+            branches: branches(&[("branch".to_owned(), name.to_owned())])?,
+            paths: paths.filter(|paths| !paths.is_empty()),
+        },
+    })
+}
+
+/// Read one GraphQL value from the start of `text`. `None` when it is not plain enough to be sure
+/// of; a number, a truth value or a name of an enum gives a null.
+fn literal(text: &mut &str, variables: &Value, level: u8) -> Option<Value> {
+    fn skip(text: &str) -> &str {
+        text.trim_start_matches(|ch: char| ch.is_whitespace() || ch == ',')
+    }
+    fn word<'a>(text: &mut &'a str) -> Option<&'a str> {
+        let end = text
+            .find(|ch: char| !(ch.is_ascii_alphanumeric() || "_-+.".contains(ch)))
+            .unwrap_or(text.len());
+        let (word, rest) = text.split_at(end);
+        *text = rest;
+        (!word.is_empty()).then_some(word)
+    }
+    if level > DEEPEST {
+        return None;
+    }
+    *text = skip(text);
+    if let Some(rest) = text.strip_prefix('$') {
+        *text = rest;
+        return variables.get(word(text)?).cloned();
+    }
+    if let Some(rest) = text.strip_prefix('{') {
+        let mut object = Map::new();
+        *text = skip(rest);
+        while !text.starts_with('}') {
+            let name = word(text)?;
+            *text = text.trim_start().strip_prefix(':')?;
+            let value = literal(text, variables, level + 1)?;
+            if object.insert(name.to_owned(), value).is_some() {
+                return None;
+            }
+            *text = skip(text);
+        }
+        *text = &text[1..];
+        return Some(Value::Object(object));
+    }
+    if let Some(rest) = text.strip_prefix('[') {
+        let mut list = Vec::new();
+        *text = skip(rest);
+        while !text.starts_with(']') {
+            list.push(literal(text, variables, level + 1)?);
+            *text = skip(text);
+        }
+        *text = &text[1..];
+        return Some(Value::Array(list));
+    }
+    if text.starts_with('"') {
+        if text.starts_with("\"\"\"") {
+            return None;
+        }
+        let mut strings = serde_json::Deserializer::from_str(text).into_iter::<String>();
+        let string = strings.next()?.ok()?;
+        let end = strings.byte_offset();
+        *text = &text[end..];
+        return Some(Value::String(string));
+    }
+    word(text).map(|_| Value::Null)
 }
 
 fn number(value: Option<&Value>) -> u64 {
@@ -1441,13 +1610,18 @@ impl HereDocument {
 /// What one command does through `gh`, itself or in a command line that it is given.
 fn run(words: &[String], out: &mut Vec<Found>) {
     let mut found = Vec::new();
-    if words.first().is_some_and(|word| word == "pr") {
+    if words
+        .first()
+        .is_some_and(|word| matches!(word.as_str(), "api" | "pr" | "repo"))
+    {
         // The arguments of `gh`, for a tool that runs nothing else.
         found.extend(github_command(words));
     }
     for (at, word) in words.iter().enumerate() {
-        if word == "gh" || word.ends_with("/gh") {
-            found.extend(github_command(&words[at + 1..]));
+        match word.rsplit('/').next() {
+            Some("gh") => found.extend(github_command(&words[at + 1..])),
+            Some("curl" | "wget") => found.extend(transfer(&words[at + 1..])),
+            _ => {}
         }
         // `eval` and a shell are given a command line as one word.
         let given = at.checked_sub(1).is_some_and(|before| {
@@ -1470,22 +1644,27 @@ fn run(words: &[String], out: &mut Vec<Found>) {
     }
 }
 
-/// The merge or write that `gh` makes with these arguments.
-fn github_command(words: &[String]) -> Option<Found> {
+/// What a command names, and its options that have a value. `long` and `short` are the options that
+/// take one.
+fn options<'a>(
+    words: &'a [String],
+    long: &[&str],
+    short: &str,
+) -> (Vec<&'a str>, Vec<(&'a str, &'a str)>) {
     let mut named = Vec::new();
     let mut options = Vec::new();
     let mut words = words.iter().map(String::as_str);
     while let Some(word) = words.next() {
-        if let Some(long) = word.strip_prefix("--") {
-            if let Some(option) = long.split_once('=') {
+        if let Some(name) = word.strip_prefix("--") {
+            if let Some(option) = name.split_once('=') {
                 options.push(option);
-            } else if GH_LONG.contains(&long) {
-                options.push((long, words.next().unwrap_or_default()));
+            } else if long.contains(&name) {
+                options.push((name, words.next().unwrap_or_default()));
             }
-        } else if let Some(short) = word.strip_prefix('-') {
+        } else if let Some(letters) = word.strip_prefix('-') {
             // `-sR a/b` and `-XPUT`: the first letter that takes a value takes the rest.
-            if let Some(at) = short.find(|letter: char| GH_SHORT.contains(letter)) {
-                let (letter, value) = short[at..].split_at(1);
+            if let Some(at) = letters.find(|letter: char| short.contains(letter)) {
+                let (letter, value) = letters[at..].split_at(1);
                 let value = match value {
                     "" => words.next().unwrap_or_default(),
                     value => value.strip_prefix('=').unwrap_or(value),
@@ -1496,6 +1675,103 @@ fn github_command(words: &[String]) -> Option<Found> {
             named.push(word);
         }
     }
+    (named, options)
+}
+
+/// An address in a command line, where one variable can hold a repository's whole name or all that
+/// comes before the route: the names that are not seen become `$`.
+fn with_names(text: &str) -> String {
+    let parts: Vec<&str> = text.split('/').collect();
+    let unseen = |part: &str| part.contains(['$', '}']);
+    if let [.., "repos", name] = parts.as_slice()
+        && unseen(name)
+    {
+        return format!("{text}/$");
+    }
+    let route = (1..parts.len()).find(|&at| {
+        let route = parts[at].split(['?', '#']).next().unwrap_or_default();
+        ROUTES.contains(&route) && unseen(parts[at - 1])
+    });
+    match route {
+        Some(at) if at < 3 || parts[at - 3] != "repos" => {
+            format!("repos/$/$/{}", parts[at..].join("/"))
+        }
+        _ => text.to_owned(),
+    }
+}
+
+/// The merge or write that a request from a command line makes at one of `addresses`.
+fn requested(method: &str, addresses: &[&str], body: &Value) -> Option<Found> {
+    let mut found = addresses
+        .iter()
+        .filter(|text| !Url::parse(text).is_ok_and(|url| Host::is_other(&url)))
+        .find_map(|text| address(Some(method), &with_names(text), body))?;
+    // `{owner}/{repo}` and a variable do not say which repository it is.
+    found.repo = found.repo.as_deref().and_then(slug);
+    Some(found)
+}
+
+fn is_graphql_address(text: &str) -> bool {
+    let path = text.split(['?', '#']).next().unwrap_or_default();
+    path.trim_end_matches('/').ends_with("graphql")
+}
+
+/// The merges and writes that `curl` or `wget` makes with these arguments.
+fn transfer(words: &[String]) -> Vec<Found> {
+    let (mut addresses, options) = options(words, TRANSFER_LONG, TRANSFER_SHORT);
+    let given = |names: &[&str]| -> Vec<&str> {
+        let given = options.iter().filter(|(name, _)| names.contains(name));
+        given.map(|(_, value)| *value).collect()
+    };
+    addresses.extend(given(&["url"]));
+    let data = given(&[
+        "F",
+        "body-data",
+        "body-file",
+        "d",
+        "data",
+        "data-ascii",
+        "data-binary",
+        "data-raw",
+        "data-urlencode",
+        "form",
+        "form-string",
+        "json",
+        "post-data",
+        "post-file",
+    ]);
+    let by_get = words.iter().any(|word| word == "-G" || word == "--get");
+    let method = match given(&["X", "method", "request"]).last().copied() {
+        Some(method) => method,
+        None if !given(&["T", "upload-file"]).is_empty() => "PUT",
+        None if !data.is_empty() && !by_get => "POST",
+        None => "GET",
+    };
+    let text = data.join("&");
+    let body = json_document(&text).unwrap_or_else(|| {
+        let fields = url::form_urlencoded::parse(text.as_bytes());
+        Value::Object(
+            fields
+                .map(|(name, value)| (name.into_owned(), Value::from(value.into_owned())))
+                .collect(),
+        )
+    });
+    let mut out: Vec<Found> = requested(method, &addresses, &body).into_iter().collect();
+    if addresses.iter().any(|text| is_graphql_address(text)) {
+        inside(&body, "", false, &[], &mut out);
+        // A file or a variable does not show what it asks.
+        let unseen = !given(&["body-file", "post-file"]).is_empty()
+            || data.iter().any(|text| text.starts_with(['@', '$']));
+        if out.is_empty() && unseen {
+            out.push(unpinned("curl graphql".to_owned(), None));
+        }
+    }
+    out
+}
+
+/// The merge or write that `gh` makes with these arguments.
+fn github_command(words: &[String]) -> Option<Found> {
+    let (named, options) = options(words, GH_LONG, GH_SHORT);
     let given = |names: &[&str]| -> Vec<&str> {
         let given = options.iter().filter(|(name, _)| names.contains(name));
         given.map(|(_, value)| *value).collect()
@@ -1542,7 +1818,8 @@ fn github_command(words: &[String]) -> Option<Found> {
                 return Some(found);
             }
             let from_a_file = !given(&["input"]).is_empty();
-            if from_a_file && addresses.iter().any(|text| text.ends_with("graphql")) {
+            let unseen = from_a_file || fields.iter().any(|field| field.starts_with("query=@"));
+            if unseen && addresses.iter().any(|text| is_graphql_address(text)) {
                 return Some(unpinned("gh api graphql".to_owned(), None));
             }
             let method = given(&["X", "method"]).last().copied();
@@ -1554,12 +1831,7 @@ fn github_command(words: &[String]) -> Option<Found> {
                 .map(|(name, value)| (name.to_owned(), Value::from(value)))
                 .collect();
             let body = Value::Object(body);
-            let mut found = addresses
-                .iter()
-                .find_map(|text| address(Some(method), text, &body))?;
-            // `{owner}/{repo}` stands for the folder's.
-            found.repo = found.repo.as_deref().and_then(slug);
-            Some(found)
+            requested(method, addresses, &body)
         }
         _ => None,
     }
@@ -1632,6 +1904,21 @@ fn says_merge(name: &str, on_a_pull: bool) -> bool {
     words
         .split(|word| matches!(word.as_str(), "and" | "or" | "then"))
         .any(|phrase| phrase_merges(phrase, on_a_pull))
+}
+
+/// Whether a tool makes another branch the default one, which is then a branch nobody checked.
+fn sets_the_default_branch(words: &[String], fields: &[(String, String)]) -> bool {
+    let changes = has_any(
+        words,
+        &["change", "edit", "modify", "patch", "set", "update"],
+    );
+    let by_name = has_any(words, &["default"]) && has_any(words, BRANCH_OBJECTS);
+    let of_a_repository = has_any(words, &["repo", "repository", "settings"])
+        && !has_any(words, &["content", "contents", "file", "files"])
+        && fields
+            .iter()
+            .any(|(key, _)| squashed(key) == "defaultbranch");
+    changes && (by_name || of_a_repository)
 }
 
 fn phrase_merges(phrase: &[String], on_a_pull: bool) -> bool {
