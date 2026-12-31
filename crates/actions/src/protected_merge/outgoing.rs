@@ -8,6 +8,8 @@
 //! Recognition reads the request as it is sent: its method and address, the documents in it, and the
 //! name and arguments of a tool.
 
+use std::str::Chars;
+
 use serde_json::{Map, Value};
 use url::Url;
 
@@ -233,15 +235,27 @@ const SELECTORS: &[&str] = &[
 ];
 
 /// Argument names that carry a command line, and the arguments of a command.
-const COMMANDS: &[&str] = &["argv", "cmd", "command", "commandline", "script"];
+const COMMANDS: &[&str] = &[
+    "argv",
+    "cmd",
+    "command",
+    "commandline",
+    "commands",
+    "script",
+];
 const COMMAND_ARGUMENTS: &[&str] = &["args", "arguments"];
+
+/// The shells whose input and `-c` argument are a command line.
+const SHELLS: &[&str] = &["ash", "bash", "dash", "fish", "ksh", "sh", "zsh"];
 
 /// The options of GitHub's command `gh` that take a value.
 const GH_LONG: &[&str] = &[
     "author-email",
     "body",
     "body-file",
+    "branch",
     "cache",
+    "default-branch",
     "field",
     "header",
     "hostname",
@@ -252,6 +266,7 @@ const GH_LONG: &[&str] = &[
     "preview",
     "raw-field",
     "repo",
+    "source",
     "subject",
     "template",
 ];
@@ -516,6 +531,8 @@ const BRANCH_ARGUMENTS: &[&str] = &[
     "newbranch",
     "ref",
     "refname",
+    "refspec",
+    "refspecs",
     "remotebranch",
     "remoteref",
     "targetbranch",
@@ -602,7 +619,11 @@ pub(super) fn in_tool(server: &str, tool: &str, arguments: &Value) -> Vec<Found>
             repo: repository(&fields),
             kind: Kind::Unclear {
                 branches: branches(&named).unwrap_or_default(),
-                texts: named.iter().flat_map(|(_, text)| spellings(text)).collect(),
+                texts: named
+                    .iter()
+                    .flat_map(|(_, text)| spellings(text))
+                    .chain(paths(tool, &named).unwrap_or_default())
+                    .collect(),
             },
         });
     }
@@ -840,7 +861,7 @@ fn gateway_document(
             let named = named_texts(&Value::Object(object.clone()));
             Kind::Branch {
                 branches: branches(&named).unwrap_or_default(),
-                paths: paths(&named),
+                paths: paths(op, &named),
             }
         }
         Some(Gateway::Harmless) => return,
@@ -1181,11 +1202,21 @@ fn command_lines(object: &Map<String, Value>) -> Vec<Found> {
         object
             .iter()
             .filter(|(key, _)| names.contains(&squashed(key).as_str()))
-            .filter_map(|(_, value)| match value {
+            .filter_map(|(key, value)| match value {
                 Value::String(line) => Some(commands(line)),
                 Value::Array(words) => {
                     let words = words.iter().map(|word| word.as_str().map(str::to_owned));
-                    Some(vec![words.collect::<Option<Vec<_>>>()?])
+                    let words = words.collect::<Option<Vec<_>>>()?;
+                    // A list holds the words of one command, or several command lines.
+                    let lines = squashed(key) == "commands"
+                        || words
+                            .first()
+                            .is_some_and(|word| word.contains(char::is_whitespace));
+                    Some(if lines {
+                        words.iter().flat_map(|line| commands(line)).collect()
+                    } else {
+                        vec![words]
+                    })
                 }
                 _ => None,
             })
@@ -1207,48 +1238,204 @@ fn command_lines(object: &Map<String, Value>) -> Vec<Found> {
     out
 }
 
-/// The commands of a line that a shell reads, each as its words without their quotes.
-fn commands(line: &str) -> Vec<Vec<String>> {
-    let mut commands = vec![Vec::new()];
+/// The commands of a text that a shell reads, each as its words without their quotes.
+fn commands(text: &str) -> Vec<Vec<String>> {
+    let mut out = Vec::new();
+    // A quote that never ends hides what follows it, so then each line is read alone too.
+    if read(&mut text.chars(), None, 0, &mut out) && text.contains('\n') {
+        for line in text.lines() {
+            read(&mut line.chars(), None, 0, &mut out);
+        }
+    }
+    out
+}
+
+/// Read commands up to `closing`, those that a word substitutes included. Whether a quote was left
+/// open.
+fn read(
+    chars: &mut Chars<'_>,
+    closing: Option<char>,
+    level: u8,
+    out: &mut Vec<Vec<String>>,
+) -> bool {
+    fn end(word: &mut Option<String>, line: &mut [Vec<String>]) {
+        if let (Some(word), Some(words)) = (word.take(), line.last_mut()) {
+            words.push(word);
+        }
+    }
+    let mut line = vec![Vec::new()];
     let mut word: Option<String> = None;
     let mut quote = None;
-    let mut chars = line.chars();
+    let mut open = false;
+    let mut groups = 0_u32;
+    let mut documents: Vec<HereDocument> = Vec::new();
     while let Some(ch) = chars.next() {
-        let ends_command = matches!(ch, '\n' | ';' | '&' | '|' | '(' | ')' | '`');
+        if ch == '`' && closing == Some('`') {
+            break;
+        }
         if quote == Some(ch) {
             quote = None;
-        } else if ch == '\\' && quote != Some('\'') {
+            continue;
+        }
+        if quote == Some('\'') {
+            word.get_or_insert_default().push(ch);
+            continue;
+        }
+        if ch == '\\' {
             if let Some(next) = chars.next().filter(|next| *next != '\n') {
                 word.get_or_insert_default().push(next);
             }
-        } else if quote.is_some() {
+            continue;
+        }
+        if let Some(closing) = substitutes(ch, chars).filter(|_| level < DEEPEST) {
+            word.get_or_insert_default().push('$');
+            open |= read(chars, Some(closing), level + 1, out);
+            continue;
+        }
+        if quote.is_some() {
             word.get_or_insert_default().push(ch);
-        } else if matches!(ch, '\'' | '"') {
-            quote = Some(ch);
-            word.get_or_insert_default();
-        } else if ch == '#' && word.is_none() {
-            // A comment runs to the end of its line.
-            chars.by_ref().take_while(|ch| *ch != '\n').for_each(drop);
-            commands.push(Vec::new());
-        } else if ends_command || ch.is_whitespace() {
-            if let (Some(word), Some(words)) = (word.take(), commands.last_mut()) {
-                words.push(word);
+            continue;
+        }
+        match ch {
+            '\'' | '"' => {
+                quote = Some(ch);
+                word.get_or_insert_default();
             }
-            if ends_command {
-                commands.push(Vec::new());
+            '#' if word.is_none() => {
+                // A comment runs to the end of its line.
+                while chars.as_str().starts_with(|next: char| next != '\n') {
+                    chars.next();
+                }
             }
-        } else {
-            word.get_or_insert_default().push(ch);
+            '<' if chars.as_str().starts_with('<') => {
+                end(&mut word, &mut line);
+                chars.next();
+                if chars.as_str().starts_with('<') {
+                    chars.next();
+                    word = Some("<<<".to_owned());
+                    end(&mut word, &mut line);
+                } else {
+                    documents.extend(HereDocument::start(chars));
+                }
+            }
+            ')' if closing == Some(')') && groups == 0 => break,
+            '\n' | ';' | '&' | '|' | '(' | ')' => {
+                end(&mut word, &mut line);
+                match ch {
+                    '(' => groups += 1,
+                    ')' => groups = groups.saturating_sub(1),
+                    _ => {}
+                }
+                if ch == '\n' {
+                    let to_a_shell = line.iter().flatten().any(|word| is_a_shell(word));
+                    for document in documents.drain(..) {
+                        let mut body = document.body(chars).chars();
+                        if to_a_shell && level < DEEPEST {
+                            read(&mut body, None, level + 1, out);
+                        } else if !document.quoted {
+                            while let Some(ch) = body.next() {
+                                if ch == '\\' {
+                                    body.next();
+                                } else if let Some(closing) =
+                                    substitutes(ch, &mut body).filter(|_| level < DEEPEST)
+                                {
+                                    read(&mut body, Some(closing), level + 1, out);
+                                }
+                            }
+                        }
+                    }
+                    out.append(&mut line);
+                }
+                line.push(Vec::new());
+            }
+            ch if ch.is_whitespace() => end(&mut word, &mut line),
+            ch => word.get_or_insert_default().push(ch),
         }
     }
-    if let (Some(word), Some(words)) = (word, commands.last_mut()) {
-        words.push(word);
+    end(&mut word, &mut line);
+    out.append(&mut line);
+    open || quote.is_some()
+}
+
+/// How many commands are read inside one another.
+const DEEPEST: u8 = 50;
+
+/// What ends the command that starts at `ch`, whose start is then read.
+fn substitutes(ch: char, chars: &mut Chars<'_>) -> Option<char> {
+    match ch {
+        '`' => Some('`'),
+        '$' if chars.as_str().starts_with('(') => {
+            chars.next();
+            Some(')')
+        }
+        _ => None,
     }
-    // A quote in a text that is no command, such as a here-document, hides what follows it.
-    if (quote.is_some() || line.contains("<<")) && line.contains('\n') {
-        commands.extend(line.lines().flat_map(self::commands));
+}
+
+fn is_a_shell(word: &str) -> bool {
+    word.rsplit('/')
+        .next()
+        .is_some_and(|name| SHELLS.contains(&name))
+}
+
+/// A text in a command line that stands below it, up to a line that is `end`.
+struct HereDocument {
+    end: String,
+    /// Whether nothing in it is substituted.
+    quoted: bool,
+    /// Whether tabs before a line do not count.
+    tabs: bool,
+}
+
+impl HereDocument {
+    /// Read the name after `<<`; `None` when no such line follows.
+    fn start(chars: &mut Chars<'_>) -> Option<HereDocument> {
+        let text = chars.as_str();
+        let name = text.strip_prefix('-').unwrap_or(text);
+        let tabs = name.len() < text.len();
+        let name = name.trim_start_matches([' ', '\t']);
+        let length = name
+            .find(|ch: char| ch.is_whitespace() || ";&|()<>".contains(ch))
+            .unwrap_or(name.len());
+        let (name, rest) = name.split_at(length);
+        let end = name.replace(['\'', '"', '\\'], "");
+        let document = HereDocument {
+            quoted: end.len() < name.len(),
+            end,
+            tabs,
+        };
+        if document.end.is_empty() || !rest.lines().skip(1).any(|line| document.ends_at(line)) {
+            return None;
+        }
+        *chars = rest.chars();
+        Some(document)
     }
-    commands
+
+    fn ends_at(&self, line: &str) -> bool {
+        let line = line.trim_end_matches(['\n', '\r']);
+        let line = if self.tabs {
+            line.trim_start_matches('\t')
+        } else {
+            line
+        };
+        line == self.end
+    }
+
+    /// Read its text and the line that ends it.
+    fn body<'a>(&self, chars: &mut Chars<'a>) -> &'a str {
+        let text = chars.as_str();
+        let mut at = 0;
+        for line in text.split_inclusive('\n') {
+            let start = at;
+            at += line.len();
+            if self.ends_at(line) {
+                *chars = text[at..].chars();
+                return &text[..start];
+            }
+        }
+        *chars = "".chars();
+        text
+    }
 }
 
 /// What one command does through `gh`, itself or in a command line that it is given.
@@ -1262,15 +1449,16 @@ fn run(words: &[String], out: &mut Vec<Found>) {
         if word == "gh" || word.ends_with("/gh") {
             found.extend(github_command(&words[at + 1..]));
         }
+        // `eval` and a shell are given a command line as one word.
         let given = at.checked_sub(1).is_some_and(|before| {
             let option = &words[before];
+            let short = option.starts_with('-') && !option.starts_with("--");
             words[0] == "eval"
-                || (option.starts_with('-') && !option.starts_with("--") && option.ends_with('c'))
+                || (words[..before].iter().any(|word| is_a_shell(word))
+                    && (option == "<<<" || (short && option.ends_with('c'))))
         });
-        let substituted = word.split_once("$(").or_else(|| word.split_once('`'));
-        let line = (given && word.contains(char::is_whitespace)).then_some(word.as_str());
-        for line in line.into_iter().chain(substituted.map(|(_, rest)| rest)) {
-            for words in commands(line) {
+        if given && word.contains(char::is_whitespace) {
+            for words in commands(word) {
                 run(&words, &mut found);
             }
         }
@@ -1312,17 +1500,35 @@ fn github_command(words: &[String]) -> Option<Found> {
         let given = options.iter().filter(|(name, _)| names.contains(name));
         given.map(|(_, value)| *value).collect()
     };
+    let repository = |name: &str| {
+        let host = name.split('/').count() == 3 && !name.contains("://");
+        let named = name.split_once('/').filter(|_| host);
+        slug(named.map_or(name, |(_, rest)| rest))
+    };
     match named.as_slice() {
+        ["repo", "edit", rest @ ..] if !given(&["default-branch"]).is_empty() => {
+            let repo = match rest {
+                [name] => repository(name),
+                _ => None,
+            };
+            Some(unpinned("gh repo edit".to_owned(), repo))
+        }
+        // Without a name it is the local copy that is brought up to date.
+        ["repo", "sync", rest @ ..] if !rest.is_empty() => {
+            let repo = match rest {
+                [name] => repository(name),
+                _ => None,
+            };
+            Some(unpinned("gh repo sync".to_owned(), repo))
+        }
         ["pr", "merge", pull @ ..] => {
             // An address decides, then the last `--repo`. Else it is the folder's, which is not
             // seen here.
             let repo = match pull.iter().find(|pull| pull.contains("://")) {
                 Some(address) => slug(address),
-                None => given(&["R", "repo"]).last().and_then(|repo| {
-                    let host = repo.split('/').count() == 3 && !repo.contains("://");
-                    let named = repo.split_once('/').filter(|_| host);
-                    slug(named.map_or(*repo, |(_, rest)| rest))
-                }),
+                None => given(&["R", "repo"])
+                    .last()
+                    .and_then(|name| repository(name)),
             };
             Some(unpinned("gh pr merge".to_owned(), repo))
         }
@@ -1575,7 +1781,7 @@ fn write(host: Host, name: &str, arguments: &Value, fields: &[(String, String)])
     // where a new branch starts, not what it writes.
     let mut targets = named.clone();
     if pushes {
-        let remote = has(&["remotebranch", "remoteref"]);
+        let remote = has(&["refspec", "refspecs", "remotebranch", "remoteref"]);
         targets.retain(|(key, _)| {
             let local = matches!(key.as_str(), "branch" | "branchname" | "ref" | "refname");
             !((remote && local) || BASE_ARGUMENTS.contains(&key.as_str()))
@@ -1587,7 +1793,7 @@ fn write(host: Host, name: &str, arguments: &Value, fields: &[(String, String)])
         kind: Kind::Branch {
             branches: branches(&targets)?,
             paths: match writes {
-                Writes::Files if !pushes => paths(&named),
+                Writes::Files if !pushes => paths(name, &named),
                 Writes::Files | Writes::Branch => None,
             },
         },
@@ -1650,8 +1856,8 @@ fn named_texts(value: &Value) -> Vec<(String, String)> {
     out
 }
 
-/// The branches a write names, without `refs/heads/`; empty means the default branch. `None` when
-/// what it names is a tag.
+/// The branches a write names, without `refs/heads/`; empty means that it may be the default branch.
+/// `None` when what it names is a tag.
 fn branches(named: &[(String, String)]) -> Option<Vec<String>> {
     let of = |names: &[&str]| -> Vec<&str> {
         named
@@ -1665,21 +1871,41 @@ fn branches(named: &[(String, String)]) -> Option<Vec<String>> {
     if refs.is_empty() {
         refs = of(BASE_ARGUMENTS);
     }
+    // Of `+from:to` the destination is written.
+    let refs: Vec<&str> = refs
+        .into_iter()
+        .map(|name| name.rsplit_once(':').map_or(name, |(_, to)| to))
+        .map(|name| name.trim_start_matches('+').trim())
+        .collect();
     let is_a_tag = |name: &&str| name.starts_with("refs/tags/") || name.starts_with("tags/");
     if !refs.is_empty() && refs.iter().all(is_a_tag) {
         return None;
     }
-    Some(
-        refs.into_iter()
-            .filter(|name| !is_a_tag(name))
-            .map(|name| name.strip_prefix("refs/").unwrap_or(name))
-            .map(|name| name.strip_prefix("heads/").unwrap_or(name).to_owned())
-            .collect(),
-    )
+    let names: Vec<String> = refs
+        .into_iter()
+        .filter(|name| !is_a_tag(name))
+        .map(|name| name.strip_prefix("refs/").unwrap_or(name))
+        .map(|name| name.strip_prefix("heads/").unwrap_or(name).to_owned())
+        .collect();
+    // `HEAD`, a pattern or an option does not say which branch it is.
+    let says_which = names.iter().all(|name| is_a_branch(name));
+    Some(if says_which { names } else { Vec::new() })
 }
 
-/// The files a write names; `None` when it does not say, or gives the change as a patch.
-fn paths(named: &[(String, String)]) -> Option<Vec<String>> {
+/// Whether git takes `name` as the name of one branch.
+fn is_a_branch(name: &str) -> bool {
+    !(name.is_empty()
+        || name == "@"
+        || name.eq_ignore_ascii_case("head")
+        || name.starts_with('-')
+        || name.contains("..")
+        || name.contains("@{")
+        || name.contains(|ch: char| ch.is_whitespace() || "~^:?*[\\".contains(ch)))
+}
+
+/// The files that the write `name` names; `None` when it does not say, or gives the change as a
+/// patch. What may be a folder ends in `/`.
+fn paths(name: &str, named: &[(String, String)]) -> Option<Vec<String>> {
     if named
         .iter()
         .any(|(key, _)| matches!(key.as_str(), "patch" | "patches" | "diff" | "diffs"))
@@ -1694,6 +1920,39 @@ fn paths(named: &[(String, String)]) -> Option<Vec<String>> {
                 "file" | "files" | "from" | "to" | "source" | "target" | "destination"
             )
     };
+    let words = tokens(name);
+    let of_folders = has_any(&words, &["directory", "folder"]);
+    // What has a text, or is the one file that a tool is for, is no folder.
+    let of_files = !of_folders
+        && (has_any(&words, &["file"])
+            || named
+                .iter()
+                .any(|(key, _)| FILE_TEXTS.contains(&key.as_str())));
+    let place = |text: &str| -> Vec<String> {
+        let ends_as_a_folder = text.trim().ends_with('/');
+        spellings(text)
+            .into_iter()
+            .filter(|path| !(of_files && path.is_empty()))
+            .map(|mut path| {
+                let mut folder = of_folders || ends_as_a_folder;
+                if !of_files {
+                    // A pattern may be anything in the folder that it is in.
+                    let parts: Vec<&str> = path.split('/').collect();
+                    let is_a_pattern = |part: &&str| part.contains(['*', '?', '[', '{']);
+                    if let Some(at) = parts.iter().position(is_a_pattern) {
+                        path = parts[..at].join("/");
+                        folder = true;
+                    }
+                    let last = path.rsplit('/').next().unwrap_or_default();
+                    folder |= !last.trim_start_matches('.').contains('.');
+                }
+                if folder {
+                    path.push('/');
+                }
+                path
+            })
+            .collect()
+    };
     let paths: Vec<String> = named
         .iter()
         .filter(|(key, _)| is_a_file(key))
@@ -1704,7 +1963,7 @@ fn paths(named: &[(String, String)]) -> Option<Vec<String>> {
                 .filter(|_| text.contains([',', '\n']));
             std::iter::once(text.as_str())
                 .chain(listed)
-                .flat_map(spellings)
+                .flat_map(place)
                 .collect::<Vec<_>>()
         })
         .collect();

@@ -203,9 +203,12 @@ impl Candidate {
 
     /// Whether it may protect one of `paths`; a malformed list may protect anything.
     fn may_cover(&self, paths: &[String]) -> bool {
-        self.patterns
-            .as_ref()
-            .is_none_or(|patterns| paths.iter().any(|path| covered(patterns, path)))
+        self.patterns.as_ref().is_none_or(|patterns| {
+            paths.iter().any(|path| {
+                reached(patterns, path)
+                    || patterns.iter().any(|pattern| matched(pattern, path).above)
+            })
+        })
     }
 }
 
@@ -832,7 +835,7 @@ async fn reaches(
         Kind::Unclear { branches, texts } => {
             let named = texts
                 .iter()
-                .any(|text| covered(patterns, text) || is_default(candidate, text));
+                .any(|text| reached(patterns, text) || is_default(candidate, text));
             Ok(named || is_protected(candidate, repo, branches).await?)
         }
     }
@@ -888,11 +891,32 @@ fn covered(patterns: &[String], path: &str) -> bool {
     patterns.iter().any(|pattern| path_matches(pattern, path))
 }
 
+/// Whether a change of `path` reaches what `patterns` protect: a path that ends in `/` may be a
+/// folder, which is changed with all that is below it.
+fn reached(patterns: &[String], path: &str) -> bool {
+    covered(patterns, path)
+        || (path.ends_with('/') && patterns.iter().any(|pattern| matched(pattern, path).below))
+}
+
 /// Whether `path` is covered by a protected-path `pattern`, compared segment by segment.
 ///
 /// `*` and `?` stay inside one segment and `**` crosses any number of them. A pattern that names a
 /// folder (`docs/plans`, `docs/plans/`, `docs/plans/**`) covers the folder and all below it.
 fn path_matches(pattern: &str, path: &str) -> bool {
+    matched(pattern, path).covered
+}
+
+/// How a protected-path pattern relates to a path.
+struct Matched {
+    /// It covers the path.
+    covered: bool,
+    /// It can cover something below the path, if that is a folder.
+    below: bool,
+    /// It says itself that the path is a folder above what it covers.
+    above: bool,
+}
+
+fn matched(pattern: &str, path: &str) -> Matched {
     fn segments(text: &str) -> Vec<&str> {
         text.split('/')
             .filter(|segment| !segment.is_empty() && *segment != ".")
@@ -905,7 +929,12 @@ fn path_matches(pattern: &str, path: &str) -> bool {
     // `reached[i]`: the pattern read so far matches the first `i` segments of the path.
     let mut reached = vec![false; path.len() + 1];
     reached[0] = true;
+    let (mut below, mut above, mut open) = (false, false, false);
     for piece in &pattern {
+        // The rest of the pattern can still match below the whole path.
+        below |= reached[path.len()];
+        above |= reached[path.len()] && !open;
+        open |= piece.contains(['*', '?', '[']);
         let mut next = vec![false; path.len() + 1];
         for at in 0..=path.len() {
             next[at] = if *piece == "**" {
@@ -918,7 +947,12 @@ fn path_matches(pattern: &str, path: &str) -> bool {
         }
         reached = next;
     }
-    reached[path.len()]
+    let covered = reached[path.len()];
+    Matched {
+        covered,
+        below: covered || below,
+        above,
+    }
 }
 
 #[cfg(test)]
@@ -961,6 +995,25 @@ mod tests {
             &"**/a/".repeat(40).replace("a/", "c/"),
             &deep
         ));
+    }
+
+    /// @verify=PROTMERGE.26 — a folder is changed with all that is below it.
+    #[test]
+    fn a_folder_reaches_what_is_below_it() {
+        for (pattern, path, want) in [
+            ("db/migrations/**", "db/", true),
+            ("db/migrations/**", "/", true),
+            ("db/migrations/**", "db/migrations/old/", true),
+            ("db/migrations/**", "db", false),
+            ("db/migrations/**", "database/", false),
+            ("db/migrations/**", "db/seed/", false),
+            ("db/*/live.sql", "db/a/", true),
+            ("**/Cargo.toml", "crates/actions/", true),
+            ("**/Cargo.toml", "guides/a.md", false),
+        ] {
+            let patterns = [pattern.to_owned()];
+            assert_eq!(reached(&patterns, path), want, "{pattern} on {path}");
+        }
     }
 
     #[test]

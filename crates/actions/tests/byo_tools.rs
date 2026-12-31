@@ -1053,7 +1053,7 @@ async fn a_folder_above_a_protected_path_is_protected() {
     crate::protected_merge::set_protected(
         &g.fixture.pg,
         g.fixture.tenant,
-        json!(["db/migrations/**", "**/Cargo.toml"]),
+        json!(["db/migrations/**", "v1.2/live/**", "**/Cargo.toml"]),
     )
     .await;
     let main = |more: Value| {
@@ -1067,6 +1067,7 @@ async fn a_folder_above_a_protected_path_is_protected() {
         ("delete_directory", main(json!({"path": "crates/"}))),
         ("delete_folder", main(json!({"path": "v1.2"}))),
         ("commit_files", main(json!({"files": ["."]}))),
+        ("commit_files", main(json!({"files": ["v1.2"]}))),
         ("commit_files", main(json!({"files": ["*"]}))),
         ("commit_files", main(json!({"files": ["db/*"]}))),
         (
