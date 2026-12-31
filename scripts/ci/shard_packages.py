@@ -529,6 +529,7 @@ CONVEYOR_ACTIONS_TARGET_SECONDS = {
     'studio_clip_ops': 20,
     'studio_collab': 10,
     'studio_generate': 6,
+    'studio_ledger': 10,
     'studio_loudness': 1,
     'studio_media': 14,
     'studio_proposals': 4,

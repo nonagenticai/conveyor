@@ -33,6 +33,11 @@
 //! service key (`asr`), the destination order and the credential order are the same ones
 //! `media.transcribe` declares.
 //!
+//! **Every leg is metered.** A [`Meter`] is opened once the destination and the credential are
+//! resolved and closed on the outcome, so whichever action composes a leg, its purchase is
+//! ledgered. Such an action declares `captures_usage`: the run budget then gates it, and counts
+//! the ledger row instead of the tool's own cost.
+//!
 //! **URL ingest** fetches one caller-supplied URL for `studio.media_import`. It is a bounded GET
 //! (20 s, the document upload cap) that never follows a redirect and refuses the addresses an
 //! outbound fetch has no business reaching: loopback (unless a test/local build opens the hatch),
@@ -46,6 +51,7 @@ use std::net::IpAddr;
 use std::time::Duration;
 
 use base64::Engine as _;
+use rust_decimal::Decimal;
 use serde::Deserialize;
 use sqlx::PgConnection;
 
@@ -64,6 +70,8 @@ use crate::service_endpoint::gateway::join_endpoint;
 use crate::service_endpoint::probe::{ClientError, guarded_client};
 use crate::service_endpoint::registry;
 use crate::service_endpoint::service::normalise;
+
+use super::metering::{Meter, Purchase};
 
 /// The generation legs run inside the 1,500 s studio action budget; the image host's worst case
 /// is 120 s GPU lock wait + 300 s idle-park wake + 900 s engine = 1320 s, so this client waits
@@ -357,6 +365,8 @@ pub(crate) async fn generate_image(
             .and_then(crate::integrations::imagegen::ImageSize::parse)
     });
     let client = guarded(&base, TIMEOUT_MS, IMAGE_SERVICE, action).await?;
+    let meter = Meter::open(&mut *tx, ctx, Purchase::image()).await?;
+    let outcome: Result<GeneratedBytes, ActionError> = async {
     let started = std::time::Instant::now();
     let headers = licence_header_pairs(&token);
     let (status, body) = match jobs::run(JobCall {
@@ -410,6 +420,7 @@ pub(crate) async fn generate_image(
         return Err(crate::service_endpoint::probe::redirect_action_error());
     }
     if !status.is_success() {
+        meter.refused(status.as_u16());
         let upstream = redact(&String::from_utf8_lossy(&body), Some(&token));
         if let Some(marker) =
             licence_refusal_marker(Some(IMAGE_TOKEN_SECRET), status.as_u16(), &body)
@@ -436,6 +447,7 @@ pub(crate) async fn generate_image(
         );
         return Err(ActionError::upstream_failed(IMAGE_SERVICE, status.as_u16()));
     }
+    meter.delivered();
     let answer: ImageAnswer = serde_json::from_slice(&body).map_err(|error| {
         tracing::warn!(%error, service = IMAGE_SERVICE, %action, "the image answer is not a document");
         ActionError::upstream_failed(IMAGE_SERVICE, 502)
@@ -459,6 +471,10 @@ pub(crate) async fn generate_image(
         duration_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
         image_size,
     })
+    }
+    .await;
+    meter.close(&mut *tx, outcome.as_ref().err()).await;
+    outcome
 }
 
 /// `produce.speech`: `POST {base}/api/tts/synthesize`, JSON envelope with `audio_base64`.
@@ -481,6 +497,8 @@ pub(crate) async fn generate_speech(
     let settings = registration_settings(Some(&record));
     let body = crate::integrations::audio::speech_body_from_settings(&input, settings.as_ref())?;
     let client = guarded(&base, TIMEOUT_MS, SPEECH_SERVICE, "studio.media_generate").await?;
+    let meter = Meter::open(&mut *tx, ctx, Purchase::speech(&input.text)).await?;
+    let outcome: Result<GeneratedBytes, ActionError> = async {
     let started = std::time::Instant::now();
     let headers = licence_header_pairs(&token);
     let (status, body) = match jobs::run(JobCall {
@@ -538,6 +556,7 @@ pub(crate) async fn generate_speech(
         return Err(crate::service_endpoint::probe::redirect_action_error());
     }
     if !status.is_success() {
+        meter.refused(status.as_u16());
         let upstream = redact(&String::from_utf8_lossy(&body), Some(&token));
         if let Some(marker) =
             licence_refusal_marker(Some(SPEECH_TOKEN_SECRET), status.as_u16(), &body)
@@ -566,6 +585,7 @@ pub(crate) async fn generate_speech(
             status.as_u16(),
         ));
     }
+    meter.delivered();
     let answer: SpeechAnswer = serde_json::from_slice(&body).map_err(|error| {
         tracing::warn!(%error, service = SPEECH_SERVICE, "studio.media_generate: the speech answer is not a document");
         ActionError::upstream_failed(SPEECH_SERVICE, 502)
@@ -584,6 +604,10 @@ pub(crate) async fn generate_speech(
         duration_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
         image_size: None,
     })
+    }
+    .await;
+    meter.close(&mut *tx, outcome.as_ref().err()).await;
+    outcome
 }
 
 /// `studio.caption_transcribe`: upload one media document to the tenant's ASR destination and
@@ -594,7 +618,8 @@ pub(crate) async fn generate_speech(
 /// `media.transcribe` declares; there is no second resolution path. The leg runs as an async
 /// `transcription` job ([`jobs::run`]) whose stored rich `TranscriptionResponse` is read for its
 /// word-timed segments; a destination with no job surface falls back to the sync word-timing
-/// route ([`TRANSCRIBE_PATH`]) with `word_timestamps`.
+/// route ([`TRANSCRIBE_PATH`]) with `word_timestamps`. `seconds` is the media's length, which is
+/// what the host charges for.
 pub(crate) async fn transcribe(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -602,6 +627,7 @@ pub(crate) async fn transcribe(
     content_type: &str,
     language: &str,
     word_timing: bool,
+    seconds: Option<Decimal>,
 ) -> Result<Vec<TranscribedSegment>, ActionError> {
     let record = endpoint_tx(&mut *tx, ctx, TRANSCRIBE_SERVICE).await?;
     let base = destination_of(&record, TRANSCRIBE_SERVICE)?.to_owned();
@@ -635,6 +661,8 @@ pub(crate) async fn transcribe(
         "studio.caption_transcribe",
     )
     .await?;
+    let meter = Meter::open(&mut *tx, ctx, Purchase::transcription(seconds)).await?;
+    let outcome: Result<Vec<TranscribedSegment>, ActionError> = async {
     let (status, body) = match jobs::run(JobCall {
         client: &client,
         base: &base,
@@ -707,6 +735,7 @@ pub(crate) async fn transcribe(
         return Err(crate::service_endpoint::probe::redirect_action_error());
     }
     if !status.is_success() {
+        meter.refused(status.as_u16());
         let upstream = redact(&String::from_utf8_lossy(&body), Some(&token));
         if let Some(marker) =
             licence_refusal_marker(Some(TRANSCRIBE_TOKEN_SECRET), status.as_u16(), &body)
@@ -735,6 +764,7 @@ pub(crate) async fn transcribe(
             status.as_u16(),
         ));
     }
+    meter.delivered();
     let answer: TranscriptAnswer = serde_json::from_slice(&body).map_err(|error| {
         tracing::warn!(%error, service = TRANSCRIBE_SERVICE, "studio.caption_transcribe: the ASR answer is not a transcript");
         ActionError::upstream_failed(TRANSCRIBE_SERVICE, 502)
@@ -757,6 +787,10 @@ pub(crate) async fn transcribe(
                 .collect(),
         })
         .collect())
+    }
+    .await;
+    meter.close(&mut *tx, outcome.as_ref().err()).await;
+    outcome
 }
 
 /// Fetch one caller-supplied URL for the media bin: bounded, no redirects, address-checked, and

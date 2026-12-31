@@ -144,7 +144,8 @@ async fn storyboards_panel_rewrite(
     timeout_ms = 1_500_000,
     effect = "spend",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    captures_usage = true
 )]
 async fn storyboards_panel_image(
     tx: &mut PgConnection,

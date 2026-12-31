@@ -906,6 +906,23 @@ pub async fn run_budget_tx(
     })
 }
 
+/// Whether the platform catalogue prices `model` by `unit`.
+pub async fn has_unit_price_tx(
+    conn: &mut PgConnection,
+    model: &str,
+    unit: &str,
+) -> Result<bool, InferenceStoreError> {
+    let priced = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM commercial_price
+                         WHERE model = $1 AND unit = $2 AND unit_usd IS NOT NULL)",
+    )
+    .bind(model)
+    .bind(unit)
+    .fetch_one(conn)
+    .await?;
+    Ok(priced)
+}
+
 /// A job binding's declared spend authority: what may spend, and up to how much.
 ///
 /// The ceiling is the same pair [`run_budget_tx`] resolves — the binding's `meta.limits` override

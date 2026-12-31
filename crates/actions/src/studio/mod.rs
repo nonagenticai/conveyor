@@ -15,10 +15,12 @@
 //! collaboration enforcement; W7 adds [`proposal`] — an AI job binding proposes a typed
 //! patch as a `proposal` document and a person accepts or rejects it. [`captions`] is the
 //! CaptionEditor's two actions (§5.2 rows 16–17): the ASR transcription and the caption
-//! track's ordinary revision.
+//! track's ordinary revision. `metering` is the ledger row and the price check behind every
+//! generation and transcription the studio buys.
 pub mod captions;
 pub mod clip_ops;
 pub mod media;
+pub(crate) mod metering;
 pub mod presence;
 pub mod project;
 pub mod proposal;

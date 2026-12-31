@@ -53,7 +53,7 @@ use crate::control::invalid;
 use crate::documents::actions::{NewBytesDocument, create_from_bytes};
 use crate::integrations::audio::{SpeechIn, wav_duration_secs};
 use crate::integrations::imagegen::GenerateImageIn;
-use crate::integrations::video::{GenerateVideoIn, generate_video};
+use crate::integrations::video::{GenerateVideoIn, generate_studio_video};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::media::PROBE_VIDEO;
 use crate::spec::HandlerOutput;
@@ -615,7 +615,8 @@ fn seconds_to_ticks(seconds: f64) -> Option<u64> {
     timeout_ms = 1_500_000,
     effect = "spend",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    captures_usage = true
 )]
 async fn studio_clip_regenerate(
     tx: &mut PgConnection,
@@ -692,7 +693,7 @@ async fn studio_clip_regenerate(
             }
             let prompt = require_prompt(input.prompt.as_deref())?;
             let params: VideoParams = parse_params(input.params, "video")?;
-            let generated = generate_video(
+            let generated = generate_studio_video(
                 &mut *tx,
                 ctx.clone(),
                 GenerateVideoIn {
@@ -826,7 +827,8 @@ async fn studio_clip_regenerate(
     timeout_ms = 1_500_000,
     effect = "spend",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    captures_usage = true
 )]
 async fn studio_clip_renarrate(
     tx: &mut PgConnection,
@@ -978,7 +980,7 @@ async fn studio_clip_renarrate(
 
 /// The newest succeeded `media.probe_video` result for one document, as the runner recorded it on
 /// the job's `payload.result` (`store::runner::record_result`).
-async fn probe_result_tx(
+pub(super) async fn probe_result_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     document_id: Uuid,
@@ -1011,6 +1013,14 @@ async fn probe_result_tx(
         ActionError::internal()
     })?;
     Ok(payload.and_then(|payload| payload.get("result").cloned()))
+}
+
+/// The length a probe measured, or `None` when it measured none.
+pub(super) fn probed_seconds(probe: &Value) -> Option<f64> {
+    probe
+        .get("duration_seconds")
+        .and_then(Value::as_f64)
+        .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
 }
 
 /// Replace one shot's TTS with an imported, probed voice-over.
@@ -1113,21 +1123,17 @@ async fn studio_clip_voiceover(
             ),
         ));
     }
-    let audio_seconds = probe
-        .get("duration_seconds")
-        .and_then(Value::as_f64)
-        .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
-        .ok_or_else(|| {
-            ActionError::new(
-                422,
-                "probe_unmeasured",
-                format!(
-                    "the probe for document {} reports no measured duration; an unmeasured \
-                     voice-over is never trimmed or fabricated",
-                    input.audio_document_id
-                ),
-            )
-        })?;
+    let audio_seconds = probed_seconds(&probe).ok_or_else(|| {
+        ActionError::new(
+            422,
+            "probe_unmeasured",
+            format!(
+                "the probe for document {} reports no measured duration; an unmeasured \
+                 voice-over is never trimmed or fabricated",
+                input.audio_document_id
+            ),
+        )
+    })?;
     let audio_ticks = seconds_to_ticks(audio_seconds).ok_or_else(|| {
         ActionError::new(
             422,

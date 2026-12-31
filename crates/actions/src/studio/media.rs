@@ -30,7 +30,7 @@ use crate::control::store_error;
 use crate::documents::actions::{NewBytesDocument, create_from_bytes};
 use crate::integrations::audio::SpeechIn;
 use crate::integrations::imagegen::{GenerateImageIn, ImageSize};
-use crate::integrations::video::{GenerateVideoIn, generate_video};
+use crate::integrations::video::{GenerateVideoIn, generate_studio_video};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::media::{PROBE_VIDEO, enqueue_job};
 use crate::spec::HandlerOutput;
@@ -475,7 +475,8 @@ pub struct MediaGenerateOut {
     timeout_ms = 1_500_000,
     effect = "spend",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    captures_usage = true
 )]
 async fn studio_media_generate(
     tx: &mut PgConnection,
@@ -551,7 +552,7 @@ async fn studio_media_generate(
             }
             let prompt = require_prompt(input.prompt.as_deref())?;
             let params: VideoParams = parse_params(input.params, "video")?;
-            let generated = generate_video(
+            let generated = generate_studio_video(
                 &mut *tx,
                 ctx.clone(),
                 GenerateVideoIn {

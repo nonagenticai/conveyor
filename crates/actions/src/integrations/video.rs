@@ -62,6 +62,7 @@ use conveyor_store as store;
 use crate::documents::actions::{NewBytesDocument, create_from_bytes};
 use crate::service_endpoint::gateway::join_endpoint;
 use crate::service_endpoint::probe::{ClientError, guarded_client};
+use crate::studio::metering::{Meter, Purchase};
 use crate::{ActionError, FieldError, HandlerCtx};
 
 /// The action's own name, for the timeout refusal.
@@ -197,8 +198,8 @@ struct Clip {
 
 /// `media.generate_video`.
 ///
-/// The handler is also the studio's video leg: `studio.media_generate` calls this function
-/// directly (M5V W3), so the submit → poll → result contract and the stored clip exist once.
+/// The studio's video leg ([`generate_studio_video`]) runs the same transport (M5V W3), so the
+/// submit → poll → result contract and the stored clip exist once.
 #[crate::action(
     name = "media.generate_video",
     version = 1,
@@ -210,10 +211,29 @@ struct Clip {
     confirm = "none",
     tenancy = "tenant"
 )]
-pub(crate) async fn generate_video(
+async fn generate_video(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
     input: GenerateVideoIn,
+) -> Result<GenerateVideoOut, ActionError> {
+    produce_video(tx, ctx, input, false).await
+}
+
+/// The studio's video leg: the same transport, with the purchase ledgered. The composing studio
+/// action declares `captures_usage`; `media.generate_video` does not, so it stays unmetered.
+pub(crate) async fn generate_studio_video(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: GenerateVideoIn,
+) -> Result<GenerateVideoOut, ActionError> {
+    produce_video(tx, ctx, input, true).await
+}
+
+async fn produce_video(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: GenerateVideoIn,
+    metered: bool,
 ) -> Result<GenerateVideoOut, ActionError> {
     let prompt = input.prompt.trim();
     if prompt.is_empty() {
@@ -308,6 +328,16 @@ pub(crate) async fn generate_video(
         }
     };
 
+    // `plan` admits no dialect without a model; the check stays ahead of the meter, which charges
+    // whatever ends after it opens.
+    if matches!(plan.dialect, Dialect::Provider(_)) && plan.model.is_none() {
+        return Err(ActionError::internal());
+    }
+    let meter = if metered {
+        Some(Meter::open(&mut *tx, &ctx, Purchase::video(input.duration_seconds)).await?)
+    } else {
+        None
+    };
     let clip = match plan.dialect {
         Dialect::Generic => {
             run_generic(
@@ -319,11 +349,11 @@ pub(crate) async fn generate_video(
                 &input,
                 interval_ms,
                 deadline,
+                meter.as_ref(),
             )
-            .await?
+            .await
         }
         Dialect::Provider(provider) => {
-            let model = plan.model.as_deref().ok_or_else(ActionError::internal)?;
             // The provider's idempotency token covers this invocation: the request id when the
             // caller supplied one (a transport retry reproduces it), else a fresh id. The engine's
             // own idempotency claim has already collapsed a replay of the same key before here.
@@ -339,16 +369,21 @@ pub(crate) async fn generate_video(
                 &base,
                 Some(bearer.as_str()),
                 provider,
-                model,
+                plan.model.as_deref().unwrap_or_default(),
                 prompt,
                 &input,
                 &idempotency,
                 interval_ms,
                 deadline,
+                meter.as_ref(),
             )
-            .await?
+            .await
         }
     };
+    if let Some(meter) = meter {
+        meter.close(&mut *tx, clip.as_ref().err()).await;
+    }
+    let clip = clip?;
 
     let size_bytes = clip.bytes.len() as i64;
     let call = ctx.call();
@@ -500,8 +535,10 @@ async fn run_generic(
     input: &GenerateVideoIn,
     interval_ms: u64,
     deadline: Instant,
+    meter: Option<&Meter>,
 ) -> Result<Clip, ActionError> {
-    let mut job = submit_generic(client, base, bearer, prompt, model, input, deadline).await?;
+    let mut job =
+        submit_generic(client, base, bearer, prompt, model, input, deadline, meter).await?;
     let provider_job_id = job.id.clone();
     let mut polls = 0u32;
     loop {
@@ -515,6 +552,7 @@ async fn run_generic(
                     status = %job.status,
                     "media.generate_video: the job ended without a result"
                 );
+                note(meter, Some(502));
                 return Err(ActionError::new(
                     502,
                     "action-upstream-failed",
@@ -564,6 +602,7 @@ async fn run_dialect(
     idempotency: &str,
     interval_ms: u64,
     deadline: Instant,
+    meter: Option<&Meter>,
 ) -> Result<Clip, ActionError> {
     let provider_job_id = submit_dialect(
         client,
@@ -575,6 +614,7 @@ async fn run_dialect(
         input,
         idempotency,
         deadline,
+        meter,
     )
     .await?;
     let mut polls = 0u32;
@@ -601,6 +641,7 @@ async fn run_dialect(
                     error = ?status.error,
                     "media.generate_video: the provider ended the job without a result"
                 );
+                note(meter, Some(502));
                 return Err(ActionError::upstream_failed(SERVICE, 502));
             }
             ProviderState::Pending | ProviderState::Running => {}
@@ -624,7 +665,17 @@ async fn run_dialect(
     })
 }
 
+/// Tell the meter, when there is one, what the provider did with the job.
+fn note(meter: Option<&Meter>, refused: Option<u16>) {
+    match (meter, refused) {
+        (Some(meter), Some(status)) => meter.refused(status),
+        (Some(meter), None) => meter.delivered(),
+        (None, _) => {}
+    }
+}
+
 /// Submit one generic v1 job and return the provider's `{id, status}` answer.
+#[allow(clippy::too_many_arguments)]
 async fn submit_generic(
     client: &reqwest::Client,
     base: &str,
@@ -633,6 +684,7 @@ async fn submit_generic(
     model: Option<&str>,
     input: &GenerateVideoIn,
     deadline: Instant,
+    meter: Option<&Meter>,
 ) -> Result<JobView, ActionError> {
     let mut body = serde_json::Map::new();
     body.insert("prompt".to_owned(), serde_json::json!(prompt));
@@ -655,12 +707,12 @@ async fn submit_generic(
     let response = send(with_bearer(request, bearer), deadline).await?;
     // The submit leg reports the provider's own status: a 4xx there is the provider refusing THIS
     // request, and the caller needs to see which status it answered.
-    if !response.status().is_success() {
-        return Err(ActionError::upstream_failed(
-            SERVICE,
-            response.status().as_u16(),
-        ));
+    let status = response.status();
+    if !status.is_success() {
+        note(meter, Some(status.as_u16()));
+        return Err(ActionError::upstream_failed(SERVICE, status.as_u16()));
     }
+    note(meter, None);
     response.json::<JobView>().await.map_err(|error| {
         tracing::warn!(%error, "media.generate_video: the submit answer is not a job document");
         ActionError::upstream_failed(SERVICE, 502)
@@ -679,6 +731,7 @@ async fn submit_dialect(
     input: &GenerateVideoIn,
     idempotency: &str,
     deadline: Instant,
+    meter: Option<&Meter>,
 ) -> Result<String, ActionError> {
     let submission = Submission {
         provider,
@@ -704,12 +757,12 @@ async fn submit_dialect(
     }
     request = request.json(&mapped.body);
     let response = send(with_bearer(request, bearer), deadline).await?;
-    if !response.status().is_success() {
-        return Err(ActionError::upstream_failed(
-            SERVICE,
-            response.status().as_u16(),
-        ));
+    let status = response.status();
+    if !status.is_success() {
+        note(meter, Some(status.as_u16()));
+        return Err(ActionError::upstream_failed(SERVICE, status.as_u16()));
     }
+    note(meter, None);
     let body = response.json::<Value>().await.map_err(|error| {
         tracing::warn!(
             %error,

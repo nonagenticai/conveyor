@@ -24,6 +24,8 @@
 //! The caption document is not a second timeline: it is the transcription the editor started
 //! from. The edit itself remains the one `category = 'timeline'` document of §3.2.
 
+use rust_decimal::Decimal;
+use rust_decimal::prelude::FromPrimitive;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -36,9 +38,11 @@ use conveyor_store::document::NewDocument;
 
 use crate::control::invalid;
 use crate::documents::actions::fetch_bytes;
+use crate::integrations::audio::wav_duration_secs;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
+use super::clip_ops::{probe_result_tx, probed_seconds};
 use super::providers::{TranscribedSegment, TranscribedWord};
 use super::timeline::{
     CaptionWord, Cue, CueStyle, TICKS_PER_SECOND, TimelineBody, TrackKind, body_value_of,
@@ -102,7 +106,8 @@ pub struct CaptionTranscribeOut {
     timeout_ms = 600_000,
     effect = "spend",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    captures_usage = true
 )]
 async fn studio_caption_transcribe(
     tx: &mut PgConnection,
@@ -146,6 +151,15 @@ async fn studio_caption_transcribe(
             }
         })?;
 
+    // A WAV measures itself; any other media has the length its import probe recorded.
+    let seconds = match wav_duration_secs(&loaded.bytes) {
+        Some(seconds) => Some(seconds),
+        None => probe_result_tx(&mut *tx, &ctx, input.media_document_id)
+            .await?
+            .as_ref()
+            .and_then(probed_seconds)
+            .and_then(Decimal::from_f64),
+    };
     let segments = super::providers::transcribe(
         &mut *tx,
         &ctx,
@@ -153,6 +167,7 @@ async fn studio_caption_transcribe(
         &loaded.content_type,
         language,
         input.word_timing,
+        seconds,
     )
     .await?;
     let cues = cues_from_segments(&segments);
