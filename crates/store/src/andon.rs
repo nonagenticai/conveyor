@@ -21,14 +21,17 @@
 //! the scope existed had only the tenant cord, so it reads as the tenant scope. No andon
 //! history table is invented.
 
+use std::time::Duration;
+
 use chrono::{DateTime, Utc};
 use conveyor_domain::{TenantId, Version};
-use sqlx::PgConnection;
-use sqlx::PgPool;
+use sqlx::pool::PoolConnection;
+use sqlx::{Connection, PgConnection, PgPool, Postgres};
 use uuid::Uuid;
 
+use crate::outbox::max_seq_tx;
 use crate::parent::{Parent, ParentError, ensure_optional_parent_tx};
-use crate::scope::begin_scoped;
+use crate::scope::set_tenant;
 use crate::version_of;
 
 /// D78's scope kinds, in the same list as the migration's `andon_state_scope_kind_ck`.
@@ -301,51 +304,124 @@ pub async fn engage_tx(
     engage_scoped_tx(conn, tenant, &AndonScope::tenant(), engaged_by, reason).await
 }
 
-/// The andon state of every active tenant's **tenant-global** cord, for the worker's scrape
-/// path. A local cord does not change this gauge: S06 decision 5 measures the tenant stop.
+/// One tenant's **tenant-global** cord as a gauge pass read it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CordSample {
+    /// The tenant the cord belongs to.
+    pub tenant: TenantId,
+    /// Whether the cord is pulled; a tenant with no row has never pulled it.
+    pub engaged: bool,
+    /// The last engage instant; only meaningful while `engaged` is true.
+    pub engaged_at: Option<DateTime<Utc>>,
+}
+
+/// What a gauge pass has read so far. The caller owns it, so a pass that is cancelled at its
+/// deadline still hands over the tenants it did read.
+#[derive(Clone, Debug, Default)]
+pub struct GaugeReads {
+    /// The cords that were read, one per tenant.
+    pub cords: Vec<CordSample>,
+    /// The highest `event.seq` among the tenants that were read (0 when none).
+    pub outbox_seq: i64,
+}
+
+/// Read the andon state and the highest outbox `seq` of every active tenant into `reads`, for
+/// the background gauge refresh. A local cord does not change the andon gauge: S06 decision 5
+/// measures the tenant stop. Returns `true` only when **everything** was read.
 ///
-/// One scoped read per tenant, because `andon_state` is RLS'd and `tenant` is the only
-/// unscoped table (data-arch §2.1). This is the same shape as the outbox gauge in
-/// `crates/api/src/metrics.rs`: a `BYPASSRLS` reader would break the tenancy model, and an
-/// unscoped read returns zero rows for the runtime role, which would look exactly like "no
-/// tenant has ever pulled the cord".
+/// One scoped transaction per tenant, because `andon_state` and `event` are RLS'd and `tenant`
+/// is the only unscoped table (data-arch §2.1). A `BYPASSRLS` reader would break the tenancy
+/// model, and an unscoped read returns zero rows for the runtime role, which would look exactly
+/// like "no tenant has ever pulled the cord".
 ///
 /// A tenant with no row is **not** an error: the cord is lazily created, so absence means
-/// `engaged = false`, and the sample must still exist. A tenant whose read **failed** is
-/// omitted rather than reported as `false` — a failed read reported as "released" is a
-/// safety lie, whereas a missing sample is what S14's `absent()` alarm is for.
-///
-/// `engaged_at` is the last engage instant; it is only meaningful while `engaged` is true.
-pub async fn gauge_snapshot(pool: &PgPool) -> Vec<(TenantId, bool, Option<DateTime<Utc>>)> {
-    let tenants = match crate::tenants::active_ids(pool).await {
+/// `engaged = false`, and the sample must still exist. A tenant whose read **failed** or took
+/// longer than `tenant_limit` is left out rather than reported as `false`, and the pass goes on
+/// to the other tenants.
+pub async fn gauge_snapshot(pool: &PgPool, tenant_limit: Duration, reads: &mut GaugeReads) -> bool {
+    let tenants = match active_tenants(pool).await {
         Ok(tenants) => tenants,
         Err(error) => {
-            tracing::warn!(%error, "andon gauge: tenant enumeration failed");
-            return Vec::new();
+            tracing::warn!(%error, "gauge refresh: tenant enumeration failed");
+            return false;
         }
     };
-    let mut samples = Vec::with_capacity(tenants.len());
+    let mut complete = true;
     for tenant in tenants {
-        match scoped_state(pool, tenant).await {
-            Ok(state) => {
-                let engaged = state.as_ref().is_some_and(|state| state.engaged);
-                let engaged_at = state.as_ref().and_then(|state| state.engaged_at);
-                samples.push((tenant, engaged, engaged_at));
+        match tokio::time::timeout(tenant_limit, read_tenant(pool, tenant, reads)).await {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => {
+                complete = false;
+                tracing::warn!(%error, tenant = %tenant, "gauge refresh: read failed");
             }
-            Err(error) => {
-                tracing::warn!(%error, tenant = %tenant, "andon gauge: read failed");
+            Err(_) => {
+                complete = false;
+                tracing::warn!(tenant = %tenant, "gauge refresh: read exceeded its limit");
             }
         }
     }
-    samples
+    complete
 }
 
-/// Read one tenant's tenant-global andon row inside its own scoped transaction.
-async fn scoped_state(pool: &PgPool, tenant: TenantId) -> Result<Option<AndonState>, sqlx::Error> {
-    let mut tx = begin_scoped(pool, tenant).await?;
+async fn active_tenants(pool: &PgPool) -> Result<Vec<TenantId>, sqlx::Error> {
+    let mut conn = GaugeConnection::acquire(pool).await?;
+    let tenants = crate::tenants::active_ids_on(&mut conn.inner).await?;
+    conn.release();
+    Ok(tenants)
+}
+
+/// Read one tenant's cord and highest `seq` inside its own scoped transaction. The cord is
+/// handed over as soon as it is read: a failure on the outbox does not discard it.
+async fn read_tenant(
+    pool: &PgPool,
+    tenant: TenantId,
+    reads: &mut GaugeReads,
+) -> Result<(), sqlx::Error> {
+    let mut conn = GaugeConnection::acquire(pool).await?;
+    let mut tx = conn.inner.begin().await?;
+    set_tenant(&mut tx, tenant).await?;
     let state = get_tx(&mut tx, tenant).await?;
+    reads.cords.push(CordSample {
+        tenant,
+        engaged: state.as_ref().is_some_and(|state| state.engaged),
+        engaged_at: state.and_then(|state| state.engaged_at),
+    });
+    let seq = max_seq_tx(&mut tx).await?;
+    reads.outbox_seq = reads.outbox_seq.max(seq.unwrap_or(0));
     tx.commit().await?;
-    Ok(state)
+    conn.release();
+    Ok(())
+}
+
+/// A pooled connection that returns to the pool only through [`GaugeConnection::release`].
+///
+/// A pass is cancelled at its deadline. The pool tests a dropped connection with a round trip
+/// that has no time limit, so a connection whose statement never answers would keep its pool
+/// slot. Closing it instead is bounded and gives the slot back to the request handlers.
+struct GaugeConnection {
+    inner: PoolConnection<Postgres>,
+    released: bool,
+}
+
+impl GaugeConnection {
+    async fn acquire(pool: &PgPool) -> Result<Self, sqlx::Error> {
+        Ok(Self {
+            inner: pool.acquire().await?,
+            released: false,
+        })
+    }
+
+    fn release(mut self) {
+        self.released = true;
+    }
+}
+
+impl Drop for GaugeConnection {
+    fn drop(&mut self) {
+        if !self.released {
+            self.inner.close_on_drop();
+        }
+    }
 }
 
 /// Release one scope's cord. `None` means it was not engaged (or the scope never used it).

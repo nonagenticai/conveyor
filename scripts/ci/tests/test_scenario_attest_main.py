@@ -89,6 +89,10 @@ FILES = {
         class Skipped(unittest.TestCase):
             @unittest.skip("later")
             def test_one(self): pass
+        class Half(unittest.TestCase):
+            def test_one(self): pass
+            @unittest.skip("later")
+            def test_two(self): pass
         class Expected(unittest.TestCase):
             @unittest.expectedFailure
             def test_one(self): self.fail("known")
@@ -117,7 +121,7 @@ REVIEW = {
     **{f"scripts/ci/tests/feature.sh::H.{n}": {"reason": "runs it"} for n in range(1, 5)},
     **{
         f"scripts/ci/tests/test_rule.py::{name}": {"reason": "runs the rule"}
-        for name in ("Rule", "Rule.test_a_good_record_passes", "Broken", "Skipped", "Expected",
+        for name in ("Rule", "Rule.test_a_good_record_passes", "Broken", "Skipped", "Half", "Expected",
                      "Empty", "Partial")
     },
 }
@@ -493,7 +497,7 @@ class ATMAIN_4(Case):
 
     def test_python_and_script_results(self) -> None:
         words = {
-            "P.Broken": "test_two failed", "P.Skipped": "was skipped",
+            "P.Broken": "test_two failed", "P.Skipped": "was skipped", "P.Half": "test_two skipped",
             "P.Expected": "failed as expected", "P.Empty": "ran no test", "P.Partial": "test_one failed",
             "P.Missing": "has no valid entry", "H.2": "exited 1 without a clean",
             "H.3": "exited 0 without a clean", "H.4": "exited 0 without a clean",
@@ -835,26 +839,35 @@ class ATMAIN_14(Case):
         self.write("scripts/ci/tests/form.sh", f'{line}\necho "ok: $1"\n')
         return main.helpers_of(self.root, "scripts/ci/tests/form.sh::F.1")
 
-    def test_a_helper_is_found_in_every_form_that_reads_or_runs_it(self) -> None:
-        self.write(self.LIB, "go() { :; }\n")
-        self.write("scripts/ci/tests/lib/x.inc", "go() { :; }\n")
+    def test_a_helper_is_found_in_every_form_that_reads_it(self) -> None:
+        # Outside scripts/ci/tests/ a name alone finds nothing, so only the search for `source`, `.`
+        # and `eval` can find this file.
+        lib = "scripts/dev/lib/x.sh"
+        self.write(lib, "go() { :; }\n")
+        self.assertEqual(self.used("echo lib/x.sh"), [])
         for line in (
-            "source scripts/ci/tests/lib/x.sh", "cd scripts/ci/tests && source lib/x.sh",
-            "if true; then . lib/x.sh; fi", "[ -f lib/x.sh ] && . lib/x.sh", "go || source ../tests/lib/x.sh",
+            "source scripts/dev/lib/x.sh", "cd scripts/dev && source lib/x.sh",
+            "if true; then . lib/x.sh; fi", "for a in 1; do . lib/x.sh; done", "if go; then :; else . lib/x.sh; fi",
+            "[ -f lib/x.sh ] && . lib/x.sh", "go || source ../dev/lib/x.sh",
             "case $1 in a) . lib/x.sh ;; esac", "{ . lib/x.sh; }", "(source lib/x.sh)", "! . ./lib/x.sh",
             "MODE=1 . lib/x.sh", "command . lib/x.sh", 'bash -c ". lib/x.sh"', "source \\\n  lib/x.sh",
             'source "$(dirname "$0")/lib/x.sh"', 'source "$(cd "$(dirname "$0")" && pwd)/lib/x.sh"',
-            '. "${BASH_SOURCE%/*}/lib/x.sh" # its functions', "source 'lib/x.sh'",
-            "bash lib/x.sh", "bash scripts/ci/tests/lib/x.sh A.1", './lib/x.sh', '"$HERE"/lib/x.sh', "sh -eu lib/x.sh",
+            '. "${BASH_SOURCE%/*}/lib/x.sh" # its functions', "source 'lib/x.sh'", "retry 3 source lib/x.sh",
+            'eval "$(cat lib/x.sh)"', 'if go; then eval "$(< lib/x.sh)"; fi',
+        ):
+            with self.subTest(line):
+                self.assertEqual(self.used(line), [lib])
+        self.assertRaisesRegex(LookupError, "reads in", self.used, "source <(cat lib/x.sh)")
+
+    def test_a_script_below_the_tests_is_a_helper_when_it_is_run(self) -> None:
+        self.write(self.LIB, "go() { :; }\n")
+        self.write("scripts/ci/tests/lib/plain", "go\n")
+        for line in (
+            "bash lib/x.sh", "bash scripts/ci/tests/lib/x.sh A.1", "./lib/x.sh", '"$HERE"/lib/x.sh', "sh -eu lib/x.sh",
         ):
             with self.subTest(line):
                 self.assertEqual(self.used(line), [self.LIB])
-        for line in ('eval "$(cat lib/x.inc)"', 'if go; then eval "$(< lib/x.inc)"; fi', "source <(cat lib/x.inc); . lib/x.inc"):
-            with self.subTest(line):
-                if "<(" in line:
-                    self.assertRaisesRegex(LookupError, "reads in", self.used, line)
-                else:
-                    self.assertEqual(self.used(line), ["scripts/ci/tests/lib/x.inc"])
+        self.assertEqual(self.used("bash lib/plain"), ["scripts/ci/tests/lib/plain"])
 
     def test_a_changed_script_helper_in_a_subfolder_ends_the_approval(self) -> None:
         key = "scripts/ci/tests/form.sh::F.1"
@@ -877,7 +890,7 @@ class ATMAIN_14(Case):
             ("source lib/*.sh", 0), ('source "lib/$NAME.sh"', 0), ("source lib/../x.sh", 0), ('source "${H:-lib.sh}"', 0),
             ("source twice.sh", 2), ('. "$HERE/twice.sh"', 2), ('eval "$CODE"', 0), ('eval "$(make_code)"', 0),
             ('eval "$(cat lib/x.sh) $CODE"', 0), ('echo "a\nb # c"; . "$H"', 0),
-            ("true; source ~/x.sh", 0),
+            ("true; source ~/x.sh", 0), ("source /scripts/ci/lib.sh", 0),
         ):
             with self.subTest(line):
                 self.assertRaisesRegex(LookupError, f"form.sh reads in .* names {count} files", self.used, line)
@@ -1496,6 +1509,18 @@ class ATMAIN_16(AllIssues):
             self.assertEqual(done.returncode, 1, done.stdout)
             self.assertIn(f"FAIL: closed issue {len(bodies)}: 0 of 1 scenarios proven", done.stdout)
             self.assertNotRegex(done.stdout, r"(?m)^ok: closed issue \d+: 0 ")
+
+    def test_an_issue_that_waits_for_its_browser_run_says_so(self) -> None:
+        waiting = issue("TWO.1", "apps/web/e2e/a.spec.ts::@verify=TWO.1") + textwrap.dedent("""
+            ## Dependencies
+            | Relation | Issue | Why | State |
+            |---|---|---|---|
+            | acceptance-blocked-by | #77 | the closing gate | open |
+            """)
+        done = self.attest(self.PROVEN, waiting, shown=())
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("ok: closed issue 1: 1 of 1 scenarios proven", done.stdout)
+        self.assertIn("wait: closed issue 2: 0 of 1 scenarios proven", done.stdout)
 
 
 class ATMAIN_18(AllIssues):

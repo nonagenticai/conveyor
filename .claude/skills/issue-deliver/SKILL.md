@@ -16,6 +16,16 @@ This card is the **GitHub mutation** half. The proof — the declared gate at th
 red-run rule, the Definition-of-done gate and the one bounded wait — is `issue-verify`. Do not open
 a PR before `issue-verify` has signed the head off.
 
+**MCP route (preferred when the conveyor MCP is connected).** Read with
+`mcp__conveyor__github_issues_get`; commit with `mcp__conveyor__github_commits_create_file_changes`
+(end the message with `Signed-off-by:`); open the one PR with `mcp__conveyor__github_pulls_create`,
+never as a draft; read its state with `mcp__conveyor__github_pulls_get` and
+`mcp__conveyor__github_pulls_checks`. The PR hooks watch Bash only; the server applies the PR rules
+in `ci-public.yml` (`pr_admission.py`, `pr_contract.py`), so a missing `Closes #N` or a draft fails
+`pr-contract`. `pr_contract.py --bundle <file>` checks the body first from saved JSON facts, with no
+`gh`. Merging has no MCP route: `mcp__conveyor__github_pulls_merge` takes a merge method and does
+not enqueue, so `main` still needs `gh pr merge <n> --auto`. The commands below are the fallback.
+
 ## Steps
 
 1. **Read the issue** — acceptance commands, scope, blockers, and the latest `<!-- handoff -->`

@@ -210,6 +210,32 @@ def validate_run(run: dict, *, merge_sha: str, filters: list[str]) -> list[str]:
     return problems
 
 
+def recorded_stdout(stdout: str, filters: list[str], tree_root: Path) -> str:
+    """The run output a pin records: all of it, or an excerpt that still proves every filter.
+
+    A CI log is megabytes and its tail is the last job's teardown, so keeping only the tail
+    recorded `tests_passed` beside output that names none of those tests. A long log keeps the
+    first line that proves each filter, then a line saying how much was left out, then the tail.
+    """
+    if len(stdout) <= MAX_STDOUT_CHARS:
+        return stdout
+    candidates = [
+        line for line in stdout.splitlines() if re.search(r"\b(PASS|passed|ok)\b", line)
+    ]
+    proofs: list[str] = []
+    for required in filters:
+        proof = next(
+            (line for line in candidates if passed_filters(line, [required], tree_root)), None
+        )
+        if proof is not None and proof not in proofs:
+            proofs.append(proof)
+    head = "".join(line + "\n" for line in proofs)
+    note = "[ci_evidence_pin: {} characters of the run output are not recorded here]\n"
+    room = MAX_STDOUT_CHARS - len(head) - len(note) - len(str(len(stdout)))
+    tail = stdout[-room:] if room > 0 else ""
+    return head + note.format(len(stdout) - len(tail)) + tail
+
+
 def build_pin(
     *,
     project: str,
@@ -255,7 +281,7 @@ def build_pin(
         "tests_passed": list(filters),
         "test_files": test_files,
         "source_files": source_digests,
-        "stdout": stdout[-MAX_STDOUT_CHARS:],
+        "stdout": recorded_stdout(stdout, filters, tree_root),
         "stderr": stderr[-MAX_STDOUT_CHARS:],
     }
     pin["output_digest"] = output_digest(pin["stdout"] + pin["stderr"])

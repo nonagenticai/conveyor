@@ -74,7 +74,7 @@ Rules that hold across all three:
   and `push: main`, so there is no PR suite to see on a branch push — never push "to see CI".
   A push to `issue/**`, `lane/**` or `slice/**` **does** start `preflight.yml` automatically:
   it is the free GitHub-hosted compile/lint loop (no required status; fmt + clippy only, no
-  test step, skipping docs/scripts-only diffs; the merge queue never waits on it), so the
+  test step, on every diff; the merge queue never waits on it), so the
   compile verdict arrives from the push you make anyway. `wp/**` is the target trigger for
   work-package branches and lands with the gate-wiring
   lane (#3832); until then push the transitional `issue/<anchor>-<slug>` branch or dispatch

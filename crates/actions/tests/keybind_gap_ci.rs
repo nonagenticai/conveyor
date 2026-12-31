@@ -612,18 +612,24 @@ fn conveyor_pack_has_no_unused_dependency_and_gate_check_one_lints_it_clean() {
         );
     }
 
-    // The affected-set gate's check 1 runs clippy on the affected packages with the exact flags
-    // that surfaced the warning.
+    // The affected-set gate's check 1 compiles nothing (owner direction 2026-11-20): it requires
+    // the hosted verdict for exactly this HEAD, and that run lints the whole workspace.
     let gate = read_repo("scripts/ci/gate-affected.sh");
     assert!(
-        gate.contains("args=(); for p in $PKGS; do args+=(-p \"$p\"); done"),
-        "gate check 1 must pass every affected package with -p"
+        gate.contains("python3 -I scripts/ci/preflight_verdict.py --sha \"$HEAD_SHA\""),
+        "gate check 1 must require the preflight verdict at the exact HEAD"
     );
+    let verdict = read_repo("scripts/ci/preflight_verdict.py");
     assert!(
-        gate.contains(
-            "run_check \"check 1: clippy -p $PKGS\" run_guarded clippy \"${args[@]}\" --all-targets --locked -- -D warnings"
-        ),
-        "gate check 1 must run clippy --all-targets --locked -- -D warnings"
+        verdict.contains("CLIPPY_STEP = \"cargo clippy --all-targets -D warnings\""),
+        "the verdict must require the all-targets, warnings-denied clippy step"
+    );
+    let preflight = read_repo(".github/workflows/preflight.yml");
+    assert!(
+        !preflight
+            .lines()
+            .any(|line| line.trim_start().starts_with("package:")),
+        "preflight must lint the whole workspace, not one package"
     );
     assert!(
         gate.contains("PKGS=\"$(bash scripts/ci/affected.sh --base \"$BASE\" --head \"$HEAD\")\"")

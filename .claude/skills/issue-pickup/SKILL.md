@@ -18,6 +18,17 @@ below (grandfathered; never re-branch or re-PR). The `wp/**` hooks and `prefligh
 wired by the gate-wiring lane (#3834); until then an anchor lane uses the transitional
 `issue/<anchor>-<slug>` branch. See `docs/decisions/0043-work-package-pr-lineage.md`.
 
+**MCP route (preferred when the conveyor MCP is connected).** The same facts without a shell:
+`mcp__conveyor__github_issues_list` and `mcp__conveyor__github_issues_get` for issues and labels,
+`mcp__conveyor__github_pulls_list` for PRs, `mcp__conveyor__github_branches_list` for claims. To
+claim: `mcp__conveyor__github_branches_create` for `issue/N-<slug>`, a commit through
+`mcp__conveyor__github_commits_create_file_changes` whose message ends with `Signed-off-by:`, then
+`mcp__conveyor__github_issues_labels_add`, `mcp__conveyor__github_issues_labels_remove` and
+`mcp__conveyor__github_issues_comment`. The claim hooks watch Bash only, so make the four checks and
+the readiness check yourself. `board.py --dor --bundle <file>` judges readiness from saved JSON
+facts, with no `gh`. The commands below are the fallback, and the only route for
+`lane_truth.py`, which reads unpushed local work.
+
 ## No argument — print the board
 
 ```bash
