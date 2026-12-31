@@ -562,7 +562,7 @@ async fn transcription_uses_the_tenants_asr_destination_and_stores_the_cues() {
     assert_eq!(transcribed.status, 201, "{:?}", transcribed.body);
     assert_eq!(fx.asr.hits(), 1, "exactly one transcription");
     assert_eq!(
-        support::media_purchases(&fx.pg, fx.alice.tenant_id).await,
+        crate::studio_ledger::media_purchases(&fx.pg, fx.alice.tenant_id).await,
         [("asr".to_owned(), "second".to_owned(), Some(2.0))],
         "the transcription is ledgered by the media's length"
     );

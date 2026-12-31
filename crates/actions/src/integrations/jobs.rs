@@ -88,9 +88,6 @@ pub(crate) struct JobCall<'a> {
     pub service: &'a str,
     /// The action name, for logs.
     pub action: &'a str,
-    /// The purchase this job is, when the caller ledgers it: told when the host accepts the job
-    /// and when the host reports that the accepted job failed. A poll that breaks says neither.
-    pub meter: Option<&'a Meter>,
 }
 
 /// The status of a job the host ended without delivering: its own `failed` or `cancelled`, or a
@@ -247,6 +244,13 @@ pub(crate) fn openai_transcription_body(body: &[u8]) -> Option<Vec<u8>> {
 
 /// Submit one job and wait for its terminal answer within `timeout_ms`.
 pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
+    run_metered(call, None).await
+}
+
+/// [`run`] for a job the caller ledgers as a purchase. The meter is told when the host accepts
+/// the job and when the host reports that the accepted job failed. A poll that breaks says
+/// neither.
+pub(crate) async fn run_metered(call: JobCall<'_>, meter: Option<&Meter>) -> JobAttempt {
     let deadline = Instant::now() + Duration::from_millis(u64::from(call.timeout_ms));
     let submit_url = join_endpoint(call.base, JOBS_PATH);
     let payload = json!({"kind": call.kind, "input": call.input});
@@ -271,7 +275,7 @@ pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
                 service = call.service,
                 "the async job submit leg failed"
             );
-            if let Some(meter) = call.meter {
+            if let Some(meter) = meter {
                 meter.interrupted(&error);
             }
             return JobAttempt::Unreachable;
@@ -288,7 +292,7 @@ pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
                 service = call.service,
                 "reading the async job submit answer failed"
             );
-            if let Some(meter) = call.meter
+            if let Some(meter) = meter
                 && status.is_success()
             {
                 meter.delivered();
@@ -321,7 +325,7 @@ pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
         // (an OpenAI-compatible vendor's generic JSON/HTML answer): take the sync route.
         None => return JobAttempt::Unsupported,
     };
-    if let Some(meter) = call.meter {
+    if let Some(meter) = meter {
         meter.delivered();
     }
     let poll_url = join_endpoint(
@@ -382,7 +386,7 @@ pub(crate) async fn run(call: JobCall<'_>) -> JobAttempt {
             Ok(view) => view,
             Err(_) => return synthetic_failure("the async job status answer is not JSON"),
         };
-        if let Some(meter) = call.meter
+        if let Some(meter) = meter
             && let Some(status) = undelivered(&view)
         {
             meter.failed(status);
@@ -679,7 +683,6 @@ mod tests {
             poll_interval: Some(Duration::from_millis(5)),
             service: "image_gen",
             action: "media.generate_image",
-            meter: None,
         }
     }
 

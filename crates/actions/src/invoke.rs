@@ -4977,7 +4977,6 @@ async fn invoke_external(
             poll_interval: None,
             service,
             action: call.name,
-            meter: None,
         })
         .await
         {

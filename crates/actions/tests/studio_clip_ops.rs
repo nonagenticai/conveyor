@@ -622,7 +622,7 @@ async fn regenerate_replaces_only_the_named_clip() {
     assert_eq!(output["clip_id"], "clip_a");
     assert_eq!(fx.providers.image_hits(), 2, "exactly one more generation");
     assert_eq!(
-        support::media_purchases(&fx.pg, fx.alice.tenant_id).await,
+        crate::studio_ledger::media_purchases(&fx.pg, fx.alice.tenant_id).await,
         vec![("image_gen".to_owned(), "image".to_owned(), Some(1.0)); 2],
         "the first generation and the regeneration are both ledgered"
     );
@@ -796,7 +796,7 @@ async fn renarrate_rebinds_only_the_named_clip_with_probed_seconds() {
     assert_eq!(output["audio_seconds"], json!(2.0));
     assert_eq!(fx.providers.speech_hits(), 1, "one synthesis request");
     assert_eq!(
-        support::media_purchases(&fx.pg, fx.alice.tenant_id).await,
+        crate::studio_ledger::media_purchases(&fx.pg, fx.alice.tenant_id).await,
         [("tts".to_owned(), "character".to_owned(), Some(26.0))],
         "the narration is ledgered by its characters"
     );

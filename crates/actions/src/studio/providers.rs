@@ -369,7 +369,7 @@ pub(crate) async fn generate_image(
     let outcome: Result<GeneratedBytes, ActionError> = async {
     let started = std::time::Instant::now();
     let headers = licence_header_pairs(&token);
-    let (status, body) = match jobs::run(JobCall {
+    let (status, body) = match jobs::run_metered(JobCall {
         client: &client,
         base: &base,
         headers: &headers,
@@ -379,8 +379,7 @@ pub(crate) async fn generate_image(
         poll_interval: None,
         service: IMAGE_SERVICE,
         action,
-        meter: Some(&meter),
-    })
+    }, Some(&meter))
     .await
     {
         JobAttempt::Answer { status, body, .. } => (status, bytes::Bytes::from(body)),
@@ -506,7 +505,7 @@ pub(crate) async fn generate_speech(
     let outcome: Result<GeneratedBytes, ActionError> = async {
     let started = std::time::Instant::now();
     let headers = licence_header_pairs(&token);
-    let (status, body) = match jobs::run(JobCall {
+    let (status, body) = match jobs::run_metered(JobCall {
         client: &client,
         base: &base,
         headers: &headers,
@@ -516,8 +515,7 @@ pub(crate) async fn generate_speech(
         poll_interval: None,
         service: SPEECH_SERVICE,
         action: "studio.media_generate",
-        meter: Some(&meter),
-    })
+    }, Some(&meter))
     .await
     {
         // The host answers the legacy narration body with the JSON envelope carrying
@@ -673,7 +671,7 @@ pub(crate) async fn transcribe(
     .await?;
     let meter = Meter::open(&mut *tx, ctx, Purchase::transcription(seconds)).await?;
     let outcome: Result<Vec<TranscribedSegment>, ActionError> = async {
-    let (status, body) = match jobs::run(JobCall {
+    let (status, body) = match jobs::run_metered(JobCall {
         client: &client,
         base: &base,
         headers: &headers,
@@ -683,8 +681,7 @@ pub(crate) async fn transcribe(
         poll_interval: None,
         service: TRANSCRIBE_SERVICE,
         action: "studio.caption_transcribe",
-        meter: Some(&meter),
-    })
+    }, Some(&meter))
     .await
     {
         // The ASR job stores the TranscriptionResponse JSON: `segments[].{start,end,text,words}`
