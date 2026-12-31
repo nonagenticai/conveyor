@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, age, error_text};
 use crate::models::{ApprovalOut, RunOut};
+use crate::screens::platform::Platform;
 use crate::screens::v2_data::{read_all_items, read_all_rows};
 use crate::screens::walk_reads::WalkReads;
 use crate::sse;
@@ -107,19 +108,37 @@ fn load(ctx: AppCtx) -> LocalResource<Result<TodayData, ApiError>> {
     })
 }
 
+/// `/` renders Today for a member; a workspace-less platform admin has no tenant to read.
 #[component]
 pub fn Today() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let no_workspace = ctx.me.get().is_some_and(|me| me.memberships.is_empty());
+    if no_workspace {
+        view! { <Platform/> }.into_any()
+    } else {
+        view! { <TodayScreen/> }.into_any()
+    }
+}
+
+/// The member's Today page; `TodayBody` below is its loaded-data view.
+#[component]
+fn TodayScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let data = load(ctx);
     let subscription = RwSignal::new(None::<sse::Subscription>);
 
     Effect::new(move |_| {
-        let _tenant = ctx.tenant.get();
+        let tenant = ctx.tenant.get();
         subscription.update(|slot| {
             if let Some(old) = slot.take() {
                 old.abort();
             }
         });
+        // Sign-out clears the tenant before navigation; do not open a credential-less stream
+        // whose 401 would start a recovery away from the sign-out redirect.
+        if tenant.is_none() {
+            return;
+        }
         let target = data;
         match sse::subscribe(
             ctx.client(),
