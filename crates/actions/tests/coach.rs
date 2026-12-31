@@ -3223,7 +3223,7 @@ async fn a_rerun_of_internal_work_starts_by_itself() {
     let (pg, running, seeded) = fixture().await;
     publish_processes(&running).await;
     let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
-    let sop = publish_sop(&running, "coach.test.internal").await;
+    let sop = publish_sop(&running, "coach.test.board_only").await;
     for (action, template) in [
         ("cards.get", json!({"id": "{{card.id}}"})),
         (
@@ -4281,6 +4281,71 @@ async fn a_yes_starts_a_failed_delivery_again() {
     .expect("the card's runs");
     assert_eq!(runs.len(), 2, "{runs:?}");
     assert_eq!(runs[1]["asked_for"], json!("the same inputs"), "{runs:?}");
+}
+
+/// `@verify=COACHHO.49` — a yes repeats the run that failed under the job that run named; when that
+/// job no longer takes runs, the question says that a yes starts nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_yes_repeats_a_delivery_under_its_own_job() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    for retired in [false, true] {
+        let (job, release) = crate::card_binding::seed_binding(
+            &pg,
+            seeded.tenant,
+            "again",
+            conveyor_domain::organisation::BindingStatus::Active,
+        )
+        .await;
+        let card = create_card(&running, &board, &active, "feature", "its own job").await;
+        let created = act(
+            &running,
+            "runs.create",
+            json!({"card_id": card, "job_binding_id": job}),
+        )
+        .await;
+        let failed = text(&created, "id");
+        sqlx::query(
+            "UPDATE run SET status = 'failed', error_class = 'test', started_at = now(),
+                    finished_at = now()
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&failed).expect("run id"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("the run fails");
+        if retired {
+            sqlx::query("UPDATE job_binding SET status = 'retired' WHERE id = $1")
+                .bind(job)
+                .execute(&pg.super_pool)
+                .await
+                .expect("retire the job binding");
+        }
+        err_card(&pg, &seeded, &failed).await;
+        let (interruption, ..) = interruption_row(&pg, &seeded, &card).await;
+        ask(&pg, &seeded, &running, interruption).await;
+        let question = pending_gates(&pg, &seeded, &card).await[0].0;
+        let (status, body) = answers(&running, question, "approve").await;
+        assert_eq!(status, 200, "{body}");
+        let jobs: Vec<(Option<Uuid>, Option<String>)> = sqlx::query_as(
+            "SELECT job_binding_id, release_hash FROM run
+              WHERE tenant_id = $1 AND card_id = $2 ORDER BY attempt",
+        )
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&card).expect("card"))
+        .fetch_all(&pg.super_pool)
+        .await
+        .expect("the card's runs");
+        let run = (Some(job), Some(release));
+        let expected = if retired {
+            vec![run]
+        } else {
+            vec![run.clone(), run]
+        };
+        assert_eq!(jobs, expected, "retired: {retired}");
+    }
 }
 
 // ── T4 — the seeded process, end to end ───────────────────────────────────────────────────

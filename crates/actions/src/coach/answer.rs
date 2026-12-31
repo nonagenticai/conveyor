@@ -106,7 +106,21 @@ pub(super) async fn asked_for_tx(
             }
         }
     };
-    let basis = basis_tx(conn, tenant, card, work, process_key.as_deref()).await?;
+    let mut work = work;
+    let mut basis = basis_tx(
+        &mut *conn,
+        tenant,
+        card,
+        work,
+        process_key.as_deref(),
+        interruption.failed_run_id,
+    )
+    .await?;
+    // A run whose job, release or scenarios are no longer there cannot be repeated as it was.
+    if basis["job of the failed run"]["repeatable"] == json!(false) {
+        work = RELEASE;
+        basis = basis_tx(conn, tenant, card, work, None, None).await?;
+    }
     Ok(json!({
         "work": work,
         "process_key": process_key,
@@ -123,6 +137,7 @@ async fn basis_tx(
     card: &store::card::CardRecord,
     work: &str,
     process_key: Option<&str>,
+    failed_run: Option<Uuid>,
 ) -> Result<Value, ActionError> {
     let specification = store::work_package_spec::get_tx(&mut *conn, tenant, card.card.id)
         .await
@@ -146,24 +161,20 @@ async fn basis_tx(
         }
         _ => None,
     };
+    let failed_run = match failed_run {
+        Some(run_id) if work == RERUN || work == DELIVER => {
+            let run = run_record_tx(&mut *conn, tenant, run_id).await?;
+            let version = process.as_ref().map(|process| process.id);
+            Some(repeat_basis_tx(&mut *conn, tenant, card, &run, version, specification).await?)
+        }
+        _ => None,
+    };
     let process = match process {
         Some(process) => Some(process_basis_tx(&mut *conn, tenant, card, &process).await?),
         None => None,
     };
     let job = match card.job_binding_id {
-        Some(id) => {
-            let binding = store::organisation::job_binding_get_tx(&mut *conn, tenant, id)
-                .await
-                .map_err(|error| store_failure("coach: read the card's job", error))?;
-            let agent = agent_basis_tx(&mut *conn, tenant, binding.capability_agent_id).await?;
-            Some(json!({
-                "id": id,
-                "status": binding.status,
-                "release": binding.release_hash,
-                "process": binding.process_id,
-                "agent": agent,
-            }))
-        }
+        Some(id) => Some(job_basis_tx(&mut *conn, tenant, id).await?),
         None => None,
     };
     Ok(json!({
@@ -176,6 +187,76 @@ async fn basis_tx(
         "latest run": latest_run,
         "process": process,
         "job": job,
+        "job of the failed run": failed_run,
+    }))
+}
+
+/// What a job binding pins, and what its agent may call.
+async fn job_basis_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Value, ActionError> {
+    let binding = store::organisation::job_binding_get_tx(&mut *conn, tenant, id)
+        .await
+        .map_err(|error| store_failure("coach: read a job binding", error))?;
+    let agent = agent_basis_tx(&mut *conn, tenant, binding.capability_agent_id).await?;
+    Ok(json!({
+        "id": id,
+        "status": binding.status,
+        "release": binding.release_hash,
+        "process": binding.process_id,
+        "agent": agent,
+    }))
+}
+
+/// The job a repeat of a run executes under: the run's own, with the release it pinned. A
+/// delivery that had none takes the card's.
+fn job_of(run: &store::run::RunRecord, card: &store::card::CardRecord) -> Option<Uuid> {
+    run.job_binding_id.or(card.job_binding_id)
+}
+
+/// Whether a run can be repeated as it was, and the job a repeat would execute under.
+async fn repeat_basis_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card: &store::card::CardRecord,
+    run: &store::run::RunRecord,
+    process: Option<Uuid>,
+    specification: Option<i64>,
+) -> Result<Value, ActionError> {
+    use store::organisation::OrganisationStoreError as Refused;
+    let same_plan = run
+        .work_package_spec_version
+        .is_none_or(|version| specification == Some(version));
+    let job = if process.is_some() {
+        run.job_binding_id
+    } else {
+        job_of(run, card)
+    };
+    let Some(id) = job else {
+        return Ok(json!({ "repeatable": same_plan }));
+    };
+    let basis = job_basis_tx(&mut *conn, tenant, id).await?;
+    let pinned = match store::organisation::resolve_binding_pin_tx(
+        &mut *conn,
+        tenant,
+        id,
+        run.release_hash.as_deref(),
+    )
+    .await
+    {
+        Ok(_) => true,
+        Err(error @ (Refused::Database(_) | Refused::UnknownStatus(_))) => {
+            return Err(store_failure("coach: read the failed run's job", error));
+        }
+        Err(_) => false,
+    };
+    let same_process = process.is_none_or(|process| basis["process"] == json!(process));
+    let same_job = card.job_binding_id.is_none_or(|assigned| assigned == id);
+    Ok(json!({
+        "repeatable": same_plan && pinned && same_process && same_job,
+        "job": basis,
     }))
 }
 
@@ -329,6 +410,7 @@ async fn changed_since_tx(
         card,
         asked_for["work"].as_str().unwrap_or(RELEASE),
         asked_for["process_key"].as_str(),
+        failed_run_id(asked_for),
     )
     .await?;
     Ok(now
@@ -389,29 +471,23 @@ pub(crate) async fn apply_yes_tx(
                 .as_str()
                 .and_then(|raw| Uuid::parse_str(raw).ok())
                 .ok_or_else(ActionError::internal)?;
-            let failed = failed_run_tx(&mut *tx, ctx.tenant, asked_for).await?;
-            let run = start_process_tx(tx, &engine, card_id, process_id, failed.inputs).await?;
+            let (failed, inputs) = failed_run_tx(&mut *tx, ctx.tenant, asked_for).await?;
+            let job = failed.job_binding_id.zip(failed.release_hash);
+            let run = start_process_tx(tx, &engine, card_id, process_id, inputs, job).await?;
             json!({ "state": "started", "run_id": run })
         }
         DELIVER => {
-            let failed = failed_run_tx(&mut *tx, ctx.tenant, asked_for).await?;
-            let (plan, _version) = crate::control::run_create::card_plan_tx(
-                &mut *tx,
-                ctx.tenant,
-                card_id,
-                engine.action,
-            )
-            .await?;
+            let (failed, inputs) = failed_run_tx(&mut *tx, ctx.tenant, asked_for).await?;
             let (run, _out) = create_bound_run_tx(
                 &mut *tx,
                 &engine,
                 &card.card,
                 BoundRun {
-                    job_binding_id: card.job_binding_id,
+                    job_binding_id: job_of(&failed, &card),
                     correlation_id: None,
-                    release_hash: None,
-                    inputs: failed.inputs,
-                    scenario_keys: Some(plan),
+                    release_hash: failed.release_hash,
+                    inputs,
+                    scenario_keys: Some(failed.scenario_keys),
                 },
                 engine.action,
             )
@@ -612,17 +688,32 @@ async fn queued_ask_tx(
         .map_err(|error| store_failure("coach: read the answered question", error))
 }
 
-/// The run whose failure the question is about.
+fn failed_run_id(asked_for: &Value) -> Option<Uuid> {
+    asked_for["failed_run_id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+}
+
+/// The run whose failure the question is about, and its inputs.
 async fn failed_run_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     asked_for: &Value,
-) -> Result<store::run::RunDetail, ActionError> {
-    let run_id = asked_for["failed_run_id"]
-        .as_str()
-        .and_then(|raw| Uuid::parse_str(raw).ok())
-        .ok_or_else(ActionError::internal)?;
-    store::run::get_run_detail_tx(conn, tenant, run_id)
+) -> Result<(store::run::RunRecord, Value), ActionError> {
+    let run_id = failed_run_id(asked_for).ok_or_else(ActionError::internal)?;
+    let detail = store::run::get_run_detail_tx(&mut *conn, tenant, run_id)
+        .await
+        .map_err(|error| store_failure("coach: read the failed run", error))?
+        .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    Ok((run_record_tx(conn, tenant, run_id).await?, detail.inputs))
+}
+
+async fn run_record_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<store::run::RunRecord, ActionError> {
+    store::run::get_run_record_tx(conn, tenant, run_id)
         .await
         .map_err(|error| store_failure("coach: read the failed run", error))?
         .ok_or_else(|| ActionError::resource_not_found("run"))

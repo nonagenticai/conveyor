@@ -835,7 +835,9 @@ async fn start_process_tx(
     card_id: Uuid,
     process_id: Uuid,
     inputs: Value,
+    job: Option<(Uuid, String)>,
 ) -> Result<String, ActionError> {
+    let (job_binding_id, release_hash) = job.unzip();
     // A model-calling run declares its spend ceiling before it may start (D45). The coach's
     // machine-owned runs are one bounded turn each; the ceiling is explicit here rather than
     // inherited from a job release the coach does not have.
@@ -854,8 +856,8 @@ async fn start_process_tx(
             parent_run_id: None,
             step_id: None,
             workflow_step_id: None,
-            job_binding_id: None,
-            release_hash: None,
+            job_binding_id,
+            release_hash,
         },
     )
     .await?;
@@ -964,7 +966,8 @@ async fn apply_effect_tx(
                 return Err(rerun_needs_person(&process_key, &reason));
             }
             let run_id =
-                start_process_tx(&mut *tx, ctx, card.card.id, process.id, failed.inputs).await?;
+                start_process_tx(&mut *tx, ctx, card.card.id, process.id, failed.inputs, None)
+                    .await?;
             Ok(json!({
                 "kind": "retry",
                 "run_id": run_id,
