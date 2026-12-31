@@ -2049,3 +2049,97 @@ async fn a_used_reopen_gate_does_not_reopen_the_tranche_again() {
     assert_eq!(output(&outcome.body)["state"], "authorised");
     running.shutdown().await;
 }
+
+/// conveyor#4616: a tranche is authorised on a person's decision. A rule's decision under a
+/// published delegation returns it to the plan, and does not authorise it.
+/// @verify=PERSON.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tranche_is_authorised_on_a_persons_decision() {
+    let (pg, seeded) = fixture().await;
+    let programme = programme(&pg, seeded.tenant_id).await;
+    let genesis = tranche(&pg, seeded.tenant_id, programme, 0, "planned").await;
+    let delegation = decision_document(&pg, seeded.tenant_id, seeded.user_id, true).await;
+    let by_a_rule = rule_gate(
+        &pg,
+        seeded.tenant_id,
+        &genesis.to_string(),
+        Some(&delegation.to_string()),
+    )
+    .await;
+    let before = tranche_row(&pg, seeded.tenant_id, genesis).await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        reopen_request(
+            seeded.user_id,
+            genesis,
+            by_a_rule,
+            Some("authorised"),
+            "a rule authorises the tranche",
+            None,
+        ),
+    )
+    .await
+    .expect_err("a rule's decision does not authorise a tranche");
+    assert_approval_missing(&error);
+    assert_eq!(tranche_row(&pg, seeded.tenant_id, genesis).await, before);
+
+    reopen(&pg, &seeded, genesis, "authorised").await;
+    let row = tranche_row(&pg, seeded.tenant_id, genesis).await;
+    assert_eq!(row["state"], "authorised", "{row}");
+}
+
+/// conveyor#4616: the repair of a missing authorisation relies on the same person's decision as
+/// the review it repairs.
+/// @verify=PERSON.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_review_no_person_decided_authorises_no_successor() {
+    let (pg, running, seeded, programme, delegation) = review_fixture().await;
+    let tenant = seeded.tenant_id;
+    let genesis = tranche(&pg, tenant, programme, 0, "planned").await;
+    let next = tranche(&pg, tenant, programme, 1, "planned").await;
+    let input = review_input(
+        &pg,
+        &running,
+        &seeded,
+        programme,
+        genesis,
+        &delegation,
+        "continue",
+    )
+    .await;
+    let gate = support::review_gate(&running, "dev:alice", &input).await;
+    let (status, body) = review_under(&running, &input, gate).await;
+    assert_eq!(status, 200, "{body}");
+    let review = reviews(&pg, tenant, genesis).await[0]["id"].clone();
+    // The authorisation is missing again.
+    reopen(&pg, &seeded, next, "planned").await;
+    let authorise = || {
+        running.invoke(
+            "tranches.authorise",
+            "dev:alice",
+            json!({"review_id": review}),
+            None,
+            None,
+            None,
+        )
+    };
+    let label = |kind: &'static str| {
+        sqlx::query("UPDATE approval_decision SET decided_by_kind = $2 WHERE approval_id = $1")
+            .bind(gate)
+            .bind(kind)
+            .execute(&pg.super_pool)
+    };
+
+    label("rule").await.expect("label the decision");
+    let (status, body) = authorise().await;
+    assert_eq!(status, 409, "{body}");
+    assert!(body.to_string().contains("no person decided"), "{body}");
+    assert_eq!(tranche_row(&pg, tenant, next).await["state"], "planned");
+
+    label("human").await.expect("restore the label");
+    let (status, body) = authorise().await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(tranche_row(&pg, tenant, next).await["state"], "authorised");
+}
