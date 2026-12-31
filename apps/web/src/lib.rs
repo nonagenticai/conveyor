@@ -30,6 +30,9 @@ pub mod jobs_start;
 mod models;
 #[cfg(target_arch = "wasm32")]
 mod palette;
+#[cfg(target_arch = "wasm32")]
+mod picker;
+pub mod record_picker;
 pub mod record_schema;
 #[cfg(target_arch = "wasm32")]
 mod records;

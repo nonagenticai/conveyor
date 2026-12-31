@@ -4,6 +4,8 @@
 mod decks_client;
 #[path = "jobs_start.rs"]
 mod jobs_start;
+#[path = "record_picker.rs"]
+mod record_picker;
 #[path = "services_ui.rs"]
 mod services_ui;
 

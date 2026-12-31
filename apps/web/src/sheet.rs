@@ -20,8 +20,10 @@ use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, FieldError, InvokeOptions};
 use crate::components::StatusPill;
+use crate::picker::RecordPicker;
+use crate::record_picker::{Control, Group, form_plan, presentation};
 pub use crate::schema::RecordBinding;
-use crate::schema::{ActionSpec, FieldKind, field_kind, form_payload, property_map, required_keys};
+use crate::schema::{ActionSpec, FieldKind, form_payload, required_keys};
 use crate::state::AppCtx;
 
 /// The manifest-filtered fallback for a record's available actions: the candidates the screen
@@ -70,13 +72,6 @@ pub async fn available_actions(
     }
     let candidates: Vec<&str> = candidates.iter().map(String::as_str).collect();
     manifest_actions(&ctx, &candidates)
-}
-
-fn label_of(key: &str, prop: &Value) -> String {
-    prop.get("title")
-        .and_then(Value::as_str)
-        .map(str::to_owned)
-        .unwrap_or_else(|| key.to_owned())
 }
 
 fn pretty(value: &Value) -> String {
@@ -243,8 +238,14 @@ pub fn ActionSheet(
         }
     });
 
+    // The words of this form; an action without its own keeps the generic ones.
+    let words = presentation(&action);
+    let picker_prefix = title_id.clone();
     let title_action = action.clone();
     let title_text = move || {
+        if let Some(words) = words {
+            return words.title.to_owned();
+        }
         spec.get()
             .and_then(|loaded| loaded.ok())
             .map(|loaded| loaded.name)
@@ -409,10 +410,13 @@ pub fn ActionSheet(
                 busy.set(false);
                 match outcome {
                     Ok(invocation) => {
-                        result.set(Some(format!(
-                            "ok · request {}",
-                            invocation.request_id.unwrap_or_else(|| "—".to_owned())
-                        )));
+                        result.set(Some(match words {
+                            Some(words) => words.done.to_owned(),
+                            None => format!(
+                                "ok · request {}",
+                                invocation.request_id.unwrap_or_else(|| "—".to_owned())
+                            ),
+                        }));
                         // The write landed: the opener refetches, so a revision, a request or a
                         // gate state that the server just changed is visible without a reload.
                         if let Some(refresh) = on_refresh {
@@ -562,21 +566,22 @@ pub fn ActionSheet(
                         .collect()
                 })
                 .unwrap_or_default();
-            let properties: serde_json::Map<String, Value> =
-                property_map(&spec_value.input, &spec_value.input)
-                    .into_iter()
-                    .filter(|(key, _)| !bound_names.contains(key))
-                    .collect();
+            let bound_values: HashMap<String, String> = binding
+                .as_ref()
+                .map(|binding| binding.fields.iter().cloned().collect())
+                .unwrap_or_default();
+            let plan = form_plan(&spec_value.name, &spec_value.input, &bound_names);
             let required = required_keys(&spec_value.input, &spec_value.input);
             let destructive = spec_value.effect == "destructive";
             let confirm = spec_value.confirm.clone();
-            let fields = properties
-                .iter()
-                .map(|(key, prop)| {
-                    let key = key.clone();
+            let picker_prefix = picker_prefix.clone();
+            let (main, more): (Vec<_>, Vec<_>) = plan
+                .into_iter()
+                .map(|field| {
+                    let group = field.group;
+                    let label = field.label;
+                    let key = field.property;
                     let key_error = key.clone();
-                    let kind = field_kind(&spec_value.input, prop);
-                    let label = label_of(&key, prop);
                     let is_required = required.contains(&key);
                     let field_error = move || {
                         field_errors
@@ -588,6 +593,43 @@ pub fn ActionSheet(
                                     <p class="field-error" role="alert">{error.detail}</p>
                                 }
                             })
+                    };
+                    let (kind, choices) = match field.control {
+                        Control::Record(source) => {
+                            let id = format!("{picker_prefix}-{key}");
+                            let needed = source
+                                .needs
+                                .and_then(|name| bound_values.get(name).cloned());
+                            // The label names the select by id: wrapping it would make every
+                            // option part of the field's accessible name.
+                            let row = view! {
+                                <div class="form-row">
+                                    <label class="label" for=id.clone()>
+                                        {label}
+                                        {is_required.then(|| view! {
+                                            <span class="required" title="required">" *"</span>
+                                        })}
+                                    </label>
+                                    <RecordPicker
+                                        id=id
+                                        property=key
+                                        source=source
+                                        required=is_required
+                                        texts=texts
+                                        needed=needed
+                                    />
+                                    {field_error}
+                                </div>
+                            };
+                            return (group, row.into_any());
+                        }
+                        Control::Choice(choices) => (
+                            FieldKind::Select(
+                                choices.iter().map(|(value, _)| (*value).to_owned()).collect(),
+                            ),
+                            choices,
+                        ),
+                        Control::Schema(kind) => (kind, Default::default()),
                     };
                     let key_input = key.clone();
                     let key_bool = key.clone();
@@ -666,8 +708,14 @@ pub fn ActionSheet(
                                     {options
                                         .into_iter()
                                         .map(|option| {
-                                            let value = option.clone();
-                                            view! { <option value=value.clone()>{option}</option> }
+                                            let words = choices
+                                                .iter()
+                                                .find(|(value, _)| *value == option)
+                                                .map_or_else(
+                                                    || option.clone(),
+                                                    |(_, words)| (*words).to_owned(),
+                                                );
+                                            view! { <option value=option>{words}</option> }
                                         })
                                         .collect_view()}
                                 </select>
@@ -708,7 +756,7 @@ pub fn ActionSheet(
                         }
                         .into_any(),
                     };
-                    view! {
+                    let row = view! {
                         <label class="form-row">
                             <span class="label">
                                 {label}
@@ -719,9 +767,20 @@ pub fn ActionSheet(
                             {control}
                             {field_error}
                         </label>
-                    }
+                    };
+                    (group, row.into_any())
                 })
-                .collect_view();
+                .partition(|(group, _)| *group == Group::Main);
+            let main = main.into_iter().map(|(_, row)| row).collect_view();
+            let more = (!more.is_empty()).then(|| {
+                let rows = more.into_iter().map(|(_, row)| row).collect_view();
+                view! {
+                    <details class="sheet-more" data-testid="sheet-more">
+                        <summary>"More options"</summary>
+                        <div class="form sheet-form">{rows}</div>
+                    </details>
+                }
+            });
             let binding_line = binding.clone().map(|binding| {
                 let (field, id) = binding
                     .fields
@@ -788,7 +847,8 @@ pub fn ActionSheet(
                     {binding_line}
                     {destructive_line}
                     {approval_row}
-                    <div class="form sheet-form">{fields}</div>
+                    <div class="form sheet-form">{main}</div>
+                    {more}
                     <details
                         class="sheet-fallback"
                         data-testid="sheet-fallback"
@@ -836,7 +896,7 @@ pub fn ActionSheet(
                             }
                             on:click=move |_| submit.run(())
                         >
-                            "Invoke"
+                            {words.map_or("Invoke", |words| words.submit)}
                         </button>
                     </div>
                     {move || result.get().map(|message| view! {

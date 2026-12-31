@@ -292,8 +292,8 @@ test("@verify=PL1.1 a new project is created from the index and appears from the
   const sheet = page.getByTestId("action-sheet");
   await expect(sheet).toBeVisible();
   await sheet.getByLabel("title").fill(title);
-  await sheet.getByRole("button", { name: "Invoke" }).click();
-  await expect(sheet.getByRole("status")).toContainText("ok · request", { timeout: 30_000 });
+  await sheet.getByRole("button", { name: "Create project" }).click();
+  await expect(sheet.getByRole("status")).toContainText("Project created", { timeout: 30_000 });
   await sheet.getByRole("button", { name: "Close" }).click();
 
   // The row is not inserted optimistically: it comes from the index's refetched server read.
@@ -322,8 +322,8 @@ test("@verify=PL1.2 a lifecycle transition is recorded and an illegal transition
   const sheet = page.getByTestId("action-sheet");
   await expect(sheet).toBeVisible();
   await expect(sheet.getByTestId("sheet-binding")).toContainText(created.id);
-  await sheet.getByRole("button", { name: "Invoke" }).click();
-  await expect(sheet.getByRole("status")).toContainText("ok · request", { timeout: 30_000 });
+  await sheet.getByRole("button", { name: "Pause project" }).click();
+  await expect(sheet.getByRole("status")).toContainText("Project paused", { timeout: 30_000 });
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(row).toContainText("paused", { timeout: 30_000 });
   await expect(row.getByTestId("project-activate")).toBeVisible({ timeout: 30_000 });
@@ -334,7 +334,7 @@ test("@verify=PL1.2 a lifecycle transition is recorded and an illegal transition
   const stale = page.getByTestId("action-sheet");
   await expect(stale).toBeVisible();
   await invoke(request, "projects.activate", { id: created.id });
-  await stale.getByRole("button", { name: "Invoke" }).click();
+  await stale.getByRole("button", { name: "Activate project" }).click();
   await expect(stale.getByRole("alert")).toContainText(
     `project ${created.id} is active; only a draft or paused project can be activated`,
     { timeout: 30_000 },
@@ -357,8 +357,8 @@ test("the Edit control updates a project through the schema sheet", async ({ pag
   await expect(sheet).toBeVisible();
   await expect(sheet.getByTestId("sheet-binding")).toContainText(project.projectId);
   await sheet.getByLabel("name").fill(renamed);
-  await sheet.getByRole("button", { name: "Invoke" }).click();
-  await expect(sheet.getByRole("status")).toContainText("ok · request", { timeout: 30_000 });
+  await sheet.getByRole("button", { name: "Save changes" }).click();
+  await expect(sheet.getByRole("status")).toContainText("Changes saved", { timeout: 30_000 });
   await sheet.getByRole("button", { name: "Close" }).click();
 
   await expect(page.getByTestId("projects-row").filter({ hasText: renamed })).toBeVisible({
