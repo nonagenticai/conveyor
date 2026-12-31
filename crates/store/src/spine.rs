@@ -2092,8 +2092,8 @@ pub async fn review_tranche_tx(
             state: reviewed.state.clone(),
         }));
     }
-    // #4677: closure stays sequential. `continue` and `close` belong to the closure turn — the
-    // lowest-numbered non-retired tranche not yet closed; a retired row is not in the plan.
+    // #4677, a temporary limit until #4597: `continue` and `close` belong to the closure turn —
+    // the lowest-numbered non-retired tranche not yet closed; a retired row is not in the plan.
     if matches!(decision, "continue" | "close") {
         let turn: Option<i32> = sqlx::query_scalar(
             "SELECT MIN(number) FROM programme_tranche

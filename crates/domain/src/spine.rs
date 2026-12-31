@@ -175,8 +175,8 @@ pub enum PlanError {
         "the tranche has a later tranche in the plan; a terminal close is only for the last tranche"
     )]
     TrancheCloseNotTerminal,
-    /// Closure is sequential: a `continue` or `close` review belongs to the closure turn, the
-    /// lowest-numbered non-retired tranche not yet closed (#4677).
+    /// A temporary limit until #4597: a `continue` or `close` review belongs to the closure turn,
+    /// the lowest-numbered non-retired tranche not yet closed (#4677).
     #[error(
         "tranche {number} is not the closure turn; tranche {turn} is the lowest-numbered unclosed tranche"
     )]
