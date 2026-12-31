@@ -147,8 +147,10 @@ Not run. It needs an owner's go-ahead, because it changes live configuration and
 - One toolchain is checked. The pull request names the others the repository shows.
 - The limit covers recorded calls. A call whose answer was lost may have cost money that no record
   shows.
-- A refusal from the coding service reaches conveyor as a status without its text, so a refused
-  commit is reported by its status.
+- A refused commit is reported with the coding service's error code and one short line of plain
+  words. Addresses, paths, identifiers and anything about a secret are left out, so the line can
+  miss the part that matters; conveyor's own log keeps
+  the start of the answer.
 - A crash between creating a workspace and recording it leaves one that the coding service's expiry
   removes.
 - The person who started the run, or is its implementer, cannot answer its question: the existing

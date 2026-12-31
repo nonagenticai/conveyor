@@ -277,6 +277,8 @@ pub mod tool_authoring;
 pub mod ladder;
 // SPEC_V2 §7.3: the mandatory laya decision path shared by the production cases.
 pub mod decision_case;
+// #4713: why the GitHub gateway refused a call, cleaned.
+mod upstream_reason;
 // #1693: `verify.command` — the second scenario executor, a non-browser argv command.
 pub mod verify;
 pub mod views;

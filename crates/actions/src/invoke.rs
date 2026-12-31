@@ -5181,11 +5181,17 @@ async fn invoke_external(
         )
         .await;
     }
+    // The one upstream whose refusals say why, cleaned ([`crate::upstream_reason`]).
+    let is_github_gateway = call.service == "coding" && call.path == "/api/github";
     // An upstream 401/402/403/407 is the service refusing the ENGINE's own call — a missing or
     // unusable credential on the service side — not the caller's input. Classify it here, before
     // the generic client-error arm would hide the cause behind `action-external-refused` 422
     // (#2199). The body is logged, never echoed.
-    if let Some(error) = upstream_entitlement(service, status.as_u16()) {
+    if let Some(mut error) = upstream_entitlement(service, status.as_u16()) {
+        // Which rule of the gateway refused, by its code alone.
+        if is_github_gateway && let Some(code) = crate::upstream_reason::code(&body) {
+            error.detail.push_str(&format!(" [{code}]"));
+        }
         let detail = String::from_utf8_lossy(&body).to_string();
         tracing::warn!(
             action = call.name,
@@ -5279,12 +5285,11 @@ async fn invoke_external(
             )
             .await;
         }
-        return failure(
-            ActionError::external_refused(service, status.as_u16(), cause.as_str()),
-            false,
-            Some((Some(status.as_u16()), cause.as_str())),
-        )
-        .await;
+        let mut error = ActionError::external_refused(service, status.as_u16(), cause.as_str());
+        if is_github_gateway && let Some(reason) = crate::upstream_reason::describe(&body) {
+            error.detail.push_str(&format!(": {reason}"));
+        }
+        return failure(error, false, Some((Some(status.as_u16()), cause.as_str()))).await;
     }
     if status.is_server_error() {
         return failure(

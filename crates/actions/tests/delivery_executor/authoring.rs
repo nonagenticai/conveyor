@@ -74,6 +74,8 @@ struct World {
     unguarded: bool,
     /// The service does not say it can guard a push.
     old_service: bool,
+    /// The refusal the service answers a commit with.
+    refuse_push: Option<(StatusCode, Value)>,
     /// The call the stub holds: it signals `reached` and answers after `release`.
     hold: Option<&'static str>,
     /// The tokens every model answer reports, and the model that served it.
@@ -338,6 +340,15 @@ async fn gateway(State(stub): State<Arc<Stub>>, axum::Json(body): axum::Json<Val
     }
     stub.world().calls.push((op.clone(), body.clone()));
     stub.hold(&op).await;
+    let answer = on_the_lane(&stub, &op, &body);
+    if op == "commits_create_file_changes" && answer.0 == StatusCode::OK {
+        stub.hold("commit landed").await;
+    }
+    answer
+}
+
+/// The branch and commit operations, on the stub's own lane.
+fn on_the_lane(stub: &Stub, op: &str, body: &Value) -> Answer {
     let mut world = stub.world();
     let document = |commit: &Commit| {
         json!({
@@ -346,7 +357,7 @@ async fn gateway(State(stub): State<Arc<Stub>>, axum::Json(body): axum::Json<Val
             "parents": [{"sha": commit.parent}],
         })
     };
-    match op.as_str() {
+    match op {
         "branches_get" => {
             let head = document(world.lane.last().expect("the lane"));
             ok(json!({"name": body["branch"], "commit": head}))
@@ -356,6 +367,9 @@ async fn gateway(State(stub): State<Arc<Stub>>, axum::Json(body): axum::Json<Val
             None => (StatusCode::NOT_FOUND, axum::Json(json!({}))),
         },
         "commits_create_file_changes" => {
+            if let Some((status, refusal)) = world.refuse_push.clone() {
+                return (status, axum::Json(refusal));
+            }
             if std::mem::take(&mut world.race_push) {
                 world.lane.push(Commit {
                     sha: OTHER_SHA.to_owned(),
@@ -390,8 +404,6 @@ async fn gateway(State(stub): State<Arc<Stub>>, axum::Json(body): axum::Json<Val
             if !world.unguarded {
                 done["expected_head_sha"] = body["expected_head_sha"].clone();
             }
-            drop(world);
-            stub.hold("commit landed").await;
             ok(done)
         }
         other => (
@@ -1624,4 +1636,50 @@ async fn another_agent_may_approve_when_the_tenant_says_so() {
     }
     a.h.execute(run).await.expect("run.execute");
     assert_eq!(a.h.run_row(run).await.0, "succeeded");
+}
+
+/// @verify=AUTHOR.18
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_push_says_why_without_the_services_answer() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    for (status, message, shown) in [
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "The branch is protected",
+            "github_api_error: The branch is protected",
+        ),
+        // The same status as a moved head, but the head did not move.
+        (
+            StatusCode::CONFLICT,
+            "Not now, says http://git.internal:3000/x",
+            "github_api_error: Not now, says […]",
+        ),
+        (
+            StatusCode::FORBIDDEN,
+            "CODING_OUTPUT_REPOS forbids it",
+            "github_api_error",
+        ),
+    ] {
+        a.stub.world().refuse_push = Some((
+            status,
+            json!({"error": {"code": "github_api_error", "message": message}}),
+        ));
+        a.script([write("src/two.rs", "two\n"), done()]);
+        let run = a.start().await;
+        a.h.execute(run).await.expect("run.execute");
+        let (state, class) = a.h.run_row(run).await;
+        let said = a.h.run_message(run).await.unwrap_or_default();
+        assert_eq!(
+            (state.as_str(), class.as_deref()),
+            ("failed", Some("delivery_action_refused")),
+            "{said}"
+        );
+        assert!(said.contains(shown), "{said}");
+        assert!(!said.contains("internal:3000"), "{said}");
+        assert!(!said.contains("CODING_OUTPUT_REPOS"), "{said}");
+        assert!(a.pushed().is_empty());
+        a.closed_workspaces();
+    }
 }
