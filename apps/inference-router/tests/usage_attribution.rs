@@ -147,6 +147,13 @@ fn licence_payload() -> Value {
         "app": {"key": "inference-router"},
         "expires_at": "2030-01-01T00:00:00Z",
         "plan": {"code": "large-model", "entitlements": [LARGE_ENTITLEMENT]},
+        // The paid-tier licence carries the active paid-only add-on (#4651).
+        "addons": [{
+            "scope": "paid",
+            "cap_tokens": 1_000_000_000_i64,
+            "remaining_tokens": 900_000_000_i64,
+            "active": true
+        }],
     })
 }
 
