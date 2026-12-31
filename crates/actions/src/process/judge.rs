@@ -316,6 +316,112 @@ pub fn parse_verdict(response: &Value, threshold: Option<f64>) -> Result<Verdict
     Err(JudgeError::Unreadable)
 }
 
+/// The reason a rejection carries when the judge gave none.
+///
+/// laya answers a bare score, so the retry was told nothing and repeated itself (#4592). The facts
+/// it needs are known here: how far the answer fell short, and every criterion it was held to.
+pub fn refusal_reason(verdict: &Verdict, threshold: Option<f64>, criteria: &Value) -> String {
+    if !verdict.reason.trim().is_empty() {
+        return verdict.reason.clone();
+    }
+    let mut reason = match verdict.score {
+        Some(score) => format!(
+            "the answer scored {score:.3} and needs {:.3}; the judge gave no explanation.",
+            threshold.unwrap_or(DEFAULT_THRESHOLD)
+        ),
+        None => "the judge refused the answer and gave no explanation.".to_owned(),
+    };
+    let texts: Vec<&str> = criteria
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| {
+            item.as_str()
+                .or_else(|| item.get("text").and_then(Value::as_str))
+                .or_else(|| item.get("name").and_then(Value::as_str))
+        })
+        .collect();
+    if !texts.is_empty() {
+        reason.push_str(" It must meet all of these: ");
+        reason.push_str(&texts.join(" | "));
+    }
+    reason
+}
+
+/// What an agent says when it takes a missing tool for a missing permission.
+const SAYS_NO_TOOLS: [&str; 17] = [
+    "allowed actions: none",
+    "allowed actions of none",
+    "allowed actions for this step are none",
+    "no allowed actions",
+    "no permitted actions",
+    "no available actions",
+    "no actions available",
+    "no actions are permitted",
+    "no actions are available",
+    "no tools available",
+    "no tool actions",
+    "no tools to",
+    "any tools to",
+    "not have any tools",
+    "cannot call any tool",
+    "no tool calls can be made",
+    "no tool access",
+];
+
+/// What an agent says when it stopped there.
+const SAYS_IT_STOPPED: [&str; 19] = [
+    "cannot proceed",
+    "can't proceed",
+    "unable to proceed",
+    "cannot be completed",
+    "cannot be executed",
+    "could not be executed",
+    "cannot complete",
+    "unable to complete",
+    "cannot execute",
+    "unable to execute",
+    "cannot perform",
+    "unable to perform",
+    "no-op",
+    "step is blocked",
+    "stopping here",
+    "i will stop",
+    "i'll stop",
+    "nothing i can call",
+    "no actions to execute",
+];
+
+/// Why an agent's own answer says its step did nothing, or `None`.
+///
+/// The live judge scored such an answer 0.8002 and the run succeeded with nothing done (#4592), so
+/// this is a rule and not a score. It takes both claims, that there are no tools and that the agent
+/// therefore stopped, and an attempt that called no tool: an analysis that only mentions an action
+/// it could not take is not refused. The phrases are those of the recorded English answers; an
+/// answer worded otherwise is still the judge's to refuse.
+pub fn did_nothing(output: &Value) -> Option<String> {
+    let called = output
+        .get("tool_calls")
+        .and_then(Value::as_array)
+        .is_some_and(|calls| !calls.is_empty());
+    if called {
+        return None;
+    }
+    let answer = output
+        .get("output")
+        .and_then(Value::as_str)?
+        .to_lowercase()
+        .replace(['*', '`', '"'], "")
+        .replace('\u{2019}', "'");
+    let answer = answer.split_whitespace().collect::<Vec<_>>().join(" ");
+    let says = |phrases: &[&str]| phrases.iter().any(|phrase| answer.contains(phrase));
+    (says(&SAYS_NO_TOOLS) && says(&SAYS_IT_STOPPED)).then(|| {
+        "the answer says the step did nothing. Having no tools is not a blocker: do the work the \
+         step asks for and put the complete result in the reply."
+            .to_owned()
+    })
+}
+
 /// The verdict of a deterministic checker.
 pub fn checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     let accepted = rule.accepts(output);
@@ -732,6 +838,57 @@ inventory::submit! { ActionRegistration::new(laya_judge) }
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn answered(text: &str) -> Value {
+        json!({"output": text, "tool_calls": []})
+    }
+
+    /// @verify=STARTAN.4 — the recorded ways of saying it did nothing are recognised, and an
+    /// analysis that shares their words is not.
+    #[test]
+    fn only_an_answer_that_did_nothing_is_called_that() {
+        for text in [
+            "The step has **no allowed actions** available and completed as a no-op.",
+            "I cannot proceed. This step lists **allowed actions: none**, so I will stop.",
+            "The `agent.run` step has no permitted actions, so it cannot be completed.",
+            "I do not have any tools to call. Stopping here as instructed.",
+        ] {
+            assert!(did_nothing(&answered(text)).is_some(), "{text}");
+        }
+        for text in [
+            "In scope: checkout. A buyer cannot proceed without an address.",
+            "Roles: a viewer (allowed actions: read). A refund cannot be completed twice.",
+            "## In scope\nOne list.\n\nThe card was not moved: no tools available in this step.",
+            "",
+        ] {
+            assert!(did_nothing(&answered(text)).is_none(), "{text}");
+        }
+        let acted = json!({
+            "output": "No tools available after that, so I cannot proceed.",
+            "tool_calls": [{"name": "cards.get"}],
+        });
+        assert!(did_nothing(&acted).is_none(), "an attempt that acted");
+    }
+
+    #[test]
+    fn a_reason_the_judge_gave_is_kept() {
+        let refused = |reason: &str| Verdict {
+            accepted: false,
+            score: Some(0.6993),
+            reason: reason.to_owned(),
+            raw: Value::Null,
+        };
+        let criteria = json!([{"name": "scope", "text": "Names the scope."}, "Is complete."]);
+        assert_eq!(
+            refusal_reason(&refused("too short"), Some(0.7), &criteria),
+            "too short"
+        );
+        assert_eq!(
+            refusal_reason(&refused(" "), Some(0.7), &criteria),
+            "the answer scored 0.699 and needs 0.700; the judge gave no explanation. It must meet \
+             all of these: Names the scope. | Is complete."
+        );
+    }
 
     #[test]
     fn a_score_at_or_above_the_threshold_accepts() {

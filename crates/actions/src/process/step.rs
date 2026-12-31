@@ -1133,7 +1133,27 @@ pub(crate) async fn judge_and_record(
         return Ok(());
     }
 
+    // #4592: an agent that reports it did nothing has not done the step, whatever a judge scores.
+    let idle = (step.kind == "agent")
+        .then(|| judge::did_nothing(&output))
+        .flatten();
+
     let Some(procedure_id) = step.procedure_id else {
+        if let Some(reason) = idle {
+            let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
+            Box::pin(record_and_chain(
+                &mut tx,
+                tenant,
+                context,
+                step,
+                row,
+                Outcome::failed(format!("agent.did_nothing: {reason}")),
+                next_position,
+            ))
+            .await?;
+            tx.commit().await.map_err(database)?;
+            return Ok(());
+        }
         // A step with no SOP names no judge: record the success exactly as before D28.
         return record_success(
             pool,
@@ -1184,6 +1204,36 @@ pub(crate) async fn judge_and_record(
         }
     };
     let max_rejects = inspection.max_rejects();
+
+    if let Some(reason) = idle {
+        let verdict = judge::Verdict {
+            accepted: false,
+            score: None,
+            reason,
+            raw: json!({"rule": "did_nothing", "accepted": false}),
+        };
+        let decided = StepDecision {
+            rung: conveyor_domain::ladder::Rung::Rule,
+            judge: "checker",
+            sop_version: sop.version,
+            eval_id: None,
+            evidence: DecisionEvidence::default(),
+        };
+        return settle(
+            pool,
+            tenant,
+            context,
+            step,
+            row,
+            output,
+            verdict,
+            &sop.acceptance_criteria,
+            max_rejects,
+            next_position,
+            &decided,
+        )
+        .await;
+    }
 
     match judge::judge_of(&inspection) {
         judge::JudgeKind::Checker { rule } => {
@@ -2173,18 +2223,30 @@ async fn laya_verdict(
             // `answers` and turn every judge call into a silent, permanent park.
             let answer = outcome.body.get("output").unwrap_or(&outcome.body);
             match judge::parse_verdict(answer, threshold) {
-                Ok(verdict) => Ok(JudgeCall::Verdict {
-                    verdict,
-                    evidence: Box::new(DecisionEvidence {
-                        laya_invocation_id: outcome.invocation_id,
-                        // The invocation's own canonical request hash (0086's shape); the
-                        // response hash is the sha256 of laya's answer document.
-                        laya_request_hash: Some(store::idempotency::request_hash(&request_body)),
-                        request_sha: Some(conveyor_domain::compare::content_hash(&request_body)),
-                        laya_response_hash: Some(conveyor_domain::compare::content_hash(answer)),
-                        ..DecisionEvidence::default()
-                    }),
-                }),
+                Ok(mut verdict) => {
+                    if !verdict.accepted {
+                        verdict.reason =
+                            judge::refusal_reason(&verdict, threshold, acceptance_criteria);
+                    }
+                    Ok(JudgeCall::Verdict {
+                        verdict,
+                        evidence: Box::new(DecisionEvidence {
+                            laya_invocation_id: outcome.invocation_id,
+                            // The invocation's own canonical request hash (0086's shape); the
+                            // response hash is the sha256 of laya's answer document.
+                            laya_request_hash: Some(store::idempotency::request_hash(
+                                &request_body,
+                            )),
+                            request_sha: Some(conveyor_domain::compare::content_hash(
+                                &request_body,
+                            )),
+                            laya_response_hash: Some(conveyor_domain::compare::content_hash(
+                                answer,
+                            )),
+                            ..DecisionEvidence::default()
+                        }),
+                    })
+                }
                 // The judge answered, but not in a shape that carries a verdict. A garbled answer
                 // is evidence of nothing: the step waits.
                 Err(error) => {
