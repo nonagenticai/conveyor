@@ -545,10 +545,10 @@ mod tests {
         };
         let fake = Fake::new(0);
         let refresher = started(&fake, short);
-        assert_eq!(
-            refresher.view(&short).await.expect_err("no view yet"),
-            Reason::Building
-        );
+        let answer = timeout(Duration::from_secs(10), refresher.view(&short))
+            .await
+            .expect("the wait is bounded");
+        assert_eq!(answer.expect_err("no view yet"), Reason::Building);
         fake.gate.add_permits(1);
         refresher.view(&pace()).await.expect("the build went on");
         assert_eq!(fake.builds(), 1);
