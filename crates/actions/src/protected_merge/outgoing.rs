@@ -593,6 +593,15 @@ fn gateway(op: &str) -> Option<Gateway> {
         .map(|(class, _)| *class)
 }
 
+/// What an HTTP request names: a branch or a file can stand in its address as well as in its body.
+fn named_in_request(query: &[(String, String)], body: &Value) -> Value {
+    let in_address = query.iter().map(|(name, value)| {
+        let named = (name.clone(), Value::from(value.as_str()));
+        Value::Object(std::iter::once(named).collect())
+    });
+    Value::Array(in_address.chain([body.clone()]).collect())
+}
+
 /// The merges in an HTTP request, read from its final URL and body.
 pub(super) fn in_request(method: &str, url: &Url, body: Option<&Value>) -> Vec<Found> {
     if reads(method) || Host::is_other(url) {
@@ -604,6 +613,7 @@ pub(super) fn in_request(method: &str, url: &Url, body: Option<&Value>) -> Vec<F
     if let Some(found) = route(method, url.path(), &query, body) {
         return vec![found];
     }
+    let sent = named_in_request(&query, body);
     let words = segments(&decoded(url.path()));
     let on_gateway = matches!(words.as_slice(), [.., api, github]
         if api.eq_ignore_ascii_case("api") && github.eq_ignore_ascii_case("github"));
@@ -626,7 +636,13 @@ pub(super) fn in_request(method: &str, url: &Url, body: Option<&Value>) -> Vec<F
         ));
     }
     if !about_a_pull {
-        found.extend(write(Host::Unknown, name, body, &fields));
+        // `/git/push` is called what a tool calls `git_push`.
+        let of_git = words.len() > 1 && words[words.len() - 2].eq_ignore_ascii_case("git");
+        let name = match of_git {
+            true => format!("git_{name}"),
+            false => name.to_owned(),
+        };
+        found.extend(write(Host::Unknown, &name, &sent, &fields));
     }
     inside(body, "", on_gateway, &tokens(name), &mut found);
     let prose = says_write(name).is_some()
@@ -1555,13 +1571,17 @@ fn read(
     level: u8,
     out: &mut Vec<Vec<String>>,
 ) -> bool {
-    fn end(word: &mut Option<String>, line: &mut [Vec<String>]) {
-        if let (Some(word), Some(words)) = (word.take(), line.last_mut()) {
+    fn end(word: &mut Option<String>, line: &mut [Vec<String>], to_a_file: &mut bool) {
+        if let (Some(word), Some(words)) = (word.take(), line.last_mut())
+            && !std::mem::take(to_a_file)
+        {
             words.push(word);
         }
     }
     let mut line = vec![Vec::new()];
     let mut word: Option<String> = None;
+    // Whether the next word is where a redirection goes, which the command does not get.
+    let mut to_a_file = false;
     let mut quote = None;
     let mut open = false;
     let mut groups = 0_u32;
@@ -1580,7 +1600,12 @@ fn read(
         }
         if ch == '\\' {
             if let Some(next) = chars.next().filter(|next| *next != '\n') {
-                word.get_or_insert_default().push(next);
+                let word = word.get_or_insert_default();
+                // Between double quotes it stays, except before what it escapes there.
+                if quote.is_some() && !matches!(next, '$' | '`' | '"' | '\\') {
+                    word.push(ch);
+                }
+                word.push(next);
             }
             continue;
         }
@@ -1605,19 +1630,37 @@ fn read(
                 }
             }
             '<' if chars.as_str().starts_with('<') => {
-                end(&mut word, &mut line);
+                end(&mut word, &mut line, &mut to_a_file);
                 chars.next();
                 if chars.as_str().starts_with('<') {
                     chars.next();
                     word = Some("<<<".to_owned());
-                    end(&mut word, &mut line);
+                    end(&mut word, &mut line, &mut to_a_file);
                 } else {
                     documents.extend(HereDocument::start(chars));
                 }
             }
+            // `<(...)` is a file with what the command in it says.
+            '<' | '>' if chars.as_str().starts_with('(') && level < DEEPEST => {
+                chars.next();
+                word.get_or_insert_default().push('$');
+                open |= read(chars, Some(')'), level + 1, out);
+            }
+            '<' | '>' | '&' if ch != '&' || chars.as_str().starts_with('>') => {
+                // A number before it is not a word, but says what is redirected.
+                let number = |word: &String| word.bytes().all(|byte| byte.is_ascii_digit());
+                if ch != '&' && word.as_ref().is_some_and(number) {
+                    word = None;
+                }
+                end(&mut word, &mut line, &mut to_a_file);
+                while chars.as_str().starts_with(['<', '>', '&', '|']) {
+                    chars.next();
+                }
+                to_a_file = true;
+            }
             ')' if closing == Some(')') && groups == 0 => break,
             '\n' | ';' | '&' | '|' | '(' | ')' => {
-                end(&mut word, &mut line);
+                end(&mut word, &mut line, &mut to_a_file);
                 match ch {
                     '(' => groups += 1,
                     ')' => groups = groups.saturating_sub(1),
@@ -1643,13 +1686,14 @@ fn read(
                     }
                     out.append(&mut line);
                 }
+                to_a_file = false;
                 line.push(Vec::new());
             }
-            ch if ch.is_whitespace() => end(&mut word, &mut line),
+            ch if ch.is_whitespace() => end(&mut word, &mut line, &mut to_a_file),
             ch => word.get_or_insert_default().push(ch),
         }
     }
-    end(&mut word, &mut line);
+    end(&mut word, &mut line, &mut to_a_file);
     out.append(&mut line);
     open || quote.is_some()
 }
@@ -1779,7 +1823,8 @@ fn run(words: &[String], out: &mut Vec<Found>) {
 }
 
 /// What a command names, and its options that have a value. `long` and `short` are the options that
-/// take one. The `-G` and `--get` of `curl` are listed too, without a value.
+/// take one. The `-G` and `--get` of `curl` and the `--disable-auto` of `gh` are
+/// listed too, without a value.
 fn options<'a>(
     words: &'a [String],
     long: &[&str],
@@ -1794,7 +1839,7 @@ fn options<'a>(
                 options.push(option);
             } else if long.contains(&name) {
                 options.push((name, words.next().unwrap_or_default()));
-            } else if name == "get" {
+            } else if matches!(name, "disable-auto" | "get") {
                 options.push((name, ""));
             }
         } else if let Some(letters) = word.strip_prefix('-') {
@@ -2015,6 +2060,7 @@ fn github_command(words: &[String]) -> Vec<Found> {
             };
             vec![unpinned("gh repo sync".to_owned(), repo)]
         }
+        ["pr", "merge", ..] if given(&["disable-auto"]).contains(&"") => Vec::new(),
         ["pr", "merge", pull @ ..] => {
             // An address decides, then the last `--repo`. Else it is the folder's, which is not
             // seen here.
