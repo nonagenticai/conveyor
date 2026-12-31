@@ -4000,12 +4000,11 @@ async fn the_assistant_does_not_answer_for_a_person() {
     let (pg, running, seeded) = fixture().await;
     publish_ask_processes(&running).await;
     let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
-    let person: Uuid =
-        sqlx::query_scalar("SELECT id FROM app_user WHERE kind = 'user' AND oidc_subject = $1")
-            .bind(support::REVIEWER)
-            .fetch_one(&pg.super_pool)
-            .await
-            .expect("the second person");
+    let person: Uuid = sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = $1")
+        .bind(support::REVIEWER)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the second person");
     let (card, _, class, detail) =
         confident_retry(&pg, &seeded, &running, (&board, &active), PUBLISHING_KEY).await;
     assert_eq!(class, "ask", "{detail}");
