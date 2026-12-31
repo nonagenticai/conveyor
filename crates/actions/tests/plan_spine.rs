@@ -467,6 +467,8 @@ async fn a_change_request_without_impact_is_refused() {
 
 /// v1-p5-4 — after an approved scope baseline a direct `wbs.update` is a re-baseline: it needs
 /// the approved change request that cites that baseline, and nothing is written without one.
+///
+/// @verify=DESIGN-PUBLISH-01a2c136-9811-2 — an approved scope baseline freezes the scope.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_wbs_edit_after_a_baseline_requires_an_approved_change() {
     let (pg, running, seeded) = fixture().await;

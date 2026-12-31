@@ -150,6 +150,7 @@ async fn close_preliminary(f: &arch::Fixture, project: &str) {
     assert_eq!(status, 200, "Preliminary: {out}");
 }
 
+// @verify=DESIGN-PUBLISH-01a2c136-aa5e-3 — a phase stays open until its mandatory artefacts exist.
 #[tokio::test]
 async fn an_absent_or_partial_profile_set_does_not_satisfy_the_gate() {
     let f = arch::fixture().await;

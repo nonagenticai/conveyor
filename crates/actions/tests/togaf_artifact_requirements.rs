@@ -59,6 +59,7 @@ async fn an_artefact_without_a_project_is_refused() {
     );
 }
 
+// @verify=DESIGN-PUBLISH-01a2c136-aa5e-2 — an ADM artefact without its standard type is not written.
 #[tokio::test]
 async fn an_artefact_without_its_type_is_refused() {
     let f = arch::fixture().await;

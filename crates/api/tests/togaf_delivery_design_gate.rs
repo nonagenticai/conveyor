@@ -27,6 +27,7 @@ async fn route(f: &arch::Fixture, project: Uuid) -> (u16, Value) {
     .await
 }
 
+// @verify=DESIGN-PUBLISH-01a2c136-9811-3 — no design gate without an architecture contract.
 #[tokio::test]
 async fn a_delivery_project_without_a_contract_cannot_pass_design() {
     let f = arch::fixture().await;
