@@ -861,26 +861,16 @@ pub async fn apply_remedy_tx(
 /// What the next dispatch must refuse for this card (v1-p6-1).
 ///
 /// The effect itself was applied when the remedy was recorded (`apply_remedy_tx`); this read
-/// enforces it. A blocked card refuses; an `ask` that is still pending refuses, also when a
-/// repeated signature has since pointed the interruption at its escalation (#4593); a no refuses
-/// until [`release_refused_asks_tx`] lifts it; everything else dispatches. No write here, so a
+/// enforces it. An `ask` that is still pending refuses, also when a repeated signature has since
+/// pointed the interruption at its escalation (#4593); a blocked card refuses until a person lifts
+/// it ([`lift_block_tx`]) and a no until [`release_refused_asks_tx`] does; everything else
+/// dispatches. The open question comes first, because its answer decides about the others. No write here, so a
 /// refusal never rolls a remedy back.
 pub async fn dispatch_refusal_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
 ) -> Result<Option<RemedyEffect>, CoachStoreError> {
-    let blocked: Option<bool> = sqlx::query_scalar(
-        "SELECT coalesce(meta->>'coach_blocked' = 'true', false) FROM card
-          WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(card_id)
-    .fetch_optional(&mut *conn)
-    .await?;
-    if blocked.unwrap_or(false) {
-        return Ok(Some(RemedyEffect::Blocked));
-    }
     let pending_ask: bool = sqlx::query_scalar(
         "SELECT EXISTS (
             SELECT 1 FROM coach_interruption i
@@ -904,8 +894,53 @@ pub async fn dispatch_refusal_tx(
     if pending_ask {
         return Ok(Some(RemedyEffect::AskPending));
     }
+    if is_blocked_tx(&mut *conn, tenant, card_id).await? {
+        return Ok(Some(RemedyEffect::Blocked));
+    }
     let refused = standing_no_tx(conn, tenant, card_id).await?;
     Ok(refused.then_some(RemedyEffect::AskRefused))
+}
+
+/// Whether a `block` remedy holds this card.
+pub async fn is_blocked_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<bool, CoachStoreError> {
+    let blocked: Option<bool> = sqlx::query_scalar(
+        "SELECT coalesce(meta->>'coach_blocked' = 'true', false) FROM card
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(blocked.unwrap_or(false))
+}
+
+/// Lift the `block` remedy that holds a card, and record on the card what lifted it.
+///
+/// The card's version stays: the caller may be in the middle of a write that already answered with
+/// it, and the block is the coach's own note, not the card's content.
+pub async fn lift_block_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    by: &serde_json::Value,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE card
+            SET meta = (meta - 'coach_blocked') || jsonb_build_object(
+                    'coach_unblocked', $3::jsonb || jsonb_build_object('at', now())),
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND meta->>'coach_blocked' = 'true'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(by)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 /// Whether an ask about this card was answered no and nothing has lifted that since.

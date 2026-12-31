@@ -419,6 +419,7 @@ fn remedy_cannot_apply(error: &ActionError) -> bool {
             | "coach.no_waiting_lane"
             // An earlier ask holds the card: a retry waits for the same answer (#4593).
             | "coach_ask_pending"
+            | "coach_blocked"
             | ANSWERED_NO
             | RERUN_NEEDS_PERSON
             // The version that was judged is no longer the published one.
@@ -518,6 +519,12 @@ async fn owner_only_tx(
         .map_err(|error| store_failure("coach: read the card's answers", error))?
     {
         return unknown("a person answered an earlier question about this card with no");
+    }
+    if store::coach::is_blocked_tx(&mut *conn, tenant, interruption.interrupted_card_id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's block", error))?
+    {
+        return unknown("the coach blocks this card, and only a person lifts that");
     }
     let Some(run_id) = interruption.failed_run_id else {
         return unknown("no failed run says what the card would do next");

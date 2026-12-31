@@ -48,11 +48,12 @@ pub(crate) fn is_by_model(ctx: &HandlerCtx) -> bool {
 
 /// The actions by which a person starts a card's work. A start that follows from any other action
 /// (a project that resumes, a postmortem, a definition handed over) leaves the card held.
-const STARTS: [&str; 8] = [
+const STARTS: [&str; 9] = [
     "blog.start",
     "cards.assign",
     "cards.move",
     "process_runs.start",
+    "produce.run",
     "projects.execute",
     "runs.create",
     "runs.regenerate",
@@ -143,6 +144,9 @@ async fn basis_tx(
         .await
         .map_err(|error| store_failure("coach: read the card's specification", error))?
         .map(|spec| spec.version);
+    let blocked = store::coach::is_blocked_tx(&mut *conn, tenant, card.card.id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's block", error))?;
     let latest_run = store::coach::latest_root_run_tx(&mut *conn, tenant, card.card.id)
         .await
         .map_err(|error| store_failure("coach: read the card's latest run", error))?;
@@ -188,6 +192,7 @@ async fn basis_tx(
         "process": process,
         "job": job,
         "job of the failed run": failed_run,
+        "coach's block": blocked,
     }))
 }
 
@@ -528,7 +533,8 @@ pub(crate) async fn apply_yes_tx(
 
 /// Refuse a yes that another answer or question about the card outweighs.
 ///
-/// A yes to the owner's question is a person's, so it lifts an earlier no and may pass a question
+/// A yes to the owner's question is a person's, so it lifts an earlier no and the block it was
+/// asked under ([`basis_tx`] refuses it when the block came later), and it may pass a question
 /// an agent could answer. A yes to [`super::ASK_GATE`] does neither.
 async fn ensure_yes_counts_tx(
     tx: &mut PgConnection,
@@ -537,15 +543,19 @@ async fn ensure_yes_counts_tx(
     card_id: Uuid,
 ) -> Result<(), ActionError> {
     if record.approval.gate == ASK_OWNER_GATE {
+        let by = json!({ "by": ctx.actor_id, "approval_id": record.approval.id });
         store::coach::release_refused_asks_tx(
             &mut *tx,
             ctx.tenant,
             card_id,
             Some(record.created_at),
-            &json!({ "by": ctx.actor_id, "approval_id": record.approval.id }),
+            &by,
         )
         .await
         .map_err(|error| store_failure("coach: lift the earlier no", error))?;
+        store::coach::lift_block_tx(&mut *tx, ctx.tenant, card_id, &by)
+            .await
+            .map_err(|error| store_failure("coach: lift the block", error))?;
     }
     match crate::process::runs::ensure_coach_admits_tx(tx, ctx.tenant, card_id, ACTION).await {
         Err(error)
@@ -655,7 +665,10 @@ pub(crate) async fn admits_pull_tx(
         "the card changed after the yes ({}); a person is asked again",
         changed.join(", ")
     );
-    ask_again_tx(tx, tenant, &record, card, changed).await?;
+    ask_again_tx(&mut *tx, tenant, &record, card, changed.clone()).await?;
+    // The new question is about the card, so it replaces every other yes that waits for a pull.
+    let lapsed = json!({ "state": "lapsed", "changed": changed });
+    settle_pull_tx(tx, tenant, card.card.id, &lapsed).await?;
     Err(ActionError::new(409, "coach_ask_pending", detail))
 }
 
