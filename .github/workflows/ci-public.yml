@@ -3101,11 +3101,9 @@ jobs:
           if [ "${EVENT_NAME}" = "push" ] && [ "${MERGE_PROVEN}" = "true" ]; then
             proven_push=true
           fi
-          # A needed job `cancelled` by concurrency supersession is NOT a verdict: a newer run on
-          # the same ref carries the real one, and GitHub reads the latest check per name. Only a
-          # `failure` is red here, so a superseded run never posts a false aggregate red (measured
-          # run 47846787609 logged evidence-ratchet 'cancelled'). (`skipped` keeps its own meaning
-          # below and is not folded into the tolerance.)
+          # #4626: only `success` counts, and `skipped` where this step says that the job is not needed.
+          # `cancelled` proved nothing. Concurrency cancels a PR's run for a newer push, whose own commit
+          # gets its own `checks`; a person or a time limit can cancel a job at the commit that would merge.
           # The policy job is checked before the docs-only short-circuit on purpose: a standard
           # change is docs/data-only, and that is exactly when policy must speak.
           # `checks-fast` now runs on `merge_group` (#2684); `lean-model` and `pr-contract` are
@@ -3139,20 +3137,20 @@ jobs:
               echo "::error::policy failed but its report declares no failing gate"
               exit 1
             fi
-          elif [ "${POLICY_RESULT}" != "success" ] && [ "${POLICY_RESULT}" != "cancelled" ]; then
+          elif [ "${POLICY_RESULT}" != "success" ]; then
             echo "::error::policy finished '${POLICY_RESULT}', not 'success' (lint, dco, static gates)"
             exit 1
           fi
           # The push-main cache-seeding job runs on non-docs, non-generated pushes to main only, so
           # `skipped` is the expected value on PRs, the queue and docs-only pushes; a failure reds
           # `checks` instead of silently leaving the merge queue cold (#3374).
-          if [ "${BUILD_CACHE_RESULT}" != "success" ] && [ "${BUILD_CACHE_RESULT}" != "skipped" ] && [ "${BUILD_CACHE_RESULT}" != "cancelled" ]; then
+          if [ "${BUILD_CACHE_RESULT}" != "success" ] && [ "${BUILD_CACHE_RESULT}" != "skipped" ]; then
             echo "::error::checks-build-cache finished '${BUILD_CACHE_RESULT}', not 'success'"
             exit 1
           fi
           # The game touch JUnit job is path-gated on game changes and skipped elsewhere, but a
           # failed touch suite must red the PR even when the issue has no `test:web` scenario.
-          if [ "${TOUCH_RESULT}" != "success" ] && [ "${TOUCH_RESULT}" != "skipped" ] && [ "${TOUCH_RESULT}" != "cancelled" ]; then
+          if [ "${TOUCH_RESULT}" != "success" ] && [ "${TOUCH_RESULT}" != "skipped" ]; then
             echo "::error::walk-game-touch finished '${TOUCH_RESULT}', not 'success'"
             exit 1
           fi
@@ -3169,19 +3167,19 @@ jobs:
                 *) echo "::error::${required%%=*} finished '${required#*=}' on a PR, not 'success'"; exit 1 ;;
               esac
             done
-          elif [ "${PR_CONTRACT_RESULT}" != "skipped" ] && [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ]; then
+          elif [ "${PR_CONTRACT_RESULT}" != "skipped" ] && [ "${PR_CONTRACT_RESULT}" != "success" ]; then
             echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on ${EVENT_NAME}; expected skipped"
             exit 1
           fi
           # The Lean model lives under docs/, so a docs-only PR can change it; this result is
           # read before the docs-only short-circuit for the same reason as the ratchet above.
-          if [ "${LEAN_RESULT}" != "success" ] && [ "${LEAN_RESULT}" != "cancelled" ] && [ "${LEAN_RESULT}" != "skipped" ]; then
+          if [ "${LEAN_RESULT}" != "success" ] && [ "${LEAN_RESULT}" != "skipped" ]; then
             echo "::error::lean-model finished '${LEAN_RESULT}', not 'success'"
             exit 1
           fi
           # #2804: the cheap fast-fail gate runs before the shards. Read before the docs-only /
           # generated-only short-circuit (those paths skip it by design, as does a proven push).
-          if [ "${EARLY_RESULT}" != "success" ] && [ "${EARLY_RESULT}" != "skipped" ] && [ "${EARLY_RESULT}" != "cancelled" ]; then
+          if [ "${EARLY_RESULT}" != "success" ] && [ "${EARLY_RESULT}" != "skipped" ]; then
             echo "::error::checks-early finished '${EARLY_RESULT}', not 'success'"
             exit 1
           fi
@@ -3268,7 +3266,7 @@ jobs:
             echo "generated-only change: the code gates were skipped by classify"
             exit 0
           fi
-          if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ] && [ "${FAST_RESULT}" != "skipped" ]; then
+          if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "skipped" ]; then
             echo "::error::checks-fast finished '${FAST_RESULT}', not 'success'"
             exit 1
           fi
@@ -3282,26 +3280,26 @@ jobs:
               echo "::error::checks-merge finished '${CHECKS_MERGE_RESULT}', not 'success'"
               exit 1
             fi
-            if [ "${BUILD_RESULT}" != "success" ] && [ "${BUILD_RESULT}" != "cancelled" ]; then
+            if [ "${BUILD_RESULT}" != "success" ]; then
               echo "::error::checks-build finished '${BUILD_RESULT}' on the merge queue, not 'success'"
               exit 1
             fi
-            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
+            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ]; then
               echo "::error::checks-shard finished '${SHARD_RESULT}' on the merge queue, not 'success'"
               exit 1
             fi
-            if [ "${DOC_RESULT}" != "success" ] && [ "${DOC_RESULT}" != "cancelled" ]; then
+            if [ "${DOC_RESULT}" != "success" ]; then
               echo "::error::checks-doc finished '${DOC_RESULT}' on the merge queue, not 'success'"
               exit 1
             fi
             # the attestation is a pull_request gate in the same way; skipped on the queue
-            if [ "${SCENARIO_RESULT}" != "skipped" ] && [ "${SCENARIO_RESULT}" != "success" ] && [ "${SCENARIO_RESULT}" != "cancelled" ]; then
+            if [ "${SCENARIO_RESULT}" != "skipped" ] && [ "${SCENARIO_RESULT}" != "success" ]; then
               echo "::error::scenario-attest finished '${SCENARIO_RESULT}' on the merge queue; expected skipped"
               exit 1
             fi
             # #2684: the fast static gate runs on the queue too and must pass (skipped only on
             # the generated-only path, which returned above).
-            if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ]; then
+            if [ "${FAST_RESULT}" != "success" ]; then
               echo "::error::checks-fast finished '${FAST_RESULT}' on the merge queue, not 'success'"
               exit 1
             fi
@@ -3313,15 +3311,15 @@ jobs:
           # merge-queue run, and the other push-main gates (`checks-fast`, `policy`,
           # `image`, `service-image`) still have to pass here.
           if [ "${EVENT_NAME}" = "push" ]; then
-            if [ "${BUILD_RESULT}" != "skipped" ] && [ "${BUILD_RESULT}" != "success" ] && [ "${BUILD_RESULT}" != "cancelled" ]; then
+            if [ "${BUILD_RESULT}" != "skipped" ] && [ "${BUILD_RESULT}" != "success" ]; then
               echo "::error::checks-build finished '${BUILD_RESULT}' on a push, not 'skipped'"
               exit 1
             fi
-            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
+            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ]; then
               echo "::error::checks-shard finished '${SHARD_RESULT}' on a push, not 'skipped'"
               exit 1
             fi
-            if [ "${DOC_RESULT}" != "skipped" ] && [ "${DOC_RESULT}" != "success" ] && [ "${DOC_RESULT}" != "cancelled" ]; then
+            if [ "${DOC_RESULT}" != "skipped" ] && [ "${DOC_RESULT}" != "success" ]; then
               echo "::error::checks-doc finished '${DOC_RESULT}' on a push, not 'skipped'"
               exit 1
             fi
@@ -3341,7 +3339,7 @@ jobs:
                 exit 1
               fi
             fi
-            if [ "${BUILD_RESULT}" != "success" ] && [ "${BUILD_RESULT}" != "cancelled" ]; then
+            if [ "${BUILD_RESULT}" != "success" ]; then
               echo "::error::checks-build finished '${BUILD_RESULT}', not 'success'"
               exit 1
             fi
@@ -3353,11 +3351,11 @@ jobs:
               echo "::error::checks-shard did not run: an upstream gate finished (policy=${POLICY_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT}, checks-early=${EARLY_RESULT}, checks-build=${BUILD_RESULT})"
               exit 1
             fi
-            if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
+            if [ "${SHARD_RESULT}" != "success" ]; then
               echo "::error::checks-shard finished '${SHARD_RESULT}', not 'success'"
               exit 1
             fi
-            if [ "${DOC_RESULT}" != "success" ] && [ "${DOC_RESULT}" != "cancelled" ]; then
+            if [ "${DOC_RESULT}" != "success" ]; then
               echo "::error::checks-doc finished '${DOC_RESULT}', not 'success'"
               exit 1
             fi
@@ -3365,11 +3363,11 @@ jobs:
           # The attestation is a pull_request gate; a push to main or a manual dispatch has no
           # PR body to attest, so skipped is legitimate there.
           if [ "${EVENT_NAME}" != "pull_request" ]; then
-            if [ "${SCENARIO_RESULT}" != "skipped" ] && [ "${SCENARIO_RESULT}" != "success" ] && [ "${SCENARIO_RESULT}" != "cancelled" ]; then
+            if [ "${SCENARIO_RESULT}" != "skipped" ] && [ "${SCENARIO_RESULT}" != "success" ]; then
               echo "::error::scenario-attest finished '${SCENARIO_RESULT}' on ${EVENT_NAME}; expected skipped"
               exit 1
             fi
-          elif [ "${SCENARIO_RESULT}" != "success" ] && [ "${SCENARIO_RESULT}" != "cancelled" ]; then
+          elif [ "${SCENARIO_RESULT}" != "success" ]; then
             echo "::error::scenario-attest finished '${SCENARIO_RESULT}', not 'success'"
             exit 1
           fi
