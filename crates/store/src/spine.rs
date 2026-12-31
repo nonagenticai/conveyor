@@ -2209,6 +2209,34 @@ pub async fn review_tranche_tx(
     row.ok_or(PlanStoreError::NotFound { what: "tranche" })
 }
 
+/// Whether persons decided a stored tranche review (conveyor#4616): the latest gate its reviewer
+/// approved for the tranche up to the review, or, for a review without such a gate, its reviewer.
+async fn review_by_persons_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    review: &TrancheReviewRecord,
+) -> Result<bool, PlanStoreError> {
+    let gate: Option<Uuid> = sqlx::query_scalar(
+        "SELECT a.id FROM approval a
+          WHERE a.tenant_id = $1 AND a.gate = 'tranches.review' AND a.status = 'approved'
+            AND a.meta->>'target' = $2 AND a.created_at <= $3
+            AND EXISTS (SELECT 1 FROM approval_decision d
+                         WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                           AND d.decision = 'approve' AND d.approver_id = $4)
+          ORDER BY a.created_at DESC, a.id DESC LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("tranche/{}/review", review.tranche_id))
+    .bind(review.reviewed_at)
+    .bind(review.reviewed_by)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(match gate {
+        Some(gate) => crate::approval::approved_for_closure_tx(&mut *conn, tenant, gate).await?,
+        None => crate::approval::account_is_person_tx(&mut *conn, review.reviewed_by).await?,
+    })
+}
+
 /// Authorise the tranche after `review_id`'s `continue` decision.
 ///
 /// The normal path performs this in the same write as the review; this is the **repair** path for
@@ -2278,6 +2306,12 @@ pub async fn authorise_tranche_from_review_tx(
         return Err(PlanStoreError::Conflict {
             what: "next tranche",
             why: "the next tranche is not planned and was not authorised by this review",
+        });
+    }
+    if !review_by_persons_tx(&mut *conn, tenant, &review).await? {
+        return Err(PlanStoreError::Conflict {
+            what: "tranche authorisation",
+            why: "no person decided its review; review the tranche again",
         });
     }
     let sql = format!(
@@ -2747,7 +2781,8 @@ pub async fn resume_tranche_tx(
 ///
 /// The gate is the only authorisation — approved, opened for `tranche.reopen`, naming this
 /// tranche in `meta.target`, carrying at least one human `approve` decision or a rule decision
-/// backed by an active published `decision` delegation. The reopen record is merged into the
+/// backed by an active published `decision` delegation; `to_state = 'authorised'` takes persons'
+/// decisions only ([`crate::approval::approved_for_closure_tx`]). The reopen record is merged into the
 /// gate's own `meta` under `reopen`, the same pattern [`resume_tranche_tx`] uses. A gate that
 /// carries that record has been used and reopens nothing again (conveyor#4617).
 pub async fn reopen_tranche_tx(
@@ -2826,6 +2861,10 @@ pub async fn reopen_tranche_tx(
     .bind(tranche_id.to_string())
     .fetch_one(&mut *conn)
     .await?;
+    // conveyor#4616: authorising a tranche relies on a person's decision, as its review does.
+    let authorised = authorised
+        && (to_state != "authorised"
+            || crate::approval::approved_for_closure_tx(&mut *conn, tenant, approval_id).await?);
     if !authorised {
         return Err(PlanStoreError::Illegal(
             PlanError::TrancheReopenApprovalMissing { approval_id },
