@@ -21,6 +21,7 @@ use axum::{Json, Router};
 use conveyor_auth::oauth::ClientCredentials;
 use conveyor_licenses::billing::metering::{
     METERING_FAILURE_MARKER, METERING_RECONCILE_PATH, MeteringProvisioner,
+    UNLIMITED_TOKEN_BUDGET_CAP, licence_budget_cap,
 };
 use conveyor_licenses::db;
 use serde_json::{Value, json};
@@ -365,8 +366,9 @@ async fn zero_is_a_block_all_value_not_an_absence() {
     assert!(is_stamped(&db).await);
 }
 
+/// @verify=UNLIM.1 — a new licence on an unlimited plan holds an active, inexhaustible budget.
 #[tokio::test]
-async fn a_plan_that_owes_nothing_counts_complete_and_is_stamped() {
+async fn an_unlimited_plan_pushes_the_unlimited_cap() {
     let db = seeded(None, None, None, None, None).await;
     let stub = Stub::new();
     let base = start_stub(stub.clone()).await;
@@ -374,18 +376,62 @@ async fn a_plan_that_owes_nothing_counts_complete_and_is_stamped() {
     provisioner(&base)
         .provision(&db.pool, LICENSE, TENANT, PLAN, None)
         .await
-        .expect("nothing owed is complete");
+        .expect("provisioned");
+
+    let calls = stub.calls();
+    let budgets = calls_at(&calls, "/api/budget");
+    assert_eq!(budgets.len(), 1, "{calls:?}");
+    assert_eq!(
+        budgets[0].body.as_ref().expect("budget body")["budget_tokens"],
+        json!(UNLIMITED_TOKEN_BUDGET_CAP),
+        "a missing row is refused as no_active_budget, so unlimited must be a row"
+    );
+    let quotas = calls_at(&calls, "/api/quota/config");
+    assert_eq!(quotas.len(), 1, "{calls:?}");
+    assert_eq!(
+        quotas[0].body.as_ref().expect("quota body")["quota_monthly"],
+        Value::Null,
+        "the row carries no limit but must exist: billing attributes spend through it"
+    );
+    assert!(is_stamped(&db).await);
+}
+
+/// @verify=UNLIM.2 — a tenant-pooled licence draws from its tenant's budget and must not lift it.
+#[tokio::test]
+async fn a_tenant_pooled_plan_owes_no_licence_budget() {
+    let db = seeded(None, None, Some(500), None, None).await;
+    sqlx::query("UPDATE plan SET code = 'tenant-pooled' WHERE id = $1")
+        .bind(PLAN)
+        .execute(&db.pool)
+        .await
+        .expect("make the plan pooled");
+    let stub = Stub::new();
+    let base = start_stub(stub.clone()).await;
+
+    provisioner(&base)
+        .provision(&db.pool, LICENSE, TENANT, PLAN, Some(APP))
+        .await
+        .expect("provisioned");
 
     let calls = stub.calls();
     assert!(calls_at(&calls, "/api/budget").is_empty(), "{calls:?}");
-    assert!(
-        calls_at(&calls, "/api/quota/config").is_empty(),
-        "{calls:?}"
+    assert_eq!(calls_at(&calls, "/api/quota/config").len(), 1, "{calls:?}");
+    assert!(is_stamped(&db).await);
+}
+
+#[test]
+fn the_budget_cap_rule_covers_every_effective_value() {
+    assert_eq!(licence_budget_cap("standard", Some(70)), Some(70));
+    assert_eq!(licence_budget_cap("standard", Some(0)), Some(0));
+    assert_eq!(
+        licence_budget_cap("unlimited", None),
+        Some(UNLIMITED_TOKEN_BUDGET_CAP)
     );
-    assert!(
-        is_stamped(&db).await,
-        "a plan owing nothing must be stamped, or the NULL stamp loses its meaning"
-    );
+    assert_eq!(licence_budget_cap("tenant-pooled", None), None);
+    // An override on a pooled plan is a real per-licence cap.
+    assert_eq!(licence_budget_cap("tenant-pooled", Some(70)), Some(70));
+    // A corrupt negative value must never read as unlimited.
+    assert_eq!(licence_budget_cap("standard", Some(-5)), None);
 }
 
 #[tokio::test]

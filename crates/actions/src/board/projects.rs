@@ -11,6 +11,7 @@
 //! `project_type`/`repository_url` are the signed channel's names for
 //! `project_type_code`/`repo_url` and S06a maps them (S05 §5).
 
+use conveyor_domain::project_meta::{self, MetaOwner};
 use conveyor_domain::{AssetKind, CatalogueKind, ListKind};
 use conveyor_store as store;
 use conveyor_store::governance::NewAsset;
@@ -64,29 +65,12 @@ const START_CARD_NAME: &str = "Project start request analysis";
 /// may override it through `meta.limits.cost_budget_usd`, which the start seam validates.
 pub const DEFAULT_PROJECT_START_COST_BUDGET_USD: f64 = 1.0;
 
-/// The project `meta` keys the engine owns for the start lifecycle (#2609): the card it binds,
-/// whether the start run began or awaits a prerequisite, the named reason/detail when pending,
-/// and the live/started run id.
+/// Two of the start lifecycle's `meta` keys (#2609): whether the start run began or awaits a
+/// prerequisite, and the card it binds. [`project_meta`] lists every key the start owns.
 const START_META_STATE: &str = "start_state";
-const START_META_REASON: &str = "start_reason";
-const START_META_DETAIL: &str = "start_detail";
 pub(crate) const START_META_CARD_ID: &str = "start_card_id";
-const START_META_RUN_ID: &str = "start_run_id";
 const START_STATE_STARTED: &str = "started";
 const START_STATE_PENDING: &str = "pending";
-
-/// The start state keys a general `projects.update` must not overwrite.
-const START_META_KEYS: [&str; 5] = [
-    START_META_STATE,
-    START_META_REASON,
-    START_META_DETAIL,
-    START_META_CARD_ID,
-    START_META_RUN_ID,
-];
-
-fn is_start_meta(key: &str) -> bool {
-    START_META_KEYS.contains(&key)
-}
 
 /// The validated `meta.limits.cost_budget_usd` override, or `None` when no override is declared.
 ///
@@ -1351,6 +1335,7 @@ async fn projects_close(
         ));
     }
     crate::programme::assert_project_can_close(&mut *tx, ctx.tenant, input.id).await?;
+    crate::programme::assert_close_approval_current(&mut *tx, &ctx, &current).await?;
     let closed =
         store::project::close_project_tx(&mut *tx, ctx.tenant, input.id, input.reason.as_deref())
             .await
@@ -1471,7 +1456,7 @@ async fn projects_close_request(
     crate::programme::assert_closure_reviews_carry_no_open_items(&mut *tx, ctx.tenant, project.id)
         .await?;
     crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, input.delegation_ref).await?;
-    let since = crate::programme::reopened_at(&project);
+    let since = crate::programme::reopened_at(&project)?;
     let mut superseded_gate: Option<Uuid> = None;
     if let Some((gate_id, status)) =
         crate::pm::latest_gate_tx(&mut *tx, ctx.tenant, project.id, "closure", since).await?
@@ -1480,7 +1465,8 @@ async fn projects_close_request(
         // guard reads, blocks a second request. An approved gate decided only by a delegated
         // rule/agent act is the pre-#1460 deadlock: `projects.close` refuses
         // `closure_human_decision_required`, and the decision writer refuses a non-pending
-        // gate, so a superseding request is the one recovery path (#1830).
+        // gate, so a superseding request is the one recovery path (#1830). An approved gate
+        // decided before the current scope baseline is the same dead end (#4608).
         let decisions =
             store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[gate_id])
                 .await
@@ -1491,7 +1477,11 @@ async fn projects_close_request(
         let human = decisions
             .iter()
             .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
-        if status != "approved" || human {
+        let stale = status == "approved"
+            && crate::programme::stale_close_approval(&mut *tx, ctx.tenant, &project, gate_id)
+                .await?
+                .is_some();
+        if status != "approved" || (human && !stale) {
             return Err(ActionError::new(
                 409,
                 "closure_already_requested",
@@ -1732,31 +1722,25 @@ async fn projects_reopen(
     Ok(project_view(&project, &boards))
 }
 
-/// The `meta` keys the programme owns: the seed writes them, every gate reads them, and only a
-/// programme-level action may change them.
-///
-/// `plateau` is retired (0138): the programme stage is the `project.programme_stage` column. It
-/// stays listed so a general `meta` edit cannot resurrect the key after the migration removed it.
-const PROGRAMME_META_KEYS: [&str; 13] = [
-    "tranche",
-    "adm_phase",
-    "plateau",
-    "expected_outputs",
-    "closure_outputs",
-    "output_class",
-    "track",
-    "measured_status",
-    "depends_on",
-    "plan",
-    "plan_status",
-    "status_source",
-    // The retrospective's verdict. `projects.reopen` reads it; `projects.programme_meta` is the
-    // only write path, so a general edit cannot manufacture a rework.
-    "viability",
-];
-
-fn is_programme_meta(key: &str) -> bool {
-    PROGRAMME_META_KEYS.contains(&key)
+/// Refuse a `meta` patch that names a protected key `writer` does not own
+/// ([`conveyor_domain::project_meta`]). Every gate reads these keys, so an edit that could set or
+/// erase one would neuter the gate that depends on it.
+fn refuse_foreign_meta(
+    patch: &serde_json::Map<String, serde_json::Value>,
+    writer: Option<MetaOwner>,
+    action: &str,
+) -> Result<(), ActionError> {
+    match project_meta::foreign_key(patch, writer) {
+        Some((key, owner)) => Err(invalid(
+            "meta",
+            "meta_key_protected",
+            format!(
+                "`{key}` is {}-owned and cannot be written through {action}",
+                owner.as_str()
+            ),
+        )),
+        None => Ok(()),
+    }
 }
 
 /// A status-guarded transition shared by the transitions that are not `close` (CONTRACT §3).
@@ -2022,27 +2006,8 @@ async fn projects_update(
             "status changes through projects.activate, projects.pause, projects.close or projects.archive",
         ));
     }
-    // The programme owns these keys: the seed writes them and every gate reads them. A general
-    // edit that could erase them would neuter the gate that depends on them.
-    if let Some(serde_json::Value::Object(extra)) = input.meta.as_ref()
-        && let Some(key) = extra.keys().find(|key| is_programme_meta(key))
-    {
-        return Err(invalid(
-            "meta",
-            "meta_key_protected",
-            format!("`{key}` is programme-owned and cannot be written through projects.update"),
-        ));
-    }
-    // The start lifecycle keys are engine-owned too: a general edit must not fake a started
-    // state or clear a pending reason (#2609).
-    if let Some(serde_json::Value::Object(extra)) = input.meta.as_ref()
-        && let Some(key) = extra.keys().find(|key| is_start_meta(key))
-    {
-        return Err(invalid(
-            "meta",
-            "meta_key_protected",
-            format!("`{key}` is start-owned and cannot be written through projects.update"),
-        ));
+    if let Some(serde_json::Value::Object(extra)) = input.meta.as_ref() {
+        refuse_foreign_meta(extra, None, action)?;
     }
     // `meta.limits` is a project-editable setting; validate it at the edit so an invalid spend
     // ceiling is refused before it is stored as well as when the start seam reads it.
@@ -2417,11 +2382,24 @@ async fn projects_programme_meta(
                  removed in 0137",
             ));
         }
-        if let Some(key) = extra.keys().find(|key| !is_programme_meta(key)) {
+        refuse_foreign_meta(extra, Some(MetaOwner::Programme), action)?;
+        if let Some(key) = extra.keys().find(|key| project_meta::owner(key).is_none()) {
             return Err(invalid(
                 "meta",
                 "meta_key_not_programme",
                 format!("`{key}` is not programme-owned; edit it through projects.update"),
+            ));
+        }
+        // A declaration that cannot be read would count as "nothing declared".
+        if let Some(key) = project_meta::OUTPUT_DECLARATIONS.into_iter().find(|key| {
+            extra
+                .get(*key)
+                .is_some_and(|value| !project_meta::is_output_declaration(value))
+        }) {
+            return Err(invalid(
+                key,
+                "invalid_value",
+                format!("{key} must be a list of output names, or null"),
             ));
         }
     }

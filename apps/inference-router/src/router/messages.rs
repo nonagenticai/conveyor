@@ -169,6 +169,9 @@ pub enum ContentBlock {
         #[serde(default, rename = "signature")]
         _signature: Option<String>,
     },
+    /// Thinking another provider encrypted. No other model can read it, so it is accepted and
+    /// left out of the translated turn.
+    RedactedThinking {},
 }
 
 /// An image is either inline base64 or a URL.
@@ -190,11 +193,35 @@ pub enum ToolResultContent {
 /// A tool declaration in the Anthropic shape.
 #[derive(Debug, Deserialize)]
 pub struct AnthropicTool {
+    /// Absent or `custom` for a tool the client runs; anything else names a tool that the vendor's
+    /// own servers run, which no provider behind this router can.
+    #[serde(default, rename = "type")]
+    pub kind: Option<String>,
     pub name: String,
     #[serde(default)]
     pub description: Option<String>,
     #[serde(default)]
     pub input_schema: Value,
+}
+
+impl AnthropicTool {
+    fn runs_on_the_client(&self) -> bool {
+        self.kind.as_deref().is_none_or(|kind| kind == "custom")
+    }
+}
+
+/// The refusal for a request whose only tools are run by the vendor's servers: answering it
+/// without them would present a guess as a search result.
+fn unsupported_tools(request: &MessagesRequest) -> Option<String> {
+    let tools = request.tools.as_deref().filter(|tools| !tools.is_empty())?;
+    if tools.iter().any(AnthropicTool::runs_on_the_client) {
+        return None;
+    }
+    let names: Vec<&str> = tools.iter().map(|tool| tool.name.as_str()).collect();
+    Some(format!(
+        "server-side tools are not available through this router: {}",
+        names.join(", ")
+    ))
 }
 
 // ── handlers ─────────────────────────────────────────────────────────────────────────────────
@@ -215,6 +242,9 @@ pub async fn create_message(
             );
         }
     };
+    if let Some(message) = unsupported_tools(&request) {
+        return anthropic_error(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
+    }
     let chat = to_chat_request(&request);
     let input_estimate = estimate_prompt_tokens(&chat);
     let ping_interval = Duration::from_millis(state.config().stream_keepalive_ms);
@@ -238,7 +268,7 @@ pub async fn create_message(
         return relay_error(response).await;
     }
     if request.stream {
-        return stream_response(response, input_estimate, ping_interval);
+        return stream_response(response, &request.model, input_estimate, ping_interval);
     }
     let bytes = match axum::body::to_bytes(response.into_body(), MAX_BODY).await {
         Ok(bytes) => bytes,
@@ -251,7 +281,12 @@ pub async fn create_message(
         }
     };
     match serde_json::from_slice::<ChatCompletionResponse>(&bytes) {
-        Ok(completion) => Json(to_anthropic_response(&completion)).into_response(),
+        Ok(mut completion) => {
+            // The client is told the name it asked for, not the tier that name was mapped to.
+            completion.model = request.model;
+            completion.served_model = None;
+            Json(to_anthropic_response(&completion)).into_response()
+        }
         Err(error) => anthropic_error(
             StatusCode::BAD_GATEWAY,
             "api_error",
@@ -377,10 +412,13 @@ pub fn to_chat_request(request: &MessagesRequest) -> ChatCompletionRequest {
         // OpenAI callers, not to a caller that never asked for it.
         temperature: request.temperature.unwrap_or(1.0),
         tool_choice: tool_choice(request.tool_choice.as_ref()),
-        tools: request
-            .tools
-            .as_ref()
-            .map(|tools| tools.iter().map(to_tool_spec).collect()),
+        tools: request.tools.as_ref().map(|tools| {
+            tools
+                .iter()
+                .filter(|tool| tool.runs_on_the_client())
+                .map(to_tool_spec)
+                .collect()
+        }),
         reasoning_effort,
     }
 }
@@ -390,7 +428,7 @@ pub fn to_chat_request(request: &MessagesRequest) -> ChatCompletionRequest {
 /// A client that sends neither `thinking` nor an effort field keeps the historical default
 /// (`false`, `None`), so the upstream payload is byte-identical to before. `thinking: disabled`
 /// or an effort of `none` turns reasoning off explicitly; `thinking: enabled` or a valid effort
-/// turns it on, defaulting to `high` when only the switch is present (the provider's own
+/// turns it on (so does `thinking: adaptive`), defaulting to `high` when only the switch is present (the provider's own
 /// default). Effort values map into the provider vocabularies: `minimal`/`low` → `low`,
 /// `medium` → `high` (no provider dialect accepts `medium`; measured 400 expected
 /// `xhigh`/`high`/`low`/`off`), `high`/`max`/`xhigh` → `high`.
@@ -413,7 +451,7 @@ fn reasoning_controls(request: &MessagesRequest) -> (bool, Option<String>) {
     if effort.as_deref() == Some("none") || thinking.as_deref() == Some("disabled") {
         return (false, Some("none".to_owned()));
     }
-    if thinking.as_deref() == Some("enabled") || effort.is_some() {
+    if matches!(thinking.as_deref(), Some("enabled" | "adaptive")) || effort.is_some() {
         return (true, Some(effort.unwrap_or_else(|| "high".to_owned())));
     }
     (false, None)
@@ -470,6 +508,7 @@ fn append_message(message: &AnthropicMessage, out: &mut Vec<ChatMessage>) {
                         tool_results.push((tool_use_id.clone(), tool_result_text(content.as_ref())))
                     }
                     ContentBlock::Thinking { thinking, .. } => reasoning.push(thinking.clone()),
+                    ContentBlock::RedactedThinking {} => {}
                 }
             }
         }
@@ -679,9 +718,17 @@ fn stop_reason(finish_reason: Option<&str>) -> &'static str {
 /// While the upstream has not produced its first chunk (a long prefill), the stream emits an
 /// Anthropic `event: ping` every `ping_interval` so the client's first-response/idle watchdog
 /// sees traffic; pings stop once `message_start` has been emitted.
-fn stream_response(upstream: Response, input_estimate: i64, ping_interval: Duration) -> Response {
+///
+/// `model` is the name the client asked for; every event carries it, not the tier it was mapped to.
+fn stream_response(
+    upstream: Response,
+    model: &str,
+    input_estimate: i64,
+    ping_interval: Duration,
+) -> Response {
     let body = upstream.into_body().into_data_stream();
     let state = StreamState {
+        model: model.to_owned(),
         input_tokens: input_estimate.max(1),
         ..StreamState::default()
     };
@@ -715,7 +762,7 @@ fn stream_response(upstream: Response, input_estimate: i64, ping_interval: Durat
                                 done = true;
                             }
                             None => {
-                                state.finish(&mut out);
+                                state.close(&mut out);
                                 done = true;
                             }
                         },
@@ -732,7 +779,7 @@ fn stream_response(upstream: Response, input_estimate: i64, ping_interval: Durat
                             done = true;
                         }
                         None => {
-                            state.finish(&mut out);
+                            state.close(&mut out);
                             done = true;
                         }
                     }
@@ -797,7 +844,20 @@ impl StreamState {
                 self.finish(out);
                 continue;
             }
-            if let Ok(chunk) = serde_json::from_str::<ChatCompletionChunk>(payload) {
+            let Ok(value) = serde_json::from_str::<Value>(payload) else {
+                continue;
+            };
+            // The router reports a failure after the response head as an `error` frame. Dropping
+            // it would end the turn as an empty success, and the client would never retry.
+            if let Some(error) = value.get("error").filter(|error| !error.is_null()) {
+                let message = error
+                    .get("message")
+                    .and_then(Value::as_str)
+                    .unwrap_or("the upstream stream failed");
+                self.fail(message, out);
+                continue;
+            }
+            if let Ok(chunk) = serde_json::from_value::<ChatCompletionChunk>(value) {
                 self.chunk(&chunk, out);
             }
         }
@@ -807,7 +867,7 @@ impl StreamState {
         if !chunk.id.is_empty() {
             self.id = chunk.id.clone();
         }
-        if !chunk.model.is_empty() {
+        if self.model.is_empty() {
             self.model = chunk.model.clone();
         }
         self.start(out);
@@ -1037,7 +1097,19 @@ impl StreamState {
         self.finished = true;
     }
 
+    /// The upstream body closed. The router ends every complete answer with `[DONE]`, so a close
+    /// without it is an answer cut off in the middle, not a finished turn.
+    fn close(&mut self, out: &mut VecDeque<Bytes>) {
+        self.fail(
+            "the upstream stream ended before the answer was complete",
+            out,
+        );
+    }
+
     fn fail(&mut self, message: &str, out: &mut VecDeque<Bytes>) {
+        if self.finished {
+            return;
+        }
         push_event(
             out,
             "error",
@@ -1459,5 +1531,74 @@ mod tests {
         out.clear();
         state.ping(&mut out);
         assert!(out.is_empty(), "no ping may follow message_stop");
+    }
+
+    /// @verify=TIER.8
+    #[test]
+    fn an_upstream_error_frame_ends_the_stream_with_an_error_event() {
+        let mut state = StreamState::default();
+        let mut out = VecDeque::new();
+        state.feed(
+            b"data: {\"error\":{\"message\":\"prompt too long\",\"type\":\"upstream_error\"}}\n\ndata: [DONE]\n\n",
+            &mut out,
+        );
+        state.close(&mut out);
+        let text: String = out
+            .iter()
+            .map(|frame| String::from_utf8_lossy(frame).into_owned())
+            .collect();
+        assert_eq!(text.matches("event: error").count(), 1, "{text}");
+        assert!(text.contains("prompt too long"), "{text}");
+        assert!(!text.contains("message_stop"), "{text}");
+    }
+
+    #[test]
+    fn a_stream_cut_off_in_the_middle_is_an_error_and_a_finished_one_is_not() {
+        let mut state = StreamState::default();
+        let mut out = VecDeque::new();
+        state.close(&mut out);
+        assert_eq!(out.len(), 1);
+        assert!(String::from_utf8_lossy(&out[0]).contains("event: error"));
+
+        let mut state = StreamState::default();
+        let mut out = VecDeque::new();
+        state.feed(b"data: [DONE]\n\n", &mut out);
+        let finished = out.len();
+        state.close(&mut out);
+        assert_eq!(out.len(), finished);
+    }
+
+    #[test]
+    fn a_claude_code_turn_with_adaptive_and_redacted_thinking_is_accepted() {
+        let request = parse(
+            r#"{"model":"m","thinking":{"type":"adaptive"},
+                "tools":[{"name":"Read","input_schema":{"type":"object"}},
+                         {"type":"web_search_20250305","name":"web_search"}],
+                "messages":[
+                    {"role":"assistant","content":[
+                        {"type":"redacted_thinking","data":"abc"},
+                        {"type":"text","text":"hello"}]},
+                    {"role":"user","content":"hi"}]}"#,
+        );
+        assert!(unsupported_tools(&request).is_none());
+        let chat = to_chat_request(&request);
+        assert!(chat.enable_reasoning);
+        assert_eq!(chat.messages[0].content, json!("hello"));
+        let tools = chat.tools.expect("the client's own tool");
+        assert_eq!(tools.len(), 1);
+        assert_eq!(tools[0].function.name, "Read");
+    }
+
+    #[test]
+    fn a_request_with_only_server_side_tools_is_refused() {
+        let request = parse(
+            r#"{"model":"m","tools":[{"type":"web_search_20250305","name":"web_search"}],
+                "messages":[{"role":"user","content":"search"}]}"#,
+        );
+        assert!(
+            unsupported_tools(&request)
+                .expect("a refusal")
+                .contains("web_search")
+        );
     }
 }

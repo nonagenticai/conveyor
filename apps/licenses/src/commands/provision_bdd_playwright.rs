@@ -12,7 +12,7 @@
 //! |---|---|
 //! | tenant | `01a1ff14-338d-7293-93ea-28e5e17ac4b0` name `netcare`, kind `customer`, owner `platform` |
 //! | app | `bdd_playwright`, audience `platform`, issuer `platform` |
-//! | plan | `standard` on that app: 1M quota + 50M tokens/month, 600 rpm / burst 60 |
+//! | plan | `standard` on that app: 1M quota + 1B tokens/month, 600 rpm / burst 60 |
 //! | bundle | `bdd-playwright` (ensurer `platform`) containing that app |
 //! | licence | tenant-level licence for `(netcare, bdd_playwright)` on the bundle, via the shared
 //!   `db::bundle_ensure_apply::plan_and_apply_with` decision/write path |
@@ -48,7 +48,7 @@ pub const PLAN_CODE: &str = "standard";
 pub const PLAN_NAME: &str = "Standard";
 pub const PLAN_DESCRIPTION: &str = "Default per-tenant plan for the bdd_playwright package.";
 pub const QUOTA_MONTHLY: i32 = 1_000_000;
-pub const TOKEN_BUDGET_MONTHLY: i32 = 50_000_000;
+pub const TOKEN_BUDGET_MONTHLY: i32 = 1_000_000_000;
 pub const RATE_LIMIT_RPM: i32 = 600;
 pub const RATE_LIMIT_BURST: i32 = 60;
 pub const BUNDLE_KEY: &str = "bdd-playwright";

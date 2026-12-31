@@ -1,12 +1,12 @@
 //! Served model-alias drift check (conveyor#3077).
 //!
 //! `seed/model-aliases.json` mirrors the estate inference-router's providers configmap, whose
-//! served aliases were measured on 2026-12-18 as `local-llm`, `tier-low`, `tier-flash`,
-//! `tier-medium`, `tier-high`, `small`, `medium` and `large`. The seed mirror and this canonical
+//! served aliases are `local-llm`, the tiers `small`, `medium`, `large` and `extra-large`, and the
+//! older names `tier-low`, `tier-flash`, `tier-medium` and `tier-high`. The seed mirror and this canonical
 //! set move together; a missing or extra alias fails here.
 
 /// @verify=SEEDALIAS.1 — the seed served aliases match the router/configmap served set, including
-/// the human-facing small/medium/large identifiers and the retained local-llm/tier-* aliases.
+/// the small/medium/large/extra-large tiers and the retained local-llm/tier-* aliases.
 #[test]
 fn seed_model_aliases_match_the_router_served_set() {
     let mut served =
@@ -21,13 +21,14 @@ fn seed_model_aliases_match_the_router_served_set() {
         "small",
         "medium",
         "large",
+        "extra-large",
     ];
     expected.sort();
     assert_eq!(
         served, expected,
         "seed/model-aliases.json drifted from the router providers configmap served set"
     );
-    for alias in ["small", "medium", "large", "local-llm"] {
+    for alias in ["small", "medium", "large", "extra-large", "local-llm"] {
         assert!(
             served.iter().any(|candidate| candidate == alias),
             "{alias} must remain a served alias"

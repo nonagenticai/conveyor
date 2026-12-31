@@ -995,4 +995,25 @@ mod tests {
             .expect("BLOG-PROGRAMME is a definition project");
         assert_eq!(blog.adm_phase, None, "its phase is deferred to the install");
     }
+
+    /// conveyor#4627: a refresh merges the seed's keys over the row, so a seed that named a start
+    /// or closure key would overwrite what the project's own lifecycle recorded.
+    /// @verify=CLOSEFACT.5
+    #[test]
+    fn the_seed_names_no_closure_or_start_key() {
+        use conveyor_domain::project_meta::{MetaOwner, foreign_key};
+
+        let export: Value = serde_json::from_str(PROGRAMME_EXPORT).expect("the seed parses");
+        let projects = export["projects"].as_array().expect("a projects list");
+        assert!(!projects.is_empty());
+        for project in projects {
+            let meta = project["meta"].as_object().expect("a meta object");
+            assert_eq!(
+                foreign_key(meta, Some(MetaOwner::Programme)),
+                None,
+                "{}",
+                project["key"]
+            );
+        }
+    }
 }

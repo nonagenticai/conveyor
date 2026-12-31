@@ -464,7 +464,7 @@ test("[four-state][error] @verify=CU8.4 a failed Motivation & Strategy read is t
   await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
-test("[four-state][empty] an empty tenant's Motivation & Strategy tab says no published model, never a fixture", async ({
+test("[four-state][empty] @verify=ARCHPK.17 an empty tenant's Motivation & Strategy tab says no published model, never a fixture", async ({
   page,
   context,
   baseURL,
@@ -481,7 +481,8 @@ test("[four-state][empty] an empty tenant's Motivation & Strategy tab says no pu
   await expect(tab.locator(".problem")).toHaveCount(0);
 });
 
-test("[four-state][refusal] a refused benefit trace shows the server's refusal verbatim, never a guessed path", async ({
+// The 404 is answered in the browser: this proves what the screen shows, not that the server refuses.
+test("[four-state][refusal] @verify=ARCHPK.18 a benefit trace answered with 404 shows the refusal verbatim, never a guessed path", async ({
   page,
   request,
 }) => {

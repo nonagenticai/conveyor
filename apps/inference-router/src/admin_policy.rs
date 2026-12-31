@@ -56,7 +56,6 @@ impl RegisteredCredential {
 
 pub type CredentialMap = BTreeMap<Uuid, RegisteredCredential>;
 
-const TIERS: [&str; 3] = ["small", "medium", "high"];
 const SETUPS: [&str; 3] = ["local", "owner_commercial", "byo"];
 const KINDS: [&str; 3] = ["platform", "owner", "byo"];
 
@@ -179,6 +178,7 @@ pub struct PolicyDocument {
     )]
     #[allow(dead_code)]
     _legacy_byo_mode: Option<serde_json::Value>,
+    #[serde(deserialize_with = "crate::tiers::policy_tiers")]
     pub tiers: BTreeMap<String, Vec<Hop>>,
     #[serde(default = "nearest_larger")]
     pub tier_inheritance: String,
@@ -349,7 +349,8 @@ fn structural(doc: &Value, out: &mut Vec<Violation>) -> bool {
         Some(tiers) => {
             for (tier, hops) in tiers {
                 let path = format!("tiers.{tier}");
-                if !TIERS.contains(&tier.as_str()) {
+                let doubled = tier == "high" && tiers.contains_key("large");
+                if doubled || crate::tiers::policy_key(tier).is_none() {
                     out.push(Violation::new(path, "invalid"));
                     ok = false;
                     continue;
@@ -553,7 +554,7 @@ fn semantic(
     out: &mut Vec<Violation>,
 ) {
     let tier_count = doc.tiers.len();
-    if !(1..=3).contains(&tier_count) {
+    if !(1..=crate::tiers::TIERS.len()).contains(&tier_count) {
         out.push(Violation::new("tiers", "tier_count"));
     }
     let kind_allowed = |kind: &str| -> bool {
@@ -1023,7 +1024,7 @@ mod tests {
 
     #[test]
     fn the_semantic_rules_match_the_reference() {
-        // One to three tiers are accepted for local; a fourth and zero are refused.
+        // One to four tiers are accepted for local; zero is refused.
         let mut three = local_doc();
         three["tiers"]["small"] = json!([{
             "target": {"kind": "platform", "provider": "pgx-local"},
@@ -1033,8 +1034,17 @@ mod tests {
             "target": {"kind": "platform", "provider": "pgx-local"},
             "model": "local-llm"
         }]);
-        let (_, violations) = validate(&three, &["pgx-local".to_owned()]);
+        let (parsed, violations) = validate(&three, &["pgx-local".to_owned()]);
         assert!(violations.is_empty(), "{violations:?}");
+        // `high` is the earlier name of `large`; it is stored under the current one.
+        assert!(parsed.expect("parsed").tiers.contains_key("large"));
+        let mut four = three.clone();
+        four["tiers"]["extra-large"] = four["tiers"]["high"].clone();
+        let (_, violations) = validate(&four, &["pgx-local".to_owned()]);
+        assert!(violations.is_empty(), "{violations:?}");
+        four["tiers"]["large"] = four["tiers"]["high"].clone();
+        let (_, violations) = validate(&four, &["pgx-local".to_owned()]);
+        assert!(violations.iter().any(|v| v.path == "tiers.high"));
         let mut zero = local_doc();
         zero["tiers"] = json!({});
         let (_, violations) = validate(&zero, &["pgx-local".to_owned()]);

@@ -126,9 +126,11 @@ pub async fn evaluate_gate(
 
     // Pinned / tenant-policy-routed first, matching `decide_gate` precedence: those requests
     // must never consume the holdout control arm or call Laya.
-    let pinned = x_provider
-        .map(str::trim)
-        .is_some_and(|provider| !provider.is_empty());
+    // A caller that names a tier has made the choice this gate would make.
+    let pinned = crate::tiers::named(&request.model).is_some()
+        || x_provider
+            .map(str::trim)
+            .is_some_and(|provider| !provider.is_empty());
     if pinned || policy_routed {
         let reason = if pinned { "pinned" } else { "policy_refused" };
         let decision = stay_decision(policy.version, reason);
