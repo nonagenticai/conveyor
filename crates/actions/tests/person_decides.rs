@@ -1081,20 +1081,22 @@ async fn a_closure_decision_is_tied_to_the_closure_review_revision() {
     assert_eq!(status, 200, "approved and unchanged closes: {body}");
 
     // An edit after the approval changes the document's revision/content hash: the close refuses.
-    let edited = closable_project(&pg, &running, &seeded).await;
-    let edited_gate = closure_gate(&pg, &edited).await;
+    // A second fixture has its own tenant database (delegation_ref creates the P0 project once).
+    let (edit_pg, edit_running, edit_seeded) = fixture().await;
+    let edited = closable_project(&edit_pg, &edit_running, &edit_seeded).await;
+    let edited_gate = closure_gate(&edit_pg, &edited).await;
     let (document_id, version): (Uuid, i64) = sqlx::query_as(
         "SELECT id, version FROM document
           WHERE tenant_id = $1 AND project_id = $2::uuid AND category = 'closure-review'
             AND published_at IS NOT NULL AND status = 'active'
           ORDER BY updated_at DESC, id DESC LIMIT 1",
     )
-    .bind(seeded.tenant_id)
+    .bind(edit_seeded.tenant_id)
     .bind(&edited)
-    .fetch_one(&pg.super_pool)
+    .fetch_one(&edit_pg.super_pool)
     .await
     .expect("the project's published closure review");
-    let (status, body) = running
+    let (status, body) = edit_running
         .invoke(
             "documents.update",
             TOKEN,
@@ -1110,16 +1112,16 @@ async fn a_closure_decision_is_tied_to_the_closure_review_revision() {
         )
         .await;
     assert_eq!(status, 200, "edit the closure review: {body}");
-    let before = decision_rows(&pg, edited_gate).await;
-    let (status, body) = close(&pg, &running, &seeded, &edited).await;
+    let before = decision_rows(&edit_pg, edited_gate).await;
+    let (status, body) = close(&edit_pg, &edit_running, &edit_seeded, &edited).await;
     assert_eq!(
         status, 409,
         "an edited closure review makes the decision stale: {body}"
     );
     assert_eq!(body["type"], "closure_document_stale", "{body}");
-    assert_eq!(project_status(&running, &edited).await, "active");
+    assert_eq!(project_status(&edit_running, &edited).await, "active");
     assert_eq!(
-        decision_rows(&pg, edited_gate).await,
+        decision_rows(&edit_pg, edited_gate).await,
         before,
         "the stored decision stays as it was"
     );
