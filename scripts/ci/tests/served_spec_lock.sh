@@ -54,14 +54,18 @@ else
   bad "checks-lint has no upload-artifact step"
 fi
 
-# LOCKW.2: one source — both local gates call the same file, and checks-fast runs this fixture.
-for gate in scripts/ci/gate-affected.sh scripts/ci/gate.sh; do
-  if grep -q 'scripts/ci/served-spec-lock.sh' "$gate"; then
-    ok
-  else
-    bad "$gate does not call the shared script"
-  fi
-done
+# LOCKW.2: one source — the full gate calls the same file, and checks-fast runs this fixture. The
+# diff-scoped gate compiles nothing, so it says the lock is not proved there.
+if grep -q 'scripts/ci/served-spec-lock.sh' scripts/ci/gate.sh; then
+  ok
+else
+  bad "scripts/ci/gate.sh does not call the shared script"
+fi
+if grep -q "check 1c: NOT PROVED HERE" scripts/ci/gate-affected.sh; then
+  ok
+else
+  bad "gate-affected.sh does not say the lock is not proved there"
+fi
 if grep -q 'bash scripts/ci/tests/served_spec_lock.sh' .github/workflows/ci-public.yml; then
   ok
 else

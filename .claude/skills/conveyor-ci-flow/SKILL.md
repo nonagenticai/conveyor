@@ -74,8 +74,8 @@ push to a `wp/**` branch runs only the free `preflight.yml` trigger, and a same-
 
 **No local Rust compilation.** The compile/lint verdict is `preflight.yml`: it runs
 automatically on a push to `issue/**`, `lane/**`, `slice/**`, `wp/**` (the free GitHub-hosted compile
-loop; it writes no required status and runs fmt + clippy only, no tests and no service images
-— docs/scripts-only diffs exit 0 without compiling; #3332), or `gh workflow run preflight.yml
+loop; it writes no required status and runs fmt + clippy only, on every diff, no tests and no
+service images; #3332), or `gh workflow run preflight.yml
 --ref <branch>`. `wp/**` is the preflight trigger for work-package branches (owner direction
 2026-12-27, ADR 0043; landed in #3832). Read one
 bounded conclusion (≤10 min). `~/.claude/scripts/cargo-guard.py` is

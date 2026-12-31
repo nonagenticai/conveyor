@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# live_acceptance_job.sh — offline harness for the #2954 post-merge live acceptance job.
+# live_acceptance_job.sh — offline harness for the #2954 post-merge live acceptance command.
 #
 # @verify=LIVEJOB.1 — a missing operator transport secret is a named refusal (exit 2), never a
 #   silent pass.
 # @verify=LIVEJOB.2 — a deployed CONVEYOR_GIT_SHA that differs from the merge commit is a named
 #   refusal (exit 3).
-# @verify=LIVEJOB.3 — the workflow declares the dispatch-only live-acceptance job, runs both
-#   live proofs (apply-agent-wiring.py and coding_live_proof.sh), and the preflight passes when
-#   the deployed sha equals the merge commit.
+# @verify=LIVEJOB.3 — the command runs both live proofs (apply-agent-wiring.py and
+#   coding_live_proof.sh), and the preflight passes when the deployed sha equals the merge commit.
+# @verify=cikey.3 — it stays an operator's command: no workflow runs it (conveyor#4637).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -55,24 +55,27 @@ else
   bad "LIVEJOB.2 expected exit 3 naming both shas; got exit $rc: $out"
 fi
 
-# LIVEJOB.3 — matching deployed sha passes preflight; workflow declares the job and both proofs.
+# LIVEJOB.3 — matching deployed sha passes preflight; the command runs both proofs.
 set +e
 out="$(CONVEYOR_SSH_KEY=dummy CONVEYOR_HOST=test@example.invalid EXPECTED_SHA=abc TENANT=nonagentic \
   ACTOR_ID=x RUNNER_TEMP="$tmp" LIVE_ACCEPTANCE_KUBECTL_CMD="$fake_kubectl" \
   FAKE_DEPLOYED_SHA=abc bash scripts/ci/live_acceptance.sh --preflight 2>&1)"
 rc=$?
 set -e
-wf=.github/workflows/acceptance.yml
-wf_ok=1
-grep -q "^  live-acceptance:" "$wf" || wf_ok=0
-grep -q "github.event_name == 'workflow_dispatch'" "$wf" || wf_ok=0
-grep -q "scripts/ci/live_acceptance.sh" "$wf" || wf_ok=0
-grep -q "apply-agent-wiring.py" scripts/ci/live_acceptance.sh || wf_ok=0
-grep -q "coding_live_proof.sh" scripts/ci/live_acceptance.sh || wf_ok=0
-if [ "$rc" -eq 0 ] && grep -q "ok: LIVE.ACCEPT.PREFLIGHT" <<<"$out" && [ "$wf_ok" -eq 1 ]; then
-  ok "LIVEJOB.3 preflight passes and the workflow declares the live-acceptance job"
+proofs=1
+grep -q "apply-agent-wiring.py" scripts/ci/live_acceptance.sh || proofs=0
+grep -q "coding_live_proof.sh" scripts/ci/live_acceptance.sh || proofs=0
+if [ "$rc" -eq 0 ] && grep -q "ok: LIVE.ACCEPT.PREFLIGHT" <<<"$out" && [ "$proofs" -eq 1 ]; then
+  ok "LIVEJOB.3 preflight passes and the command runs both proofs"
 else
-  bad "LIVEJOB.3 rc=$rc wf_ok=$wf_ok out=$out"
+  bad "LIVEJOB.3 rc=$rc proofs=$proofs out=$out"
+fi
+
+# cikey.3 — no workflow runs the command.
+if grep -rq "live_acceptance" .github/workflows; then
+  bad "cikey.3 a workflow runs the live acceptance, which needs an administrator key"
+else
+  ok "cikey.3 the live acceptance is an operator's command; no workflow runs it"
 fi
 
 if [ "$fail" -ne 0 ]; then

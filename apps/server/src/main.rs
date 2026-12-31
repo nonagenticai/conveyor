@@ -17,8 +17,8 @@ use tokio::net::TcpListener;
 use uuid::Uuid;
 
 use conveyor_server::{
-    admin, bus_relay, export, programme_export, record_worker, seed, session, shutdown,
-    slot_sync_relay, snapshot, telemetry, worker,
+    admin, andon_refresh, bus_relay, export, programme_export, record_worker, seed, session,
+    shutdown, slot_sync_relay, snapshot, telemetry, worker,
 };
 
 #[derive(Debug, Parser)]
@@ -917,6 +917,8 @@ async fn serve() -> Result<(), RunError> {
     // `slot_sync_outbox` row in their own transaction, and this task pushes pending rows to
     // strata on a short cadence (DB row claims + owner advisory locks make it replica-safe).
     slot_sync_relay::spawn(state.pool.clone());
+    // The per-tenant gauges are refreshed beside the listener, so a scrape never waits for them.
+    andon_refresh::spawn(state.metrics.clone(), state.pool.clone());
     let listener = TcpListener::bind(bind_addr).await?;
     tracing::info!(addr = %listener.local_addr()?, dev_auth, "listening");
     axum::serve(listener, app(state))
