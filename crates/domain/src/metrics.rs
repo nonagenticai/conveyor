@@ -142,6 +142,12 @@ pub fn current_level(states: &[LevelState]) -> Option<(MaturityLevel, i64)> {
     current
 }
 
+/// Whether two minimums are the same number. The JSON reader can be off in the last place of a
+/// value below 1e-6, so a stored minimum need not come back bit for bit.
+fn same_minimum(recorded: f64, proposed: f64) -> bool {
+    (recorded - proposed).abs() <= 4.0 * f64::EPSILON * recorded.abs().max(proposed.abs())
+}
+
 /// The metrics whose minimum is added, changed or removed when `proposed` replaces `recorded`,
 /// sorted. A level with no recorded version has every proposed metric in it.
 pub fn changed_metrics<'a>(
@@ -151,7 +157,12 @@ pub fn changed_metrics<'a>(
     let mut changed: Vec<&str> = recorded
         .keys()
         .chain(proposed.keys())
-        .filter(|name| recorded.get(*name) != proposed.get(*name))
+        .filter(
+            |name| match (recorded.get(name.as_str()), proposed.get(name.as_str())) {
+                (Some(recorded), Some(proposed)) => !same_minimum(*recorded, *proposed),
+                _ => true,
+            },
+        )
         .map(String::as_str)
         .collect();
     changed.sort_unstable();
@@ -282,6 +293,16 @@ mod tests {
         );
         assert!(changed_metrics(&recorded, &recorded).is_empty());
         assert_eq!(changed_metrics(&BTreeMap::new(), &proposed).len(), 3);
+    }
+
+    #[test]
+    fn only_a_last_place_difference_is_the_same_minimum() {
+        let minimum = 7.610019612995304e-10_f64;
+        assert!(same_minimum(minimum, minimum.next_up()));
+        assert!(same_minimum(0.0, 0.0));
+        assert!(!same_minimum(0.0, f64::MIN_POSITIVE));
+        assert!(!same_minimum(minimum, minimum * (1.0 + 1e-14)));
+        assert!(!same_minimum(0.8, 0.800_000_000_001));
     }
 
     #[test]
