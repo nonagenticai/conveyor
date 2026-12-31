@@ -1856,3 +1856,98 @@ async fn a_threshold_update_without_measured_evidence_is_refused() {
         "the stored threshold is unchanged"
     );
 }
+
+/// `metrics.threshold_update` refused for want of a crossing measurement.
+async fn uncrossed(running: &support::Running, level: &str, metrics: Value) {
+    let (status, body) = running
+        .invoke(
+            "metrics.threshold_update",
+            TOKEN,
+            json!({"level": level, "metrics": metrics}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{metrics}: {body}");
+    assert_eq!(body["type"], "threshold_not_crossed", "{body}");
+}
+
+/// The stored versions of one level, oldest first.
+async fn stored_thresholds(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    level: &str,
+) -> Vec<(i64, Value)> {
+    sqlx::query_as(
+        "SELECT version, metrics FROM metric_threshold
+          WHERE tenant_id = $1 AND level = $2 ORDER BY version",
+    )
+    .bind(seeded.tenant_id)
+    .bind(level)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the stored thresholds")
+}
+
+/// Evidence that exists but sits on one side of both minimums does not carry the change.
+// @verify=T11-RQ09.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_threshold_change_needs_a_measurement_that_crosses_it() {
+    let (pg, running, seeded) = fixture().await;
+    for _ in 0..5 {
+        approval(&pg, &seeded, "quality_gate", false, true).await;
+    }
+    threshold(&running, "C1", json!({"approvals.approval_rate": 0.8})).await;
+    threshold(&running, "C2", json!({"runs.total": 1})).await;
+
+    // Every approval passed (1.0), and no run exists: neither figure lies between the minimums.
+    uncrossed(&running, "C1", json!({"approvals.approval_rate": 0.9})).await;
+    uncrossed(&running, "C1", json!({"approvals.decided": 1})).await;
+    uncrossed(&running, "C2", json!({"runs.total": 2})).await;
+    assert_eq!(
+        stored_thresholds(&pg, &seeded, "C1").await,
+        vec![(1, json!({"approvals.approval_rate": 0.8}))]
+    );
+    assert_eq!(
+        stored_thresholds(&pg, &seeded, "C2").await,
+        vec![(1, json!({"runs.total": 1.0}))]
+    );
+
+    // One rejection measures 0.833, which meets 0.8 and misses 0.9.
+    approval(&pg, &seeded, "quality_gate", true, true).await;
+    let raised = threshold(&running, "C1", json!({"approvals.approval_rate": 0.9})).await;
+    assert_eq!(raised["version"], 2, "{raised}");
+    // The same figure misses the recorded 0.9, so the level may drop that metric.
+    let replaced = threshold(&running, "C1", json!({"approvals.decided": 1})).await;
+    assert_eq!(replaced["version"], 3, "{replaced}");
+    // An unchanged minimum needs no crossing.
+    let repeated = threshold(&running, "C1", json!({"approvals.decided": 1})).await;
+    assert_eq!(repeated["version"], 4, "{repeated}");
+}
+
+/// A benefits figure is measured per programme; one programme that crosses is enough.
+// @verify=T11-RQ09.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_benefits_threshold_moves_on_one_programmes_crossing_figure() {
+    let (pg, running, seeded) = fixture().await;
+    let single = programme(&pg, &seeded).await;
+    benefit(&pg, &seeded, single, "B1", None, Some(json!({"value": 1}))).await;
+    threshold(&running, "C3", json!({"benefits.planned": 3})).await;
+    uncrossed(&running, "C3", json!({"benefits.planned": 2})).await;
+
+    let double = programme(&pg, &seeded).await;
+    for reference in ["B2", "B3"] {
+        benefit(
+            &pg,
+            &seeded,
+            double,
+            reference,
+            None,
+            Some(json!({"value": 1})),
+        )
+        .await;
+    }
+    let lowered = threshold(&running, "C3", json!({"benefits.planned": 2})).await;
+    assert_eq!(lowered["version"], 2, "{lowered}");
+}
