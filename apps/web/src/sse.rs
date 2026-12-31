@@ -105,6 +105,7 @@ pub fn subscribe_reported(
     let controller = AbortController::new().map_err(js)?;
     let signal = controller.signal();
     on_state(StreamState::Connecting);
+    let mut client = client;
     wasm_bindgen_futures::spawn_local(async move {
         let mut last_id = last;
         let mut backoff = 1_000i32;
@@ -123,12 +124,32 @@ pub fn subscribe_reported(
                     }
                 }
                 Err(ApiError::Network(_)) if signal.aborted() => break,
+                Err(ApiError::Unauthenticated) if !signal.aborted() => {
+                    // 401 on the stream: the single-flight refresh (or OIDC redirect) the
+                    // shell's handler runs settles the generation. On a renewed token re-open
+                    // immediately with the same Last-Event-ID; a recovery that ends without a
+                    // token is a refusal (D94) and stops the retry loop.
+                    let since = api::recovery_generation();
+                    api::report_unauthorized();
+                    on_state(StreamState::Stale);
+                    match api::wait_for_recovery(since).await {
+                        Some(token) => {
+                            client.token = Some(token);
+                            backoff = 1_000;
+                            continue;
+                        }
+                        None => {
+                            on(Err(ApiError::Unauthenticated));
+                            on_state(StreamState::Stale);
+                            break;
+                        }
+                    }
+                }
                 Err(error) => {
-                    // D94: a refused subscription (403) or an unauthenticated one (401) is a
-                    // refusal, not a transient drop. It is reported once and the retry loop
-                    // stops; a transient error still backs off and reconnects.
-                    let refused =
-                        matches!(&error, ApiError::Forbidden(_) | ApiError::Unauthenticated);
+                    // D94: a refused subscription (403) is a refusal, not a transient drop. It
+                    // is reported once and the retry loop stops; a transient error still backs
+                    // off and reconnects.
+                    let refused = matches!(&error, ApiError::Forbidden(_));
                     on(Err(error));
                     on_state(StreamState::Stale);
                     if refused {

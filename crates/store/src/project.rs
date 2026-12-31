@@ -1241,6 +1241,9 @@ pub async fn copy_project_wbs_tx(
 
 /// Clone a project's draft row: copy its configuration metadata and nothing else.
 ///
+/// The source's start, closure and verdict keys stay behind
+/// ([`conveyor_domain::project_meta::not_copied`]): the copy starts its own lifecycle.
+///
 /// The caller copies the WBS after creating the cloned project's board (a work-package node
 /// needs a card on that board), so no node is written here.
 pub async fn clone_project_tx(
@@ -1258,8 +1261,7 @@ pub async fn clone_project_tx(
                               parent_project_id, child_position)
          SELECT $1, $2, $3, description, 'draft', programme_id, portfolio_id, tranche_id,
                 project_type_code, phase_code, $4, repo_url,
-                coalesce(meta, '{}'::jsonb) - 'start_state' - 'start_reason' - 'start_detail'
-                    - 'start_card_id' - 'start_run_id',
+                coalesce(meta, '{}'::jsonb) - $6::text[],
                 programme_stage, NULL, 0
            FROM project
           WHERE tenant_id = $1 AND id = $5
@@ -1272,6 +1274,7 @@ pub async fn clone_project_tx(
     .bind(name)
     .bind(owner_user_id)
     .bind(source_id)
+    .bind(conveyor_domain::project_meta::not_copied())
     .fetch_optional(&mut *conn)
     .await?;
     let row = row.ok_or(ProjectStoreError::NotFound)?;

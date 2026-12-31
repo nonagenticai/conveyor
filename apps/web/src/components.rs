@@ -144,7 +144,7 @@ pub fn Planned(title: String, detail: String) -> impl IntoView {
 /// cacheable — a write is a first fill, not a miss, and `unknown` is its own bucket.
 pub fn hit_rate(hits: i64, misses: i64) -> Option<f64> {
     let cached = hits + misses;
-    (cached > 0).then(|| hits as f64 / cached as f64)
+    (cached > 0).then_some(hits as f64 / cached as f64)
 }
 
 pub fn fmt_pct(value: Option<f64>) -> String {

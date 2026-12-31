@@ -121,7 +121,7 @@ mod tests {
     fn the_capture_parses_and_names_its_operations() {
         let document = lock().expect("the embedded capture parses");
         assert_eq!(document["openapi"], "3.1.0");
-        assert_eq!(document["paths"].as_object().expect("paths").len(), 38);
+        assert_eq!(document["paths"].as_object().expect("paths").len(), 41);
         assert_eq!(
             document["components"]["schemas"]
                 .as_object()
@@ -131,9 +131,10 @@ mod tests {
             36
         );
         let operations = operations(&document);
-        // 38 paths, 43 operations: providers/{name} carries GET, PUT and DELETE plus the six
-        // Laya admin routes added in conveyor#3199 and the five default-policy routes of #3234.
-        assert_eq!(operations.len(), 43);
+        // 41 paths, 47 operations: providers/{name} carries GET, PUT and DELETE plus the six
+        // Laya admin routes added in conveyor#3199, the five default-policy routes of #3234 and
+        // the four platform-model operations of #4604.
+        assert_eq!(operations.len(), 47);
         assert!(operations.contains("POST /api/chat/completions"));
         assert!(operations.contains("PUT /api/admin/laya-policies/default"));
         assert!(

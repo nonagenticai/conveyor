@@ -11,9 +11,15 @@ use uuid::Uuid;
 
 /// Every `active` tenant id, ordered for a deterministic poll.
 pub async fn active_ids(pool: &PgPool) -> Result<Vec<TenantId>, sqlx::Error> {
+    let mut conn = pool.acquire().await?;
+    active_ids_on(&mut conn).await
+}
+
+/// [`active_ids`] on a connection the caller already holds.
+pub async fn active_ids_on(conn: &mut PgConnection) -> Result<Vec<TenantId>, sqlx::Error> {
     let rows: Vec<(Uuid,)> =
         sqlx::query_as("SELECT id FROM tenant WHERE status = 'active' ORDER BY id")
-            .fetch_all(pool)
+            .fetch_all(&mut *conn)
             .await?;
     rows.into_iter()
         .map(|(id,)| TenantId::from_uuid(id).map_err(|e: IdError| sqlx::Error::Decode(Box::new(e))))

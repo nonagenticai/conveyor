@@ -55,7 +55,7 @@ def changed_files(args, repo: str) -> list[str]:
         return [p for p in args.files.split() if p]
     if args.range is not None:
         out = subprocess.run(
-            ["git", "diff", "--name-only", args.range],
+            ["git", "diff", "--name-only", "--no-renames", args.range],
             cwd=repo,
             capture_output=True,
             text=True,
@@ -65,7 +65,7 @@ def changed_files(args, repo: str) -> list[str]:
     base = args.base or "origin/main"
     head = args.head or "HEAD"
     out = subprocess.run(
-        ["git", "diff", "--name-only", f"{base}...{head}"],
+        ["git", "diff", "--name-only", "--no-renames", f"{base}...{head}"],
         cwd=repo,
         capture_output=True,
         text=True,
