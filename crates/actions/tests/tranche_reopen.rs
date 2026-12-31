@@ -2127,7 +2127,7 @@ async fn every_non_retired_tranche_is_work_authorised() {
         matches!(
             refused,
             Err(spine::PlanStoreError::Illegal(
-                spine::PlanError::TrancheNotAuthorised
+                conveyor_domain::spine::PlanError::TrancheNotAuthorised
             ))
         ),
         "a retired tranche is refused: {refused:?}"
@@ -2137,7 +2137,7 @@ async fn every_non_retired_tranche_is_work_authorised() {
 /// @verify=UNLOCK.6
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn terminal_close_ignores_retired_successor_tranches() {
-    let (pg, running, seeded, programme, delegation) = review_fixture().await;
+    let (pg, running, seeded, programme_id, delegation) = review_fixture().await;
     let mut tranches = Vec::new();
     for number in 0..18 {
         let state = if number < 13 {
@@ -2147,14 +2147,14 @@ async fn terminal_close_ignores_retired_successor_tranches() {
         } else {
             "retired"
         };
-        tranches.push(tranche(&pg, seeded.tenant_id, programme, number, state).await);
+        tranches.push(tranche(&pg, seeded.tenant_id, programme_id, number, state).await);
     }
     let last = tranches[13];
     let input = review_input(
         &pg,
         &running,
         &seeded,
-        programme,
+        programme_id,
         last,
         &delegation,
         "close",
