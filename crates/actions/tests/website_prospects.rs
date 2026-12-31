@@ -310,13 +310,15 @@ async fn a_qualified_prospect_is_a_crm_lead_with_its_outcome() {
     let prospect = found[0].0;
     let before = stored(&pg, prospect).await;
     let captured = capture_record(&pg, prospect).await;
+    let cards = crate::lead_capture::total(&pg, &seeded, "card").await;
 
     qualified(&running, prospect, true).await;
 
     // The prospect's own card is now the one CRM lead, with everything the visitor sent.
     let leads = crm_leads(&pg, seeded.tenant_id, "a@example.com").await;
     assert_eq!(leads, [prospect], "the prospect itself is the one CRM lead");
-    assert_eq!(crate::lead_capture::total(&pg, &seeded, "card").await, 1);
+    let now = crate::lead_capture::total(&pg, &seeded, "card").await;
+    assert_eq!(now, cards, "no card is added");
     assert_converted(&before, &stored(&pg, prospect).await);
     let lead = prospects(&pg, seeded.tenant_id, &reference).await;
     assert_eq!(lead.len(), 1, "the visitor's reference still finds it");
