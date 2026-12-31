@@ -85,10 +85,6 @@ impl<'a> ActionCaller<'a> {
         actor_id: Option<Uuid>,
     ) -> Result<Self, CallError> {
         let mut caller = Self::new_as(pool, tenant, app_key, actor_id).await?;
-        let mut conn = pool.acquire().await?;
-        if !store::approval::account_is_person_tx(&mut conn, caller.actor).await? {
-            return Err(CallError::NotPerson(caller.actor));
-        }
         caller.kind = "human";
         Ok(caller)
     }

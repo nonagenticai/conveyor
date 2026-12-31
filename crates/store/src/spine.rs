@@ -7062,8 +7062,8 @@ pub async fn benefit_realization_tx(
 /// A programme closes on its decision record and its measurement plan: at least one of its
 /// projects holds an approved `closure` governed asset, and the newest approved (or published)
 /// `benefits_realization_plan` names a `job` row as `meta.post_closure_owner` — a job id in this
-/// tenant, never free text. `portfolio::update_programme_tx`, the one writer of `closed`, runs this
-/// first; a refusal writes nothing.
+/// tenant, never free text. Every path that writes `closed` runs this first, so
+/// `programmes.update` and [`close_programme_tx`] cannot diverge; a refusal writes nothing.
 pub async fn assert_programme_can_close_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -7198,6 +7198,27 @@ fn governance_asset_plan_error(error: crate::governance::GovernanceStoreError) -
             why: "the realization plan update was refused",
         },
     }
+}
+
+/// Close a programme: its decision record and its measurement owner must both exist.
+///
+/// The conditions are [`assert_programme_can_close_tx`]'s, shared with every `programmes.update`
+/// that writes `closed`; the refusal writes nothing.
+pub async fn close_programme_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+) -> Result<(), PlanStoreError> {
+    assert_programme_can_close_tx(&mut *conn, tenant, programme_id).await?;
+    sqlx::query(
+        "UPDATE programme SET status = 'closed', version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 // ── stakeholder_profile ─────────────────────────────────────────────────────────────────

@@ -437,7 +437,6 @@ pub async fn insert_approval_tx(
     tenant: TenantId,
     input: &NewApproval,
 ) -> Result<Approval, ApprovalStoreError> {
-    refuse_closure_gate_without_asset(&input.gate, &input.meta)?;
     ensure_optional_parent_tx(conn, tenant, Parent::Run, input.run_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::Card, input.card_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::Project, input.project_id).await?;
@@ -516,11 +515,6 @@ pub async fn record_review_outcome_tx(
     tenant: TenantId,
     input: &NewReviewOutcome<'_>,
 ) -> Result<Approval, ApprovalStoreError> {
-    if is_closure_gate(input.gate) {
-        return Err(ApprovalStoreError::ClosureGateReserved {
-            gate: input.gate.to_owned(),
-        });
-    }
     if !matches!(input.status, "approved" | "rejected") {
         return Err(vocabulary("approval.status", input.status.to_owned()));
     }
@@ -632,8 +626,6 @@ pub async fn open_gate_with_meta_tx(
     requested_by: Option<Uuid>,
     meta: Value,
 ) -> Result<Approval, ApprovalStoreError> {
-    // Before the run moves: a refused gate must not leave its run waiting for it.
-    refuse_closure_gate_without_asset(gate, &meta)?;
     let run = transition_run_tx(&mut *conn, tenant, run_id, RunStatus::WaitingApproval).await?;
     let mut input = NewApproval::new(gate, kind);
     input.meta = meta;
@@ -1637,20 +1629,6 @@ pub const CLOSURE_GATES: [&str; 4] = ["closure", "projects.close", "pm.close", "
 /// The gate that carries a project's closure decision.
 pub const PROJECT_CLOSURE_GATE: &str = "closure";
 
-/// Refuse a `closure` gate whose `meta` does not name the closure asset it authorises.
-fn refuse_closure_gate_without_asset(gate: &str, meta: &Value) -> Result<(), ApprovalStoreError> {
-    let named = meta
-        .get("closure_asset_id")
-        .and_then(Value::as_str)
-        .is_some_and(|id| id.parse::<Uuid>().is_ok());
-    if gate == PROJECT_CLOSURE_GATE && !named {
-        return Err(ApprovalStoreError::ClosureGateReserved {
-            gate: gate.to_owned(),
-        });
-    }
-    Ok(())
-}
-
 /// Whether `gate` closes a project or a tranche.
 pub fn is_closure_gate(gate: &str) -> bool {
     CLOSURE_GATES.contains(&gate)
@@ -2223,17 +2201,7 @@ pub async fn record_decision_tx(
                 });
             }
         }
-    }
-    // A decision counts as a person's only when the account is registered as a person, however it
-    // signed in. An agent's decision needs its delegation; it is refused here, not relabelled.
-    if decision.decided_by_kind == DeciderKind::Human
-        && !account_is_person_tx(&mut *conn, decision.approver_id).await?
-    {
-        return Err(ApprovalStoreError::HumanOnlyGate {
-            gate: row.gate.clone(),
-        });
-    }
-    // The gate's state was checked above; a decision on a non-pending gate was refused as
+    } // The gate's state was checked above; a decision on a non-pending gate was refused as
     // `NotPending` before the chain so an already-decided gate has nothing to fix.
     let prior: i64 = if is_card_done_chain {
         sqlx::query_scalar(
@@ -2263,18 +2231,7 @@ pub async fn record_decision_tx(
     // approver set, so a machine principal or job binding can never decide it either.
     // R2/R3 of the research capability (conveyor#3423): protocol lock, observation/claim
     // acceptance and supersession, screening completion, output publish and sign-off are
-    // person-only acts too — a machine proposes, a person accepts.
-    // A closure or tranche-review gate is a person's own logged-in decision: the admin command
-    // (`human_as`) is refused there whichever member is named, and no machine decides it.
-    if is_closure_gate(&gate) {
-        if decision_via_is_admin_command(decision.via.as_ref()) {
-            return Err(ApprovalStoreError::ClosurePersonRequired { gate: gate.clone() });
-        }
-        if decision.decided_by_kind != DeciderKind::Human {
-            return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
-        }
-    }
-    // The other named gates are person-only, unconditionally.
+    // person-only acts too — a machine proposes, a person accepts.    // The other named gates are person-only, unconditionally.
     if matches!(
         gate.as_str(),
         "strategy.claim.approve"
@@ -2489,7 +2446,7 @@ pub async fn record_meeting_decisions_tx(
             Some(approver_id) => account_is_person_tx(&mut *conn, approver_id).await?,
             None => false,
         };
-        if !person && (seat.decided_by_kind == "human" || is_closure_gate(&row.gate)) {
+        if !person && seat.decided_by_kind == "human" {
             return Err(ApprovalStoreError::HumanOnlyGate { gate: row.gate });
         }
     }

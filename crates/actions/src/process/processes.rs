@@ -596,9 +596,6 @@ async fn processes_publish(
         evals,
         procedure_evals,
     };
-    for step in &step_inputs {
-        crate::control::refuse_closure_gate_kind(step.gate_kind.as_deref(), ctx.action)?;
-    }
     validate_publish(&step_inputs, &publish_facts).map_err(publish_refusal)?;
 
     // S21 step 2: the plan projection. `validate_publish` refuses a reference that can never be

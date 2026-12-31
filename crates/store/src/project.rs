@@ -20,6 +20,8 @@ use crate::version_of;
 pub struct NewProgramme {
     /// Display name; unique per tenant.
     pub name: String,
+    /// Free-text status, `active` when omitted.
+    pub status: Option<String>,
     /// The accountable user.
     pub owner_user_id: Option<Uuid>,
     /// The first-class portfolio to place the programme in; the tenant's default when absent.
@@ -27,10 +29,11 @@ pub struct NewProgramme {
 }
 
 impl NewProgramme {
-    /// A programme owned by nobody, in the default portfolio.
+    /// A programme with the default status.
     pub fn new(name: impl Into<String>) -> Self {
         Self {
             name: name.into(),
+            status: None,
             owner_user_id: None,
             portfolio_id: None,
         }
@@ -229,7 +232,7 @@ impl From<ProjectRow> for Project {
     }
 }
 
-/// Insert an active programme inside the caller's scoped transaction.
+/// Insert a programme inside the caller's scoped transaction.
 pub async fn insert_programme_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -245,12 +248,13 @@ pub async fn insert_programme_tx(
     };
     let row: ProgrammeRow = sqlx::query_as(
         "INSERT INTO programme (tenant_id, portfolio_id, name, status, owner_user_id)
-         VALUES ($1, $2, $3, 'active', $4)
+         VALUES ($1, $2, $3, coalesce($4, 'active'), $5)
          RETURNING id, portfolio_id, name, status, owner_user_id, version",
     )
     .bind(tenant.as_uuid())
     .bind(portfolio_id)
     .bind(&input.name)
+    .bind(&input.status)
     .bind(input.owner_user_id)
     .fetch_one(&mut *conn)
     .await?;

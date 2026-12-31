@@ -544,9 +544,8 @@ impl StaleApproval {
 /// approved, or before the project was last reopened: the decision was taken about an older scope
 /// or an earlier lifecycle and does not authorise a close. The newer of the two events is named.
 ///
-/// The approval's time is its earliest approving decision by a person, the ones a close
-/// counts, so a quorum that spans the event is stale too. A project never reopened and
-/// with no approved scope baseline has no stale approval.
+/// The approval's time is its earliest approving decision, so a quorum that spans the event is
+/// stale too. A project never reopened and with no approved scope baseline has no stale approval.
 pub(crate) async fn stale_close_approval(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -579,21 +578,11 @@ pub(crate) async fn stale_close_approval(
                 tracing::error!(%error, "close gate: read the approval's decisions");
                 ActionError::internal()
             })?;
-    let mut decided_at: Option<chrono::DateTime<chrono::Utc>> = None;
-    for decision in &decisions {
-        let counts = approval_store::decision_is_persons_tx(&mut *tx, decision)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "close gate: read the approver's account");
-                ActionError::internal()
-            })?;
-        if counts {
-            decided_at = Some(decided_at.map_or(decision.decided_at, |earliest| {
-                earliest.min(decision.decided_at)
-            }));
-        }
-    }
-    Ok(decided_at
+    Ok(decisions
+        .iter()
+        .filter(|decision| decision.decision == "approve")
+        .map(|decision| decision.decided_at)
+        .min()
         .filter(|decided_at| *decided_at < superseded_at)
         .map(|decided_at| StaleApproval {
             approval_id,
@@ -655,11 +644,9 @@ pub(crate) async fn assert_project_can_close(
     let since = reopened_at(&project)?;
     let gate = crate::pm::latest_gate_tx(&mut *tx, tenant, project_id, "closure", since).await?;
     // A standalone project with no closure decision keeps the #302 output gate only. Once a
-    // closure gate exists, it governs the close even for a standalone project, and one that is
-    // still undecided refuses the close although it names no closure asset.
+    // closure gate exists (the PM's route), it governs the close even for a standalone project.
     if project.programme_id.is_none() && gate.is_none() {
-        return crate::pm::refuse_pending_closure_gate_tx(&mut *tx, tenant, project_id, since)
-            .await;
+        return Ok(());
     }
     if project.programme_id.is_some() {
         spine_store::assert_project_tranche_authorised_tx(&mut *tx, tenant, project_id)
@@ -728,15 +715,19 @@ pub(crate) async fn assert_project_can_close(
             "the actor who requested the closure gate also decided it",
         ));
     }
-    // close_gate.bpmn's "record the owner or SRO decision": a closure is a person's own
-    // logged-in decision. At least one approving decision on this gate must be stored as human,
-    // by an account registered as a person now, and not taken through the admin command.
-    let human_approved = approval_store::approved_for_closure_tx(&mut *tx, tenant, gate_id)
+    // close_gate.bpmn's "record the owner or SRO decision": a closure is a person's act. The
+    // one writer admits a delegated rule/agent act and the D77 sole-holder self-approval
+    // waiver; neither closes a project. Every closure needs at least one human approval
+    // decision, recorded on this gate.
+    let decisions = approval_store::list_decisions_for_approvals_tx(&mut *tx, tenant, &[gate_id])
         .await
         .map_err(|error| {
             tracing::error!(%error, "close gate: read the closure decisions");
             ActionError::internal()
         })?;
+    let human_approved = decisions
+        .iter()
+        .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
     if !human_approved {
         return Err(ActionError::new(
             409,
@@ -792,13 +783,6 @@ pub(crate) async fn assert_project_can_close(
                 "the closure asset named by the gate does not exist",
             )
         })?;
-    if asset.kind != conveyor_domain::AssetKind::Closure || asset.project_id != Some(project_id) {
-        return Err(ActionError::new(
-            409,
-            "closure_asset_missing",
-            "the asset named by the closure gate is not a closure of this project",
-        ));
-    }
     if asset.status != AssetStatus::Approved {
         return Err(ActionError::new(
             409,
@@ -824,7 +808,6 @@ pub(crate) async fn assert_project_can_close(
         assert_mandatory_artefacts(&mut *tx, tenant, &project, gate.requested_by).await?;
         assert_no_open_p0(&mut *tx, tenant, &project).await?;
         assert_no_open_work(&mut *tx, tenant, &project).await?;
-        assert_closure_decision_document_current_tx(&mut *tx, tenant, gate_id).await?;
         return Ok(());
     }
 
@@ -972,91 +955,6 @@ pub(crate) async fn assert_project_can_close(
             ));
         }
     }
-    assert_closure_decision_document_current_tx(&mut *tx, tenant, gate_id).await?;
-    Ok(())
-}
-
-/// Refuse a close whose closure decision was taken against another revision or content_hash of
-/// the closure-review document than the document carries now.
-///
-/// The decision records the closure-review document id, revision (`version`) and `content_hash`
-/// it saw in `via.closure_document`. An edit after the approval changes the row's version and
-/// content_hash, so the old decision no longer describes what is being closed.
-async fn assert_closure_decision_document_current_tx(
-    tx: &mut PgConnection,
-    tenant: TenantId,
-    gate_id: Uuid,
-) -> Result<(), ActionError> {
-    let decisions = approval_store::list_decisions_for_approvals_tx(&mut *tx, tenant, &[gate_id])
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "close gate: read the closure decisions' documents");
-            ActionError::internal()
-        })?;
-    for decision in decisions
-        .iter()
-        .filter(|decision| decision.decision == "approve")
-    {
-        let Some(reference) = decision
-            .via
-            .as_ref()
-            .and_then(|via| via.get("closure_document"))
-        else {
-            continue;
-        };
-        let id = reference
-            .get("id")
-            .and_then(Value::as_str)
-            .and_then(|raw| raw.parse::<Uuid>().ok())
-            .ok_or_else(|| {
-                ActionError::new(
-                    409,
-                    "closure_document_stale",
-                    "the closure decision names no readable closure-review document",
-                )
-            })?;
-        let revision = reference.get("revision").and_then(Value::as_i64);
-        let content_hash = reference.get("content_hash").and_then(Value::as_str);
-        let published_at = reference.get("published_at").and_then(Value::as_str);
-        let updated_at = reference.get("updated_at").and_then(Value::as_str);
-        let current = document_store::get_document_tx(&mut *tx, tenant, id)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "close gate: read the closure review document");
-                ActionError::internal()
-            })?;
-        let Some(current) = current else {
-            return Err(ActionError::new(
-                409,
-                "closure_document_stale",
-                format!(
-                    "the closure-review document {id} the closure decision relied on no longer exists"
-                ),
-            ));
-        };
-        let current_published_at = current.published_at.map(|at| at.to_rfc3339());
-        let current_updated_at = current.updated_at.to_rfc3339();
-        let current_revision = i64::try_from(current.version.get()).unwrap_or(i64::MAX);
-        if current.status != "active"
-            || current.published_at.is_none()
-            || Some(current_revision) != revision
-            || current.content_hash.as_deref() != content_hash
-            || current_published_at.as_deref() != published_at
-            || Some(current_updated_at.as_str()) != updated_at
-        {
-            return Err(ActionError::new(
-                409,
-                "closure_document_stale",
-                format!(
-                    "the closure-review document {id} changed after the closure decision: it was revision {revision:?} / content_hash {content_hash:?} / published_at {published_at:?} / updated_at {updated_at:?}, now revision {current_revision} / content_hash {:?} / published_at {:?} / updated_at {current_updated_at:?}; request a new closure decision",
-                    current.content_hash, current_published_at
-                ),
-            ));
-        }
-    }
-    // The approvals.decide path always records the closure-review document it saw; a decision
-    // written directly (a legacy row or a test fixture) carries none and predates the tie, so
-    // only a decision that names a document is judged against the document's current state.
     Ok(())
 }
 

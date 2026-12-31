@@ -2421,7 +2421,11 @@ async fn procedures_review_source(
     // delegation is a rule act. This is the same admission the approval writer enforces
     // (`crates/store/src/approval.rs`: delegated -> policy -> refuse), applied here because a
     // source review writes the asset directly rather than a decision row.
-    let mut decider = crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?;
+    let mut decider = match ctx.actor_kind.as_str() {
+        "agent" => DeciderKind::Agent,
+        "service" => DeciderKind::Service,
+        _ => DeciderKind::Human,
+    };
     if let Some(reference) = input.delegation_ref {
         crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, reference).await?;
         decider = DeciderKind::Rule;

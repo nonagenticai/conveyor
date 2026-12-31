@@ -6740,14 +6740,9 @@ async fn record_rejection_tx(
         },
     )
     .await
-    .map_err(|error| match error {
-        conveyor_store::ApprovalStoreError::ClosureGateReserved { .. } => {
-            crate::control::approval_error(error, action)
-        }
-        error => {
-            tracing::error!(%error, action, "review.reject: record the refusal");
-            ActionError::internal()
-        }
+    .map_err(|error| {
+        tracing::error!(%error, action, "review.reject: record the refusal");
+        ActionError::internal()
     })?;
     conveyor_store::metrics::record_gate_refusal_tx(
         &mut *tx,
@@ -6895,14 +6890,9 @@ async fn review_waive(
         },
     )
     .await
-    .map_err(|error| match error {
-        conveyor_store::ApprovalStoreError::ClosureGateReserved { .. } => {
-            crate::control::approval_error(error, ctx.action)
-        }
-        error => {
-            tracing::error!(%error, action = ctx.action, "review.waive: record the waiver");
-            ActionError::internal()
-        }
+    .map_err(|error| {
+        tracing::error!(%error, action = ctx.action, "review.waive: record the waiver");
+        ActionError::internal()
     })?;
     Ok(ReviewWaiveOut {
         approval_id: approval.id.to_string(),

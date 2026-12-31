@@ -646,10 +646,6 @@ impl Host<'_> {
                 tx.commit().await.map_err(retryable)?;
                 Ok(GateState::Pending)
             }
-            // The definition names a gate that a workflow does not open; a retry changes nothing.
-            Err(error @ store::ApprovalStoreError::ClosureGateReserved { .. }) => Err(
-                NodeFailure::permanent(format!("open gate {gate_kind:?}: {error}")),
-            ),
             Err(error) => Err(NodeFailure::retryable(format!(
                 "open gate {gate_kind:?}: {error}"
             ))),

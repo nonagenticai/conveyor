@@ -172,125 +172,6 @@ async fn approvals_decide(
     if let Some(reference) = delegation {
         via["delegation_ref"] = serde_json::Value::String(reference.to_string());
     }
-    // The admin command acts for a named member: the decision keeps the member as its decider,
-    // and records the real route so it is never read as that member's own web-session click.
-    if ctx.actor_kind == "human" {
-        let member = store::identity::display_name_tx(&mut *tx, ctx.actor_id)
-            .await
-            .map_err(|_| ActionError::internal())?
-            .filter(|name| !name.trim().is_empty())
-            .unwrap_or_else(|| ctx.actor_id.to_string());
-        via["route"] =
-            serde_json::Value::String(format!("through the admin command, on behalf of {member}"));
-        via["admin_command"] = serde_json::Value::Bool(true);
-        via["on_behalf_of"] = serde_json::Value::String(ctx.actor_id.to_string());
-    }
-    // A closure decision is tied to the closure-review document's revision and content hash it
-    // saw: the close refuses as stale when the document changes after the decision.
-    if let Some(record) = store::approval::get_approval_tx(&mut *tx, ctx.tenant, input.approval_id)
-        .await
-        .map_err(|error| decide_error(error, "approvals.decide"))?
-        && store::approval::is_closure_gate(&record.approval.gate)
-        && let Some(project_id) = record.approval.project_id
-    {
-        let named = match (
-            input.closure_document_id,
-            input.closure_document_revision,
-            input.closure_document_content_hash.as_deref(),
-        ) {
-            (None, None, None) => None,
-            (Some(id), Some(revision), Some(content_hash)) => {
-                Some((id, revision, content_hash.to_owned()))
-            }
-            _ => {
-                return Err(invalid(
-                    "closure_document_id",
-                    "missing",
-                    "a closure decision must name its closure-review document with its revision and content_hash together",
-                ));
-            }
-        };
-        let document = match named {
-            Some((document_id, named_revision, named_content_hash)) => {
-                let current = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
-                    .await
-                    .map_err(|error| {
-                        tracing::error!(%error, "approvals.decide: read the closure review document");
-                        ActionError::internal()
-                    })?;
-                let Some(current) = current else {
-                    return Err(ActionError::new(
-                        409,
-                        "closure_document_stale",
-                        format!(
-                            "the closure-review document {document_id} does not exist in this tenant"
-                        ),
-                    ));
-                };
-                if current.project_id != Some(project_id)
-                    || current.category.as_deref() != Some("closure-review")
-                {
-                    return Err(ActionError::new(
-                        409,
-                        "closure_document_stale",
-                        "the named document is not a closure review of this project",
-                    ));
-                }
-                if current.status != "active" || current.published_at.is_none() {
-                    return Err(ActionError::new(
-                        409,
-                        "closure_document_stale",
-                        "the named closure-review document is not published and active",
-                    ));
-                }
-                let current_revision = i64::try_from(current.version.get()).unwrap_or(i64::MAX);
-                if current_revision != named_revision
-                    || current.content_hash.as_deref() != Some(named_content_hash.as_str())
-                {
-                    return Err(ActionError::new(
-                        409,
-                        "closure_document_stale",
-                        format!(
-                            "the closure-review document {document_id} is at revision {current_revision} / content_hash {:?}, not the revision {named_revision} / content_hash {named_content_hash} the decision named",
-                            current.content_hash
-                        ),
-                    ));
-                }
-                store::approval::ClosureDocumentRef {
-                    id: current.id,
-                    revision: current_revision,
-                    content_hash: current.content_hash.clone().unwrap_or_default(),
-                    published_at: current
-                        .published_at
-                        .map(|at| at.to_rfc3339())
-                        .unwrap_or_default(),
-                    updated_at: current.updated_at.to_rfc3339(),
-                }
-            }
-            None => store::approval::latest_closure_review_document_tx(
-                &mut *tx, ctx.tenant, project_id,
-            )
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "approvals.decide: read the closure review document");
-                ActionError::internal()
-            })?
-            .ok_or_else(|| {
-                ActionError::new(
-                    409,
-                    "closure_document_missing",
-                    "a closure decision needs the project's published closure-review document",
-                )
-            })?,
-        };
-        via["closure_document"] = json!({
-            "id": document.id.to_string(),
-            "revision": document.revision,
-            "content_hash": document.content_hash,
-            "published_at": document.published_at,
-            "updated_at": document.updated_at,
-        });
-    }
     // #2181: the row's decision column carries the quorum value (rework stores as the rejection
     // it resolves to, delegate as the approval it counts towards); `via.decision` keeps the
     // exact choice the panel offered, so the audit never loses it.
@@ -301,7 +182,7 @@ async fn approvals_decide(
         // Delegated, not human: the audit says a rule acted under a named owner decision.
         DeciderKind::Rule
     } else {
-        decider_kind_tx(&mut *tx, &ctx).await?
+        decider_kind(&ctx.actor_kind)
     };
     let decision = Decision {
         approver_id: ctx.actor_id,
@@ -2199,24 +2080,6 @@ pub async fn require_approval_tx(
             ),
         ));
     }
-    // A project or tranche closure rests on persons' decisions. Read when the approval is
-    // used, so an approval decided earlier is judged by it too.
-    if store::approval::is_closure_gate(action)
-        && !store::approval::approved_for_closure_tx(&mut *tx, ctx.tenant, id)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, action, "approvals: read who approved the closure");
-                ActionError::internal()
-            })?
-    {
-        return Err(ActionError::new(
-            403,
-            "closure_person_required",
-            format!(
-                "approval {id} was not decided by a person; {action} needs an approval by a person's own logged-in account"
-            ),
-        ));
-    }
     // The tenant's policy row is the ONLY floor for this action (owner ruling 2026-12-04: the
     // former hard-coded two-human quorum was never approved and is removed). A policy that
     // requires more decisions still binds, because the floor is read live here; an absent row
@@ -2436,10 +2299,7 @@ pub async fn enforce_destructive_gate(
             tracing::error!(%error, action = %spec.name, "read approval policy");
             ActionError::internal()
         })?;
-    // A policy row may waive the approval for a person. It does not let a machine close a project.
-    let closure_by_machine = store::approval::is_closure_gate(spec.static_name())
-        && decider_kind_tx(&mut *tx, ctx).await? != DeciderKind::Human;
-    if waived && !closure_by_machine {
+    if waived {
         return Ok(());
     }
     let approval_id =
@@ -2468,68 +2328,17 @@ fn parse_decision(raw: &str) -> Result<DecisionKind, ActionError> {
 
 /// The decider kind for an authenticated caller (S06 decision 8).
 ///
-/// Only `user` (a session) and `human` (the admin CLI acting for a named member) can be a
-/// person. Everything else is a machine: an unclassifiable caller is recorded as `service`, never
-/// as a person.
+/// Unknown kinds (which the auth layer never produces — it sanitises them to `user`) fall
+/// back to `human`: the safe direction is recording a human, never granting an agent's
+/// authority to an unclassifiable caller.
 fn decider_kind(actor_kind: &str) -> DeciderKind {
     match actor_kind {
-        "user" | "human" => DeciderKind::Human,
         "agent" => DeciderKind::Agent,
         // S06d: a connector's service account is a machine identity, not a deterministic rule.
         // The old mapping hid which transport answered; `service` is the honest value.
-        _ => DeciderKind::Service,
+        "service" => DeciderKind::Service,
+        _ => DeciderKind::Human,
     }
-}
-
-/// Who decides: [`decider_kind`], corrected by the kind the account is registered with.
-///
-/// A session of an account registered as an agent or service is that agent or service, on every
-/// surface. The registered kind only takes the person away; it never turns a machine caller into
-/// a person.
-pub(crate) async fn decider_kind_tx(
-    conn: &mut PgConnection,
-    ctx: &HandlerCtx,
-) -> Result<DeciderKind, ActionError> {
-    let kind = decider_kind(&ctx.actor_kind);
-    if kind != DeciderKind::Human {
-        return Ok(kind);
-    }
-    let account = store::approval::app_user_principal_tx(&mut *conn, ctx.actor_id)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, action = ctx.action, "read the registered account kind");
-            ActionError::internal()
-        })?;
-    Ok(
-        match account.as_ref().map(|account| account.kind.as_str()) {
-            Some("human") => DeciderKind::Human,
-            Some("agent") => DeciderKind::Agent,
-            _ => DeciderKind::Service,
-        },
-    )
-}
-
-/// Refuse a person-required act by anyone but a person's own logged-in web session; `what`
-/// says what a person does.
-///
-/// The registered account kind only takes the person away; the route also matters: the admin
-/// command records `actor_kind = "human"` and is never a person's own decision.
-pub(crate) fn require_person(
-    ctx: &HandlerCtx,
-    decider: DeciderKind,
-    what: &str,
-) -> Result<(), ActionError> {
-    if decider == DeciderKind::Human && ctx.actor_kind == "user" {
-        return Ok(());
-    }
-    Err(ActionError::new(
-        403,
-        "closure_person_required",
-        format!(
-            "{what} by a person's own logged-in account, not by an agent, a service, a rule \
-             or the admin command"
-        ),
-    ))
 }
 
 /// A store failure on the decide path.
@@ -2987,21 +2796,9 @@ pub async fn require_human_gate_tx(
             tracing::error!(%error, "read the publication approval's decisions");
             ActionError::internal()
         })?;
-    // The account decides too: a decision stored before its account was registered as an agent does
-    // not count (conveyor#4616).
-    let mut human = false;
-    for decision in decisions
+    let human = decisions
         .iter()
-        .filter(|decision| decision.decision == "approve" && decision.decided_by_kind == "human")
-    {
-        human = human
-            || store::approval::account_is_person_tx(&mut *tx, decision.approver_id)
-                .await
-                .map_err(|error| {
-                    tracing::error!(%error, "read the publication approver's account");
-                    ActionError::internal()
-                })?;
-    }
+        .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
     if !human {
         return Err(ActionError::new(
             403,

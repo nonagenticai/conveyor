@@ -2381,7 +2381,7 @@ pub async fn supersede_artifact_tx(
              meta, author_id, authored_at, artifact_version, supersedes_id)
          SELECT tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind,
                 title, change_initiative, purpose, stakeholders, scope, document_id, contract_id,
-                meta - 'approval', $3, now(), artifact_version + 1, id
+                meta, $3, now(), artifact_version + 1, id
            FROM architecture_artifact WHERE tenant_id = $1 AND id = $2
          RETURNING {ARTIFACT_COLUMNS}"
     );
