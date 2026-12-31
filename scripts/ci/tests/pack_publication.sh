@@ -340,7 +340,7 @@ def only_checked_content(box):
     changed = with_text(HITS["e-mail address"])
     message = box.git("show", "-s", "--format=%B", first)
     stopped(box.push(box.commit(changed, message)), "hit(s): e-mail address")
-    stopped(box.check(box.commit(changed, message), "--second-look", names=False), "names not checked")
+    stopped(box.check(box.commit(changed, message), names=False), "names not checked")
     assert box.staged() == first
     passed(box.push(with_text("another text")))
     assert box.git("rev-parse", box.staged() + "^") == first, "the push is no fast-forward"
@@ -377,12 +377,12 @@ def rule_required(box):
             new["data"]["manifest.json"]["publication_rule"] = rule
         commit = box.commit(new)
         stopped(box.push(commit), "does not name the publication rule", "nothing was pushed")
-        stopped(box.check(commit, "--second-look"), "does not name the publication rule")
+        stopped(box.check(commit), "does not name the publication rule")
     assert box.staged() == ""
     passed(box.push(with_text("a new text")))
     old = pack(rule=None)
     box.publish(old)
-    passed(box.check(old, "--second-look", names=False), "already published")
+    passed(box.check(old, names=False), "already published")
 
 
 CONVEYOR = '''#!/usr/bin/env python3
@@ -428,7 +428,7 @@ def step_blocks(path):
 
 def second_look_order(steps):
     """The index of the check step, which must stand before every write."""
-    looks = [n for n, step in enumerate(steps) if CHECK + " --second-look" in step]
+    looks = [n for n, step in enumerate(steps) if "python3 -I " + CHECK in step]
     writes = [n for n, step in enumerate(steps) if re.search(r"git push|install-design-pack-data", step)]
     assert writes, "the workflow has no write step"
     assert len(looks) == 1 and looks[0] < min(writes), "no check step before the write"
@@ -524,12 +524,12 @@ def nothing_new(box):
     live["data"]["snapshot.js"] = "window.PACK = " + json.dumps(script) + ";\n"
     live["docs"]["standards.html"] = "<p>rendered from source</p>\n"
     box.publish(live)
-    passed(box.check(bundle, "--second-look", names=False), "nothing new to scan")
+    passed(box.check(bundle, names=False), "nothing new to scan")
     for change in ("artefacts.json", "work.json"):
         new = copy.deepcopy(bundle)
         key = "documents" if change == "artefacts.json" else "cards"
         new["data"][change][key][0]["title"] = "another text"
-        stopped(box.check(new, "--second-look", names=False), "names not checked")
+        stopped(box.check(new, names=False), "names not checked")
 
 
 def verdict(new, **change):

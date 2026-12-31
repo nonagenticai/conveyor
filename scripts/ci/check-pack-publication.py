@@ -3,7 +3,7 @@
 
 The branch that receives the bundle is public, so a pushed bundle is a published bundle. This check
 therefore runs in `docs/design/scripts/push-pack-data.sh`, before the push. The publish workflows
-run it again (`--second-look`) before they write.
+run it again before they write.
 
 LOST  values that an earlier pack has and the bundle has not, counted per kind. A kind is a file
       and the place of a field in it. A value that is gone, empty or replaced by a mark is lost. The
@@ -90,6 +90,9 @@ SOURCE_BUILT = {
 NOT_INSTALLED = {"actions.json", "issues.json", "assessment.json"}
 
 PATTERNS = public_text.read_patterns()
+# Named, so that a Python before 3.14 can read this file too.
+NOT_JSON = (UnicodeDecodeError, json.JSONDecodeError, RecursionError)
+NOT_READ = (OSError, UnicodeDecodeError)
 
 
 class Stop(Exception):
@@ -145,7 +148,7 @@ def parse(path: str, raw: bytes) -> Any:
             starts = [at for at in (text.find("{"), text.find("[")) if at >= 0]
             text = text[min(starts, default=0) :].rstrip().rstrip(";")
         return json.loads(text)
-    except UnicodeDecodeError, json.JSONDecodeError, RecursionError:
+    except NOT_JSON:
         return None
 
 
@@ -372,7 +375,7 @@ def read_names(args: argparse.Namespace) -> public_text.NameList:
             raw = Path(args.names).read_text(encoding="utf-8")
         else:
             raw = os.environ.get(args.names_env or "", "")
-    except OSError, UnicodeDecodeError:
+    except NOT_READ:
         return public_text.NameList(problem="it is missing or unreadable")
     return public_text.read_names(raw, trial=args.trial is not None)
 
@@ -448,13 +451,6 @@ def same_bundle(old: dict[str, bytes], new: dict[str, bytes]) -> bool:
     )
 
 
-def recorded(root: Path, commit: str) -> bool:
-    """Whether the push step recorded this exact content with its names checked."""
-    tree = git(root, "rev-parse", commit + "^{tree}").decode().strip()
-    message = git(root, "show", "-s", "--format=%B", commit).decode("utf-8", "replace")
-    return re.search(rf"^Pack-Check: v1 tree={tree} .*\bnames=checked$", message, re.M) is not None
-
-
 def outside(root: Path, path: str) -> Path:
     report = Path(path).resolve()
     if report.is_relative_to(root):
@@ -489,8 +485,7 @@ def run(args: argparse.Namespace, root: Path) -> int:
     harmless = read_list(on_main(root, lists, HARMLESS), HARMLESS, NO_PRIVATE_DATA)
     manifest = manifest_sha256(new)
     names = read_names(args)
-    record_holds = args.second_look and not args.new.startswith("dir:") and recorded(root, commit)
-    used = used_for(names) or (checked_with(new) if record_holds else None)
+    used = used_for(names)
     unchanged = same_bundle(old, new) and checked_with(old) == checked_with(new)
     print(f"pack-publication: manifest_sha256 {manifest}")
 
@@ -546,10 +541,7 @@ def run(args: argparse.Namespace, root: Path) -> int:
             else:
                 stops.append(f"{number} hit(s): {kind}")
         if names.problem:
-            if record_holds:
-                print("pack-publication: the push step recorded its check of the names")
-            else:
-                stops.append(f"names not checked, the list cannot be used: {names.problem}")
+            stops.append(f"names not checked, the list cannot be used: {names.problem}")
 
     print(
         "pack-publication: this covers one stored pack and no other part of the public projection"
@@ -625,7 +617,6 @@ def main() -> int:
     parser.add_argument(
         "--private-report", help="a file outside the work tree for rows and matches"
     )
-    parser.add_argument("--second-look", action="store_true", help="in a publish workflow")
     parser.add_argument("--record", help="write the line for the commit message to this file")
     parser.add_argument("--output", help="append `commit=<checked commit>` to this file")
     args = parser.parse_args()

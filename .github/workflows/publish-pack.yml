@@ -74,7 +74,7 @@ jobs:
     if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Holds the list of private names; an empty list is reported as "not checked".
+    # Holds the list of private names; without a list that can be used, a new bundle is refused.
     environment: design-pack-publish
     permissions:
       contents: write
@@ -117,7 +117,7 @@ jobs:
           set -euo pipefail
           # An empty ref carries the published half forward: there is no bundle to check.
           [ -n "$PACK_CHECK_REF" ] || exit 0
-          python3 -I scripts/ci/check-pack-publication.py --second-look --new "$PACK_CHECK_REF" \
+          python3 -I scripts/ci/check-pack-publication.py --new "$PACK_CHECK_REF" \
             --names-env PUBLIC_PACK_PRIVATE_NAMES --output "$GITHUB_OUTPUT"
       - name: one atomic ref update, never a pull request
         env:

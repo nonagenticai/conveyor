@@ -44,13 +44,14 @@ permissions: {}
 
 jobs:
   publish-record:
-    # The public pack and its record are a public-repository surface (#922).
-    if: ${{ !github.event.repository.private }}
+    # The public pack and its record are a public-repository surface (#922). Main only (#4737): a
+    # dispatch on a branch would write the shared record from that branch.
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Holds the list of private names; an empty list is reported as "not checked".
+    # Holds the list of private names; without a list that can be used, a new bundle is refused.
     environment: design-pack-publish
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -82,7 +83,7 @@ jobs:
           PUBLIC_PACK_PRIVATE_NAMES: ${{ secrets.PUBLIC_PACK_PRIVATE_NAMES }}
         run: |
           set -euo pipefail
-          python3 -I scripts/ci/check-pack-publication.py --second-look \
+          python3 -I scripts/ci/check-pack-publication.py \
             --new refs/heads/design-pack-data \
             --names-env PUBLIC_PACK_PRIVATE_NAMES --output "$GITHUB_OUTPUT"
       - name: install the published snapshot bundle into the checked-out docs/design/data
