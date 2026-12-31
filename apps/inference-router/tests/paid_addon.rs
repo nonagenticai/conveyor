@@ -1706,3 +1706,167 @@ async fn a_commercial_provider_without_a_tier_is_paid_all_the_same() {
     }
     assert_eq!(count(), before);
 }
+
+/// A provider that opens after `delay`, sends 41 generated characters and then never ends.
+async fn start_unending_provider(delay: Duration) -> Stub {
+    use futures_util::{StreamExt, stream};
+
+    let seen: Seen = Arc::default();
+    let handler = move |State(seen): State<Seen>, Json(body): Json<Value>| async move {
+        let model = body["model"].as_str().unwrap_or_default().to_owned();
+        seen.lock().expect("seen").push(model.clone());
+        tokio::time::sleep(delay).await;
+        let frame = json!({"id": "s", "model": model, "choices": [{"index": 0, "delta": {
+            "role": "assistant",
+            "content": "c".repeat(20),
+            "reasoning_content": "r".repeat(21),
+        }}]});
+        let frames = stream::iter([Ok::<_, std::io::Error>(format!("data: {frame}\n\n"))])
+            .chain(stream::pending());
+        Response::builder()
+            .header("content-type", "text/event-stream")
+            .body(Body::from_stream(frames))
+            .expect("response")
+    };
+    let app = Router::new()
+        .route("/v1/chat/completions", post(handler))
+        .with_state(Arc::clone(&seen));
+    Stub {
+        address: serve(app).await,
+        seen,
+    }
+}
+
+/// When the caller leaves.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Leaves {
+    /// The provider was dialled and the response head was not sent yet.
+    BeforeTheHead,
+    /// The head went out and only a keepalive followed.
+    BeforeTheOpen,
+    MidAnswer,
+}
+
+/// A caller that walks away from a paid stream still spent the add-on: the event carries the
+/// prompt as reserved plus what was generated, marked as an estimate. A call on the shared budget
+/// books what it booked before.
+#[tokio::test]
+async fn an_aborted_paid_stream_is_settled_at_an_estimate() {
+    use futures_util::StreamExt;
+
+    let licences = two_licences().await;
+    for leaves in [
+        Leaves::BeforeTheHead,
+        Leaves::BeforeTheOpen,
+        Leaves::MidAnswer,
+    ] {
+        for required in [true, false] {
+            let case = format!("{leaves:?} required={required}");
+            let mut fleet = Fleet::start().await;
+            let delay = match leaves {
+                Leaves::MidAnswer => Duration::ZERO,
+                _ => Duration::from_secs(60),
+            };
+            fleet.large = start_unending_provider(delay).await;
+            let mut settings = vec![
+                ("INFERENCE_ROUTER_PROVIDER_SLOT_WAIT_TIMEOUT", "0.05"),
+                ("INFERENCE_ROUTER_STREAM_KEEPALIVE_MS", "20"),
+            ];
+            if leaves == Leaves::BeforeTheOpen {
+                settings.push(("INFERENCE_ROUTER_STREAM_HEADERS_GRACE_MS", "50"));
+            }
+            if required {
+                settings.push(REQUIRED);
+            }
+            let gate = Arc::new(RecordingGate::new());
+            let cost = Arc::new(CostWire::default());
+            let state = fleet.state_with(licences, gate.clone(), cost.clone(), &settings);
+            let body = json!({
+                "model": "large",
+                "messages": [{"role": "user", "content": "p".repeat(40)}],
+                "stream": true
+            });
+            let call = conveyor_inference_router::router::router(state.clone()).oneshot(
+                Request::post("/api/chat/completions")
+                    .header("content-type", "application/json")
+                    .header("authorization", format!("Bearer {TOKEN_A}"))
+                    .body(Body::from(body.to_string()))
+                    .expect("request"),
+            );
+            if leaves == Leaves::BeforeTheHead {
+                let dialled = async {
+                    while fleet.large.models().is_empty() {
+                        tokio::time::sleep(Duration::from_millis(5)).await;
+                    }
+                };
+                tokio::select! {
+                    _ = call => panic!("the provider has not answered: {case}"),
+                    () = dialled => {}
+                }
+            } else {
+                let response = call.await.expect("router answers");
+                assert_eq!(response.status(), StatusCode::OK, "{case}");
+                let mut frames = response.into_body().into_data_stream();
+                let first = frames.next().await.expect("a frame").expect("bytes");
+                assert_eq!(
+                    first.starts_with(b": keepalive"),
+                    leaves == Leaves::BeforeTheOpen,
+                    "{case}: {first:?}"
+                );
+            }
+            assert!(
+                state.stream_tasks().wait_idle(Duration::from_secs(5)).await,
+                "{case}"
+            );
+
+            let events = cost.take();
+            if !required {
+                // The shared budget: no event before the open, no tokens after it.
+                assert_eq!(
+                    events.len(),
+                    usize::from(leaves == Leaves::MidAnswer),
+                    "{case}"
+                );
+                for event in &events {
+                    assert_eq!(event["input_tokens"], "0", "{case}");
+                    assert_eq!(event["output_tokens"], "0", "{case}");
+                    assert!(!event["usage_extra"].contains("estimated"), "{case}");
+                }
+                continue;
+            }
+            assert_eq!(events.len(), 1, "{case}");
+            let event = &events[0];
+            let (output, cost_usd) = match leaves {
+                Leaves::MidAnswer => ("11", "0.00001620"),
+                _ => ("0", "0.00000300"),
+            };
+            assert_eq!(gate.paid_calls()[0].estimated_tokens, 10, "{case}");
+            assert_eq!(event["input_tokens"], "10", "{case}");
+            assert_eq!(event["output_tokens"], output, "{case}");
+            assert_eq!(event["cost_usd"], cost_usd, "{case}");
+            assert_eq!(event["provider"], "vendor-flash", "{case}");
+            assert_eq!(event["license_id"], LICENSE_A, "{case}");
+            assert_eq!(event["budget_scope"], "paid_only", "{case}");
+            assert_eq!(
+                event["reservation_id"], "00000000-0000-4000-8000-0000000000d1",
+                "{case}"
+            );
+            let extra: Value = serde_json::from_str(&event["usage_extra"]).expect("json");
+            assert_eq!(extra["estimated"], 1, "{case}");
+        }
+    }
+
+    // A stream the provider finished keeps the provider's own figures.
+    let fleet = Fleet::start().await;
+    let cost = Arc::new(CostWire::default());
+    let gate = Arc::new(RecordingGate::new());
+    let state = fleet.state_with(licences, gate, cost.clone(), &[REQUIRED]);
+    let served = ask_with(&state, &caller(TOKEN_A), "large", true).await;
+    assert_eq!(served.status, StatusCode::OK, "{}", served.text);
+    assert!(state.stream_tasks().wait_idle(Duration::from_secs(5)).await);
+    let events = cost.take();
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0]["input_tokens"], "7");
+    assert_eq!(events[0]["output_tokens"], "3");
+    assert!(!events[0]["usage_extra"].contains("estimated"));
+}

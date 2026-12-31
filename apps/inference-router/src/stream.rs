@@ -71,6 +71,9 @@ pub struct StreamCapture {
     /// The terminal usage-bearing chunk's usage, for the cost event.
     pub usage: Option<Usage>,
     pub provider_request_id: Option<String>,
+    /// Every generated character relayed so far, reasoning and tool calls included and not capped,
+    /// for the estimate of a stream whose usage never arrived.
+    pub generated_chars: i64,
 }
 
 impl StreamCapture {
@@ -100,6 +103,9 @@ impl StreamCapture {
             if let Some(reason) = &choice.finish_reason {
                 parts.finish_reason = Some(reason.clone());
             }
+            for text in [&choice.delta.content, &choice.delta.reasoning_content] {
+                self.generated_chars += text.as_ref().map_or(0, |text| text.chars().count()) as i64;
+            }
             if let Some(content) = &choice.delta.content {
                 if parts.content.is_none() {
                     parts.content = Some(String::new());
@@ -126,10 +132,12 @@ impl StreamCapture {
                             ("name", &mut call_parts.name),
                             ("arguments", &mut call_parts.arguments),
                         ] {
-                            if let Some(fragment) = function.get(key).and_then(Value::as_str)
-                                && !fragment.is_empty()
-                                && budget.take(fragment.chars().count())
-                            {
+                            let Some(fragment) = function.get(key).and_then(Value::as_str) else {
+                                continue;
+                            };
+                            let chars = fragment.chars().count();
+                            self.generated_chars += chars as i64;
+                            if chars > 0 && budget.take(chars) {
                                 sink.push_str(fragment);
                             }
                         }

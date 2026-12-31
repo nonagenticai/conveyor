@@ -61,7 +61,9 @@ There is no cross-replica limiter.
     `INFERENCE_ROUTER_BUDGET_GATE_MODE=off` nothing is reserved, so every paid call is refused
     (`disabled`). A 4xx on a paid reserve does not count towards the breaker. The add-on belongs to
     the licence's own tenant: a paid call whose `X-Effective-Tenant-Id` names anyone else, vouched
-    or not, is a `no_active_budget`.
+    or not, is a `no_active_budget`. A paid stream that ends without the provider's usage, because
+    the caller left or the provider failed midway, is settled at an estimate (four characters a
+    token: the prompt plus what was generated) with `usage_extra.estimated: 1`.
 - `INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY` and `INFERENCE_ROUTER_LAYA_MIN_MARGIN` (default 0)
   make the shadow classifier record an abstain (metric plus `abstain_*` in the shadow row's error
   field) instead of a level. Routing never reads Laya.

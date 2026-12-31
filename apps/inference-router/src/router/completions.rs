@@ -1401,6 +1401,30 @@ async fn stream_completion(
             truncated: eval.truncated,
         });
     }
+    let mut unopened = hold
+        .budget_scope
+        .and_then(|_| {
+            state
+                .router()
+                .first_attempt(&request, x_provider.as_deref(), hops, Duration::ZERO)
+        })
+        .map(|attempt| UnopenedPaidStream {
+            state: state.clone(),
+            context: stream_context(
+                &state,
+                &headers,
+                &identity,
+                &effective,
+                decision.as_ref(),
+                None,
+                hint,
+            ),
+            request: request.clone(),
+            attempt,
+            hold: hold.clone(),
+            started: Instant::now(),
+            armed: true,
+        });
     // Owned so the response body can keep waiting after the head has been sent.
     let open_router = state.router_shared();
     let open_request = request.clone();
@@ -1431,6 +1455,7 @@ async fn stream_completion(
 
     match outcome {
         Some(outcome) => {
+            disarm(&mut unopened);
             let context = stream_context(
                 &state,
                 &headers,
@@ -1488,6 +1513,7 @@ async fn stream_completion(
                 open,
                 ticker,
                 sample: sample_context,
+                unopened,
                 stage: Stage::Pending,
             };
             sse_response(Body::from_stream(body))
@@ -1553,7 +1579,70 @@ struct GracefulStream {
     open: BoxFuture<'static, StreamOutcome>,
     ticker: tokio::time::Interval,
     sample: Option<StreamSampleContext>,
+    unopened: Option<UnopenedPaidStream>,
     stage: Stage,
+}
+
+/// Books a paid stream whose caller leaves before the open resolves. The provider may already be
+/// working on it, so the prompt it was sent is settled as an estimate. Dropped while armed, it
+/// writes the event; the ledger row stays with [`GracefulStream`].
+struct UnopenedPaidStream {
+    state: AppState,
+    context: CallContext,
+    request: ChatCompletionRequest,
+    attempt: ProviderAttempt,
+    hold: Hold,
+    started: Instant,
+    armed: bool,
+}
+
+fn disarm(unopened: &mut Option<UnopenedPaidStream>) {
+    if let Some(mut unopened) = unopened.take() {
+        unopened.armed = false;
+    }
+}
+
+impl Drop for UnopenedPaidStream {
+    fn drop(&mut self) {
+        if !self.armed {
+            return;
+        }
+        self.attempt.latency = self.started.elapsed();
+        let event = stream_cost_event(
+            &self.context,
+            &self.request,
+            &self.attempt,
+            false,
+            &self.hold,
+            Some(&estimated_usage(&self.request, 0)),
+            None,
+            None,
+            self.state
+                .router()
+                .catalog()
+                .provider(&self.attempt.provider),
+        );
+        let state = self.state.clone();
+        if !self.state.stream_tasks().spawn(async move {
+            emit_cost(&state, &event).await;
+        }) {
+            tracing::warn!("paid stream not booked: no runtime at disconnect");
+        }
+    }
+}
+
+/// What an aborted paid stream is settled at when the provider never reported its usage: the
+/// prompt as it was reserved, plus what was generated so far at the same four characters a token.
+fn estimated_usage(request: &ChatCompletionRequest, generated_chars: i64) -> Usage {
+    let prompt_tokens = estimate_tokens(request);
+    let completion_tokens = (generated_chars + 3) / 4;
+    Usage {
+        prompt_tokens,
+        completion_tokens,
+        total_tokens: prompt_tokens + completion_tokens,
+        usage_extra: Some([("estimated".to_owned(), 1)].into()),
+        ..Usage::default()
+    }
 }
 
 enum Stage {
@@ -1613,6 +1702,7 @@ impl Stream for GracefulStream {
 /// The open resolved after the head was sent: hand over to the normal relay, or end the stream
 /// with an error frame and the never-opened ledger row.
 fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
+    disarm(&mut this.unopened);
     let context = stream_context(
         &this.state,
         &this.headers,
@@ -1942,6 +2032,10 @@ async fn finalise_stream(
     let served_attempt = attempts
         .iter()
         .rposition(|attempt| attempt.failure.is_none());
+    // Only a paid call is estimated; a shared one keeps booking what the provider reported.
+    let estimate = (hold.budget_scope.is_some() && status != STREAM_COMPLETED)
+        .then(|| estimated_usage(&request, capture.generated_chars));
+    let usage = capture.usage.as_ref().or(estimate.as_ref());
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
     for (index, attempt) in attempts.iter().enumerate() {
         let served = Some(index) == served_attempt;
@@ -1964,7 +2058,7 @@ async fn finalise_stream(
             attempt,
             index > 0,
             &hold,
-            if served { capture.usage.as_ref() } else { None },
+            if served { usage } else { None },
             if served {
                 capture.served_model.as_deref()
             } else {

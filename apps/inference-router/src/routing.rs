@@ -129,6 +129,19 @@ fn is_commercial(catalog: &Catalog, provider: &str) -> bool {
             .is_some_and(crate::catalog::ProviderEntry::is_priced)
 }
 
+/// The provider a request without a policy names: its pin, else the one owner of its model name.
+fn named_provider<'a>(
+    catalog: &'a Catalog,
+    request: &ChatCompletionRequest,
+    x_provider: Option<&'a str>,
+) -> Option<&'a str> {
+    x_provider
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .or_else(|| catalog.alias_owner(&request.model))
+        .or_else(|| catalog.model_id_owner(&request.model))
+}
+
 fn reserved_provider_refusal(provider: &str, tiers: &[PaidTier], model: &str) -> Refusal {
     let names: Vec<String> = tiers
         .iter()
@@ -1408,12 +1421,48 @@ impl RouterService {
                 target.kind != "byo" && is_commercial(&catalog, &target.provider)
             });
         }
-        x_provider
-            .map(str::trim)
-            .filter(|name| !name.is_empty())
-            .or_else(|| catalog.alias_owner(&request.model))
-            .or_else(|| catalog.model_id_owner(&request.model))
+        named_provider(&catalog, request, x_provider)
             .is_some_and(|provider| is_commercial(&catalog, provider))
+    }
+
+    /// The attempt this request starts with, for a call that ends before dispatch reports one.
+    /// `None` when no single provider is named.
+    pub(crate) fn first_attempt(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        latency: Duration,
+    ) -> Option<ProviderAttempt> {
+        let catalog = self.catalog();
+        let hop = policy.and_then(<[ResolvedHop]>::first);
+        let target = hop.map(|hop| &hop.hop.target);
+        let credential_id = target
+            .filter(|target| target.kind == "byo")
+            .and_then(|target| target.credential_id);
+        let (provider, path) = match (target, credential_id) {
+            (_, Some(id)) => (format!("byo:{id}"), PATH_ROUTED),
+            (Some(target), None) => (target.provider.clone(), PATH_ROUTED),
+            (None, None) => (
+                named_provider(&catalog, request, x_provider)?.to_owned(),
+                PATH_PINNED,
+            ),
+        };
+        Some(ProviderAttempt {
+            provider,
+            path,
+            model_override: None,
+            latency,
+            outcome: OUTCOME_ERROR,
+            usage: None,
+            failure: None,
+            bodies: None,
+            credential_id,
+            hop_index: hop.map(|hop| hop.index),
+            hop_reason: hop.map(|_| "first"),
+            served_model: None,
+            provider_request_id: None,
+        })
     }
 
     /// Check a non-streaming or streaming request against the large/deepseek gate WITHOUT
