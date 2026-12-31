@@ -88,7 +88,7 @@
     {
       "check": "scope_coverage",
       "description": "every PLATFORM baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "4 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 1017fb4db345831408a7609d206d94bc12c36b95 for data snapshot 8d5494d8dd919e56a472a8fb45180325251dfb4c for PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7",
+      "detail": "4 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 94a301f8a0b900477686f13a84c051616c3d4a0d for data snapshot 8d5494d8dd919e56a472a8fb45180325251dfb4c for PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7",
       "id": "PLATFORM-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -99,7 +99,7 @@
       "command": "python3 -I scripts/check-platform-standing-gate.py --self-test",
       "content": {
         "check_id": "PLATFORM-standing-gate",
-        "exit": 1,
+        "exit": 0,
         "filters": [
           "crates/actions/tests/rework_path.rs::an_existing_project_is_chartered_then_baselined",
           "crates/actions/tests/plan_spine.rs::a_baseline_does_not_move_when_rows_change",
@@ -109,7 +109,7 @@
           "crates/actions/tests/rework_path.rs::an_archived_project_is_not_reopenable",
           "crates/actions/tests/rework_path.rs::the_reason_and_decision_reference_are_required"
         ],
-        "output_digest": "sha256:645e811b61f8dc89ca8de7e4007e011022b1c0401047b57b21d65f723d44ee1b",
+        "output_digest": "sha256:75adefc93baeaa29fcd69ad7a8771e6d98b04c8d23d996d9e65a4cdbe2f6d64a",
         "schema": "gate-content/v1",
         "script": "scripts/check-platform-standing-gate.py",
         "snapshot": {
@@ -118,25 +118,33 @@
         },
         "source_files": {},
         "test_files": {
-          "crates/actions/tests/plan_spine.rs": "sha256:2c1962e84b33b9a2e65cf7f2dd350e6b08122670d36dd79b2fb21705a4343b23",
+          "crates/actions/tests/plan_spine.rs": "sha256:c1fb3704ffae0cbd66a885303378bcfea8a40292a8da13cfaae62822c7a23dda",
           "crates/actions/tests/rework_path.rs": "sha256:906a0324163b06484e2b29b11b2f6560fb6ffa4b5a039585d5a6f86aeacfda2a"
         },
-        "tests_passed": []
+        "tests_passed": [
+          "crates/actions/tests/rework_path.rs::an_existing_project_is_chartered_then_baselined",
+          "crates/actions/tests/plan_spine.rs::a_baseline_does_not_move_when_rows_change",
+          "crates/actions/tests/plan_spine.rs::a_project_baseline_change_cannot_self_approve",
+          "crates/actions/tests/rework_path.rs::a_rework_verdict_reopens_a_closed_project_exactly_once",
+          "crates/actions/tests/rework_path.rs::a_closed_project_without_the_rework_verdict_is_refused",
+          "crates/actions/tests/rework_path.rs::an_archived_project_is_not_reopenable",
+          "crates/actions/tests/rework_path.rs::the_reason_and_decision_reference_are_required"
+        ]
       },
       "description": "the declared PLATFORM gate is discharged by executed offline CI platform checks (all exit 0), the snapshot's approved charter asset and approved baselines, seven sha256-pinned non-ignored charter/baseline/reopen tests, and the live row held open",
-      "detail": "exit 1: platform-gate: scripts/ci/tests/ci_shard_contract.sh changed since it was pinned (8f19e175e867 != 5e56f3d3b620); update docs/evidence/rework/PLATFORM/test-pins.json in the same change",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "PLATFORM-standing-gate",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "platform-gate: scripts/ci/tests/ci_shard_contract.sh changed since it was pinned (8f19e175e867 != 5e56f3d3b620); update docs/evidence/rework/PLATFORM/test-pins.json in the same change\n",
-      "stdout": ""
+      "stderr": "",
+      "stdout": "ok: PLATFORM standing gate \u2014 2 clauses, 7 pinned tests (not ignored), 4 offline CI checks exit 0, PLATFORM-CHARTER approved, 3 approved baselines, live row held open\n"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass",
+      "detail": "the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -146,11 +154,10 @@
   "failures": [
     "PLATFORM-artefact-standard (P1): 4 mandatory artefact package(s) open: tranche_exit_unmet:tranche-14, tranche_exit_unmet:tranche-16, tranche_review_without_authorisation:tranche-14, tranche_review_without_authorisation:tranche-16",
     "PLATFORM-rework (P0): 12 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-14 (P0), tranche_exit_unmet:tranche-16 (P0), tranche_review_without_authorisation:tranche-14 (P0), tranche_review_without_authorisation:tranche-16 (P0), scenario_unverified:PLATFORM#1 (P1), scenario_unverified:PLATFORM#2 (P1), scenario_unverified:PLATFORM#3 (P1), scenario_unverified:PLATFORM#4 (P1), +4 more",
-    "PLATFORM-standing-gate (P0): exit 1: platform-gate: scripts/ci/tests/ci_shard_contract.sh changed since it was pinned (8f19e175e867 != 5e56f3d3b620); update docs/evidence/rework/PLATFORM/test-pins.json in the same change",
-    "gate (P0): the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass"
+    "gate (P0): the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass"
   ],
   "gate": "The standing platform row carries an approved charter and a baseline; it does not close.",
-  "generated_at": "2026-12-31T09:39:52.800557+00:00",
+  "generated_at": "2026-12-31T20:35:09.526427+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/PLATFORM.toml",
   "name": "CI, runners and platform",
