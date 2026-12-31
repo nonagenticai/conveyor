@@ -679,13 +679,7 @@ fn fixture_spec(id: u16, card: u16, feature: &str, version: i64) -> String {
     )
 }
 
-fn fixture_run(
-    id: u16,
-    card: u16,
-    status: &str,
-    scenario_keys: &[&str],
-    version: i64,
-) -> String {
+fn fixture_run(id: u16, card: u16, status: &str, scenario_keys: &[&str], version: i64) -> String {
     format!(
         "INSERT INTO run (id, tenant_id, card_id, project_id, status, scenario_keys, \
          work_package_spec_version) VALUES ({}, {}, {}, {}, {}, {}, {});\n",
@@ -838,8 +832,20 @@ async fn insert_baseline_fixture(pool: &PgPool) -> BaselineFixture {
     let story_action = "the work package to carry its acceptance";
     let story_benefit = "done is judged per scenario";
     let dor = ready_dor();
-    let pinned_proof = spec_sha256(story_persona, story_action, story_benefit, FEATURE_PROOF, &dor);
-    let pinned_stale = spec_sha256(story_persona, story_action, story_benefit, FEATURE_STALE, &dor);
+    let pinned_proof = spec_sha256(
+        story_persona,
+        story_action,
+        story_benefit,
+        FEATURE_PROOF,
+        &dor,
+    );
+    let pinned_stale = spec_sha256(
+        story_persona,
+        story_action,
+        story_benefit,
+        FEATURE_STALE,
+        &dor,
+    );
 
     let mut sql = String::new();
     sql.push_str(&format!(
@@ -894,42 +900,201 @@ async fn insert_baseline_fixture(pool: &PgPool) -> BaselineFixture {
          ({}, {}, {}, 'Active', 1024, 'active'), ({}, {}, {}, 'Done', 2048, 'done'), \
          ({}, {}, {}, 'Active', 1024, 'active'), ({}, {}, {}, 'Active', 1024, 'active'), \
          ({}, {}, {}, 'Active', 1024, 'active');\n",
-        uuid_sql(LIST_ACTIVE), uuid_sql(TENANT), uuid_sql(BOARD),
-        uuid_sql(LIST_DONE), uuid_sql(TENANT), uuid_sql(BOARD),
-        uuid_sql(LIST_FEATURE_ONLY), uuid_sql(TENANT), uuid_sql(BOARD_FEATURE_ONLY),
-        uuid_sql(LIST_STANDALONE), uuid_sql(TENANT), uuid_sql(BOARD_STANDALONE),
-        uuid_sql(LIST_EMPTY), uuid_sql(TENANT), uuid_sql(BOARD_EMPTY)
+        uuid_sql(LIST_ACTIVE),
+        uuid_sql(TENANT),
+        uuid_sql(BOARD),
+        uuid_sql(LIST_DONE),
+        uuid_sql(TENANT),
+        uuid_sql(BOARD),
+        uuid_sql(LIST_FEATURE_ONLY),
+        uuid_sql(TENANT),
+        uuid_sql(BOARD_FEATURE_ONLY),
+        uuid_sql(LIST_STANDALONE),
+        uuid_sql(TENANT),
+        uuid_sql(BOARD_STANDALONE),
+        uuid_sql(LIST_EMPTY),
+        uuid_sql(TENANT),
+        uuid_sql(BOARD_EMPTY)
     ));
 
-    sql.push_str(&fixture_card(CARD_COMPLETE, BOARD, LIST_DONE, TYPE_DELIVERY, None, "Complete"));
-    sql.push_str(&fixture_card(CARD_UNPROVEN_STALE, BOARD, LIST_DONE, TYPE_DELIVERY, None, "Unproven stale"));
-    sql.push_str(&fixture_card(CARD_PROOF_VALID, BOARD, LIST_ACTIVE, TYPE_DELIVERY, None, "Proof valid"));
-    sql.push_str(&fixture_card(CARD_PROOF_INVALID, BOARD, LIST_DONE, TYPE_DELIVERY, None, "Proof invalid"));
-    sql.push_str(&fixture_card(CARD_INVALID_SPEC, BOARD, LIST_ACTIVE, TYPE_DELIVERY, None, "Invalid spec"));
-    sql.push_str(&fixture_card(CARD_MISSING_SPEC, BOARD, LIST_ACTIVE, TYPE_DELIVERY, None, "Missing spec"));
-    sql.push_str(&fixture_card(CARD_INCONSISTENT_PARENT, BOARD, LIST_DONE, TYPE_DELIVERY, None, "Inconsistent parent"));
-    sql.push_str(&fixture_card(CARD_INCONSISTENT_CHILD, BOARD, LIST_ACTIVE, TYPE_DELIVERY, Some(CARD_INCONSISTENT_PARENT), "Inconsistent child"));
-    sql.push_str(&fixture_card(CARD_NON_WORK_PACKAGE, BOARD, LIST_ACTIVE, TYPE_FEATURE, None, "Not a work package"));
-    sql.push_str(&fixture_card(CARD_WBS_WORK_PACKAGE, BOARD, LIST_ACTIVE, TYPE_FEATURE, None, "WBS work package"));
-    sql.push_str(&fixture_card(CARD_FEATURE_ONLY, BOARD_FEATURE_ONLY, LIST_FEATURE_ONLY, TYPE_FEATURE, None, "Feature only"));
-    sql.push_str(&fixture_card(CARD_STANDALONE, BOARD_STANDALONE, LIST_STANDALONE, TYPE_DELIVERY, None, "Standalone"));
+    sql.push_str(&fixture_card(
+        CARD_COMPLETE,
+        BOARD,
+        LIST_DONE,
+        TYPE_DELIVERY,
+        None,
+        "Complete",
+    ));
+    sql.push_str(&fixture_card(
+        CARD_UNPROVEN_STALE,
+        BOARD,
+        LIST_DONE,
+        TYPE_DELIVERY,
+        None,
+        "Unproven stale",
+    ));
+    sql.push_str(&fixture_card(
+        CARD_PROOF_VALID,
+        BOARD,
+        LIST_ACTIVE,
+        TYPE_DELIVERY,
+        None,
+        "Proof valid",
+    ));
+    sql.push_str(&fixture_card(
+        CARD_PROOF_INVALID,
+        BOARD,
+        LIST_DONE,
+        TYPE_DELIVERY,
+        None,
+        "Proof invalid",
+    ));
+    sql.push_str(&fixture_card(
+        CARD_INVALID_SPEC,
+        BOARD,
+        LIST_ACTIVE,
+        TYPE_DELIVERY,
+        None,
+        "Invalid spec",
+    ));
+    sql.push_str(&fixture_card(
+        CARD_MISSING_SPEC,
+        BOARD,
+        LIST_ACTIVE,
+        TYPE_DELIVERY,
+        None,
+        "Missing spec",
+    ));
+    sql.push_str(&fixture_card(
+        CARD_INCONSISTENT_PARENT,
+        BOARD,
+        LIST_DONE,
+        TYPE_DELIVERY,
+        None,
+        "Inconsistent parent",
+    ));
+    sql.push_str(&fixture_card(
+        CARD_INCONSISTENT_CHILD,
+        BOARD,
+        LIST_ACTIVE,
+        TYPE_DELIVERY,
+        Some(CARD_INCONSISTENT_PARENT),
+        "Inconsistent child",
+    ));
+    sql.push_str(&fixture_card(
+        CARD_NON_WORK_PACKAGE,
+        BOARD,
+        LIST_ACTIVE,
+        TYPE_FEATURE,
+        None,
+        "Not a work package",
+    ));
+    sql.push_str(&fixture_card(
+        CARD_WBS_WORK_PACKAGE,
+        BOARD,
+        LIST_ACTIVE,
+        TYPE_FEATURE,
+        None,
+        "WBS work package",
+    ));
+    sql.push_str(&fixture_card(
+        CARD_FEATURE_ONLY,
+        BOARD_FEATURE_ONLY,
+        LIST_FEATURE_ONLY,
+        TYPE_FEATURE,
+        None,
+        "Feature only",
+    ));
+    sql.push_str(&fixture_card(
+        CARD_STANDALONE,
+        BOARD_STANDALONE,
+        LIST_STANDALONE,
+        TYPE_DELIVERY,
+        None,
+        "Standalone",
+    ));
 
     sql.push_str(&fixture_spec(SPEC_COMPLETE, CARD_COMPLETE, FEATURE, 1));
-    sql.push_str(&fixture_spec(SPEC_STALE, CARD_UNPROVEN_STALE, FEATURE_STALE, 2));
-    sql.push_str(&fixture_spec(SPEC_PROOF, CARD_PROOF_VALID, FEATURE_PROOF, 1));
-    sql.push_str(&fixture_spec(SPEC_PROOF_INVALID, CARD_PROOF_INVALID, FEATURE_STALE, 1));
-    sql.push_str(&fixture_spec(SPEC_INVALID, CARD_INVALID_SPEC, FEATURE_INVALID, 1));
-    sql.push_str(&fixture_spec(SPEC_WBS, CARD_WBS_WORK_PACKAGE, FEATURE_WBS, 1));
+    sql.push_str(&fixture_spec(
+        SPEC_STALE,
+        CARD_UNPROVEN_STALE,
+        FEATURE_STALE,
+        2,
+    ));
+    sql.push_str(&fixture_spec(
+        SPEC_PROOF,
+        CARD_PROOF_VALID,
+        FEATURE_PROOF,
+        1,
+    ));
+    sql.push_str(&fixture_spec(
+        SPEC_PROOF_INVALID,
+        CARD_PROOF_INVALID,
+        FEATURE_STALE,
+        1,
+    ));
+    sql.push_str(&fixture_spec(
+        SPEC_INVALID,
+        CARD_INVALID_SPEC,
+        FEATURE_INVALID,
+        1,
+    ));
+    sql.push_str(&fixture_spec(
+        SPEC_WBS,
+        CARD_WBS_WORK_PACKAGE,
+        FEATURE_WBS,
+        1,
+    ));
 
-    sql.push_str(&fixture_run(RUN_COMPLETE, CARD_COMPLETE, "succeeded", &[FIRST_KEY, SECOND_KEY], 1));
-    sql.push_str(&fixture_run(RUN_FOREIGN_OWNER, CARD_COMPLETE, "succeeded", &[SCENARIO_ONLY], 1));
-    sql.push_str(&fixture_run(RUN_STALE, CARD_UNPROVEN_STALE, "succeeded", &[SCENARIO_ONLY], 1));
-    sql.push_str(&fixture_run(RUN_UNFINISHED, CARD_PROOF_VALID, "running", &[SCENARIO_UNFINISHED_SECOND], 1));
+    sql.push_str(&fixture_run(
+        RUN_COMPLETE,
+        CARD_COMPLETE,
+        "succeeded",
+        &[FIRST_KEY, SECOND_KEY],
+        1,
+    ));
+    sql.push_str(&fixture_run(
+        RUN_FOREIGN_OWNER,
+        CARD_COMPLETE,
+        "succeeded",
+        &[SCENARIO_ONLY],
+        1,
+    ));
+    sql.push_str(&fixture_run(
+        RUN_STALE,
+        CARD_UNPROVEN_STALE,
+        "succeeded",
+        &[SCENARIO_ONLY],
+        1,
+    ));
+    sql.push_str(&fixture_run(
+        RUN_UNFINISHED,
+        CARD_PROOF_VALID,
+        "running",
+        &[SCENARIO_UNFINISHED_SECOND],
+        1,
+    ));
 
-    sql.push_str(&fixture_step(STEP_COMPLETE, RUN_COMPLETE, "succeeded", &[FIRST_KEY, SECOND_KEY]));
-    sql.push_str(&fixture_step(STEP_FOREIGN_OWNER, RUN_FOREIGN_OWNER, "succeeded", &[SCENARIO_ONLY]));
+    sql.push_str(&fixture_step(
+        STEP_COMPLETE,
+        RUN_COMPLETE,
+        "succeeded",
+        &[FIRST_KEY, SECOND_KEY],
+    ));
+    sql.push_str(&fixture_step(
+        STEP_FOREIGN_OWNER,
+        RUN_FOREIGN_OWNER,
+        "succeeded",
+        &[SCENARIO_ONLY],
+    ));
 
-    sql.push_str(&fixture_gate(GATE_OLD, CARD_COMPLETE, "approved", "2020-01-01T00:00:00Z", json!([])));
+    sql.push_str(&fixture_gate(
+        GATE_OLD,
+        CARD_COMPLETE,
+        "approved",
+        "2020-01-01T00:00:00Z",
+        json!([]),
+    ));
     sql.push_str(&fixture_gate(
         GATE_NEW,
         CARD_COMPLETE,
@@ -940,7 +1105,13 @@ async fn insert_baseline_fixture(pool: &PgPool) -> BaselineFixture {
             {"scenario": "V2", "run_id": fixed(RUN_COMPLETE).to_string()},
         ]),
     ));
-    sql.push_str(&fixture_gate(GATE_PENDING, CARD_COMPLETE, "pending", "2022-01-01T00:00:00Z", json!([])));
+    sql.push_str(&fixture_gate(
+        GATE_PENDING,
+        CARD_COMPLETE,
+        "pending",
+        "2022-01-01T00:00:00Z",
+        json!([]),
+    ));
     sql.push_str(&fixture_gate(
         GATE_STALE_CARD,
         CARD_UNPROVEN_STALE,
@@ -1069,7 +1240,10 @@ async fn capture_baseline_progress_documents() {
         .clone();
     tx.rollback().await.expect("rollback the snapshot read");
     eprintln!("INFLIGHTREADS_ACTION_BEGIN");
-    eprintln!("{}", serde_json::to_string(&action).expect("serialize action"));
+    eprintln!(
+        "{}",
+        serde_json::to_string(&action).expect("serialize action")
+    );
     eprintln!("INFLIGHTREADS_ACTION_END");
     eprintln!("INFLIGHTREADS_SNAPSHOT_BEGIN");
     eprintln!(
