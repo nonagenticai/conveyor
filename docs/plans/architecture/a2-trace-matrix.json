@@ -2299,7 +2299,19 @@
    "note": null,
    "owner_project": "T6",
    "subject": "AS-09",
-   "supporting": []
+   "supporting": [],
+   "built_by": [
+    {
+     "project": "T6",
+     "part": "development_projects.* and its tables",
+     "source": "crates/actions/src/development.rs, migrations/0068_development_project.sql (#80)"
+    },
+    {
+     "project": "T6",
+     "part": "the GitHub fact tables and their sync",
+     "source": "migrations/0236_github_channel.sql (#3177)"
+    }
+   ]
   },
   {
    "kind": "application-service",
@@ -2421,7 +2433,38 @@
    "note": null,
    "owner_project": "T13",
    "subject": "AS-25",
-   "supporting": []
+   "supporting": [
+    "M7",
+    "T14",
+    "T15"
+   ],
+   "built_by": [
+    {
+     "project": "T13",
+     "part": "the broker, tools.call and the four tool tables",
+     "source": "crates/actions/src/broker.rs, crates/actions/src/tools.rs, migrations/0055_tool_platform.sql (#76)"
+    },
+    {
+     "project": "T14",
+     "part": "toolkit manifests, publication, probe and zero-use report",
+     "source": "crates/actions/src/toolkits/mod.rs (#83)"
+    },
+    {
+     "project": "T15",
+     "part": "OpenAPI import and MCP registration of toolkits",
+     "source": "crates/actions/src/tool_authoring.rs (#86)"
+    },
+    {
+     "project": "M7",
+     "part": "the retirement register and the absence probe",
+     "source": "crates/actions/src/toolkits/retirement.rs (#2634)"
+    },
+    {
+     "project": null,
+     "part": "tool_bindings.* and the catalogue reads; the source names no project",
+     "source": "crates/actions/src/toolkits/bindings.rs (#557)"
+    }
+   ]
   },
   {
    "kind": "application-service",
@@ -2436,7 +2479,26 @@
    "owner_project": "T13",
    "subject": "AS-27",
    "supporting": [
+    "M5T",
+    "S09",
     "T15"
+   ],
+   "built_by": [
+    {
+     "project": "S09",
+     "part": "secrets.* and the secret table",
+     "source": "migrations/0013_documents.sql, crates/store/src/secret.rs"
+    },
+    {
+     "project": "M5T",
+     "part": "service_endpoint.* and its table; #3209 extended it without naming a project",
+     "source": "migrations/0157_tenant_service_endpoint.sql, crates/store/src/tenant_service_endpoint.rs (#1725)"
+    },
+    {
+     "project": "T13",
+     "part": "credential aliases on tool bindings",
+     "source": "migrations/0055_tool_platform.sql (#76)"
+    }
    ]
   },
   {
@@ -2456,6 +2518,13 @@
    "supporting": [
     "T13",
     "T16"
+   ],
+   "built_by": [
+    {
+     "project": "T6",
+     "part": "dev.open, implement, verify, merge, release and rollback",
+     "source": "crates/actions/src/development.rs (#1420)"
+    }
    ]
   },
   {
@@ -2774,10 +2843,17 @@
   },
   {
    "kind": "technology-node-service",
-   "note": null,
+   "note": "only this map names T13; SPEC_V2 11.2 lists the router under \"Deliberately not tools\"",
    "owner_project": "T13",
    "subject": "R-T04",
-   "supporting": []
+   "supporting": [],
+   "built_by": [
+    {
+     "project": null,
+     "part": "the router application, absorbed from its own repository; neither the issue nor the commit names a project",
+     "source": "apps/inference-router (#44)"
+    }
+   ]
   },
   {
    "kind": "technology-node-service",
@@ -2889,7 +2965,14 @@
    "note": null,
    "owner_project": "T13",
    "subject": "R-D11",
-   "supporting": []
+   "supporting": [],
+   "built_by": [
+    {
+     "project": "T13",
+     "part": "tool, toolkit, tool_binding and tool_call",
+     "source": "migrations/0055_tool_platform.sql (#76)"
+    }
+   ]
   },
   {
    "kind": "data-object",
@@ -2914,10 +2997,30 @@
   },
   {
    "kind": "external-system",
-   "note": null,
+   "note": "the connection is meant, not the external systems themselves",
    "owner_project": "T13",
    "subject": "R-E03",
-   "supporting": []
+   "supporting": [
+    "S09",
+    "T14"
+   ],
+   "built_by": [
+    {
+     "project": "T13",
+     "part": "the broker path to the backends",
+     "source": "crates/actions/src/broker.rs (#76)"
+    },
+    {
+     "project": "S09",
+     "part": "the declared coding actions",
+     "source": "crates/actions/src/integrations/external.rs (#168)"
+    },
+    {
+     "project": "T14",
+     "part": "the published toolkit manifests, coding included",
+     "source": "seed/toolkits/coding.json (#83)"
+    }
+   ]
   },
   {
    "kind": "external-system",
@@ -2970,10 +3073,59 @@
   },
   {
    "kind": "data-context",
-   "note": null,
+   "note": "inference_call here is the conveyor table; the router has its own table of that name, outside this context",
    "owner_project": "T13",
    "subject": "context:inference",
-   "supporting": []
+   "supporting": [
+    "M5T",
+    "M7",
+    "S15",
+    "S16",
+    "T0",
+    "T15"
+   ],
+   "built_by": [
+    {
+     "project": "S15",
+     "part": "capability, capability_agent, capability_knowledge, capability_relation and work_package_memory",
+     "source": "migrations/0020_capability.sql"
+    },
+    {
+     "project": "S16",
+     "part": "inference_call, prompt_audit and prompt_audit_finding",
+     "source": "migrations/0024_s16_inference_audit.sql"
+    },
+    {
+     "project": "T0",
+     "part": "laya_inference_config",
+     "source": "migrations/0040_organisation.sql"
+    },
+    {
+     "project": "T13",
+     "part": "tool, toolkit, tool_binding and tool_call",
+     "source": "migrations/0055_tool_platform.sql"
+    },
+    {
+     "project": "T15",
+     "part": "tool_source and tool_promotion",
+     "source": "migrations/0070_tool_authoring.sql"
+    },
+    {
+     "project": "M5T",
+     "part": "tenant_service_endpoint",
+     "source": "migrations/0157_tenant_service_endpoint.sql"
+    },
+    {
+     "project": "M7",
+     "part": "toolkit_probe and tool_drop_entry",
+     "source": "migrations/0185_tool_retirement.sql"
+    },
+    {
+     "project": null,
+     "part": "the other 11 tables; their migrations name no project",
+     "source": "docs/design/architecture/data-entities.json"
+    }
+   ]
   },
   {
    "kind": "data-context",
@@ -3194,10 +3346,26 @@
   },
   {
    "kind": "interface",
-   "note": null,
+   "note": "only this map names T13; S13 uses the seam through inference.chat",
    "owner_project": "T13",
    "subject": "IF-inference",
-   "supporting": []
+   "supporting": [
+    "S10",
+    "S13",
+    "S16"
+   ],
+   "built_by": [
+    {
+     "project": "S16",
+     "part": "the call ledger and prompt identity, which SPEC_V2 10.2 names as the contract of this seam",
+     "source": "migrations/0024_s16_inference_audit.sql"
+    },
+    {
+     "project": "S10",
+     "part": "completions.create",
+     "source": "crates/actions/src/integrations/inference.rs"
+    }
+   ]
   },
   {
    "kind": "interface",

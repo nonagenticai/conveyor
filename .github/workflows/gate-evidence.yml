@@ -36,6 +36,11 @@ on:
         type: string
         required: false
         default: ""
+      s3_wire_proof:
+        description: "Record the T13 S3 wire proof receipt (scripts/prove-s3.sh) at this ref"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   # GitHub keeps one waiting run per group and cancels the older one, so each named-test dispatch
@@ -166,7 +171,7 @@ jobs:
   # A work package's own tests, executed at the dispatched ref and recorded by name. preflight.yml
   # runs no test, so this is the run a `wp/**` branch cites before its project PR opens.
   work-package-tests:
-    if: ${{ !github.event.repository.private && github.event_name == 'workflow_dispatch' && inputs.wp_tests }}
+    if: ${{ !github.event.repository.private && github.event_name == 'workflow_dispatch' && (inputs.wp_tests != '' || inputs.s3_wire_proof) }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -236,7 +241,12 @@ jobs:
       - name: the runner refuses bad names, self-skips and miscounts (self-test)
         run: python3 -I scripts/ci/wp_test_evidence.py --self-test
 
+      - name: record the S3 wire proof
+        if: ${{ inputs.s3_wire_proof }}
+        run: bash scripts/prove-s3.sh --record "$RUNNER_TEMP/s3-wire-proof.json"
+
       - name: run the named tests
+        if: ${{ inputs.wp_tests != '' }}
         env:
           WP_TESTS: ${{ inputs.wp_tests }}
         run: python3 -I scripts/ci/wp_test_evidence.py --tests "$WP_TESTS" --out "$RUNNER_TEMP/wp-test-evidence.json"
@@ -246,7 +256,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wp-test-evidence-${{ github.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/wp-test-evidence.json
+          path: |
+            ${{ runner.temp }}/wp-test-evidence.json
+            ${{ runner.temp }}/s3-wire-proof.json
           if-no-files-found: warn
 
   gate-evidence-walk:

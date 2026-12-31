@@ -13,9 +13,18 @@
 # The in-memory backend is refused: a green run here means bytes crossed a socket and were
 # signed. No encryption-disable switch exists; the sealed adapter always requests SSE-S3.
 #
+# It compiles the conveyor-actions tests, so it runs only on a GitHub-hosted runner (CON-08: no
+# local Rust compilation; a self-hosted runner is local hardware too). Record the receipt with:
+#   gh workflow run gate-evidence.yml --ref <branch> \
+#     -f run_rust_gates=false -f run_walk_gate=false -f s3_wire_proof=true
+#
 # Usage: scripts/prove-s3.sh [--record <path>]   (leaves nothing behind)
 #   --record <path>  also write the executed wire-proof receipt JSON at <path>
 set -euo pipefail
+if [ "${GITHUB_ACTIONS:-}" != "true" ] || [ "${RUNNER_ENVIRONMENT:-}" != "github-hosted" ]; then
+  echo "prove-s3: refused: this compiles Rust, which never happens on local hardware (CON-08); dispatch gate-evidence.yml with s3_wire_proof=true" >&2
+  exit 3
+fi
 if [ -f "$HOME/.cargo/env" ]; then
   # shellcheck disable=SC1091
   source "$HOME/.cargo/env"
@@ -93,7 +102,7 @@ cargo test -p conveyor-actions --test integration tool_job_storage:: -- --nocapt
 
 if [ -n "$RECORD" ]; then
   python3 -I - "$RECORD" "$BUCKET" <<'PY'
-import datetime, hashlib, json, subprocess, sys
+import datetime, hashlib, json, os, subprocess, sys
 from pathlib import Path
 
 record = Path(sys.argv[1])
@@ -132,6 +141,10 @@ evidence = {
     "test_files": {path: digest(path) for path in test_files},
     "source_files": {path: digest(path) for path in source_files},
     "commit": commit,
+    "runner": {
+        "environment": os.environ["RUNNER_ENVIRONMENT"],
+        "run_id": os.environ.get("GITHUB_RUN_ID", ""),
+    },
     "recorded_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
 }
 record.parent.mkdir(parents=True, exist_ok=True)

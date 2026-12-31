@@ -220,9 +220,9 @@ a reason only if its BDD names it and a test asserts it.
 | AS-22 Coach | T4 | T10; AS-20 |
 | AS-23 Kata | T5 | T11; AS-20 |
 | AS-24 Lessons | T8 | T1; AS-20 |
-| AS-25 Tool estate and broker | T13, T14, T15 | T2 |
+| AS-25 Tool estate and broker | T13, M7, T14, T15 | T2 |
 | AS-26 Tool authoring | T15 | T13, T14; AS-25 |
-| AS-27 Credentials and endpoints | T13, T15 | T2; AS-25 |
+| AS-27 Credentials and endpoints | T13, M5T, S09, T15 | T2; AS-25 |
 | AS-28 Procedures and asset authoring | T16, T17 | T2; AS-25 |
 | AS-29 Development execution | T6, T13, T16 | T5, T13 |
 | AS-30 Operations | T7 | T13; TS-08 |
@@ -297,6 +297,15 @@ data context, interface and technology standard is recorded in
 Where §7.1 names more than one delivering project, the first column below is the one canonical
 owner; the rest are supporting.
 
+Two levels, 2026-12-30 (#4073). The canonical owner is accountable for the whole subject. A project
+that built a part of it owns that part. `built_by` in the `owners` entry names each part, its
+project and its source. It is filled in for the subjects of T13 and T6. An entry without a project
+means that the source names none.
+
+- **AS-27:** T13 is accountable. S09 built the secrets and M5T the tenant endpoints.
+- **context:inference:** T13 is accountable. S16 owns the model-call record in it.
+- **R-T04 and IF-inference:** only this map names T13; no approved contract confirms it yet.
+
 | Application service | Canonical owner project | Supporting projects |
 |---|---|---|
 | AS-01 | T1 | T10 |
@@ -323,9 +332,9 @@ owner; the rest are supporting.
 | AS-22 | T4 | — |
 | AS-23 | T5 | — |
 | AS-24 | T8 | — |
-| AS-25 | T13 | — |
+| AS-25 | T13 | M7, T14, T15 |
 | AS-26 | T15 | — |
-| AS-27 | T13 | T15 |
+| AS-27 | T13 | M5T, S09, T15 |
 | AS-28 | T17 | T16 |
 | AS-29 | T6 | T13, T16 |
 | AS-30 | T7 | — |

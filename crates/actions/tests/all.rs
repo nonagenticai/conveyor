@@ -1045,6 +1045,8 @@ mod togaf_kata_outcome;
 mod togaf_phase_g;
 #[path = "togaf_profile_gates.rs"]
 mod togaf_profile_gates;
+#[path = "tool_architecture_contract.rs"]
+mod tool_architecture_contract;
 #[path = "tool_authoring.rs"]
 mod tool_authoring;
 #[path = "tool_authoring_timeout_clamp.rs"]

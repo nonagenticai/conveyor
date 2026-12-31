@@ -19,8 +19,12 @@
     "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
     "crates/actions/src/storage.rs": "sha256:97c290d0104f504e10b7226433ed4d0bcbf15b321e5ac3b7007eeef929096758",
     "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
-    "scripts/prove-s3.sh": "sha256:40981eafd3ef00bc432a752d3af4067d3d955924cb4a139d47384c5b05d10bce"
+    "scripts/prove-s3.sh": "sha256:bc955927fb8447b077ecfbd8422cbe5bd6244ad64811d92b28d0e28d947a94e9"
   },
-  "commit": "9eb8bdd4f66dd20ecd69a9a19363c58ad2549680",
-  "recorded_at": "2026-12-22T13:03:10.180756+00:00"
+  "commit": "b1797a51ac136f0ab8149a867be38fe366ea0757",
+  "runner": {
+    "environment": "github-hosted",
+    "run_id": "52684754934"
+  },
+  "recorded_at": "2026-12-30T05:19:53.112556+00:00"
 }

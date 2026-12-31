@@ -6,7 +6,7 @@ owner: programme-architect
 reviewer: Board
 review_date: 2027-01-15
 category: architecture-design
-related_project: T13, T15
+related_project: S09, M5T, T13, T15
 ---
 
 # AS-27 — Credentials and endpoints
@@ -22,6 +22,12 @@ Provider: `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 | `secrets.create`, `secrets.get`, `secrets.list`, `secrets.rotate`, `secrets.delete` | the tenant's sealed, write-only secret lifecycle |
 | `service_endpoint.set`, `service_endpoint.get`, `service_endpoint.list`, `service_endpoint.delete` | the tenant's canonical service endpoint registration: destination, provider, format, model and sealed token |
 | `service_endpoint.test` | probe one service's destination through its format adapter and token header |
+
+| Effect | Actions |
+|---|---|
+| `read` | `secrets.get`, `secrets.list`, `service_endpoint.get`, `service_endpoint.list`, `service_endpoint.test` |
+| `write` | `secrets.create`, `service_endpoint.delete`, `service_endpoint.set` |
+| `destructive` | `secrets.delete`, `secrets.rotate` |
 
 ## User story
 
