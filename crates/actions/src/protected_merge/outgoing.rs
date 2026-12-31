@@ -3440,6 +3440,114 @@ mod tests {
         }
     }
 
+    /// @verify=PROTMERGE.15 — what a command line does not show is not taken for something harmless.
+    #[test]
+    fn what_a_command_line_does_not_show_is_judged_strictly() {
+        let judged = |command: &str| in_tool("", "execute_command", &json!({"command": command}));
+        let wrote = |branches: &[&str], paths: Option<&[&str]>| Kind::Branch {
+            branches: branches.iter().map(|&branch| branch.to_owned()).collect(),
+            paths: paths.map(|paths| paths.iter().map(|&path| path.to_owned()).collect()),
+        };
+        for (command, kind) in [
+            (
+                "gh api -X PATCH repos/acme/site/git/refs/heads/$BRANCH -f sha=$SHA -F force=true",
+                wrote(&[], None),
+            ),
+            (
+                "gh api -X PATCH 'repos/{owner}/{repo}/git/refs/heads/{branch}' -f sha=1",
+                wrote(&[], None),
+            ),
+            (
+                "gh api -X PUT repos/acme/site/contents/migrations/9.sql -f branch=\"$BRANCH\"",
+                wrote(&[], Some(&["migrations/9.sql"])),
+            ),
+            (
+                "for f in migrations/*.sql; do gh api -X PUT repos/acme/site/contents/$f -f branch=main; done",
+                wrote(&["main"], None),
+            ),
+            (
+                "curl -X PUT https://api.github.com/repos/acme/site/contents/$F -d '{\"branch\": \"main\"}'",
+                wrote(&["main"], None),
+            ),
+            (
+                "gh api -X PATCH repos/acme/site/git/refs/$REF -f sha=1",
+                Kind::Unpinned,
+            ),
+            (
+                "gh api -X PUT repos/acme/site/pulls/7/$ACTION",
+                Kind::Unpinned,
+            ),
+            (
+                "gh api -X PATCH repos/acme/site --input settings.json",
+                Kind::Unpinned,
+            ),
+            ("gh api graphql -f query=\"$Q\"", Kind::Unpinned),
+            (
+                "gh api graphql -f query=\"$(cat merge.graphql)\"",
+                Kind::Unpinned,
+            ),
+            (
+                "gh api graphql -f query=\"$(cat <<'EOF'\nmutation { mergePullRequest(input: {}) { id } }\nEOF\n)\"",
+                Kind::Unpinned,
+            ),
+            (
+                "gh api graphql -f query=\"mutation { $M }\"",
+                Kind::Unpinned,
+            ),
+            (
+                "curl https://api.github.com/graphql -d \"{\\\"query\\\": \\\"$Q\\\"}\"",
+                Kind::Unpinned,
+            ),
+            (
+                "curl https://api.github.com/graphql -d '{\"query\": '\"$Q\"'}'",
+                Kind::Unpinned,
+            ),
+            (
+                "curl -X PUT https://api.github.com/repos/a/b/pulls/7/merge --next -X GET https://a.test/",
+                Kind::Unpinned,
+            ),
+        ] {
+            let found = judged(command);
+            assert_eq!(found.len(), 1, "{command}: {found:?}");
+            assert_eq!(found[0].kind, kind, "{command}");
+        }
+        for command in [
+            "gh api graphql -F owner=a -f query='query($owner: String!) { user(login: $owner) { id } }'",
+            "gh api graphql -f query='{ viewer { login } }'",
+            "gh api repos/acme/site/contents/$F",
+            "gh api -X POST repos/acme/site/issues/$N/comments -f body=x",
+            "gh api -X PATCH repos/acme/site/pulls/$N -f title=x",
+            "curl https://api.github.com/graphql -d '{\"query\": \"query($a: ID!) { node(id: $a) { id } }\"}'",
+            "wget -T 30 -qO- https://api.github.com/repos/acme/site/contents/migrations/9.sql",
+        ] {
+            assert_eq!(judged(command), vec![], "{command}");
+        }
+    }
+
+    /// @verify=PROTMERGE.25 — a commit through `gh api graphql` is judged by its branch too.
+    #[test]
+    fn a_graphql_commit_in_a_command_line_is_judged_by_its_branch() {
+        for (branch, more, branches) in [
+            ("\"issue/7-lane\"", "", &["issue/7-lane"][..]),
+            ("$b", " -f b=issue/7-lane", &["issue/7-lane"]),
+            ("\"main\"", "", &["main"]),
+        ] {
+            let command = format!(
+                "gh api graphql{more} -f query='mutation($b: String) {{ createCommitOnBranch(input: \
+                 {{branch: {{repositoryNameWithOwner: \"acme/site\", branchName: {branch}}}, \
+                 message: {{headline: \"x\"}}}}) {{ commit {{ oid }} }} }}'"
+            );
+            let found = in_tool("", "execute_command", &json!({"command": command}));
+            assert_eq!(found.len(), 1, "{command}: {found:?}");
+            assert_eq!(found[0].repo.as_deref(), Some("acme/site"), "{command}");
+            let kind = Kind::Branch {
+                branches: branches.iter().map(|&branch| branch.to_owned()).collect(),
+                paths: None,
+            };
+            assert_eq!(found[0].kind, kind, "{command}");
+        }
+    }
+
     /// @verify=PROTMERGE.18 — a name with several steps merges when one of them does.
     #[test]
     fn a_later_step_that_merges_is_recognised() {
