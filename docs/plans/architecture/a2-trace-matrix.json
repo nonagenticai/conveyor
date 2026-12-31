@@ -2839,7 +2839,7 @@
   },
   {
    "kind": "data-object",
-   "note": null,
+   "note": "architecture rows (architecture_artifact, architecture_contract, governance_body) created by migrations/0054_architecture.sql (T9); meeting rows (meeting_type, meeting, meeting_agenda_item, meeting_attendance, meeting_position) created by migrations/0065_meetings.sql (T19)",
    "owner_project": "T9",
    "subject": "R-D06",
    "supporting": []
