@@ -7,9 +7,10 @@
 # verdicts via `WP_CLAIM_JSON` / `DOR_VERDICT_JSON` / `CONVEYOR_PR_ISSUES_JSON` /
 # `WIP_LANE_COUNT`; no network, no git writes, no clock.
 #
-# Usage: bash scripts/ci/tests/work_package_claim.sh [WPC.1..WPC.6]
+# Usage: bash scripts/ci/tests/work_package_claim.sh [WPC.1..WPC.6|WPID.8]
 #
 # @verify=WPC.1 a wp/ branch resolves to its open work-package anchor; a missing or closed anchor is refused
+# @verify=WPID.8 a wp8 that several work packages share is refused with their full ids until one is named
 # @verify=WPC.2 the sequencing gate refuses a work package outside the active tranche's accepted scope baseline
 # @verify=WPC.3 the PR hook allows a wp/ head closing its anchor, refuses a task-owned PR, and keeps legacy issue/
 # @verify=WPC.4 a wp/ branch claim runs the work-package readiness check and counts at the WIP cap
@@ -107,6 +108,44 @@ if runs WPC.1; then
   if [ "$w1_fail" -eq 0 ]; then ok WPC.1; else bad WPC.1; fi
 fi
 
+# ---- WPID.8 the wp8 of the branch fits several work packages ----------------------------------
+if runs WPID.8; then
+  w8_fail=0
+  first=b9e20b7d-9223-5649-b4a8-8c8900d7ae4c
+  second=b9e20b7d-1111-4111-8111-111111111111
+  for state in OPEN CLOSED; do
+    cat >"$tmp/anchors-shared.json" <<JSON
+[
+  {"number": 3863, "state": "$state",
+   "labels": [{"name": "work-package"}, {"name": "ARCH-BIZ"}, {"name": "wp:$second"}]},
+  {"number": 3861, "state": "OPEN",
+   "labels": [{"name": "work-package"}, {"name": "ARCH-BIZ"}, {"name": "wp:$first"}]},
+  {"number": 3864, "state": "OPEN",
+   "labels": [{"name": "work-package"}, {"name": "OTHER"},
+              {"name": "wp:b9e20b7d-2222-4222-8222-222222222222"}]}
+]
+JSON
+    claim() {
+      out="$($WPC --anchors "$tmp/anchors-shared.json" --sequencing "$tmp/seq-planned.json" --json "$@")"
+      rc=$?
+    }
+    claim --ref wp/ARCH-BIZ-b9e20b7d-example
+    { [ "$rc" -eq 1 ] && [[ "$out" == *"wp:$first (#3861)"* ]] && [[ "$out" == *"wp:$second (#3863)"* ]] \
+      && [[ "$out" == *'"wp_id": null'* ]]; } || { w8_fail=1; echo "shared wp8, second $state: rc=$rc $out"; }
+    claim --ref wp/ARCH-BIZ-b9e20b7d-example --wp "$first"
+    { [ "$rc" -eq 0 ] && [[ "$out" == *'"anchor": 3861'* ]] && [[ "$out" == *"\"wp_id\": \"$first\""* ]]; } \
+      || { w8_fail=1; echo "named work package, second $state: rc=$rc $out"; }
+    # Another project's work package with the same wp8 is not in question.
+    claim --ref wp/OTHER-b9e20b7d-example
+    { [ "$rc" -eq 0 ] && [[ "$out" == *'"anchor": 3864'* ]]; } \
+      || { w8_fail=1; echo "other project: rc=$rc $out"; }
+  done
+  claim --ref wp/ARCH-BIZ-b9e20b7d-example --wp b9e20b7d-3333-4333-8333-333333333333
+  { [ "$rc" -eq 1 ] && [[ "$out" == *'no work-package anchor issue'* ]]; } \
+    || { w8_fail=1; echo "unknown work package: rc=$rc $out"; }
+  if [ "$w8_fail" -eq 0 ]; then ok WPID.8; else bad WPID.8; fi
+fi
+
 # ---- WPC.2 the sequencing gate when a unique authorised tranche is in force -----------------
 if runs WPC.2; then
   w2_fail=0
@@ -155,6 +194,7 @@ BODY = (
     "## Acceptance criteria\n```gherkin\nFeature: a judged body\n```\n\n"
     "## Definition of ready\n- [ ] **Independent** - one file\n\n"
     "## Definition of done\n| Scenario | Evidence |\n|---|---|\n"
+    "## Programme\n\n| Work package | wp:b9e20b7d-9223-5649-b4a8-8c8900d7ae4c |\n"
 )
 ISSUES = json.dumps(
     {

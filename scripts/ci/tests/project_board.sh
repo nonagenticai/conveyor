@@ -795,6 +795,27 @@ PY
   else
     bad "PB.13 linkage fixtures do not prove the label/Programme-free paths"; pb13=0
   fi
+  # A second work package of the project with the same start of its id: the branch fits both.
+  if ! python3 - "$FIX/record.json" "$FIX/prs.json" "$WPS_BRANCH" <<'PY'
+import json, sys
+sys.path.insert(0, "scripts/ci")
+import work_package_lineage as lineage
+record, prs = (json.load(open(path)) for path in sys.argv[1:3])
+first = sys.argv[3]
+node = next(n for n in record["wbs_nodes"] if n["id"] == first)
+second = first[:8] + "-0000-4000-8000-000000000001"
+record["wbs_nodes"].append(dict(node, id=second))
+pr = next(p for p in prs if p["number"] == 4003)
+def shown(pr):
+    board = lineage.project_board(record, "T1", [], [pr])
+    return [i["id"] for i in board["items"] if (i.get("fields") or i).get("Delivery PR")]
+assert shown(pr) == [], shown(pr)
+named = dict(pr, labels=[f"wp:{second}"])
+assert shown(named) == [second], shown(named)
+PY
+  then
+    bad "PB.13 a branch wp8 that two work packages share was shown on one of them"; pb13=0
+  fi
   [ "$pb13" -eq 1 ] && ok "PB.13 the board resolves a PR work package from its wp/<key>-<wp8>-<slug> branch and from a closing anchor issue carrying wp:<uuid>, without inventing labels or Programme rows"
 fi
 

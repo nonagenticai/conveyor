@@ -207,6 +207,23 @@ pub async fn open_pull_request_facts_tx(
     .await
 }
 
+/// Whether any of `ids` is a work package of the tenant.
+pub async fn any_work_package_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    ids: &[Uuid],
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM wbs_node
+              WHERE tenant_id = $1 AND kind = 'work_package' AND id = ANY($2))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(ids)
+    .fetch_one(&mut *conn)
+    .await
+}
+
 // ── programme-definition governance jobs ──────────────────────────────────────────────────
 
 /// One programme-definition governance job (`seed/programme-definition.json` `jobs`).
