@@ -35,7 +35,9 @@ Re-measured on a fresh live snapshot through the deployed worker pod binary at
 - P2 remains OPEN on the published pack: 48 outputs, gate provenance 48/48, commit provenance
   0/48 (`data-provenance-commit="unrecorded"` on every page), 31 retrospective-titled and 4
   attachment-only rendered-svg pages, 0 TODO/TBD markers — `docs/evidence/rework/DESIGN-PUBLISH/output-provenance.json`.
-  Commit provenance and the strict check-outputs gate are owned by #2918.
+  Update of 2026-12-31: the open gap is owned by #4451. #2918, which was named here for commit
+  provenance and the strict check-outputs gate, is closed. The current count is in
+  `docs/evidence/rework/DESIGN-PUBLISH/p2-provenance-gap.json`.
 - The live status was reopened from `closed` (v14) to `active` (v15) by `projects.reopen` with
   the P1/P2 gaps recorded (`docs/evidence/rework/DESIGN-PUBLISH/status-reopen.md`).
 - `python3 scripts/verify-project.py --project DESIGN-PUBLISH` regenerated
