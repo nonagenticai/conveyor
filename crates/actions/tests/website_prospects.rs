@@ -335,8 +335,8 @@ async fn a_qualified_prospect_is_a_crm_lead_with_its_outcome() {
     assert_eq!(carried["band"], json!("qualified"));
     assert_eq!(carried["evidence"]["budget"], json!("asked by phone"));
 
-    // Sales takes the card's type now. An opportunity still needs a typed lead with an accountable
-    // seat, and a handover; qualification makes neither.
+    // Sales takes the card's type now. An opportunity still needs a handover and a typed lead with
+    // an accountable seat, which no action adds to an existing card yet.
     let opportunity = json!({
         "card_id": prospect,
         "amount_cents": 250000,
@@ -349,10 +349,12 @@ async fn a_qualified_prospect_is_a_crm_lead_with_its_outcome() {
     let (status, refused) = call(&running, "opportunity.create", opportunity).await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(
-        refused["code"],
+        refused["type"],
         json!("sales_lead_unqualified"),
         "{refused}"
     );
+    let reason = json!("the lead card has no typed lead row");
+    assert_eq!(refused["detail"], reason, "{refused}");
 
     // And the CRM board's own rules move it on.
     let view = done(&running, "boards.get", json!({"id": board}), 200).await;
@@ -414,7 +416,7 @@ async fn a_lead_that_later_fails_stays_a_crm_lead_and_is_not_handed_over() {
     let handover = json!({"card_id": card, "owner_id": seeded.user_id});
     let (status, refused) = call(&running, "lead.handover", handover).await;
     assert_eq!(status, 409, "{refused}");
-    assert_eq!(refused["code"], json!("lead_unqualified"), "{refused}");
+    assert_eq!(refused["type"], json!("lead_unqualified"), "{refused}");
     assert_eq!(stored(&pg, card).await, converted, "it stays a CRM lead");
     assert_eq!(written(&pg, card).await.1, 1, "one conversion event");
 }
@@ -495,7 +497,7 @@ async fn a_suppressed_address_is_neither_qualified_nor_converted() {
 
     let (status, refused) = qualify(&running, card, true).await;
     assert_eq!(status, 409, "{refused}");
-    assert_eq!(refused["code"], json!("lead_suppressed"), "{refused}");
+    assert_eq!(refused["type"], json!("lead_suppressed"), "{refused}");
     assert_eq!(stored(&pg, card).await, before);
     assert_eq!(written(&pg, card).await, (0, 0, 0));
 }

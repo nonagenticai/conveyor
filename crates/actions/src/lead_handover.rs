@@ -7,10 +7,10 @@
 //! transaction: the same card, in the same lane, with one `card.updated` event. An unqualified
 //! score never changes the card, and a card that is already a `crm_lead` stays one. Opening a sales
 //! opportunity still needs a handover and a typed lead with an accountable seat, which
-//! qualification does not make. `lead.handover` requires a qualified, consented, unsuppressed lead and an active
-//! tenant-member owner; it writes exactly one immutable `lead_handover` row, updates the card
-//! meta and adds a card comment carrying the evidence. There is no outbound send, CRM sync or
-//! external transport in this unit.
+//! qualification does not make. `lead.handover` requires a qualified, consented, unsuppressed lead
+//! and an active tenant-member owner; it writes exactly one immutable `lead_handover` row, updates
+//! the card meta and adds a card comment carrying the evidence. There is no outbound send, CRM sync
+//! or external transport in this unit.
 
 use std::collections::BTreeSet;
 
