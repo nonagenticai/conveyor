@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-BIZ — Project Registers · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-registers" data-provenance-version="1" data-provenance-hash="edd7050ade2dcdeed2a4ba1cb6071b526f8792d4a02128e530d31b6cb9d02d0f" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ac-043f-7647-961f-59634f6fff45" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>project-registers</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>edd7050ade2dcdeed2a4ba1cb6071b526f8792d4a02128e530d31b6cb9d02d0f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ac-043f-7647-961f-59634f6fff45</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-BIZ — Project registers</h1>
+<p>The registers of the live project <code>01a29282-a9f9-7212-8798-0311e8be4fc7</code> (key <code>ARCH-BIZ</code>). The
+2026-12-29 closure acts recorded one live row of each kind — risk <code>ARCH-BIZ-R1</code>, issue
+<code>ARCH-BIZ-I1</code>, assumption <code>ARCH-BIZ-A1</code>, dependency <code>ARCH-BIZ-D1</code> — and the approved change
+<code>01a2c08d-f27c-7871-ac5f-66c5811291cf</code>. The committed pack registers
+(<code>docs/plans/ARCH-BIZ/project-wbs-baseline-registers.md</code>) remain the reference with their
+disposition recorded below.</p>
+<h2>Risks</h2>
+<table><thead><tr><th>ID</th><th>Risk</th><th>Owner</th><th>Mitigation</th></tr></thead><tbody>
+<tr><td><code>ARCH-BIZ-R1</code> (<code>01a2c08d-32ed-7cd9-96a1-41520eaf7d44</code>)</td><td>ARCH-BIZ T0 delivery risk: the WBS work packages wait on the merged PR and the closure gate on tranche 0 authorisation</td><td>programme-manager</td><td>record each acceptance with its typed evidence at the merge SHA; status open, severity medium, probability medium, impact 3, review 2027-01-15, requirement RQ-02</td></tr>
+<tr><td>R-ARCH-BIZ-1</td><td>WSJF value inputs were zero on the WBS nodes</td><td>programme-manager</td><td>closed — the four WSJF inputs are set on all 18 WBS nodes under the approved change <code>01a2c08d-f27c-7871-ac5f-66c5811291cf</code></td></tr>
+<tr><td>R-ARCH-BIZ-2</td><td>Mandatory artefact packages were open</td><td>programme-architect</td><td>the mandatory profile artefacts <code>requirements_catalog</code>, <code>driver_goal_objective</code>, <code>stakeholder_map</code>, <code>solution_concept</code> are recorded; evidenced through #3861/#3862</td></tr>
+<tr><td>R-ARCH-BIZ-3</td><td>Unresolved P0/P1 rework packages</td><td>programme-manager</td><td>mitigated by the closure acts (acceptance recorded with typed evidence at the merge SHA); the re-probe follows publication</td></tr>
+<tr><td>R-ARCH-BIZ-4</td><td>Scenario receipt stale against the snapshot</td><td>programme-manager</td><td>the receipt is regenerated at the merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>; the re-probe follows publication</td></tr>
+<tr><td>R-ARCH-BIZ-5</td><td>No approved scope baseline, contract or Phase-G review (at the draft read)</td><td>programme-architect</td><td>closed — the scope baseline <code>01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a</code>, the delivery contract <code>01a2bdd2-ff8d-7d06-859c-d35fb3459b3f</code> and the Phase-G review <code>01a2bdd3-3057-701f-9b0c-ff44dcc4bc72</code> are approved/recorded</td></tr>
+</tbody></table>
+<h2>Issues</h2>
+<table><thead><tr><th>ID</th><th>Issue</th><th>Owner</th><th>State</th></tr></thead><tbody>
+<tr><td><code>ARCH-BIZ-I1</code> (<code>01a2c08d-3b8b-7480-b5d7-2e2f9708dfd7</code>)</td><td>ARCH-BIZ live record: the WBS work packages and deliverable are open until PR #4338 merges</td><td>programme-manager</td><td>open; review 2027-01-15</td></tr>
+</tbody></table>
+<p>Before PR #4338 merged, the WBS work packages carried no accepted evidence; the acceptance is
+recorded with the typed <code>work_package_acceptance/v1</code> evidence (<code>pr_number</code> 4338, <code>merge_sha</code>
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, per-scenario results). Tracked items:</p>
+<ul>
+<li><strong>#3861</strong> — WP0 architecture contract and scope baseline (<code>wp:b9e20b7d-9223-5649-b4a8-8c8900d7ae4c</code>).</li>
+<li><strong>#3862</strong> — WP1 Typed ADM artefacts and phase gates (D63) (<code>wp:e2e77d57-d61a-5f8a-be49-a5b4089644d4</code>).</li>
+<li>Live WBS work packages P5.M1.1 (#3111), P5.M1.2 (#3115), P5.M1.3 (#3116), P5.M1.4 (#3119),
+P5.M1.5 (#3121), P5.M2.1 (#3137), P5.M2.2 (#3067) — accepted 2026-12-29 at
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</li>
+<li>The deliverable <code>01a2c09b-2c72-7256-8787-7b512dfe6311</code> is accepted and the demo credit is
+recorded (cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code>, 2026-12-29T07:05:35Z).</li>
+<li>Tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> is authorised (version 6, 2026-12-29T06:45:07Z,
+approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>).</li>
+</ul>
+<h2>Assumptions</h2>
+<table><thead><tr><th>ID</th><th>Assumption</th><th>If false</th></tr></thead><tbody>
+<tr><td><code>ARCH-BIZ-A1</code> (<code>01a2c08d-4315-7f22-9fbe-60a05ee1b3bc</code>)</td><td>ARCH-BIZ delivery assumption: the approved scope baseline covers the T0 work packages and the deliverable — the approved frozen scope baseline <code>01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a</code> lists the work packages and deliverable delivered by PR #4338; the T0 acceptance amends no baseline scope beyond it</td><td>re-baseline by change request</td></tr>
+<tr><td>A-ARCH-BIZ-1</td><td>The A3 re-baseline (tranche 0, ADM b / hld) governs scope</td><td>re-baseline by change request</td></tr>
+<tr><td>A-ARCH-BIZ-2</td><td>The owner-decided 2026-12-19 Phase B business layer is the baseline</td><td>Phase B content change request</td></tr>
+<tr><td>A-ARCH-BIZ-3</td><td>The five approved artefacts stay valid until a contract binds them</td><td>supersede by new version</td></tr>
+</tbody></table>
+<h2>Dependencies</h2>
+<table><thead><tr><th>ID</th><th>Dependency</th><th>Consumes</th></tr></thead><tbody>
+<tr><td><code>ARCH-BIZ-D1</code> (<code>01a2c08d-4aa7-77d9-9a03-68cdfc88b275</code>)</td><td>ARCH-BIZ delivery dependency: the programme tranche 0 authorisation (U2 reset)</td><td>closure gate needs tranche 0 authorised; tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> is <code>authorised</code> (version 6, 2026-12-29T06:45:07Z)</td></tr>
+<tr><td>D-ARCH-BIZ-1</td><td>RQ-02 Typed ADM artefacts and phase gates (D63)</td><td>typed artefact and phase-gate rule</td></tr>
+<tr><td>D-ARCH-BIZ-2</td><td>T9 architecture repository</td><td><code>architecture_artifact</code> rows, contract, reviews</td></tr>
+<tr><td>D-ARCH-BIZ-3</td><td>T17 architecture buildout (#3151)</td><td>the live artefacts and <code>change_initiative</code></td></tr>
+<tr><td>D-ARCH-BIZ-4</td><td>A3 remediation plan / A4 acceptance</td><td>the re-baseline record</td></tr>
+</tbody></table>
+<p>The A3 plan declares the project's <code>needs: []</code>.</p>
+<h2>Benefits</h2>
+<p>The A3 plan declares <code>benefits: []</code> for ARCH-BIZ: no benefit is scheduled against this project.
+The project delivers capability C-02 Enterprise architecture design (ADM)
+(<code>docs/plans/architecture/capability-model.md:81</code>); its value is carried by the project outcome
+and the 18 declared outputs, not by a benefit row.</p>
+<h2>Changes</h2>
+<table><thead><tr><th>Change</th><th>Baseline</th><th>State</th></tr></thead><tbody>
+<tr><td><code>01a2c08d-f27c-7871-ac5f-66c5811291cf</code> — "Accept the ARCH-BIZ T0 work packages and record the deliverable (PR #4338)"</td><td>scope <code>01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a</code></td><td>approved through the <code>change</code> gate (approval <code>01a2c08d-f374-7ce8-8e0a-8dd9298079b8</code>, version 2)</td></tr>
+</tbody></table>
+<p>The committed change-control document (<code>docs/plans/ARCH-BIZ/change-control.md</code>) records that the
+approved scope baseline is frozen, so accepting the T0 work packages and the deliverable is a
+change request, never an edit in place: <code>changes.request</code> against the baseline, decided by a seat
+other than the requester, then the re-baseline cites the approved change in <code>change_id</code>
+(<code>wbs.update</code> refused 409 <code>rebaseline_requires_change</code> before the change). The change is recorded
+on the live record and is the change under which the WSJF inputs were set and the work packages
+and deliverable accepted.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-BIZ — Phase B business layer, strategy artefacts &amp; live ADM gate · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

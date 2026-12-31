@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-DATA — Closure Review · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="0fa6564802df9edc5a1767a988adbb50ac43d2ccdd46f2d55b44a673023e2d14" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ad-0cbf-753f-812e-9628e025b50c" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>0fa6564802df9edc5a1767a988adbb50ac43d2ccdd46f2d55b44a673023e2d14</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ad-0cbf-753f-812e-9628e025b50c</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-DATA — Closure review</h1>
+<p>Project row <code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code> — <code>ARCH-DATA</code>, "Capability catalogue, data truth
+&amp; portfolio", tranche 0, ADM phase c. Delivers the <strong>C-22 Data architecture and ownership</strong>
+capability at capability-level boundary (no application-service, component, interface or data
+subject), for requirements <strong>CON-05, CON-07, RQ-10, RQ-14</strong>, with 18 declared outputs and the
+mandatory Phase-C <code>data_entity_catalog</code>. This review is published after the live closure acts
+complete: the work packages and deliverable are accepted at the PR #4338 merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, the demo credit is recorded, the registers are present
+and the mandatory artefacts are approved.</p>
+<h2>Outcome vs acceptance</h2>
+<p>The acceptance manifest <code>acceptance/programme/ARCH-DATA.toml</code> declares 5 behavioural scenarios
+(<code>ARCHDATA.1</code>–<code>ARCHDATA.5</code>), 12 checks and the scope map for the four requirements, the deliverable
+<code>13af8357-c5cb-5701-b0c5-b7235a466da5</code> and the 18 declared outputs. Each scenario command is
+<code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;id&gt;</code>.</p>
+<table><thead><tr><th>Requirement</th><th>Scenarios</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>CON-05</code> Tenant provisioning outside conveyor</td><td><code>ARCHDATA.4</code></td><td>PASS</td></tr>
+<tr><td><code>CON-07</code> One service = one database = one database user</td><td><code>ARCHDATA.3</code>, <code>ARCHDATA.4</code></td><td>PASS</td></tr>
+<tr><td><code>RQ-10</code> Tenant policy rows over code</td><td><code>ARCHDATA.2</code></td><td>PASS</td></tr>
+<tr><td><code>RQ-14</code> Tenant isolation structural</td><td><code>ARCHDATA.1</code>, <code>ARCHDATA.5</code></td><td>PASS</td></tr>
+</tbody></table>
+<table><thead><tr><th>Scenario</th><th>Proves</th><th>Harness</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>ARCHDATA.1</code></td><td>the full-scope data architecture review names the measured landscape</td><td><code>data_architecture_review.sh DATA-REV.1</code></td><td>PASS, exit 0</td></tr>
+<tr><td><code>ARCHDATA.2</code></td><td>every governed catalogued table carries owner, classification and retention; gaps are named</td><td><code>data_governance.sh DATA-GOV.1</code></td><td>PASS, exit 0</td></tr>
+<tr><td><code>ARCHDATA.3</code></td><td>the capability catalogue maps every legacy capability domain to its corrected new domain</td><td><code>arch_capability_catalogue.sh CU1.2</code></td><td>PASS, exit 0</td></tr>
+<tr><td><code>ARCHDATA.4</code></td><td>an approved request provisions the tenant, the first user and the one-time licence token once</td><td><code>tenant_rollup.sh RUP-TENANT.4</code></td><td>PASS, exit 0</td></tr>
+<tr><td><code>ARCHDATA.5</code></td><td>a new tenant table carries RLS ENABLE+FORCE and a <code>tenant_isolation</code> policy</td><td><code>c1_baseline_model_decision.sh C1BL.1</code></td><td>PASS, exit 0</td></tr>
+</tbody></table>
+<p>The declared gate sentence: "the data architecture review and governance cover every governed
+table, tenant provisioning creates the tenant, first user and licence token once, and a new tenant
+table carries RLS ENABLE+FORCE with a tenant_isolation policy." The five scenarios above are the
+executable discharge of that sentence; they pass through the manifest at the merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</p>
+<table><thead><tr><th>Work package</th><th>Issue</th><th>State</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>P3.M1.1 — <code>01a29285-c3d5-7bb4-bd5c-80ade6d877a4</code></td><td>#3147</td><td>accepted</td><td>typed <code>work_package_acceptance/v1</code>: <code>pr_number: 4338</code>, <code>merge_sha: 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, scenarios <code>ARCHDATA.1</code>–<code>ARCHDATA.5</code></td></tr>
+<tr><td>P3.M1.2 — <code>01a29285-cd84-7454-a61c-e1862ba04dd7</code></td><td>#3117</td><td>accepted</td><td>same typed evidence at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code></td></tr>
+<tr><td>P3.M1.3 — <code>01a29285-d715-7adf-8335-b14811d6fd6d</code></td><td>#3150</td><td>accepted</td><td>same typed evidence at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code></td></tr>
+<tr><td>P3.M2.1 — <code>01a29285-e0cc-769d-b293-afe50696f170</code></td><td>#3159</td><td>accepted</td><td>same typed evidence at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code></td></tr>
+<tr><td>P3.M2.2 — <code>01a29285-ea4c-785b-9895-03addbc3d138</code></td><td>#3165</td><td>accepted</td><td>same typed evidence at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code></td></tr>
+<tr><td>Deliverable <code>01a2c09b-7ef4-761c-8ab0-9acbc552bcac</code></td><td>—</td><td>accepted</td><td><code>deliverable_acceptance/v1</code>: manifest <code>acceptance/programme/ARCH-DATA.toml</code>, receipt <code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code>, <code>merge_sha: 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code></td></tr>
+</tbody></table>
+<p>The A3 plan's declared deliverable is <code>13af8357-c5cb-5701-b0c5-b7235a466da5</code>; its work-package anchors
+are #3863 (WP0), #3864 (WP1), #3865 (WP2), #3866 (WP3) and #3867 (WP4).</p>
+<p>Governance gates live in the record:</p>
+<table><thead><tr><th>Gate</th><th>State</th><th>Live reference</th></tr></thead><tbody>
+<tr><td>Charter</td><td>approved</td><td>asset <code>01a2bbb4-cb86-7d8a-b0c0-78854340dc06</code>, gate <code>01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97</code></td></tr>
+<tr><td>Scope baseline</td><td>approved</td><td><code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code> (snapshot frozen)</td></tr>
+<tr><td>Schedule / cost baselines</td><td>approved</td><td><code>01a2bbb5-24e4-764a-a875-81902e24433f</code> / <code>01a2bbb5-388a-7802-b4f5-0a801d5c84bd</code></td></tr>
+<tr><td>Delivery contract</td><td>board-approved (v2)</td><td><code>01a2bdce-8687-7886-86ef-08d6220d688d</code>, Board decision <code>01a2bdce-948c-74ac-b72a-ee6975a8f48f</code></td></tr>
+<tr><td>Phase-G compliance review</td><td>consistent</td><td><code>01a2bdce-bfbb-7091-8a3b-33a792a6b840</code>, under standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></td></tr>
+<tr><td>Mandatory <code>data_entity_catalog</code></td><td>approved</td><td><code>01a2ab4b-8eed-7063-910e-c3a939ed7148</code> (plus 3 approved diagrams)</td></tr>
+<tr><td>WBS work packages + deliverable</td><td>accepted</td><td>at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code> (typed acceptance evidence)</td></tr>
+<tr><td>Registers</td><td>present</td><td><code>ARCH-DATA-R1</code>, <code>-I1</code>, <code>-A1</code>, <code>-D1</code></td></tr>
+<tr><td>Demo credit</td><td>recorded</td><td>cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code> at 2026-12-29T07:05:43Z</td></tr>
+<tr><td>Mandatory documents</td><td>published</td><td><code>project-brief</code>, <code>project-wbs</code>, <code>project-registers</code>, <code>closure-review</code></td></tr>
+<tr><td>Tranche 0 authorisation</td><td>authorised</td><td>tranche <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> (version 6) via programme <code>tranche.reopen</code>, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code></td></tr>
+</tbody></table>
+<h2>Evidence</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/ARCH-DATA.toml</code> — 5 scenarios, 12 checks (<code>ARCH-DATA-project</code>,
+<code>-baseline</code>, <code>-contract</code>, <code>-review</code>, <code>-waivers</code>, <code>-pi-cadence</code>, <code>-wsjf</code>, <code>-demo-credits</code>,
+<code>-product</code>, <code>-artefact-standard</code>, <code>-rework</code>, <code>-scope-coverage</code>), scope map.</li>
+<li>Acceptance receipt: <code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code> (<code>scenario-runs/v1</code>,
+recorded 2026-12-28T07:19:13Z, source <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>) — all five
+scenarios passed, exit 0, at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>, regenerated at
+the merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</li>
+<li>2026-12-29 closure acts evidence (<code>/tmp/arch-live/acts-close-2026-12-29/ARCH-DATA/</code>):
+<ul>
+<li>Registers: risk <code>ARCH-DATA-R1</code> (<code>01a2c08d-589f-7031-8383-e328202137a9</code>), issue <code>ARCH-DATA-I1</code>
+(<code>01a2c08d-60a2-7f01-812e-e36b9c3d117d</code>), assumption <code>ARCH-DATA-A1</code>
+(<code>01a2c08d-6843-7533-94c3-af8943c2b01a</code>), dependency <code>ARCH-DATA-D1</code>
+(<code>01a2c08d-6fb2-7464-9825-0ab1bf7d5b5d</code>).</li>
+<li>Change: <code>01a2c08e-1233-7900-8dc6-98b7ef2357e7</code> ("Accept the ARCH-DATA T0 work packages and
+record the deliverable (PR #4338)"), citing scope baseline
+<code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code>, approved under the <code>change</code> gate (approval
+<code>01a2c08e-1327-705c-998c-c92695ac8721</code>, version 2).</li>
+<li>WSJF: the four typed inputs set on all 16 WBS nodes under that change.</li>
+<li>Work packages: the five nodes P3.M1.1 <code>01a29285-c3d5-7bb4-bd5c-80ade6d877a4</code>, P3.M1.2
+<code>01a29285-cd84-7454-a61c-e1862ba04dd7</code>, P3.M1.3 <code>01a29285-d715-7adf-8335-b14811d6fd6d</code>,
+P3.M2.1 <code>01a29285-e0cc-769d-b293-afe50696f170</code>, P3.M2.2 <code>01a29285-ea4c-785b-9895-03addbc3d138</code>
+accepted with <code>work_package_acceptance/v1</code> evidence (<code>pr_number</code> 4338, <code>merge_sha</code>
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, scenarios ARCHDATA.1–5).</li>
+<li>Deliverable: <code>01a2c09b-7ef4-761c-8ab0-9acbc552bcac</code> created and accepted with
+<code>deliverable_acceptance/v1</code> evidence (<code>manifest</code> <code>acceptance/programme/ARCH-DATA.toml</code>,
+<code>scenario_receipt</code> <code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code>, <code>merge_sha</code>
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>).</li>
+<li>Demo credit: recorded on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code> at
+2026-12-29T07:05:43Z for the accepted deliverable.</li>
+<li>Artefacts: the mandatory profile artefacts <code>requirements_catalog</code>, <code>driver_goal_objective</code>,
+<code>stakeholder_map</code>, <code>solution_concept</code> and <code>business_capability_map</code> created and approved for
+the project.</li>
+<li>Documents: <code>project-brief</code>, <code>project-wbs</code>, <code>project-registers</code> and <code>closure-review</code> published
+for the project.</li>
+<li>Open cards archived under the <code>cards.archive</code> gate (B14): 6 cards.</li>
+<li>Tranche: tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> authorised 2026-12-29T06:45:07Z
+(state <code>authorised</code>, version 6) under the approved <code>tranche.reopen</code> gate
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>; PR facts synced on the programme record (100 pull
+requests, 23 merges).</li>
+</ul>
+</li>
+<li>Re-probe: <code>docs/evidence/rework/ARCH-DATA.json</code>, snapshot <code>01b1dd7993fc49a4d125b12f2fc19f737469fded</code>, manifest <code>acceptance/programme/ARCH-DATA.toml</code>.</li>
+<li>Approved architecture artefacts (all <code>approved</code>, <code>artifact_version: 1</code>, c/hld, reviewed
+2026-12-25): <code>data_entity_catalog</code> <code>01a2ab4b-8eed-7063-910e-c3a939ed7148</code>; Logical Data Diagram
+<code>01a2ab4b-27c4-7afa-960a-12ba0952b854</code>; Data Dissemination Diagram
+<code>01a2ab4a-be73-7b34-a93d-b22f40e467ea</code>; Conceptual Data Diagram <code>01a2ab4a-5699-7fa4-8dfc-f8917ac20810</code>.</li>
+<li>Committed closure package: <code>docs/plans/ARCH-DATA/</code> (18 declared outputs; artefact register <code>docs/plans/ARCH-DATA/artifact-register.md</code>).</li>
+<li>Plan: <code>docs/plans/architecture/a3-remediation-plan.json</code> (measured 2026-12-27); review <code>docs/plans/architecture/data-architecture-review.md</code> (baseline <code>main@cb09be41de</code>).</li>
+<li>Measured repository facts: <code>docs/design/architecture/data-entities.json</code> — 419 entities, 13
+contexts, 13 allowlist tables, 7 external stores, 28 core, 0 entities missing
+owner/classification/retention; lifecycle 262 mutable / 146 append-only / 11 configuration;
+tenancy 406 force / 13 none. <code>docs/design/architecture/data-governance.json</code> — 4 classifications,
+5 retention classes, 16 ownership scopes, 5 classification assignments, 12 retention policies.
+<code>docs/design/architecture/master-data.json</code> — 19 entities, 11 source-of-truth rows, 3 crosswalk
+rows; <code>data-lineage-gaps.json</code> — 4 gaps.</li>
+<li>Live evidence directory: <code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/ARCH-DATA/</code> (charter, baselines, board decision, contract, Phase-G review and read-backs) and <code>SUMMARY-followup-contracts-reviews.json</code>.</li>
+</ul>
+<p>Tranche 0 is authorised, so the closure gate's tranche-authorisation prerequisite is met; the closure
+gate approval and <code>projects.close</code> follow this publication, and the re-probed receipts and claims are
+recorded after it.</p>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p><strong>Close.</strong> The acceptance evidence is green at the merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>: the five behavioural scenarios <code>ARCHDATA.1</code>–<code>ARCHDATA.5</code>
+pass through <code>acceptance/programme/ARCH-DATA.toml</code>, the declared gate sentence is discharged by those
+runs, and the scope map covers CON-05, CON-07, RQ-10, RQ-14, the deliverable and all 18 declared
+outputs. The governance chain is live: charter <code>01a2bbb4-cb86-7d8a-b0c0-78854340dc06</code>, scope baseline
+<code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code> (with schedule and cost baselines), board-approved delivery
+contract <code>01a2bdce-8687-7886-86ef-08d6220d688d</code> (v2), Phase-G compliance review
+<code>01a2bdce-bfbb-7091-8a3b-33a792a6b840</code> (level <code>consistent</code>), the approved mandatory
+<code>data_entity_catalog</code> <code>01a2ab4b-8eed-7063-910e-c3a939ed7148</code>, the accepted work packages and
+deliverable <code>01a2c09b-7ef4-761c-8ab0-9acbc552bcac</code> at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>,
+the approved change <code>01a2c08e-1233-7900-8dc6-98b7ef2357e7</code> with WSJF inputs on all 16 WBS nodes,
+the four live register rows, the demo credit, the approved profile artefacts, the four published
+mandatory documents and the authorised tranche 0. There are no open items.</p>
+<p>This review is prepared by the programme-manager; the closure decision is recorded through the
+programme's closure gate by a human approver distinct from the requester, and the project row is
+closed through <code>projects.close</code>. Separation of duties holds: this document claims no approval.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-DATA — Capability catalogue, data truth &amp; portfolio · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-MODEL — Project Brief · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="e72d5de52a4abc189ac982dbb9d5d321356efc1fa92a5da2761367ff737cc9b5" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ad-3ee7-7a8f-94b0-f02931b1ca74" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e72d5de52a4abc189ac982dbb9d5d321356efc1fa92a5da2761367ff737cc9b5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ad-3ee7-7a8f-94b0-f02931b1ca74</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-MODEL — Project brief</h1>
+<p>ARCH-MODEL "Motivation &amp; Strategy model core and trace" (project <code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code>,
+active, version 4; tranche 0, track architecture, ADM phase <code>a</code>, plateau <code>psa</code>) delivers capability
+C-18 Strategy and motivation modelling under requirements RQ-04 and RQ-12.</p>
+<h2>Outcome</h2>
+<p>The programme Motivation/Strategy model — the Motivation and Strategy layers in one profile-legal
+<code>models.*</code> graph — is published, validated and traceable. Its elements trace to the operational
+records they govern through <code>trace_link</code> (END_TYPES 10→18, trace meta); model-backed ADM artefacts
+name the published model revision they render; <code>benefits.trace</code> reads the
+outcome→goal→driver→principle→capability→value-stream→campaign path; the <code>strategy-architect</code>
+skill authors under a declared allowlist; and the console carries a "Motivation &amp; Strategy" tab.
+This restates the recorded <code>meta.desired_outcome</code> (<code>projects.get</code>, 2026-12-28); the recorded
+<code>meta.problem_statement</code> is: "Motivation/Strategy elements exist only as untyped entries or generic
+elements, and nothing binds them to benefits, campaigns and strategy sets."</p>
+<h2>Boundary</h2>
+<p><strong>In:</strong> capability-level delivery of C-18 (Strategy and motivation modelling); no application-service,
+component, interface or data subject is owned (contract body <code>boundary</code>). Mandatory artefacts:
+driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map. Requirements RQ-04
+(Requirements Catalog types and trace links) and RQ-12 (Strategy claim evidence and person approval
+(M8)). <strong>Out, deliberately:</strong> no application-service, component, interface or data subject; no
+recorded benefits (<code>benefits: []</code>); no canonical components or interfaces
+(<code>canonical_components: []</code>, <code>canonical_interfaces: []</code>) — all read from the live contract body.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>docs/architecture/programme/manifest.json</code> — programme model mirror (<code>programme-model-mirror/v1</code>,
+<code>project_key: PROGRAMME</code>, <code>status: published</code>, <code>content_hash: 2bceed08…f4308</code>; counts: 21 active
+capabilities (<code>c-11</code> deferred), 3 value streams, 14 stages, 7 courses of action, 33 principles;
+<code>published_revision_id: null</code>).</li>
+<li><code>docs/plans/architecture/capability-model.md</code> §2 — capability C-18 row; L1 domain
+<code>strategy_architecture</code> (C-18, C-02, C-19, C-20).</li>
+<li><code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code> — canonical units C-U2, C-U3, C-U9,
+C-U4, C-U5, C-U7, C-U8, C-U6; critical path C-U2 → C-U9 → C-U4 → C-U5 → C-U7 → C-U6.</li>
+<li>Offline harnesses <code>scripts/ci/tests/arch_programme_model_core.sh</code>,
+<code>arch_programme_model_bindings.sh</code>, <code>arch_strategy_join.sh</code>, <code>arch_benefits_trace.sh</code>,
+<code>arch_strategy_architect.sh</code>, <code>arch_trace_ends.sh</code> (committed files only); migrations <code>0233</code>
+(<code>trace_link.meta</code>) and <code>0281_strategy_architecture_join.sql</code>.</li>
+<li>Acceptance manifest <code>acceptance/programme/ARCH-MODEL.toml</code> and proof harness
+<code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code>; plans
+<code>docs/plans/architecture/a3-remediation-plan.json</code> (measured 2026-12-27) and
+<code>docs/plans/architecture/a2-trace-matrix.json</code>.</li>
+</ul>
+<h2>Inception units</h2>
+<p>The analysis and architecture claims the project starts with, recorded in the committed closure
+package <code>docs/plans/ARCH-MODEL/</code> (<code>inception-analysis.md</code>, <code>architecture-analysis.md</code>,
+<code>architecture-design.md</code>):</p>
+<ul>
+<li>C-U2 trace bridge (<code>trace_link</code> END_TYPES 10→18, <code>trace_link.meta</code> column, migration 0233);</li>
+<li>C-U3 model-backed ADM artefacts, phase-gate staleness, Board <code>subject_kind=model</code>;</li>
+<li>C-U9 publish the programme Motivation/Strategy model core (COA-01…07, VS-01…03 with ST-01…14,
+21 active capability elements <code>c-01</code>…<code>c-10</code>, <code>c-12</code>…<code>c-22</code> (<code>c-11</code> absent), AP-01…AP-33);</li>
+<li>C-U4 join anchors (<code>0281_strategy_architecture_join.sql</code>); C-U5 <code>benefits.trace</code> read and
+<code>benefit_link</code> text-ref resolution; C-U7 <code>strategy-architect</code> skill, viewpoints and allowlist;</li>
+<li>C-U8 console "Motivation &amp; Strategy" tab and benefit rail; C-U6 model bindings, committed mirror
+and binding-completeness check.</li>
+</ul>
+<p>The seven live WBS work packages P4.M1.1–P4.M1.2, P4.M2.1–P4.M2.2 and P4.M3.1–P4.M3.3 are accepted
+on 2026-12-29 at the PR #4338 merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</p>
+<h2>Dependencies</h2>
+<table><thead><tr><th>ID</th><th>Dependency</th><th>Consumes</th><th>Affected</th></tr></thead><tbody>
+<tr><td>D-ARCHMODEL-1</td><td><code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code></td><td>canonical units C-U2…C-U9, critical path</td><td>WP0–WP2</td></tr>
+<tr><td>D-ARCHMODEL-2</td><td>capability C-18 (<code>capability-model.md</code> §2)</td><td>capability definition, maturity 4 — managed</td><td>all</td></tr>
+<tr><td>D-ARCHMODEL-3</td><td>requirements RQ-04, RQ-12 (<code>a2-trace-matrix.json</code>)</td><td>requirement rows, objectives GO-01, GO-09</td><td>WP1, WP2</td></tr>
+<tr><td>D-ARCHMODEL-4</td><td>programme model mirror (<code>docs/architecture/programme/manifest.json</code>)</td><td>published model content hash and counts</td><td>ARCHMODEL.2, ARCHMODEL.4</td></tr>
+<tr><td>D-ARCHMODEL-5</td><td>migrations 0233 and 0281</td><td>trace meta column and join anchors</td><td>ARCHMODEL.3, ARCHMODEL.6</td></tr>
+<tr><td>D-ARCHMODEL-6</td><td>owner decisions OD-27, OD-35 (2026-12-27)</td><td>tranche 0 placement; Strategy contract folded into M8 / C-18</td><td>all</td></tr>
+</tbody></table>
+<p>The live project row carries <code>meta.depends_on: []</code>. Programme-level: tranche 0 was <code>planned</code> at the
+2026-12-28 read; it was authorised on 2026-12-29T06:45:07Z (state <code>authorised</code>, version 6) under the
+approved <code>tranche.reopen</code> gate <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>, and the live dependency row
+<code>ARCH-MODEL-D1</code> (<code>01a2c08d-9421-7482-96ef-064aa5f9609e</code>) records it. The SUMMARY-followup records
+that the tranche exit gate expects every tranche-0 member receipt green (17 of 18 red at the
+2026-12-27 reset snapshot).</p>
+<h2>Acceptance</h2>
+<p>Manifest <code>acceptance/programme/ARCH-MODEL.toml</code> (evidence_class <code>behavioural</code>) states the gate:
+"the programme Motivation/Strategy model core validates structurally, its published mirror binds by
+content hash, strategy sets and campaigns join the programme by tenant-composite keys, and
+benefits.trace reads the motivation-to-benefit path". Six scenarios ARCHMODEL.1–6, each
+<code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.&lt;n&gt;</code>, proved by the receipt
+<code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code> (6/6 passed, exit 0, recorded_at
+2026-12-28T07:19:18Z, source_sha <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>, snapshot
+<code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>).</p>
+<p>The manifest also declares 12 gate checks (project, project_baseline, contract, review, waivers,
+pi_cadence, wsjf, demo_credits, product_findings, artefact_standard, rework_resolution,
+scope_coverage). The 2026-12-29 closure acts record the completed live state at the PR #4338 merge
+commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>: the four register rows (<code>ARCH-MODEL-R1</code>, <code>-I1</code>,
+<code>-A1</code>, <code>-D1</code>), the approved change <code>01a2c08e-31a9-7075-a799-256d3264855f</code> (approval
+<code>01a2c08e-3293-7ee4-9f2c-d216a4c44f27</code>) citing the scope baseline
+<code>01a2bbb5-e770-776e-acc0-33ba7eff8c23</code>, WSJF inputs on all 19 WBS nodes, the seven work packages
+accepted with <code>work_package_acceptance/v1</code> evidence, the deliverable
+<code>01a2c09d-82b3-74f6-8797-ed1927d6a7a9</code> created and accepted with <code>deliverable_acceptance/v1</code>
+evidence, the demo credit on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code>, and the mandatory
+profile artefacts (<code>requirements_catalog</code>, <code>driver_goal_objective</code>, <code>stakeholder_map</code>,
+<code>solution_concept</code>).</p>
+<h2>Capabilities</h2>
+<ul>
+<li><strong>C-18 Strategy and motivation modelling</strong> — "Authors, validates and publishes the Motivation and
+Strategy layers in one profile-legal <code>models.*</code> graph, and traces each element to the operational
+record it governs" (<code>docs/plans/architecture/capability-model.md</code> §2).</li>
+<li><strong>RQ-04 Requirements Catalog types and trace links</strong> — constraint; capabilities C-18, C-19; objectives GO-01, GO-09; source <code>ADM-PHASES.md</code> §4.3; <code>source_status: BUILT</code>.</li>
+<li><strong>RQ-12 Strategy claim evidence and person approval (M8)</strong> — constraint; capability C-18; objectives GO-01, GO-09; same source; <code>source_status: BUILT</code>.</li>
+</ul>
+<p>Owner <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>; programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>;
+portfolio <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>; Board <code>01a29282-879c-7a89-b9c6-b12d6ada2674</code>.</p>
+<h2>Plan</h2>
+<ul>
+<li>Plan: <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code> (<code>meta.plan</code>, <code>plan_status: active</code>).</li>
+<li>A3 re-baseline: <code>docs/plans/architecture/a3-remediation-plan.json</code> (measured 2026-12-27; disposition <code>re-baselined</code>, tranche 17 → 0; capability C-18; requirements RQ-04, RQ-12).</li>
+<li>Owner decisions: OD-27 (the five ARCH-* projects in tranche 0) and OD-35 (Strategy contract folded into M8 / C-18), <code>docs/plans/architecture/owner-decisions-2026-12-27.md</code>.</li>
+<li>Tracked work-package anchors: #3868 (architecture contract and scope baseline), #3869 (Requirements Catalog types and trace links, RQ-04), #3870 (Strategy claim evidence and person approval (M8), RQ-12). The seven live WBS work packages are accepted at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</li>
+<li>Closure package: <code>docs/plans/ARCH-MODEL/</code> (18 declared outputs); evidence: <code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/</code>.</li>
+<li>Live closure state (2026-12-29): tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> is <code>authorised</code> (version 6, 2026-12-29T06:45:07Z, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>); the closure gate approval and <code>projects.close</code> follow this publication.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-MODEL — Motivation &amp; Strategy model core and trace · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
