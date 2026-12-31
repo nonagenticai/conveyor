@@ -5,7 +5,7 @@
 //! The scenarios are [`beat_slices_partition_one_slice_per_beat`],
 //! [`beat_slices_refuses_a_missing_core_beat`], [`beat_slices_refuses_an_unknown_claim`],
 //! [`beat_slices_refuses_a_whole_dossier_slice`], [`beat_slices_refuses_an_unknown_beat`],
-//! [`beat_slices_skips_an_empty_optional_beat`],
+//! [`beat_slices_derives_an_empty_optional_beat`],
 //! [`beat_slices_accepts_the_agent_json_string`] and [`beat_slices_refuses_an_unreadable_outline`].
 
 use crate::blog_support;
@@ -233,18 +233,26 @@ async fn beat_slices_partition_one_slice_per_beat() {
     let beats: Vec<&str> = slices.keys().map(String::as_str).collect();
     assert_eq!(
         beats,
-        vec!["claim", "classical", "frontier", "mechanism", "transfer"],
-        "the map is in deterministic BTree order"
+        vec![
+            "action",
+            "claim",
+            "classical",
+            "evidence",
+            "frontier",
+            "mechanism",
+            "transfer"
+        ],
+        "the map is in deterministic BTree order and carries all seven DRAFT_BEATS"
     );
-    assert_eq!(slices.len(), 5, "one stored slice per beat");
+    assert_eq!(slices.len(), 7, "one stored slice per DRAFT_BEATS beat");
     let slice_ids: BTreeSet<&str> = slices
         .values()
         .map(|value| value.as_str().expect("a slice id per beat"))
         .collect();
     assert_eq!(
         slice_ids.len(),
-        slices.len(),
-        "each beat's slice is its own document, so the slice ids are distinct"
+        5,
+        "each distinct claim selection is one content-addressed slice document"
     );
 
     // The hand-off payload: the same merged dossier the slice was drawn from, and the outline.
@@ -494,10 +502,25 @@ async fn beat_slices_preserves_complete_beat_map() {
             )
         })
         .collect();
-    assert_eq!(
-        carried, beat_claims,
-        "the complete beat map is preserved with no invented core entries"
-    );
+    for beat in conveyor_workflow::blog::DRAFT_BEATS {
+        assert!(
+            carried.contains_key(beat),
+            "every DRAFT_BEATS beat has a slice: {beat} missing from {carried:?}"
+        );
+    }
+    for (beat, ids) in &beat_claims {
+        assert_eq!(
+            carried.get(beat),
+            Some(ids),
+            "the complete beat map's {beat} entry is preserved with no invented core entries"
+        );
+    }
+    for beat in ["evidence", "action"] {
+        assert!(
+            carried.get(beat).is_some_and(|ids| !ids.is_empty()),
+            "the omitted optional beat {beat} is derived from the dossier: {carried:?}"
+        );
+    }
 }
 
 /// `@verify=BRO.2` — the live failure shape (beat_claims only classical, mechanism and frontier)
@@ -729,10 +752,10 @@ async fn beat_slices_refuses_an_unknown_beat() {
     );
 }
 
-/// `@verify=P4.2` — an optional beat present with an empty id list is skipped while the four core
-/// beats are sliced, so no slice document exists for the empty beat.
+/// `@verify=P4.2` — an optional beat present with an empty id list is derived from the
+/// dossier, so every DRAFT_BEATS beat gets a stored slice and the optional beat is never empty.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn beat_slices_skips_an_empty_optional_beat() {
+async fn beat_slices_derives_an_empty_optional_beat() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-beat-empty-optional", "alice", "Alice").await;
     let merged = merge(&pg, &seeded, DOSSIER).await;
@@ -746,26 +769,36 @@ async fn beat_slices_skips_an_empty_optional_beat() {
         outline_result(&beat_claims),
     )
     .await
-    .expect("the empty optional beat is skipped, not refused");
+    .expect("the empty optional beat is derived, not refused");
     let slices = outcome["output"]["beat_slices"]
         .as_object()
         .expect("the output carries a beat→slice map");
     let beats: Vec<&str> = slices.keys().map(String::as_str).collect();
     assert_eq!(
         beats,
-        vec!["claim", "classical", "frontier", "mechanism", "transfer"],
-        "the empty optional beat is skipped while the core beats are sliced"
+        vec![
+            "action",
+            "claim",
+            "classical",
+            "evidence",
+            "frontier",
+            "mechanism",
+            "transfer"
+        ],
+        "every DRAFT_BEATS beat is sliced, including the emptied optional beat"
     );
     assert!(
-        !slices.contains_key("action"),
-        "no slice document is stored for the empty optional beat"
+        slices.contains_key("action"),
+        "a slice document is stored for the derived optional beat"
     );
     let carried_claims = outcome["output"]["claim_ids"]
         .as_object()
         .expect("the output carries the beat→claim map");
     assert!(
-        !carried_claims.contains_key("action"),
-        "the skipped beat carries no claim ids"
+        carried_claims["action"]
+            .as_array()
+            .is_some_and(|ids| !ids.is_empty()),
+        "the derived optional beat carries claim ids: {outcome}"
     );
     for beat in conveyor_workflow::blog::CORE_BEATS {
         assert!(
@@ -4400,4 +4433,133 @@ date = "2026-12-01"
     .expect_err("a dirty dossier article refuses require_clean");
     assert_eq!(refused.status, 422, "{refused:?}");
     assert_eq!(refused.code, "contract_failed", "{refused:?}");
+}
+
+/// The B-023 run-01a2bb1b dossier shape: two external source claims and two conveyor artefact
+/// claims, so an outline that omits `evidence` and `action` must derive both slices.
+const OPTIONAL_BEAT_DOSSIER: &str = r#"
+[meta]
+slug = "visual-management-visible-without-asking"
+title = "Visual management visible without asking"
+
+[[source]]
+id = "imai-gemba-kaizen"
+kind = "secondary"
+url = "https://www.lean.org/lexicon-terms/visual-management/"
+
+[[source.claim]]
+text = "Visual management is a Lean Enterprise Institute lexicon term."
+kind = "secondary"
+sections = "https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/"
+url = "https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/"
+stable_id = "ca99e61315442"
+
+[[source.claim]]
+text = "The placement in plain view of all tools, parts, production activities, and indicators of production system performance, so the status of the system can be understood at a glance by everyone involved."
+kind = "secondary"
+sections = "https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/"
+url = "https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/"
+stable_id = "c280435d2d990"
+
+[[conveyor_claim]]
+text = "Presence is a computed read projected from live run and lease state, never a stored heartbeat; there is no presence table and no heartbeat of its own."
+stable_id = "cf9cf4efe8a9c"
+
+[[conveyor_claim]]
+text = "The stream adds one tenant-wide topic presence:<tenant> published on every run transition in the same transaction that appends the run's own event, replacing the walk's explicit presence gate."
+stable_id = "caa78f39a3308"
+
+[[artefact]]
+claim = "Presence is a computed read projected from live run and lease state, never a stored heartbeat; there is no presence table and no heartbeat of its own."
+kind = "repo_path"
+ref = "docs/design/GEMBA-WALK-PRESENCE.md"
+date = "2026-12-24"
+note = "capture_status=design; capture_date=2026-12-02"
+
+[[artefact]]
+claim = "The stream adds one tenant-wide topic presence:<tenant> published on every run transition in the same transaction that appends the run's own event, replacing the walk's explicit presence gate."
+kind = "repo_path"
+ref = "docs/design/GEMBA-WALK-PRESENCE.md"
+date = "2026-12-24"
+note = "capture_status=design; capture_date=2026-12-02"
+"#;
+
+/// `@verify=B023RL.1` — an outline omitting the optional `evidence` and `action` beats still gets
+/// a non-empty minimal slice for every DRAFT_BEATS beat: action carries the external source claims
+/// it cites, evidence carries the conveyor artefact claims, and every slice is a strict subset.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_derives_optional_evidence_and_action_slices() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023rl-optional-slices", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, OPTIONAL_BEAT_DOSSIER).await;
+    assert_eq!(
+        merged.claim_ids.len(),
+        4,
+        "the fixture carries two external source claims and two conveyor artefact claims"
+    );
+
+    // Merge recomputes content ids; document order is the two source claims (external) then the
+    // two conveyor claims (artefact).
+    let external_lexicon = merged.claim_ids[0].clone();
+    let external_placement = merged.claim_ids[1].clone();
+    let conveyor_presence = merged.claim_ids[2].clone();
+    let conveyor_stream = merged.claim_ids[3].clone();
+    let mut beat_claims = BTreeMap::new();
+    beat_claims.insert("claim".to_owned(), vec![conveyor_presence.clone()]);
+    beat_claims.insert("classical".to_owned(), vec![external_lexicon.clone()]);
+    beat_claims.insert("transfer".to_owned(), vec![conveyor_stream.clone()]);
+    beat_claims.insert("mechanism".to_owned(), vec![conveyor_presence.clone()]);
+    beat_claims.insert("frontier".to_owned(), vec![external_placement.clone()]);
+    let outcome = beat_slices(
+        &pg,
+        &seeded,
+        &merged.document_id,
+        outline_result(&beat_claims),
+    )
+    .await
+    .expect("the omitted optional beats are derived, not left without slices");
+
+    let slices = outcome["output"]["beat_slices"]
+        .as_object()
+        .expect("the output carries beat slices");
+    for beat in conveyor_workflow::blog::DRAFT_BEATS {
+        assert!(
+            slices.contains_key(beat),
+            "every DRAFT_BEATS beat has a stored slice, missing {beat}: {outcome}"
+        );
+    }
+    let carried: BTreeMap<String, Vec<String>> = outcome["output"]["claim_ids"]
+        .as_object()
+        .expect("the output carries claim ids")
+        .iter()
+        .map(|(beat, ids)| {
+            (
+                beat.clone(),
+                serde_json::from_value(ids.clone()).expect("claim id list"),
+            )
+        })
+        .collect();
+    assert_eq!(
+        carried["action"],
+        vec![external_lexicon, external_placement],
+        "the action slice carries the external source claims the beat cites: {outcome}"
+    );
+    assert_eq!(
+        carried["evidence"],
+        vec![conveyor_presence, conveyor_stream],
+        "the evidence slice carries the conveyor artefact claims: {outcome}"
+    );
+    for beat in ["action", "evidence"] {
+        let slice_id = slices.get(beat).and_then(Value::as_str).expect("slice id");
+        let slice = stored_slice(&pg, seeded.tenant_id, slice_id).await;
+        assert_eq!(
+            claim_ids(&slice),
+            carried[beat],
+            "the stored {beat} slice carries its derived claims"
+        );
+        assert!(
+            claim_ids(&slice).len() < merged.claim_ids.len(),
+            "the {beat} slice is a strict subset of the dossier"
+        );
+    }
 }

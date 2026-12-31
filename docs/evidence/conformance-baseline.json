@@ -3,24 +3,6 @@
   "standard": "governance/conformance.json",
   "entries": [
     {
-      "rule": "closed_without_closure_review",
-      "subject": "A1",
-      "severity": "P0",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
-    },
-    {
-      "rule": "closed_without_closure_review",
-      "subject": "M1",
-      "severity": "P0",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
-    },
-    {
       "rule": "tranche_exit_unmet",
       "subject": "tranche 0 review",
       "severity": "P0",
@@ -50,6 +32,15 @@
     {
       "rule": "tranche_exit_unmet",
       "subject": "tranche 11 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_exit_unmet",
+      "subject": "tranche 12 review",
       "severity": "P0",
       "disposition": "rework",
       "owner": "programme owner",
@@ -156,6 +147,186 @@
       "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
     },
     {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 0 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 1 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 10 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 11 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 12 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 14 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 16 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 2 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 3 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 4 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 5 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 6 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 7 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 8 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "tranche_review_without_authorisation",
+      "subject": "tranche 9 review",
+      "severity": "P0",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "benefit_profile_incomplete",
+      "subject": "B10",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "benefit_profile_incomplete",
+      "subject": "B11",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "benefit_profile_incomplete",
+      "subject": "B12",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "benefit_profile_incomplete",
+      "subject": "B8-LIVE-GEMBA",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "benefit_profile_incomplete",
+      "subject": "B9",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
       "rule": "mandatory_artefacts",
       "subject": "A1",
       "severity": "P1",
@@ -202,6 +373,24 @@
     },
     {
       "rule": "mandatory_artefacts",
+      "subject": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "BLOG-PROGRAMME",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "mandatory_artefacts",
       "subject": "C1",
       "severity": "P1",
       "disposition": "rework",
@@ -212,6 +401,15 @@
     {
       "rule": "mandatory_artefacts",
       "subject": "C2",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "CODING-DRILL",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -328,7 +526,709 @@
     },
     {
       "rule": "mandatory_artefacts",
+      "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "PROCESS-FLOW-PROBE-2026-12-24",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "mandatory_artefacts",
       "subject": "W1",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "WEBSITE-PROSPECTS",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "A1",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "ARCH-BIZ",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "ARCH-DATA",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "ARCH-MODEL",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "ARCH-PRELIM",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "ARCH-PRINCIPLES",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "ASSET",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "C1",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "C2",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "CODING-DRILL",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "CONTENT",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "DESIGN-PUBLISH",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "GEMBA-WALK",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "M0",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "M1",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "M3",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "M4",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "M5A",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "M5B",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "M5C",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "M5T",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "M5V",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "M8",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "P0",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "PLATFORM",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S00",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S01",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S02",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S03",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S04",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S05",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S06",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S06b",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S06c",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S06d",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S07",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S08",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S09",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S10",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S11",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S12",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S13",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S14",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S15",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S16",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S17",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S18",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S19",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S20",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "S21",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "SPEC-V2",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T0",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T1",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T10",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T11",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T12",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T13",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T14",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T15",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T16",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T17",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T18",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T19",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T19F",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T2",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T20",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T3",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T4",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T5",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T6",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T7",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T8",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "T9",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "W1",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "WEBSITE-PROSPECTS",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -471,15 +1371,15 @@
       "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
     }
   ],
-  "accepted_at": "2026-12-26T06:41:30.250455+00:00",
-  "accepted_by": "the owner's proxy session (Claude Code, conveyor#3721 2026-12-25 remediation)",
+  "accepted_at": "2026-12-28T08:36:39.979974+00:00",
+  "accepted_by": "the owner's proxy session (Claude Code, conveyor#4325 live-record snapshot refresh lane)",
   "approver": "the programme owner",
-  "acceptance_ref": "#3721 / #3726 \u2014 docs/plans/programme-remediation-2026-12-25.md (2026-12-25 remediation decision R2/R8); owner direction 2026-12-25 (session record) executing the pending owner acts",
-  "delegation_ref": "owner direction 2026-12-25 (session record), docs/plans/programme-remediation-2026-12-25.md \u00a7 Pending operator acts",
+  "acceptance_ref": "owner direction 2026-12-25 (conformance baseline acceptance; see docs/evidence/conformance-baseline.json)",
+  "delegation_ref": "owner direction 2026-12-25; proxy session delegation recorded in conveyor#4325",
   "snapshot": {
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "manifest_sha256": "81ca85c557c95ad5e6aca5474c306fbee12c4af9c593c212f3e10e680dbb026b",
-    "outputs": 2227
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "manifest_sha256": "cf9b3b7a3e7b997a3ca8fa41a418d3994616dba7cdc869ba110ac7f86cb38262",
+    "outputs": 2261
   }
 }

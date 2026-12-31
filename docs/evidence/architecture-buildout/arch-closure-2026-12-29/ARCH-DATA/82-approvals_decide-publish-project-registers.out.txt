@@ -1,0 +1,21 @@
+{
+ "approvals": 1,
+ "card_id": null,
+ "created_at": "2026-12-29T07:21:22.875200Z",
+ "decisions": [],
+ "description": "Publish the ARCH-DATA project-registers document for the project's closure package.",
+ "expires_at": null,
+ "gate": "documents.publish",
+ "id": "01a2c0ac-d9a0-711d-bfb2-776e94cf1dfb",
+ "kind": "gate",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "approved",
+ "target": "document/01a2c0a9-35da-7777-a091-b34298fb0375",
+ "version": 2
+}
+---ERR---

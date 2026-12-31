@@ -1,0 +1,11 @@
+{
+  "cost_impact": "No additional cost; the waiver period is bounded by the reassessment date.",
+  "id": "01a2c1cb-9f0e-74bb-8364-75ab8fa9caad",
+  "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "reason": "Accept the unmeasured Phase-G conformance of the M2 delivery contract for a defined period while the compliance-review coverage gap (G-07) is closed; exercise the waiver/PDCA cycle live (conveyor#3153 P3).",
+  "reassessment_at": "2027-06-30T00:00:00Z",
+  "review_id": "01a2c1cb-8cbe-7880-bc06-7a7a6025ac60",
+  "risk_impact": "medium",
+  "status": "active",
+  "version": 2
+}

@@ -189,6 +189,10 @@ cat >"$tmp/plan.json" <<JSON
      "title": "T2 — second project contract",
      "outputs": ["T2:gamma"], "requirements": ["RQ-03"], "scenarios": ["T2.1"], "status": "open"}
   ],
+  "tranches": [
+    {"number": 2, "name": "Foundations"},
+    {"number": 3, "name": "Delivery"}
+  ],
   "wbs_dependencies": [
     {"from": "$P1A", "to": "$P2A", "kind": "needs"}
   ]
@@ -227,7 +231,7 @@ if scenario == "ISR.1":
     ]
 elif scenario == "ISR.2":
     rows = [
-        issue(200, "WP 11111111 T1 — architecture contract and scope baseline",
+        issue(200, "T2 - Foundations - T1 - First project - WP0 - architecture contract and scope baseline - 11111111",
               ["work-package", "wp:" + p1a, "T1"]),
         issue(110, "fix: alpha contract work", ["unit", "T1"], body="refs T1:alpha"),
     ]
@@ -248,7 +252,7 @@ elif scenario == "ISR.3":
     ]
 elif scenario == "ISR.4":
     rows = [
-        issue(200, "WP 11111111 T1 — architecture contract and scope baseline",
+        issue(200, "T2 - Foundations - T1 - First project - WP0 - architecture contract and scope baseline - 11111111",
               ["work-package", "wp:" + p1a, "T1"]),
         issue(100, "T1 — plain delivery unit", ["unit", "status:ready"]),
         issue(110, "fix: alpha contract work", ["unit", "T1"], body="refs T1:alpha"),
@@ -354,7 +358,7 @@ if wants ISR.2; then
     'report["apply"]["idempotence_rerun"]["pending_actions"]==0 and report["apply"]["idempotence_rerun"]["pending_changes"]==0' \
     "ISR.2 idempotence rerun is zero" || s=1
   issues_by_number "$FAKE_GH_STATE" \
-    '"wp:"+env["P1A"] in [l["name"] for l in by[110]["labels"]] and by[110]["title"]=="Task #200 T1 — fix: alpha contract work" and by[110]["parent_issue_url"].endswith("/issues/200")' \
+    '"wp:"+env["P1A"] in [l["name"] for l in by[110]["labels"]] and by[110]["title"]=="T2 - Foundations - T1 - First project - WP0 - architecture contract and scope baseline - IS0 - fix: alpha contract work - 11111111" and by[110]["parent_issue_url"].endswith("/issues/200")' \
     "ISR.2 issue labelled, nested and retitled" || s=1
   assert_report "$tmp/isr2-apply.json" \
     'sorted(a["kind"] for a in report["apply"]["applied"])==["add_wp_label","link_subissue","retitle_task"]' \
@@ -384,8 +388,8 @@ if wants ISR.3; then
     'report["apply"]["applied_count"]==2 and sorted(a["kind"] for a in report["apply"]["applied"])==["add_project_label","retitle_anchor"]' \
     "ISR.3 only the off-convention anchor changed" || s=1
   issues_by_number "$FAKE_GH_STATE" \
-    'by[201]["title"]=="WP 22222222 T1 — shared delivery topic phrase" and "T1" in [l["name"] for l in by[201]["labels"]]' \
-    "ISR.3 anchor title normalised to WP convention and project label added" || s=1
+    'by[201]["title"]=="T2 - Foundations - T1 - First project - WP1 - shared delivery topic phrase - 22222222" and "T1" in [l["name"] for l in by[201]["labels"]]' \
+    "ISR.3 anchor title normalised to the readable convention and project label added" || s=1
   issues_by_number "$FAKE_GH_STATE" \
     'by[120]["title"]=="T1 — decide something" and by[121]["title"]=="T1 rollup" and by[122]["title"]=="Programme overview" and by[123]["title"]=="T1 — closed history" and by[124]["title"]=="superseded by #1" and by[125]["title"]=="T1 — shared delivery topic phrase" and by[126]["title"]=="T1 — stale label unit"' \
     "ISR.3 protected/non-unit/closed/ambiguous/stale titles untouched" || s=1

@@ -1,0 +1,61 @@
+{
+ "artifact_kind": "catalog",
+ "artifact_type_id": "01a1f2c1-1421-7aa2-9f15-39948d9a84ab",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdd2-ff8d-7d06-859c-d35fb3459b3f",
+ "document_id": null,
+ "entries": [
+  {
+   "artifact_id": "01a2c09e-e358-7302-8462-59347f81e984",
+   "axis_a": "RQ-02",
+   "axis_b": "",
+   "id": "01a2c09e-e391-7bda-af27-590cd024f004",
+   "position": 0,
+   "value": {
+    "capabilities": [
+     "C-02"
+    ],
+    "name": "Typed ADM artefacts and phase gates (D63)",
+    "objectives": [
+     "GO-01",
+     "GO-09"
+    ],
+    "project": "ARCH-BIZ",
+    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3"
+   },
+   "version": 1
+  }
+ ],
+ "id": "01a2c09e-e358-7302-8462-59347f81e984",
+ "meta": {},
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "purpose": "The requirements the ARCH-BIZ project traces, from the A2 trace matrix.",
+ "reviewed_at": null,
+ "reviewer_id": null,
+ "scope": "ARCH-BIZ: RQ-02",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-BIZ \u2014 Requirements Catalog (traced requirements)",
+ "version": 2
+}
+---ERR---

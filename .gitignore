@@ -39,12 +39,11 @@ __pycache__/
 docs/evidence/rework/batch/*.jsonl.lock
 
 # The design pack is a build output (#1215): the build materialises it from refs/heads/
-# design-pack-live and regenerates the source-derived half; branches carry source only. The two
-# tracked inputs below are the action-registry dump and the raw issue export — they stay.
+# design-pack-live and regenerates the source-derived half; branches carry source only. The
+# tracked input below is the action-registry dump — it stays.
 /docs/design/docs/
 /docs/design/data/*
 !/docs/design/data/actions.json
-!/docs/design/data/issues.json
 # The asset-authoring register (#1451) is a build output too: generated from the record pack by
 # scripts/ci/build-design-pack.sh from its tracked template, never a branch artefact.
 /docs/plans/asset-authoring.md

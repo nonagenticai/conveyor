@@ -1048,8 +1048,8 @@ def main() -> int:
     closure_categories = list(
         p0_meta.get("closure_outputs") or p0_class.get("closure") or []
     )
-    # The studio's programme-definition filter (docs/design/v2.js mspDefinition) adds the
-    # programme-definition categories the live P0 rows carry beyond the 36 expected categories.
+    # The programme-definition categories the live P0 rows carry beyond the 36 expected
+    # categories (the legacy studio filter defined the same set).
     extra_definition_categories = [
         "vision",
         "mandate",
@@ -1490,9 +1490,10 @@ def main() -> int:
         "`work.progress` | `plans/00-INDEX.html`, `plans/architecture/programme-architecture.html` |"
     )
     add(
-        "| `#documents` | `docs/design/docs/documents.js` + `documents.json`, built by "
-        "`docs/design/scripts/build-docs.py` from every tracked `docs/**/*.md` and `README.md` | every "
-        "plan, evidence and decision page, including `plans/PROGRAMME-PROGRESS.html` |"
+        "| `#documents` | the app's Documents route reads the published output index "
+        "(`docs/design/docs/outputs.js`) and the tracked Markdown sources directly; the studio mock "
+        "pages were removed | every plan, evidence and decision source, including "
+        "`plans/PROGRAMME-PROGRESS.md` |"
     )
     add(
         "| `#standards` / `#validation` | `docs/design/data/standards.json` (from "

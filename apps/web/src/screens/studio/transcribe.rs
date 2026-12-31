@@ -77,7 +77,7 @@ pub fn TranscribePane() -> impl IntoView {
                 )
                 .await?;
             let row: DocumentRow = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("document: {error}")))?;
+                .map_err(|error| ApiError::schema("document", error.to_string()))?;
             Ok(Some(row))
         }
     });

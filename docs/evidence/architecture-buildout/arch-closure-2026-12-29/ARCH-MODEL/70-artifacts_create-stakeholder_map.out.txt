@@ -1,0 +1,106 @@
+{
+ "artifact_kind": "matrix",
+ "artifact_type_id": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdce-d5a1-78f8-9833-0d2bd545c344",
+ "document_id": null,
+ "entries": [
+  {
+   "artifact_id": "01a2c0ab-3c6d-7ff4-8029-0a45f9ab9429",
+   "axis_a": "Architecture Board",
+   "axis_b": "the Motivation/Strategy model core and its trace",
+   "id": "01a2c0ab-3ca4-71ca-b62d-f4110b8642ca",
+   "position": 0,
+   "value": {
+    "engagement": "approve",
+    "influence": "high",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0ab-3c6d-7ff4-8029-0a45f9ab9429",
+   "axis_a": "programme architect",
+   "axis_b": "the published model core and the trace bridge",
+   "id": "01a2c0ab-3cc0-74ae-aaf7-23fe86619b21",
+   "position": 1,
+   "value": {
+    "engagement": "consult",
+    "influence": "high",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0ab-3c6d-7ff4-8029-0a45f9ab9429",
+   "axis_a": "programme manager",
+   "axis_b": "the WBS, baseline and closure evidence",
+   "id": "01a2c0ab-3cda-78dc-949f-7412169ce7b8",
+   "position": 2,
+   "value": {
+    "engagement": "consult",
+    "influence": "high",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0ab-3c6d-7ff4-8029-0a45f9ab9429",
+   "axis_a": "strategy-architect skill users",
+   "axis_b": "the strategy-architect allowlist and viewpoints",
+   "id": "01a2c0ab-3cf4-73b6-9a88-5fed089bf671",
+   "position": 3,
+   "value": {
+    "engagement": "consult",
+    "influence": "medium",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0ab-3c6d-7ff4-8029-0a45f9ab9429",
+   "axis_a": "console users",
+   "axis_b": "the Motivation & Strategy tab and the benefit rail",
+   "id": "01a2c0ab-3d0d-7b2b-af5c-88f28d5e12f5",
+   "position": 4,
+   "value": {
+    "engagement": "inform",
+    "influence": "medium",
+    "interest": "medium"
+   },
+   "version": 1
+  }
+ ],
+ "id": "01a2c0ab-3c6d-7ff4-8029-0a45f9ab9429",
+ "meta": {},
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "purpose": "The stakeholders of ARCH-MODEL, their engagement and influence (project brief \u00a7Stakeholders).",
+ "reviewed_at": null,
+ "reviewer_id": null,
+ "scope": "ARCH-MODEL: 5 stakeholders",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-MODEL \u2014 Stakeholder Map",
+ "version": 1
+}
+---ERR---

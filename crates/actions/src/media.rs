@@ -458,6 +458,21 @@ fn heavy_kind(kind: &str) -> bool {
         || kind == PRODUCE_VIDEO
 }
 
+/// The CPU cap of a kind that starts Chromium.
+const BROWSER_CPU_MILLIS: u32 = 1000;
+/// The memory cap of a kind that starts Chromium.
+///
+/// Measured 2026-12-28 on the runner node: `media.run_gherkin` pods were memcg-OOM-killed with
+/// `task=chromium` at the 512 MiB default. The pod's memory request equals this limit
+/// (`crates/runner/src/spec.rs`), so the scheduler reserves it before a browser starts.
+pub(crate) const BROWSER_MEMORY_BYTES: i64 = 2 * 1024 * 1024 * 1024;
+
+/// The kinds whose executor starts Chromium: exactly what the browser image implements, so a new
+/// browser kind cannot be left at the 512 MiB default.
+fn browser_kind(kind: &str) -> bool {
+    conveyor_media::browser::KINDS.contains(&kind)
+}
+
 /// The typed envelope the runner dispatch reads: the params, the inputs and the closed output set.
 ///
 /// `JobEnvelope` is the SAME type `apps/server/src/runner_dispatch.rs::instruction_for`
@@ -475,6 +490,8 @@ fn job_payload(kind: &str, params: Value, inputs: Vec<Input>, outputs: Vec<Outpu
     let max_output_bytes = MAX_ARTEFACT_BYTES.saturating_mul(outputs.len().max(1) as i64);
     let (cpu_millis, memory_bytes, wall_secs) = if heavy_kind(kind) {
         (HEAVY_CPU_MILLIS, HEAVY_MEMORY_BYTES, HEAVY_WALL_SECS)
+    } else if browser_kind(kind) {
+        (BROWSER_CPU_MILLIS, BROWSER_MEMORY_BYTES, JOB_WALL_SECS)
     } else {
         (JOB_CPU_MILLIS, JOB_MEMORY_BYTES, JOB_WALL_SECS)
     };
@@ -4466,6 +4483,31 @@ mod tests {
         let limits = light.limits.expect("limits declared");
         assert_eq!(limits.memory_bytes, 512 * 1024 * 1024);
         assert_eq!(limits.wall_secs, 900);
+    }
+
+    #[test]
+    // @verify=WALK-BROWSER.1
+    fn every_browser_kind_declares_limits_that_fit_chromium() {
+        for kind in [
+            RENDER_HTML,
+            RENDER_MERMAID,
+            PRODUCE_VIDEO,
+            RECORD_BROWSER,
+            RUN_GHERKIN,
+            INSPECT_APP,
+            QA_PAGE,
+            crate::media_selectors::ACTION,
+        ] {
+            assert!(browser_kind(kind), "{kind} runs in the browser image");
+        }
+        for kind in conveyor_media::browser::KINDS {
+            let limits = job_payload(kind, json!({}), Vec::new(), Vec::new())
+                .limits
+                .expect("limits declared");
+            assert!(limits.memory_bytes >= 2 * 1024 * 1024 * 1024, "{kind}");
+            assert!(limits.cpu_millis >= 1000, "{kind}");
+            assert!(limits.wall_secs >= 900, "{kind}");
+        }
     }
 
     #[test]

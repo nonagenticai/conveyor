@@ -1,0 +1,53 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "T19",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "svc-14.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t19_svc_proof.sh svc-14.1",
+      "scenario_keys": [
+        "svc-14.1"
+      ]
+    },
+    {
+      "id": "svc-14.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t19_svc_proof.sh svc-14.2",
+      "scenario_keys": [
+        "svc-14.2"
+      ]
+    },
+    {
+      "id": "svc-14.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t19_svc_proof.sh svc-14.3",
+      "scenario_keys": [
+        "svc-14.3"
+      ]
+    },
+    {
+      "id": "svc-14.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t19_svc_proof.sh svc-14.4",
+      "scenario_keys": [
+        "svc-14.4"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T20:55:33Z",
+  "source_sha": "d42651b96bd2342223e32f47a276990c491e25c4",
+  "scenario_files": {
+    "acceptance/programme/T19.toml": "sha256:3ae6407143a8515e32ea2ff96468d641fb2163dfc1a5d33a6964fd5075f02310",
+    "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
+    "scripts/check-t19-meeting-gate.py": "sha256:8c1e548e6000978ef403419fc4648a7c08323e7b02e0bf8de93472982b318bd2",
+    "scripts/ci/tests/t19_svc_proof.sh": "sha256:54bdf337093687a9f8efbeb3419b7a207bbc6ffc0b9820cb3adc2bd4a51ef703"
+  }
+}

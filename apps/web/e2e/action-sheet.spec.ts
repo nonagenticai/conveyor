@@ -63,9 +63,9 @@ test("action-sheet.1 an action opened from the palette renders its schema form",
 });
 
 test("action-sheet.2 every declared field kind renders its control", async ({ page, request }) => {
-  // The richest seeded schema: string, integer, boolean, array and date-time. No seeded action
-  // declares `enum` or `object` properties; that half of the mapping is unit-tested in
-  // sheet.rs::tests::every_schema_field_kind_has_its_control.
+  // The richest seeded schema: string, integer, boolean, array and date-time. Enum and
+  // schemars 1.2.3 `$defs`/`anyOf`/`oneOf` shapes are covered by the schema.rs unit tests and
+  // the WEBSCHEMA.3 scenario below.
   const spec = await describeAction(request, "approvals.request");
   const properties = Object.values(spec.input.properties ?? {}) as {
     type?: string | string[];
@@ -92,6 +92,36 @@ test("action-sheet.2 every declared field kind renders its control", async ({ pa
   await expect(sheet.locator('input[type="datetime-local"]').first()).toBeVisible();
   // An array/object property is its own labelled JSON control.
   await expect(sheet.locator("textarea:visible").first()).toBeVisible();
+});
+
+test("@verify=WEBSCHEMA.3 schemars 1.2.3 Option<enum> and Option<struct> render typed controls", async ({
+  page,
+  request,
+}) => {
+  // `media.render_segment` declares an Option<enum> (`quality`: anyOf [$ref, null]) and
+  // Option<struct> fields (`settings`, and the required `segment`) through $defs/$ref.
+  const spec = await describeAction(request, "media.render_segment");
+  const properties = spec.input.properties as unknown as Record<string, { anyOf?: unknown[] }>;
+  expect(properties.quality.anyOf).toBeDefined();
+
+  await page.goto("/");
+  await openAction(page, "media.render_segment");
+  const sheet = page.getByTestId("action-sheet");
+
+  // Option<enum> → a select of the enum's string values, never a literal "null" option.
+  const quality = sheet.getByLabel("quality");
+  await expect(quality).toBeVisible();
+  const options = await quality
+    .locator("option")
+    .evaluateAll((rows) => rows.map((row) => (row as HTMLOptionElement).value));
+  expect(options).toEqual(["", "final", "preview"]);
+
+  // Option<struct> and the $ref'd required struct are labelled JSON textareas.
+  for (const field of ["settings", "segment"]) {
+    const control = sheet.getByLabel(field);
+    await expect(control).toBeVisible();
+    expect(await control.evaluate((element) => element.tagName)).toBe("TEXTAREA");
+  }
 });
 
 test("action-sheet.3 a 422 field error renders beside the field verbatim", async ({ page }) => {

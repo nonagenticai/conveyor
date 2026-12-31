@@ -70,7 +70,7 @@ REQUIRED = {
         "label": "extension tranches for T18/T20 scope",
     },
     "D5": {
-        "tokens": ["refresh", "snapshot", "#3350", "publish-data.sh", "design-pack-publish.yml"],
+        "tokens": ["refresh", "snapshot", "#3350", "publish-data.sh", "publish-pack.yml"],
         "label": "refresh design-pack snapshot after recording",
     },
 }
@@ -297,7 +297,7 @@ mutations = {
     "no-owner": record.replace("- Owner: owner (2026-12-22)\n- Decision: tranches 16 and 17 are **authorised**.",
                                "- Decision: tranches 16 and 17 are **authorised**."),
     "no-act": record.replace("tranches.review", "recorded-review"),
-    "no-refresh": record.replace("design-pack-publish.yml", "workflow"),
+    "no-refresh": record.replace("publish-pack.yml", "workflow"),
     "no-issue": record.replace("#3398", "#0000"),
 }
 for name, text in mutations.items():

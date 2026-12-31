@@ -1,0 +1,269 @@
+SET
+caps
+01a24d9d-6f12-704a-b2fa-2003f2960976|analysis|Analysis|active
+01a27da9-408f-7ebb-b81a-b357c0d0e3c4|analysis|Analysis|active
+01a252d3-6659-75d1-8100-bed88b78e874|analysis|Analysis|active
+01a1d039-0cfa-7ac7-bba6-2394150b788b|analysis|Analysis|active
+01a29d9e-2684-7742-9ee7-e8c1665a9bf3|analysis|Analysis|active
+01a24cf4-57f6-7b96-a59f-6fb40ffa6276|analysis|Analysis|active
+01a26140-d2eb-7b63-9901-afde91402b8d|analysis|Analysis|active
+01a27d9f-8917-77e5-ba73-be0a1881d2ab|analysis|Analysis|active
+01a27975-cdf3-70fa-a90b-38a1744fb761|analysis|Analysis|active
+01a232e3-95c3-797d-b8a9-78d252b624f3|analysis|Analysis|active
+01a289f9-b977-7d7f-b7af-5caedee72b0a|analysis|Analysis|active
+01a24d9d-6f2c-7291-b0e1-b118015e21a1|architecture|Architecture|active
+01a27da9-40ab-745f-a16e-918fa79cfdd3|architecture|Architecture|active
+01a289f9-bafc-7f73-a663-9db3fd237de4|architecture|Architecture|active
+01a232e3-95c6-7e8c-8c0f-83e82d7725e3|architecture|Architecture|active
+01a27975-ce0e-740e-8605-204aaefee509|architecture|Architecture|active
+01a29d9e-27ed-71be-8119-4965cbbe0839|architecture|Architecture|active
+01a27d9f-8933-7d83-9cb3-bcb7c325d315|architecture|Architecture|active
+01a24cf4-57f7-7c5c-a294-51b9042b6808|architecture|Architecture|active
+01a26140-d306-7abf-8281-2540ae2ec394|architecture|Architecture|active
+01a252d3-6673-748d-a3bf-49ae9d3ed86e|architecture|Architecture|active
+01a1d039-0cfb-7325-8a65-4585704a3c82|architecture|Architecture|active
+01a29d9e-2957-73d2-b328-490ce91897e7|asset_library_statistics|Asset library statistics|active
+01a27d9f-894d-7a76-ac75-bf9b26ad9605|asset_library_statistics|Asset library statistics|active
+01a24cf4-57f8-7e74-b1f5-0b6d95c9f913|asset_library_statistics|Asset library statistics|active
+01a24d9d-6f45-7d58-a0a3-62d61140fa64|asset_library_statistics|Asset library statistics|active
+01a27975-ce2a-74b9-8c38-1530b3193aed|asset_library_statistics|Asset library statistics|active
+01a27da9-40c6-7100-a76c-4d5311450b7f|asset_library_statistics|Asset library statistics|active
+01a1d039-0cfb-7852-b6ca-9a25373b0714|asset_library_statistics|Asset library statistics|active
+01a252d3-668b-7f6d-b49a-bc4d1e967410|asset_library_statistics|Asset library statistics|active
+01a232e3-95c7-7fd1-b2a7-ba3101d19f44|asset_library_statistics|Asset library statistics|active
+01a26140-d320-7fca-b43e-ce5721355b6f|asset_library_statistics|Asset library statistics|active
+01a289f9-bc88-7d16-a5e0-d26c2e50137d|asset_library_statistics|Asset library statistics|active
+01a252d3-66a5-7da7-bc94-59afee1ae37f|bdd_tdd|BDD / TDD|active
+01a27975-ce47-738c-a600-4bce7ff6e973|bdd_tdd|BDD / TDD|active
+01a1d039-0cfb-7d04-9cc0-3157c3c0f666|bdd_tdd|BDD / TDD|active
+01a232e3-95c9-7088-8992-546151f6eac7|bdd_tdd|BDD / TDD|active
+01a29d9e-2aba-7ba5-b216-724ae1108d23|bdd_tdd|BDD / TDD|active
+01a24cf4-57f9-7e79-ad98-c90f6f9e3c4d|bdd_tdd|BDD / TDD|active
+01a24d9d-6f60-7cd7-8f3f-46091ad557fb|bdd_tdd|BDD / TDD|active
+01a27d9f-8967-7ac6-a7fd-bf4f636b1215|bdd_tdd|BDD / TDD|active
+01a289f9-be05-7931-a86f-9bc5eac8fcbe|bdd_tdd|BDD / TDD|active
+01a26140-d33a-7d29-885c-4798d6e5de14|bdd_tdd|BDD / TDD|active
+01a27da9-40df-7d97-8af0-2ff1b7a93803|bdd_tdd|BDD / TDD|active
+01a27d9f-8981-79c6-b33b-605042fef0c1|change_management|Change management|active
+01a24cf4-57fa-7bc4-a5f0-738cfad0325f|change_management|Change management|active
+01a26140-d354-79df-9308-b45cd4ce52a7|change_management|Change management|active
+01a29d9e-2c25-7bf8-9642-9cfbc5219a6a|change_management|Change management|active
+01a27975-ce63-7fda-9962-220b41a470c6|change_management|Change management|active
+01a232e3-95ca-7076-831d-09bbf0ba711c|change_management|Change management|active
+01a289f9-bf9f-7d13-8398-5ecb20cd0a9a|change_management|Change management|active
+01a1d039-0cfc-7240-89e0-5f501719c920|change_management|Change management|active
+01a27da9-40f9-7a6c-903f-5ebd77ac4c53|change_management|Change management|active
+01a252d3-66bf-7617-9416-5e63fc851926|change_management|Change management|active
+01a24d9d-6f79-7f41-a9e8-fa91e1b46b06|change_management|Change management|active
+01a289f9-c126-7d63-aa04-964c3764f857|design|Design|active
+01a24cf4-57fb-7b37-b9e6-c41950372b06|design|Design|active
+01a27da9-4116-739d-b09f-0cc1dd291b76|design|Design|active
+01a232e3-95cb-7122-bbb8-feba93dcf052|design|Design|active
+01a27d9f-899a-7f0e-b862-5b8ef88b1925|design|Design|active
+01a27975-ce80-76c6-875f-e687ac0ecbb1|design|Design|active
+01a1d039-0cfc-76d1-8531-53e09084286d|design|Design|active
+01a252d3-66d7-7f51-8823-a0ef011d7bb2|design|Design|active
+01a26140-d36e-713c-b5f3-d7b0534039fe|design|Design|active
+01a24d9d-6f92-7f75-b947-cfb230cc910c|design|Design|active
+01a29d9e-2d82-78de-8347-afadea840ad1|design|Design|active
+01a1d039-0cfc-7a7b-bc5c-b5fb2970977e|development|Development|active
+01a26140-d387-7275-bd22-fff582b93f95|development|Development|active
+01a29d9e-2ede-7cdc-b654-e7b5669cfdf9|development|Development|active
+01a24d9d-6fac-7147-b70e-7a2ef2a7b225|development|Development|active
+01a27da9-4131-7208-901f-2a0ff3c71dee|development|Development|active
+01a27975-ce9a-73fe-8249-e8fbb7c97645|development|Development|active
+01a232e3-95cb-7fa4-a9a8-134231dab9d6|development|Development|active
+01a252d3-66f0-735d-a6a2-dd9dd1d448fe|development|Development|active
+01a24cf4-57fc-7bc5-ad0f-5b7f42f1a492|development|Development|active
+01a289f9-c29e-7066-aca6-2a0f529d7bce|development|Development|active
+01a27d9f-89b4-77e4-ab8e-635ba675566f|development|Development|active
+01a27da9-414b-7648-b885-e01d42a930cc|improvement|Improvement|active
+01a27975-ceb3-7edd-a89e-7e7d2bcf6e25|improvement|Improvement|active
+01a289f9-c428-7f58-b76e-3128971a5648|improvement|Improvement|active
+01a249bc-317f-7588-b2e0-c8dc35838012|improvement|Improvement|active
+01a24cf4-57fd-7a26-a692-5116a2328829|improvement|Improvement|active
+01a27d9f-89d0-745a-990e-36027ba28640|improvement|Improvement|active
+01a29d9e-303d-7082-bab6-75f398e77f58|improvement|Improvement|active
+01a26140-d3a0-7273-84c1-e6d97c5562bb|improvement|Improvement|active
+01a252d3-6708-7fe8-b654-8cd21e68d080|improvement|Improvement|active
+01a24d9d-6fc6-72f8-a1ed-ed8939f639c0|improvement|Improvement|active
+01a252d3-6721-7ede-bc1a-92853599fc49|kaizen|Kaizen|active
+01a1d039-0cfc-7e1b-b34b-32a3c79e7b94|kaizen|Kaizen|active
+01a24d9d-6fdf-7a2a-b03d-b01f9609d2d6|kaizen|Kaizen|active
+01a26140-d3b8-7ff2-9862-c0643535144a|kaizen|Kaizen|active
+01a27da9-4164-7a4b-9fff-8be8da381818|kaizen|Kaizen|active
+01a27d9f-89ea-7405-bf08-b0d1984942c8|kaizen|Kaizen|active
+01a24cf4-57fe-794b-8886-1a605c747c3b|kaizen|Kaizen|active
+01a289f9-c59d-71c1-865d-c76b64382f32|kaizen|Kaizen|active
+01a27975-cece-7aae-81a4-4ae241b68b0c|kaizen|Kaizen|active
+01a232e3-95cc-7d89-95e3-5d8ebc25fa31|kaizen|Kaizen|active
+01a29d9e-31a1-7b9e-9550-17c1d508289f|kaizen|Kaizen|active
+01a252d3-673a-7682-bb83-d131b13ba910|kanban_coach|Kanban coach|active
+01a27d9f-8a05-7190-ad52-6f06d9d12fa2|kanban_coach|Kanban coach|active
+01a1d039-0cfd-71e9-99ed-2c1e8707de00|kanban_coach|Kanban coach|active
+01a26140-d3d1-7ccc-9063-113ffdb2cdab|kanban_coach|Kanban coach|active
+01a24d9d-6ff9-71d7-b847-aaec68445868|kanban_coach|Kanban coach|active
+01a24cf4-57ff-7a69-9f5d-73cec12b1a19|kanban_coach|Kanban coach|active
+01a289f9-c716-70ee-8640-7a529080f6f4|kanban_coach|Kanban coach|active
+01a29d9e-330d-7f06-9847-8ba10da55ce1|kanban_coach|Kanban coach|active
+01a232e3-95cd-79e7-b9c5-bb7d2541de33|kanban_coach|Kanban coach|active
+01a27975-cee9-7c9e-ba87-c2a529301933|kanban_coach|Kanban coach|active
+01a27da9-417e-7273-a735-9113e0eb57b6|kanban_coach|Kanban coach|active
+01a1d039-0cfd-74e2-bb29-3005a47f3db7|kata|Kata|active
+01a26140-d3eb-726e-bf60-540d5bb67af8|kata|Kata|active
+01a29d9e-3474-7cb7-97c1-fe302e7075fe|kata|Kata|active
+01a289f9-c8c0-7809-83bf-8531a55a9dbd|kata|Kata|active
+01a27d9f-8a2b-7f34-9243-83c386311bd3|kata|Kata|active
+01a27975-cf03-7820-95d2-6a1ec0cd41c4|kata|Kata|active
+01a252d3-6753-76c0-a62c-6ac96be9cff2|kata|Kata|active
+01a27da9-4197-78e3-ac3b-654b29dbb22d|kata|Kata|active
+01a24d9d-7011-7dc1-b81b-57d7242b9e84|kata|Kata|active
+01a24cf4-5800-7bcf-8c5b-c0f23555299e|kata|Kata|active
+01a232e3-95ce-7867-ae9a-9f1baba4745b|kata|Kata|active
+01a27d9f-8a55-7463-8001-976ae55ec055|meta_procedure|Procedure improvement|active
+01a27da9-41b0-798e-b850-ac9391fa9585|meta_procedure|Procedure improvement|active
+01a24d9d-702b-733a-8f7b-3cb34016f2ad|meta_procedure|Procedure improvement|active
+01a289f9-cb2e-7237-b6fe-4483dd70e607|meta_procedure|Procedure improvement|active
+01a1d039-0cfd-77d5-95c8-8c0abd282e64|meta_procedure|Procedure improvement|active
+01a232e3-95cf-7753-a193-0d45d7c0abff|meta_procedure|Procedure improvement|active
+01a29d9e-35d8-7727-853e-e1f764f8bc4d|meta_procedure|Procedure improvement|active
+01a24cf4-5801-7b75-96f8-ac965b083ee8|meta_procedure|Procedure improvement|active
+01a252d3-676c-77b5-a24b-8cc4c10faaba|meta_procedure|Procedure improvement|active
+01a27975-cf1d-7431-8a44-3ba8e49d5874|meta_procedure|Procedure improvement|active
+01a26140-d408-7dda-8310-78e4bf6bd74e|meta_procedure|Procedure improvement|active
+01a27975-cf37-7adc-b7e3-ba0010b12b29|meta_prompt|Prompt improvement|active
+01a289f9-ccbd-7860-af36-d3e45552d13d|meta_prompt|Prompt improvement|active
+01a24d9d-7044-7d12-a2ab-bc405009e840|meta_prompt|Prompt improvement|active
+01a27da9-41c9-7682-b12b-3f304fa6016a|meta_prompt|Prompt improvement|active
+01a252d3-6785-7778-9047-6e645bff466e|meta_prompt|Prompt improvement|active
+01a232e3-95d0-772a-8278-463819459ae4|meta_prompt|Prompt improvement|active
+01a26140-d422-7104-88f3-71ef67961525|meta_prompt|Prompt improvement|active
+01a1d039-0cfd-7b5f-b09a-19939e065f76|meta_prompt|Prompt improvement|active
+01a27d9f-8a79-7619-9516-2f25954b14dc|meta_prompt|Prompt improvement|active
+01a24cf4-5802-78ff-bb14-5789e440d608|meta_prompt|Prompt improvement|active
+01a29d9e-373a-78b6-b431-131bc9cd5995|meta_prompt|Prompt improvement|active
+01a24cf4-5803-76cc-9a65-926347e67e28|operations|Operations|active
+01a252d3-67a0-7b20-86a7-e93e19a2b6f9|operations|Operations|active
+01a29d9e-389f-7708-895c-0ebf46bc2aa9|operations|Operations|active
+01a289f9-ce31-7c1d-9ddb-d0a0bfdd6417|operations|Operations|active
+01a27975-cf53-749e-8614-edf0b6fd8dc2|operations|Operations|active
+01a27da9-41e4-786b-9537-17ace31c20b9|operations|Operations|active
+01a249bc-329a-77bf-aef3-c8b8089203db|operations|Operations|active
+01a26140-d43b-7748-b605-39bb41ed6fea|operations|Operations|active
+01a27d9f-8a9e-7110-9e33-a9ca5133ab01|operations|Operations|active
+01a24d9d-705e-7189-9ac3-754a30842fe6|operations|Operations|active
+01a232e3-95d1-7676-958b-2dcdc31a2203|program_management|Program management|active
+01a289f9-d0a2-715d-8c4f-ee4ebb2c46c1|program_management|Program management|active
+01a27da9-41fe-723c-8705-a6475eeca060|program_management|Program management|active
+01a29d9e-39ff-75ff-a3c5-4e582370f910|program_management|Program management|active
+01a27d9f-8abe-79ab-adf3-b892a814fb85|program_management|Program management|active
+01a1d039-0cfd-7e59-b07e-a8a5a0811cfd|program_management|Program management|active
+01a252d3-67ba-73e1-bba5-0cc3904443e3|program_management|Program management|active
+01a24cf4-5804-763a-94ec-0cfd98433c81|program_management|Program management|active
+01a26140-d454-75db-a01f-b9309919e58a|program_management|Program management|active
+01a24d9d-7078-7bea-9c6f-efbf67d0a3d0|program_management|Program management|active
+01a27975-cf6f-702e-b869-b15122f811f3|program_management|Program management|active
+01a27975-cf8b-7874-96bd-ee00b469cfd5|project_management|Project management|active
+01a24d9d-7092-7888-acdf-9d09c4708720|project_management|Project management|active
+01a26140-d46d-75e3-87dc-3671324dcc54|project_management|Project management|active
+01a252d3-67d2-7f7a-836d-4c7384dea4c2|project_management|Project management|active
+01a24cf4-5805-72a0-b73f-5008fd50d77b|project_management|Project management|active
+01a27d9f-8adc-7264-b988-9b1325948272|project_management|Project management|active
+01a289f9-d21a-7897-b501-b96d3f393580|project_management|Project management|active
+01a232e3-95d2-73a6-9494-655b880dcff3|project_management|Project management|active
+01a29d9e-3b67-79f2-a307-24b6139c41f2|project_management|Project management|active
+01a1d039-0cfe-71a0-905c-cd4b4311f6ce|project_management|Project management|active
+01a27da9-4218-7985-b3a3-88d3b88fc5f0|project_management|Project management|active
+01a26140-d488-73c9-bd44-f977e33f9849|refactoring|Refactoring|active
+01a24cf4-5806-73b8-99a8-698b2efc31e7|refactoring|Refactoring|active
+01a27d9f-8af6-7e5f-bf60-24bddfc2deb0|refactoring|Refactoring|active
+01a1d039-0cfe-7597-9194-0b4949c47f1d|refactoring|Refactoring|active
+01a252d3-67ec-71a3-acf7-66c6ca1b1893|refactoring|Refactoring|active
+01a289f9-d399-7c45-8985-7c52ef69b85b|refactoring|Refactoring|active
+01a24d9d-70ab-7612-b713-859ace62365e|refactoring|Refactoring|active
+01a27975-cfa6-73fc-a9a6-7f96b69a68c1|refactoring|Refactoring|active
+01a232e3-95d3-7454-9288-10d720bbeb6d|refactoring|Refactoring|active
+01a27da9-4231-7cd7-9dfc-2d665f59b189|refactoring|Refactoring|active
+01a29d9e-3cd9-7e44-be97-76c239e328ba|refactoring|Refactoring|active
+01a27da9-424a-7dc4-b856-a8eb6199e5af|research|Research|active
+01a27975-cfc0-72a6-882d-4d70225452b9|research|Research|active
+01a1d039-0cfe-7947-9696-3720318718c2|research|Research|active
+01a24cf4-5807-7310-802a-19f0c142f3da|research|Research|active
+01a29d9e-3e3e-71b6-98e7-4b4020918515|research|Research|active
+01a232e3-95d4-741a-8413-61dacf8a90a9|research|Research|active
+01a27d9f-8b14-7d9f-9c18-d274cc01cf18|research|Research|active
+01a252d3-6804-796e-8a3b-147b0d9687a8|research|Research|active
+01a26140-d4a2-7246-93b9-314f755815e2|research|Research|active
+01a24d9d-70c4-7bba-96f7-82d1ddb474c1|research|Research|active
+01a289f9-d616-71c0-91bf-ea4acfa7e0af|research|Research|active
+01a232e3-95d5-7067-ab77-212c7f558133|testing|Testing|active
+01a289f9-d784-7a65-9e97-bced4ed3ba33|testing|Testing|active
+01a26140-d4bb-789a-892d-d127add226de|testing|Testing|active
+01a24d9d-70de-71cc-a027-b6c8c90b0d74|testing|Testing|active
+01a24cf4-5807-7faa-aeb4-853506dbd926|testing|Testing|active
+01a27d9f-8b2f-7ad0-a29d-e7c28f494548|testing|Testing|active
+01a29d9e-3f9f-7f45-8a2c-867e07d31f2d|testing|Testing|active
+01a252d3-681d-7a5b-97c2-c0529201232e|testing|Testing|active
+01a1d039-0cfe-7c4b-b583-eaaad074e6ad|testing|Testing|active
+01a27975-cfd9-7d09-aa32-344a558562c9|testing|Testing|active
+01a27da9-4266-7d6c-a0fe-2b6ce43da31c|testing|Testing|active
+01a24cf4-5808-7c1f-82c9-958ceb5de311|workflow_engineering|Workflow engineering|active
+01a1d039-0cfe-7f5e-b4f6-58bba833fa2d|workflow_engineering|Workflow engineering|active
+01a232e3-95d6-714c-b8ca-622160b5b557|workflow_engineering|Workflow engineering|active
+01a27975-cff3-75bb-879d-2c9a45a378bd|workflow_engineering|Workflow engineering|active
+01a289f9-d920-77f3-b8c3-6cc21a68d4e2|workflow_engineering|Workflow engineering|active
+01a26140-d4d4-7c96-9159-f7e50d7807f3|workflow_engineering|Workflow engineering|active
+01a24d9d-70f8-7832-8eea-22b49f385c3f|workflow_engineering|Workflow engineering|active
+01a29d9e-4108-7e1d-b43e-1fa0f3257282|workflow_engineering|Workflow engineering|active
+01a27d9f-8b49-75be-b688-8a19300e443d|workflow_engineering|Workflow engineering|active
+01a27da9-4283-755f-94df-0628d2c7f5a5|workflow_engineering|Workflow engineering|active
+01a252d3-6836-7c00-b674-d99d7c273210|workflow_engineering|Workflow engineering|active
+raci-cap
+analysis|A|Department lead — project office|01a2b85f-e719-73f5-bfa9-3cd31a2691b1
+analysis|R|Business analyst — project office|01a2b85f-e7fd-7691-bdc0-0686f8244d52
+architecture|A|Department lead — delivery|01a2b85f-e992-701c-8f9f-81be5733c648
+architecture|R|Solution architect — delivery|01a2b85f-ec8b-7791-91ca-6ae56c8bfc84
+asset_library_statistics|A|Department lead — improvement|01a2b85f-eda0-7c89-96bc-e210f476dcc2
+asset_library_statistics|R|Measurement engineer — improvement|01a2b85f-ee60-705b-b593-c42ef3d04117
+bdd_tdd|A|Department lead — verification|01a2b85f-ef16-7b94-a2dc-851312972eff
+bdd_tdd|R|Quality manager — verification|01a2b85f-efcb-735d-ad9e-e1073ebb4789
+change_management|A|Department lead — project office|01a2b85f-f030-72d9-aeb0-2d9a8e1c50ad
+change_management|R|Programme manager — project office|01a2b85f-f6dc-791a-b22f-d26c45d7e7aa
+design|A|Department lead — delivery|01a2b85f-f3c4-723e-a937-430f370555ba
+design|R|Solution architect — delivery|01a2b85f-f490-77b5-88f3-a885ccc1e9b5
+development|A|Department lead — delivery|01a2b85f-f5f8-7618-8673-6af811334ef3
+development|R|Backend engineer — delivery|01a2b85f-f6b1-7a09-af63-c9864a19fb02
+development|R|Delivery lead — delivery|01a2b85f-f76b-7384-8cdc-58bc03847446
+development|R|Frontend engineer — delivery|01a2b85f-f9ce-7892-99af-d10d471d321e
+improvement|A|Department lead — improvement|01a2b85f-fb68-75c6-8c9d-d91ff8066f96
+improvement|R|Measurement engineer — improvement|01a2b85f-fca4-7df9-b624-b9e0ad965ef2
+kaizen|A|Department lead — improvement|01a2b85f-fd87-7e40-a712-0d5f28c63426
+kaizen|R|Kata owner — improvement|01a2b861-01ec-72ae-9c00-8e574a9603c3
+kanban_coach|A|Department lead — improvement|01a2b85f-fe26-7527-b124-8bae3f783f8f
+kanban_coach|R|Kanban coach — improvement|01a2b85f-fffa-7915-a84a-ddb6e8a8c266
+kata|A|Department lead — improvement|01a2b860-01ae-7486-b127-9c549814d28d
+kata|R|Kata owner — improvement|01a2b860-02b4-7da3-b8cc-40f863e73948
+meta_procedure|A|Department lead — project office|01a2b860-03bc-73fb-91aa-5c53a4ddedf4
+meta_procedure|R|PMO lead — project office|01a2b860-0478-7d31-b170-7214dcbf5ac9
+meta_prompt|A|Department lead — delivery|01a2b860-042b-7b38-b396-63b28bcafe0b
+meta_prompt|R|Technical writer — delivery|01a2b860-0698-7a67-9c1c-9919cb6e78e9
+operations|A|Department lead — operations|01a2b860-07ca-75c1-82bd-a663f77e05e7
+operations|R|Incident commander — operations|01a2b860-099e-713b-a493-f4a7ad64ca06
+operations|R|Operations lead — operations|01a2b860-08b2-76eb-adcc-b4423d7507ea
+operations|R|Platform operator — operations|01a2b860-0a56-7494-afbd-9b6d9a89071d
+program_management|A|Department lead — project office|01a2b860-0a8c-7075-91b2-66d8c428eb72
+program_management|R|PMO lead — project office|01a2b860-0e4c-717f-8622-4393a1759839
+program_management|R|Programme manager — project office|01a2b860-0cb4-7f51-a6c2-d8d4fa52b392
+project_management|A|Department lead — project office|01a2b860-0f35-7b10-af3b-e2078a128aba
+project_management|R|PM — project office|01a2b860-10bf-7078-818e-e5ef402ac8aa
+project_management|R|Project manager (PM job) — project office|01a2b860-100c-70c4-afca-56f28c0b5bcd
+refactoring|A|Department lead — delivery|01a2b860-109c-7d64-a486-0a4b0123d244
+refactoring|R|Backend engineer — delivery|01a2b860-14b0-7569-a415-de8ccc94c9ee
+refactoring|R|Delivery lead — delivery|01a2b860-1273-7e13-a444-e76bdf49fe39
+research|A|Department lead — delivery|01a2b860-1583-7bef-86ac-88b4a97ba5c9
+research|R|Research seat — delivery|01a2b860-16f1-7e09-bc25-700802592efa
+testing|A|Department lead — verification|01a2b860-17a6-7b4c-846b-b56de2cbd98b
+testing|R|Independent verifier — verification|01a2b860-18d8-7c87-9f1a-4b6d5a23a98b
+testing|R|Quality manager — verification|01a2b861-07a4-77d8-83ac-0012a89f3a83
+workflow_engineering|A|Department lead — project office|01a2b860-1af1-741b-96b8-28e2cfeab75c
+workflow_engineering|R|PMO lead — project office|01a2b860-1bbb-7867-8a89-268e6374b09a

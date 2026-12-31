@@ -49,7 +49,7 @@
       "seed_test_exit_code": 1
     },
     "executed": {
-      "adr_rows": 121,
+      "adr_rows": 122,
       "last_spec_key": "spec-d100",
       "adr_0041": {
         "status": "approved",
@@ -199,7 +199,7 @@
   "pack_refresh": {
     "status": "live-pending",
     "executed": false,
-    "requirement": "After the live spec-d100 and adr-0042 rows exist (adr-0041 is already live in refs/heads/design-pack-data bf709b61bf, 119 adr rows), publish the design pack from the live record so docs/design/data/artefacts.json carries adr-0041, adr-0042 and spec-d100 (adr rows 118 prepared -> 119 intermediate -> 121 executed, plus the 7 updated content-mismatched spec rows). The published pack is generated from the live record and is never fabricated or spec-edited by this unit.",
+    "requirement": "After the live spec-d100 and adr-0042 rows exist (adr-0041 is already live in refs/heads/design-pack-data bf709b61bf, 119 adr rows), publish the design pack from the live record so docs/design/data/artefacts.json carries adr-0041, adr-0042 and spec-d100 (adr rows 118 prepared -> 119 intermediate -> 122 executed, plus the 7 updated content-mismatched spec rows). The published pack is generated from the live record and is never fabricated or spec-edited by this unit.",
     "accepted_states_ref": "accepted_pack_states",
     "command": "CONVEYOR_BIN=<branch-built conveyor> SNAPSHOT_DATABASE_URL=<read-only url> docs/design/scripts/publish-data.sh --data-only",
     "followed_by": "install the data-only bundle via the leased design-pack publisher (the workflow's one writer); read back with docs/design/scripts/publish-data.sh or check-registers",

@@ -1,6 +1,6 @@
 """One clock for every date-dependent CI check.
 
-Why: `scripts/check-registers.py` read `datetime.now().date()` directly, so the review-at verdict
+Why: the register checker read `datetime.now().date()` directly, so the review-at verdict
 turned red at midnight on 2026-12-09 with no code change anywhere (measured: 92 register rows
 crossed their `review_at` and every merge queue run failed). A date-dependent check must take the
 date as an input, so the same tree produces the same verdict and a fixture can pin it.

@@ -2,26 +2,28 @@
 """merge_proven.py — is a merged SHA proven by a green merge-queue run at that exact SHA?
 
 Push-main gating (#2684): when the merge queue proved the merged tree, a push to `main` skips
-the gate jobs it already ran (`checks-fast`, `policy`, `design-pack`, `design-precheck`,
-`secret-scan`, `no-private-refs`) and only builds/publishes. This helper is the fail-closed
+the gate jobs it already ran (`checks-fast`, `checks-lint`, `policy`, `secret-scan`,
+`no-private-refs`) and only builds/publishes. This helper is the fail-closed
 lookup behind `classify`'s `merge_proven` output: it prints `true` ONLY when every classic
 required context on `main` is green at `--sha` in the `merge_group` runs at that head SHA:
 
   * the queue aggregate run and green: `checks` success, `policy`, `secret-scan`,
     `no-private-refs`, `checks-fast` success; `image` and `service-image` success or skipped
     (the merge queue skips both at job level by design, #2674/#2844 — a red, cancelled or
-    missing job is NOT proven); `design-pack` / `design-precheck` success or skipped;
+    missing job is NOT proven);
   * `checks-merge` success and every planned `checks-shard` job success (or all skipped on the
     generated-only queue path); the planned set comes from the single
     `shard-plan (full)` marker job — a missing/unknown marker, a missing planned shard, an
     extra/unplanned shard or a red planned shard is not proven (#2805, #1893 eight shards);
-  * `checks-fast` success (or skipped only on the generated-only path);
+  * `checks-fast` and `checks-lint` (clippy, the served-spec lock) success (or skipped only on
+    the generated-only path);
   * the sibling `web` and `walk` merge_group runs at the same head SHA: both run conclusions
     success and their `web-gate` and `walk-gate` jobs success (required contexts that never
     live in the `ci` run; the #2794 hole measured 2026-12-16).
 
-The live required set is the classic branch protection on `main` (nine contexts, measured
-2026-12-14; ruleset 27178695 contributes only the merge queue).
+The live required set is the classic branch protection on `main` (eight contexts after
+conveyor#4578 drops design-pack, applied to protection with that merge; ruleset 27178695
+contributes only the merge queue).
 
 Anything absent, red, at another SHA, or unreadable prints `false`. Exit 0 for both answers;
 exit 2 only for an unreadable run (the caller treats that as false).
@@ -43,10 +45,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from conveyor_ci import verdict
 
-# The canonical live required set (classic protection on `main`, measured 2026-12-14):
-# no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack,
-# checks-fast and checks. `image`, `service-image`, `secret-scan`, `no-private-refs`,
-# `design-pack`, `checks-fast` and `checks` run inside the `ci` workflow; `web-gate` and
+# The canonical live required set (classic protection on `main`, after
+# conveyor#4578 removed `design-pack`): no-private-refs, image, secret-scan, service-image,
+# walk-gate, web-gate, checks-fast and checks. `image`, `service-image`, `secret-scan`,
+# `no-private-refs`, `checks-fast` and `checks` run inside the `ci` workflow; `web-gate` and
 # `walk-gate` are separate sibling workflows (`web.yml`, `walk.yml`).
 REQUIRED_CONTEXTS = (
     "no-private-refs",
@@ -55,7 +57,6 @@ REQUIRED_CONTEXTS = (
     "service-image",
     "walk-gate",
     "web-gate",
-    "design-pack",
     "checks-fast",
     "checks",
 )
@@ -64,6 +65,7 @@ ALWAYS_SUCCESS = (
     "secret-scan",
     "no-private-refs",
     "checks-fast",
+    "checks-lint",
     "checks-build",
     "checks-doc",
     "checks-merge",
@@ -72,7 +74,7 @@ ALWAYS_SUCCESS = (
 # and the push-main build, never a queue re-run. `success` stays accepted if the queue ever
 # runs them; `failure`, `cancelled` or a missing job is unproven (#2844).
 DESIGNED_SKIP = ("image", "service-image")
-PATH_GATED = ("design-pack", "design-precheck")
+PATH_GATED = ()
 # Required context -> the workflow display name that reports it (`name:` in web.yml / walk.yml).
 SIBLING_CONTEXTS = {"web-gate": "web", "walk-gate": "walk"}
 
@@ -147,7 +149,7 @@ def evaluate_proof(
             reasons.append(f"no {name} job in the merge_group run")
             continue
         if (
-            name in ("checks-fast", "checks-build", "checks-doc")
+            name in ("checks-fast", "checks-lint", "checks-build", "checks-doc")
             and generated_only
             and job["conclusion"] == "skipped"
         ):
@@ -185,8 +187,8 @@ def _page(jobs: list[dict], name: str, conclusion: str) -> None:
 def _green_run(sha: str = "a" * 40) -> dict:
     jobs: list[dict] = []
     for name in ("checks", "policy", "secret-scan", "no-private-refs", "checks-fast",
-                 "checks-merge", "checks-build", "checks-doc",
-                 "image", "service-image", "design-pack", "design-precheck"):
+                 "checks-lint", "checks-merge", "checks-build", "checks-doc",
+                 "image", "service-image"):
         _page(jobs, name, "success")
     _page(jobs, "shard-plan (full)", "success")
     for n in range(1, 9):
@@ -230,8 +232,8 @@ def self_test() -> int:
         **ok,
         "jobs": [
             {"name": j["name"], "conclusion": "skipped"}
-            if (j["name"] in ("checks-fast", "checks-build", "checks-doc", "design-pack",
-                              "design-precheck", "image", "service-image")
+            if (j["name"] in ("checks-fast", "checks-lint", "checks-build", "checks-doc",
+                              "image", "service-image")
                 or j["name"].startswith("checks-shard"))
             else ({"name": j["name"], "conclusion": "success"}
                   if j["name"] == "shard-plan (full)" else j)
@@ -291,6 +293,12 @@ def self_test() -> int:
          siblings, sha, False, "checks"),
         ("a red checks-fast is not proven", _replace_job(ok, "checks-fast", "failure"),
          siblings, sha, False, "checks-fast"),
+        ("a red checks-lint is not proven", _replace_job(ok, "checks-lint", "failure"),
+         siblings, sha, False, "checks-lint"),
+        ("a missing checks-lint is not proven", _drop_job(ok, "checks-lint"),
+         siblings, sha, False, "checks-lint"),
+        ("a skipped checks-lint outside generated-only is not proven",
+         _replace_job(ok, "checks-lint", "skipped"), siblings, sha, False, "checks-lint"),
         ("a red checks-build is not proven", _replace_job(ok, "checks-build", "failure"),
          siblings, sha, False, "checks-build"),
         ("a red checks-doc is not proven", _replace_job(ok, "checks-doc", "failure"),
@@ -317,8 +325,6 @@ def self_test() -> int:
          _replace_job(ok, "secret-scan", "failure"), siblings, sha, False, "secret-scan"),
         ("a red no-private-refs is not proven",
          _replace_job(ok, "no-private-refs", "failure"), siblings, sha, False, "no-private-refs"),
-        ("a red design-pack is not proven",
-         _replace_job(ok, "design-pack", "failure"), siblings, sha, False, "design-pack"),
         ("a red image is not proven", _replace_job(ok, "image", "failure"),
          siblings, sha, False, "image"),
         ("a missing image is not proven", _drop_job(ok, "image"),
@@ -364,7 +370,7 @@ def self_test() -> int:
     skipped = "skipped"
     generated = {**ok, "jobs": [
         {**j, "conclusion": skipped}
-        if (j["name"] in ("checks-fast", "checks-build", "checks-doc")
+        if (j["name"] in ("checks-fast", "checks-lint", "checks-build", "checks-doc")
             or j["name"].startswith("checks-shard")) else j
         for j in ok["jobs"]]}
     got, reasons = evaluate_proof(generated, sha, siblings)

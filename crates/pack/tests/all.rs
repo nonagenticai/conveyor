@@ -1,5 +1,7 @@
 //! Merged integration-test binary: every direct tests/*.rs file is a module (issue #1893).
 
+#[path = "build_memory.rs"]
+mod build_memory;
 #[path = "issue_registry.rs"]
 mod issue_registry;
 #[path = "proofs_family.rs"]

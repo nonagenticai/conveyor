@@ -120,6 +120,7 @@ fn refusal_text(error: &ApiError) -> String {
             Some(id) => format!("{status}: {detail} · request {id}"),
             None => format!("{status}: {detail}"),
         },
+        ApiError::Schema { .. } => error.to_string(),
         ApiError::Network(detail) => detail.clone(),
     }
 }
@@ -377,12 +378,12 @@ fn artefacts_panel() -> AnyView {
                 </li>
                 <li>
                     <a href="https://github.com/nonagenticai/conveyor/issues/2781">
-                        "BDD scenarios — #2781 metadata catalogue (scripts/ci/tests/data_metadata_management.sh)"
+                        "BDD scenarios — #2781 metadata catalogue"
                     </a>
                 </li>
                 <li>
                     <a href="https://github.com/nonagenticai/conveyor/issues/2782">
-                        "BDD scenarios — #2782 data governance (scripts/ci/tests/data_governance.sh)"
+                        "BDD scenarios — #2782 data governance"
                     </a>
                 </li>
                 <li>

@@ -619,7 +619,7 @@ fn OverviewTab(
                             .unwrap_or_default();
                         let body_count = body_items.len();
                         let has_bodies = !body_items.is_empty();
-                        let open_body_cb = open_body.clone();
+                        let open_body_cb = open_body;
                         let body_rows = body_items
                             .into_iter()
                             .map(|row| {
@@ -634,7 +634,7 @@ fn OverviewTab(
                                     .map(|value| value.to_string())
                                     .unwrap_or_else(|| "—".to_owned());
                                 let click_row = row.clone();
-                                let open_cb = open_body_cb.clone();
+                                let open_cb = open_body_cb;
                                 view! {
                                     <tr data-testid="governance-body-row" data-id=row_id.clone()>
                                         <td class="mono">{key}</td>
@@ -862,8 +862,8 @@ fn OverviewTab(
                                 </div>
                                 {move || match body_row.get() {
                                     Some(row) => {
-                                        let close = close_body.clone();
-                                        let save = submit_body.clone();
+                                        let close = close_body;
+                                        let save = submit_body;
                                         let active = text(&row, "status") == "active";
                                         view! {
                                             <section class="panel" data-testid="governance-body-panel">
@@ -1152,7 +1152,7 @@ fn PoliciesTab(refresh: RwSignal<u32>, notice: RwSignal<Option<String>>) -> impl
                             .filter(|row| row.get("review_due").and_then(Value::as_bool).unwrap_or(false))
                             .count();
                         let has_rows = !rows.is_empty();
-                        let open_cb = open_review.clone();
+                        let open_cb = open_review;
                         let can_write = ctx.has_action("governance.policies_set_review");
                         let row_views = rows
                             .into_iter()
@@ -1172,7 +1172,6 @@ fn PoliciesTab(refresh: RwSignal<u32>, notice: RwSignal<Option<String>>) -> impl
                                     .map(|value| value.to_string())
                                     .unwrap_or_else(|| "—".to_owned());
                                 let click_row = row.clone();
-                                let open_cb = open_cb.clone();
                                 view! {
                                     <tr
                                         data-testid="policy-row"
@@ -1246,8 +1245,8 @@ fn PoliciesTab(refresh: RwSignal<u32>, notice: RwSignal<Option<String>>) -> impl
 
             {move || match selected.get() {
                 Some(row) => {
-                    let close = close_review.clone();
-                    let save = submit_review.clone();
+                    let close = close_review;
+                    let save = submit_review;
                     view! {
                         <section class="panel" data-testid="policy-review-panel">
                             <div class="panel-head">
@@ -2311,7 +2310,7 @@ fn AssessmentsTab(
                             if rows.is_empty() {
                                 return view! { <Empty message="No assessments in this scope.".to_owned()/> }.into_any();
                             }
-                            let complete_cb = complete_assessment.clone();
+                            let complete_cb = complete_assessment;
                             let row_views = rows
                                 .into_iter()
                                 .map(|row| {
@@ -2349,7 +2348,6 @@ fn AssessmentsTab(
                                         })
                                         .collect_view();
                                     let click_row = row.clone();
-                                    let complete_cb = complete_cb.clone();
                                     let in_progress = status_value == "in_progress";
                                     view! {
                                         <tr
@@ -2824,8 +2822,8 @@ fn FindingsTab(
                             if rows.is_empty() {
                                 return view! { <Empty message="No findings recorded.".to_owned()/> }.into_any();
                             }
-                            let close_cb = open_close.clone();
-                            let remediation_cb = move_remediation.clone();
+                            let close_cb = open_close;
+                            let remediation_cb = move_remediation;
                             let row_views = rows
                                 .into_iter()
                                 .map(|row| {
@@ -2841,8 +2839,6 @@ fn FindingsTab(
                                     let can_remediate = status_value == "open" && can_update_finding;
                                     let close_row_value = row.clone();
                                     let remediation_row = row.clone();
-                                    let close_cb = close_cb.clone();
-                                    let remediation_cb = remediation_cb.clone();
                                     view! {
                                         <tr
                                             data-testid="finding-row"
@@ -2906,7 +2902,7 @@ fn FindingsTab(
 
             {move || match close_row.get() {
                 Some(row) => {
-                    let save = submit_close.clone();
+                    let save = submit_close;
                     let cancel = Callback::new(move |_: ()| {
                         close_row.set(None);
                         close_error.set(None);
@@ -3089,7 +3085,7 @@ fn FindingsTab(
                             if rows.is_empty() {
                                 return view! { <Empty message="No CAPA actions recorded.".to_owned()/> }.into_any();
                             }
-                            let done_cb = mark_capa_done.clone();
+                            let done_cb = mark_capa_done;
                             let row_views = rows
                                 .into_iter()
                                 .map(|row| {
@@ -3104,7 +3100,6 @@ fn FindingsTab(
                                     let can_done = can_update_capa
                                         && (status_value == "open" || status_value == "in_progress");
                                     let click_row = row.clone();
-                                    let done_cb = done_cb.clone();
                                     view! {
                                         <tr
                                             data-testid="capa-row"
@@ -3626,7 +3621,7 @@ fn ExceptionsTab(
                             if rows.is_empty() {
                                 return view! { <Empty message="No compliance exceptions.".to_owned()/> }.into_any();
                             }
-                            let open_cb = open_exception_panel.clone();
+                            let open_cb = open_exception_panel;
                             let row_views = rows
                                 .into_iter()
                                 .map(|row| {
@@ -3644,16 +3639,16 @@ fn ExceptionsTab(
                                         .unwrap_or_else(|| "—".to_owned());
                                     let renew_row = row.clone();
                                     let close_row_value = row.clone();
-                                    let open_close = open_cb.clone();
-                                    let open_renew = open_cb.clone();
+                                    let open_close = open_cb;
+                                    let open_renew = open_cb;
                                     let can_pending_approval = can_decide
                                         && !approval_id.is_empty()
                                         && approval_status != "approved"
                                         && status_value != "closed";
                                     let approve_id = approval_id.clone();
                                     let reject_id = approval_id.clone();
-                                    let decide = decide_approval.clone();
-                                    let decide_reject = decide_approval.clone();
+                                    let decide = decide_approval;
+                                    let decide_reject = decide_approval;
                                     view! {
                                         <tr
                                             data-testid="exception-row"
@@ -3757,8 +3752,8 @@ fn ExceptionsTab(
                             if rows.is_empty() {
                                 return view! { <Empty message="No pending compliance exception approvals.".to_owned()/> }.into_any();
                             }
-                            let decide = decide_approval.clone();
-                            let decide_reject = decide_approval.clone();
+                            let decide = decide_approval;
+                            let decide_reject = decide_approval;
                             let row_views = rows
                                 .into_iter()
                                 .map(|row| {
@@ -3768,8 +3763,6 @@ fn ExceptionsTab(
                                     let requested_by = short_id(Some(text(&row, "requested_by").as_str()));
                                     let approve_id = row_id.clone();
                                     let reject_id = row_id.clone();
-                                    let decide = decide.clone();
-                                    let decide_reject = decide_reject.clone();
                                     view! {
                                         <tr data-testid="exception-approval-row" data-id=row_id.clone()>
                                             <td class="mono">{gate}</td>
@@ -3819,8 +3812,8 @@ fn ExceptionsTab(
 
             {move || match (ex_panel_row.get(), ex_panel_kind.get()) {
                 (Some(row), kind) if kind == "renew" => {
-                    let cancel = close_exception_panel.clone();
-                    let save = submit_exception_renew.clone();
+                    let cancel = close_exception_panel;
+                    let save = submit_exception_renew;
                     view! {
                         <section class="panel" data-testid="exception-renew-panel">
                             <div class="panel-head">
@@ -3855,8 +3848,8 @@ fn ExceptionsTab(
                     }.into_any()
                 }
                 (Some(row), kind) if kind == "close" => {
-                    let cancel = close_exception_panel.clone();
-                    let save = submit_exception_close.clone();
+                    let cancel = close_exception_panel;
+                    let save = submit_exception_close;
                     view! {
                         <section class="panel" data-testid="exception-close-panel">
                             <div class="panel-head">
@@ -3917,7 +3910,7 @@ fn ExceptionsTab(
                             if rows.is_empty() {
                                 return view! { <Empty message="No architecture waivers in this scope.".to_owned()/> }.into_any();
                             }
-                            let open_cb = open_waiver_panel.clone();
+                            let open_cb = open_waiver_panel;
                             let row_views = rows
                                 .into_iter()
                                 .map(|row| {
@@ -3932,8 +3925,8 @@ fn ExceptionsTab(
                                     let closed = status_value == "closed";
                                     let renew_row = row.clone();
                                     let close_row_value = row.clone();
-                                    let open_renew = open_cb.clone();
-                                    let open_close = open_cb.clone();
+                                    let open_renew = open_cb;
+                                    let open_close = open_cb;
                                     view! {
                                         <tr
                                             data-testid="waiver-row"
@@ -3993,8 +3986,8 @@ fn ExceptionsTab(
 
             {move || match (waiver_panel_row.get(), waiver_panel_kind.get()) {
                 (Some(row), kind) if kind == "renew" => {
-                    let cancel = close_waiver_panel.clone();
-                    let save = submit_waiver_renew.clone();
+                    let cancel = close_waiver_panel;
+                    let save = submit_waiver_renew;
                     view! {
                         <section class="panel" data-testid="waiver-renew-panel">
                             <div class="panel-head">
@@ -4029,8 +4022,8 @@ fn ExceptionsTab(
                     }.into_any()
                 }
                 (Some(row), kind) if kind == "close" => {
-                    let cancel = close_waiver_panel.clone();
-                    let save = submit_waiver_close.clone();
+                    let cancel = close_waiver_panel;
+                    let save = submit_waiver_close;
                     view! {
                         <section class="panel" data-testid="waiver-close-panel">
                             <div class="panel-head">

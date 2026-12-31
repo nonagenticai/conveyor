@@ -349,6 +349,14 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
                  different principal"
             ),
         ),
+        store::ApprovalStoreError::GateDeciderIsStarter => ActionError::new(
+            403,
+            "gate_decider_is_starter",
+            format!(
+                "{action:?}: the person who started the run cannot decide a delivery gate \
+                 opened on that run; the gate stays pending for a different principal"
+            ),
+        ),
         store::ApprovalStoreError::CardDoneLayaNotAccepted { outcome } => {
             let code = if outcome == "refused" {
                 "card_done_laya_refused"
@@ -407,6 +415,13 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
             format!(
                 "{action:?}: a work-package card_done gate is decided through its close chain \
                  (laya, reviewer agent, human), not a meeting"
+            ),
+        ),
+        store::ApprovalStoreError::DevelopmentGateMeetingUnsupported => ActionError::new(
+            422,
+            "development_gate_meeting_unsupported",
+            format!(
+                "{action:?}: a development gate is decided through approvals.decide, not a meeting"
             ),
         ),
         store::ApprovalStoreError::Database(error) => store_error(error, action),

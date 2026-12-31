@@ -1,0 +1,52 @@
+{
+  "acceptance_criteria": [
+    "a governance body opens as a draft row carrying its charter and members: one draft governance_body row exists and board_list reads it, and members name positions and no named persons",
+    "a draft body cannot govern or go live without its own approved decision: both are refused and the body stays draft",
+    "the body's own approved board decision convenes it and a sitting decides an item: the body is active and the sitting records one decision per qualifying seat",
+    "an active body records a delegated subject decision and cannot be edited behind its back: the decision records its typed authority and the edit of charter, members or limits is refused"
+  ],
+  "definition_of_done": {
+    "checks": [
+      "a draft body governs nothing and cannot be activated directly (BodyActivationRequiresBoardDecision); the body's own approved decision with non-empty charter, commissioning authority and members convenes it",
+      "a delegation named only in evidence is refused (409 delegation_ref_not_input); pass delegation_ref as the action input",
+      "an active body's charter, members and decision limits cannot be changed behind its back (ActiveBodyEditRefused)"
+    ],
+    "outputs": [
+      "the governance_body row (draft, active or retired)",
+      "the approval row and its typed decision row",
+      "one decision row per qualifying seat of a sitting",
+      "the card"
+    ]
+  },
+  "definition_of_ready": {
+    "inputs": [
+      "the adopted charter source and the prepared charter (design-board-charter.md)",
+      "the governance_body schema (migrations/0054_architecture.sql)",
+      "architecture.board_open|get|list|decide|sit_open|sit_decide",
+      "governance.bodies_update"
+    ],
+    "preconditions": [
+      "a governance body (Architecture Board or Design Board) must be chartered/opened, convened, seated in a sitting, or retired, or a draft board is claimed to govern"
+    ]
+  },
+  "description": "Charter and open a governance body as a draft, prove its charter, authority and members, convene it only by its own approved board decision, run a sitting and record subject decisions with delegation_ref as an action input (PR-ARCH-14, C-19; architecture-and-pm-procedures.md §3).",
+  "id": "01a2b152-eab0-7ba8-843e-ba4e7f17a2ca",
+  "inspection": {
+    "kind": "checker",
+    "rule": "non_empty"
+  },
+  "key": "pr-arch-14",
+  "knowledge_pack_ref": "",
+  "lock_version": 2,
+  "outputs": [
+    "governance_body",
+    "approval_row",
+    "decision_rows",
+    "sitting_decisions",
+    "card"
+  ],
+  "runbook": false,
+  "status": "published",
+  "title": "Board lifecycle",
+  "version": 1
+}

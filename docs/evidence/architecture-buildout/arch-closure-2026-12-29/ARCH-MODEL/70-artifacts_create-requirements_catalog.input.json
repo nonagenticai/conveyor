@@ -1,0 +1,63 @@
+{
+ "artifact_kind": "catalog",
+ "artifact_type_id": "01a1f2c1-1421-7aa2-9f15-39948d9a84ab",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdce-d5a1-78f8-9833-0d2bd545c344",
+ "entries": [
+  {
+   "axis_a": "RQ-04",
+   "axis_b": "",
+   "position": 0,
+   "value": {
+    "capabilities": [
+     "C-18",
+     "C-19"
+    ],
+    "name": "Requirements Catalog types and trace links",
+    "objectives": [
+     "GO-01",
+     "GO-09"
+    ],
+    "project": "ARCH-MODEL",
+    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3"
+   }
+  },
+  {
+   "axis_a": "RQ-12",
+   "axis_b": "",
+   "position": 1,
+   "value": {
+    "capabilities": [
+     "C-18"
+    ],
+    "name": "Strategy claim evidence and person approval (M8)",
+    "objectives": [
+     "GO-01",
+     "GO-09"
+    ],
+    "project": "ARCH-MODEL",
+    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3"
+   }
+  }
+ ],
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "purpose": "The requirements the ARCH-MODEL project traces, from the A2 trace matrix.",
+ "scope": "ARCH-MODEL: RQ-04, RQ-12",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "title": "ARCH-MODEL \u2014 Requirements Catalog (traced requirements)"
+}

@@ -1,0 +1,6 @@
+{
+ "approval_id": "01a2c0a5-281e-7ec6-9e66-bf95131acaa8",
+ "decision": "approve",
+ "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+ "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545) under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: archive the open architecture_task card 'P3.M2.1 \u2014 C-U4 0226 join anchors, strict campaign.create and campaign.get|list (#3159)' (01a29284-8255-7147-b997-09ab4fea2587) on ARCH-DATA (closure_open_cards, B14)."
+}

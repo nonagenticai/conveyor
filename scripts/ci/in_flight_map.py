@@ -1812,7 +1812,10 @@ def build_map(plan: dict, snapshot: dict, plan_path: str = "", snapshot_path: st
             changes.append("assign the work package from the A3 project candidates (or record a new WP) before reterming")
         if row["branch_convention"] != "wp_branch":
             changes.append("rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates")
-        changes.append("reterm the PR title to the work-package convention (WP <wp8> <PROJECT> — <deliverable>)")
+        changes.append(
+            "reterm the PR title to the readable work-package convention "
+            "(T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
+        )
         if len(row.get("closes") or []) > 1:
             changes.append("keep the work-package PR closing the anchor plus the nested task issues")
         reterm.append(

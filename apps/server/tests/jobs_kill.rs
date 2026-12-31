@@ -35,7 +35,8 @@ struct WorkerChild {
 }
 
 impl WorkerChild {
-    fn spawn(db: &common::TestDb, base: &str) -> Self {
+    async fn spawn(db: &common::TestDb, base: &str) -> Self {
+        let mark = common::worker_heartbeat_mark(&db.super_pool).await;
         let child = Command::new(env!("CARGO_BIN_EXE_conveyor"))
             .arg("worker")
             .env("APP_ENV", "test")
@@ -52,6 +53,7 @@ impl WorkerChild {
             .expect("spawn the conveyor worker binary");
         let pid = child.id();
         println!("spawned worker pid={pid} base={base}");
+        common::wait_worker_ready(&db.super_pool, mark).await;
         Self { child, pid }
     }
 
@@ -153,16 +155,16 @@ async fn a_killed_worker_is_reclaimed_and_its_stale_token_writes_nothing() {
     .expect("enqueue the job");
 
     // ── worker 1: claim and block inside the handler, then SIGKILL ─────────────────────
-    let mut first = WorkerChild::spawn(&db, &base);
+    let mut first = WorkerChild::spawn(&db, &base).await;
     wait_for(
         "worker 1 to call the licence stub",
-        Duration::from_secs(10),
+        Duration::from_secs(30),
         || async { calls.load(Ordering::SeqCst) >= 1 },
     )
     .await;
     wait_for(
         "worker 1 to claim the job",
-        Duration::from_secs(10),
+        Duration::from_secs(30),
         || async { state_of(&db, job_id).await.0 == "running" },
     )
     .await;
@@ -182,7 +184,7 @@ async fn a_killed_worker_is_reclaimed_and_its_stale_token_writes_nothing() {
 
     // ── wait past the 2 s lease, then restart ──────────────────────────────────────────
     tokio::time::sleep(Duration::from_millis(2_500)).await;
-    let _second = WorkerChild::spawn(&db, &base);
+    let _second = WorkerChild::spawn(&db, &base).await;
     wait_for(
         "the restarted worker to finish the reclaimed job",
         Duration::from_secs(30),

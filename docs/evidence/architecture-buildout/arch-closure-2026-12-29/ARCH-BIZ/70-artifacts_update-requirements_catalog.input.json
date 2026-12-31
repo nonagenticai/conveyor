@@ -1,0 +1,19 @@
+{
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdd2-ff8d-7d06-859c-d35fb3459b3f",
+ "id": "01a2c09e-e358-7302-8462-59347f81e984",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ]
+}

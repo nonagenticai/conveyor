@@ -753,7 +753,6 @@ pub fn RaciScreen() -> impl IntoView {
                                                     .map(|row| {
                                                         let id = text(&row, "id");
                                                         let version = row["version"].as_i64().unwrap_or(0);
-                                                        let revoke = revoke;
                                                         view! {
                                                             <tr>
                                                                 <td>{format!("{} {}", text(&row, "subject_kind"), text(&row, "subject_id"))}</td>

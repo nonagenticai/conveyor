@@ -770,3 +770,136 @@ async fn refreshing_a_stale_token_preserves_a_newer_cached_token() {
     );
     assert_eq!(stub.mints(), 4);
 }
+
+/// A GitHub that echoes the request's `Authorization` value in every refusal: 403 for a REST read,
+/// and `errors` on a 200 for GraphQL. `refuse_mint` moves the refusal to the token mint, and
+/// `find_pull` lets the merge-queue lookup succeed so the mutation is the one refused.
+#[derive(Clone, Default)]
+struct EchoStub {
+    refuse_mint: bool,
+    find_pull: bool,
+    seen: Arc<std::sync::Mutex<Vec<String>>>,
+}
+
+async fn echo_authorization(
+    axum::extract::State(stub): axum::extract::State<EchoStub>,
+    request: axum::extract::Request,
+) -> axum::response::Response {
+    let auth = request
+        .headers()
+        .get("authorization")
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default()
+        .to_owned();
+    stub.seen.lock().expect("stub lock").push(auth.clone());
+    let path = request.uri().path().to_owned();
+    if path.ends_with("/access_tokens") && !stub.refuse_mint {
+        return axum::Json(json!({"token": "ghs_minted_secret"})).into_response();
+    }
+    if path == "/graphql" {
+        let body = axum::body::to_bytes(request.into_body(), usize::MAX)
+            .await
+            .expect("the GraphQL body");
+        let body: Value = serde_json::from_slice(&body).expect("GraphQL JSON");
+        let lookup = body["query"]
+            .as_str()
+            .is_some_and(|query| query.starts_with("query("));
+        if lookup && stub.find_pull {
+            return axum::Json(json!({"data": {"repository": {"pullRequest": {
+                "id": "PR_1", "state": "OPEN", "headRefOid": "abc"
+            }}}}))
+            .into_response();
+        }
+        return axum::Json(json!({"errors": [
+            {"message": format!("refused {auth}"), "extensions": {"sent": [auth]}}
+        ]}))
+        .into_response();
+    }
+    (axum::http::StatusCode::FORBIDDEN, format!("refused {auth}")).into_response()
+}
+
+impl EchoStub {
+    async fn start(self) -> (String, EchoStub) {
+        let app = axum::Router::new()
+            .fallback(echo_authorization)
+            .with_state(self.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the echo stub");
+        let address = listener.local_addr().expect("echo stub address");
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        (format!("http://{address}"), self)
+    }
+
+    /// The error names the redaction and carries no bearer the stub received.
+    fn assert_redacted(&self, error: &GitHubError) {
+        let rendered = format!("{error} {error:?}");
+        assert!(rendered.contains("<redacted>"), "{rendered}");
+        let seen = self.seen.lock().expect("stub lock").clone();
+        assert!(!seen.is_empty(), "the stub was called");
+        for auth in seen {
+            let bearer = auth.strip_prefix("Bearer ").expect("a bearer");
+            // A truncated body could carry a part of a long JWT.
+            let head: String = bearer.chars().take(40).collect();
+            assert!(!rendered.contains(&head), "{rendered}");
+        }
+    }
+}
+
+/// #4335 — a refusal that echoes the bearer reaches the caller without it (`check`).
+#[tokio::test]
+async fn an_echoed_bearer_is_redacted_from_a_refused_request() {
+    let (base, stub) = EchoStub::default().start().await;
+    let pat = GitHub::with_api("ghp_echoed_secret", &base).expect("client");
+    let error = pat.branch_head(&repo(), "main").await.expect_err("refused");
+    assert!(matches!(error, GitHubError::Forbidden { .. }), "{error:?}");
+    stub.assert_redacted(&error);
+
+    let app = GitHub::with_credential(&blog_support::app_credential_json(), &base, None)
+        .expect("App client");
+    let error = app.branch_head(&repo(), "main").await.expect_err("refused");
+    assert!(matches!(error, GitHubError::Forbidden { .. }), "{error:?}");
+    stub.assert_redacted(&error);
+}
+
+/// #4335 — a refused mint that echoes the App JWT reaches the caller without it (`mint`).
+#[tokio::test]
+async fn an_echoed_jwt_is_redacted_from_a_refused_mint() {
+    let (base, stub) = EchoStub {
+        refuse_mint: true,
+        ..EchoStub::default()
+    }
+    .start()
+    .await;
+    let app = GitHub::with_credential(&blog_support::app_credential_json(), &base, None)
+        .expect("App client");
+    let error = app.branch_head(&repo(), "main").await.expect_err("refused");
+    assert!(matches!(error, GitHubError::Forbidden { .. }), "{error:?}");
+    stub.assert_redacted(&error);
+}
+
+/// #4335 — GraphQL answers its errors with status 200; both merge-queue calls redact them.
+#[tokio::test]
+async fn an_echoed_bearer_is_redacted_from_graphql_errors() {
+    for find_pull in [false, true] {
+        let (base, stub) = EchoStub {
+            find_pull,
+            ..EchoStub::default()
+        }
+        .start()
+        .await;
+        let github = GitHub::with_api("ghp_echoed_secret", &base).expect("client");
+        let error = github
+            .enqueue_pull(&repo(), 7, "abc")
+            .await
+            .expect_err("refused");
+        assert_eq!(
+            matches!(error, GitHubError::Validation { status: 409, .. }),
+            find_pull,
+            "{error:?}"
+        );
+        stub.assert_redacted(&error);
+    }
+}

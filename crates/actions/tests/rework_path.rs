@@ -341,3 +341,194 @@ async fn programme_meta_owns_the_viability_verdict() {
     assert_eq!(status, 422, "{refused}");
     assert_eq!(error_code(&refused), "meta_key_protected", "{refused}");
 }
+
+// ── A3: `projects.archive` on an active or unstarted non-programme project ──────────────────
+//
+// The A4 recording-plan gap `surface-archive-active-row`: the three active untranched snapshot
+// rows R5 ordered archived have no closure gate, and `projects.archive` accepted only `closed`.
+// An open non-programme project now archives through the close gate (`assert_project_can_close`)
+// — declared closure outputs published, closure reviews closed, any closure gate approved — while
+// a programme project keeps `projects.close` and the `closed` → `archived` path is unchanged.
+
+async fn archive(running: &support::Running, id: &str) -> (u16, Value) {
+    running
+        .invoke(
+            "projects.archive",
+            TOKEN,
+            json!({"id": id}),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+async fn project_status(running: &support::Running, id: &str) -> String {
+    let (status, body) = running
+        .invoke("projects.get", TOKEN, json!({"id": id}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{body}");
+    text(&output(&body)["project"], "status")
+}
+
+/// @verify=ARCHIVEACT.1 — the gap's shape: an active non-programme project with no closure gate archives.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_active_non_programme_project_archives_without_a_closure_gate() {
+    let (_pg, running, _seeded) = fixture().await;
+    let project = create_project(&running, "Active untranched project").await;
+    assert_eq!(project_status(&running, &project).await, "active");
+
+    let (status, body) = archive(&running, &project).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["status"], "archived", "{body}");
+    assert_eq!(project_status(&running, &project).await, "archived");
+
+    let (status, refused) = archive(&running, &project).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(error_code(&refused), "conflict", "{refused}");
+    assert!(
+        refused
+            .to_string()
+            .contains("only a draft, active, paused or closed project moves to archived"),
+        "{refused}"
+    );
+}
+
+/// @verify=ARCHIVEACT.2 — `draft` and `paused` archive the same way; an archived row refuses.
+#[tokio::test(flavor = "multi_thread")]
+async fn draft_and_paused_non_programme_projects_archive_and_archived_refuses() {
+    let (pg, running, seeded) = fixture().await;
+    let draft = insert_project(&pg, seeded.tenant_id, "draft", json!({})).await;
+    let paused = create_project(&running, "Paused untranched project").await;
+    let (status, body) = running
+        .invoke(
+            "projects.pause",
+            TOKEN,
+            json!({"id": paused}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(project_status(&running, &paused).await, "paused");
+
+    for (project, label) in [(&draft, "draft"), (&paused, "paused")] {
+        let (status, body) = archive(&running, project).await;
+        assert_eq!(status, 200, "{label}: {body}");
+        assert_eq!(
+            output(&body)["project"]["status"],
+            "archived",
+            "{label}: {body}"
+        );
+        assert_eq!(
+            project_status(&running, project).await,
+            "archived",
+            "{label}"
+        );
+
+        let (status, refused) = archive(&running, project).await;
+        assert_eq!(status, 409, "{label}: {refused}");
+        assert_eq!(error_code(&refused), "conflict", "{label}: {refused}");
+    }
+}
+
+/// @verify=ARCHIVEACT.3 — a programme project closes through the closure gate and archives from closed.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_programme_project_archive_is_refused_and_it_stays_active() {
+    let (pg, running, seeded) = fixture().await;
+    let project = support::close::programme_project(&pg, &running, &seeded).await;
+    assert_eq!(project_status(&running, &project).await, "active");
+
+    let (status, refused) = archive(&running, &project).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        error_code(&refused),
+        "programme_project_archive_requires_close",
+        "{refused}"
+    );
+    assert_eq!(project_status(&running, &project).await, "active");
+}
+
+/// @verify=ARCHIVEACT.4 — a declared closure output that is not published refuses; publishing it allows.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unpublished_closure_output_refuses_archive_until_it_is_published() {
+    let (pg, running, seeded) = fixture().await;
+    let project = create_project(&running, "Output-gated untranched project").await;
+    let (status, body) = running
+        .invoke(
+            "projects.programme_meta",
+            TOKEN,
+            json!({"id": project, "meta": {"closure_outputs": ["evidence"]}}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, refused) = archive(&running, &project).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(error_code(&refused), "closure_outputs_missing", "{refused}");
+    assert!(refused.to_string().contains("evidence"), "{refused}");
+    assert_eq!(project_status(&running, &project).await, "active");
+
+    // The closure output is composed from the output standard's `evidence` template so
+    // `documents.publish` passes its required-sections check (Claim, Evidence, Verification,
+    // Links, Gap); a hand-written body is refused 409 output_incomplete.
+    support::close::publish_output_as(&pg, seeded.tenant, &running, &project, "evidence", TOKEN)
+        .await;
+
+    let (status, body) = archive(&running, &project).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["status"], "archived", "{body}");
+}
+
+/// @verify=ARCHIVEACT.5 — a closure gate on the project that is not yet approved refuses the archive.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pending_closure_gate_refuses_archive() {
+    let (_pg, running, _seeded) = fixture().await;
+    let project = create_project(&running, "Closure-gated untranched project").await;
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            TOKEN,
+            json!({
+                "project_id": project,
+                "gate": "closure",
+                "kind": "gate",
+                "description": "pending closure decision",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(status == 200 || status == 201, "{body}");
+
+    let (status, refused) = archive(&running, &project).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(error_code(&refused), "closure_gate_pending", "{refused}");
+    assert_eq!(project_status(&running, &project).await, "active");
+}
+
+/// @verify=ARCHIVEACT.6 — the closed path is unchanged: no gate re-run, and archived refuses.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_closed_project_archives_unchanged_and_archived_refuses() {
+    let (pg, running, seeded) = fixture().await;
+    let project = insert_project(
+        &pg,
+        seeded.tenant_id,
+        "closed",
+        json!({"closure_outputs": ["evidence"]}),
+    )
+    .await;
+
+    let (status, body) = archive(&running, &project).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["status"], "archived", "{body}");
+
+    let (status, refused) = archive(&running, &project).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(error_code(&refused), "conflict", "{refused}");
+}

@@ -360,8 +360,6 @@ for token in (
 for issue in ("#2781", "#2782", "#2783", "#2784"):
     need(issue in screen, f"screen does not link the unit BDD scenario {issue}")
 for harness in (
-    "data_metadata_management.sh",
-    "data_governance.sh",
     "data_lineage.sh",
     "master_data.sh",
 ):

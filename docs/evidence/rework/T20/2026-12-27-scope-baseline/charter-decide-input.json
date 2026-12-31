@@ -1,0 +1,6 @@
+{
+  "approval_id": "01a2b657-3413-7ec9-af84-4e77e6958f60",
+  "decision": "approve",
+  "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the requester georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the T20 charter asset 01a2b657-330a-7023-af07-a4bc79ebb2c6 records the delivered project's charter and scope.",
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+}

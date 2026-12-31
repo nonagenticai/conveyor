@@ -23,6 +23,8 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::billing::metering::{UNLIMITED_TOKEN_BUDGET_CAP, licence_budget_cap};
+use crate::db::catalogue_plans::GRANT_ONLY_PLAN_CODES;
 use crate::db::{bundles, dependencies};
 
 /// `DEFAULT_PLAN_CODE`: the request body's default plan preference (the route applies it).
@@ -400,16 +402,19 @@ async fn tenant_app_licences(
 }
 
 /// `list_plans(app_id)`: the app's non-revoked plans. The reference has no `ORDER BY`; this port
-/// orders `created_at, id` so a duplicated code resolves deterministically (earliest first).
+/// orders `created_at, id` so a duplicated code resolves deterministically (earliest first), and
+/// leaves out [`GRANT_ONLY_PLAN_CODES`]: naming one is refused `no_plan`.
 async fn plans_for_app(pool: &PgPool, app_id: Uuid) -> Result<Vec<PlanCandidateRow>, sqlx::Error> {
     sqlx::query_as(
         "SELECT id, code, token_budget_monthly, quota_monthly
            FROM plan
           WHERE app_id = $1
             AND NOT revoked
+            AND code <> ALL($2)
           ORDER BY created_at, id",
     )
     .bind(app_id)
+    .bind(&GRANT_ONLY_PLAN_CODES[..])
     .fetch_all(pool)
     .await
 }
@@ -434,11 +439,12 @@ fn owed_metering(plan: &PlanCandidateRow, context: &RequestContext<'_>) -> Strin
             "token_budget={token_budget_override} (override; plan: {})",
             py_opt_i32(plan.token_budget_monthly)
         ));
-    } else if plan.token_budget_monthly.is_some_and(|budget| budget >= 0) {
-        parts.push(format!(
-            "token_budget={}",
-            py_opt_i32(plan.token_budget_monthly)
-        ));
+    } else if let Some(cap) = licence_budget_cap(&plan.code, plan.token_budget_monthly) {
+        parts.push(if cap == UNLIMITED_TOKEN_BUDGET_CAP {
+            "token_budget=unlimited".to_owned()
+        } else {
+            format!("token_budget={cap}")
+        });
     }
     if let Some(quota_override) = context.quota_override {
         parts.push(format!(
@@ -449,7 +455,7 @@ fn owed_metering(plan: &PlanCandidateRow, context: &RequestContext<'_>) -> Strin
         parts.push(format!("quota={}", py_opt_i32(plan.quota_monthly)));
     }
     if parts.is_empty() {
-        "nothing owed (unlimited plan)".to_owned()
+        "nothing owed".to_owned()
     } else {
         parts.join(", ")
     }

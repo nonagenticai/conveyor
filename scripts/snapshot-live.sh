@@ -26,5 +26,4 @@ exec "$PROGRAMME_RECORD_BIN" snapshot \
   --out "$out/data" \
   --outputs-dir "$out/docs" \
   --git-sha "$(git -C "$root" rev-parse HEAD)" \
-  --issues docs/design/data/issues.json \
   --database-url "$SNAPSHOT_DATABASE_URL"

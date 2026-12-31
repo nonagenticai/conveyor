@@ -1,0 +1,943 @@
+//! Record-side work-package lineage actions (ADR 0043, conveyor#3835).
+//!
+//! `wbs.dependencies_set` / `wbs.dependencies_list` (typed WBS dependency edges), the typed
+//! `work_package_acceptance/v1` binding on `wbs.update status=accepted`, and
+//! `programme_definition_jobs.set` (the four programme-definition governance jobs).
+//!
+//! `cargo test -p conveyor-actions --test integration work_package_lineage_record`.
+
+use crate::support;
+use conveyor_actions::{ActionError, InvokeOutcome, Precondition};
+use serde_json::{Value, json};
+use support::work_package::{
+    call, create_card_of_type, fixture, output, request, request_with, text,
+};
+use uuid::Uuid;
+
+async fn project_and_board(pg: &support::Pg, seeded: &support::Seeded) -> (String, String, String) {
+    let created = call(
+        pg,
+        seeded,
+        request(
+            seeded.user_id,
+            "projects.create",
+            json!({
+                "title": format!("Lineage record {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery"
+            }),
+        ),
+    )
+    .await
+    .expect("create the project");
+    assert_eq!(created.status, 201, "{}", created.body);
+    let project = text(output(&created.body), "id");
+    let view = call(
+        pg,
+        seeded,
+        request(seeded.user_id, "projects.get", json!({"id": project})),
+    )
+    .await
+    .expect("read the project");
+    assert_eq!(view.status, 200, "{}", view.body);
+    let board = text(&output(&view.body)["boards"][0], "id");
+    let board_view = call(
+        pg,
+        seeded,
+        request(seeded.user_id, "boards.get", json!({"id": board})),
+    )
+    .await
+    .expect("read the board");
+    assert_eq!(board_view.status, 200, "{}", board_view.body);
+    let active = output(&board_view.body)["lists"]
+        .as_array()
+        .expect("the board's lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .map(|row| text(&row["list"], "id"))
+        .expect("an active lane");
+    (project, board, active)
+}
+
+async fn create_work_package(pg: &support::Pg, seeded: &support::Seeded) -> (String, i64) {
+    let (project, board, active) = project_and_board(pg, seeded).await;
+    let (card, _card_version) = create_card_of_type(pg, seeded, &board, &active, "feature").await;
+    let created = call(
+        pg,
+        seeded,
+        request(
+            seeded.user_id,
+            "wbs.create",
+            json!({
+                "project_id": project,
+                "kind": "work_package",
+                "title": format!("Work package {}", Uuid::now_v7().simple()),
+                "card_id": card,
+            }),
+        ),
+    )
+    .await
+    .expect("create the work package");
+    assert_eq!(created.status, 201, "{}", created.body);
+    let id = text(output(&created.body), "id");
+    let version = output(&created.body)["version"].as_i64().unwrap_or(1);
+    (id, version)
+}
+
+fn merge_sha() -> String {
+    "0123456789abcdef0123456789abcdef01234567".to_owned()
+}
+
+fn other_sha() -> String {
+    "fedcba9876543210fedcba9876543210fedcba98".to_owned()
+}
+
+fn head_sha() -> String {
+    "89abcdef0123456789abcdef0123456789abcdef".to_owned()
+}
+
+fn work_package_body(work_package: &str, verify_id: &str) -> String {
+    format!(
+        "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:{work_package}` |\n\n\
+         ## Acceptance criteria\n\n```gherkin\n@verify={verify_id}\nScenario: accepted\n  \
+         Given a work package\n  When the PR merges\n  Then the node is accepted\n```\n"
+    )
+}
+
+fn acceptance_record(
+    work_package: &str,
+    pr_number: i64,
+    merge_sha: &str,
+    scenarios: Value,
+) -> Value {
+    json!({
+        "schema": "work_package_acceptance/v1",
+        "work_package_id": work_package,
+        "status": "accepted",
+        "evidence": {
+            "pr_number": pr_number,
+            "merge_sha": merge_sha,
+            "scenarios": scenarios,
+        }
+    })
+}
+
+async fn seed_repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    sqlx::query_scalar("INSERT INTO repository (tenant_id, url) VALUES ($1, $2) RETURNING id")
+        .bind(seeded.tenant_id)
+        .bind(format!(
+            "https://github.com/nonagenticai/conveyor#{}",
+            Uuid::now_v7().simple()
+        ))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("insert the repository")
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn seed_pull_request(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    repository: Uuid,
+    number: i64,
+    body: &str,
+    head_ref: &str,
+    state: &str,
+    merged: bool,
+    merge_commit_sha: Option<&str>,
+) {
+    sqlx::query(
+        "INSERT INTO github_pull_request_fact
+            (tenant_id, repository_id, github_id, number, title, body, state, head_ref, head_sha,
+             base_ref, merged, merged_at, merge_commit_sha, html_url)
+         VALUES ($1, $2, $3, $4, 'Work-package PR', $5, $6, $7, $8, 'main', $9,
+                 CASE WHEN $9 THEN now() ELSE NULL END, $10, 'https://example.invalid/pr')
+         ON CONFLICT (tenant_id, repository_id, number) DO UPDATE
+            SET body = EXCLUDED.body, state = EXCLUDED.state, head_ref = EXCLUDED.head_ref,
+                merged = EXCLUDED.merged, merged_at = EXCLUDED.merged_at,
+                merge_commit_sha = EXCLUDED.merge_commit_sha",
+    )
+    .bind(seeded.tenant_id)
+    .bind(repository)
+    .bind(number + 1000)
+    .bind(number)
+    .bind(body)
+    .bind(state)
+    .bind(head_ref)
+    .bind(head_sha())
+    .bind(merged)
+    .bind(merge_commit_sha)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the pull request fact");
+}
+
+async fn attempt_accept(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    work_package: &str,
+    version: i64,
+    evidence: Value,
+) -> Result<InvokeOutcome, ActionError> {
+    call(
+        pg,
+        seeded,
+        request_with(
+            seeded.user_id,
+            "wbs.update",
+            json!({"id": work_package, "status": "accepted", "evidence": evidence}),
+            Some(Precondition::Version(version)),
+        ),
+    )
+    .await
+}
+
+/// @verify=WPLREC.1.1 — typed `needs` edges are set, listed in both directions and replaced.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wbs_dependency_edges_set_and_list_round_trip() {
+    let (pg, seeded) = fixture().await;
+    let (from, _) = create_work_package(&pg, &seeded).await;
+    let (a, _) = create_work_package(&pg, &seeded).await;
+    let (b, _) = create_work_package(&pg, &seeded).await;
+
+    let set = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "wbs.dependencies_set",
+            json!({
+                "id": from,
+                "edges": [{"to": a, "kind": "needs"}, {"to": b}]
+            }),
+        ),
+    )
+    .await
+    .expect("set the dependency edges");
+    assert_eq!(set.status, 200, "{}", set.body);
+    let edges = output(&set.body).as_array().expect("edges array");
+    assert_eq!(edges.len(), 2, "{}", set.body);
+    assert!(
+        edges.iter().all(|edge| edge["kind"] == "needs"),
+        "the absent kind defaults to needs: {}",
+        set.body
+    );
+    assert!(edges.iter().any(|edge| edge["to_node"] == a.as_str()));
+    assert!(edges.iter().any(|edge| edge["to_node"] == b.as_str()));
+
+    let outward = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "wbs.dependencies_list", json!({"id": from})),
+    )
+    .await
+    .expect("list the outgoing edges");
+    assert_eq!(outward.status, 200, "{}", outward.body);
+    assert_eq!(
+        output(&outward.body)["items"].as_array().map(Vec::len),
+        Some(2),
+        "{}",
+        outward.body
+    );
+
+    let inward = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "wbs.dependencies_list", json!({"id": a})),
+    )
+    .await
+    .expect("list the incoming edges");
+    assert_eq!(inward.status, 200, "{}", inward.body);
+    let rows = output(&inward.body)["items"]
+        .as_array()
+        .expect("the edge items");
+    assert_eq!(rows.len(), 1, "{}", inward.body);
+    assert_eq!(rows[0]["from_node"], from.as_str());
+    assert_eq!(rows[0]["to_node"], a.as_str());
+
+    // A later set replaces the node's outgoing edges and leaves the other node's edges alone.
+    let replaced = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "wbs.dependencies_set",
+            json!({"id": from, "edges": [{"to": b, "kind": "needs"}]}),
+        ),
+    )
+    .await
+    .expect("replace the dependency edges");
+    assert_eq!(replaced.status, 200, "{}", replaced.body);
+    assert_eq!(output(&replaced.body).as_array().map(Vec::len), Some(1));
+    let after = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "wbs.dependencies_list", json!({"id": from})),
+    )
+    .await
+    .expect("list the replaced edges");
+    let items = output(&after.body)["items"]
+        .as_array()
+        .expect("the edge items");
+    assert_eq!(items.len(), 1, "{}", after.body);
+    assert_eq!(items[0]["to_node"], b.as_str());
+}
+
+/// @verify=WPLREC.1.2 — self, duplicate, unknown-kind, unresolved and cyclic edges are refused
+/// with the node's previous edges intact.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wbs_dependency_edges_refuse_self_duplicate_unknown_and_cycles() {
+    let (pg, seeded) = fixture().await;
+    let (a, _) = create_work_package(&pg, &seeded).await;
+    let (b, _) = create_work_package(&pg, &seeded).await;
+    let (c, _) = create_work_package(&pg, &seeded).await;
+
+    let first = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "wbs.dependencies_set",
+            json!({"id": a, "edges": [{"to": b, "kind": "needs"}]}),
+        ),
+    )
+    .await
+    .expect("record the base edge");
+    assert_eq!(first.status, 200, "{}", first.body);
+
+    let self_edge = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "wbs.dependencies_set",
+            json!({"id": a, "edges": [{"to": a, "kind": "needs"}]}),
+        ),
+    )
+    .await
+    .expect_err("a self-edge is refused");
+    assert_eq!(self_edge.status, 422, "{}", self_edge.detail);
+    assert_eq!(self_edge.errors[0].code, "self_dependency");
+
+    let duplicate = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "wbs.dependencies_set",
+            json!({"id": a, "edges": [{"to": c}, {"to": c, "kind": "needs"}]}),
+        ),
+    )
+    .await
+    .expect_err("a duplicate edge is refused");
+    assert_eq!(duplicate.status, 422, "{}", duplicate.detail);
+    assert_eq!(duplicate.errors[0].code, "duplicate_dependency");
+
+    let unknown_kind = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "wbs.dependencies_set",
+            json!({"id": a, "edges": [{"to": c, "kind": "requires"}]}),
+        ),
+    )
+    .await
+    .expect_err("an unknown kind is refused");
+    assert_eq!(unknown_kind.status, 422, "{}", unknown_kind.detail);
+    assert_eq!(unknown_kind.errors[0].code, "unknown_kind");
+
+    let unresolved = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "wbs.dependencies_set",
+            json!({"id": a, "edges": [{"to": Uuid::now_v7(), "kind": "needs"}]}),
+        ),
+    )
+    .await
+    .expect_err("an absent target node is refused");
+    assert_eq!(unresolved.status, 422, "{}", unresolved.detail);
+    assert_eq!(unresolved.errors[0].code, "wbs_dependency_unresolved");
+
+    let cycle = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "wbs.dependencies_set",
+            json!({"id": b, "edges": [{"to": a, "kind": "needs"}]}),
+        ),
+    )
+    .await
+    .expect_err("a cycle is refused");
+    assert_eq!(cycle.status, 409, "{}", cycle.detail);
+    assert_eq!(cycle.code, "dependency_cycle");
+
+    let unchanged = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "wbs.dependencies_list", json!({"id": a})),
+    )
+    .await
+    .expect("list after the refusals");
+    let items = output(&unchanged.body)["items"]
+        .as_array()
+        .expect("the edge items");
+    assert_eq!(items.len(), 1, "{}", unchanged.body);
+    assert_eq!(items[0]["to_node"], b.as_str());
+
+    let no_partial = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "wbs.dependencies_list", json!({"id": b})),
+    )
+    .await
+    .expect("list the cycle's source after the refusal");
+    let remaining = output(&no_partial.body)["items"]
+        .as_array()
+        .expect("the edge items");
+    assert_eq!(
+        remaining.len(),
+        1,
+        "the refused cycle wrote an edge: {}",
+        no_partial.body
+    );
+    assert_eq!(remaining[0]["from_node"], a.as_str());
+    assert_eq!(remaining[0]["to_node"], b.as_str());
+}
+
+/// @verify=WPLREC.2.1 — a work package is accepted on its merged PR, merge SHA and receipts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn work_package_acceptance_binds_to_merged_pr_merge_sha_and_receipts() {
+    let (pg, seeded) = fixture().await;
+    let (wp, version) = create_work_package(&pg, &seeded).await;
+    let sha = merge_sha();
+    let repository = seed_repository(&pg, &seeded).await;
+    let wp8: String = wp.chars().take(8).collect();
+    let body = work_package_body(&wp, "WPLREC.ACCEPT.1");
+    seed_pull_request(
+        &pg,
+        &seeded,
+        repository,
+        4242,
+        &body,
+        &format!("wp/T0-{wp8}-acceptance"),
+        "closed",
+        true,
+        Some(&sha),
+    )
+    .await;
+    let acceptance = acceptance_record(
+        &wp,
+        4242,
+        &sha,
+        json!({"WPLREC.ACCEPT.1": {"result": "pass", "sha": sha}}),
+    );
+
+    let accepted = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "wbs.update",
+            json!({"id": wp, "status": "accepted", "evidence": acceptance}),
+            Some(Precondition::Version(version)),
+        ),
+    )
+    .await
+    .expect("accept the work package");
+    assert_eq!(accepted.status, 200, "{}", accepted.body);
+    assert_eq!(
+        output(&accepted.body)["status"],
+        "accepted",
+        "{}",
+        accepted.body
+    );
+    assert_eq!(
+        output(&accepted.body)["evidence"]["schema"],
+        "work_package_acceptance/v1",
+        "the typed record is stored on the node: {}",
+        accepted.body
+    );
+
+    let next_version = output(&accepted.body)["version"]
+        .as_i64()
+        .unwrap_or(version + 1);
+    let again = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "wbs.update",
+            json!({"id": wp, "status": "accepted", "evidence": acceptance}),
+            Some(Precondition::Version(next_version)),
+        ),
+    )
+    .await
+    .expect_err("a work package may be accepted only once");
+    assert_eq!(again.status, 409, "{}", again.detail);
+    assert_eq!(again.code, "work_package_already_accepted");
+}
+
+/// @verify=WPLREC.2.2 — untyped, missing, unmerged, wrong-SHA, unreceipted and open-sibling
+/// acceptances are refused and the node stays open.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn work_package_acceptance_refuses_untyped_unmerged_and_unreceipted() {
+    let (pg, seeded) = fixture().await;
+    let (wp, version) = create_work_package(&pg, &seeded).await;
+    let sha = merge_sha();
+    let wrong_sha = other_sha();
+    let repository = seed_repository(&pg, &seeded).await;
+    let wp8: String = wp.chars().take(8).collect();
+
+    let missing = attempt_accept(&pg, &seeded, &wp, version, json!({}))
+        .await
+        .expect_err("missing evidence is refused");
+    assert_eq!(missing.status, 422, "{}", missing.detail);
+    assert_eq!(missing.errors[0].code, "work_package_acceptance_required");
+
+    let legacy = attempt_accept(
+        &pg,
+        &seeded,
+        &wp,
+        version,
+        json!(["doc:proof", "test:pass"]),
+    )
+    .await
+    .expect_err("legacy array evidence is refused");
+    assert_eq!(legacy.errors[0].code, "work_package_acceptance_required");
+
+    let wrong_schema = attempt_accept(
+        &pg,
+        &seeded,
+        &wp,
+        version,
+        json!({
+            "schema": "work_package_acceptance/v0",
+            "work_package_id": wp,
+            "status": "accepted",
+            "evidence": {"pr_number": 4242, "merge_sha": sha, "scenarios": {}}
+        }),
+    )
+    .await
+    .expect_err("a wrong schema is refused");
+    assert_eq!(
+        wrong_schema.errors[0].code,
+        "work_package_acceptance_required"
+    );
+
+    let wrong_wp = attempt_accept(
+        &pg,
+        &seeded,
+        &wp,
+        version,
+        acceptance_record(
+            &Uuid::now_v7().to_string(),
+            4242,
+            &sha,
+            json!({"WPLREC.ACCEPT.1": {"result": "pass", "sha": sha}}),
+        ),
+    )
+    .await
+    .expect_err("another work package's acceptance is refused");
+    assert_eq!(wrong_wp.errors[0].code, "acceptance_wrong_work_package");
+
+    let missing_merge_sha = attempt_accept(&pg, &seeded, &wp, version, json!({
+        "schema": "work_package_acceptance/v1",
+        "work_package_id": wp,
+        "status": "accepted",
+        "evidence": {"pr_number": 4242, "scenarios": {"WPLREC.ACCEPT.1": {"result": "pass", "sha": sha}}}
+    }))
+    .await
+    .expect_err("a missing merge SHA is refused");
+    assert_eq!(
+        missing_merge_sha.errors[0].code,
+        "acceptance_merge_sha_missing"
+    );
+
+    let missing_scenarios = attempt_accept(
+        &pg,
+        &seeded,
+        &wp,
+        version,
+        json!({
+            "schema": "work_package_acceptance/v1",
+            "work_package_id": wp,
+            "status": "accepted",
+            "evidence": {"pr_number": 4242, "merge_sha": sha, "scenarios": {}}
+        }),
+    )
+    .await
+    .expect_err("no receipts is refused");
+    assert_eq!(
+        missing_scenarios.errors[0].code,
+        "acceptance_scenarios_missing"
+    );
+
+    let failed_receipt = attempt_accept(
+        &pg,
+        &seeded,
+        &wp,
+        version,
+        acceptance_record(
+            &wp,
+            4242,
+            &sha,
+            json!({"WPLREC.ACCEPT.1": {"result": "fail", "sha": sha}}),
+        ),
+    )
+    .await
+    .expect_err("a failed receipt is refused");
+    assert_eq!(failed_receipt.errors[0].code, "scenario_receipt_failed");
+
+    let stale_receipt = attempt_accept(
+        &pg,
+        &seeded,
+        &wp,
+        version,
+        acceptance_record(
+            &wp,
+            4242,
+            &sha,
+            json!({"WPLREC.ACCEPT.1": {"result": "pass", "sha": wrong_sha}}),
+        ),
+    )
+    .await
+    .expect_err("a stale-SHA receipt is refused");
+    assert_eq!(
+        stale_receipt.errors[0].code,
+        "scenario_receipt_sha_mismatch"
+    );
+
+    let base = acceptance_record(
+        &wp,
+        4242,
+        &sha,
+        json!({"WPLREC.ACCEPT.1": {"result": "pass", "sha": sha}}),
+    );
+    let not_found = attempt_accept(&pg, &seeded, &wp, version, base.clone())
+        .await
+        .expect_err("a PR absent from the synced facts is refused");
+    assert_eq!(not_found.errors[0].code, "acceptance_pr_not_found");
+
+    let body = work_package_body(&wp, "WPLREC.ACCEPT.1");
+    seed_pull_request(
+        &pg,
+        &seeded,
+        repository,
+        4242,
+        &body,
+        "feature/unmerged",
+        "open",
+        false,
+        None,
+    )
+    .await;
+    let not_merged = attempt_accept(&pg, &seeded, &wp, version, base.clone())
+        .await
+        .expect_err("an unmerged PR is refused");
+    assert_eq!(not_merged.errors[0].code, "acceptance_pr_not_merged");
+
+    seed_pull_request(
+        &pg,
+        &seeded,
+        repository,
+        4242,
+        &body,
+        "feature/merged-elsewhere",
+        "closed",
+        true,
+        Some(&wrong_sha),
+    )
+    .await;
+    let sha_mismatch = attempt_accept(&pg, &seeded, &wp, version, base.clone())
+        .await
+        .expect_err("a wrong merge SHA is refused");
+    assert_eq!(sha_mismatch.errors[0].code, "acceptance_merge_sha_mismatch");
+
+    seed_pull_request(
+        &pg,
+        &seeded,
+        repository,
+        4242,
+        "@verify=WPLREC.ACCEPT.1\nScenario: no work package identity\n",
+        "feature/other",
+        "closed",
+        true,
+        Some(&sha),
+    )
+    .await;
+    let wrong_wp_pr = attempt_accept(&pg, &seeded, &wp, version, base.clone())
+        .await
+        .expect_err("a PR for another work package is refused");
+    assert_eq!(wrong_wp_pr.errors[0].code, "acceptance_pr_wrong_wp");
+
+    seed_pull_request(
+        &pg,
+        &seeded,
+        repository,
+        4242,
+        &format!("## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:{wp}` |\n"),
+        &format!("wp/T0-{wp8}-acceptance"),
+        "closed",
+        true,
+        Some(&sha),
+    )
+    .await;
+    let scenarios_absent = attempt_accept(&pg, &seeded, &wp, version, base.clone())
+        .await
+        .expect_err("a PR with no @verify scenarios is refused");
+    assert_eq!(
+        scenarios_absent.errors[0].code,
+        "acceptance_scenarios_absent"
+    );
+
+    seed_pull_request(
+        &pg,
+        &seeded,
+        repository,
+        4242,
+        &body,
+        &format!("wp/T0-{wp8}-acceptance"),
+        "closed",
+        true,
+        Some(&sha),
+    )
+    .await;
+    let missing_receipt = attempt_accept(
+        &pg,
+        &seeded,
+        &wp,
+        version,
+        acceptance_record(
+            &wp,
+            4242,
+            &sha,
+            json!({"OTHER.SCENARIO": {"result": "pass", "sha": sha}}),
+        ),
+    )
+    .await
+    .expect_err("a receipt for another scenario is refused");
+    assert_eq!(missing_receipt.errors[0].code, "scenario_receipt_missing");
+
+    seed_pull_request(
+        &pg,
+        &seeded,
+        repository,
+        4243,
+        &work_package_body(&wp, "WPLREC.ACCEPT.2"),
+        &format!("wp/T0-{wp8}-sibling"),
+        "open",
+        false,
+        None,
+    )
+    .await;
+    let open_sibling = attempt_accept(&pg, &seeded, &wp, version, base.clone())
+        .await
+        .expect_err("an open sibling PR blocks acceptance");
+    assert_eq!(
+        open_sibling.errors[0].code,
+        "acceptance_open_work_package_pr"
+    );
+
+    let read = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "wbs.get", json!({"id": wp})),
+    )
+    .await
+    .expect("read the refused node");
+    assert_eq!(read.status, 200, "{}", read.body);
+    assert_eq!(output(&read.body)["status"], "open", "{}", read.body);
+}
+
+/// @verify=WPLREC.3.1 — the four programme-definition jobs are recorded idempotently.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn programme_definition_jobs_set_records_the_four_jobs_idempotently() {
+    let (pg, seeded) = fixture().await;
+    let jobs = json!([
+        {"key": "sro", "title": "Senior Responsible Owner", "family": "programme governance"},
+        {"key": "bcm", "title": "Business Change Manager", "family": "programme governance"},
+        {"key": "sponsoring_group", "title": "Sponsoring Group", "family": "programme governance"},
+        {"key": "board", "title": "Programme Board", "family": "programme governance"}
+    ]);
+    let first = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "programme_definition_jobs.set",
+            json!({"jobs": jobs}),
+        ),
+    )
+    .await
+    .expect("record the programme-definition jobs");
+    assert_eq!(first.status, 200, "{}", first.body);
+    let rows = output(&first.body).as_array().expect("rows array");
+    assert_eq!(rows.len(), 4, "{}", first.body);
+    let keys: Vec<&str> = rows.iter().filter_map(|row| row["key"].as_str()).collect();
+    assert_eq!(keys, vec!["bcm", "board", "sponsoring_group", "sro"]);
+    assert!(
+        rows.iter().all(|row| row["status"] == "active"),
+        "{}",
+        first.body
+    );
+    let industry = text(&rows[0], "industry_id");
+    assert!(
+        rows.iter()
+            .all(|row| row["industry_id"] == industry.as_str()),
+        "{}",
+        first.body
+    );
+    let versions: Vec<i64> = rows
+        .iter()
+        .filter_map(|row| row["version"].as_i64())
+        .collect();
+    assert_eq!(versions.len(), 4, "{}", first.body);
+
+    let second = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "programme_definition_jobs.set",
+            json!({"jobs": jobs}),
+        ),
+    )
+    .await
+    .expect("repeat the programme-definition jobs");
+    assert_eq!(second.status, 200, "{}", second.body);
+    let second_rows = output(&second.body).as_array().expect("rows array");
+    let second_versions: Vec<i64> = second_rows
+        .iter()
+        .filter_map(|row| row["version"].as_i64())
+        .collect();
+    assert_eq!(
+        second_versions, versions,
+        "an unchanged repeat bumps no version: {}",
+        second.body
+    );
+
+    let updated = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "programme_definition_jobs.set",
+            json!({"jobs": [
+                {"key": "sro", "title": "Senior Responsible Owner", "family": "programme governance"},
+                {"key": "bcm", "title": "Business Change Manager (BCM)", "family": "programme governance"},
+                {"key": "sponsoring_group", "title": "Sponsoring Group", "family": "programme governance"},
+                {"key": "board", "title": "Programme Board", "family": "programme governance"}
+            ]}),
+        ),
+    )
+    .await
+    .expect("update one programme-definition job");
+    assert_eq!(updated.status, 200, "{}", updated.body);
+    let updated_rows = output(&updated.body).as_array().expect("rows array");
+    let bcm = updated_rows
+        .iter()
+        .find(|row| row["key"] == "bcm")
+        .expect("the bcm row");
+    assert_eq!(bcm["title"], "Business Change Manager (BCM)");
+    assert!(
+        bcm["version"].as_i64().unwrap_or(0) > versions[0],
+        "the changed job's version moved: {}",
+        updated.body
+    );
+
+    let industry_key: String = sqlx::query_scalar(
+        "SELECT key FROM industry WHERE tenant_id = $1 AND name = 'Programme governance'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the programme_governance industry");
+    assert_eq!(industry_key, "programme_governance");
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job_catalogue
+          WHERE tenant_id = $1 AND status = 'active'
+            AND job_key IN ('sro', 'bcm', 'sponsoring_group', 'board')",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the programme-definition jobs");
+    assert_eq!(count, 4);
+}
+
+/// @verify=WPLREC.3.2 — invalid programme-definition job input is refused and writes no row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn programme_definition_jobs_set_refuses_invalid_input() {
+    let (pg, seeded) = fixture().await;
+    let empty = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "programme_definition_jobs.set",
+            json!({"jobs": []}),
+        ),
+    )
+    .await
+    .expect_err("an empty job set is refused");
+    assert_eq!(empty.status, 422, "{}", empty.detail);
+    assert_eq!(empty.errors[0].code, "required");
+
+    let duplicate = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "programme_definition_jobs.set",
+            json!({"jobs": [
+                {"key": "sro", "title": "Senior Responsible Owner", "family": "f"},
+                {"key": "sro", "title": "Duplicate", "family": "f"}
+            ]}),
+        ),
+    )
+    .await
+    .expect_err("a duplicate key is refused");
+    assert_eq!(duplicate.status, 422, "{}", duplicate.detail);
+    assert_eq!(duplicate.errors[0].code, "duplicate_job");
+
+    let bad_key = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "programme_definition_jobs.set",
+            json!({"jobs": [{"key": "SRO", "title": "Senior Responsible Owner", "family": "f"}]}),
+        ),
+    )
+    .await
+    .expect_err("a malformed key is refused");
+    assert_eq!(bad_key.status, 422, "{}", bad_key.detail);
+    assert_eq!(bad_key.errors[0].code, "invalid_key");
+
+    let blank_title = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "programme_definition_jobs.set",
+            json!({"jobs": [{"key": "sro", "title": "   ", "family": "f"}]}),
+        ),
+    )
+    .await
+    .expect_err("a blank title is refused");
+    assert_eq!(blank_title.status, 422, "{}", blank_title.detail);
+    assert_eq!(blank_title.errors[0].code, "required");
+
+    let written: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job_catalogue
+          WHERE tenant_id = $1 AND job_key IN ('sro', 'bcm', 'sponsoring_group', 'board')",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the programme-definition jobs");
+    assert_eq!(written, 0, "a refusal wrote a job row");
+}

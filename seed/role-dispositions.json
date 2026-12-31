@@ -119,7 +119,7 @@
     },
     "backend_engineer": {
       "disposition": "bound",
-      "reason": "work-package role agent declared in seed/role-agents.json (#2679); internal_agent"
+      "reason": "work-package role agent declared in seed/role-agents.json (#2679); delivery executor release (C1/C3)"
     },
     "data_engineer": {
       "disposition": "standby",

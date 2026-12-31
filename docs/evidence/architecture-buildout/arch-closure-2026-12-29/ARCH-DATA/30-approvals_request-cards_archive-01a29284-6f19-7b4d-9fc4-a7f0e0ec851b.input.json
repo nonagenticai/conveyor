@@ -1,0 +1,19 @@
+{
+ "action": "cards.archive",
+ "description": "Archive the open architecture_task card 'P3.M1.3 \u2014 C-U0 capability definition reconciliation docs, SPEC \u00a78.2/D79 and framework map re-point (#3150)' (01a29284-6f19-7b4d-9fc4-a7f0e0ec851b) on ARCH-DATA: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "cards.archive",
+ "input": {
+  "id": "01a29284-6f19-7b4d-9fc4-a7f0e0ec851b"
+ },
+ "kind": "action",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "proposed_input": {
+  "id": "01a29284-6f19-7b4d-9fc4-a7f0e0ec851b"
+ }
+}

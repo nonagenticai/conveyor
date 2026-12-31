@@ -3,9 +3,11 @@
 
 use std::path::PathBuf;
 
+use conveyor_blog::{ClaimState, SentenceMapping};
 use conveyor_workflow::blog::{SYNTHESISER_SYSTEM, WRITER_SYSTEM, divergent_authoring_definition};
 use conveyor_workflow::blog_review::{
-    EDITOR_SYSTEM, FIXER_SYSTEM, FIXER_USER, VERIFIER_SYSTEM, VERIFIER_USER, review_definition,
+    EDITOR_SYSTEM, EDITOR_USER, FIXER_SYSTEM, FIXER_USER, ReviewPlanIn, ReviewPlanResult,
+    VERIFIER_SYSTEM, VERIFIER_USER, review_definition, review_plan,
 };
 use conveyor_workflow::definition::Definition;
 
@@ -147,4 +149,217 @@ fn review_prompt_contract_and_seed_mirror_multi_beat() {
             .is_some_and(|node| node.kind == conveyor_workflow::definition::NodeKindTag::Loop),
         "the seeded review carries the per-beat fixer loop"
     );
+}
+
+/// `@verify=B023RW.1` — the fixer prompts never hard-code a source id, URL or section example;
+/// they instruct the fixer to copy the exact source id and locator from the Dossier slice's
+/// declared claim, and the seeded `blog.review` mirrors the Rust builder.
+#[test]
+fn fixer_prompt_copies_exact_slice_source_and_seed_mirrors() {
+    for (label, prompt) in [("FIXER_SYSTEM", FIXER_SYSTEM), ("FIXER_USER", FIXER_USER)] {
+        for forbidden in [
+            "imai-gemba-kaizen",
+            "www.lean.org",
+            "visual-management",
+            "https://web.archive.org/web/20261124070813/",
+            "lean.org/lexicon-terms",
+        ] {
+            assert!(
+                !prompt.contains(forbidden),
+                "{label} hard-codes a source/URL example {forbidden:?}: {prompt}"
+            );
+        }
+        assert!(
+            prompt.contains(
+                "Copy the exact source id and locator from the Dossier slice's declared [[source]] claim"
+            ) || prompt.contains(
+                "copy the exact source id and locator the Dossier slice records"
+            ),
+            "{label} must instruct copying the exact source id and locator from the slice: {prompt}"
+        );
+        assert!(
+            prompt.contains("never hard-code") || prompt.contains("Never hard-code"),
+            "{label} forbids hard-coding a locator: {prompt}"
+        );
+    }
+    let seeded = seeded_definition("blog.review");
+    assert_eq!(
+        seeded,
+        review_definition(),
+        "the seeded blog.review mirrors the Rust builder after the prompt change"
+    );
+    for id in ["fix1", "fix2", "fix3"] {
+        for message in [0usize, 1] {
+            let content = prompt(&seeded, id, message);
+            for forbidden in [
+                "imai-gemba-kaizen",
+                "www.lean.org",
+                "visual-management",
+                "lean.org/lexicon-terms",
+            ] {
+                assert!(
+                    !content.contains(forbidden),
+                    "seeded {id} message {message} hard-codes {forbidden:?}: {content}"
+                );
+            }
+            assert!(
+                content.contains("WORD BAND RULE"),
+                "seeded {id} message {message} carries the word-band rule"
+            );
+        }
+    }
+}
+
+/// `@verify=B023RL.5` — the fixer prompts forbid attaching a citation to an unsupported general
+/// claim (`claim_not_grounded`) and require rewriting it as design-attributed/recommendation or
+/// removing the unsupported external assertion; the seeded blog.review mirrors the Rust builder.
+#[test]
+fn fixer_prompt_forbids_citing_unsupported_general_claim() {
+    for (label, prompt) in [("FIXER_SYSTEM", FIXER_SYSTEM), ("FIXER_USER", FIXER_USER)] {
+        for marker in [
+            "GROUNDING RULE",
+            "claim_not_grounded",
+            "only cite a claim where the sentence is actually supported by the capture/claim text",
+            "general principle",
+            "design-attributed statement or a recommendation",
+            "remove the unsupported external assertion",
+        ] {
+            assert!(
+                prompt.contains(marker),
+                "{label} misses {marker:?}: {prompt}"
+            );
+        }
+        assert!(
+            prompt.contains("never attach a citation")
+                || prompt.contains("Never attach a citation"),
+            "{label} forbids attaching a citation to an unsupported claim: {prompt}"
+        );
+    }
+    let seeded = seeded_definition("blog.review");
+    assert_eq!(
+        seeded,
+        review_definition(),
+        "the seeded blog.review mirrors the Rust builder after the fixer prompt change"
+    );
+    for id in ["fix1", "fix2", "fix3"] {
+        for message in [0usize, 1] {
+            let content = prompt(&seeded, id, message);
+            assert!(
+                content.contains("claim_not_grounded")
+                    && content
+                        .contains("only cite a claim where the sentence is actually supported"),
+                "seeded {id} message {message} carries the grounding rule: {content}"
+            );
+        }
+    }
+}
+
+/// `@verify=B023RUN3.8` — the editor passes only sentences word for word in the list its own
+/// round's claim map confirmed.
+#[test]
+fn editor_prompt_passes_attributed_dossier_claims() {
+    for marker in [
+        "Dossier claim rule:",
+        "only when it is identical, word for word, to a sentence in that list",
+        "including every clause after a semicolon",
+        "never fail status_fidelity on a listed sentence",
+        "A sentence with a missing, added or changed word is not in the list and does not qualify, whatever marker or attribution it carries",
+        "when the list is 'none', no sentence qualifies",
+        "there is no presence table",
+    ] {
+        assert!(
+            EDITOR_SYSTEM.contains(marker),
+            "EDITOR_SYSTEM misses {marker:?}"
+        );
+    }
+    assert!(EDITOR_USER.contains("Sentences confirmed as attributed dossier claims"));
+    let seeded = seeded_definition("blog.review");
+    assert_eq!(seeded, review_definition(), "the seed mirrors the builder");
+    for (editor, claim_map) in [
+        ("editor", "claim_map"),
+        ("editor1", "claim_map1"),
+        ("editor2", "claim_map2"),
+        ("editor3", "claim_map3"),
+    ] {
+        let user = prompt(&seeded, editor, 1);
+        assert!(
+            user.contains(&format!("{{{{nodes.{claim_map}.output.verbatim_claims}}}}"))
+                && !user.contains("__VERBATIM__"),
+            "{editor} reads {claim_map}: {user}"
+        );
+    }
+}
+
+/// `@verify=B023RUN3.9` — in the classical beat the fixer deletes or cites; it is no longer offered
+/// a rewrite the citation gate refuses, nor told that a beat may not get shorter. The article
+/// minimum stays.
+#[test]
+fn fixer_prompt_allows_deletion_and_drops_classical_softening() {
+    for (label, prompt) in [("FIXER_SYSTEM", FIXER_SYSTEM), ("FIXER_USER", FIXER_USER)] {
+        for marker in [
+            "Outside the classical beat, when a sentence is",
+            "In the classical beat neither rewrite clears the failure",
+            "delete the unsupported sentence, or replace it with a faithful paraphrase",
+            "or delete it when the slice cannot support it",
+            "review_fix_word_shrink",
+        ] {
+            assert!(prompt.contains(marker), "{label} misses {marker:?}");
+        }
+        for dropped in ["keep the beat at least as long", "remove/soften"] {
+            assert!(!prompt.contains(dropped), "{label} still says {dropped:?}");
+        }
+    }
+}
+
+/// `@verify=B023RUN3.14` — every fixer round measures the budget from the inputs the guard uses and
+/// shows the fixer its own beat's share.
+#[test]
+fn every_fixer_round_shows_the_word_budget() {
+    let seeded = seeded_definition("blog.review");
+    assert_eq!(seeded, review_definition(), "the seed mirrors the builder");
+    for round in 1..=3 {
+        let user = prompt(&seeded, &format!("fix{round}"), 1);
+        assert!(
+            user.contains(&format!(
+                "Word budget for this beat: {{{{loops.fixloop{round}.item.word_budget_text}}}}"
+            )),
+            "fix{round}: {user}"
+        );
+        let input = |node: &str| {
+            seeded
+                .node(&format!("{node}{round}"))
+                .and_then(|node| node.input_template.clone())
+                .expect("an input template")
+        };
+        let (target, apply) = (input("target"), input("apply"));
+        for field in ["contract", "vocabulary", "questions", "sections"] {
+            assert_eq!(target[field], apply[field], "round {round} {field}");
+        }
+    }
+    assert!(FIXER_SYSTEM.contains("no more words than the Word budget in the user message"));
+}
+
+/// `@verify=B023RUN3.17` — the verifier sees the phrase the deterministic check matched.
+#[test]
+fn the_verifier_receives_the_matched_phrase() {
+    let mapping = SentenceMapping {
+        text: "Define a measurement plan before the design is deployed.".to_owned(),
+        state: ClaimState::Unresolved,
+        claim_id: None,
+        artefact: None,
+        candidates: Vec::new(),
+        reason: Some("built_phrase_in_plan: matched phrase \"is deployed\"".to_owned()),
+    };
+    let ReviewPlanResult::Plan { items, .. } = review_plan(&ReviewPlanIn {
+        sentences: vec![mapping],
+        cleared: Vec::new(),
+    }) else {
+        panic!("one sentence is planned");
+    };
+    assert!(
+        items[0]
+            .candidates_text
+            .contains("matched phrase \"is deployed\"")
+    );
+    assert!(VERIFIER_USER.contains("{{loops.sentences.item.candidates_text}}"));
 }

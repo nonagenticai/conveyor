@@ -1,0 +1,357 @@
+{
+  "verified_at": "2026-12-26T21:39:24Z",
+  "target_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+  "all_conveyor_git_sha_match_target": true,
+  "conveyor_git_sha_note": "CONVEYOR_GIT_SHA is baked into the image and read via kubectl exec printenv; it is not a pod-spec env entry.",
+  "image_digest_all_workloads": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+  "replicas_expected_vs_actual": {
+    "conveyor": {
+      "expected": 2,
+      "running_ready": 2
+    },
+    "conveyor-worker": {
+      "expected": 1,
+      "running_ready": 1
+    },
+    "conveyor-record-worker": {
+      "expected": 1,
+      "running_ready": 1
+    }
+  },
+  "pods": [
+    {
+      "name": "conveyor-696b74b8f8-bxk6d",
+      "node": "<node>",
+      "phase": "Running",
+      "pod_ips": "10.42.7.185",
+      "containers": [
+        {
+          "name": "conveyor",
+          "ready": true,
+          "restartCount": 0,
+          "image": "sha256:ad60c0dc5f775e14cd662b08453b19b4c84da3d174b0c657851e0316428e4257",
+          "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+        },
+        {
+          "name": "design-pack-sync",
+          "ready": true,
+          "restartCount": 0,
+          "image": "sha256:c11f639bded7bcd176a59c0a34c9c7a2a4afda667949fb22b129dbf4a2af2c3b",
+          "imageID": "registry.k8s.io/git-sync/git-sync@sha256:c5e1976da735bf0b53979f079a07475d77174c51863cd084e928ff6074480717"
+        }
+      ],
+      "init_containers": [
+        {
+          "name": "ca-bundle",
+          "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+          "state": {
+            "terminated": {
+              "containerID": "containerd://3a63f799fe0a136a15e4cea526631acc30b540dc8ddaebe8798e672c02cc4aab",
+              "exitCode": 0,
+              "finishedAt": "2026-12-26T21:32:57Z",
+              "reason": "Completed",
+              "startedAt": "2026-12-26T21:32:57Z"
+            }
+          }
+        },
+        {
+          "name": "migrate",
+          "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+          "state": {
+            "terminated": {
+              "containerID": "containerd://529d1d529a43b9762658b2c4b87d571dd049812b0327a38b21a45a5bacd0beda",
+              "exitCode": 0,
+              "finishedAt": "2026-12-26T21:33:17Z",
+              "reason": "Completed",
+              "startedAt": "2026-12-26T21:33:08Z"
+            }
+          }
+        },
+        {
+          "name": "design-pack-seed",
+          "imageID": "registry.k8s.io/git-sync/git-sync@sha256:c5e1976da735bf0b53979f079a07475d77174c51863cd084e928ff6074480717",
+          "state": {
+            "terminated": {
+              "containerID": "containerd://fa2a6be0a33b54322cb864d26e744b006506875722404e82587c80c3cd544ed9",
+              "exitCode": 0,
+              "finishedAt": "2026-12-26T21:33:33Z",
+              "reason": "Completed",
+              "startedAt": "2026-12-26T21:33:18Z"
+            }
+          }
+        }
+      ],
+      "conveyor_git_sha_via_exec": {
+        "container": "conveyor",
+        "value": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+        "matches_target": true
+      }
+    },
+    {
+      "name": "conveyor-696b74b8f8-t8f5s",
+      "node": "<node>",
+      "phase": "Running",
+      "pod_ips": "10.42.5.91",
+      "containers": [
+        {
+          "name": "conveyor",
+          "ready": true,
+          "restartCount": 0,
+          "image": "sha256:ad60c0dc5f775e14cd662b08453b19b4c84da3d174b0c657851e0316428e4257",
+          "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+        },
+        {
+          "name": "design-pack-sync",
+          "ready": true,
+          "restartCount": 0,
+          "image": "sha256:c11f639bded7bcd176a59c0a34c9c7a2a4afda667949fb22b129dbf4a2af2c3b",
+          "imageID": "registry.k8s.io/git-sync/git-sync@sha256:c5e1976da735bf0b53979f079a07475d77174c51863cd084e928ff6074480717"
+        }
+      ],
+      "init_containers": [
+        {
+          "name": "ca-bundle",
+          "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+          "state": {
+            "terminated": {
+              "containerID": "containerd://5903fde0ce47641da2136c04bd616c6ef9ccf9a559f4916fdf95665e216813f8",
+              "exitCode": 0,
+              "finishedAt": "2026-12-26T21:31:03Z",
+              "reason": "Completed",
+              "startedAt": "2026-12-26T21:31:03Z"
+            }
+          }
+        },
+        {
+          "name": "migrate",
+          "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+          "state": {
+            "terminated": {
+              "containerID": "containerd://1954894efdeed411da134298c1bb9036b550886975aa491190f1b1470e15c1cf",
+              "exitCode": 0,
+              "finishedAt": "2026-12-26T21:31:22Z",
+              "reason": "Completed",
+              "startedAt": "2026-12-26T21:31:13Z"
+            }
+          }
+        },
+        {
+          "name": "design-pack-seed",
+          "imageID": "registry.k8s.io/git-sync/git-sync@sha256:c5e1976da735bf0b53979f079a07475d77174c51863cd084e928ff6074480717",
+          "state": {
+            "terminated": {
+              "containerID": "containerd://e68938c7f7c416e1de1a8a31d7a4362231f0ee5ada5f2becf8c40340c1f75588",
+              "exitCode": 0,
+              "finishedAt": "2026-12-26T21:31:47Z",
+              "reason": "Completed",
+              "startedAt": "2026-12-26T21:31:24Z"
+            }
+          }
+        }
+      ],
+      "conveyor_git_sha_via_exec": {
+        "container": "conveyor",
+        "value": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+        "matches_target": true
+      }
+    },
+    {
+      "name": "conveyor-record-worker-bfdcc755d-jr4wj",
+      "node": "<node>",
+      "phase": "Running",
+      "pod_ips": "10.42.5.88",
+      "containers": [
+        {
+          "name": "conveyor-record-worker",
+          "ready": true,
+          "restartCount": 0,
+          "image": "sha256:ad60c0dc5f775e14cd662b08453b19b4c84da3d174b0c657851e0316428e4257",
+          "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+        }
+      ],
+      "init_containers": [
+        {
+          "name": "migrate",
+          "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+          "state": {
+            "terminated": {
+              "containerID": "containerd://8bac13125bb62ab45cccf52af5f5f3e2e5896f76499bc15a42c6fe48e1cddad4",
+              "exitCode": 0,
+              "finishedAt": "2026-12-26T21:31:12Z",
+              "reason": "Completed",
+              "startedAt": "2026-12-26T21:31:03Z"
+            }
+          }
+        }
+      ],
+      "conveyor_git_sha_via_exec": {
+        "container": "conveyor-record-worker",
+        "value": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+        "matches_target": true
+      }
+    },
+    {
+      "name": "conveyor-worker-848ff8c68-stldf",
+      "node": "<node>",
+      "phase": "Running",
+      "pod_ips": "10.42.5.92",
+      "containers": [
+        {
+          "name": "conveyor-worker",
+          "ready": true,
+          "restartCount": 0,
+          "image": "sha256:ad60c0dc5f775e14cd662b08453b19b4c84da3d174b0c657851e0316428e4257",
+          "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
+        }
+      ],
+      "init_containers": [
+        {
+          "name": "ca-bundle",
+          "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+          "state": {
+            "terminated": {
+              "containerID": "containerd://fab93276484bf1dcb353bda492fa82feab336f13ac27ad24e4913c7112a91511",
+              "exitCode": 0,
+              "finishedAt": "2026-12-26T21:31:03Z",
+              "reason": "Completed",
+              "startedAt": "2026-12-26T21:31:03Z"
+            }
+          }
+        },
+        {
+          "name": "migrate",
+          "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+          "state": {
+            "terminated": {
+              "containerID": "containerd://f51cc2f8909a40d1bdb164a6918fbee02bdb304934adb7f4965f14795fd5b71c",
+              "exitCode": 0,
+              "finishedAt": "2026-12-26T21:31:23Z",
+              "reason": "Completed",
+              "startedAt": "2026-12-26T21:31:13Z"
+            }
+          }
+        },
+        {
+          "name": "host-agent-key",
+          "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+          "state": {
+            "terminated": {
+              "containerID": "containerd://1c880aac41777e9aeb7bcda28212bb80d264667175ef8f993a4a595b44f1ed8f",
+              "exitCode": 0,
+              "finishedAt": "2026-12-26T21:31:24Z",
+              "reason": "Completed",
+              "startedAt": "2026-12-26T21:31:24Z"
+            }
+          }
+        }
+      ],
+      "conveyor_git_sha_via_exec": {
+        "container": "conveyor-worker",
+        "value": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+        "matches_target": true
+      }
+    }
+  ],
+  "migrator": {
+    "origin_main_tip": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "expected_migration_files_origin_main": 326,
+    "expected_highest_origin_main": "migrations/0331_tranche_reopen.sql",
+    "deployed_sha_2cea1ac_migration_files": 326,
+    "deployed_sha_2cea1ac_highest": "migrations/0331_tranche_reopen.sql",
+    "logs": {
+      "conveyor-696b74b8f8-t8f5s": [
+        {
+          "migrations": 326,
+          "message": "migrations applied and runtime grants re-applied",
+          "init": true,
+          "exit_code": 0
+        }
+      ],
+      "conveyor-696b74b8f8-bxk6d": [
+        {
+          "migrations": 326,
+          "message": "migrations applied and runtime grants re-applied",
+          "init": true,
+          "exit_code": 0
+        }
+      ],
+      "conveyor-worker-848ff8c68-stldf": [
+        {
+          "migrations": 326,
+          "message": "migrations applied and runtime grants re-applied",
+          "init": true,
+          "exit_code": 0
+        }
+      ],
+      "conveyor-record-worker-bfdcc755d-jr4wj": [
+        {
+          "migrations": 326,
+          "message": "migrations applied and runtime grants re-applied",
+          "init": true,
+          "exit_code": 0
+        }
+      ]
+    },
+    "all_init_migrate_terminated_exit_0": true,
+    "match": true
+  },
+  "health": {
+    "GET https://conveyor.nonagentic.ai/health": {
+      "http_code": 200,
+      "content_type": "application/json",
+      "body": {
+        "status": "ok"
+      }
+    },
+    "GET https://conveyor.nonagentic.ai/health/ready": {
+      "http_code": 200,
+      "content_type": "application/json",
+      "body": {
+        "status": "ok",
+        "components": {
+          "database": {
+            "status": "ok"
+          },
+          "action_registry": {
+            "status": "ok"
+          },
+          "worker": {
+            "status": "ok"
+          }
+        }
+      }
+    }
+  },
+  "api_actions": {
+    "method": "GET",
+    "action": "/api/actions",
+    "via": "/tmp/s30-approver_call.py /api/actions (approver bearer)",
+    "http_status": 200,
+    "total_role_filtered_action_count": 1536,
+    "generated_at": "2026-12-26T21:34:22.637382671Z",
+    "six_new_actions": {
+      "erp.invoice_from_acceptance": true,
+      "media.qa_page": true,
+      "content.qa_record": true,
+      "content.build_verify": true,
+      "content.page_list": true,
+      "content.page_get": true
+    },
+    "all_six_present": true
+  },
+  "content_route": {
+    "GET https://conveyor.nonagentic.ai/content": {
+      "http_code": 200,
+      "content_type": "text/html; charset=utf-8",
+      "body_prefix": "<!DOCTYPE html>"
+    }
+  },
+  "raw_files": {
+    "pods_json": "/tmp/s32-agent-results/pods.json",
+    "migrate_log": "/tmp/s32-agent-results/migrate.log",
+    "actions_raw": "/tmp/s32-agent-results/actions_raw.out",
+    "health_out": "/tmp/s32-agent-results/health_health.out",
+    "health_ready_out": "/tmp/s32-agent-results/health_health_ready.out",
+    "content_out": "/tmp/s32-agent-results/content.out"
+  }
+}

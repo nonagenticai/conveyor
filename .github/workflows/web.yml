@@ -93,9 +93,30 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # #3332 (same guard as walk.yml): a push that superseded an in-flight pull_request run is
+      # cancelled by the workflow concurrency above; this guard also skips the expensive suite
+      # when the runner starts after the PR head has already moved (fail-open: any lookup error
+      # is fresh). A superseded run sets ui=false so the gate passes without the browser suite.
+      - name: superseded pull_request head guard
+        id: freshness
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$(bash scripts/ci/head-freshness.sh)" = "superseded" ]; then
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+            echo "web: pull_request head moved past ${HEAD_SHA}; this run is superseded"
+          else
+            echo "superseded=false" >> "$GITHUB_OUTPUT"
+          fi
       - id: changed
         env:
           EVENT_NAME: ${{ github.event_name }}
+          SUPERSEDED: ${{ steps.freshness.outputs.superseded }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
@@ -106,6 +127,10 @@ jobs:
         run: |
           set -euo pipefail
           echo "ui=false" >> "$GITHUB_OUTPUT"
+          if [ "${SUPERSEDED:-}" = "true" ]; then
+            echo "superseded by a newer pull_request head; ui=false for this old commit"
+            exit 0
+          fi
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
             push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
@@ -210,6 +235,15 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo install cargo-leptos --version 0.3.11 --locked
 
+      - name: clippy the wasm UI (wasm32)
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: |
+          set -euo pipefail
+          # The host clippy in ci-public.yml sees an empty conveyor-web crate: every real module
+          # in apps/web/src/lib.rs is cfg(target_arch = "wasm32"), so the wasm target is the only
+          # place the UI is linted. Same target and features as the cargo-leptos build below.
+          cargo clippy --locked -p conveyor-web --lib --target wasm32-unknown-unknown --features csr -- -D warnings
+
       - name: install the pinned wasm tools (no build-time download)
         if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: |
@@ -262,6 +296,26 @@ jobs:
           cp -a target/site/. "$SITE/"
           rm -f "$SITE/config.json"
           cp apps/web/index.html apps/web/style.css "$SITE/"
+
+      - name: the wasm bundle stays within the gzip-9 size budget
+        if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: |
+          set -euo pipefail
+          # SPEC_V2 §10.5.7 / ADR 0001: the web workflow measures the gzip-9 wasm+js bundle.
+          # Ceiling 10 MiB (10,485,760 bytes), set 2026-12-28 from the measured release bundle
+          # 7,174,132 bytes gzip-9 (22,546,690-byte wasm + 29,765-byte js raw) built at the
+          # 2026-12-24 architecture-buildout head, with ~45% headroom. Same measurement as
+          # ADR 0001 § Consequences: gzip -9 over every .wasm and .js under pkg/.
+          budget=10485760
+          SITE="$RUNNER_TEMP/site"
+          total="$(find "$SITE/pkg" -type f \( -name '*.wasm' -o -name '*.js' \) \
+            -exec sh -c 'gzip -9 -c "$1" | wc -c' _ {} \; \
+            | awk '{s+=$1} END {print s+0}')"
+          echo "wasm bundle gzip-9 wasm+js: ${total} bytes (ceiling ${budget})"
+          if [ "$total" -gt "$budget" ]; then
+            echo "::error::wasm bundle gzip-9 ${total} bytes exceeds the ${budget}-byte ceiling (SPEC_V2 §10.5.7)"
+            exit 1
+          fi
 
       - name: migrate and seed the dev tenants
         if: ${{ steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}

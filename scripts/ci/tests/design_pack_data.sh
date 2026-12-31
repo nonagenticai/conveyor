@@ -6,8 +6,8 @@
 # live database, no real ref push. Every scenario the issue's contract names:
 #
 # @verify=SNAPDATA.1 — a valid bundle installs exactly its files (hash-checked); the ref commit a
-#                      tree build produces carries the installed bytes; actions.json/issues.json
-#                      stay the branch's own.
+#                      tree build produces carries the installed bytes; actions.json
+#                      stays the branch's own.
 # @verify=SNAPDATA.2 — a mismatched hash, an unlisted file and a listed-but-missing file are each
 #                      refused by name, and a refused install changes nothing.
 # @verify=SNAPDATA.3 — with no PACK_DATA_REF the materialisation is one build-design-pack.sh call
@@ -40,7 +40,7 @@ root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
 # Hermetic against a caller's pin environment (gate-affected check 1b exports
-# PACK_DATA_PIN=1 for design-pack.sh --data): each scenario sets what it tests.
+# PACK_DATA_PIN=1 for design-pack.sh --build): each scenario sets what it tests.
 unset PACK_DATA_PIN PACK_DATA_REF PACK_BASE_SHA
 
 export GIT_AUTHOR_NAME="design-pack-data test"
@@ -107,7 +107,6 @@ carried_sandbox() {
   git -C "$1" remote add origin "$2"
   mkdir -p "$1/docs/design/data" "$1/docs/design/docs"
   printf 'branch actions\n' >"$1/docs/design/data/actions.json"
-  printf 'branch issues\n' >"$1/docs/design/data/issues.json"
   printf 'older half\n' >"$1/docs/design/data/old.json"
   printf 'older page\n' >"$1/docs/design/docs/output-old.html"
   python3 -I "$tmp/manifest.py" "$1/docs/design/data"
@@ -142,7 +141,6 @@ bundle_dir() {
   printf 'fresh snapshot\n' >"$1/docs/design/data/snapshot.json"
   printf 'fresh msp\n' >"$1/docs/design/data/msp.json"
   printf 'bundle actions\n' >"$1/docs/design/data/actions.json"
-  printf 'bundle issues\n' >"$1/docs/design/data/issues.json"
   printf '<html>fresh page</html>\n' >"$1/docs/design/docs/output-fresh.html"
   python3 -I "$tmp/manifest.py" "$1/docs/design/data" \
     '{"tenant": "nonagentic", "generated_at": "2026-12-11T00:00:00Z"}'
@@ -184,6 +182,31 @@ git init -q --bare "$origin"
 work="$tmp/bundle-work"
 make_repo "$work"
 bundle_dir "$work"
+# An older bundle still carries the retired standalone issue registry and names it in its
+# manifest: the installer ignores it and drops its manifest entry.
+data_dir="$work/docs/design/data"
+printf 'retired registry\n' >"$data_dir/issues.json"
+python3 -I - "$data_dir" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+data = Path(sys.argv[1])
+raw = (data / "issues.json").read_bytes()
+manifest = json.loads((data / "manifest.json").read_text(encoding="utf-8"))
+manifest["files"].append(
+    {
+        "path": "issues.json",
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "bytes": len(raw),
+        "records": 0,
+    }
+)
+(data / "manifest.json").write_text(
+    json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+)
+PY
 # A published live-pack bundle also carries source-rendered docs pages (not in the output-page
 # manifest): the installer accepts them and does not install them.
 printf '<html>rendered source doc</html>\n' >"$work/docs/design/docs/KNOWLEDGE-MEMORY.html"
@@ -205,8 +228,9 @@ cmp -s "$work/docs/design/data/msp.json" "$sandbox/docs/design/data/msp.json" ||
   fail "SNAPDATA.1: msp.json was not installed from the bundle"
 [ "$(cat "$sandbox/docs/design/data/actions.json")" = "branch actions" ] ||
   fail "SNAPDATA.1: actions.json was replaced instead of kept"
-[ "$(cat "$sandbox/docs/design/data/issues.json")" = "branch issues" ] ||
-  fail "SNAPDATA.1: issues.json was replaced instead of kept"
+sandbox_data="$sandbox/docs/design/data"
+[ ! -e "$sandbox_data/issues.json" ] ||
+  fail "SNAPDATA.1: a retired registry from an older bundle was installed"
 [ "$(cat "$sandbox/docs/design/data/old.json")" = "older half" ] ||
   fail "SNAPDATA.1: a carried file was touched"
 cmp -s "$work/docs/design/docs/output-fresh.html" "$sandbox/docs/design/docs/output-fresh.html" ||
@@ -229,12 +253,12 @@ for path in (
     "snapshot.json",
     "msp.json",
     "actions.json",
-    "issues.json",
     "old.json",
     "../docs/output-fresh.html",
 ):
     assert path in paths, f"the installed manifest lost {path}"
 assert "../docs/output-old.html" not in paths, "the stale page kept its manifest entry"
+assert "issues.json" not in paths, "the retired registry kept its manifest entry"
 PY
 # The ref commit the publisher builds is made from this tree: it must carry the installed bytes.
 git -C "$sandbox" add -f -A docs/design/data docs/design/docs
@@ -388,7 +412,7 @@ cmp -s "$tmp/wire.expected" "$wire_log" ||
 
 # The workflow side: the input is a dispatch's, the push/schedule default names the current
 # bundle (#2964), and the lease/push site is the baseline's.
-wf=.github/workflows/design-pack-publish.yml
+wf=.github/workflows/publish-pack.yml
 grep -qF 'data_ref:' "$wf" || fail "SNAPDATA.3: the workflow carries no data_ref input"
 grep -qF -- '--force-with-lease="refs/heads/design-pack-live:${current}"' "$wf" ||
   fail "SNAPDATA.3: the lease push site changed"
@@ -502,7 +526,6 @@ make_repo "$pub"
 mkdir -p "$pub/docs/design/scripts" "$pub/docs/design/data"
 cp "$root/docs/design/scripts/publish-data.sh" "$pub/docs/design/scripts/publish-data.sh"
 printf 'tracked actions\n' >"$pub/docs/design/data/actions.json"
-printf 'tracked issues\n' >"$pub/docs/design/data/issues.json"
 commit_all "$pub" "publish fixture"
 git init -q --bare "$tmp/pub-origin.git"
 git -C "$pub" remote add origin "$tmp/pub-origin.git"
@@ -600,7 +623,7 @@ pub_out="$(cd "$pub" && CONVEYOR_BIN="$tmp/conveyor-stub" HOMEPAGE="$tmp/no-home
 printf '%s\n' "$pub_out" | grep -qi 'no homepage' &&
   fail "SNAPDATA.4: --data-only asked for a homepage"
 printf '%s\n' "$pub_out" |
-  grep -qF 'gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data' ||
+  grep -qF 'gh workflow run publish-pack.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data' ||
   fail "SNAPDATA.4: the dispatch command carrying the bundle ref was not printed"
 bundle_commit="$(printf '%s\n' "$pub_out" | grep -oE '[0-9a-f]{40}:refs/heads/design-pack-data' |
   head -1 | cut -d: -f1)"
@@ -629,7 +652,6 @@ for path in (
     "snapshot.json",
     "msp.json",
     "actions.json",
-    "issues.json",
     "../docs/output-fixture.html",
 ):
     assert path in paths, f"the bundle manifest does not name {path}"

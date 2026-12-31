@@ -1,0 +1,226 @@
+{
+ "generated_at": "2026-12-29",
+ "github_sync": {
+  "branches": null,
+  "issues": null,
+  "merges": null,
+  "pull_requests": null
+ },
+ "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+ "pr_number": 4338,
+ "projects": {
+  "ARCH-BIZ": {
+   "artefacts_approved": 4,
+   "cards_archived": 8,
+   "change_id": "01a2c08d-f27c-7871-ac5f-66c5811291cf",
+   "close_approval": "01a2c0b0-454c-7395-9221-2226e241f4b0",
+   "close_gate_status": "approved",
+   "closure_asset": "01a2c0b0-14d4-735b-a094-e20d301e9f91",
+   "closure_gate": "01a2c0b0-15e6-7b8d-b8fa-241c895d5405",
+   "closure_gate_status": null,
+   "deliverable_id": "01a2c09b-2c72-7256-8787-7b512dfe6311",
+   "deliverable_status": "accepted",
+   "demo_credit": "01a2c09e-6792-789d-aea7-edc14dc32b6b",
+   "documents": {
+    "closure-review": {
+     "id": "01a2c0a8-f406-725a-a427-503d66bbafee",
+     "published_at": "2026-12-29T07:20:45.590589Z"
+    },
+    "project-brief": {
+     "id": "01a2c0a8-b571-71fc-bd81-507b87bd83ef",
+     "published_at": "2026-12-29T07:20:07.040091Z"
+    },
+    "project-registers": {
+     "id": "01a2c0a8-dd7d-77cb-9489-125efe3d450b",
+     "published_at": "2026-12-29T07:20:32.693820Z"
+    },
+    "project-wbs": {
+     "id": "01a2c0a8-c969-77fc-b44d-73e6a6263316",
+     "published_at": "2026-12-29T07:20:20.055369Z"
+    }
+   },
+   "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+   "registers": [
+    "20-registers_create-assumption.out.txt",
+    "20-registers_create-dependency.out.txt",
+    "20-registers_create-issue.out.txt",
+    "20-registers_create-risk.out.txt"
+   ],
+   "status": "closed",
+   "work_packages_accepted": 7,
+   "wsjf_updates": 18
+  },
+  "ARCH-DATA": {
+   "artefacts_approved": 5,
+   "cards_archived": 6,
+   "change_id": "01a2c08e-1233-7900-8dc6-98b7ef2357e7",
+   "close_approval": "01a2c0b1-5fe6-77c5-8109-3f5cb41b0c00",
+   "close_gate_status": "approved",
+   "closure_asset": "01a2c0b1-2837-7d45-9342-247782440f49",
+   "closure_gate": "01a2c0b1-295a-7095-9a3c-0c5317da3f9d",
+   "closure_gate_status": null,
+   "deliverable_id": "01a2c09b-7ef4-761c-8ab0-9acbc552bcac",
+   "deliverable_status": "accepted",
+   "demo_credit": "01a2c09e-84d2-7bc4-ace4-4249ca77cc32",
+   "documents": {
+    "closure-review": {
+     "id": "01a2c0a9-4aac-73b0-89f0-136ff45eb712",
+     "published_at": "2026-12-29T07:21:40.346235Z"
+    },
+    "project-brief": {
+     "id": "01a2c0a9-0b39-7775-8949-8bcec7fa3510",
+     "published_at": "2026-12-29T07:21:00.084742Z"
+    },
+    "project-registers": {
+     "id": "01a2c0a9-35da-7777-a091-b34298fb0375",
+     "published_at": "2026-12-29T07:21:27.409035Z"
+    },
+    "project-wbs": {
+     "id": "01a2c0a9-20ce-77e6-8cb1-b5dc4d29af7b",
+     "published_at": "2026-12-29T07:21:13.764006Z"
+    }
+   },
+   "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+   "registers": [
+    "20-registers_create-assumption.out.txt",
+    "20-registers_create-dependency.out.txt",
+    "20-registers_create-issue.out.txt",
+    "20-registers_create-risk.out.txt"
+   ],
+   "status": "closed",
+   "work_packages_accepted": 5,
+   "wsjf_updates": 16
+  },
+  "ARCH-MODEL": {
+   "artefacts_approved": 4,
+   "cards_archived": 8,
+   "change_id": "01a2c08e-31a9-7075-a799-256d3264855f",
+   "close_approval": "01a2c0b1-cc84-7281-9407-5b2371e83142",
+   "close_gate_status": "approved",
+   "closure_asset": "01a2c0b1-a5a6-7154-9de1-497c5720d8a0",
+   "closure_gate": "01a2c0b1-a6c2-7c99-8ef1-8235e9d8c9e9",
+   "closure_gate_status": null,
+   "deliverable_id": "01a2c09d-82b3-74f6-8797-ed1927d6a7a9",
+   "deliverable_status": "accepted",
+   "demo_credit": "01a2c09e-99b3-7b1e-ae6a-4350aa182f4e",
+   "documents": {
+    "closure-review": {
+     "id": "01a2c0a9-9f65-7265-924a-43aed963f0ca",
+     "published_at": "2026-12-29T07:22:32.873766Z"
+    },
+    "project-brief": {
+     "id": "01a2c0a9-60d5-73a3-ab13-cdd58bce26a5",
+     "published_at": "2026-12-29T07:21:53.308229Z"
+    },
+    "project-registers": {
+     "id": "01a2c0a9-8b09-71da-8ccb-7af874136245",
+     "published_at": "2026-12-29T07:22:19.342677Z"
+    },
+    "project-wbs": {
+     "id": "01a2c0a9-75d5-776b-8c28-64f34ae92e57",
+     "published_at": "2026-12-29T07:22:06.522876Z"
+    }
+   },
+   "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+   "registers": [
+    "20-registers_create-assumption.out.txt",
+    "20-registers_create-dependency.out.txt",
+    "20-registers_create-issue.out.txt",
+    "20-registers_create-risk.out.txt"
+   ],
+   "status": "closed",
+   "work_packages_accepted": 7,
+   "wsjf_updates": 19
+  },
+  "ARCH-PRELIM": {
+   "artefacts_approved": 0,
+   "cards_archived": 7,
+   "change_id": "01a2c08e-5055-7fdd-8f73-eb5eb350ed6a",
+   "close_approval": "01a2c0b2-2eab-70d7-b53a-7236cce8060b",
+   "close_gate_status": "approved",
+   "closure_asset": "01a2c0b2-0933-722e-a5c7-3cc22bddadbd",
+   "closure_gate": "01a2c0b2-0a47-725c-8c38-21c14ad281fe",
+   "closure_gate_status": null,
+   "deliverable_id": "01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9",
+   "deliverable_status": "accepted",
+   "demo_credit": "01a2c09e-b1eb-7fbc-94e7-6192739b2fff",
+   "documents": {
+    "closure-review": {
+     "id": "01a2c0a9-f3ba-70f7-9130-4fce7a505ce2",
+     "published_at": "2026-12-29T07:23:25.988130Z"
+    },
+    "project-brief": {
+     "id": "01a2c0a9-b427-7702-8082-368893b28867",
+     "published_at": "2026-12-29T07:22:46.002733Z"
+    },
+    "project-registers": {
+     "id": "01a2c0a9-de76-7357-a037-621922d168d5",
+     "published_at": "2026-12-29T07:23:12.726434Z"
+    },
+    "project-wbs": {
+     "id": "01a2c0a9-c9ef-760c-9bc1-07454692f3a0",
+     "published_at": "2026-12-29T07:22:59.208264Z"
+    }
+   },
+   "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+   "registers": [
+    "20-registers_create-assumption.out.txt",
+    "20-registers_create-dependency.out.txt",
+    "20-registers_create-issue.out.txt",
+    "20-registers_create-risk.out.txt"
+   ],
+   "status": "closed",
+   "work_packages_accepted": 6,
+   "wsjf_updates": 17
+  },
+  "ARCH-PRINCIPLES": {
+   "artefacts_approved": 0,
+   "cards_archived": 4,
+   "change_id": "01a2c08e-6d9c-7a3e-9573-46358f567a4f",
+   "close_approval": "01a2c0b2-96f3-749a-af9c-d8909a53a505",
+   "close_gate_status": "approved",
+   "closure_asset": "01a2c0b2-6e81-7257-a76b-03cec329c7aa",
+   "closure_gate": "01a2c0b2-6fb8-710d-a1dc-4f24ad4965c6",
+   "closure_gate_status": null,
+   "deliverable_id": "01a2c09e-3016-7a6e-9997-5e5af66c1107",
+   "deliverable_status": "accepted",
+   "demo_credit": "01a2c09e-cdc4-7ea3-9c23-6a822fb3fdfa",
+   "documents": {
+    "closure-review": {
+     "id": "01a2c0aa-4959-746a-a6ed-62af697bf74f",
+     "published_at": "2026-12-29T07:24:36.496369Z"
+    },
+    "project-brief": {
+     "id": "01a2c0aa-0924-72ed-85eb-59f42a47ba8b",
+     "published_at": "2026-12-29T07:23:39.140960Z"
+    },
+    "project-registers": {
+     "id": "01a2c0aa-3444-75d5-980f-d342663246df",
+     "published_at": "2026-12-29T07:24:22.888440Z"
+    },
+    "project-wbs": {
+     "id": "01a2c0aa-1e2a-7538-9137-dfb0255b0f0c",
+     "published_at": "2026-12-29T07:23:52.924378Z"
+    }
+   },
+   "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+   "registers": [
+    "20-registers_create-assumption.out.txt",
+    "20-registers_create-dependency.out.txt",
+    "20-registers_create-issue.out.txt",
+    "20-registers_create-risk.out.txt"
+   ],
+   "status": "closed",
+   "work_packages_accepted": 3,
+   "wsjf_updates": 14
+  }
+ },
+ "schema": "arch-closure-summary/v1",
+ "tranche": {
+  "authorisation_approval_id": "01a2be9d-0570-7037-8742-6b108f65d81e",
+  "authorised_at": "2026-12-29T06:45:07.233971Z",
+  "id": "01a1e9e0-ced2-7769-b12f-f6fba0997914",
+  "number": 0,
+  "state": "authorised"
+ }
+}

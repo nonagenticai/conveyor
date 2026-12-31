@@ -40,7 +40,8 @@ impl Drop for WorkerChild {
     }
 }
 
-fn spawn_worker(db: &common::TestDb) -> WorkerChild {
+async fn spawn_worker(db: &common::TestDb) -> WorkerChild {
+    let mark = common::worker_heartbeat_mark(&db.super_pool).await;
     let child = Command::new(env!("CARGO_BIN_EXE_conveyor"))
         .arg("worker")
         .env("APP_ENV", "test")
@@ -55,6 +56,7 @@ fn spawn_worker(db: &common::TestDb) -> WorkerChild {
         .stderr(Stdio::null())
         .spawn()
         .expect("spawn the conveyor worker binary");
+    common::wait_worker_ready(&db.super_pool, mark).await;
     WorkerChild { child }
 }
 
@@ -230,7 +232,7 @@ where
 async fn one_approval_is_multicast_then_the_losers_are_closed() {
     let db = common::TestDb::fresh().await;
     let fixture = seed(&db).await;
-    let _worker = spawn_worker(&db);
+    let _worker = spawn_worker(&db).await;
     tick(&db, fixture.tenant_id, "interaction.dispatch", "dispatch-1").await;
 
     let tenant = fixture.tenant_id;
@@ -550,7 +552,7 @@ async fn card_done_dispatch_skips_ineligible_web_recipients() {
     .await
     .expect("approval");
 
-    let _worker = spawn_worker(&db);
+    let _worker = spawn_worker(&db).await;
     tick(&db, tenant_id, "interaction.dispatch", "dispatch-card-done").await;
     wait_for("the eligible web dispatch", || async {
         let count: i64 =

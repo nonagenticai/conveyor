@@ -57,18 +57,22 @@ run_case "classify failure refuses" failure true success success 1 "classify did
 run_case "classify failure refuses even when proven" failure true skipped skipped 1 "classify did not succeed" true
 # A non-walk change passes without the suite.
 run_case "no walk change passes" success false skipped skipped 0 "no walk change"
+# Owner decision 2026-12-28: the live corpus tests the deployed application after the deploy. In the
+# merge queue it does not run, and a walk change passes on its own build's census and suite.
+run_case "merge_group walk change passes on a green census and suite" success true success success 0 "the walk suite passed"
 # A census failure is named as the census — even when the suite passed.
-run_case "census failure is named" success true failure success 1 "the grounding census did not pass (failure)"
+run_case "census red still blocks and is named" success true failure success 1 "the grounding census did not pass (failure)"
 # The regression's exact shape: census failed, suite skipped → the census is named, not the suite.
 run_case "census failure with skipped suite blames the census" success true failure skipped 1 "the grounding census did not pass (failure)"
+run_case "census skipped on a walk change refuses" success true skipped success 1 "the grounding census did not pass (skipped)"
 # A real suite failure is named as the suite.
-run_case "suite failure is named" success true success failure 1 "the walk suite did not pass (failure)"
-# Green stays green.
-run_case "green passes" success true success success 0 "the walk suite passed"
+run_case "suite red still blocks and is named" success true success failure 1 "the walk suite did not pass (failure)"
 # #2852: a proven push passes citing the same-SHA merge-group proof even though census and
 # walk were skipped; PROVEN=false keeps the suite requirement.
 run_case "walk proven push passes citing the proof" success true skipped skipped 0 "proven by the merge queue at this SHA" true
 run_case "walk unproven push with skipped suite refuses" success true success skipped 1 "the walk suite did not pass (skipped)" false
+# A red live corpus is not an input: exported into the environment, it changes no verdict.
+CORPUS_RESULT=failure run_case "a red live corpus does not touch the gate" success true success success 0 "the walk suite passed"
 if [ "$failures" -eq "$walk_before" ]; then
   echo "ok: ci-flow.sibling-proven.4 walk gate matrix: proven passes citing the proof and unproven failures are named"
 fi

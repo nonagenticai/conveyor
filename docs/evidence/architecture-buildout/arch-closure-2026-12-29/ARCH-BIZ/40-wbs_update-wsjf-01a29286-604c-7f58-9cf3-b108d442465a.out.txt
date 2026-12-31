@@ -1,0 +1,85 @@
+{
+ "acceptance": [
+  {
+   "criterion": "The programme's architecture-governed projects walk the ADM phase gate and Preliminary approval on the live record by the same rule `advance_phase_tx` and `adopt_profile_tx` enforce, so that no phase cell, Preliminary approval or maturity claim is reported as evidenced or approved while the gate refuses it.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3137 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (ADMP1.1, ADMP1.2, ADMP1.3, ADMP2.1, ADMP2.2, ADMP2.3, ADMP3.1, ADMP3.2) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3137.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3137\nGoal: The programme's architecture-governed projects walk the ADM phase gate and Preliminary approval on the live record by the same rule `advance_phase_tx` and `adopt_profile_tx` enforce, so that no phase cell, Preliminary approval or maturity claim is reported as evidenced or approved while the gate refuses it.\nUnit: T9-ADM-GATE \u00b7 Wave: 2 \u00b7 Project: ARCH-BIZ \u00b7 Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=ADMP1.1 \u2014 bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.1\n- @verify=ADMP1.2 \u2014 bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.2\n- @verify=ADMP1.3 \u2014 bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.3\n- @verify=ADMP2.1 \u2014 bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP2.1\n- @verify=ADMP2.2 \u2014 bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP2.2\n- @verify=ADMP2.3 \u2014 bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP2.3\n- @verify=ADMP3.1 \u2014 bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP3.1\n- @verify=ADMP3.2 \u2014 bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP3.2\nDependencies (from issue contract):\n- related #3100: architecture strategy/motivation/capability rollup holding the 2026-12-19 architecture decisions; no ordering\n- related #3067: owns the four T9 closure P1 findings (v1-p81-4, v1-p81-5, v1-w2a-3, v1-w2a-4); no ordering\n- related #3130: T0 record-truth work package for gate and claims rules; this unit supplies the T9 fixture and record checks\n- related #3113: adopts the Preliminary 9-dimension maturity model and 7-category Skills Framework assessment; the maturity rows here must match it\n- related #3114: adopts the TOGAF artifact taxonomy and mandatory metadata standard; the mandatory artefact sets read here come from it\n- related #3118: integrates the board charter, compliance categories and waiver cycle; the stub board and 0-waiver record intersect it",
+ "business_value": 8,
+ "card_id": "01a29285-36ce-77f8-9bbb-04b1f37bc3e1",
+ "created_at": "2026-12-20T08:16:49.282630Z",
+ "evidence": [],
+ "id": "01a29286-604c-7f58-9cf3-b108d442465a",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "architecture strategy/motivation/capability rollup holding the 2026-12-19 architecture decisions; no ordering"
+   },
+   {
+    "issue": "#3067",
+    "relation": "related",
+    "why": "owns the four T9 closure P1 findings (v1-p81-4, v1-p81-5, v1-w2a-3, v1-w2a-4); no ordering"
+   },
+   {
+    "issue": "#3130",
+    "relation": "related",
+    "why": "T0 record-truth work package for gate and claims rules; this unit supplies the T9 fixture and record checks"
+   },
+   {
+    "issue": "#3113",
+    "relation": "related",
+    "why": "adopts the Preliminary 9-dimension maturity model and 7-category Skills Framework assessment; the maturity rows here must match it"
+   },
+   {
+    "issue": "#3114",
+    "relation": "related",
+    "why": "adopts the TOGAF artifact taxonomy and mandatory metadata standard; the mandatory artefact sets read here come from it"
+   },
+   {
+    "issue": "#3118",
+    "relation": "related",
+    "why": "integrates the board charter, compliance categories and waiver cycle; the stub board and 0-waiver record intersect it"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3137",
+  "issues": [
+   "#3137"
+  ],
+  "milestone": "M2",
+  "primary_issue": "#3137",
+  "project_key": "ARCH-BIZ",
+  "unit": "T9-ADM-GATE",
+  "verify_scenarios": [
+   "ADMP1.1",
+   "ADMP1.2",
+   "ADMP1.3",
+   "ADMP2.1",
+   "ADMP2.2",
+   "ADMP2.3",
+   "ADMP3.1",
+   "ADMP3.2"
+  ],
+  "wave": 2,
+  "wp_code": "P5.M2.1"
+ },
+ "parent_id": "01a29285-2880-72a0-a252-d6ef135d87a8",
+ "position": 1.0,
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "risk_reduction": 5,
+ "status": "open",
+ "time_criticality": 6,
+ "title": "P5.M2.1 \u2014 apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects (#3137)",
+ "updated_at": "2026-12-29T06:48:26.677778Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---

@@ -18,7 +18,7 @@ CLOSED CLASS TABLE (exactly these three; anything else is refused)
                     gate: cargo fmt --all -- --check
   generated-data    step names a generated-set path or the design-pack / documents index
                     fix:  bash scripts/ci/build-design-pack.sh --no-fetch
-                    gate: bash scripts/ci/design-pack.sh --data
+                    gate: bash scripts/ci/design-pack.sh --core
   (seed/programme.json is in the CI generated set but the design-pack list has no generator that
    writes it, so a step naming only that file is not healed — this class is narrower by design.)
 
@@ -65,7 +65,7 @@ BOT_NAME = "github-actions[bot]"
 BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 
 # The CI generated set (ci-public.yml classify) and the design-pack generator list
-# (scripts/ci/design-pack.sh --data / build-design-pack.sh) overlap on these paths.
+# (scripts/ci/design-pack.sh --core / build-design-pack.sh) overlap on these paths.
 GENERATED_TOKENS = ("docs/design/data", "docs/design/docs", "design-pack",
                     "pack's data", "pack's surfaces", "documents index")
 
@@ -171,7 +171,7 @@ CLASSES: list[HealClass] = [
         "generated-data",
         _matches_generated,
         ["bash", "scripts/ci/build-design-pack.sh", "--no-fetch"],
-        ["bash", "scripts/ci/design-pack.sh", "--data"],
+        ["bash", "scripts/ci/design-pack.sh", "--core"],
     ),
 ]
 

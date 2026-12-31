@@ -1,0 +1,19 @@
+{
+ "action": "cards.archive",
+ "description": "Archive the open architecture_task card 'P2.M2.1 \u2014 P-U3 derivation/realization refresh, phase-gate refusal and evidence truth (#3161)' (01a29284-484b-7baa-b074-d83481e7cca7) on ARCH-PRINCIPLES: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb7-fc26-7930-a601-bf5c3e547851",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "cards.archive",
+ "input": {
+  "id": "01a29284-484b-7baa-b074-d83481e7cca7"
+ },
+ "kind": "action",
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "proposed_input": {
+  "id": "01a29284-484b-7baa-b074-d83481e7cca7"
+ }
+}

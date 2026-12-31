@@ -44,31 +44,60 @@ export async function render(ctx) {
   }
   const source = typeof registry.source === "string" ? registry.source : "unknown";
   const stale = Boolean(registry.stale);
+  const age =
+    typeof registry.age_seconds === "number" && Number.isFinite(registry.age_seconds)
+      ? registry.age_seconds
+      : null;
+  const ageSuffix = age === null ? "" : ` (age ${age}s)`;
+  // Older data served on purpose is a neutral notice, never a `.problem` error panel: the
+  // walk scenario forbids `.problem` on a healthy destination.
   const banner =
     source === "file"
       ? el("p", {
-          class: "problem",
-          role: "alert",
-          text: "Stale: the committed-file fallback is being served, not the live GitHub registry.",
+          class: "field-hint stale-note",
+          role: "status",
+          "data-testid": "walk-issues-stale",
+          text: `Stale: the committed-file fallback is being served, not the live GitHub registry${ageSuffix}.`,
         })
       : stale
         ? el("p", {
-            class: "problem",
-            role: "alert",
-            text: "Stale: the last live registry snapshot is older than its refresh window.",
+            class: "field-hint stale-note",
+            role: "status",
+            "data-testid": "walk-issues-stale",
+            text: `Stale: the last live registry snapshot is older than its refresh window${ageSuffix}.`,
           })
         : el("p", { class: "field-hint", text: `Live registry (source: ${source}).` });
   section.append(banner);
+  if (registry.partial === true) {
+    const missing = rows(registry.missing).filter((item) => typeof item === "string");
+    const detail =
+      missing.length > 0 ? `pages: ${missing.join(", ")}` : "some GitHub pages could not be fetched";
+    section.append(
+      el("p", {
+        class: "field-hint stale-note",
+        role: "status",
+        "data-testid": "walk-issues-partial",
+        text: `Partial registry: ${detail}.`,
+      }),
+    );
+  }
   const issues = rows(registry.issues);
   const panel = el("section", { class: "panel", "data-testid": "walk-issues-panel" });
   if (issues.length === 0) {
-    panel.append(
-      el(
-        "div",
-        { class: "empty" },
-        el("p", { text: "No issue is reported by the live registry." }),
-      ),
-    );
+    // A payload carrying an error/unconfigured shape still renders the heading above and a
+    // clear human message here instead of a blank page.
+    const shapeError =
+      typeof registry.error === "string"
+        ? registry.error
+        : typeof registry.detail === "string"
+          ? registry.detail
+          : typeof registry.type === "string"
+            ? registry.type
+            : "";
+    const message = shapeError
+      ? `The issue registry has no data to show: ${shapeError}. Check the tenant's registered repository and sealed credential, then retry.`
+      : "No issue is reported by the live registry.";
+    panel.append(el("div", { class: "empty" }, el("p", { text: message })));
   } else {
     const table = el("table", { class: "table", "data-testid": "walk-issues-table" });
     table.append(

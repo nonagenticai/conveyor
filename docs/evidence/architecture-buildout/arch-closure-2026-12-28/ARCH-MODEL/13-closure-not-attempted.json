@@ -1,0 +1,6 @@
+{
+  "step": "6-closure",
+  "attempted": false,
+  "outcome": "not attempted",
+  "reason": "steps 1-5 did not all succeed: step 3b architecture.contracts_approve refused 409 (contract declares no architecture.* enacting action) and step 5 wbs.update refused 409 rebaseline_requires_change; closure requires the charter, the approved contract, the Phase-G review and the accepted WBS"
+}

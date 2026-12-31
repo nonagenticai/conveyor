@@ -3,6 +3,10 @@
 // already pages. Every write goes through the action sheet and every write refetches (SPEC §5).
 
 import { el, clear } from "../dom.js";
+import { detailUnavailable } from "./unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/evals", text: "← All evals" };
 
 /** @param {any} value @returns {any[]} */
 function rows(value) {
@@ -256,8 +260,7 @@ async function detail(ctx, id) {
       else if (activeTab === "audits") await auditsTab(host, ctx, evalRow, load);
       else await casesTab(host, ctx, evalRow, load);
     } catch (error) {
-      clear(section);
-      section.append(ctx.shell.problemPanel(error));
+      detailUnavailable(section, { back: BACK, title, reason: ctx.shell.problemPanel(error) });
     }
   }
 

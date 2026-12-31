@@ -1,0 +1,57 @@
+{
+  "acceptance_criteria": [
+    "an architecture-runway enabler is carried beside user features in the product backlog: one architecture enabler feature exists beside the user features in the same product backlog",
+    "the enabler carries a measurable nonfunctional requirement scoped to it: one measurable nonfunctional_requirement row is scoped to the enabler feature and reads back",
+    "the enabler traces to its typed architecture artefact: one trace_link joins the enabler feature to the architecture_artifact and reads back from both ends",
+    "unmeasurable, multi-scope and unknown-artefact runway writes are refused: each write is refused with no row stored and the enabler stays a feature beside user features, never a shadow backlog"
+  ],
+  "definition_of_done": {
+    "checks": [
+      "the NFR carries an ISO/IEC 25010 quality_attribute, a non-blank target and measurement, and exactly one scope",
+      "both trace ends (feature and architecture_artifact) resolve in the tenant",
+      "a blank target or measurement, a multi-scope NFR and an unknown artefact are refused with no row stored"
+    ],
+    "outputs": [
+      "one enabler feature row with enabler_kind architecture in the tranche",
+      "one measurable nonfunctional_requirement row scoped to the enabler feature",
+      "one trace_link from the enabler feature to the architecture_artifact",
+      "the read-back of the enabler, NFR and trace",
+      "the approval where required",
+      "the card"
+    ]
+  },
+  "definition_of_ready": {
+    "inputs": [
+      "the architectural decision from PR-ARCH-09",
+      "the adopted runway practice (rcda-practice.md §3)",
+      "the product backlog (the tranche) and the sprint backlog",
+      "the typed architecture_artifact the enabler builds",
+      "the ISO/IEC 25010 quality attributes"
+    ],
+    "preconditions": [
+      "a concern needs a runway improvement delivered beside user features",
+      "the enabler is a feature row carried beside user features in the same product backlog, never a shadow backlog"
+    ]
+  },
+  "description": "Create an architecture-runway enabler feature beside user features in the product and sprint backlog, give it a measurable nonfunctional_requirement and trace it to the typed architecture_artifact (PR-ARCH-10, C-02, C-19; architecture-and-pm-procedures.md §3).",
+  "id": "01a2b152-9999-719e-8a9a-492a60d45341",
+  "inspection": {
+    "kind": "checker",
+    "rule": "non_empty"
+  },
+  "key": "pr-arch-10",
+  "knowledge_pack_ref": "",
+  "lock_version": 2,
+  "outputs": [
+    "enabler_feature",
+    "nonfunctional_requirement",
+    "trace_link",
+    "read_back",
+    "approval_row",
+    "card"
+  ],
+  "runbook": false,
+  "status": "published",
+  "title": "Architecture runway",
+  "version": 1
+}

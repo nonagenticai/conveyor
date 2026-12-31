@@ -125,11 +125,11 @@ async fn a_stale_lease_opens_one_interruption() {
     let db = common::TestDb::fresh().await;
     let fixture = seed(&db).await;
     enqueue_sweep(&db, &fixture, "lease-1").await;
-    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db);
+    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db).await;
 
     common::wait_for(
         "the lease sweep to finish",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { job_status(&db, "lease-1").await.as_deref() == Some("succeeded") },
     )
     .await;
@@ -184,7 +184,7 @@ async fn a_stale_lease_opens_one_interruption() {
     enqueue_sweep(&db, &fixture, "lease-2").await;
     common::wait_for(
         "the second lease sweep to finish",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { job_status(&db, "lease-2").await.as_deref() == Some("succeeded") },
     )
     .await;

@@ -124,12 +124,16 @@ mod snapshot_outputs;
 mod t12_live_receipt;
 #[path = "tool_effect.rs"]
 mod tool_effect;
+#[path = "tranche_driver.rs"]
+mod tranche_driver;
 #[path = "upstream_token_refresh.rs"]
 mod upstream_token_refresh;
 #[path = "upstream_tokens.rs"]
 mod upstream_tokens;
 #[path = "worker_concurrency.rs"]
 mod worker_concurrency;
+#[path = "worker_ready.rs"]
+mod worker_ready;
 #[path = "youtube_upload.rs"]
 mod youtube_upload;
 

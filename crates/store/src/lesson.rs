@@ -37,9 +37,10 @@ use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, PgConnection};
 use uuid::Uuid;
 
-/// The reference kinds this build can verify. `incident` arrives with T7's incident table; a
-/// reference this build cannot resolve is refused rather than stored unverified.
-pub const EVIDENCE_KINDS: [&str; 2] = ["card", "run"];
+/// The reference kinds this build can verify. `incident` resolves to a T7 incident card — a
+/// card of the catalogue type `incident` (§9.2; §10.3 adds no incident table); a reference this
+/// build cannot resolve is refused rather than stored unverified.
+pub const EVIDENCE_KINDS: [&str; 3] = ["card", "run", "incident"];
 
 /// The lesson states a list filter may name (the 0056 CHECK, verbatim).
 pub const LESSON_STATES: [&str; 4] = ["proposed", "reviewed", "promoted", "rejected"];
@@ -53,7 +54,7 @@ const COLUMNS: &str = "id, tenant_id, programme_id, cadence_id, finding_key, sta
 /// One evidence reference as the caller named it.
 #[derive(Clone, Debug)]
 pub struct EvidenceRef {
-    /// `card` or `run`.
+    /// `card`, `run` or `incident` (an incident card of the catalogue type `incident`).
     pub kind: String,
     /// The referenced row.
     pub id: Uuid,
@@ -66,7 +67,9 @@ pub struct ResolvedEvidence {
     pub kind: String,
     /// The resolved row id.
     pub id: Uuid,
-    /// `kind:id` — the distinct identity, never a payload-supplied claim.
+    /// `kind:id` — the distinct identity, never a payload-supplied claim. An `incident`
+    /// reference anchors to its card identity (`card:<id>`), so a card cited as `card` and as
+    /// `incident` is one referenced object.
     pub anchor: String,
 }
 
@@ -190,7 +193,7 @@ pub enum LessonStoreError {
         id: Uuid,
     },
     /// A reference kind this build cannot verify.
-    #[error("evidence kind {0:?} cannot be verified by this build; use card or run")]
+    #[error("evidence kind {0:?} cannot be verified by this build; use card, run or incident")]
     EvidenceKindUnsupported(String),
     /// Fewer than two independent refs.
     #[error("a lesson needs at least two independent evidence references; counted {0}")]
@@ -255,9 +258,12 @@ pub enum LessonStoreError {
 /// The distinct independent anchors in a stored evidence array.
 ///
 /// `{"kind":"card","id":"…"}` (T8's shape), `{"card_id":"…"}` and `{"run_id":"…"}` (T10's retro
-/// shape) all resolve. A string ref (the retro shape `["retro:note-1", …]`) is anchored by its
-/// trimmed value, and any other item by its canonical JSON, so two refs naming one object —
-/// wherever they came from — are one anchor. Unrecognised items still count once each.
+/// shape) all resolve. An `incident` reference anchors to its card identity (`card:<id>`): a T7
+/// incident is a card of the catalogue type `incident` (§9.2, §10.3), so a card cited as `card`
+/// and as `incident` is one object. A string ref (the retro shape `["retro:note-1", …]`) is
+/// anchored by its trimmed value, and any other item by its canonical JSON, so two refs naming
+/// one object — wherever they came from — are one anchor. Unrecognised items still count once
+/// each.
 pub fn independent_anchors(evidence: &Value) -> Vec<String> {
     let mut anchors: Vec<String> = Vec::new();
     let items = evidence.as_array().map(Vec::as_slice).unwrap_or_default();
@@ -268,11 +274,12 @@ pub fn independent_anchors(evidence: &Value) -> Vec<String> {
                     object.get("kind").and_then(Value::as_str),
                     object.get("id").and_then(Value::as_str),
                 ) {
-                    format!(
-                        "{}:{}",
-                        kind.trim().to_ascii_lowercase(),
-                        canonical_anchor_id(id)
-                    )
+                    let kind = kind.trim().to_ascii_lowercase();
+                    let prefix = match kind.as_str() {
+                        "incident" => "card",
+                        _ => kind.as_str(),
+                    };
+                    format!("{prefix}:{}", canonical_anchor_id(id))
                 } else {
                     let named = ["card_id", "run_id", "incident_id"]
                         .into_iter()
@@ -282,7 +289,11 @@ pub fn independent_anchors(evidence: &Value) -> Vec<String> {
                                     .as_str()
                                     .map(canonical_anchor_id)
                                     .unwrap_or_else(|| value.to_string());
-                                format!("{}:{rendered}", key.trim_end_matches("_id"))
+                                let prefix = match key {
+                                    "incident_id" => "card",
+                                    other => other.trim_end_matches("_id"),
+                                };
+                                format!("{prefix}:{rendered}")
                             })
                         });
                     named.unwrap_or_else(|| format!("json:{}", item))
@@ -358,7 +369,10 @@ pub fn evidence_json(evidence: &[ResolvedEvidence]) -> Value {
 /// Resolve every claimed ref to a live row of its own kind in this tenant.
 ///
 /// A claimed `kind` is never trusted as the identity: the query is per kind, and a missing row
-/// refuses the whole proposal. Duplicate `(kind, id)` pairs collapse to one.
+/// refuses the whole proposal. `incident` resolves only to a card of the catalogue type
+/// `incident` in this tenant — T7's incident is a card, not a table (§9.2, §10.3), so an
+/// unknown, non-incident or another tenant's card is refused as `EvidenceUnknown`. Duplicate
+/// `(kind, id)` pairs — and a card cited both as `card` and as `incident` — collapse to one.
 pub async fn resolve_evidence_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -382,6 +396,19 @@ pub async fn resolve_evidence_tx(
                     .fetch_optional(&mut *conn)
                     .await?
             }
+            "incident" => {
+                sqlx::query_scalar(
+                    "SELECT c.id
+                       FROM card c
+                       JOIN card_type ct
+                         ON ct.tenant_id = c.tenant_id AND ct.id = c.card_type_id
+                      WHERE c.tenant_id = $1 AND c.id = $2 AND ct.code = 'incident'",
+                )
+                .bind(tenant.as_uuid())
+                .bind(reference.id)
+                .fetch_optional(&mut *conn)
+                .await?
+            }
             other => return Err(LessonStoreError::EvidenceKindUnsupported(other.to_owned())),
         };
         let Some(id) = found else {
@@ -390,7 +417,11 @@ pub async fn resolve_evidence_tx(
                 id: reference.id,
             });
         };
-        let anchor = format!("{kind}:{id}");
+        let anchor = if kind == "incident" {
+            format!("card:{id}")
+        } else {
+            format!("{kind}:{id}")
+        };
         if resolved.iter().any(|existing| existing.anchor == anchor) {
             continue;
         }

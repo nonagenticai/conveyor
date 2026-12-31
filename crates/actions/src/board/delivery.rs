@@ -13,9 +13,10 @@
 //! itself; it is not delivery work and is skipped here. Another card that merely shares the
 //! start card's type is not skipped: it goes through delivery admission like any other card.
 
-use conveyor_domain::TenantId;
+use conveyor_domain::{ListKind, TenantId};
 use conveyor_store as store;
 use conveyor_store::card::CardRecord;
+use conveyor_store::process::ProcessRecord;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -23,6 +24,8 @@ use uuid::Uuid;
 use crate::control::run_create::{BoundRun, card_plan_tx, create_bound_run_tx};
 use crate::control::run_error;
 use crate::invoke::{ActionError, HandlerCtx};
+use crate::process::runs::process_runs_start;
+use crate::process::views::ProcessRunStartIn;
 
 use super::projects::{START_CARD_TYPE_CODE, START_META_CARD_ID};
 use super::store_error;
@@ -33,6 +36,107 @@ const META_DELIVERY: &str = "delivery";
 const DELIVERY_STATE_STARTED: &str = "started";
 /// Run admission refused; the named reason and detail are recorded on the card.
 const DELIVERY_STATE_PENDING: &str = "pending";
+
+/// The card-type prefix of the seeded development process families (`seed/processes/types/
+/// development_*.yaml`): the card types whose moves this seam hands to a seeded process.
+const DEVELOPMENT_CARD_TYPE_PREFIX: &str = "development_";
+/// The list stage a move into the Active lane drives (`process_seed::LIST_STAGES`).
+const ACTIVE_LANE_STAGE: &str = "doing";
+/// The upper-case stage token the seeded process keys carry (`<card_type_code>.<STAGE>`).
+const ACTIVE_LANE_STAGE_KEY: &str = "DOING";
+
+/// The published seeded development process a card's type selects for the lane it just entered.
+///
+/// The selection rule is deterministic and comes from the seeded catalogue
+/// (`seed/processes/README.md` § "A type file"): a card whose type code starts with
+/// `development_` names the seeded development process family of the same code, and the process
+/// for a list stage is keyed `<card_type_code>.<STAGE>` with `list_kind = <stage>` and
+/// `card_type_id` = the card's type. Only a lane of kind `active` is wired (the `doing` stage).
+/// A card whose type names no such published process selects `None`, so its move stays exactly
+/// as it was before this seam existed.
+async fn development_process_for_lane_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    record: &CardRecord,
+    lane_kind: ListKind,
+) -> Result<Option<ProcessRecord>, ActionError> {
+    if lane_kind != ListKind::Active
+        || !record
+            .card_type_code
+            .starts_with(DEVELOPMENT_CARD_TYPE_PREFIX)
+    {
+        return Ok(None);
+    }
+    let key = format!("{}.{}", record.card_type_code, ACTIVE_LANE_STAGE_KEY);
+    let published = store::process::published_by_key_tx(&mut *tx, tenant, &key)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %key, "read the card's seeded development process");
+            ActionError::internal()
+        })?;
+    let Some(process) = published else {
+        return Ok(None);
+    };
+    // The published row must be the seeded process of this card type and this stage: a tenant
+    // key that follows the naming convention but binds another card type or list stage is not
+    // the seeded development process and starts nothing.
+    if process.card_type_id != Some(record.card.card_type_id)
+        || process.list_kind.as_deref() != Some(ACTIVE_LANE_STAGE)
+    {
+        return Ok(None);
+    }
+    Ok(Some(process))
+}
+
+/// Start the seeded development process a card's type selects when the card moves into Active.
+///
+/// The run starts through [`process_runs_start`] — the one process start seam, with the same
+/// project-start, work-package-ready, WBS-project, coach, andon, card-type and capability
+/// readiness checks every caller takes — in the move's own transaction. A card whose type names
+/// no published development process for the lane, and a card that already holds a live root run
+/// (`uq_run_live`: one live root run per card), start nothing and the move proceeds unchanged.
+/// Returns the started run id when a run started.
+pub(crate) async fn start_development_process_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    record: &CardRecord,
+    lane_kind: ListKind,
+    action: &str,
+) -> Result<Option<Uuid>, ActionError> {
+    let Some(process) =
+        development_process_for_lane_tx(&mut *tx, ctx.tenant, record, lane_kind).await?
+    else {
+        return Ok(None);
+    };
+    if store::run::live_run_for_card_tx(&mut *tx, ctx.tenant, record.card.id)
+        .await
+        .map_err(|error| run_error(error, action))?
+        .is_some()
+    {
+        return Ok(None);
+    }
+    let started = process_runs_start(
+        &mut *tx,
+        ctx.clone(),
+        ProcessRunStartIn {
+            card_id: record.card.id,
+            process_id: None,
+            process_key: Some(process.key.clone()),
+            inputs: json!({}),
+            job_binding_id: None,
+            release_hash: None,
+            parent_run_id: None,
+            step_id: None,
+            workflow_step_id: None,
+        },
+    )
+    .await?;
+    let run_id = Uuid::parse_str(&started.value.id).map_err(|error| {
+        tracing::error!(%error, "the started development run carries no uuid");
+        ActionError::internal()
+    })?;
+    Ok(Some(run_id))
+}
 
 /// What handing one moved card to delivery did.
 #[derive(Clone, Debug)]

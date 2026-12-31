@@ -1328,3 +1328,60 @@ async fn campaign_create_accepts_matching_programme_portfolio_and_model_anchors(
         "the campaign → model_element realises link is written"
     );
 }
+
+/// What `campaign.create` enforces today: both anchors are required inputs. The `campaign` table
+/// itself still allows either column to be null, and nothing checks that the project has work
+/// packages; neither is claimed here.
+// @verify=SHACC.6
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn campaign_create_requires_a_programme_and_a_project() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
+    let valid = campaign_create_input(
+        &seeded,
+        &board_id,
+        &intake_id,
+        &anchors,
+        "Required anchors campaign",
+    );
+
+    let before = campaign_anchor_counts(&pg, seeded.tenant_id).await;
+    for field in ["programme_id", "project_id"] {
+        let mut missing = valid.clone();
+        missing
+            .as_object_mut()
+            .expect("the input is an object")
+            .remove(field)
+            .expect("the valid input carries the field");
+        let mut null = valid.clone();
+        null[field] = Value::Null;
+        for (case, input) in [("missing", missing), ("null", null)] {
+            let (status, refused) = running
+                .invoke("campaign.create", TOKEN, input, None, None, None)
+                .await;
+            assert_eq!(status, 422, "{field} {case}: {refused}");
+            assert!(
+                refused.to_string().contains(field),
+                "the refusal of a {case} {field} does not name it: {refused}"
+            );
+            assert_eq!(
+                campaign_anchor_counts(&pg, seeded.tenant_id).await,
+                before,
+                "a campaign with a {case} {field} wrote a row"
+            );
+        }
+    }
+
+    // The control: the same request with both anchors is accepted, so the refusals above are
+    // about the missing anchor and nothing else.
+    let (status, created) = running
+        .invoke("campaign.create", TOKEN, valid, None, None, None)
+        .await;
+    assert_eq!(status, 201, "both anchors given: {created}");
+    assert_eq!(
+        campaign_anchor_counts(&pg, seeded.tenant_id).await.0,
+        before.0 + 1
+    );
+}

@@ -628,6 +628,43 @@ async fn issuance_refusals_use_the_captured_error_keys() {
     assert_eq!(body["detail"]["error"], "unknown_api_client");
 }
 
+/// @verify=UNLIM.9 — an app cannot mint a licence on a plan without a cap, whatever its role.
+#[tokio::test]
+async fn a_grant_only_plan_is_never_minted() {
+    let db = seeded().await;
+    for code in ["unlimited", "dev-unlimited"] {
+        sqlx::query("UPDATE plan SET code = $2 WHERE id = $1")
+            .bind(PLAN)
+            .bind(code)
+            .execute(&db.pool)
+            .await
+            .expect("plan code");
+        let app = route(
+            state(db.pool.clone(), None),
+            user(
+                &["license-admin"],
+                "operator-sub",
+                Some(TENANT),
+                Some("owner-a"),
+            ),
+        );
+        let (status, body) = send(
+            app,
+            "POST",
+            &format!("/licenses/user/{SUB}"),
+            Some(create_body()),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{code}: {body}");
+        assert_eq!(body["detail"]["error"], "plan_grant_only");
+    }
+    let licences: i64 = sqlx::query_scalar("SELECT count(*) FROM license")
+        .fetch_one(&db.pool)
+        .await
+        .expect("licences");
+    assert_eq!(licences, 0);
+}
+
 #[tokio::test]
 async fn invalid_bodies_are_fastapi_422s() {
     let db = seeded().await;

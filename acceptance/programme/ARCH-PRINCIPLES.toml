@@ -1,0 +1,304 @@
+# ARCH-PRINCIPLES — acceptance manifest (close plan P1.3 / B2 backfill, 2026-12-28).
+#
+# ARCH-PRINCIPLES — PF-1 v5 principles & citation truth — delivers the C-19 capability; requirements RQ-04, RQ-06.
+#
+# Before this file the project had no manifest: verify-project.py and the nine-gate
+# evaluator reported G1/G2/G7 "manifest unavailable: no manifest at acceptance/programme/ARCH-PRINCIPLES.toml".
+#
+# Scenarios: the A3 plan's scenario inventory records 31 prior ids for this project
+# (ARCH-CU, ARCH-CU1.1 … ARCH-CU7.4) from the 2026-12-19 prior input
+# docs/conveyor-strategy-architecture-2026-12-19/01-prior/03-app-capability-analysis.md.
+# That document is marked PRIOR INPUT — its ids are prior ids, not the issue contract,
+# and no test in the repository binds them. The canonical scenarios re-authored from it
+# (CU1.x…CU9.x, PU1.x/PU3.x, ADMP*, PGST*, BA1*, ADMC*, DATA-*, RUP-TENANT.4, C1BL.1)
+# are proved by the committed offline harnesses. By the same recorded decision as the T0
+# meta ids (conveyor#4299, P2.1) the 31 prior ARCH-CU ids are dropped from this manifest:
+# ARCH-CU, ARCH-CU1.1, ARCH-CU1.2, ARCH-CU1.3, ARCH-CU1.4, ARCH-CU1.5, ARCH-CU2.1, ARCH-CU2.2, ARCH-CU2.3, ARCH-CU2.4, ARCH-CU2.5, ARCH-CU3.1, ARCH-CU3.2, ARCH-CU3.3, ARCH-CU3.4, ARCH-CU3.5, ARCH-CU4.1, ARCH-CU4.2, ARCH-CU4.3, ARCH-CU4.4, ARCH-CU5.1, ARCH-CU5.2, ARCH-CU5.3, ARCH-CU5.4, ARCH-CU6.1, ARCH-CU6.2, ARCH-CU6.3, ARCH-CU7.1, ARCH-CU7.2, ARCH-CU7.3, ARCH-CU7.4.
+# The scenarios below are the behavioural proofs that discharge this project's gate; each
+# command runs scripts/ci/tests/arch_projects_acceptance_proof.sh <id>, which runs the
+# canonical harness (or asserts the named Rust test is defined and not #[ignore]d).
+
+[project]
+key = "ARCH-PRINCIPLES"
+name = "ARCH-PRINCIPLES — PF-1 v5 principles & citation truth"
+evidence_class = "behavioural"
+gate = "PF-1 v5 is the adopted principles catalogue (AP-01…AP-33) with a derivation and a realization for every principle, and a gate cannot be decided by the principal that requested it"
+gate_checks = ["ARCH-PRINCIPLES-project", "ARCH-PRINCIPLES-baseline", "ARCH-PRINCIPLES-contract", "ARCH-PRINCIPLES-review", "ARCH-PRINCIPLES-waivers", "ARCH-PRINCIPLES-pi-cadence", "ARCH-PRINCIPLES-wsjf", "ARCH-PRINCIPLES-demo-credits", "ARCH-PRINCIPLES-product", "ARCH-PRINCIPLES-artefact-standard", "ARCH-PRINCIPLES-rework", "ARCH-PRINCIPLES-scope-coverage"]
+
+[[check]]
+id = "ARCH-PRINCIPLES-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded; it is closed only when the measured acceptance is green"
+
+[[check]]
+id = "ARCH-PRINCIPLES-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "ARCH-PRINCIPLES-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "ARCH-PRINCIPLES-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "ARCH-PRINCIPLES-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "ARCH-PRINCIPLES-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "ARCH-PRINCIPLES-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "ARCH-PRINCIPLES-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "ARCH-PRINCIPLES-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "ARCH-PRINCIPLES-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "ARCH-PRINCIPLES-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "ARCH-PRINCIPLES-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[scenario]]
+id = "ARCHPRINCIPLES.1"
+surface = "code"
+description = "the adopted principles catalogue is PF-1 v5 (AP-01…AP-33); snapshot, SPEC §3 and the artefact agree"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.1"
+
+[[scenario]]
+id = "ARCHPRINCIPLES.2"
+surface = "code"
+description = "every AP-01…AP-33 entry has a derivation edge and an existing realization path"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.2"
+
+[[scenario]]
+id = "ARCHPRINCIPLES.3"
+surface = "code"
+description = "dual control: a distinct approver decides the artefact gate the requester opened"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.3"
+
+[[scenario]]
+id = "ARCHPRINCIPLES.4"
+surface = "code"
+description = "a model element carries a validated trace link to the operational record it governs"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.4"
+
+# ── the scope map: the project's requirements, declared outputs and deliverable ──
+
+[[scope]]
+kind = "requirement"
+id = "RQ-04"
+scenarios = ["ARCHPRINCIPLES.2", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-06"
+scenarios = ["ARCHPRINCIPLES.3", "ARCHPRINCIPLES.1"]
+
+[[scope]]
+kind = "output"
+id = "39642203-164f-5576-a858-63353598c1b3"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:project-brief"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:inception-analysis"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:architecture-analysis"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:architecture-design"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:architecture-artifact"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:statement-of-architecture-work"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:delivery-contract"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:compliance-review"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:project-wbs"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:project-baseline"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:project-registers"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:change-control"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:user-stories"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:acceptance-criteria"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:definition-of-ready"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:definition-of-done"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:evidence"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRINCIPLES:closure-review"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+# ── the approved scope baseline's WBS nodes (the frozen baseline snapshot) ──
+# scope_coverage reads every requirement, output and benefit the approved frozen baseline
+# carries: its `wbs` nodes are outputs and must map to the declared scenarios.
+
+[[scope]]
+kind = "output"
+id = "01a2b631-49f6-7851-80f3-52dc5c21b38b"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-23ea-73f0-97d5-99ac2b445fc8"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-a3a2-75b5-9ef4-319f28a55b44"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-ba79-71f6-bf67-2b16f1f39799"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-4a10-7a5c-9b23-d438cc386f54"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-3f91-7ee5-8902-30498a255185"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-aed5-7357-bf53-3bd7321e4864"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-4a2c-7375-942b-e64780138524"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-4b2b-7346-9c2e-4156e5a2bf31"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-4b44-744e-8efe-73fc0068a855"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-4b5d-757b-81f6-22e83fb1c85d"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-4b76-7650-971a-3bada08f41f9"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-4b8f-7fff-b3f2-07e578885551"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-4ba9-7017-a1aa-f5083e6adabb"
+scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]

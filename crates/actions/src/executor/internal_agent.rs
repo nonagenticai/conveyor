@@ -490,6 +490,30 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
     )
     .await?;
 
+    // ── the delivery-evidence bridge (C4, status overview 2026-12-27 §2.1) ────────────────
+    // An accepted step on a development project may carry a structured delivery-evidence
+    // output (a JSON object naming a delivery step and its typed evidence). It is recorded
+    // through the one `development_projects.record_step` / `.close` path, validated against
+    // the synced GitHub facts; a typed refusal fails the run with its class. A run on a
+    // project with no development charter, or whose output names no delivery step, is
+    // unaffected (`Ok(None)`).
+    let mut bridge_failure: Option<(String, String)> = None;
+    if gate.refusal.is_none() && gate.escalation.is_none() {
+        match crate::executor::evidence_bridge::bridge_run_output(
+            pool,
+            tenant,
+            app_key,
+            actor_id,
+            run.project_id,
+            &out.output,
+        )
+        .await
+        {
+            Ok(_) => {}
+            Err(error) => bridge_failure = Some((error.code.to_owned(), error.detail.clone())),
+        }
+    }
+
     // ── finish: the step, its judge, and the run ────────────────────────────────────────────
     let mut tx = store::begin_scoped(pool, tenant)
         .await
@@ -653,10 +677,16 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             write_back_ask_notice_tx(&mut tx, tenant, run_id, Some(approval.id), &notice).await?;
         }
         (None, None) => {
-            // `finish_succeeded` writes the ask answer from this run's last succeeded step
-            // output (`output["body"]`, the same `out.output` recorded above), so no second
-            // write-back call belongs here.
-            finish_succeeded(&mut tx, tenant, app_key, run_id).await?;
+            if let Some((class, detail)) = &bridge_failure {
+                // The generation succeeded; the delivery-evidence bridge refused its claim
+                // (e.g. `github_fact_mismatch`), so the run fails with that typed class.
+                finish_failed(&mut tx, tenant, app_key, run_id, class, detail).await?;
+            } else {
+                // `finish_succeeded` writes the ask answer from this run's last succeeded step
+                // output (`output["body"]`, the same `out.output` recorded above), so no second
+                // write-back call belongs here.
+                finish_succeeded(&mut tx, tenant, app_key, run_id).await?;
+            }
         }
     }
     tx.commit()

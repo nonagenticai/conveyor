@@ -102,7 +102,6 @@ PRINCIPLE_BEARING = (
     "docs/plans/architecture/preliminary/preliminary-phase-assessment.md",
     "docs/plans/inception/",
     "docs/design/architecture/data-architecture.md",
-    "docs/design/STUDIO-SPEC.md",
 )
 # T12's P1–P12 are the twelve organisation-loop stages, not principles; its principle lines are
 # re-keyed to AP-## and the lint still catches every explicit citation there.

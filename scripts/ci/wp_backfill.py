@@ -6,8 +6,8 @@ WHY THIS FILE EXISTS
 ADR 0043 (`docs/decisions/0043-work-package-pr-lineage.md`) settles the delivery lineage:
 programme -> tranche -> project -> work package (anchor issue `wp:<uuid>`, one PR) -> task.
 The 2026-12-26 A3 re-baseline (`docs/plans/architecture/a3-remediation-plan.json`) carries the
-80 traced projects, 294 WBS `work_package` nodes and 3,155 typed `needs` edges; the committed
-issue registry (`docs/design/data/issues.json`) carries the existing issues and their linked PRs.
+80 traced projects, 294 WBS `work_package` nodes and 3,155 typed `needs` edges; the snapshot programme's embedded
+issue registry (`docs/design/data/programme.json`) carries the existing issues and their linked PRs.
 Almost no existing unit issue carries a `wp:<uuid>` label and none names an A3 work package, so
 the honest move is a deterministic mapping of what can be inferred WITHOUT guessing, a report of
 the matched / ambiguous / unmatched sets with reasons, and an explicit, idempotent label apply
@@ -81,7 +81,7 @@ from typing import Any, Callable, Iterable
 
 SCHEMA = "wp-backfill/v1"
 DEFAULT_PLAN = "docs/plans/architecture/a3-remediation-plan.json"
-DEFAULT_ISSUES = "docs/design/data/issues.json"
+DEFAULT_ISSUES = "docs/design/data/programme.json"
 DEFAULT_REPO = "nonagenticai/conveyor"
 MIN_TOPIC_LEN = 14
 
@@ -693,6 +693,10 @@ def load_inputs(
 ) -> dict[str, Any]:
     plan = _load_json(plan_path)
     registry = _load_json(issues_path)
+    if isinstance(registry, dict) and not isinstance(registry.get("issues"), list):
+        embedded = registry.get("issue_registry")
+        if isinstance(embedded, dict):
+            registry = embedded
     if not isinstance(registry, dict) or not isinstance(registry.get("issues"), list):
         raise ValueError(f"{issues_path}: expected an issue-registry/v1 document with an issues list")
 

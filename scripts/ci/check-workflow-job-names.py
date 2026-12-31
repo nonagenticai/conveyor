@@ -39,10 +39,11 @@ from pathlib import Path
 # (ci-public.yml), `walk-gate` (walk.yml) and `web-gate` (web.yml) keep their names.
 # #3281 already folded walk.yml's and web.yml's `classify` jobs into `walk-gate` / `web-gate`,
 # so the live collisions renamed here are gate-evidence's `walk-gate` and the four `publish`
-# jobs (walk.yml's `publish` is the one kept, so only the other three move).
+# jobs (the walk's `publish` is the one kept, so only the other three move; it lives in
+# walk-live.yml since 2026-12-28, beside the live corpus whose pass it publishes).
 RENAMES = (
     ("gate-evidence.yml", "walk-gate", "gate-evidence-walk"),
-    ("design-pack-publish.yml", "publish", "design-pack-publish"),
+    ("publish-pack.yml", "publish", "publish-pack"),
     ("publish-record.yml", "publish", "publish-record"),
     ("release.yml", "publish", "release-publish"),
 )

@@ -158,3 +158,177 @@ async fn an_item_names_exactly_one_approval() {
     assert_eq!(status, 409, "{refused}");
     assert_eq!(refused["type"], "conflict", "{refused}");
 }
+
+/// @verify=MEETSEAT.6 — an approval-source meeting agenda does not list a delivery gate the
+/// meeting cannot decide, and `meetings.agenda_add` refuses one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_delivery_gate_is_not_listed_on_an_approval_agenda() {
+    let f = meetings::fixture().await;
+    let tenant = f.seeded.tenant_id;
+    let plain = meetings::approval(
+        &f.pg,
+        tenant,
+        json!([{"kind": "document", "ref": "docs/plans/T19-decision-forums.md"}]),
+    )
+    .await;
+
+    // A project-scoped development gate (no run).
+    let project_gate: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'development_projects.review', 'development', 'pending', 1,
+                 '{\"evidence\": []}'::jsonb)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the project-scoped development gate");
+
+    // A run-scoped development gate.
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status)
+         VALUES ($1, $2, 'running') RETURNING id",
+    )
+    .bind(tenant)
+    .bind(f.project_id.parse::<Uuid>().expect("project uuid"))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the run");
+    let run_gate: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, run_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, $2, 'development_projects.merge_gate', 'development', 'pending', 1,
+                 '{\"evidence\": []}'::jsonb)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(run)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the run-scoped development gate");
+
+    // A work-package `card_done` gate.
+    let delivery_type: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'delivery', 'Delivery')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label
+         RETURNING id",
+    )
+    .bind(tenant)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the delivery card type");
+    let card: Uuid = sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+         SELECT $1, b.id, $2, $3, 'Work package', 900
+           FROM board b
+          WHERE b.tenant_id = $1 AND b.project_id = $4
+          LIMIT 1
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(f.list_id)
+    .bind(delivery_type)
+    .bind(f.project_id.parse::<Uuid>().expect("project uuid"))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the work-package card");
+    let card_done: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta, card_id)
+         VALUES ($1, 'card_done', 'card_dod', 'pending', 1, '{\"evidence\": []}'::jsonb, $2)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(card)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the work-package card_done gate");
+
+    let policy = policy_with(json!([{"kind": "approval"}]), 0);
+    let meeting = meetings::schedule(&f, "board", Some(policy), None).await;
+    let meeting_id = meetings::id_of(&meeting);
+    meetings::open(&f, &meeting_id).await;
+
+    // The agenda lists only the approval the meeting can decide.
+    let detail = meetings::ok(
+        &f.running,
+        "meetings.get",
+        json!({"meeting_id": meeting_id}),
+        None,
+    )
+    .await;
+    let items = detail["agenda"].as_array().expect("agenda rows");
+    let listed: Vec<Uuid> = items
+        .iter()
+        .filter(|item| item["resolved_kind"] == "approval")
+        .map(|item| {
+            item["resolved_id"]
+                .as_str()
+                .expect("resolved id")
+                .parse()
+                .expect("uuid")
+        })
+        .collect();
+    assert_eq!(
+        listed,
+        vec![plain],
+        "a delivery gate the meeting cannot decide is not on its agenda: {detail}"
+    );
+    for gate in [project_gate, run_gate, card_done] {
+        assert!(
+            !listed.contains(&gate),
+            "gate {gate} must not be listed: {listed:?}"
+        );
+    }
+
+    // `agenda_add` refuses the same gates.
+    let (status, refused) = meetings::call(
+        &f.running,
+        "meetings.agenda_add",
+        json!({
+            "meeting_id": meeting_id,
+            "resolved_kind": "approval",
+            "resolved_id": project_gate,
+            "evidence_refs": [],
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["type"], "development_gate_meeting_unsupported",
+        "{refused}"
+    );
+
+    let (status, refused) = meetings::call(
+        &f.running,
+        "meetings.agenda_add",
+        json!({
+            "meeting_id": meeting_id,
+            "resolved_kind": "approval",
+            "resolved_id": run_gate,
+            "evidence_refs": [],
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["type"], "development_gate_meeting_unsupported",
+        "{refused}"
+    );
+
+    let (status, refused) = meetings::call(
+        &f.running,
+        "meetings.agenda_add",
+        json!({
+            "meeting_id": meeting_id,
+            "resolved_kind": "approval",
+            "resolved_id": card_done,
+            "evidence_refs": [],
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["type"], "work_package_card_done_gate", "{refused}");
+}

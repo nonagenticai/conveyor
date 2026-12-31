@@ -1,0 +1,219 @@
+{
+ "acceptance": [
+  {
+   "criterion": "Migration `0232` seeds the seven tenant-editable default capability domains and remaps the nine legacy codes; the database is the truth \u2014 the 21 active catalogue capabilities (`C-01\u2026C-10`, `C-12\u2026C-22`; catalogue defines 22, `C-11` DEFERRED) are tenant-scoped `capability` rows created and published through the existing `capabilities.*` actions with no repository seed file or importer \u2014 and `capabilities.portfolio` reads the catalogue as the planning and reporting unit.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3147 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU1.1, CU1.2, CU1.3, CU1.4, CU1.5, CU1.6, CU1.7, CU1.8, CU1.9, CU1.10, CU1.11, CU1.12) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3147.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3147\nGoal: Migration `0232` seeds the seven tenant-editable default capability domains and remaps the nine legacy codes; the database is the truth \u2014 the 21 active catalogue capabilities (`C-01\u2026C-10`, `C-12\u2026C-22`; catalogue defines 22, `C-11` DEFERRED) are tenant-scoped `capability` rows created and published through the existing `capabilities.*` actions with no repository seed file or importer \u2014 and `capabilities.portfolio` reads the catalogue as the planning and reporting unit.\nUnit: C-U1 \u00b7 Wave: 1 \u00b7 Project: ARCH-DATA \u00b7 Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU1.1 \u2014 bash scripts/ci/tests/arch_capability_catalogue.sh CU1.1\n- @verify=CU1.2 \u2014 bash scripts/ci/tests/arch_capability_catalogue.sh CU1.2\n- @verify=CU1.3 \u2014 bash scripts/ci/tests/arch_capability_catalogue.sh CU1.3\n- @verify=CU1.4 \u2014 bash scripts/ci/tests/arch_capability_catalogue.sh CU1.4\n- @verify=CU1.5 \u2014 bash scripts/ci/tests/arch_capability_catalogue.sh CU1.5\n- @verify=CU1.6 \u2014 bash scripts/ci/tests/arch_capability_catalogue.sh CU1.6\n- @verify=CU1.7 \u2014 bash scripts/ci/tests/arch_capability_catalogue.sh CU1.7\n- @verify=CU1.8 \u2014 bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8\n- @verify=CU1.9 \u2014 bash scripts/ci/tests/arch_capability_catalogue.sh CU1.9\n- @verify=CU1.10 \u2014 bash scripts/ci/tests/arch_capability_catalogue.sh CU1.10\n- @verify=CU1.11 \u2014 bash scripts/ci/tests/arch_capability_catalogue.sh CU1.11\n- @verify=CU1.12 \u2014 bash scripts/ci/tests/arch_capability_catalogue.sh CU1.12\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: records the database-is-the-truth deviation (R-12, R-14) and the remaining drop/archive work (R-15, R-16); the seed-import half is settled here by the owner decision 2026-12-20",
+ "business_value": 8,
+ "card_id": "01a29284-5a7d-7fad-a42b-d54f8e3a050e",
+ "created_at": "2026-12-20T08:16:09.217741Z",
+ "evidence": {
+  "evidence": {
+   "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+   "pr_number": 4338,
+   "scenarios": {
+    "ARCHBIZ.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.6": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "WALK-BROWSER.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    }
+   }
+  },
+  "schema": "work_package_acceptance/v1",
+  "status": "accepted",
+  "work_package_id": "01a29285-c3d5-7bb4-bd5c-80ade6d877a4"
+ },
+ "id": "01a29285-c3d5-7bb4-bd5c-80ade6d877a4",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3117",
+    "relation": "related",
+    "why": "records the database-is-the-truth deviation (R-12, R-14) and the remaining drop/archive work (R-15, R-16); the seed-import half is settled here by the owner decision 2026-12-20"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3147",
+  "issues": [
+   "#3147"
+  ],
+  "milestone": "M1",
+  "primary_issue": "#3147",
+  "project_key": "ARCH-DATA",
+  "unit": "C-U1",
+  "verify_scenarios": [
+   "CU1.1",
+   "CU1.2",
+   "CU1.3",
+   "CU1.4",
+   "CU1.5",
+   "CU1.6",
+   "CU1.7",
+   "CU1.8",
+   "CU1.9",
+   "CU1.10",
+   "CU1.11",
+   "CU1.12"
+  ],
+  "wave": 1,
+  "wp_code": "P3.M1.1"
+ },
+ "parent_id": "01a29284-5131-7813-a75e-aaac584b8498",
+ "position": 1.0,
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "risk_reduction": 5,
+ "status": "accepted",
+ "time_criticality": 6,
+ "title": "P3.M1.1 \u2014 C-U1 domain vocabulary 9\u21927 and DB-truth 21-capability catalogue (0232) (#3147)",
+ "updated_at": "2026-12-29T07:02:12.925820Z",
+ "version": 3,
+ "wsjf": 3.8
+}
+---ERR---

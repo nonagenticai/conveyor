@@ -1,0 +1,897 @@
+{
+  "items": [
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:54.214998Z",
+      "evidence": [],
+      "id": "01a2b631-035c-7946-abfa-a6c99611268b",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "preliminary"
+      },
+      "parent_id": null,
+      "position": 0.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase preliminary",
+      "updated_at": "2026-12-27T06:29:54.214998Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Work package P4.M1.1 (#3148) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Work package P4.M1.2 (#3149) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        }
+      ],
+      "body": "trace_link admits 18 end types with the trace meta column; an approved ADM artefact names the published model revision it renders, draft/stale/foreign bindings are refused at artefact create and phase advance, and the Architecture Board can decide a model subject by its published revision hash. Delivers #3148 and #3149.",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-20T08:14:51.554044Z",
+      "evidence": [],
+      "id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+      "job_size": 1,
+      "kind": "milestone",
+      "meta": {
+        "issues": [
+          "#3148",
+          "#3149"
+        ],
+        "milestone": "M1",
+        "project_key": "ARCH-MODEL"
+      },
+      "parent_id": null,
+      "position": 1.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "M1 — Model-backed ADM artefacts and trace bridge",
+      "updated_at": "2026-12-20T08:14:51.554044Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "`trace_link` admits 18 end types so a published model element and the operational rows it governs (`benefit_profile`, `programme`, `capability`, `value_stream`, `nonfunctional_requirement`, `strategy_set`, `campaign`) carry validated trace links, proven by refusal of unknown or foreign ends; the `trace_link.meta` column is added (R-17) and `trace_links.create` accepts `meta`.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3148 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU2.1, CU2.2, CU2.3, CU2.4, CU2.5, CU2.6) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3148.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3148\nGoal: `trace_link` admits 18 end types so a published model element and the operational rows it governs (`benefit_profile`, `programme`, `capability`, `value_stream`, `nonfunctional_requirement`, `strategy_set`, `campaign`) carry validated trace links, proven by refusal of unknown or foreign ends; the `trace_link.meta` column is added (R-17) and `trace_links.create` accepts `meta`.\nUnit: C-U2 · Wave: 1 · Project: ARCH-MODEL · Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU2.1 — bash scripts/ci/tests/arch_trace_ends.sh CU2.1\n- @verify=CU2.2 — bash scripts/ci/tests/arch_trace_ends.sh CU2.2\n- @verify=CU2.3 — bash scripts/ci/tests/arch_trace_ends.sh CU2.3\n- @verify=CU2.4 — bash scripts/ci/tests/arch_trace_ends.sh CU2.4\n- @verify=CU2.5 — bash scripts/ci/tests/arch_trace_ends.sh CU2.5\n- @verify=CU2.6 — bash scripts/ci/tests/arch_trace_ends.sh CU2.6\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: records R-15/R-16; the R-17 trace meta column lands in this unit per the owner decision 2026-12-20",
+      "business_value": 0,
+      "card_id": "01a29284-9cc6-75c6-b543-b6be6e27aff5",
+      "created_at": "2026-12-20T08:16:22.243651Z",
+      "evidence": [],
+      "id": "01a29285-f697-74db-8ee7-ab502082c3df",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3117",
+            "relation": "related",
+            "why": "records R-15/R-16; the R-17 trace meta column lands in this unit per the owner decision 2026-12-20"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3148",
+        "issues": [
+          "#3148"
+        ],
+        "milestone": "M1",
+        "primary_issue": "#3148",
+        "project_key": "ARCH-MODEL",
+        "unit": "C-U2",
+        "verify_scenarios": [
+          "CU2.1",
+          "CU2.2",
+          "CU2.3",
+          "CU2.4",
+          "CU2.5",
+          "CU2.6"
+        ],
+        "wave": 1,
+        "wp_code": "P4.M1.1"
+      },
+      "parent_id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+      "position": 1.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P4.M1.1 — C-U2 trace_link END_TYPES 10→18 and trace meta column (0233) (#3148)",
+      "updated_at": "2026-12-20T08:16:22.243651Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The programme Motivation/Strategy model core — COA-01…COA-07, VS-01…VS-03 with ST-01…ST-14, the 21 active capability elements, the Motivation spine and `AP-01…AP-20` — is validated and published with a `content_hash`, so C-U4's strict `campaign.create` has a published COA element without a C-U4↔C-U6 deadlock.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3151 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU9.1, CU9.2, CU9.3) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3151.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3151\nGoal: The programme Motivation/Strategy model core — COA-01…COA-07, VS-01…VS-03 with ST-01…ST-14, the 21 active capability elements, the Motivation spine and `AP-01…AP-20` — is validated and published with a `content_hash`, so C-U4's strict `campaign.create` has a published COA element without a C-U4↔C-U6 deadlock.\nUnit: C-U9 · Wave: 2 · Project: ARCH-MODEL · Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU9.1 — bash scripts/ci/tests/arch_programme_model_core.sh CU9.1\n- @verify=CU9.2 — bash scripts/ci/tests/arch_programme_model_core.sh CU9.2\n- @verify=CU9.3 — bash scripts/ci/tests/arch_programme_model_core.sh CU9.3\nDependencies (from issue contract):\n- blocked-by #3147: C-U1 — the 21 active catalogue rows/elements (`c-01`…`c-10`, `c-12`…`c-22`; `c-11` absent) come from the catalogue (`02 §6` C-U9; `UNITS.md` §1)\n- blocked-by #3148: C-U2 — trace ends admit `model_element`, `capability`, `value_stream`, `programme` for the model core (`02 §6` C-U2/C-U9; `03 §4.4`)\n- blocked-by #3149: C-U3 — model-backed artefacts and Board `subject_kind='model'` gate the published model core (`02 §6` C-U3/C-U9; `UNITS.md` §1)\n- blocked-by #3146: P-U1 — `AP-01…AP-20` elements cite the published PF-1 v5 catalogue (`02 §6` C-U9; `UNITS.md` §1)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3111: Phase B Business layer extended into C-U9/C-U6 (P-BA-01); no ordering\n- related #3119: OUT catalogue and both `OUT-04` goal edges authored before C-U9 publishes (GAP-06/GAP-08); no ordering",
+      "business_value": 0,
+      "card_id": "01a29284-b80d-73fd-aeb0-e20c955e4978",
+      "created_at": "2026-12-20T08:16:26.828322Z",
+      "evidence": [],
+      "id": "01a29286-0896-7bee-9824-e7213c6365d2",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3147",
+            "relation": "blocked-by",
+            "why": "C-U1 — the 21 active catalogue rows/elements (`c-01`…`c-10`, `c-12`…`c-22`; `c-11` absent) come from the catalogue (`02 §6` C-U9; `UNITS.md` §1)"
+          },
+          {
+            "issue": "#3148",
+            "relation": "blocked-by",
+            "why": "C-U2 — trace ends admit `model_element`, `capability`, `value_stream`, `programme` for the model core (`02 §6` C-U2/C-U9; `03 §4.4`)"
+          },
+          {
+            "issue": "#3149",
+            "relation": "blocked-by",
+            "why": "C-U3 — model-backed artefacts and Board `subject_kind='model'` gate the published model core (`02 §6` C-U3/C-U9; `UNITS.md` §1)"
+          },
+          {
+            "issue": "#3146",
+            "relation": "blocked-by",
+            "why": "P-U1 — `AP-01…AP-20` elements cite the published PF-1 v5 catalogue (`02 §6` C-U9; `UNITS.md` §1)"
+          },
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3111",
+            "relation": "related",
+            "why": "Phase B Business layer extended into C-U9/C-U6 (P-BA-01); no ordering"
+          },
+          {
+            "issue": "#3119",
+            "relation": "related",
+            "why": "OUT catalogue and both `OUT-04` goal edges authored before C-U9 publishes (GAP-06/GAP-08); no ordering"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3151",
+        "issues": [
+          "#3151"
+        ],
+        "milestone": "M2",
+        "primary_issue": "#3151",
+        "project_key": "ARCH-MODEL",
+        "unit": "C-U9",
+        "verify_scenarios": [
+          "CU9.1",
+          "CU9.2",
+          "CU9.3"
+        ],
+        "wave": 2,
+        "wp_code": "P4.M2.1"
+      },
+      "parent_id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+      "position": 1.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P4.M2.1 — C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01…AP-20) (#3151)",
+      "updated_at": "2026-12-20T08:16:26.828322Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The `strategy-architect` role skill, its Motivation/Strategy viewpoint pack and the allowlist and viewpoint tests exist, so an agent session can author models, strategy sets, campaign links and capability links under a declared allowlist with no approve or decide action.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3162 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU7.1, CU7.2, CU7.3, CU7.4) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3162.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3162\nGoal: The `strategy-architect` role skill, its Motivation/Strategy viewpoint pack and the allowlist and viewpoint tests exist, so an agent session can author models, strategy sets, campaign links and capability links under a declared allowlist with no approve or decide action.\nUnit: C-U7 · Wave: 3 · Project: ARCH-MODEL · Milestone: M3\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU7.1 — bash scripts/ci/tests/arch_strategy_architect.sh CU7.1\n- @verify=CU7.2 — bash scripts/ci/tests/arch_strategy_architect.sh CU7.2\n- @verify=CU7.3 — bash scripts/ci/tests/arch_strategy_architect.sh CU7.3\n- @verify=CU7.4 — bash scripts/ci/tests/arch_strategy_architect.sh CU7.4\nDependencies (from issue contract):\n- blocked-by #3148: C-U2 — the allowlist names `trace_links.*` for the model-element trace ends C-U2 adds (`02 §6` C-U7 depends C-U2; `03 §4.4`)\n- blocked-by #3159: C-U4 — the allowlist names `campaign.create` with the strict strategy/COA gate and anchors C-U4 adds (`02 §6` C-U7 depends C-U4; `UNITS.md` §1)\n- blocked-by #3160: C-U5 — the allowlist names `benefits.trace`, which C-U5 adds (`02 §6` C-U7 depends C-U5; `UNITS.md` §1)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3115: extends the profile with the `plateau` kind and transition/Implementation & Migration elements; touches the profile kinds the viewpoint test reads; no ordering",
+      "business_value": 0,
+      "card_id": "01a29284-d4ab-7d62-9209-759803c1c210",
+      "created_at": "2026-12-20T08:16:31.212651Z",
+      "evidence": [],
+      "id": "01a29286-19b2-78a6-a668-8caa5d7ac047",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3148",
+            "relation": "blocked-by",
+            "why": "C-U2 — the allowlist names `trace_links.*` for the model-element trace ends C-U2 adds (`02 §6` C-U7 depends C-U2; `03 §4.4`)"
+          },
+          {
+            "issue": "#3159",
+            "relation": "blocked-by",
+            "why": "C-U4 — the allowlist names `campaign.create` with the strict strategy/COA gate and anchors C-U4 adds (`02 §6` C-U7 depends C-U4; `UNITS.md` §1)"
+          },
+          {
+            "issue": "#3160",
+            "relation": "blocked-by",
+            "why": "C-U5 — the allowlist names `benefits.trace`, which C-U5 adds (`02 §6` C-U7 depends C-U5; `UNITS.md` §1)"
+          },
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3115",
+            "relation": "related",
+            "why": "extends the profile with the `plateau` kind and transition/Implementation & Migration elements; touches the profile kinds the viewpoint test reads; no ordering"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3162",
+        "issues": [
+          "#3162"
+        ],
+        "milestone": "M3",
+        "primary_issue": "#3162",
+        "project_key": "ARCH-MODEL",
+        "unit": "C-U7",
+        "verify_scenarios": [
+          "CU7.1",
+          "CU7.2",
+          "CU7.3",
+          "CU7.4"
+        ],
+        "wave": 3,
+        "wp_code": "P4.M3.1"
+      },
+      "parent_id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+      "position": 1.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P4.M3.1 — C-U7 strategy-architect skill, viewpoints and allowlist tests (#3162)",
+      "updated_at": "2026-12-20T08:16:31.212651Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:54.214998Z",
+      "evidence": [],
+      "id": "01a2b631-0376-7d30-bb2a-0bbe8243c8f4",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "a"
+      },
+      "parent_id": null,
+      "position": 1.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase a",
+      "updated_at": "2026-12-27T06:29:54.214998Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Work package P4.M2.1 (#3151) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Work package P4.M2.2 (#3160) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        }
+      ],
+      "body": "The programme Motivation/Strategy model core (COA-01…COA-07, VS-01…VS-03 with ST-01…ST-14, 21 active capability elements, Motivation spine and AP entries) is validated and published with a content_hash, and benefits.trace returns the outcome→goal→driver→principle→capability→value-stream→campaign path with benefit_link text-ref resolution or an explicit unlinked report. Delivers #3151 and #3160.",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-20T08:14:58.567980Z",
+      "evidence": [],
+      "id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+      "job_size": 1,
+      "kind": "milestone",
+      "meta": {
+        "issues": [
+          "#3151",
+          "#3160"
+        ],
+        "milestone": "M2",
+        "project_key": "ARCH-MODEL"
+      },
+      "parent_id": null,
+      "position": 2.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "M2 — Programme Motivation/Strategy model core and benefit trace",
+      "updated_at": "2026-12-20T08:14:58.567980Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "An approved ADM artefact names the published model revision it renders, a draft, stale or foreign model binding is refused at artefact create and phase advance, and the Architecture Board can decide a model subject by its published revision hash.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3149 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU3.1, CU3.2, CU3.3, CU3.4, CU3.5, CU3.6) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3149.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3149\nGoal: An approved ADM artefact names the published model revision it renders, a draft, stale or foreign model binding is refused at artefact create and phase advance, and the Architecture Board can decide a model subject by its published revision hash.\nUnit: C-U3 · Wave: 1 · Project: ARCH-MODEL · Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU3.1 — bash scripts/ci/tests/arch_model_artefacts.sh CU3.1\n- @verify=CU3.2 — bash scripts/ci/tests/arch_model_artefacts.sh CU3.2\n- @verify=CU3.3 — bash scripts/ci/tests/arch_model_artefacts.sh CU3.3\n- @verify=CU3.4 — bash scripts/ci/tests/arch_model_artefacts.sh CU3.4\n- @verify=CU3.5 — bash scripts/ci/tests/arch_model_artefacts.sh CU3.5\n- @verify=CU3.6 — bash scripts/ci/tests/arch_model_artefacts.sh CU3.6\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3114: TOGAF artifact taxonomy and metadata standard adopted in C-02/C-U3 (Table B #6); no ordering\n- related #3118: Board charter, Design Board and decision limits adopted in C-02/C-U3 (P-BA-06); no ordering",
+      "business_value": 0,
+      "card_id": "01a29284-a5da-7a08-9547-a550932bfece",
+      "created_at": "2026-12-20T08:16:24.576263Z",
+      "evidence": [],
+      "id": "01a29285-ffca-78c9-b9b5-2f20145c8c58",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3114",
+            "relation": "related",
+            "why": "TOGAF artifact taxonomy and metadata standard adopted in C-02/C-U3 (Table B #6); no ordering"
+          },
+          {
+            "issue": "#3118",
+            "relation": "related",
+            "why": "Board charter, Design Board and decision limits adopted in C-02/C-U3 (P-BA-06); no ordering"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3149",
+        "issues": [
+          "#3149"
+        ],
+        "milestone": "M1",
+        "primary_issue": "#3149",
+        "project_key": "ARCH-MODEL",
+        "unit": "C-U3",
+        "verify_scenarios": [
+          "CU3.1",
+          "CU3.2",
+          "CU3.3",
+          "CU3.4",
+          "CU3.5",
+          "CU3.6"
+        ],
+        "wave": 1,
+        "wp_code": "P4.M1.2"
+      },
+      "parent_id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+      "position": 2.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P4.M1.2 — C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model (#3149)",
+      "updated_at": "2026-12-20T08:16:24.576263Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "One `benefits.trace` read returns the outcome→goal→driver→principle→capability→value-stream→campaign path for a benefit profile, resolves `benefit_link` text references to capability and model rows or reports them `unlinked`, and reports derived campaign lead counts without storing anything.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3160 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU5.1, CU5.2, CU5.3, CU5.4, CU5.5) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3160.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3160\nGoal: One `benefits.trace` read returns the outcome→goal→driver→principle→capability→value-stream→campaign path for a benefit profile, resolves `benefit_link` text references to capability and model rows or reports them `unlinked`, and reports derived campaign lead counts without storing anything.\nUnit: C-U5 · Wave: 3 · Project: ARCH-MODEL · Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU5.1 — bash scripts/ci/tests/arch_benefits_trace.sh CU5.1\n- @verify=CU5.2 — bash scripts/ci/tests/arch_benefits_trace.sh CU5.2\n- @verify=CU5.3 — bash scripts/ci/tests/arch_benefits_trace.sh CU5.3\n- @verify=CU5.4 — bash scripts/ci/tests/arch_benefits_trace.sh CU5.4\n- @verify=CU5.5 — bash scripts/ci/tests/arch_benefits_trace.sh CU5.5\nDependencies (from issue contract):\n- blocked-by #3148: C-U2 — `trace_link` must admit the `model_element`, `benefit_profile`, `capability`, `value_stream`, `campaign` and `strategy_set` ends for the path to be writable (`02 §6` C-U5 depends C-U2; `03 §4.4`)\n- blocked-by #3159: C-U4 — the `0226` campaign/strategy_set anchors and the campaign joins supply the campaign/strategy-set path and lead counts (`02 §6` C-U5 depends C-U4; `UNITS.md` §1)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: carries R-12 (AP-04 frozen fixture instrument) and the database-is-the-truth refactor; no ordering",
+      "business_value": 0,
+      "card_id": "01a29284-c16e-7067-aac3-dcd3969dcf2f",
+      "created_at": "2026-12-20T08:16:29.007060Z",
+      "evidence": [],
+      "id": "01a29286-111d-79d1-ac9c-b85a11a7746c",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3148",
+            "relation": "blocked-by",
+            "why": "C-U2 — `trace_link` must admit the `model_element`, `benefit_profile`, `capability`, `value_stream`, `campaign` and `strategy_set` ends for the path to be writable (`02 §6` C-U5 depends C-U2; `03 §4.4`)"
+          },
+          {
+            "issue": "#3159",
+            "relation": "blocked-by",
+            "why": "C-U4 — the `0226` campaign/strategy_set anchors and the campaign joins supply the campaign/strategy-set path and lead counts (`02 §6` C-U5 depends C-U4; `UNITS.md` §1)"
+          },
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3117",
+            "relation": "related",
+            "why": "carries R-12 (AP-04 frozen fixture instrument) and the database-is-the-truth refactor; no ordering"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3160",
+        "issues": [
+          "#3160"
+        ],
+        "milestone": "M2",
+        "primary_issue": "#3160",
+        "project_key": "ARCH-MODEL",
+        "unit": "C-U5",
+        "verify_scenarios": [
+          "CU5.1",
+          "CU5.2",
+          "CU5.3",
+          "CU5.4",
+          "CU5.5"
+        ],
+        "wave": 3,
+        "wp_code": "P4.M2.2"
+      },
+      "parent_id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+      "position": 2.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P4.M2.2 — C-U5 benefits.trace read and benefit_link text-ref resolution (#3160)",
+      "updated_at": "2026-12-20T08:16:29.007060Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The Architecture destination carries a \"Motivation & Strategy\" tab that renders a published model, its elements and trace chips from rows, the programme benefit rail states `unlinked` and derives campaign/lead counts, and one Playwright spec covers empty, error, happy and one refusal.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3163 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (ARCH-CU5.1, CU8.1, ARCH-CU5.2, ARCH-CU5.3, CU8.2, CU8.3, ARCH-CU5.4, CU8.4) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3163.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3163\nGoal: The Architecture destination carries a \"Motivation & Strategy\" tab that renders a published model, its elements and trace chips from rows, the programme benefit rail states `unlinked` and derives campaign/lead counts, and one Playwright spec covers empty, error, happy and one refusal.\nUnit: C-U8 · Wave: 3 · Project: ARCH-MODEL · Milestone: M3\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=ARCH-CU5.1\n- @verify=CU8.1 — apps/web/e2e/motivation-strategy.spec.ts::CU8.1\n- @verify=ARCH-CU5.2\n- @verify=ARCH-CU5.3\n- @verify=CU8.2 — apps/web/e2e/motivation-strategy.spec.ts::CU8.2\n- @verify=CU8.3 — apps/web/e2e/motivation-strategy.spec.ts::CU8.3\n- @verify=ARCH-CU5.4\n- @verify=CU8.4 — apps/web/e2e/motivation-strategy.spec.ts::CU8.4\nDependencies (from issue contract):\n- blocked-by #3149: C-U3 — the tab renders a model-backed artefact bound to the published model revision (`UNITS.md` §1 C-U8; `06 §1` prior CU5 omitted C-U3/C-U4)\n- blocked-by #3159: C-U4 — the rail's campaign/lead counts need a linked campaign with programme/project/strategy-set anchors (`02 §6` C-U4; `00-decisions/04-consistency-audit.md` §1 R CU5 missing dep C-U4)\n- blocked-by #3160: C-U5 — the rail reads `benefits.trace` for the path and the `unlinked` state (`02 §6` C-U5; `01-prior/03` §5 CU5)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3119: authors the OUT catalogue and keeps both OUT-04 goal edges before C-U9 publishes; the tab renders that Motivation spine; no ordering",
+      "business_value": 0,
+      "card_id": "01a29284-de53-7601-a833-6dd89e8892e7",
+      "created_at": "2026-12-20T08:16:33.431962Z",
+      "evidence": [],
+      "id": "01a29286-225f-7b5a-8844-acd37b120b75",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3149",
+            "relation": "blocked-by",
+            "why": "C-U3 — the tab renders a model-backed artefact bound to the published model revision (`UNITS.md` §1 C-U8; `06 §1` prior CU5 omitted C-U3/C-U4)"
+          },
+          {
+            "issue": "#3159",
+            "relation": "blocked-by",
+            "why": "C-U4 — the rail's campaign/lead counts need a linked campaign with programme/project/strategy-set anchors (`02 §6` C-U4; `00-decisions/04-consistency-audit.md` §1 R CU5 missing dep C-U4)"
+          },
+          {
+            "issue": "#3160",
+            "relation": "blocked-by",
+            "why": "C-U5 — the rail reads `benefits.trace` for the path and the `unlinked` state (`02 §6` C-U5; `01-prior/03` §5 CU5)"
+          },
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3119",
+            "relation": "related",
+            "why": "authors the OUT catalogue and keeps both OUT-04 goal edges before C-U9 publishes; the tab renders that Motivation spine; no ordering"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3163",
+        "issues": [
+          "#3163"
+        ],
+        "milestone": "M3",
+        "primary_issue": "#3163",
+        "project_key": "ARCH-MODEL",
+        "unit": "C-U8",
+        "verify_scenarios": [
+          "ARCH-CU5.1",
+          "CU8.1",
+          "ARCH-CU5.2",
+          "ARCH-CU5.3",
+          "CU8.2",
+          "CU8.3",
+          "ARCH-CU5.4",
+          "CU8.4"
+        ],
+        "wave": 3,
+        "wp_code": "P4.M3.2"
+      },
+      "parent_id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+      "position": 2.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P4.M3.2 — C-U8 console Motivation & Strategy tab, benefit rail and Playwright (#3163)",
+      "updated_at": "2026-12-20T08:16:33.431962Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:54.214998Z",
+      "evidence": [],
+      "id": "01a2b631-0390-7d64-a272-96ee1c0e36c7",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "b"
+      },
+      "parent_id": null,
+      "position": 2.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase b",
+      "updated_at": "2026-12-27T06:29:54.214998Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Work package P4.M3.1 (#3162) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Work package P4.M3.2 (#3163) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Work package P4.M3.3 (#3164) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        }
+      ],
+      "body": "The strategy-architect skill, Motivation/Strategy viewpoints and allowlist tests exist; the console carries a Motivation & Strategy tab with rendered model, elements, trace chips and benefit rail with Playwright coverage; and the published model is bound to every active capability, value stream, campaign, benefit and strategy set with live authoring, a committed mirror and a binding-completeness check. Delivers #3162, #3163 and #3164.",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-20T08:15:05.700481Z",
+      "evidence": [],
+      "id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+      "job_size": 1,
+      "kind": "milestone",
+      "meta": {
+        "issues": [
+          "#3162",
+          "#3163",
+          "#3164"
+        ],
+        "milestone": "M3",
+        "project_key": "ARCH-MODEL"
+      },
+      "parent_id": null,
+      "position": 3.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "M3 — Strategy skill, console and model binding",
+      "updated_at": "2026-12-20T08:15:05.700481Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The published programme Motivation/Strategy model is bound to every active capability row, value stream, campaign, benefit and strategy set, with live authoring, a committed mirror hash-bound to the published revision, a binding-completeness check that reports unbound items and enforces uniqueness, model-backed Phase A/B artefact advance and `benefits.trace` over B1–B12.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3164 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU6.1, CU6.2, CU6.3, CU6.4, CU6.5, CU6.6, CU6.7, CU6.8, CU6.9) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3164.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3164\nGoal: The published programme Motivation/Strategy model is bound to every active capability row, value stream, campaign, benefit and strategy set, with live authoring, a committed mirror hash-bound to the published revision, a binding-completeness check that reports unbound items and enforces uniqueness, model-backed Phase A/B artefact advance and `benefits.trace` over B1–B12.\nUnit: C-U6 · Wave: 4 · Project: ARCH-MODEL · Milestone: M3\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU6.1 — bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1\n- @verify=CU6.2 — bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.2\n- @verify=CU6.3 — bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.3\n- @verify=CU6.4 — bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.4\n- @verify=CU6.5 — bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.5\n- @verify=CU6.6 — bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.6\n- @verify=CU6.7 — bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.7\n- @verify=CU6.8 — bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.8\n- @verify=CU6.9 — bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.9\nDependencies (from issue contract):\n- blocked-by #3151: C-U9 — publishes the programme Motivation/Strategy model core this unit binds to campaigns, benefits and strategy sets (`02 §6` C-U6; `UNITS.md` §1)\n- blocked-by #3160: C-U5 — `benefits.trace` supplies the outcome→goal→driver path read and `unlinked` reporting (`02 §6` C-U6 depends C-U5)\n- blocked-by #3162: C-U7 — the `strategy-architect` skill and allowlist govern the live authoring this unit exercises (`02 §6` C-U6 depends C-U7; `UNITS.md` §1 wave 4 after C-U7)\n- blocked-by #3159: C-U4 — strict `campaign.create` and the `0226` anchors supply the campaign→COA `realises` binding and strategy-set anchors (`02 §6` C-U6 depends C-U4)\n- blocked-by #3148: C-U2 — trace ends admit `model_element`, `capability`, `value_stream`, `strategy_set`, `campaign` and `benefit_profile` (`02 §6` C-U6 depends C-U2; `03 §4.4`)\n- blocked-by #3149: C-U3 — model-backed artefacts and Board `subject_kind='model'` gate the Phase A/B advance (`02 §6` C-U6 depends C-U3)\n- blocked-by #3147: C-U1 — the 21 active capability rows the model binds are materialised by C-U1 (`02 §6` C-U6 depends C-U1; `04 §9 MF-4`)\n- blocked-by #3146: P-U1 — the `AP-01…AP-20` elements cite the published PF-1 v5 catalogue (`UNITS.md` §1 C-U6 depends P-U1)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3111: Phase B Business layer extended into C-U9/C-U6 (P-BA-01/02/03/04/08); no ordering\n- related #3115: extends the profile with the `plateau` kind and transition/Implementation & Migration elements (Table B #7); no ordering\n- related #3117: carries R-12 (AP-04 frozen fixture instrument), R-17 (trace meta column) and the database-is-the-truth refactor; no ordering\n- related #3119: authors the OUT catalogue and both OUT-04 goal edges before C-U9 publishes; no ordering",
+      "business_value": 0,
+      "card_id": "01a29284-e730-7446-98c2-df5d6154e2c8",
+      "created_at": "2026-12-20T08:16:35.598713Z",
+      "evidence": [],
+      "id": "01a29286-2ad6-7b9b-9a90-900a405105ac",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3151",
+            "relation": "blocked-by",
+            "why": "C-U9 — publishes the programme Motivation/Strategy model core this unit binds to campaigns, benefits and strategy sets (`02 §6` C-U6; `UNITS.md` §1)"
+          },
+          {
+            "issue": "#3160",
+            "relation": "blocked-by",
+            "why": "C-U5 — `benefits.trace` supplies the outcome→goal→driver path read and `unlinked` reporting (`02 §6` C-U6 depends C-U5)"
+          },
+          {
+            "issue": "#3162",
+            "relation": "blocked-by",
+            "why": "C-U7 — the `strategy-architect` skill and allowlist govern the live authoring this unit exercises (`02 §6` C-U6 depends C-U7; `UNITS.md` §1 wave 4 after C-U7)"
+          },
+          {
+            "issue": "#3159",
+            "relation": "blocked-by",
+            "why": "C-U4 — strict `campaign.create` and the `0226` anchors supply the campaign→COA `realises` binding and strategy-set anchors (`02 §6` C-U6 depends C-U4)"
+          },
+          {
+            "issue": "#3148",
+            "relation": "blocked-by",
+            "why": "C-U2 — trace ends admit `model_element`, `capability`, `value_stream`, `strategy_set`, `campaign` and `benefit_profile` (`02 §6` C-U6 depends C-U2; `03 §4.4`)"
+          },
+          {
+            "issue": "#3149",
+            "relation": "blocked-by",
+            "why": "C-U3 — model-backed artefacts and Board `subject_kind='model'` gate the Phase A/B advance (`02 §6` C-U6 depends C-U3)"
+          },
+          {
+            "issue": "#3147",
+            "relation": "blocked-by",
+            "why": "C-U1 — the 21 active capability rows the model binds are materialised by C-U1 (`02 §6` C-U6 depends C-U1; `04 §9 MF-4`)"
+          },
+          {
+            "issue": "#3146",
+            "relation": "blocked-by",
+            "why": "P-U1 — the `AP-01…AP-20` elements cite the published PF-1 v5 catalogue (`UNITS.md` §1 C-U6 depends P-U1)"
+          },
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3111",
+            "relation": "related",
+            "why": "Phase B Business layer extended into C-U9/C-U6 (P-BA-01/02/03/04/08); no ordering"
+          },
+          {
+            "issue": "#3115",
+            "relation": "related",
+            "why": "extends the profile with the `plateau` kind and transition/Implementation & Migration elements (Table B #7); no ordering"
+          },
+          {
+            "issue": "#3117",
+            "relation": "related",
+            "why": "carries R-12 (AP-04 frozen fixture instrument), R-17 (trace meta column) and the database-is-the-truth refactor; no ordering"
+          },
+          {
+            "issue": "#3119",
+            "relation": "related",
+            "why": "authors the OUT catalogue and both OUT-04 goal edges before C-U9 publishes; no ordering"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3164",
+        "issues": [
+          "#3164"
+        ],
+        "milestone": "M3",
+        "primary_issue": "#3164",
+        "project_key": "ARCH-MODEL",
+        "unit": "C-U6",
+        "verify_scenarios": [
+          "CU6.1",
+          "CU6.2",
+          "CU6.3",
+          "CU6.4",
+          "CU6.5",
+          "CU6.6",
+          "CU6.7",
+          "CU6.8",
+          "CU6.9"
+        ],
+        "wave": 4,
+        "wp_code": "P4.M3.3"
+      },
+      "parent_id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+      "position": 3.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P4.M3.3 — C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check (#3164)",
+      "updated_at": "2026-12-20T08:16:35.598713Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:54.214998Z",
+      "evidence": [],
+      "id": "01a2b631-03aa-79c0-8c53-cfe99779a819",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "c"
+      },
+      "parent_id": null,
+      "position": 3.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase c",
+      "updated_at": "2026-12-27T06:29:54.214998Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:54.214998Z",
+      "evidence": [],
+      "id": "01a2b631-03c3-7790-9351-cf67b5897b43",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "d"
+      },
+      "parent_id": null,
+      "position": 4.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase d",
+      "updated_at": "2026-12-27T06:29:54.214998Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:54.214998Z",
+      "evidence": [],
+      "id": "01a2b631-03dd-7472-8869-95e245f4aef1",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "e"
+      },
+      "parent_id": null,
+      "position": 5.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase e",
+      "updated_at": "2026-12-27T06:29:54.214998Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:54.214998Z",
+      "evidence": [],
+      "id": "01a2b631-03f6-7ea0-b117-b035d2abf664",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "f"
+      },
+      "parent_id": null,
+      "position": 6.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase f",
+      "updated_at": "2026-12-27T06:29:54.214998Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:54.214998Z",
+      "evidence": [],
+      "id": "01a2b631-0411-7094-a57d-f5174065b6f5",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "g"
+      },
+      "parent_id": null,
+      "position": 7.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase g",
+      "updated_at": "2026-12-27T06:29:54.214998Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:54.214998Z",
+      "evidence": [],
+      "id": "01a2b631-042a-7d65-a6e3-981f0aa1be5d",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "h"
+      },
+      "parent_id": null,
+      "position": 8.0,
+      "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase h",
+      "updated_at": "2026-12-27T06:29:54.214998Z",
+      "version": 1,
+      "wsjf": 0.0
+    }
+  ]
+}

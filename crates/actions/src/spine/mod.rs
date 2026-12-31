@@ -18,6 +18,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::board::cards::cards_create;
+use crate::board::{CardCreateIn, CardCreateTraceIn};
 use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::spine::{
     ISSUE_CATEGORIES, ISSUE_SEVERITIES, PlanError, RESPONSE_CATEGORIES, WbsKind, WsjfInputs,
@@ -46,6 +48,7 @@ pub use store::spine::{
     RegisterMspFields, RegisterRecord, StakeholderPatch, StakeholderRecord, TranchePatch,
     TrancheRecord, TrancheReviewRecord, TransitionPatch, TransitionRecord, WbsPatch, WbsRecord,
 };
+pub use store::work_package_lineage::WbsDependencyRecord;
 
 /// The one event every spine mutation emits.
 pub const SPINE_CHANGED: &str = "spine.changed";
@@ -150,6 +153,26 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             "to_project",
             "self_dependency",
             "a project cannot depend on itself",
+        ),
+        PlanStoreError::Illegal(PlanError::WbsSelfDependency) => invalid(
+            "edges",
+            "self_dependency",
+            "a WBS node cannot depend on itself",
+        ),
+        PlanStoreError::Illegal(PlanError::WbsDependencyCycle { from, to }) => ActionError::new(
+            409,
+            "dependency_cycle",
+            format!("WBS dependency {from} -> {to} would close a dependency cycle"),
+        ),
+        PlanStoreError::Illegal(PlanError::WbsDependencyUnresolved { node }) => invalid(
+            "edges",
+            "wbs_dependency_unresolved",
+            format!("WBS node {node} does not exist in this tenant"),
+        ),
+        PlanStoreError::Illegal(PlanError::WbsDependencyDuplicate { to, kind }) => invalid(
+            "edges",
+            "duplicate_dependency",
+            format!("the WBS dependency {to} ({kind}) is named more than once"),
         ),
         PlanStoreError::Illegal(PlanError::BenefitDependencyCycle { from, to }) => invalid(
             "benefit_id",
@@ -322,7 +345,10 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
         PlanStoreError::Illegal(PlanError::TrancheNotReopenable { state }) => ActionError::new(
             409,
             "tranche_not_reopenable",
-            format!("the tranche is {state}; only a closed or authorised tranche can be reopened"),
+            format!(
+                "the tranche is {state}; only a closed or authorised tranche (or a planned \
+                 genesis tranche being authorised) can be reopened"
+            ),
         ),
         PlanStoreError::Illegal(PlanError::TrancheReopenApprovalMissing { approval_id }) => {
             invalid(
@@ -633,6 +659,118 @@ pub struct WbsDeleteIn {
 pub struct WbsListIn {
     /// The project whose tree is read.
     pub project_id: Uuid,
+}
+
+/// `wbs.cards_backfill` — the governed bulk backfill of work-package cards.
+///
+/// Every `work_package` WBS node of the named project (or of every project when neither id
+/// nor key is given) that carries no `card_id` gets a card on its project's first board's
+/// intake lane, carrying `meta.wbs_node_id`, and the node records the card id. A node that
+/// already carries a card is skipped, so a re-run creates nothing; `dry_run` computes the
+/// same plan and writes nothing.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WbsCardsBackfillIn {
+    /// Restrict the backfill to one project by id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
+    /// Restrict the backfill to one project by its tenant-unique key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_key: Option<String>,
+    /// Compute the plan and write nothing when true (default false).
+    #[serde(default)]
+    pub dry_run: bool,
+    /// The card type the created cards carry. Absent resolves `feature`, then
+    /// `development_feature_new`, then `delivery`, and refuses `422 card_type_required` when
+    /// the tenant carries none of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card_type_code: Option<String>,
+    /// The trace edge an architecture-governed card is born with (the same contract as
+    /// `cards.create`); a governed board or ADM-phase node with no link is refused
+    /// `409 card_trace_link_required`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trace_link: Option<CardCreateTraceIn>,
+    /// The approved change request that authorises the card link under an approved scope
+    /// baseline (`409 rebaseline_requires_change` when one exists and this is absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change_id: Option<Uuid>,
+}
+
+/// One work-package node the backfill examined.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WbsCardsBackfillNodeOut {
+    /// The WBS node id.
+    pub node_id: String,
+    /// The node's title (the card name).
+    pub title: String,
+    /// The card linked to the node, when it has one (created or already carried).
+    pub card_id: Option<String>,
+    /// `created | already_carded | would_create`.
+    pub status: String,
+}
+
+/// `wbs.cards_backfill` result.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WbsCardsBackfillOut {
+    /// Whether the run was a dry run.
+    pub dry_run: bool,
+    /// Cards created by this run (0 on a dry run).
+    pub created: usize,
+    /// Work-package nodes skipped because they already carried a card.
+    pub skipped: usize,
+    /// One row per work-package node examined, in the project's node order.
+    pub nodes: Vec<WbsCardsBackfillNodeOut>,
+}
+
+/// One typed WBS dependency edge in `wbs.dependencies_set`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WbsDependencyEdgeIn {
+    /// The prerequisite WBS node.
+    pub to: Uuid,
+    /// `needs | blocks | supersedes | informs`; `needs` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+}
+
+/// `wbs.dependencies_set` — replace one WBS node's outgoing dependency edges.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WbsDependenciesSetIn {
+    /// The dependent WBS node.
+    pub id: Uuid,
+    /// The typed outgoing edges; replaces the node's existing outgoing edges.
+    #[serde(default)]
+    pub edges: Vec<WbsDependencyEdgeIn>,
+    /// The approved change request that authorises this mutation under the project's approved
+    /// scope baseline (same guard as `wbs.update`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change_id: Option<Uuid>,
+}
+
+/// One WBS dependency edge as `wbs.dependencies_*` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WbsDependencyOut {
+    /// The row id.
+    pub id: String,
+    /// The dependent node.
+    pub from_node: String,
+    /// The prerequisite node.
+    pub to_node: String,
+    /// `blocks | needs | supersedes | informs`.
+    pub kind: String,
+    /// Free-form metadata.
+    pub meta: Value,
+    /// Creation time.
+    pub created_at: DateTime<Utc>,
+}
+
+fn wbs_dependency_out(record: &WbsDependencyRecord) -> WbsDependencyOut {
+    WbsDependencyOut {
+        id: record.id.to_string(),
+        from_node: record.from_node.to_string(),
+        to_node: record.to_node.to_string(),
+        kind: record.kind.clone(),
+        meta: record.meta.clone(),
+        created_at: record.created_at,
+    }
 }
 
 /// A baseline as `baselines.*` returns it.
@@ -1217,9 +1355,21 @@ pub struct TrancheReviewIn {
     pub delegation_ref: Uuid,
 }
 
+/// The gate a tranche review is decided under (`tranches.review`).
+pub const TRANCHE_REVIEW_GATE: &str = "tranches.review";
+
+/// The approval target of a tranche review: the exact tranche the gate authorises.
+///
+/// Shared by the `tranches.review` action's approval target and the tranche driver's review
+/// request (`apps/server/src/tranche_driver.rs`), so the gate the driver opens and the gate the
+/// action requires cannot disagree.
+pub fn tranche_review_target(tranche_id: Uuid) -> String {
+    format!("tranche/{tranche_id}/review")
+}
+
 /// `tranches.review`'s approval target: what the gate authorises, computed from the input alone.
 fn target_tranches_review(input: &TrancheReviewIn) -> Result<String, String> {
-    Ok(format!("tranche/{}/review", input.id))
+    Ok(tranche_review_target(input.id))
 }
 
 /// `tranches.update`; `If-Match` is required.
@@ -1908,6 +2058,305 @@ async fn wbs_create(
     Ok(HandlerOutput::created(wbs_out(&record)?).with_etag(etag_of(record.version)))
 }
 
+/// The typed evidence record `work_package_acceptance/v1` the `wbs.update` accepted transition
+/// requires on a `work_package` node.
+struct WorkPackageAcceptance {
+    pr_number: i64,
+    merge_sha: String,
+    scenario_ids: Vec<String>,
+}
+
+/// A git merge/commit SHA as the acceptance record and the synced facts carry it.
+fn is_merge_sha(raw: &str) -> bool {
+    (7..=64).contains(&raw.len()) && raw.chars().all(|character| character.is_ascii_hexdigit())
+}
+
+/// Every `@verify=<id>` id named by a work-package PR body, in first-seen order.
+fn verify_scenario_ids(body: &str) -> Vec<String> {
+    const MARKER: &str = "@verify=";
+    let mut ids: Vec<String> = Vec::new();
+    let mut rest = body;
+    while let Some(index) = rest.find(MARKER) {
+        rest = &rest[index + MARKER.len()..];
+        let id: String = rest
+            .chars()
+            .take_while(|character| {
+                character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-' | ':')
+            })
+            .collect();
+        if !id.is_empty() && !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+/// Parse and shape-check a `work_package_acceptance/v1` record against the node it accepts.
+fn parse_work_package_acceptance(
+    node_id: Uuid,
+    evidence: Option<&Value>,
+) -> Result<WorkPackageAcceptance, ActionError> {
+    let refusal = |code: &str, detail: String| invalid("evidence", code, detail);
+    let Some(Value::Object(record)) = evidence else {
+        return Err(refusal(
+            "work_package_acceptance_required",
+            "accepting a work package requires a typed `work_package_acceptance/v1` evidence \
+             record {work_package_id, status, evidence: {pr_number, merge_sha, scenarios}}"
+                .to_owned(),
+        ));
+    };
+    if let Some(schema) = record.get("schema") {
+        let schema = schema.as_str().unwrap_or("");
+        if schema != "work_package_acceptance/v1" {
+            return Err(refusal(
+                "work_package_acceptance_required",
+                format!("the evidence schema is {schema:?}, not `work_package_acceptance/v1`"),
+            ));
+        }
+    }
+    if !record.contains_key("work_package_id")
+        || !record.contains_key("status")
+        || !record.contains_key("evidence")
+    {
+        return Err(refusal(
+            "work_package_acceptance_required",
+            "accepting a work package requires the typed `work_package_acceptance/v1` record \
+             {work_package_id, status, evidence: {pr_number, merge_sha, scenarios}}"
+                .to_owned(),
+        ));
+    }
+    let named_id = record
+        .get("work_package_id")
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+    if named_id != Some(node_id) {
+        return Err(refusal(
+            "acceptance_wrong_work_package",
+            format!("the acceptance names work package {named_id:?}, not {node_id}"),
+        ));
+    }
+    let status = record.get("status").and_then(Value::as_str).unwrap_or("");
+    if !status.eq_ignore_ascii_case("accepted") {
+        return Err(refusal(
+            "acceptance_status_not_accepted",
+            format!("the acceptance status is {status:?}, not accepted"),
+        ));
+    }
+    let Some(Value::Object(inner)) = record.get("evidence") else {
+        return Err(refusal(
+            "acceptance_evidence_missing",
+            "acceptance requires typed evidence {pr_number, merge_sha, scenarios}".to_owned(),
+        ));
+    };
+    let pr_number = match inner.get("pr_number") {
+        Some(Value::Number(number)) => number.as_i64(),
+        Some(Value::String(text)) => text.trim().parse::<i64>().ok(),
+        _ => None,
+    }
+    .filter(|number| *number > 0);
+    let Some(pr_number) = pr_number else {
+        return Err(refusal(
+            "acceptance_pr_missing",
+            "acceptance evidence names no merged work-package PR number".to_owned(),
+        ));
+    };
+    let merge_sha = inner
+        .get("merge_sha")
+        .and_then(Value::as_str)
+        .map(|sha| sha.trim().to_ascii_lowercase())
+        .unwrap_or_default();
+    if !is_merge_sha(&merge_sha) {
+        return Err(refusal(
+            "acceptance_merge_sha_missing",
+            "acceptance evidence names no valid merge SHA".to_owned(),
+        ));
+    }
+    let Some(Value::Object(scenarios_raw)) = inner.get("scenarios") else {
+        return Err(refusal(
+            "acceptance_scenarios_missing",
+            "acceptance evidence carries no per-scenario receipts".to_owned(),
+        ));
+    };
+    if scenarios_raw.is_empty() {
+        return Err(refusal(
+            "acceptance_scenarios_missing",
+            "acceptance evidence carries no per-scenario receipts".to_owned(),
+        ));
+    }
+    let mut scenario_ids: Vec<String> = Vec::with_capacity(scenarios_raw.len());
+    for (verify_id, receipt) in scenarios_raw {
+        let verify_id = verify_id.trim();
+        if verify_id.is_empty() {
+            return Err(refusal(
+                "acceptance_scenarios_missing",
+                "a scenario receipt has an empty @verify id".to_owned(),
+            ));
+        }
+        let Value::Object(receipt) = receipt else {
+            return Err(refusal(
+                "scenario_receipt_missing",
+                format!("the receipt for scenario `{verify_id}` is not an object"),
+            ));
+        };
+        let result = receipt
+            .get("result")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        if !matches!(result.as_str(), "pass" | "passed" | "success" | "ok") {
+            return Err(refusal(
+                "scenario_receipt_failed",
+                format!("the receipt for scenario `{verify_id}` records {result:?}, not pass"),
+            ));
+        }
+        let sha = receipt
+            .get("sha")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        if sha != merge_sha {
+            return Err(refusal(
+                "scenario_receipt_sha_mismatch",
+                format!(
+                    "the receipt for scenario `{verify_id}` names sha {sha:?}, not {merge_sha}"
+                ),
+            ));
+        }
+        if !scenario_ids
+            .iter()
+            .any(|existing| existing.as_str() == verify_id)
+        {
+            scenario_ids.push(verify_id.to_owned());
+        }
+    }
+    Ok(WorkPackageAcceptance {
+        pr_number,
+        merge_sha,
+        scenario_ids,
+    })
+}
+
+/// Verify the acceptance against the tenant's synced GitHub PR facts: a merged PR at the merge
+/// SHA that carries this work package, with a receipt for every `@verify` scenario it names and
+/// no open sibling PR still delivering the work package.
+async fn check_work_package_acceptance_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    node_id: Uuid,
+    acceptance: &WorkPackageAcceptance,
+) -> Result<(), ActionError> {
+    let refusal = |code: &str, detail: String| invalid("evidence", code, detail);
+    let facts = store::work_package_lineage::pull_request_facts_by_number_tx(
+        &mut *tx,
+        ctx.tenant,
+        acceptance.pr_number,
+    )
+    .await
+    .map_err(|error| store_error(error, ctx.action))?;
+    if facts.is_empty() {
+        return Err(refusal(
+            "acceptance_pr_not_found",
+            format!(
+                "PR #{} is not among the tenant's synced GitHub pull requests",
+                acceptance.pr_number
+            ),
+        ));
+    }
+    let wp_key = node_id.to_string();
+    let wp8: String = wp_key.chars().take(8).collect();
+    let matches_wp = |fact: &store::work_package_lineage::PullRequestFact| {
+        fact.body.to_ascii_lowercase().contains(wp_key.as_str())
+            || fact
+                .head_ref
+                .to_ascii_lowercase()
+                .contains(format!("-{wp8}-").as_str())
+    };
+    let merged = facts.iter().find(|fact| {
+        fact.merged
+            && fact
+                .merge_commit_sha
+                .as_deref()
+                .is_some_and(|sha| sha.eq_ignore_ascii_case(&acceptance.merge_sha))
+    });
+    let Some(fact) = merged else {
+        if let Some(any_merged) = facts.iter().find(|fact| fact.merged) {
+            let actual_merge = any_merged
+                .merge_commit_sha
+                .as_deref()
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            if !actual_merge.is_empty() {
+                return Err(refusal(
+                    "acceptance_merge_sha_mismatch",
+                    format!(
+                        "acceptance names merge SHA {}, but PR #{} merged at {actual_merge}",
+                        acceptance.merge_sha, acceptance.pr_number
+                    ),
+                ));
+            }
+        }
+        return Err(refusal(
+            "acceptance_pr_not_merged",
+            format!(
+                "PR #{} is not merged with a merge commit SHA",
+                acceptance.pr_number
+            ),
+        ));
+    };
+    if !matches_wp(fact) {
+        return Err(refusal(
+            "acceptance_pr_wrong_wp",
+            format!(
+                "PR #{} carries no work package {node_id} identity in its body or branch",
+                acceptance.pr_number
+            ),
+        ));
+    }
+    let scenario_ids = verify_scenario_ids(&fact.body);
+    if scenario_ids.is_empty() {
+        return Err(refusal(
+            "acceptance_scenarios_absent",
+            format!(
+                "PR #{} carries no @verify scenarios to receipt",
+                acceptance.pr_number
+            ),
+        ));
+    }
+    for verify_id in &scenario_ids {
+        if !acceptance
+            .scenario_ids
+            .iter()
+            .any(|id| id.as_str() == verify_id.as_str())
+        {
+            return Err(refusal(
+                "scenario_receipt_missing",
+                format!("no acceptance receipt for scenario `{verify_id}`"),
+            ));
+        }
+    }
+    let open = store::work_package_lineage::open_pull_request_facts_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?;
+    for other in open {
+        if other.number == acceptance.pr_number {
+            continue;
+        }
+        if matches_wp(&other) {
+            return Err(refusal(
+                "acceptance_open_work_package_pr",
+                format!(
+                    "open PR #{} still delivers work package {node_id}; close or land it before \
+                     acceptance",
+                    other.number
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Edit a WBS node; `If-Match` is required.
 #[crate::action(
     name = "wbs.update",
@@ -1988,7 +2437,21 @@ async fn wbs_update(
             "status must be open, accepted or cancelled",
         ));
     }
-    if input.status.as_deref() == Some("accepted")
+    if input.status.as_deref() == Some("accepted") && current.kind == WbsKind::WorkPackage.as_str()
+    {
+        if current.status == "accepted" {
+            return Err(ActionError::new(
+                409,
+                "work_package_already_accepted",
+                format!(
+                    "work package {} is already accepted; an accepted status may not be re-applied",
+                    current.id
+                ),
+            ));
+        }
+        let acceptance = parse_work_package_acceptance(current.id, input.evidence.as_ref())?;
+        check_work_package_acceptance_tx(&mut *tx, &ctx, current.id, &acceptance).await?;
+    } else if input.status.as_deref() == Some("accepted")
         && !input.evidence.as_ref().is_some_and(carries_evidence)
         && !carries_evidence(&current.evidence)
     {
@@ -2020,6 +2483,295 @@ async fn wbs_update(
     .map_err(|error| spine_error(error, ctx.action))?;
     emit_spine_event(&mut *tx, &ctx, "wbs_node", record.id, "updated").await?;
     Ok(HandlerOutput::ok(wbs_out(&record)?).with_etag(etag_of(record.version)))
+}
+
+/// Backfill the missing work-package cards of one project, or of every project.
+///
+/// For each `work_package` WBS node with no `card_id` the action creates a card on the
+/// project's first board's intake lane (title = the node title, `meta.wbs_node_id` = the node
+/// id) and records `card_id` on the node, so a work package always names the card that
+/// executes it (SPEC_V2 §5.1, v1-p5-5) and `projects.baseline`'s `card_id` prerequisite can be
+/// met. It is idempotent: a node that already carries a card is skipped and a re-run creates
+/// nothing. `dry_run` resolves the same board, lane and card type and writes nothing.
+///
+/// Each created card goes through `cards.create`, so the card type, lane, architecture trace
+/// edge and card event are the same rules the single-card path enforces. Linking the node
+/// runs the same re-baseline guard as `wbs.update`.
+#[crate::action(
+    name = "wbs.cards_backfill",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write", "cards:write"],
+    idempotent = true,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn wbs_cards_backfill(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: WbsCardsBackfillIn,
+) -> Result<HandlerOutput<WbsCardsBackfillOut>, ActionError> {
+    let action = "wbs.cards_backfill";
+    let projects = backfill_projects(&mut *tx, ctx.tenant, &input).await?;
+    let requested_card_type = input.card_type_code.as_deref();
+    let mut out = WbsCardsBackfillOut {
+        dry_run: input.dry_run,
+        created: 0,
+        skipped: 0,
+        nodes: Vec::new(),
+    };
+    for project in &projects {
+        let records = store::spine::list_wbs_tx(&mut *tx, ctx.tenant, project.id)
+            .await
+            .map_err(|error| spine_error(error, action))?;
+        let work_packages: Vec<&WbsRecord> = records
+            .iter()
+            .filter(|node| node.kind == WbsKind::WorkPackage.as_str())
+            .collect();
+        if work_packages.is_empty() {
+            continue;
+        }
+        let cardless = work_packages
+            .iter()
+            .filter(|node| node.card_id.is_none())
+            .count();
+        // Resolve the target (board, intake lane, card type, re-baseline guard) only when there
+        // is a card-less work package to create a card for.
+        let target = if cardless > 0 {
+            Some(
+                backfill_target(
+                    &mut *tx,
+                    &ctx,
+                    project,
+                    requested_card_type,
+                    input.change_id,
+                )
+                .await?,
+            )
+        } else {
+            None
+        };
+        for node in work_packages {
+            if let Some(card_id) = node.card_id {
+                out.skipped += 1;
+                out.nodes.push(WbsCardsBackfillNodeOut {
+                    node_id: node.id.to_string(),
+                    title: node.title.clone(),
+                    card_id: Some(card_id.to_string()),
+                    status: "already_carded".to_owned(),
+                });
+                continue;
+            }
+            let Some((board_id, list_id, card_type_code)) = target.as_ref() else {
+                return Err(ActionError::internal());
+            };
+            if input.dry_run {
+                out.nodes.push(WbsCardsBackfillNodeOut {
+                    node_id: node.id.to_string(),
+                    title: node.title.clone(),
+                    card_id: None,
+                    status: "would_create".to_owned(),
+                });
+                continue;
+            }
+            let created = cards_create(
+                &mut *tx,
+                ctx.clone(),
+                CardCreateIn {
+                    board_id: *board_id,
+                    list_id: *list_id,
+                    name: node.title.clone(),
+                    description: None,
+                    card_type_code: card_type_code.clone(),
+                    due_at: None,
+                    start_at: None,
+                    parent_card_id: None,
+                    job_binding_id: None,
+                    feature_id: None,
+                    meta: Some(serde_json::json!({ "wbs_node_id": node.id.to_string() })),
+                    trace_link: input.trace_link.clone(),
+                    internal_coach_card: false,
+                    internal_system_card: false,
+                },
+            )
+            .await?
+            .value;
+            let card_id = Uuid::parse_str(&created.id).map_err(|error| {
+                tracing::error!(%error, node = %node.id, "wbs.cards_backfill: the created card id is not a uuid");
+                ActionError::internal()
+            })?;
+            let patch = WbsPatch {
+                title: None,
+                body: None,
+                status: None,
+                acceptance: None,
+                evidence: None,
+                card_id: Some(card_id),
+                inputs: None,
+                position: None,
+                parent_id: None,
+            };
+            store::spine::update_wbs_tx(&mut *tx, ctx.tenant, node.id, node.version, &patch)
+                .await
+                .map_err(|error| spine_error(error, action))?;
+            emit_spine_event(&mut *tx, &ctx, "wbs_node", node.id, "updated").await?;
+            out.created += 1;
+            out.nodes.push(WbsCardsBackfillNodeOut {
+                node_id: node.id.to_string(),
+                title: node.title.clone(),
+                card_id: Some(card_id.to_string()),
+                status: "created".to_owned(),
+            });
+        }
+    }
+    Ok(HandlerOutput::ok(out))
+}
+
+/// Resolve the projects the backfill covers: one by id, one by key, or every project in the
+/// tenant when neither is given.
+async fn backfill_projects(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    input: &WbsCardsBackfillIn,
+) -> Result<Vec<conveyor_domain::Project>, ActionError> {
+    let action = "wbs.cards_backfill";
+    let key = input
+        .project_key
+        .as_deref()
+        .map(str::trim)
+        .filter(|key| !key.is_empty());
+    if let Some(id) = input.project_id {
+        let project = store::project::get_project_tx(&mut *tx, tenant, id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such project"))?;
+        if let Some(key) = key
+            && project.key != key
+        {
+            return Err(invalid(
+                "project_key",
+                "invalid_value",
+                "project_id and project_key name different projects",
+            ));
+        }
+        return Ok(vec![project]);
+    }
+    if let Some(key) = key {
+        let project = store::project::get_project_by_key_tx(&mut *tx, tenant, key)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such project"))?;
+        return Ok(vec![project]);
+    }
+    let mut projects = Vec::new();
+    let mut after: Option<(String, Uuid)> = None;
+    loop {
+        let page = store::project::list_projects_tx(
+            &mut *tx,
+            tenant,
+            after.as_ref().map(|(key, id)| (key.as_str(), *id)),
+            200,
+        )
+        .await
+        .map_err(|error| store_error(error, action))?;
+        let Some(last) = page.last().map(|project| (project.key.clone(), project.id)) else {
+            break;
+        };
+        projects.extend(page);
+        after = Some(last);
+    }
+    Ok(projects)
+}
+
+/// Resolve the board, intake lane and card type a project's work-package cards are created on,
+/// and run the re-baseline guard before any node is linked.
+async fn backfill_target(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project: &conveyor_domain::Project,
+    requested_card_type: Option<&str>,
+    change_id: Option<Uuid>,
+) -> Result<(Uuid, Uuid, String), ActionError> {
+    let action = "wbs.cards_backfill";
+    let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let board = boards.into_iter().next().ok_or_else(|| {
+        ActionError::new(
+            409,
+            "project_board_missing",
+            format!(
+                "project {} has no board to create a work-package card on",
+                project.key
+            ),
+        )
+    })?;
+    let list_id = store::list::list_id_of_kind_tx(&mut *tx, ctx.tenant, board.id, ListKind::Intake)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "project_intake_lane_missing",
+                format!(
+                    "board {} of project {} has no intake lane to create a work-package card in",
+                    board.id, project.key
+                ),
+            )
+        })?;
+    let card_type_code = backfill_card_type_code(&mut *tx, ctx.tenant, requested_card_type).await?;
+    wbs_change_guard(&mut *tx, ctx, project.id, change_id).await?;
+    Ok((board.id, list_id, card_type_code))
+}
+
+/// The card type the backfilled cards carry: the caller's code when named, else the first
+/// common work-package card type the tenant carries.
+async fn backfill_card_type_code(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    requested: Option<&str>,
+) -> Result<String, ActionError> {
+    let action = "wbs.cards_backfill";
+    if let Some(raw) = requested {
+        let code = raw.trim();
+        if code.is_empty() {
+            return Err(invalid("card_type_code", "required", "must not be blank"));
+        }
+        let present = store::board::get_card_type_by_code_tx(&mut *tx, tenant, code)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "read the requested card type");
+                ActionError::internal()
+            })?
+            .is_some();
+        if !present {
+            return Err(invalid(
+                "card_type_code",
+                "invalid_value",
+                format!("no card type with code {code:?} exists in this tenant"),
+            ));
+        }
+        return Ok(code.to_owned());
+    }
+    for code in ["feature", "development_feature_new", "delivery"] {
+        let present = store::board::get_card_type_by_code_tx(&mut *tx, tenant, code)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "read the default card type");
+                ActionError::internal()
+            })?
+            .is_some();
+        if present {
+            return Ok(code.to_owned());
+        }
+    }
+    Err(invalid(
+        "card_type_code",
+        "card_type_required",
+        "the tenant carries none of feature, development_feature_new or delivery; name the card type in card_type_code",
+    ))
 }
 
 /// Read one WBS node.
@@ -2069,6 +2821,79 @@ async fn wbs_list(
     let items = records.iter().map(wbs_out).collect::<Result<Vec<_>, _>>()?;
     Ok(Page {
         items,
+        next_cursor: None,
+    })
+}
+
+/// Replace one WBS node's typed outgoing dependency edges; self, duplicate, unknown, unresolved
+/// and cyclic edges are refused atomically.
+#[crate::action(
+    name = "wbs.dependencies_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn wbs_dependencies_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: WbsDependenciesSetIn,
+) -> Result<HandlerOutput<Vec<WbsDependencyOut>>, ActionError> {
+    let current = store::spine::get_wbs_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such WBS node"))?;
+    wbs_change_guard(&mut *tx, &ctx, current.project_id, input.change_id).await?;
+    let mut edges: Vec<(Uuid, String)> = Vec::with_capacity(input.edges.len());
+    for edge in &input.edges {
+        let kind = edge.kind.as_deref().unwrap_or("needs").trim().to_owned();
+        if !matches!(kind.as_str(), "blocks" | "needs" | "supersedes" | "informs") {
+            return Err(invalid(
+                "edges",
+                "unknown_kind",
+                "edge kind must be blocks, needs, supersedes or informs",
+            ));
+        }
+        edges.push((edge.to, kind));
+    }
+    let records = store::work_package_lineage::set_wbs_dependencies_tx(
+        &mut *tx, ctx.tenant, input.id, &edges,
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    emit_spine_event(&mut *tx, &ctx, "wbs_node", current.id, "dependencies_set").await?;
+    Ok(HandlerOutput::ok(
+        records.iter().map(wbs_dependency_out).collect(),
+    ))
+}
+
+/// List the dependency edges touching one WBS node.
+#[crate::action(
+    name = "wbs.dependencies_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn wbs_dependencies_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IdIn,
+) -> Result<Page<WbsDependencyOut>, ActionError> {
+    let records =
+        store::work_package_lineage::list_wbs_dependencies_tx(&mut *tx, ctx.tenant, input.id)
+            .await
+            .map_err(|error| spine_error(error, ctx.action))?;
+    Ok(Page {
+        items: records.iter().map(wbs_dependency_out).collect(),
         next_cursor: None,
     })
 }
@@ -2370,7 +3195,7 @@ fn risk_missing(
 
 /// The issue register's only open state. `accepted` is a closure record (a retrospective
 /// exception), not work; `closed`/`cancelled` are terminal. The check and the action must agree
-/// on this set — `scripts/check-registers.py` names it too.
+/// on this set.
 const OPEN_ISSUE_STATE: &str = "open";
 
 /// The issue register's closed status vocabulary (#1157). `project_register_item.status` is
@@ -3746,6 +4571,47 @@ fn tranche_review_unpinned() -> ActionError {
     )
 }
 
+/// Refuse a review gate that was requested before the tranche's current round (conveyor#4617).
+///
+/// `require_approval_tx` has proved that the gate is approved for this tranche, and it stays
+/// approved after the review it was requested for.
+async fn assert_review_gate_current(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    tranche_id: Uuid,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    let Some(floor) = store::spine::tranche_gate_floor_tx(&mut *tx, ctx.tenant, tranche_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+    else {
+        return Ok(());
+    };
+    let requested_at: DateTime<Utc> =
+        sqlx::query_scalar("SELECT created_at FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(ctx.tenant.as_uuid())
+            .bind(approval_id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "tranches.review: read the gate's request time");
+                ActionError::internal()
+            })?;
+    if requested_at < floor {
+        return Err(ActionError::new(
+            409,
+            "tranche_review_approval_stale",
+            format!(
+                "approval {approval_id} was requested at {}, before the tranche was last \
+                 authorised, reopened, paused or stopped at {}; request a new {TRANCHE_REVIEW_GATE} approval",
+                requested_at.to_rfc3339(),
+                floor.to_rfc3339(),
+            ),
+        ));
+    }
+    Ok(())
+}
+
 /// Record an end-of-tranche review; evidence is mandatory.
 #[crate::action(
     name = "tranches.review",
@@ -3772,7 +4638,7 @@ async fn tranches_review(
     let approval_id = crate::control::approvals::require_approval_tx(
         &mut *tx,
         &ctx,
-        "tranches.review",
+        TRANCHE_REVIEW_GATE,
         &target,
         ctx.approval_id,
     )
@@ -3794,6 +4660,7 @@ async fn tranches_review(
         .await
         .map_err(|error| spine_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("tranche"))?;
+    assert_review_gate_current(&mut *tx, &ctx, input.id, approval_id).await?;
     let document = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
         .await
         .map_err(|error| {
@@ -6328,7 +7195,7 @@ async fn cadences_plan(
         )
         .await
         {
-            Ok(()) => {}
+            Ok(_) => {}
             Err(error) if (400..500).contains(&error.status) => {
                 let reason = error.code;
                 let detail = error.detail;

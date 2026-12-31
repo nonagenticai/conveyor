@@ -11,6 +11,10 @@
 //! [`prepare_page_spec_tx`], which sets the tenant and review status server-side. The model is
 //! deliberately document-first — no table is claimed here (P10) — and authoring reuses the
 //! existing documents family and the assets the produce/analyse/media families already write.
+//!
+//! `site.publish_page` is the legacy `/1` seam: a `site.page_spec/2` content spec is refused
+//! with [`CONTENT_SPEC_DELIVERY_LANE`] and delivered through `content.page_render`,
+//! `content.page_commit` and `content.page_open_pr` instead.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
@@ -59,6 +63,14 @@ const CONTENT_LINK_KINDS: [&str; 8] = [
 ];
 /// The content-bundle schema marker sent to the harness.
 pub const BUNDLE_SCHEMA: &str = "site.page_bundle/1";
+/// The v2 content-delivery actions a `site.page_spec/2` content spec is delivered through.
+pub const CONTENT_DELIVERY_ACTIONS: [&str; 3] = [
+    "content.page_render",
+    "content.page_commit",
+    "content.page_open_pr",
+];
+/// The typed refusal code when `site.publish_page` is handed a `site.page_spec/2` document.
+pub const CONTENT_SPEC_DELIVERY_LANE: &str = "content_spec_delivery_lane";
 /// The approval gate a page spec's review is recorded under.
 pub const PUBLISH_GATE: &str = "site.publish_page";
 /// The environment fallback naming the shared harness endpoint.
@@ -145,7 +157,11 @@ pub struct PageSpecDraft {
     pub assets: Vec<PageAsset>,
 }
 
-/// The stored page spec inside `document.meta.page_spec`.
+/// The stored legacy page spec inside `document.meta.page_spec` (`site.page_spec/1`).
+///
+/// `site.page_spec/2` content specs are stored under the same key but are delivered through the
+/// content lane (`content.page_render` → `content.page_commit` → `content.page_open_pr`); the
+/// legacy `site.publish_page` seam accepts `/1` only.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PageSpec {
@@ -1994,7 +2010,7 @@ fn harness_failure(
     })
 }
 
-/// Publish a reviewed page spec into the shared website harness through the one seam.
+/// Publish a reviewed legacy page spec into the shared website harness through the one seam.
 ///
 /// The gate is the approval primitive: an approved `site.publish_page` gate for
 /// `page_spec/<document_id>` opened after the document's latest version, decided by a principal
@@ -2003,6 +2019,11 @@ fn harness_failure(
 /// `harness_unavailable` and recorded as `web_page_spec.publish_failed` after the transaction
 /// rolls back. The document is never made public here: the harness serves the site, not the
 /// conveyor (D3, D82).
+///
+/// This seam accepts legacy `site.page_spec/1` page specs only. A `site.page_spec/2` content
+/// spec is refused with [`CONTENT_SPEC_DELIVERY_LANE`] naming the content delivery lane
+/// (`content.page_render` → `content.page_commit` → `content.page_open_pr`), which is where
+/// `/2` documents are delivered.
 #[crate::action(
     name = "site.publish_page",
     version = 1,
@@ -2041,6 +2062,30 @@ async fn site_publish(
             "the document carries no meta.page_spec; compose it as a page spec first",
         )
     })?;
+    // A `site.page_spec/2` content spec is delivered through the content lane, never through
+    // this legacy seam: refuse it before the v1 serde parse so the caller gets an actionable
+    // pointer instead of a schema mismatch. An unmarked content spec (channel/blocks, no
+    // schema) is the same shape the `/2` hook normalises, so treat it the same way.
+    let stored_schema = raw_spec.get("schema").and_then(Value::as_str);
+    let is_content_spec = stored_schema == Some(PAGE_SPEC_SCHEMA_V2)
+        || (stored_schema.is_none()
+            && (raw_spec.get("channel").is_some() || raw_spec.get("blocks").is_some()));
+    if is_content_spec {
+        let channel = raw_spec
+            .get("channel")
+            .and_then(Value::as_str)
+            .unwrap_or("unknown");
+        return Err(invalid(
+            "document_id",
+            CONTENT_SPEC_DELIVERY_LANE,
+            format!(
+                "site.publish_page publishes legacy {PAGE_SPEC_SCHEMA} page specs only; this document \
+                 is a {PAGE_SPEC_SCHEMA_V2} content spec (channel {channel:?}). Deliver it through the \
+                 content lane: render it with `content.page_render`, commit it with \
+                 `content.page_commit`, and open one pull request with `content.page_open_pr`"
+            ),
+        ));
+    }
     let spec: PageSpec = serde_json::from_value(raw_spec).map_err(|error| {
         invalid(
             "document_id",
@@ -2053,7 +2098,8 @@ async fn site_publish(
             "document_id",
             "not_a_page_spec",
             format!(
-                "the stored page spec schema is {:?}, expected {PAGE_SPEC_SCHEMA}",
+                "the stored page spec schema is {:?}, expected {PAGE_SPEC_SCHEMA}; {PAGE_SPEC_SCHEMA_V2} \
+                 content specs are delivered through content.page_render and content.page_open_pr",
                 spec.schema
             ),
         ));

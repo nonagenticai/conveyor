@@ -1,0 +1,22 @@
+{
+  "bundle_commit": "ecc8e6052034d362e815164f99bd0fcddf58b6c0",
+  "generated_at": "2026-12-27T08:55:44.640130+00:00",
+  "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+  "documents": 2261,
+  "governed_assets": 318,
+  "projects": 84,
+  "projects_by_status": {
+    "active": 79,
+    "archived": 1,
+    "draft": 2,
+    "paused": 2
+  },
+  "contracts": 406,
+  "contracts_live": 155,
+  "contracts_superseded": 170,
+  "tranches": {
+    "planned": 14,
+    "retired": 4
+  },
+  "streams_unassigned": 23
+}

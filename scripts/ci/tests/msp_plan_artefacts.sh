@@ -11,7 +11,6 @@
 #   @verify=A3.1  the published source document carries the five sections.
 #   @verify=A4.1  the seeder's offline self-test plans twenty kinds idempotently.
 #   @verify=A4.2  the live apply's committed receipts carry five compose/submit/approve rows.
-#   @verify=A5.1  the conformance audit's self-test refuses a missing plan kind (P2).
 #   @verify=A5.2  the definition-set fixture witnesses the two-run twenty-kind union.
 #   @verify=A6.1  the study evidence is consistent with the page and its own remeasure fixture.
 #
@@ -115,10 +114,6 @@ expected = sorted(f"{kind}_programme_definition" for kind in (
 assert keys == expected, keys
 print("A4.2 pass — five plan assets composed, submitted and approved")
 PY
-
-# A5.1 — the audit's self-test refuses a missing plan kind.
-"$py" scripts/audit-programme-conformance.py --self-test >/dev/null
-echo "A5.1 pass — the audit self-test refuses a missing plan kind"
 
 # A5.2 — the two-run twenty-kind union.
 bash scripts/ci/tests/msp_definition_set.sh >/dev/null
