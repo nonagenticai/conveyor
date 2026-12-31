@@ -1130,7 +1130,8 @@ impl GitHub {
             return Err(GitHubError::Validation {
                 status: 409,
                 body: format!(
-                    "pull request #{number} changes {listed} files or more, the most GitHub lists"
+                    "pull request #{number} changes {listed} files or more, the most GitHub lists; \
+                     split it"
                 ),
             });
         }
@@ -1138,7 +1139,7 @@ impl GitHub {
             return Err(GitHubError::Validation {
                 status: 409,
                 body: format!(
-                    "GitHub lists {listed} of the {} files pull request #{number} changes",
+                    "GitHub lists {listed} of the {} files pull request #{number} changes; try again",
                     before.changed_files
                 ),
             });
@@ -1146,7 +1147,7 @@ impl GitHub {
         if self.pull_identity(repo, number).await? != before {
             return Err(GitHubError::Validation {
                 status: 409,
-                body: format!("pull request #{number} moved while its files were read"),
+                body: format!("pull request #{number} moved while its files were read; try again"),
             });
         }
         Ok(PullChange {

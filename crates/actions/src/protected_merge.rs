@@ -109,13 +109,22 @@ fn unreadable(status: u16, detail: impl std::fmt::Display) -> ActionError {
 
 /// A GitHub or credential failure as a refusal: a fault that may pass is a 503, the rest a 409.
 fn unreadable_from(error: ActionError) -> ActionError {
-    let status = if error.status >= 500 { 503 } else { 409 };
-    unreadable(status, error.detail)
+    let detail = error.detail;
+    if error.status >= 500 {
+        return unreadable(503, format!("{detail}; try again"));
+    }
+    unreadable(
+        409,
+        format!(
+            "{detail}; check the pull request or branch it names, and that the repository's \
+             credential can read it (`repositories.update`)"
+        ),
+    )
 }
 
 fn database(error: impl std::fmt::Display) -> ActionError {
     tracing::error!(%error, "read the protected-path gate");
-    unreadable(503, "the stored gate could not be read")
+    unreadable(503, "the stored gate could not be read; try again")
 }
 
 /// The stored patterns; anything but a list of non-blank strings is not a gate set to trust.

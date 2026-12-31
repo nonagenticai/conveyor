@@ -566,6 +566,11 @@ pub(super) fn in_tool(server: &str, tool: &str, arguments: &Value) -> Vec<Found>
     let on_gateway = squashed(tool).ends_with("githubcall");
     let words = tokens(tool);
     found.extend(write(host, tool, arguments, &fields));
+    found.extend(
+        arguments
+            .as_object()
+            .and_then(|output| delivery(output, None)),
+    );
     inside(arguments, "", on_gateway, &words, &mut found);
     let prose = says_write(tool).is_some() || has_any(&words, PROSE) || has_any(&words, PULLS);
     in_texts(arguments, "", prose, &words, &mut found);
@@ -858,7 +863,13 @@ fn general_document(
             out.push(unpinned(tool.to_owned(), repository(&fields)));
         }
         out.extend(write(Host::Unknown, tool, arguments, &fields));
+        out.extend(
+            arguments
+                .as_object()
+                .and_then(|output| delivery(output, None)),
+        );
     }
+    out.extend(deliveries(object));
     let document = DOCUMENTS
         .iter()
         .flat_map(|key| texts(object, key))
@@ -902,6 +913,55 @@ fn general_document(
         let object = Value::Object(object.clone());
         out.extend(write(Host::Unknown, choice, &object, &fields));
     }
+}
+
+/// The writes of a delivery job: its source is committed to the branch of each output.
+fn deliveries(input: &Map<String, Value>) -> Vec<Found> {
+    // Only an inline source says which files it holds.
+    let files = input
+        .get("source")
+        .and_then(|source| source.get("files"))
+        .and_then(Value::as_array);
+    let paths: Option<Vec<String>> = files.and_then(|files| {
+        files
+            .iter()
+            .map(|file| Some(segments(file.get("path")?.as_str()?).join("/")))
+            .collect()
+    });
+    let several = input.get("outputs").and_then(Value::as_array);
+    input
+        .get("output")
+        .into_iter()
+        .chain(several.into_iter().flatten())
+        .filter_map(Value::as_object)
+        .filter_map(|output| delivery(output, paths.clone()))
+        .collect()
+}
+
+/// The write of one delivery, which commits `paths` to its `branch`. The service takes a branch
+/// only under the `branch_prefix` beside it; without a branch it makes a new one.
+fn delivery(output: &Map<String, Value>, paths: Option<Vec<String>>) -> Option<Found> {
+    let text = |name: &str| output.get(name).and_then(Value::as_str).map(str::trim);
+    text("branch_prefix")?;
+    let branch = text("branch").filter(|branch| !branch.is_empty())?;
+    // Another root changes where the files land, and pruning deletes files that are not listed.
+    let whole = output.get("root").is_none_or(Value::is_null)
+        && output
+            .get("prune")
+            .is_none_or(|prune| !prune.as_bool().unwrap_or(true));
+    Some(Found {
+        name: "delivery".to_owned(),
+        repo: text("repo").and_then(slug),
+        kind: Kind::Branch {
+            branches: vec![
+                branch
+                    .strip_prefix("refs/heads/")
+                    .unwrap_or(branch)
+                    .to_owned(),
+            ],
+            paths: paths.filter(|_| whole),
+        },
+    })
 }
 
 /// Every body of the request that `object` describes, as a document; `null` for one that is absent
@@ -1226,9 +1286,12 @@ fn phrase_writes(phrase: &[String]) -> Option<Writes> {
         .or(before.filter(|word| {
             FILE_OBJECTS.contains(&word.as_str()) || BRANCH_OBJECTS.contains(&word.as_str())
         }))
-        .or(phrase
-            .last()
-            .filter(|word| phrase[verb] == "write" && FILE_OBJECTS.contains(&word.as_str())));
+        .or(phrase.last().filter(|word| {
+            matches!(
+                phrase[verb].as_str(),
+                "append" | "insert" | "replace" | "write"
+            ) && FILE_OBJECTS.contains(&word.as_str())
+        }));
     match object.map(String::as_str) {
         // An image or a package is pushed to a registry.
         None if before.is_some_and(|word| {
@@ -1276,11 +1339,24 @@ fn write(host: Host, name: &str, arguments: &Value, fields: &[(String, String)])
     if !about_a_repository {
         return None;
     }
+    let words = tokens(name);
+    let ends_as = |verb: &str| words.last().is_some_and(|word| word == verb);
+    // A commit in a workspace stays there until it is pushed.
+    if ends_as("commit") && !names_repository && has(&["workspaceid"]) {
+        return None;
+    }
+    // A push names the local branch too, where it says which remote one it writes.
+    let mut targets = named.clone();
+    if ends_as("push") && has(&["remotebranch", "remoteref"]) {
+        targets.retain(|(key, _)| {
+            !matches!(key.as_str(), "branch" | "branchname" | "ref" | "refname")
+        });
+    }
     Some(Found {
         name: name.to_owned(),
         repo: repository(fields),
         kind: Kind::Branch {
-            branches: branches(&named)?,
+            branches: branches(&targets)?,
             paths: match writes {
                 Writes::Files => paths(&named),
                 Writes::Branch => None,
