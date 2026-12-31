@@ -128,6 +128,49 @@ async fn policy_names(pg: &support::Pg, seeded: &support::Seeded, action: &str, 
     .expect("a policy that names the approver");
 }
 
+/// Decide a gate on the engine lane, where `person_decision::enforce` does not intercept: the
+/// store's own rule (no policy row and no delegation lets a machine decide a closure) is proved.
+async fn decide_on_engine(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    actor: Uuid,
+    actor_kind: &str,
+    approval: Uuid,
+    delegation: Option<&str>,
+) -> Result<conveyor_actions::InvokeOutcome, conveyor_actions::ActionError> {
+    let mut input = json!({
+        "approval_id": approval, "decision": "approve", "note": "the evidence was read",
+    });
+    if let Some(delegation) = delegation {
+        input["delegation_ref"] = json!(delegation);
+    }
+    let request = conveyor_actions::InvokeRequest {
+        action: "approvals.decide".to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: actor,
+        actor_kind: actor_kind.to_owned(),
+        role: conveyor_auth::Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Internal,
+        request_id: Some("rid-person-decides".to_owned()),
+        trace_id: Some("trace-person-decides".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+        credential_alias: None,
+    };
+    conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request,
+    )
+    .await
+}
+
 /// Every decision row of a gate, whole.
 pub(crate) async fn decision_rows(pg: &support::Pg, gate: Uuid) -> Vec<Value> {
     sqlx::query_scalar(
@@ -217,25 +260,75 @@ async fn the_registered_kind_of_the_account_is_used() {
     );
 }
 
-/// No delegation and no policy row lets a machine decide a closure.
+/// No delegation and no policy row lets a machine decide a closure. Over MCP a closure gate is a
+/// person's decision for every caller (#4629), refused with `person_decision_required`; the
+/// store's own rule is proved on the engine lane.
 /// @verify=PERSON.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_closure_is_decided_by_a_person() {
     let (pg, running, seeded) = fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
-    for gate_name in conveyor_store::approval::CLOSURE_GATES {
+    let reviewer = support::reviewer_id(&pg).await;
+    let gates = conveyor_store::approval::CLOSURE_GATES;
+
+    // The store rule (unit 1), on the engine lane: with no policy row and no delegation, a
+    // machine is refused human_only_gate and the gate stays pending.
+    for gate_name in gates {
+        let gate = pending_gate(&pg, &seeded, gate_name).await;
+        for kind in ["agent", "service"] {
+            let refused = decide_on_engine(&pg, &seeded, reviewer, kind, gate, None)
+                .await
+                .expect_err("no policy row and no delegation lets a machine decide a closure");
+            assert_eq!(refused.status, 403, "{gate_name} by {kind}: {refused:?}");
+            assert_eq!(
+                refused.code, "human_only_gate",
+                "{gate_name} by {kind}: {refused}"
+            );
+            assert_eq!(
+                gate_state(&pg, gate).await,
+                ("pending".to_owned(), vec![]),
+                "{gate_name} by {kind}"
+            );
+        }
+    }
+
+    for gate_name in gates {
         for policy in ["agent", "service", "rule"] {
             policy_names(&pg, &seeded, gate_name, policy).await;
             let gate = pending_gate(&pg, &seeded, gate_name).await;
             for kind in ["agent", "service"] {
                 register(&pg, support::REVIEWER, kind).await;
                 for reference in [None, Some(delegation.as_str())] {
+                    // The store refusal still holds on the engine lane: a policy row or a
+                    // delegation never lets a machine decide a closure.
+                    let refused = decide_on_engine(&pg, &seeded, reviewer, kind, gate, reference)
+                        .await
+                        .expect_err("a policy row or delegation lets a machine decide a closure");
+                    assert_eq!(
+                        refused.status, 403,
+                        "{gate_name} by {kind}, policy {policy}, {reference:?}: {refused:?}"
+                    );
+                    assert_eq!(
+                        refused.code, "human_only_gate",
+                        "{gate_name} by {kind}, policy {policy}, {reference:?}: {refused}"
+                    );
+                    assert_eq!(
+                        gate_state(&pg, gate).await,
+                        ("pending".to_owned(), vec![]),
+                        "{gate_name} by {kind}, policy {policy}, {reference:?}"
+                    );
+
+                    // Over MCP the same call is refused as a person decision before the store
+                    // handler: 403 person_decision_required, with or without a delegation.
                     let (status, body) = decide(&running, gate, reference).await;
                     assert_eq!(
                         status, 403,
                         "{gate_name} by {kind}, policy {policy}, {reference:?}: {body}"
                     );
-                    assert_eq!(body["type"], "human_only_gate", "{body}");
+                    assert_eq!(
+                        body["type"], "person_decision_required",
+                        "{gate_name} by {kind}, policy {policy}, {reference:?}: {body}"
+                    );
                     assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
                 }
             }
@@ -245,6 +338,31 @@ async fn a_closure_is_decided_by_a_person() {
         let gate = pending_gate(&pg, &seeded, gate_name).await;
         let (status, body) = decide(&running, gate, Some(&delegation)).await;
         assert_eq!(status, 403, "{gate_name} as a rule: {body}");
+        assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
+    }
+
+    // Over MCP a closure gate is a person's decision for a person too: the same 403
+    // person_decision_required refusal, and the gate stays pending.
+    register(&pg, support::REVIEWER, "human").await;
+    let mut mcp = support::Mcp::connect(&running, support::REVIEWER).await;
+    for gate_name in gates {
+        let gate = pending_gate(&pg, &seeded, gate_name).await;
+        let result = mcp
+            .call(
+                "approvals_decide",
+                json!({"approval_id": gate, "decision": "approve", "note": "the evidence was read"}),
+                None,
+            )
+            .await;
+        assert_eq!(result["isError"], true, "{gate_name}: {result}");
+        assert_eq!(
+            result["structuredContent"]["status"], 403,
+            "{gate_name}: {result}"
+        );
+        assert_eq!(
+            result["structuredContent"]["type"], "person_decision_required",
+            "{gate_name}: {result}"
+        );
         assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
     }
 
