@@ -203,8 +203,9 @@ fn lines(markdown: &str) -> Vec<Line<'_>> {
     found
 }
 
-/// The fewest letters and digits a section needs to say something: a short sentence.
-const SECTION_MIN_CHARS: usize = 10;
+/// The fewest letters and digits a section needs to say something: `N/A`, `TBD` and `None` fall
+/// short, a short question does not.
+const SECTION_MIN_CHARS: usize = 5;
 
 /// The `required` headings whose section is absent from `body` or says nothing, in order.
 ///
