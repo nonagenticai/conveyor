@@ -208,6 +208,7 @@ plus the 298-package rework register in the bundle's child commit) was pinned in
 derived records were regenerated from it — claims ledger (4,455 rows / 2,716 outputs), project
 receipts and scenario runs at snapshot `8d5494d8dd`, closure-open-items ledger (142 reviews, 445
 items), shortcut register, `PROGRAMME-PROGRESS.md`, study-snapshot-2026-12-31, page §5/§7/§8,
-T13/P0 and per-project output provenance, the conformance baseline (re-accepted: 812 P0/P1
-entries) and the count/date test pins. The evidence pack is
-`docs/evidence/rework/4400/snapshot-refresh/`.
+T13/P0 and per-project output provenance and the count/date test pins. The session's 812-entry
+conformance-baseline acceptance was withdrawn by the owner on 2026-12-31 and the baseline is
+restored to origin/main's 152-entry recorded state; conformance stays honestly red where it fails.
+The evidence pack is `docs/evidence/rework/4400/snapshot-refresh/`.
