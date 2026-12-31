@@ -342,11 +342,12 @@ const PULLS: &[&str] = &[
 ];
 const MERGED_INTO: &[&str] = &["auto", "branch", "branches", "queue"];
 
-/// What tools do with a pull request that puts nothing on its base branch.
+/// What tools do with a pull request that puts nothing on its base branch. `request` is not one of
+/// them: every pull request has that word.
 const PULL_OPERATIONS: &[&str] = &[
     "add", "approve", "assign", "close", "comment", "convert", "create", "dismiss", "draft",
-    "edit", "label", "lock", "mark", "open", "ready", "remove", "reopen", "reply", "request",
-    "resolve", "review", "submit", "unassign", "unlock", "update",
+    "edit", "label", "lock", "mark", "open", "ready", "remove", "reopen", "reply", "resolve",
+    "review", "submit", "unassign", "unlock", "update",
 ];
 
 /// Words that make a phrase with `merge` in it something else: a read, or the undoing of a merge.
@@ -1005,7 +1006,11 @@ fn general_document(
             collect_fields(&Value::Object(object.clone()), &mut fields);
         }
         if says_merge(choice, has_any(carrier, PULLS) || names_a_pull(&fields)) {
-            out.push(unpinned(choice.to_owned(), repository(&fields)));
+            let found = unpinned(choice.to_owned(), repository(&fields));
+            // One that the gateway may not know is judged there as well.
+            if !out.contains(&found) {
+                out.push(found);
+            }
             return;
         }
         let object = Value::Object(object.clone());

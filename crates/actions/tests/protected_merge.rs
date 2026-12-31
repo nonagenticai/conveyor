@@ -1295,6 +1295,7 @@ async fn two_names_of_one_repository_keep_both_lists() {
     f.stub.set(|state| state.renamed = Vec::new());
     let (status, merged) = merge(SITE).await;
     assert_eq!(status, 200, "{merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
     f.expect_protected(&merge("acme/web").await, &["guides/a.md"]);
 }
 
