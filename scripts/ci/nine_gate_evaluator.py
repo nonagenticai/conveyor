@@ -685,245 +685,211 @@ def _load_verify_project():
     return module
 
 
-def _register_row_is_live(row: dict[str, Any]) -> bool:
-    """The engine's `register_row_is_live` (crates/actions/src/programme.rs).
+# The register, package and scope rules below mirror crates/actions/src/programme.rs (anchor #4725)
+# over the snapshot's own rows.
 
-    A row with no substantive body (trimmed empty) is not live; risk `accepted` stays live
-    (Part 3 ruling 2026-12-31, corrected).
-    """
-    if not str(row.get("body") or "").strip():
-        return False
-    status = str(row.get("status") or "").strip().lower()
-    if status in ("archived", "closed", "cancelled", "retired"):
-        return False
-    kind = str(row.get("kind") or "")
-    if kind == "risk":
-        return status in ("open", "assessed", "mitigating", "accepted")
-    if kind == "issue":
-        return status == "open"
-    return bool(status)
+_REGISTER_KINDS = {
+    "risk": "risks",
+    "issue": "issues",
+    "assumption": "assumptions",
+    "dependency": "dependencies",
+}
+_SETTLED_REGISTER_STATUSES = {
+    "risk": {"closed", "mitigated", "cancelled", "archived", "retired"},
+    "issue": {"closed", "accepted", "cancelled", "archived", "retired"},
+}
+_SETTLED_OTHER = {"accepted", "met", "satisfied", "closed", "cancelled", "archived", "retired"}
 
 
-def _baseline_plan_problem(snapshot: Any) -> str | None:
-    """H4 (anchor #4725): an approved baseline must freeze a plan holding a work package and
-    a deliverable. An empty `register` snapshot is not a problem."""
-    if not isinstance(snapshot, dict):
-        return "the snapshot holds no plan"
-    nodes = snapshot.get("wbs")
-    if not isinstance(nodes, list) or not nodes:
-        return "the snapshot's wbs is empty"
-    kinds = {str(node.get("kind") or "") for node in nodes if isinstance(node, dict)}
-    gaps = [
-        label
-        for kind, label in (
-            ("work_package", "no work_package node"),
-            ("deliverable", "no deliverable node"),
-        )
-        if kind not in kinds
-    ]
-    if not gaps:
-        return None
-    return " and ".join(gaps) + " in the snapshot's wbs"
+def _lowered(value: Any) -> str:
+    return str(value or "").strip().lower()
 
 
-def _json_value_is_empty(value: Any) -> bool:
-    if value is None:
-        return True
-    if isinstance(value, str):
-        return not value.strip()
-    if isinstance(value, list):
-        return all(_json_value_is_empty(item) for item in value)
-    if isinstance(value, dict):
-        return all(_json_value_is_empty(item) for item in value.values())
-    return False
+def _register_row_is_open(row: dict[str, Any]) -> bool:
+    """`register_row_is_open`: the status is not one of the kind's settled ones."""
+    settled = _SETTLED_REGISTER_STATUSES.get(str(row.get("kind")), _SETTLED_OTHER)
+    return _lowered(row.get("status")) not in settled
 
 
-def _compliance_review_is_empty(findings: Any, evidence: Any) -> bool:
-    """H6 (anchor #4725): a review with no findings and no evidence beyond the delegation."""
-    if not _json_value_is_empty(findings):
-        return False
-    if isinstance(evidence, dict):
-        return not any(
-            key != "delegation_ref" and not _json_value_is_empty(value)
-            for key, value in evidence.items()
-        )
-    return True
+def _register_row_satisfies(row: dict[str, Any]) -> bool:
+    """`register_row_satisfies`: a settled row with text, not archived or retired."""
+    return (
+        bool(str(row.get("body") or "").strip())
+        and not _register_row_is_open(row)
+        and _lowered(row.get("status")) not in ("archived", "retired")
+    )
 
 
-def _change_row_is_approved(row: dict[str, Any]) -> bool:
-    return str(row.get("status") or "").strip().lower() in ("approved", "accepted")
+def _line_states_no_register_rows(line: str, kind: str) -> bool:
+    """`line_states_no_register_rows`: the line says the project had no row of this kind."""
+    padded = " " + " ".join(re.findall(r"[a-z0-9]+", line.lower())) + " "
+    plural = _REGISTER_KINDS[kind]
+    phrases = [f"no {kind} row", f"no {kind} rows", f"no open {plural} rows"]
+    phrases += [f"no open {kind} row", f"no open {kind} rows"]
+    for name in (kind, plural):
+        phrases += [f"no open {name}", f"no {name} recorded", f"{name} none"]
+        phrases += [f"none recorded for {name}", f"none recorded for the {name}"]
+        phrases += [f"none for {name}", f"none for the {name}"]
+    return any(f" {phrase} " in padded for phrase in phrases)
 
 
-def _change_covers_node_ids(row: dict[str, Any]) -> set[str]:
-    meta = row.get("meta") if isinstance(row.get("meta"), dict) else {}
-    ids = meta.get("covers_node_ids")
-    if not isinstance(ids, list):
-        return set()
-    return {str(item).strip().lower() for item in ids if str(item).strip()}
-
-
-def _wbs_closure_problems(wbs_nodes: list[dict], changes: list[dict]) -> list[str]:
-    """H2 (anchor #4725): open work packages, non-accepted deliverables, and cancelled nodes
-    without an approved change naming them."""
+def _register_problems(rows: list[dict[str, Any]], review_lines: list[str]) -> list[str]:
+    """Open rows, and each kind with no settled row and no statement that there were none."""
     problems: list[str] = []
-    wbs = [node for node in wbs_nodes if isinstance(node, dict)]
-    if not any(
-        str(node.get("kind")) == "deliverable" and str(node.get("status")) == "accepted"
-        for node in wbs
-    ):
-        problems.append("the project has no accepted deliverable")
-    approved_changes = [
-        row for row in changes if isinstance(row, dict) and _change_row_is_approved(row)
-    ]
-
-    def done(node: dict) -> bool:
-        status = str(node.get("status") or "").strip().lower()
-        if status == "accepted":
-            return True
-        if status == "cancelled":
-            node_id = str(node.get("id") or "").strip().lower()
-            return bool(node_id) and any(
-                node_id in _change_covers_node_ids(row) for row in approved_changes
+    for kind in _REGISTER_KINDS:
+        of_kind = [row for row in rows if str(row.get("kind")) == kind]
+        open_rows = [row for row in of_kind if _register_row_is_open(row)]
+        if open_rows:
+            listed = ", ".join(
+                f"{row.get('code') or row.get('title')} ({row.get('id')}, status {row.get('status')!r})"
+                for row in open_rows
             )
-        return False
-
-    for kind, code in (
-        ("work_package", "closure_work_package_open"),
-        ("deliverable", "closure_deliverable_open"),
-    ):
-        for node in wbs:
-            if str(node.get("kind")) == kind and not done(node):
-                problems.append(
-                    f"{code}: {kind} {node.get('id')} (status {node.get('status')}) is not done"
-                )
+            problems.append(f"the project holds open {kind} register rows ({listed})")
+        elif not any(_register_row_satisfies(row) for row in of_kind) and not any(
+            _line_states_no_register_rows(line, kind) for line in review_lines
+        ):
+            problems.append(
+                f"the project has no {kind} register row with text, and no closure review states "
+                "that there were none"
+            )
     return problems
 
 
-def _baseline_scope_ids(snapshot: Any) -> set[str]:
-    if not isinstance(snapshot, dict):
-        return set()
-    return {
-        str(node.get("id")).strip().lower()
-        for node in snapshot.get("wbs") or []
-        if isinstance(node, dict)
-        and str(node.get("kind")) in ("work_package", "deliverable")
-        and node.get("id")
-    }
+def _node_ids(values: Any) -> set[str]:
+    return {_lowered(value) for value in values if _lowered(value)}
 
 
-def _current_scope_ids(wbs_nodes: list[dict]) -> set[str]:
-    return {
-        str(node.get("id")).strip().lower()
-        for node in wbs_nodes
-        if isinstance(node, dict)
-        and str(node.get("kind")) in ("work_package", "deliverable")
-        and node.get("id")
-    }
+def _scope_node_ids(nodes: Any) -> set[str]:
+    """The work-package and deliverable ids of a plan; phases are not scope."""
+    return _node_ids(
+        node.get("id")
+        for node in (nodes if isinstance(nodes, list) else [])
+        if isinstance(node, dict) and str(node.get("kind")) in ("work_package", "deliverable")
+    )
 
 
-def _scope_change_uncovered_problem(
-    wbs_nodes: list[dict],
-    baselines: list[dict],
-    changes: list[dict],
-    approvals: list[dict],
-) -> str | None:
-    """H5 (anchor #4725): the scope drift must be covered by an approved change naming every
-    differing node id, or by a compliant newer scope baseline naming the change."""
-    approved_scope = [
-        row
-        for row in baselines
-        if isinstance(row, dict) and str(row.get("kind")) == "scope" and row.get("approved_by")
-    ]
-    if not approved_scope:
-        return None
-    approved_scope.sort(
+def _approved_changes(
+    registers: list[dict[str, Any]], approvals: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """`approved_changes_tx`: one entry per approved `change` gate, with the ids it covers. The
+    register row's own status and text approve and cover nothing."""
+    rows = {str(row.get("id")): row for row in registers if str(row.get("kind")) == "change"}
+    changes = []
+    for gate in approvals:
+        meta = gate.get("meta") if isinstance(gate.get("meta"), dict) else {}
+        row = rows.get(str(meta.get("change_id") or ""))
+        if row is None or gate.get("gate") != "change" or gate.get("status") != "approved":
+            continue
+        covers = meta.get("covers_node_ids")
+        changes.append(
+            {
+                "id": str(row.get("id")),
+                "baseline_ref": str(row.get("baseline_ref") or ""),
+                "covers": _node_ids(covers if isinstance(covers, list) else []),
+            }
+        )
+    return changes
+
+
+def _wbs_closure_problems(
+    wbs: list[dict[str, Any]], changes: list[dict[str, Any]]
+) -> list[str]:
+    """Each work package and deliverable that is neither accepted nor cancelled under an approved
+    change covering it."""
+    covered = set().union(*(change["covers"] for change in changes))
+    problems: list[str] = []
+    for node in wbs:
+        kind, status = str(node.get("kind")), _lowered(node.get("status"))
+        if kind not in ("work_package", "deliverable") or status == "accepted":
+            continue
+        if status == "cancelled" and _lowered(node.get("id")) in covered:
+            continue
+        problems.append(f"the {kind} {node.get('id')} is not done (status {node.get('status')})")
+    return problems
+
+
+def _latest_first(baselines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The approved baselines, newest first."""
+    return sorted(
+        (row for row in baselines if row.get("approved_by")),
         key=lambda row: (str(row.get("taken_at") or ""), str(row.get("id") or "")),
         reverse=True,
     )
-    scope = approved_scope[0]
+
+
+def _scope_change_problem(
+    wbs: list[dict[str, Any]],
+    baselines: list[dict[str, Any]],
+    changes: list[dict[str, Any]],
+    approvals: list[dict[str, Any]],
+) -> tuple[str, str]:
+    """`scope_change_uncovered_tx`: `(verdict, reason)`.
+
+    UNKNOWN when a re-baseline names no change on its approval request and the snapshot does not
+    carry the baseline row's own `change_id`, which the engine also reads.
+    """
+    scopes = _latest_first([row for row in baselines if str(row.get("kind")) == "scope"])
+    if not scopes:
+        return PASS, ""
+    newest = scopes[0]
     previous = next(
-        (
-            row
-            for row in approved_scope[1:]
-            if str(row.get("taken_at") or "") < str(scope.get("taken_at") or "")
-        ),
+        (r for r in scopes[1:] if str(r.get("taken_at") or "") < str(newest.get("taken_at") or "")),
         None,
     )
-    scope_ids = _baseline_scope_ids(scope.get("snapshot"))
-    current = _current_scope_ids(wbs_nodes)
-    approved_changes = [
-        row for row in changes if isinstance(row, dict) and _change_row_is_approved(row)
-    ]
+    current = _scope_node_ids(wbs)
 
-    def tied(row: dict, baseline_id: str) -> bool:
-        if str(row.get("baseline_ref") or "") == baseline_id:
-            return True
-        meta = row.get("meta") if isinstance(row.get("meta"), dict) else {}
-        return str(meta.get("baseline_id") or "") == baseline_id
+    def planned(baseline: dict[str, Any]) -> set[str]:
+        frozen = baseline.get("snapshot")
+        return _scope_node_ids(frozen.get("wbs") if isinstance(frozen, dict) else None)
 
+    def tied(change: dict[str, Any], baseline: dict[str, Any]) -> bool:
+        return change["baseline_ref"] == str(baseline.get("id")) or (
+            baseline.get("change_id") is not None and change["id"] == str(baseline["change_id"])
+        )
+
+    reference, undecided = newest, False
     if previous is not None:
-        compliant = False
-        if current <= scope_ids:
-            gates = sorted(
-                (
-                    row
-                    for row in approvals
-                    if isinstance(row, dict)
-                    and str(row.get("gate")) == "baseline"
-                    and str(row.get("status")) == "approved"
-                    and str((row.get("meta") or {}).get("baseline_id") or "")
-                    == str(scope.get("id") or "")
-                ),
-                key=lambda row: str(row.get("created_at") or ""),
-                reverse=True,
-            )
-            if gates:
-                gate = gates[0]
-                requester = str(gate.get("requested_by") or scope.get("taken_by") or "")
-                approver = str(scope.get("approved_by") or "")
-                change_id = str((gate.get("meta") or {}).get("change_id") or "")
-                change = next(
-                    (row for row in approved_changes if str(row.get("id") or "") == change_id),
-                    None,
-                )
-                if (
-                    requester
-                    and approver
-                    and requester != approver
-                    and change is not None
-                    and (
-                        tied(change, str(previous.get("id") or ""))
-                        or tied(change, str(scope.get("id") or ""))
-                    )
-                ):
-                    compliant = True
-        if compliant:
-            return None
-        reference = previous
-    else:
-        reference = scope
-    drift = _baseline_scope_ids(reference.get("snapshot")) ^ current
-    if not drift:
-        return None
-    tied_ids = {str(scope.get("id") or "")} | (
-        {str(previous.get("id") or "")} if previous is not None else set()
+        gates = [
+            gate
+            for gate in approvals
+            if gate.get("gate") == "baseline"
+            and gate.get("status") == "approved"
+            and str((gate.get("meta") or {}).get("baseline_id") or "") == str(newest.get("id"))
+        ]
+        gate = max(
+            gates, key=lambda g: (str(g.get("created_at") or ""), str(g.get("id") or "")), default={}
+        )
+        requested = str((gate.get("meta") or {}).get("change_id") or "")
+        distinct = str(gate.get("requested_by") or newest.get("taken_by") or "") != str(
+            newest.get("approved_by")
+        )
+        compliant = distinct and any(
+            change["id"] == str(newest.get("change_id") or "")
+            or (change["id"] == requested and change["baseline_ref"] == str(previous.get("id")))
+            for change in changes
+        )
+        if compliant and current <= planned(newest):
+            return PASS, ""
+        if not compliant:
+            reference = previous
+            undecided = distinct and "change_id" not in newest
+    covered = set().union(
+        *(
+            change["covers"]
+            for change in changes
+            if tied(change, newest) or (previous is not None and tied(change, previous))
+        )
     )
-    best: set[str] = set()
-    for row in approved_changes:
-        if not any(tied(row, baseline_id) for baseline_id in tied_ids):
-            continue
-        hit = drift & _change_covers_node_ids(row)
-        if hit == drift:
-            return None
-        if len(hit) > len(best):
-            best = hit
-    uncovered = sorted(drift - best)
-    return (
-        f"the project's scope differs from its approved scope baseline {reference.get('id')}: "
-        f"the node ids not covered by an approved change are ({', '.join(uncovered)}); comply "
-        "by either (a) an approved change whose meta.covers_node_ids names every differing id, "
-        "or (b) a newer approved scope baseline, approved by someone other than its requester, "
-        "whose approval request names the change"
+    uncovered = sorted((planned(reference) ^ current) - covered)
+    if not uncovered:
+        return PASS, ""
+    if undecided:
+        return UNKNOWN, (
+            f"the snapshot does not carry the change that caused scope baseline {newest.get('id')}"
+        )
+    return FAIL, (
+        f"the scope differs from its approved scope baseline {reference.get('id')}: the node ids "
+        f"not covered by an approved change are ({', '.join(uncovered)})"
     )
 
 
@@ -961,27 +927,16 @@ def _output_class_problem(
     return f"track {meta.get('track')!r} has no output class in the output standard"
 
 
-def _closure_baseline_problems(baselines: list[dict]) -> list[str]:
-    """H9 + H4 (anchor #4725): an approved baseline is required and must freeze a real plan."""
-    rows = [row for row in baselines if isinstance(row, dict)]
-    approved = [row for row in rows if row.get("approved_by")]
-    if not approved:
-        return ["the project has no approved baseline"]
-    latest: dict[str, dict] = {}
-    for row in sorted(
-        approved,
-        key=lambda row: (str(row.get("taken_at") or ""), str(row.get("id") or "")),
-        reverse=True,
-    ):
+def _baseline_plan_problems(vp: Any, baselines: list[dict[str, Any]]) -> list[str]:
+    """The latest approved baseline of each kind must freeze a work package and a deliverable."""
+    latest: dict[str, dict[str, Any]] = {}
+    for row in _latest_first(baselines):
         latest.setdefault(str(row.get("kind") or ""), row)
-    problems: list[str] = []
-    for kind, row in sorted(latest.items()):
-        gap = _baseline_plan_problem(row.get("snapshot"))
-        if gap is not None:
-            problems.append(
-                f"the approved {kind} baseline {row.get('id')} is over an empty plan: {gap}"
-            )
-    return problems
+    return [
+        f"the approved {kind} baseline {row.get('id')} is over an empty plan: {gap}"
+        for kind, row in sorted(latest.items())
+        if (gap := vp._baseline_plan_problem(row.get("snapshot"))) is not None
+    ]
 
 
 def _closure_engine_composition(
@@ -1000,9 +955,12 @@ def _closure_engine_composition(
       decision, names an approved closure asset whose owner is not the approver, and (programme
       project) cites a published standing delegation;
     * the project's tranche is authorised or closed;
-    * the charter gate is approved; the scope, schedule and cost baselines are approved; a
-      deliverable is accepted; the four running registers (risk, issue, assumption, dependency)
-      are live (an archived or folded project is exempt from the v1-p83-6 plan-completeness set);
+    * the charter gate is approved; the scope, schedule and cost baselines are approved and each
+      freezes a work package and a deliverable; the project has an output class; a deliverable is
+      accepted and no work package or deliverable is open; the scope change since the baseline is
+      covered by approved changes; none of the four running registers (risk, issue, assumption,
+      dependency) holds an open row, and each holds a settled row with text or a closure review
+      states that there were none (an archived or folded project is exempt from this set);
     * a live board-approved delivery contract, its Phase-G compliance review (or an active
       waiver), and the receipt's composed mandatory-artefact / open-P0 / rework rows when the
       manifest declares them;
@@ -1037,6 +995,7 @@ def _closure_engine_composition(
     decisions = [d for d in (work.get("approval_decisions") or []) if isinstance(d, dict)]
     msp = snap.msp if isinstance(snap.msp, dict) else {}
     problems: list[str] = []
+    undecided: list[str] = []
 
     # 1. closure outputs published
     declared_outputs = meta.get("closure_outputs") or []
@@ -1053,12 +1012,17 @@ def _closure_engine_composition(
     review_problem = ct.closure_review_problem(reviews)
     if review_problem:
         problems.append(review_problem)
+    review_lines: list[str] = []
+    reopened_at = meta.get("reopened_at")
     for review in reviews:
         if not review.get("published"):
             continue
         source = review.get("html")
         if not isinstance(source, str):
             continue
+        # A review published before the project was reopened does not count.
+        if not reopened_at or ct._time_key(review.get("published_at")) >= ct._time_key(reopened_at):
+            review_lines += source.splitlines() + ct._html_lines(source)
         items = ct.closure_review_open_items(source)
         if items:
             text = f"closure review {review.get('id')} lists an open item: {items[0]}"
@@ -1178,19 +1142,16 @@ def _closure_engine_composition(
             for r in (msp.get("register_items") or [])
             if isinstance(r, dict) and str(r.get("project_id")) == project_id
         ]
-        missing_registers = [
-            kind
-            for kind in ("risk", "issue", "assumption", "dependency")
-            if not any(
-                str(r.get("kind")) == kind and _register_row_is_live(r) for r in registers
-            )
-        ]
-        if missing_registers:
-            problems.append(
-                "the project's registers are incomplete (missing: "
-                + ", ".join(missing_registers)
-                + ")"
-            )
+        changes = _approved_changes(registers, approvals)
+        problems += _baseline_plan_problems(vp, baselines)
+        problems += _wbs_closure_problems(wbs, changes)
+        scope_verdict, scope_reason = _scope_change_problem(wbs, baselines, changes, approvals)
+        if scope_verdict != PASS:
+            (undecided if scope_verdict == UNKNOWN else problems).append(scope_reason)
+        problems += _register_problems(registers, review_lines)
+        class_problem = _output_class_problem(row)
+        if class_problem:
+            problems.append(class_problem)
 
     # 9-10. contract, compliance review, waivers (verify-project checks over the snapshot)
     for check_name, label in (
@@ -1268,13 +1229,15 @@ def _closure_engine_composition(
     components = [
         {
             "checker": "programme.rs assert_project_can_close (composed)",
-            "exit": 1 if problems else 0,
+            "exit": 1 if problems or undecided else 0,
             "path": None,
-            "detail": problems[0] if problems else "all composed close preconditions hold",
+            "detail": (problems + undecided + ["all composed close preconditions hold"])[0],
         }
     ]
     if problems:
         return FAIL, "; ".join(problems), components
+    if undecided:
+        return UNKNOWN, "; ".join(undecided), components
     return (
         PASS,
         "the composed engine close preconditions hold (closure outputs, closure review, closure "

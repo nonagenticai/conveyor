@@ -503,6 +503,57 @@ class ClaimOpenAcceptance(unittest.TestCase):
                 html_record + html_table.format(row=html_open) + html_none,
                 ["the leftover item"],
             ),
+            "a numbered heading": (
+                "## 7. Open items\n\n- the leftover item\n" + none,
+                ["- the leftover item"],
+            ),
+            "a numbered heading in a page": (
+                "<h2>7.2 Open items</h2><ul><li>the leftover item</li></ul>" + html_none,
+                ["the leftover item"],
+            ),
+            "an item wrapped over two lines": (
+                "## Open items\n\n1. the leftover\n   item\n2. a second\n\nA paragraph\nin two lines.\n",
+                ["1. the leftover item", "2. a second", "A paragraph in two lines."],
+            ),
+            "a none statement with a second sentence": (
+                "## Open items\n\nNone.\nThe receipt is missing.\n",
+                ["None. The receipt is missing."],
+            ),
+            "a wrapped entry with its proof on the second line": (
+                record + "- the settled item — closed,\n  see `proof.json`\n" + none,
+                [],
+            ),
+            "a wrapped entry taken back on the second line": (
+                record + "- the leftover item — closed, `proof.json`,\n  still unsigned\n" + none,
+                ["- the leftover item — closed, proof.json, still unsigned"],
+            ),
+            "prose under an unsettled subheading": (
+                record + table + "\n### Still open\n\nThe leftover item.\n" + none,
+                ["The leftover item."],
+            ),
+            "prose under a settled subheading": (
+                record + table + "\n### Notes\n\nThe table is complete.\n" + none,
+                [],
+            ),
+            "none under an unsettled subheading": (
+                record + table + "\n### Still open\n\nNone.\n" + none,
+                [],
+            ),
+            "an unsettled subheading with nothing under it": (
+                record + table + "\n### The receipt is still missing\n" + none,
+                ["### The receipt is still missing"],
+            ),
+            "a piped code span in a listed entry": (
+                record + table + "\n- the `a|b` probe is missing\n" + none,
+                ["- the a|b probe is missing"],
+            ),
+            "prose under an unsettled subheading in a page": (
+                html_record
+                + html_table.format(row="")
+                + "<h3>Still open</h3><p>The leftover item.</p>"
+                + html_none,
+                ["The leftover item."],
+            ),
         }
         for name, (source, expected) in cases.items():
             with self.subTest(name):

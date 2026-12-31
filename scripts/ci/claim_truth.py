@@ -221,17 +221,60 @@ def _words(text: str) -> list[str]:
 def _open_items_heading(heading: str) -> str | None:
     """`plain`, `discharge` or None for a level-two heading.
 
-    A heading that begins `Open items` opens a section, whatever it adds. One that also names a
+    A heading that begins `Open items`, with or without a number before it, opens a section,
+    whatever it adds. One that also names a
     discharge record (`Open items of the 2026-12-21 review — discharged`) lists earlier items;
     `unresolved`, `not resolved` or `to be resolved` does not name one.
     """
     words = _words(heading)
+    while words and re.fullmatch(r"[0-9].*|[a-z]|[ivx]+", words[0]):
+        words.pop(0)
     if words[:2] != ["open", "items"]:
         return None
     rest = words[2:]
     if {"discharged", "resolved"} & set(rest) and not ({"be"} | _UNSETTLED_WORDS) & set(rest):
         return "discharge"
     return "plain"
+
+
+def _is_list_item(line: str) -> bool:
+    return bool(re.match(r"(?:[-*+]|\d+[.)])\s", line))
+
+
+def _is_table_line(line: str) -> bool:
+    """A line that starts with a pipe, or no heading or list item with one outside a code span."""
+    return line.startswith("|") or (
+        not re.match(r"#{1,6}\s", line)
+        and not _is_list_item(line)
+        and any("|" in part for part in line.split("`")[::2])
+    )
+
+
+def _is_block_line(line: str) -> bool:
+    """A heading, table row, comment, quotation, code fence or rule: it neither continues a text
+    nor is continued by one."""
+    return bool(
+        re.match(r"#{1,6}\s|<!--|>|```|~~~", line)
+        or re.fullmatch(r"[-*_=]{3,}", line)
+        or _is_table_line(line)
+    )
+
+
+def _logical_lines(lines: list[str]) -> list[str]:
+    """The trimmed lines with each wrapped text joined into one and blank lines dropped."""
+    joined: list[str] = []
+    open_text = False
+    for line in lines:
+        if not line:
+            open_text = False
+            continue
+        text = not _is_block_line(line)
+        if open_text and text and not _is_list_item(line):
+            joined[-1] += " " + line
+        else:
+            joined.append(line)
+        open_text = text
+    return joined
 
 
 def _is_proof(cell: str) -> bool:
@@ -255,14 +298,40 @@ def _states_a_proved_outcome(line: str) -> bool:
     return False
 
 
+def _discharge_entries(lines: list[str]) -> list[str]:
+    """The list lines of a discharge record, the prose under an unsettled subheading unless it
+    states that none remains, and each unsettled subheading with nothing under it."""
+    entries: list[str] = []
+    unsettled: int | None = None
+    levels = [len(m.group(1)) if (m := re.match(r"(#{1,6})\s", line)) else 0 for line in lines]
+    for at, (line, level) in enumerate(zip(lines, levels)):
+        if level:
+            words = set(_words(line))
+            if {"discharged", "resolved"} & words and not (
+                ({"be"} | _UNSETTLED_WORDS) - {"open"}
+            ) & words:
+                unsettled = None
+            elif unsettled is None or level <= unsettled:
+                unsettled = level if _UNSETTLED_WORDS & words else None
+            nothing_under = at + 1 == len(lines) or 0 < levels[at + 1] <= level
+            if unsettled is not None and nothing_under:
+                entries.append(line)
+        elif _is_list_item(line) or (
+            unsettled is not None and not _is_table_line(line) and not _is_none_text(line)
+        ):
+            entries.append(line)
+    return entries
+
+
 def _discharge_unresolved(lines: list[str]) -> list[str]:
-    """The entries of a discharge record that it does not prove discharged."""
+    """The entries of a discharge record that it does not prove discharged. Prose is an entry only
+    under an unsettled subheading; a record with no entry at all is read line by line."""
     open_entries: list[str] = []
     rows = 0
     columns: tuple[int, int, int] | None = None
     prose: list[str] = []
     for line in lines:
-        if not line.startswith("|"):
+        if not _is_table_line(line):
             columns = None
             prose.append(line)
             continue
@@ -287,8 +356,8 @@ def _discharge_unresolved(lines: list[str]) -> list[str]:
         resolved = status < len(cells) and _status_is_resolved(cells[status])
         if not (resolved and 0 <= proof < len(cells) and _is_proof(cells[proof])):
             open_entries.append(_plain(cells[item]) or cells[item])
-    listed = [line for line in prose if re.match(r"(?:[-*+]|\d+[.)])\s", line)]
-    entries = listed if rows or listed else prose
+    listed = any(_is_list_item(line) for line in prose)
+    entries = _discharge_entries(lines) if rows or listed else prose
     if not rows and not entries:
         return [_EMPTY_OPEN_ITEMS_ITEM]
     open_entries.extend(
@@ -298,7 +367,8 @@ def _discharge_unresolved(lines: list[str]) -> list[str]:
 
 
 def _markdown_open_items_sections(source: str) -> list[tuple[str, list[str]]]:
-    """Every level-two open-items section as (kind, non-empty lines), in document order.
+    """Every level-two open-items section as (kind, its texts), in document order. A text wrapped
+    over several lines is one.
 
     A section ends at the next level-one or level-two heading; a level-three subheading inside it
     is content.
@@ -313,9 +383,9 @@ def _markdown_open_items_sections(source: str) -> list[tuple[str, list[str]]]:
             current = [] if kind else None
             if kind and current is not None:
                 sections.append((kind, current))
-        elif current is not None and trimmed:
+        elif current is not None:
             current.append(trimmed)
-    return sections
+    return [(kind, _logical_lines(lines)) for kind, lines in sections]
 
 
 def markdown_open_items_state(source: str) -> tuple[list[str], list[str]] | None:
@@ -350,10 +420,10 @@ def _html_open_items_sections(source: str) -> list[tuple[str, str]]:
 
 
 def _html_lines(body: str) -> list[str]:
-    """A page section's table rows, list items and paragraphs as markdown lines."""
+    """A page section's subheadings, table rows, list items and paragraphs as markdown lines."""
     lines = []
     for match in re.finditer(
-        r"<(tr|li|p)\b[^>]*>(.*?)</\1>", body, re.IGNORECASE | re.S
+        r"<(tr|li|p|h[3-6])\b[^>]*>(.*?)</\1>", body, re.IGNORECASE | re.S
     ):
         tag, inner = match.group(1).lower(), match.group(2)
         if tag == "tr":
@@ -361,7 +431,9 @@ def _html_lines(body: str) -> list[str]:
             lines.append("| " + " | ".join(_CLOSURE.normalise(cell) for cell in cells) + " |")
         else:
             text = _CLOSURE.normalise(inner)
-            if text:
+            if text and tag.startswith("h"):
+                lines.append("#" * int(tag[1]) + " " + text)
+            elif text:
                 lines.append(f"- {text}" if tag == "li" else text)
     return lines
 
