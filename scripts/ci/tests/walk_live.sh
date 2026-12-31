@@ -584,18 +584,18 @@ def workflow_document(text):
 
 
 def normalise_script(script):
-    """Logical shell lines: trailing space stripped, blank lines dropped, line-ending `\` joined."""
-    logical, pending = [], ""
+    """Logical shell lines: trailing space stripped, blank lines dropped, odd trailing `\` joins."""
+    logical, pending, continued = [], "", False
     for raw in script.splitlines():
         line = raw.strip()
         if not line:
             continue
-        pending = f"{pending} {line}" if pending else line
+        pending = pending + line if continued else line
         if (len(pending) - len(pending.rstrip("\\"))) % 2 == 1:
-            pending = pending[:-1].rstrip()
+            pending, continued = pending[:-1], True
         else:
             logical.append(pending)
-            pending = ""
+            pending, continued = "", False
     return logical + ([pending] if pending else [])
 
 
@@ -932,6 +932,7 @@ def run_moved(value, live=TARGET):
             return (error.code if isinstance(error.code, int) else 2), ""
 
 
+# @verify=WALKLIVE-MOVED.1
 if wants("WALKLIVE-MOVED.1"):
     moved_failed = moved_record(result="failed", detail="no element matches h1")
     code, text = run_moved(moved_failed)
@@ -992,6 +993,7 @@ if wants("WALKLIVE-MOVED.1"):
        "WALKLIVE-MOVED.1: the workflow carries the non-success step that makes the run conclusion not success",
        "WALKLIVE-MOVED.1")
 
+# @verify=WALKLIVE-MOVED.2
 if wants("WALKLIVE-MOVED.2"):
     moved_passed = moved_record()
     code, text = run_moved(moved_passed)
@@ -1022,6 +1024,7 @@ if wants("WALKLIVE-MOVED.2"):
        "WALKLIVE-MOVED.2: removing the moved non-success guard is refused",
        "WALKLIVE-MOVED.2")
 
+# @verify=WALKLIVE-MOVED.3
 if wants("WALKLIVE-MOVED.3"):
     unmoved_passed = unmoved_record()
     ok(w.outcome_of(GREEN, "arrived", lambda: False, False) == ("green", "")
