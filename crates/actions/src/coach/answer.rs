@@ -200,7 +200,7 @@ async fn process_basis_tx(
                     );
                     json!({ "id": workflow.id })
                 }
-                Err(store::workflow::workflow::WorkflowStoreError::NotFound) => Value::Null,
+                Err(store::workflow::WorkflowStoreError::NotFound) => Value::Null,
                 Err(error) => return Err(store_failure("coach: read a called workflow", error)),
             }
         };
