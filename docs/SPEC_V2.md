@@ -853,8 +853,10 @@ never edits a scenario. A step that verifies nothing is not evidence.
 
 **Only an execution is evidence (owner ruling, 2026-12-30; conveyor#4591).** A work package is accepted only on a
 real recorded run of its scenarios. Two forms of step count. The first is a **registered scenario executor's own runner
-attempt** (`media.run_gherkin`, `verify.command`), which binds the card and its selected scenario to a succeeded runner
-attempt carrying the executor's report. The second is a **CI result** (`ci.scenario_attestation`, below). An agent step that only states that a scenario passed never counts, whether or not its
+attempt** (`media.run_gherkin`), which binds the card and its selected scenario to a succeeded runner
+attempt carrying the executor's report. The second is a **CI result** (`ci.scenario_attestation`, below). `verify.command` is
+neither: it runs any argv its caller names, so its success never says which test ran, and it proves no scenario by
+itself. An agent step that only states that a scenario passed never counts, whether or not its
 run is bound to an executor; this replaces the owner amendment of 2026-12-15 (conveyor#2691), which admitted a bound
 agent step's recorded keys as `asserted` evidence. A run with no steps, a gate or control-flow step, a tool call, and a
 step of any other action that only declares the key prove nothing either.
@@ -879,6 +881,12 @@ attempt, the artifact's digest, and per scenario the test and its review. It ref
 - The commit contains every merged pull request of that repository, as conveyor synced them, whose text holds the full id
   of the work package. Without one the result is refused: nothing then shows which commits hold the work. The test is in
   its file on that commit.
+- Work that was merged into another branch first, as a project's pull request into its tranche, is contained when a merged
+  pull request brought that branch further. A squash drops the history, so the merge itself is no ancestor of the default
+  branch. The history that was squashed still shows it: the merge is among the commits of the pull request from that
+  branch, and this holds at every step up to a merge that the tested commit contains. A pull request that only names
+  the package brings nothing. So a package of a project is proven on the default branch, after its tranche landed there;
+  a result of the tranche's own commit is refused, because no trusted workflow runs on it.
 - GitHub itself says that the record's run, and each run that executed the tests, belongs to that repository, workflow,
   event and commit, and that its latest attempt succeeded.
 - The record binds the scenario's `@verify` id to the card's work package, by a reviewed test that ran (`executed`) and
@@ -930,6 +938,18 @@ commit that has a record. Each item says whether the card records a maker. The w
 requester, the card's assignee and its creator; when the card records neither of the last two, the gate says that
 conveyor cannot tell whether the approver is independent.
 
+**The scenario beside its issue.** Whoever writes a scenario can write one that proves nothing. The step that reads a CI
+result therefore also reads the work package's issues, those with the labels `work-package` and `wp:<full id>`, and
+stores whether their Gherkin states the same scenario: its `@verify` id, name and steps, not its `@test` tag. Every item
+says so in `issue`: `same as the issue`, `differs from the issue`, `nothing to compare with, the issue states no scenario
+text`, or `no issue on record to compare with`, with the issue's number and the time it last changed. With several issues
+the worst answer counts. A
+result that `differs` proves nothing, unless a change request (`changes.request`) of the same project was approved whose
+text names the full work package id and the scenario as `@verify=<id>`, and which was requested after the card's spec was
+last written. The gate reads the text the approver of the change decided on, which the change's own gate keeps. With
+nothing to compare, the item says so and nothing is refused. Evidence that is no CI result has read no issue, and
+conveyor's own record of an issue holds no text. The same author can change the issue too, so `same` is no review.
+
 **The evidence source.** The gate's `meta.evidence_source` is `executed` when the gate derived the evidence itself, and
 `asserted` when a person supplied it (a hand-typed citation or a waiver), which the override metric counts. A gate
 stored before 2026-12-30 may also say `asserted` for an agent step. The 2026-12-06 runner-invocation rule (#1589)
@@ -938,12 +958,12 @@ remains the definition of `executed` evidence, and the `card_done` gate still re
 **Limits.** The rule proves that a registered executor's job for the scenario ran and succeeded. It does not prove that
 the job tested the scenario, and it does not cover every way to close a package:
 
-- `verify.command` runs any argv its caller names, so a command that tests nothing can succeed. `media.run_gherkin`
-  runs the card's own scenario against a `target_url` its caller names, not necessarily the delivered product.
+- `media.run_gherkin` runs the card's own scenario against a `target_url` its caller names, not necessarily the delivered product.
 - `wbs.update` accepts a work-package node on its own typed record (the merged pull request and the caller's scenario
   results) and does not read the card's `card_done` gate.
-- Two real executions are still refused: the delivery executor's own test step (`coding_jobs.get`), which is not a
-  registered executor, and `verify.command` called as a tool by an agent, because the step is then the agent's.
+- One real execution is still refused: the delivery executor's own test step (`coding_jobs.get`), which is not a
+  registered executor.
+- A package whose issue states no scenario text, or that has no issue with its label, is not compared with anything.
 - A step whose output was edited while it was still running is refused too, although its own output replaced the edit,
   because its `version` stays 2. That scenario must be run again.
 - A later change on the default branch does not make a recorded CI result invalid. The gate's evidence shows the tested

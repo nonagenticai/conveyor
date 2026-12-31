@@ -264,14 +264,14 @@ async fn an_attempt_without_the_scenario_binding_proves_nothing() {
     assert_unmet(&refused, "one-spec-per-card");
 }
 
-/// @verify=exec-command-derived — a `verify.command` attempt derives evidence and closes the card.
+/// A `verify.command` attempt proves no scenario by itself, however completely it is bound.
 ///
 /// The producer resolves the card's cited scenario, enqueues a `verify.command` job whose params
-/// carry the selected feature and the scenario's own name, and the close gate accepts a succeeded
+/// carry the selected feature and the scenario's own name, and the close gate refuses a succeeded
 /// attempt instructed with exactly that payload. The instruction is built from the job's own
 /// payload, never hand-written, so the producer and the gate cannot disagree about the binding.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_verify_command_attempt_derives_evidence_and_closes_the_card() {
+async fn a_verify_command_attempt_alone_proves_no_scenario() {
     let (pg, seeded) = fixture().await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (board, active, done) = board_and_lanes(&pg, &seeded).await;
@@ -366,18 +366,34 @@ async fn a_verify_command_attempt_derives_evidence_and_closes_the_card() {
     .await
     .expect("the runner attempt");
 
+    // The caller chose the command, so its success never says which test ran.
+    for (cited, code) in [
+        (json!([]), "work_package_evidence_unmet"),
+        (
+            json!([{"scenario": "one-spec-per-card", "step_id": step}]),
+            "gate_evidence_step_not_executed",
+        ),
+        (
+            json!([{"scenario": "one-spec-per-card", "run_id": run}]),
+            "gate_evidence_run_not_executed",
+        ),
+    ] {
+        let refused = request_scenario_gate(&pg, &seeded, &card, cited)
+            .await
+            .expect_err("a chosen command proves nothing by itself");
+        assert_eq!(refused.code, code, "{}", refused.detail);
+        assert!(
+            refused.detail.contains("a command its caller chose"),
+            "{}",
+            refused.detail
+        );
+    }
+
+    // The same scenario, run by an executor that runs the scenario itself, is evidence.
+    support::work_package::record_runner_step(&pg, &seeded, &card, &run, "one-spec-per-card").await;
     let gate = request_scenario_gate(&pg, &seeded, &card, json!([]))
         .await
-        .expect("the bound verify.command attempt derives evidence");
-    assert_eq!(gate.status, 200, "{}", gate.body);
-    let (evidence, source) = approval_meta(&pg, &seeded, &text(output(&gate.body), "id")).await;
-    let evidence = evidence.expect("the derived evidence is on the approval");
-    let rows = evidence.as_array().expect("evidence is an array");
-    assert_eq!(rows.len(), 1, "{evidence}");
-    assert_eq!(rows[0]["scenario"], json!("one-spec-per-card"));
-    assert_eq!(rows[0]["step_id"], json!(step.to_string()));
-    assert_eq!(source.as_deref(), Some("executed"));
-
+        .expect("the scenario's own run is evidence beside the command");
     approve(&pg, &seeded, &text(output(&gate.body), "id")).await;
     let moved = move_to_done(&pg, &seeded, &card, version, &done)
         .await

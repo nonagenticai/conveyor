@@ -2013,6 +2013,8 @@ enum NotProof {
     NotAnExecutor,
     /// An agent's word that it passed.
     AgentStatement,
+    /// A command its caller chose, whatever it did.
+    ChosenCommand,
     /// The dispatched attempt is another card's, or no card's.
     OtherCard,
     /// The dispatched attempt ran another scenario, or another text of this one.
@@ -2025,6 +2027,8 @@ enum NotProof {
     SharedTest,
     /// The CI result is of a repository whose CI the tenant does not believe.
     UntrustedRepository,
+    /// The card's scenario is not the one in the work package's issue.
+    DiffersFromIssue,
     /// The step names no job.
     NoJob,
     /// The step stores no complete CI result.
@@ -2053,6 +2057,10 @@ impl NotProof {
                 "an agent step only states that the scenario passed, and a statement is never \
                  proof (owner ruling 2026-12-30)"
             }
+            Self::ChosenCommand => {
+                "the step ran a command its caller chose, and only a named test that ran and \
+                 passed proves a scenario"
+            }
             Self::OtherCard => "the step's runner job was not dispatched for this card",
             Self::OtherScenario => {
                 "the step's runner job ran another scenario, or another version of this one"
@@ -2061,6 +2069,7 @@ impl NotProof {
             Self::OtherCiRecord => ci_evidence::Verdict::Elsewhere.reason(),
             Self::SharedTest => ci_evidence::Verdict::Shared.reason(),
             Self::UntrustedRepository => ci_evidence::Verdict::Untrusted.reason(),
+            Self::DiffersFromIssue => ci_evidence::Verdict::DiffersFromIssue.reason(),
             Self::NoJob => "the step names no runner job",
             Self::NoCiRecord => ci_evidence::Verdict::NoRecord.reason(),
             Self::OutputEdited => ci_evidence::Verdict::Altered.reason(),
@@ -2234,11 +2243,10 @@ async fn step_proves_scenario(
     scenario: &conveyor_domain::work_package_spec::Scenario,
 ) -> Result<Option<NotProof>, ActionError> {
     let Some(executor) = crate::scenario_executor::for_action(&step.action) else {
-        let agent = step.action == conveyor_domain::process::AGENT_STEP_ACTION;
-        return Ok(Some(if agent {
-            NotProof::AgentStatement
-        } else {
-            NotProof::NotAnExecutor
+        return Ok(Some(match step.action.as_str() {
+            conveyor_domain::process::AGENT_STEP_ACTION => NotProof::AgentStatement,
+            crate::verify::VERIFY_COMMAND => NotProof::ChosenCommand,
+            _ => NotProof::NotAnExecutor,
         }));
     };
     if step.version != 1 {
@@ -2257,6 +2265,7 @@ async fn step_proves_scenario(
                 ci_evidence::Verdict::Altered => Some(NotProof::OutputEdited),
                 ci_evidence::Verdict::Shared => Some(NotProof::SharedTest),
                 ci_evidence::Verdict::Untrusted => Some(NotProof::UntrustedRepository),
+                ci_evidence::Verdict::DiffersFromIssue => Some(NotProof::DiffersFromIssue),
             });
         }
     };

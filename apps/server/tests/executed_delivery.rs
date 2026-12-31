@@ -321,10 +321,10 @@ fn page_fixture() -> std::path::PathBuf {
     path
 }
 
-/// @verify=exec-e2e-command — a dispatched verify.command proves its scenario.
+/// A dispatched verify.command runs and proves nothing by itself: here its command is `true`.
 /// @verify=exec-e2e-browser — a dispatched media.run_gherkin proves its scenario.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_dispatched_verify_command_and_gherkin_job_close_the_card_done_gate_as_executed() {
+async fn a_dispatched_gherkin_job_closes_the_card_done_gate_and_a_verify_command_does_not() {
     let (pg, seeded) = fixture().await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (board, active, done) = board_and_lanes(&pg, &seeded).await;
@@ -434,6 +434,65 @@ async fn a_dispatched_verify_command_and_gherkin_job_close_the_card_done_gate_as
     assert_eq!(steps[1]["status"], json!("succeeded"));
     assert_eq!(steps[1]["scenario_keys"], json!([GHERKIN_KEY]));
 
+    // The command `true` ran and succeeded, and it tested nothing.
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("a chosen command proves nothing by itself");
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+    assert!(
+        refused.detail.contains(VERIFY_KEY)
+            && refused.detail.contains("a command its caller chose")
+            && !refused.detail.contains(GHERKIN_KEY),
+        "{}",
+        refused.detail
+    );
+
+    // The gherkin executor runs that scenario too, in a run of its own.
+    let workflow = publish_workflow(
+        &pg,
+        &seeded,
+        json!({
+            "schema": 1,
+            "nodes": [{
+                "id": "run-gherkin",
+                "kind": "action",
+                "action": RUN_GHERKIN,
+                "input_template": {
+                    "card_id": "{{ run.card_id }}",
+                    "scenario": VERIFY_KEY,
+                    "target_url": format!("file://{}", page.display()),
+                    "timeout_per_test_ms": 60000,
+                },
+                "scenario_keys": [VERIFY_KEY],
+            }],
+            "edges": [],
+        }),
+    )
+    .await;
+    let second = start_run(&pg, &seeded, &workflow, project, &card, &[VERIFY_KEY]).await;
+    tick(&pg, seeded.tenant, &second).await;
+    let (job, _attempt, token) =
+        claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, RUN_GHERKIN).await;
+    report_and_finish(
+        &pg,
+        seeded.tenant,
+        &config,
+        &running,
+        &cluster,
+        &job,
+        &token,
+    )
+    .await;
+    tick(&pg, seeded.tenant, &second).await;
+    let trace_of_second = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "runs.get", json!({ "id": second })),
+    )
+    .await
+    .expect("runs.get runs");
+    let second_step = text(&output(&trace_of_second.body)["steps"][0], "id");
+
     // The close request names no evidence and no waiver: the derivation is the only source.
     let gate = request_scenario_gate(&pg, &seeded, &card, json!([]))
         .await
@@ -456,7 +515,7 @@ async fn a_dispatched_verify_command_and_gherkin_job_close_the_card_done_gate_as
         .iter()
         .map(|row| (text(row, "scenario"), text(row, "step_id")))
         .collect();
-    assert_eq!(cited.get(VERIFY_KEY), Some(&text(&steps[0], "id")));
+    assert_eq!(cited.get(VERIFY_KEY), Some(&second_step));
     assert_eq!(cited.get(GHERKIN_KEY), Some(&text(&steps[1], "id")));
 
     // A reader sees the same fact once the gate is decided, and the move to done re-verifies it.
@@ -502,14 +561,14 @@ async fn a_failed_pod_result_proves_no_scenario() {
     let definition = json!({
         "schema": 1,
         "nodes": [{
-            "id": "verify-command",
+            "id": "run-gherkin",
             "kind": "action",
-            "action": VERIFY_COMMAND,
+            "action": RUN_GHERKIN,
             "input_template": {
                 "card_id": "{{ run.card_id }}",
                 "scenario": VERIFY_KEY,
-                "command": ["true"],
-                "timeout_ms": 60000,
+                "target_url": "https://product.invalid/",
+                "timeout_per_test_ms": 60000,
             },
             "scenario_keys": [VERIFY_KEY],
         }],
@@ -520,7 +579,7 @@ async fn a_failed_pod_result_proves_no_scenario() {
     tick(&pg, seeded.tenant, &run).await;
 
     let (job, _attempt, token) =
-        claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, VERIFY_COMMAND).await;
+        claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, RUN_GHERKIN).await;
     let started = Utc::now();
     let result = json!({
         "schema": "runner/v1",
@@ -620,14 +679,14 @@ async fn a_succeeded_result_without_the_declared_report_proves_no_scenario() {
     let definition = json!({
         "schema": 1,
         "nodes": [{
-            "id": "verify-command",
+            "id": "run-gherkin",
             "kind": "action",
-            "action": VERIFY_COMMAND,
+            "action": RUN_GHERKIN,
             "input_template": {
                 "card_id": "{{ run.card_id }}",
                 "scenario": VERIFY_KEY,
-                "command": ["true"],
-                "timeout_ms": 60000,
+                "target_url": "https://product.invalid/",
+                "timeout_per_test_ms": 60000,
             },
             "scenario_keys": [VERIFY_KEY],
         }],
@@ -638,7 +697,7 @@ async fn a_succeeded_result_without_the_declared_report_proves_no_scenario() {
     tick(&pg, seeded.tenant, &run).await;
 
     let (job, _attempt, token) =
-        claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, VERIFY_COMMAND).await;
+        claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, RUN_GHERKIN).await;
     let started = Utc::now();
     let result = json!({
         "schema": "runner/v1",

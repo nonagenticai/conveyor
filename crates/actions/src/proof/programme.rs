@@ -99,7 +99,7 @@ use super::render;
 /// wording. Re-pinned again for #4146 (the five lineage-migration branches batched): §5.8 and
 /// §9.1 now state the 2026-12-27 work-package PR lineage (ADR 0043) beside the legacy unit
 /// protocol. The model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "efa6b36f7ecc6c72bad066bd4e0424d6618c248c3ead4efe065915fb923bc4d3";
+pub const SPEC_V2_SHA256: &str = "b652993fc47118fadc26fd2f4e7896c45b750aa28c7a7b6c8021dac171bcd731";
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
 /// Every slice in the table except the ones not yet built: `T18` (the real V2 UI), which is

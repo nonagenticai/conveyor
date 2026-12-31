@@ -2027,8 +2027,8 @@ async fn edit_step_output(
 }
 
 /// `runs.checkpoints_edit` can make a failing step name a job that passed. The edit moves the
-/// step off version 1, so the step proves nothing for either executor, and the same output on an
-/// unedited step does.
+/// step off version 1, so the step proves nothing, and the same output on an unedited step
+/// does.
 // @verify=RUNEXEC.10
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_step_whose_output_was_edited_is_not_evidence() {
@@ -2047,16 +2047,10 @@ async fn a_step_whose_output_was_edited_is_not_evidence() {
     let params =
         support::work_package::scenario_params(&pg, &seeded, &card, "the-first-part").await;
 
-    for (action, report) in [
-        (
-            conveyor_actions::media::RUN_GHERKIN,
-            conveyor_actions::media::GHERKIN_REPORT,
-        ),
-        (
-            conveyor_actions::verify::VERIFY_COMMAND,
-            conveyor_actions::verify::VERIFY_REPORT,
-        ),
-    ] {
+    for (action, report) in [(
+        conveyor_actions::media::RUN_GHERKIN,
+        conveyor_actions::media::GHERKIN_REPORT,
+    )] {
         let mut attempts = Vec::new();
         // A passing job for the first part, recorded on a step of the second, and a failing step.
         for (key, status) in [

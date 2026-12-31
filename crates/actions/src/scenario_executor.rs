@@ -41,9 +41,11 @@ pub struct ScenarioExecutor {
 
 /// The registered executors.
 ///
-/// Deliberately explicit, one entry per executor: the browser executor runs the scenario and
-/// writes the `report.json` the attempt must carry; the command executor runs the card's scenario
-/// as its argv and writes the same report shape (conveyor#1693).
+/// Deliberately explicit, one entry per executor: the browser executor runs the scenario and writes
+/// the `report.json` the attempt must carry, and CI ran a test that the card's spec names.
+///
+/// `verify.command` is not here. It runs the argv its caller wrote, so its success says that some
+/// command succeeded and never which test ran: one that only prints its help succeeds too.
 ///
 /// The nine-gate evaluator (`scripts/ci/nine_gate_evaluator.py`, G3) reads this list from the
 /// source: keep each `action` a path to a `pub const NAME: &str` literal.
@@ -51,10 +53,6 @@ pub const SCENARIO_EXECUTORS: &[ScenarioExecutor] = &[
     ScenarioExecutor {
         action: crate::media::RUN_GHERKIN,
         proof: Proof::RunnerJob(crate::media::RUN_GHERKIN, crate::media::GHERKIN_REPORT),
-    },
-    ScenarioExecutor {
-        action: crate::verify::VERIFY_COMMAND,
-        proof: Proof::RunnerJob(crate::verify::VERIFY_COMMAND, crate::verify::VERIFY_REPORT),
     },
     ScenarioExecutor {
         action: crate::ci_evidence::SCENARIO_ATTESTATION,

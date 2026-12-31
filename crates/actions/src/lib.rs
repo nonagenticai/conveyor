@@ -279,7 +279,7 @@ pub mod tool_authoring;
 pub mod ladder;
 // SPEC_V2 §7.3: the mandatory laya decision path shared by the production cases.
 pub mod decision_case;
-// #1693: `verify.command` — the second scenario executor, a non-browser argv command.
+// #1693: `verify.command` — run a card scenario as an argv its caller names.
 pub mod verify;
 pub mod views;
 // #450 (SPEC_V2 §11.2): the worker and provider inventory — the durable queue and the host
