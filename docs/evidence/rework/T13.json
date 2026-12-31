@@ -163,7 +163,7 @@
           "crates/actions/tests/s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4",
           "crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix"
         ],
-        "output_digest": "sha256:c4540eeed354b75a6e7a0b1e0581c125829cf5b317ebf74028cbc8f2def851dc",
+        "output_digest": "sha256:0822ee290742f1fb973b628ef9b0abf9a436308628f44b7f84c5b809990712a7",
         "schema": "gate-content/v1",
         "script": "scripts/check-t13-tool-platform-gate.py",
         "snapshot": {
@@ -179,8 +179,8 @@
           "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
           "crates/actions/src/toolkits/usage.rs": "sha256:95628edce768cfd1dade963347649e5356387f2a2ffc16eded3d97877d78f915",
           "crates/store/src/tool.rs": "sha256:24576212e461ac146d09850bf63a41bbd7cb0a11610a2e62dd34243501a645ac",
-          "docs/evidence/rework/T13/s3-wire-proof.json": "sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca",
-          "scripts/prove-s3.sh": "sha256:40981eafd3ef00bc432a752d3af4067d3d955924cb4a139d47384c5b05d10bce"
+          "docs/evidence/rework/T13/s3-wire-proof.json": "sha256:9c70825de7327ead37eddf35f083c9f2011934b5bf286a8ac650c69df0fca331",
+          "scripts/prove-s3.sh": "sha256:bc955927fb8447b077ecfbd8422cbe5bd6244ad64811d92b28d0e28d947a94e9"
         },
         "test_files": {
           "crates/actions/tests/coding_jobs.rs": "sha256:257e7df8fe5776fd03ae34ba82ff37b61c2f76e1ddcb51f0ded9fabea8b55b9a",
@@ -220,7 +220,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; 6 reconciled clauses and 14 tests are bound; wire proof S3_WIRE_PROVEN AES256 sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca\n"
+      "stdout": "t13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; 6 reconciled clauses and 14 tests are bound; wire proof S3_WIRE_PROVEN AES256 sha256:9c70825de7327ead37eddf35f083c9f2011934b5bf286a8ac650c69df0fca331\n"
     },
     {
       "check": "scope_coverage",
