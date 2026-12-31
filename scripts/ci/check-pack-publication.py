@@ -570,22 +570,30 @@ def run(args: argparse.Namespace, root: Path) -> int:
 
 
 def trial(args: argparse.Namespace, root: Path) -> int:
-    """Count what each line of the list finds in a pack; per line only in the private report."""
+    """Count what each line of the list finds in a pack. It writes to no remote.
+
+    The numbers per line, and the place of each match, are only in the private report.
+    """
     names = read_names(args)
     if names.problem:
         raise Stop(f"the list of names cannot be used: {names.problem}")
     search = public_text.Names(names)
     counts: Counter[tuple[int, str]] = Counter()
-    for _, _, text in texts(read_pack(root, resolve(root, args.trial, local=True))):
+    places: list[str] = []
+    files = read_pack(root, resolve(root, args.trial, local=True))
+    print(f"pack-publication: manifest_sha256 {manifest_sha256(files)}")
+    for path, row, text in texts(files):
         for number, match in search.find(text):
-            counts[number, public_text.form(match)] += 1
+            form = public_text.form(match)
+            counts[number, form] += 1
+            places.append(f"line {number} | {form} | {path} | {row or '-'}")
     kinds = ("plain", "possessive", "hyphenated", "joined")
     lines = [
         f"line {number}: " + ", ".join(f"{kind} {counts[number, kind]}" for kind in kinds)
         for number, _ in names.entries
     ]
     if args.private_report:
-        write_private(outside(root, args.private_report), lines)
+        write_private(outside(root, args.private_report), lines + places)
     totals = {kind: sum(counts[number, kind] for number, _ in names.entries) for kind in kinds}
     print("pack-publication: trial: " + ", ".join(f"{kind} {n}" for kind, n in totals.items()))
     return 0

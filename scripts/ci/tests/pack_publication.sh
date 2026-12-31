@@ -627,11 +627,16 @@ def trial_counts(box):
     new = with_text("Tamsin, Tamsin's, Tamsin\u2019s, tamsin-plan, old-tamsin, a tamsin-b")
     new["data"]["work.json"].update({"tamsin_note": "x", "my_tamsin": "x", "by_tamsin_too": "TAMSIN.md"})
     stopped(box.check(new), "STOP names not checked", "line 3")
+    before = sh("git", "-C", str(box.origin), "for-each-ref")
     code, out = sh("python3", "-I", CHECK, "--trial", box.commit(new), "--names", str(box.names),
                    "--private-report", str(box.report), cwd=box.dir)
     counts = "plain 1, possessive 2, hyphenated 3, joined 4"
     assert f"trial: {counts}" in out and "tamsin" not in out.lower(), out
-    assert f"line 3: {counts}" in box.report.read_text()
+    report = box.report.read_text()
+    assert f"line 3: {counts}" in report and "tamsin" not in report.lower(), report
+    assert report.count("line 3 | possessive | docs/design/data/work.json | card-3\n") == 2, report
+    assert f"manifest_sha256 {manifest_sum(new)}" in out, "no checksum for the line of the list"
+    assert sh("git", "-C", str(box.origin), "for-each-ref") == before, "a trial changed the remote"
 
 
 def shared_cases():
