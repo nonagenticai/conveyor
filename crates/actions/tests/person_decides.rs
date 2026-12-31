@@ -1098,7 +1098,7 @@ async fn an_agent_operated_accounts_decision_is_never_a_persons() {
         .acquire()
         .await
         .expect("acquire the owner connection");
-    let person = conveyor_store::approval::account_is_person_tx(&mut *conn, agent_id)
+    let person = conveyor_store::approval::account_is_person_tx(&mut conn, agent_id)
         .await
         .expect("read the account kind");
     assert!(
