@@ -3,7 +3,7 @@
 # under the pack carry flag. The conformance-audit outrun-register fixture (#1494 P1.1/P3.1) was
 # cut with the audit in conveyor#4369.
 #
-# Run after scripts/ci/build-design-pack.sh (design-pack.sh --data builds the pack first):
+# Run after scripts/ci/build-design-pack.sh (design-pack.sh --build builds the pack first):
 #   bash scripts/ci/tests/design_pack_guard.sh
 #
 # @verify=adrcarry.1 — a branch adding an ADR source derives its governed_asset row in the pinned

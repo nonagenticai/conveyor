@@ -7,7 +7,7 @@ The profile check (`scripts/model-artefacts.py --check`) proves kinds, endpoints
 it does not police layer-skipping serving, parallel edges between one pair, element kinds chosen
 for their layer, row layout, or the pinned motivation edges of the two principle views. Those are
 the review's standing findings (F3, F6), so they are asserted here and this script is wired into
-`scripts/ci/design-pack.sh --data`.
+`scripts/ci/design-pack.sh --build`.
 
 Exit 0 with a summary, or non-zero with one FAIL line per finding.
 """

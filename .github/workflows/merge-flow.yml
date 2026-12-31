@@ -12,7 +12,7 @@
 #     for a tranche roll-up or a legacy issue PR), posts ONE comment per conflicted head naming
 #     the conflicted paths, and records a non-required `merge-conflict` check run (failure naming
 #     the conflict; success once the head is clean).
-#  2. A PR whose nine required contexts are green sits unarmed when no session runs
+#  2. A PR whose eight required contexts are green sits unarmed when no session runs
 #     `gh pr merge --auto` (#3525 head f8d8b8a5b6: `pr_state.py` verdict ready, autoMergeRequest
 #     null, mergeQueueEntry null). The same sweep reads `pr_state.py --json` per open PR and, for
 #     a PR whose base is `main`, verdict is `ready` and mergeable is `MERGEABLE`, calls

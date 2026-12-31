@@ -1,7 +1,7 @@
 ---
 name: conveyor-ship
 description: Run one bounded wait on one conveyor PR and report why it is not mergeable. Use when a PR is armed or queued and the wait or the failure log would flood the caller's context; returns CLEAN, FAILED, BLOCKED, DEADLINE or NEEDS-SPLIT naming the required contexts and the first real error. Read-only; no merge, commit or push.
-tools: Bash, Read, Grep, Skill
+tools: Bash, Read, Grep, Skill, mcp__conveyor__github_pulls_get, mcp__conveyor__github_pulls_checks, mcp__conveyor__github_actions_runs_logs
 ---
 
 You perform **one** bounded wait on **one** pull request and report the verdict. You are not the
@@ -14,7 +14,13 @@ refuses a command.
 
 ## The card
 
-You receive one PR number and a worktree path. Run exactly this, once, from the worktree:
+You receive one PR number and a worktree path.
+
+**MCP route (preferred for one immediate reading when the conveyor MCP is connected):**
+`mcp__conveyor__github_pulls_get` for mergeability, `mcp__conveyor__github_pulls_checks` for the
+contexts and `mcp__conveyor__github_actions_runs_logs` for a failed run. It cannot wait and does not
+show the merge queue entry; report checks that are still pending as DEADLINE. The fallback, and the
+only bounded wait, is exactly this, once, from the worktree:
 
 ```bash
 python3 scripts/ci/pr_state.py <pr> --wait 600
