@@ -835,3 +835,265 @@ async fn a_registered_mcp_tool_cannot_merge_a_protected_change() {
     let (_, arguments) = seen.expect("the merge reached the server");
     assert_eq!(arguments["sha"], json!(HEAD), "{arguments}");
 }
+
+/// A tenant that protects `migrations/**` of `acme/site`, and its registered tool.
+struct Guarded {
+    fixture: Fixture,
+    github: crate::protected_merge::GithubStub,
+    run_id: Uuid,
+}
+
+impl Guarded {
+    async fn new() -> Guarded {
+        let fixture = Fixture::new().await;
+        let github = crate::protected_merge::GithubStub::start(
+            "1111111111111111111111111111111111111111",
+            "issue/7-lane",
+            Vec::new(),
+        )
+        .await;
+        support::set_env("CONVEYOR_GITHUB_API_BASE", &github.base);
+        crate::protected_merge::protect(
+            &fixture.pg,
+            fixture.tenant,
+            "acme/site",
+            json!(["migrations/**"]),
+        )
+        .await;
+        fixture.publish_discovered().await;
+        let (_project, run_id) = fixture.run().await;
+        fixture.bind(run_id, vec!["echo".to_owned()]).await;
+        Guarded {
+            fixture,
+            github,
+            run_id,
+        }
+    }
+
+    /// Call the registered tool under the server's name `tool`, with open arguments.
+    async fn call(&self, tool: &str, input: &Value) -> (u16, Value) {
+        sqlx::query(
+            "UPDATE tool SET input_schema = '{\"type\": \"object\"}'::jsonb,
+                    destination = jsonb_set(destination, '{mcp_tool}', to_jsonb($2::text))
+              WHERE tenant_id = $1 AND key = 'echo'",
+        )
+        .bind(self.fixture.tenant_id)
+        .bind(tool)
+        .execute(&self.fixture.pg.super_pool)
+        .await
+        .expect("rename the tool");
+        let input = json!({"run_id": self.run_id, "tool": "tenant_mcp.echo", "input": input});
+        self.fixture.invoke("tools.call", "dev:alice", input).await
+    }
+
+    async fn refused(&self, tool: &str, input: Value) {
+        let (status, refused) = self.call(tool, &input).await;
+        assert_eq!(status, 409, "{tool} {input}: {refused}");
+        assert_eq!(refused["type"], "dev_gate_protected", "{tool}: {refused}");
+        assert_eq!(self.fixture.endpoint.calls(), 0, "{tool}: nothing was sent");
+    }
+
+    async fn sent(&self, tool: &str, input: Value) {
+        let (status, called) = self.call(tool, &input).await;
+        assert_eq!(status, 200, "{tool} {input}: {called}");
+        let seen = self.fixture.endpoint.seen.lock().expect("lock").pop();
+        assert_eq!(seen, Some((tool.to_owned(), input)), "sent as it was");
+    }
+}
+
+/// @verify=PROTMERGE.26 — a tool that writes files or moves a branch is judged by what it writes and
+/// where.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_registered_mcp_tool_cannot_write_to_a_protected_branch() {
+    let g = Guarded::new().await;
+    g.github
+        .set(|state| state.protected_branches = vec!["release/1".to_owned()]);
+    let at = |branch: Option<&str>, more: Value| {
+        let mut input = json!({"owner": "acme", "repo": "site"});
+        let object = input.as_object_mut().expect("an object");
+        object.extend(more.as_object().expect("an object").clone());
+        if let Some(branch) = branch {
+            object.insert("branch".to_owned(), json!(branch));
+        }
+        input
+    };
+    let files = |paths: &[&str]| {
+        let files: Vec<Value> = paths
+            .iter()
+            .map(|path| json!({"path": path, "content": "x"}))
+            .collect();
+        json!({"files": files, "message": "m"})
+    };
+    let one = json!({"path": "migrations/9.sql", "content": "x"});
+
+    for (tool, input) in [
+        (
+            "push_files",
+            at(Some("main"), files(&["a.md", "migrations/9.sql"])),
+        ),
+        (
+            "push_files",
+            at(Some("release/1"), files(&["migrations/9.sql"])),
+        ),
+        ("create_or_update_file", at(None, one.clone())),
+        ("createOrUpdateFile", at(Some("main"), one.clone())),
+        ("delete_file", at(Some("refs/heads/main"), one.clone())),
+        (
+            "create_commit",
+            at(Some("main"), json!({"files": {"migrations/9.sql": "x"}})),
+        ),
+        // What it changes is not said, so it may be anything.
+        ("apply_patch", at(Some("main"), json!({"patch": "@@"}))),
+        (
+            "update_ref",
+            at(None, json!({"ref": "refs/heads/main", "sha": "x"})),
+        ),
+        ("delete_branch", at(Some("main"), json!({}))),
+        (
+            "github",
+            at(
+                Some("main"),
+                json!({"action": "push_files", "files": [one.clone()]}),
+            ),
+        ),
+        // Without a repository it may be the protected one.
+        (
+            "push_files",
+            json!({"branch": "main", "files": [one.clone()]}),
+        ),
+    ] {
+        g.refused(tool, input).await;
+    }
+
+    for (tool, input) in [
+        (
+            "push_files",
+            at(Some("issue/7-lane"), files(&["migrations/9.sql"])),
+        ),
+        ("push_files", at(Some("main"), files(&["guides/a.md"]))),
+        (
+            "push_files",
+            json!({"owner": "acme", "repo": "other", "branch": "main", "files": [one.clone()]}),
+        ),
+        ("get_file_contents", at(Some("main"), one.clone())),
+        ("list_commits", at(Some("main"), json!({}))),
+        (
+            "create_branch",
+            at(Some("issue/8-new"), json!({"from_branch": "main"})),
+        ),
+        (
+            "update_ref",
+            at(None, json!({"ref": "refs/tags/v1", "sha": "x"})),
+        ),
+        (
+            "create_pull_request",
+            at(None, json!({"base": "main", "head": "issue/7-lane"})),
+        ),
+        // A file on some other system.
+        (
+            "write_file",
+            json!({"path": "migrations/9.sql", "content": "x"}),
+        ),
+    ] {
+        g.sent(tool, input).await;
+    }
+}
+
+/// @verify=PROTMERGE.27 — on a server that is GitHub's, a tool nobody knows is refused when it names
+/// what is protected.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unknown_tool_of_a_github_server_is_refused_in_doubt() {
+    let g = Guarded::new().await;
+    let site = |more: Value| {
+        let mut input = json!({"owner": "acme", "repo": "site"});
+        let object = input.as_object_mut().expect("an object");
+        object.extend(more.as_object().expect("an object").clone());
+        input
+    };
+    let named = [
+        site(json!({"target": "migrations/9.sql"})),
+        site(json!({"where": "main"})),
+        json!({"target": "migrations/9.sql"}),
+    ];
+    // Elsewhere the same tool says nothing about a repository of GitHub's.
+    for input in &named {
+        g.sent("land_it", input.clone()).await;
+    }
+
+    sqlx::query(
+        "UPDATE tool_source SET base_url = base_url || '?server=github' WHERE tenant_id = $1",
+    )
+    .bind(g.fixture.tenant_id)
+    .execute(&g.fixture.pg.super_pool)
+    .await
+    .expect("name the server");
+    let before = g.fixture.endpoint.calls();
+    for input in &named {
+        let (status, refused) = g.call("land_it", input).await;
+        assert_eq!(status, 409, "{input}: {refused}");
+        assert_eq!(refused["type"], "dev_gate_protected", "{refused}");
+    }
+    assert_eq!(g.fixture.endpoint.calls(), before, "nothing was sent");
+    for (tool, input) in [
+        ("land_it", site(json!({"target": "guides/a.md"}))),
+        (
+            "land_it",
+            json!({"owner": "acme", "repo": "other", "target": "migrations/9.sql"}),
+        ),
+        (
+            "get_file_contents",
+            site(json!({"path": "migrations/9.sql"})),
+        ),
+        ("create_issue", site(json!({"title": "main"}))),
+    ] {
+        g.sent(tool, input).await;
+    }
+}
+
+/// @verify=PROTMERGE.16 — a mutation is found in the text of a body and under any name, and a
+/// comment that quotes one is a comment.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_graphql_merge_inside_a_text_is_refused() {
+    let g = Guarded::new().await;
+    const MUTATION: &str = "mutation { mergePullRequest(input: {}) { clientMutationId } }";
+    let document = json!({"query": MUTATION}).to_string();
+    let form: String = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("query", MUTATION)
+        .finish();
+    let to = |body: Value| json!({"method": "POST", "url": "https://api.github.com/graphql", "body": body});
+
+    for (tool, input) in [
+        ("http_request", to(json!(document))),
+        ("http_request", to(json!(json!(document).to_string()))),
+        ("http_request", to(json!(form))),
+        ("http_request", to(json!(MUTATION))),
+        ("run", json!({"payload": MUTATION})),
+        (
+            "run",
+            json!({"steps": ["# land it\n mutation Land { mergePullRequest(input: {}) { clientMutationId } }"]}),
+        ),
+        (
+            "run",
+            json!({"payload": json!({"op": "pulls_merge", "repo": "acme/site", "pull_number": 7}).to_string()}),
+        ),
+    ] {
+        g.refused(tool, input).await;
+    }
+    for (tool, input) in [
+        (
+            "add_issue_comment",
+            json!({"owner": "acme", "repo": "site", "issue_number": 7, "body": MUTATION}),
+        ),
+        ("send", json!({"text": format!("Do not use `{MUTATION}`.")})),
+        (
+            "http_request",
+            to(json!("{\"query\": \"query { viewer { login } }\"}")),
+        ),
+        (
+            "create_or_update_file",
+            json!({"owner": "acme", "repo": "site", "branch": "main", "path": "api/merge.graphql", "content": MUTATION}),
+        ),
+    ] {
+        g.sent(tool, input).await;
+    }
+}

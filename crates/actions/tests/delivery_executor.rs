@@ -322,6 +322,7 @@ async fn github_rest(
             "changed_files": state.files.len(),
         }),
         ["pulls", "42", "files"] => json!(state.files),
+        ["pulls", "42", "commits"] => json!([]),
         ["commits", sha, "check-runs"] => {
             let runs = state.checks.get(*sha).cloned().unwrap_or_default();
             json!({"total_count": runs.len(), "check_runs": runs})
