@@ -210,14 +210,17 @@ def scenario_2():
     job = flow[flow.index("\n  checks:\n"):flow.index("\n  merge-verdict:\n")]
     step = job[job.index("every branch in this merge group may target main"):job.index("the PR contract holds, and a body edit")]
     check("the required `checks` job runs it in the queue, and a failure is a failure",
-          "if: ${{ github.event_name == 'merge_group' }}" in step and "pr_route.py --queue" in step
-          and "continue-on-error" not in step, step)
+          [line.strip() for line in step.splitlines() if re.match(r" +(if|continue-on-error):", line)]
+          == ["if: ${{ github.event_name == 'merge_group' }}"] and "pr_route.py --queue" in step
+          and not re.search(r"(?m)^    continue-on-error:", job), step)
     ends(step.partition("        run: |\n")[2], {"QUEUE_REF": "refs/heads/main", "QUEUE_HEAD": SHA, "REPO": REPO}, 2, "queue step")
     check("the job may read issues and pull requests", "issues: read" in job and "pull-requests: read" in job, "")
     # The same question in the pr-contract job, run as it stands there. `fix/` in this repository is
     # refused on any date.
     step = flow[flow.index("      - name: the PR's branch may target main\n"):]
     header, _, rest = step.partition("        run: |\n")
+    contract = flow[flow.index("\n  pr-contract:\n"):flow.index("\n  checks:\n")]
+    check("a red pr-contract job stays red", not re.search(r"(?m)^    continue-on-error:", contract), "")
     facts = {"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": [], "closing_elsewhere": [], "commits": [],
              "closing_issues": [issue()], "author_permission": None, "pull_request": pull(head="fix/x")}
     (SB / "pr-facts.json").write_text(json.dumps(facts))

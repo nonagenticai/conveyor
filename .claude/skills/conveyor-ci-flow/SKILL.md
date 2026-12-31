@@ -12,9 +12,8 @@ A work package is **one PR** into its `project/<KEY>` branch (anchor issue `work
 `wp:<uuid>`; tasks as commits pushed before the PR opens); the CI budget is per PR. Legacy in-flight
 pre-2026-12-27 lanes keep the per-issue budget. This card describes what is live on 2026-12-22: U1–U6 are landed, the #3281 latency fast paths
 are live, and the #2917 superseded-generation sweep is restored (`queue-alarm.yml` `sweep` job on
-`arc-small` running `scripts/ci/queue_sweep.py --apply`; ruleset 27178695 live tuple is still
-ALLGREEN/build 3, with **HEADGREEN**/`max_entries_to_build: 1` the recorded target and
-ALLGREEN/build 3 the rollback).
+`arc-small` running `scripts/ci/queue_sweep.py --apply`; ruleset 27178695 live tuple is
+**HEADGREEN**/`max_entries_to_build: 1`, with ALLGREEN/build 3 the recorded rollback).
 
 ## Tiered CI (`ci-public.yml`)
 
@@ -116,14 +115,12 @@ a cancelled merge_group run or cancelled required context is not proven.
 
 ## Merge queue batching and attribution
 
-Ruleset **27178695** (`main`, live-verified 2026-12-22) carries only the `merge_queue` rule:
-merge method `SQUASH`, grouping strategy **ALLGREEN**, `max_entries_to_build: 3`,
+Ruleset **27178695** (`main`, live-verified 2026-12-30) carries only the `merge_queue` rule:
+merge method `SQUASH`, grouping strategy **HEADGREEN**, `max_entries_to_build: 1`,
 `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
-`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`. The #2917 target is
-**HEADGREEN** with `max_entries_to_build: 1`, so a group of N entries completes **one validation**
-at the group head instead of N cumulative full suites; live ruleset 27178695 was reverted to
-ALLGREEN/build 3 by #2964, so those are the recorded rollback values and the live change is
-deferred while the queue is non-empty. The live required contexts
+`max_entries_to_merge: 1`, `check_response_timeout_minutes: 300`. The queue builds one entry at a time and puts one PR on
+`main` per push, so each PR gets **one validation** in the queue. ALLGREEN with
+`max_entries_to_build: 3` is the recorded rollback. The live required contexts
 come from classic branch protection on
 `main` (eight contexts: `checks`, `checks-fast`, `no-private-refs`, `secret-scan`, `image`,
 `service-image`, `web-gate` and `walk-gate`).
@@ -181,8 +178,8 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
 ```
 
 - **One PR per work package (ADR 0044, amended 2026-12-30):** `wp/<project-key>-<wp8>-<slug>` →
-  `project/<KEY>`, squash-merged and accepted on that merge commit. A project has one open PR at a
-  time. A task is a commit or nested sub-issue, never a branch or PR.
+  `project/<KEY>`, the project's single integration branch, squash-merged and accepted on that merge
+  commit. A project has one open PR at a time. A task is a commit or nested sub-issue, never a branch or PR.
 - `project/<KEY>` rolls up into `tranche/<n>-<slug>` with `Rolls-up: project <KEY>`; a tranche
   branch rolls up into `main` with `Rolls-up: tranche <n>`. A wrong base is refused `wrong_base`,
   a missing marker `rollup_marker_missing`, a task branch `task_branch_forbidden`.

@@ -185,7 +185,7 @@ def published(rec):
         f"repos/{REPO}/git/ref/heads/design-pack-live": {"object": {"sha": LIVE}},
         f"repos/{REPO}/activity": [{"after": LIVE, "actor": {"login": "nonagenticai-ci-bot[bot]"}, "timestamp": MADE}],
         f"repos/{REPO}/actions/workflows/publish-pack.yml/runs": {"workflow_runs": [
-            {"head_branch": "main", "run_started_at": "2027-01-04T07:57:00Z", "updated_at": "2027-01-04T08:00:06Z"}]},
+            {"head_branch": "main", "conclusion": "success", "run_started_at": "2027-01-04T07:57:00Z", "updated_at": "2027-01-04T08:00:06Z"}]},
         **{f"repos/{REPO}/contents/docs/design/data/{name}": text for name, text in files.items()}}
 
 
@@ -480,15 +480,33 @@ def scenario_13():
     read(no, "a push by anybody else is refused", lambda known: known[push][0]["actor"].update(login="someone"))
     read(no, "a commit that is not the last push is refused", lambda known: known[push][0].update(after="8" * 40))
     read(no, "a push without any log is refused", lambda known: known.update({push: []}))
-    read(no, "a push outside a run is refused", lambda known: known[push][0].update(timestamp="2027-01-04T09:30:00Z"))
+    for when, stamp in (("after", "2027-01-04T09:30:00Z"), ("before", "2027-01-04T07:56:59Z")):
+        read(no, f"a push {when} the run is refused", lambda known, stamp=stamp: known[push][0].update(timestamp=stamp))
+    read(no, "a run that failed is refused, also when GitHub lists it",
+         lambda known: known[runs]["workflow_runs"][0].update(conclusion="failure"))
     read(no, "a run on another branch does not count", lambda known: known[runs]["workflow_runs"][0].update(head_branch="x"))
     read(no, "no successful run is refused", lambda known: known[runs].update(workflow_runs=[]))
-    read("record_hash_mismatch", "a file that is not in the manifest is refused",
-         lambda known: known.update({f"repos/{REPO}/contents/docs/design/data/msp.json": "{}"}))
+    for name in ("msp.json", "programme.json"):
+        read("record_hash_mismatch", f"another {name} than the manifest names is refused",
+             lambda known, name=name: known.update({f"repos/{REPO}/contents/docs/design/data/{name}": '{"x": 1}'}))
     for gone in (push, runs, f"repos/{REPO}/contents/docs/design/data/programme.json"):
         read("unreadable", f"no answer for {gone.split('/')[-1]} is no pass", lambda known, gone=gone: known.pop(gone))
     code, out = rollup(*ALPHA, change=lambda known: known[f"repos/{REPO}/pulls/11"].update(merged_at="2027-01-04T08:00:01Z"))
     check("a record older than the merge of a package is refused", code == 1 and "older than the merge" in out, out)
+    for name, change in (("whose PR is not merged", {"merged": False}), ("merged as another commit", {"merge_commit_sha": "7" * 40})):
+        code, out = rollup(*ALPHA, change=lambda known, change=change: known[f"repos/{REPO}/pulls/11"].update(change))
+        check(f"a package {name} is refused", code == 1 and "PR #11 is not merged as" in out, out)
+    known = {**show(world(), pull(50, *ALPHA)), **published(record())}
+    (SB / "gh.json").write_text(json.dumps(known), encoding="utf-8")
+    pinned = Path(tempfile.mkdtemp(dir=SB))
+    (pinned / "msp.json").write_text(json.dumps(record()), encoding="utf-8")
+    (pinned / "programme.json").write_text("{}", encoding="utf-8")
+    for want, name in ((2, "a pinned snapshot cannot stand in for the published record"), (0, "the same record, published, can")):
+        if want == 0:
+            (pinned / "live-record.json").write_text(json.dumps({"commit": LIVE, "generated_at": MADE}), encoding="utf-8")
+        done = subprocess.run([sys.executable, "scripts/ci/rollup_scenarios.py", "plan", "--repo", REPO, "--pr", "50",
+                               "--record", str(pinned), "--out", str(pinned / "plan")], capture_output=True, text=True, env=GH_ENV)
+        check(name, done.returncode == want and (pinned / "plan").exists() == (want == 0), done.stdout + done.stderr)
     for files, name in ((("docs/x.md",), "an ordinary docs-only PR"), (("docs/evidence/design-pack-snapshot-pin.json",), "a PR with only a newer pin")):
         code, out = contract(pull(50, wp_branch(A2), "project/ALPHA"), [], files=files)
         check(f"{name} is still refused", code == 1 and "docs_only_pr" in out, out)
@@ -523,7 +541,7 @@ def ready_issue(number, tranche, extra="", labels=("unit",)):
 
 
 def scenario_15():
-    """Nothing reaches main without an approved work package, an urgent fix included."""
+    """An urgent fix needs an approved work package, like any other unit."""
     def said(rec, tranche=0):
         body = f"Closes #31\n{WHY}"
         return contract(pull(50, "issue/31-x", "main", body), [ready_issue(31, tranche, WHY)], rec=rec)

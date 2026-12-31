@@ -123,7 +123,7 @@ tool meets the same rule as one opened with `gh`.
 
 | Head | Admitted to `main` when | Refused as |
 |---|---|---|
-| `tranche/<n>-<slug>` | it carries `Rolls-up: tranche <n>` and the tranche is complete | `rollup_marker_missing`, `tranche_incomplete` |
+| `tranche/<n>-<slug>` | it carries `Rolls-up: tranche <n>` and the tranche is complete; it is a branch of this repository | `rollup_marker_missing`, `tranche_incomplete`, `tranche_fork_forbidden` |
 | `issue/<n>-<slug>` | until that moment; after it, only as an urgent fix | `tranche_route_only` |
 | `fix/<slug>` | it comes from the fork of a person who cannot write to this repository, or it is an urgent fix | `fix_branch_reserved` |
 | `automation/`, `dependabot/` | the bot that owns the prefix opened it. The route admits a registry refresh, but it changes only documentation, so `pr_contract.py` still refuses it (#4575) | `automation_head_forbidden`, `docs_only_pr` |
@@ -131,28 +131,27 @@ tool meets the same rule as one opened with `gh`.
 - **The time of the check counts, not the age of the work.** The start is `ROUTE_SINCE` in
   `scripts/ci/pr_facts.py`. A branch, an issue or a PR from before it gets no exception. Work that has
   not merged by then moves to its `project/<KEY>` branch.
-- **The merge queue judges again.** An earlier green run of the PR does not count. A group merges as
-  one, so every PR in it is judged. This is a step in `checks`, which is the last job of the queue run:
-  - A group whose step ran before midnight and was green still merges, normally within a minute and at
-    most about ten minutes later, when the queue waits to fill a group.
-  - A group whose step runs at or after midnight is refused, also when it entered the queue before. The
+- **The merge queue judges again.** An earlier green run of the PR does not count. The queue puts one PR
+  on `main` at a time. The step, in `checks`, judges every PR between `main` and the commit under test:
+  - A PR whose step ran before midnight and was green still merges, when the other required checks of
+    that run are green too. `walk-gate` is one of them and can end after `checks`.
+  - A PR whose step runs at or after midnight is refused, also when it entered the queue before. The
     PR leaves the queue, and the PRs behind it are built again without it.
-  - A queue run takes 22 to 28 minutes and the queue builds one group at a time. A PR that must land on
+  - A queue run takes 22 to 28 minutes and the queue builds one PR at a time. A PR that must land on
     the last day needs its queue run to start by about 23:25.
-  - Facts that cannot be read refuse the group. Before midnight the step only reports.
+  - Facts that cannot be read refuse the PR. Before midnight the step only reports.
 - **An urgent fix** states `Urgent-fix: <reason>` on its own line in the PR body, and the same line in
   the body of an issue the PR closes. The job prints who used it, for which issue and why. The
-  exception waives the branch rule only: the issue's contract still applies. Nobody approves it
-  beforehand, so read the issues that carry the line.
-- **A `fix/` branch in this repository is refused**, whoever opened it. Sessions also act under a
-  maintainer's account, so an author name does not prove a person.
+  exception waives the branch rule only: the issue's contract still applies.
+- **A `fix/` branch in this repository is refused**, whoever opened it.
 - **A batch reaches `main` as a tranche roll-up**:
   1. Bring the tranche branch and its project branches up to `main`: a fast-forward when the branch has
      no commits of its own, otherwise a merge commit. A squash or a cherry-pick does not count: the
      branch stays behind `main`, and its next PR shows the changes of `main` as its own. A PR from
      `main` is refused `head_is_main`. The rules on `project/**` allow such a push: they forbid a force
-     push and a deletion. The rules on `tranche/**` ask for a PR, so a maintainer pauses them for this
-     step and puts them back. That push carries `main` only; work reaches a branch through its PR.
+     push and a deletion. That push carries `main` only; work reaches a branch through its PR.
+     *Manual step:* the rules on `tranche/**` ask for a PR, so a maintainer pauses them for this push and
+     puts them back.
      After a project has entered the tranche, the next project takes in the tranche in the same way,
      because its PR must be up to date.
   2. Give each work package its own PR, `wp/<project-key>-<wp8>-<slug>` → `project/<KEY>`, with
@@ -160,15 +159,15 @@ tool meets the same rule as one opened with `gh`.
      Squash-merge it when it is green. The package is accepted in the programme record on that merge
      commit. The next package of the project follows after that.
   3. When every package in the project's scope is accepted and that record is published, open
-     `project/<KEY>` → `tranche/<n>-<slug>` with `Rolls-up: project <KEY>`. `project_incomplete` names each package that is not accepted. A
-     cancelled package leaves the scope by a change request and a new approved scope baseline.
+     `project/<KEY>` → `tranche/<n>-<slug>` with `Rolls-up: project <KEY>`.
+     `project_incomplete` names each package that is not accepted. A cancelled package leaves the scope by a change request and a new approved scope baseline.
   4. Open one PR `tranche/<n>-<slug>` → `main` with `Rolls-up: tranche <n>`. Repeat `Closes #<n>` and
      the parts: GitHub closes an issue only from a PR into `main`. Enqueue it with
      `gh pr merge <n> --auto`. Every project of the tranche must be complete (`tranche_incomplete`),
      so a part of a tranche cannot reach `main` this way.
      The checks read every commit, file and closed issue, also past GitHub's page limits. GitHub keeps
-     one limit of its own: a PR body holds 65,536 characters. A larger tranche keeps `Closes #<n>` for
-     every issue in the body and is agreed with a maintainer before its PR opens.
+     one limit of its own: a PR body holds 65,536 characters. *Manual step:* agree a larger
+     tranche with a maintainer before its PR opens.
 - **Two open PRs never deliver one work package or one project.** Each is refused
   `duplicate_work_package_pr`, and the message names the other PR. Combine them: move the work to one
   branch.
@@ -187,7 +186,7 @@ tool meets the same rule as one opened with `gh`.
   than `main` does. A package PR for a project that the pinned snapshot does not know is refused
   `unknown_project`.
 - **An urgent fix needs an approved work package too.** Its reason waives the branch rule only.
-- **A name proves nothing.** "batch" in a branch name exempts a docs-only PR only when the PR closes at
+- "batch" in a branch name exempts a docs-only PR only when the PR closes at
   least two issues.
 
 - The issue exists before any branch. No issue → no branch → no work. This binds the repository's
@@ -787,7 +786,7 @@ a verdict in a comment alone is advice.
 | `scripts/ci/tests/programme_structure_rules.sh` | `ci-public.yml` (`programme structure rules` step) | the GOVSTRUCT.1–5 fixture matrix over `board.py` and `board_repair.py`: a G-rule that stops reporting, a planner that stops emitting the exact command/decision, or a repaired board that is not clean and idempotent fails | 1 fixture |
 | `scripts/ci/tests/programme_governance_decisions.sh` | `ci-public.yml` runs `GOVDEC.1`; `GOVDEC.2` is an on-demand status report | GOVDEC.1: the dated decision record must name #3398, every D1–D5 decision, its owner and the exact live-app operator act (five mutations must fail). GOVDEC.2 reads the current snapshot: exits 3 with `pending-live` naming unobserved decisions, exits 0 only when all five are observed, exits 2 when the snapshot is unreadable; fixture snapshots pin both directions. GOVDEC.2 is not a CI gate while its honest verdict is `pending-live` (exit 3) | 1 GOVDEC.1, 3 pending-live (GOVDEC.2), 2 unreadable |
 | `pr_contract.py` | the PR (`pr-contract` job, a need of `checks`) | `unit_dor_unmet` — the linked unit's DoR still has gaps at the PR head; `unit_scenario_rewritten` — the PR's DoD `Verify` is not the command the issue declared (units created on/after 2026-12-15). It judges **every issue the PR closes**: GitHub's own list, the body's keywords and the commit messages'. The output names each refused issue. `closes_other_repository` — an issue it cannot judge; `pr_fact_unreadable` — a read that failed or came back short | 1 gaps, 2 unreadable |
-| `pr_route.py` | the PR (`pr-contract` job) and every PR of a merge group (`checks` job) | `tranche_route_only`, `fix_branch_reserved`, `automation_head_forbidden`; `pr_fact_unreadable` in the queue (§ Which branch may target main) | 1 refused, 2 unreadable |
+| `pr_route.py` | the PR (`pr-contract` job) and every PR of a merge group (`checks` job) | `tranche_route_only`, `tranche_fork_forbidden`, `fix_branch_reserved`, `automation_head_forbidden`; `pr_fact_unreadable` in the queue (§ Which branch may target main) | 1 refused, 2 unreadable |
 | `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; a `harness` route whose harness is classified `source-seam` or `receipt-read` (`scripts/ci/harness_kinds.py`, overrides in `scripts/ci/harness-kinds.json`) refused for a UI (`test:web`/e2e-tagged) or `live:`/`produced:` scenario unless an executed web JUnit case carrying the tag at the head or an allow-listed produced record at the head attests it (`offline-behavioural` and `executed` harnesses keep proving scenarios); `produced` at another commit, with no allow-listed producer (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`), with no open `acceptance-blocked-by` gate (a DoR gap on units created on/after 2026-12-16), or missing without one; a `test:web` row with no web JUnit at the same head (then `deferred`, counted, never passed, and allowed only when the issue declares an `acceptance-blocked-by` gate; otherwise `unit_scenario_unverified`); the job uploads its `unit-verification/v1` record named with the head sha, `producer: scenario-attest` | 1 unverified |
 | `scripts/ci/check-ignored-tests.py` + `scripts/ci/tests/ignored_tests_honesty.sh` | CI gate and any session | a new `#[ignore]` in a Rust test with no linked issue/unit reference (`#N`, `issue/N`, `unit N`) and no owner/marker declaration in `scripts/ci/ignored-tests.json`; reports all 41 current occurrences in 14 files (32 attributes, 9 doc-comment mentions) with file/owner and makes `proof_bridge_witnesses.rs` (12) and `search_eval.rs` (1) explicit | 1 unreferenced |
 | `scripts/ci/tests/web_no_fixture.sh` | every destination-screen check and `scripts/ci/tests/evidence_honesty.sh` | a destination screen rendering a lowercase fixture binding, a static/const dataset, a `data-fixture=` attribute, a fixture include payload, or a row-shaped `json!` literal | 1 fixture |
@@ -1048,13 +1047,13 @@ gh pr create --base main --head issue/N-<slug> \
   `checks-pr-<n>` key; forks never save and the main/merge-group `checks` key is never written
   by a PR.
 - **The merge queue validates one group head.** Ruleset 27178695 (`main`, live-verified
-  2026-12-27) carries only the `merge_queue` rule: merge method `SQUASH`, grouping strategy
+  2026-12-30) carries only the `merge_queue` rule: merge method `SQUASH`, grouping strategy
   **HEADGREEN**, `max_entries_to_build: 1`, `min_entries_to_merge: 3`,
-  `min_entries_to_merge_wait_minutes: 10`, `max_entries_to_merge: 5`,
+  `min_entries_to_merge_wait_minutes: 10`, `max_entries_to_merge: 1`,
   `check_response_timeout_minutes: 300`; the live required contexts come from classic branch
   protection. The ruleset was moved from ALLGREEN / `max_entries_to_build: 3` to HEADGREEN /
-  `max_entries_to_build: 1` on 2026-12-27 (owner decision ADR-0043-5), so a group of N entries
-  completes **one validation** at the group head instead of N cumulative full suites. ALLGREEN
+  `max_entries_to_build: 1` on 2026-12-27 (owner decision ADR-0043-5). The queue puts one
+  PR on `main` per push, and each PR gets **one validation** there. ALLGREEN
   with `max_entries_to_build: 3` is the recorded rollback (the value #2964 reverted the ruleset
   to on 2026-12-16). Under ALLGREEN/build 3 GitHub dispatches one
   `merge_group` build per queued entry and chains each entry's synthetic commit on the previous

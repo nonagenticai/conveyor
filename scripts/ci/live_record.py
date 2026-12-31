@@ -45,7 +45,7 @@ def refusal(repo: str, commit: str) -> str | None:
                               "?branch=main&status=success&per_page=30")["workflow_runs"]
     pushed = pr_facts.when(push["timestamp"])
     if not any(pr_facts.when(run["run_started_at"]) <= pushed <= pr_facts.when(run["updated_at"])
-               and run["head_branch"] == "main" for run in runs):
+               and run["head_branch"] == "main" and run["conclusion"] == "success" for run in runs):
         return (f"`record_not_published`: no successful run of publish-pack.yml on main covers the push of "
                 f"{commit[:12]} at {push['timestamp']}; if that run has just ended, run this check again")
     return None

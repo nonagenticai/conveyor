@@ -16,8 +16,8 @@ WHICH BRANCH MAY TARGET MAIN
   automation/, dependabot/   opened by the bot that owns the prefix
 
 THE MERGE QUEUE. A pull request's own run may be days old, so its green says nothing about today. The
-`checks` job runs `--queue` as its last test before the queue merges. A group merges as one when its
-last entry is green, so every pull request between `main` and the group's head is judged. Before
+`checks` job runs `--queue` before the queue merges. The commit under test can contain more than one
+entry, so every pull request between `main` and that commit is judged. Before
 ROUTE_SINCE this is a rehearsal: it reads and reports the same, and refuses nothing.
 
 Exit 0 admitted, 1 refused, 2 unreadable input.
