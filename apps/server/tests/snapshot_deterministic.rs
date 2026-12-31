@@ -921,12 +921,13 @@ async fn the_live_view_and_the_cli_write_the_same_bytes() {
         view.outputs_js.as_bytes(),
         "the CLI and the live route write one output index"
     );
+    let live_page = conveyor_pack::live::site_view_page(&db.runtime, &view, document_id)
+        .await
+        .expect("the live page lookup")
+        .expect("the live page");
     assert_eq!(
         std::fs::read(dir.join(format!("docs/output-{document_id}.html"))).expect("output page"),
-        view.pages
-            .get(&document_id)
-            .expect("the live page")
-            .as_bytes(),
+        live_page.as_bytes(),
         "the CLI and the live route render one page"
     );
 
