@@ -38,6 +38,8 @@ pub struct AppState {
     /// The readiness action-surface sweep, warmed at startup and refreshed off the probe path
     /// (#1918), so a slow sweep cannot time the 1 s readiness probe out of the load balancer.
     pub readiness: std::sync::Arc<crate::routes::health::ReadinessCache>,
+    /// Per-binding token buckets for `POST /api/channels/{binding_id}/inbound`.
+    pub channel_rate: Arc<crate::routes::channels::InboundRateLimiter>,
     pub metrics: Metrics,
 }
 
@@ -86,6 +88,7 @@ impl AppState {
             issues: std::sync::Arc::new(crate::issues::IssuesCache::new()),
             record: std::sync::Arc::new(crate::record::RecordCache::new()),
             readiness,
+            channel_rate: Arc::new(crate::routes::channels::InboundRateLimiter::new()),
             metrics: Metrics::install(),
         })
     }

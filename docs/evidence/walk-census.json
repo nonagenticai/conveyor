@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-31",
-    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "git_sha": "9383ff61b3154260e2f18b5c2f797f4a9c8c91d0",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 96,
-    "actions": 1549,
-    "attrs": 1432,
+    "actions": 1550,
+    "attrs": 1433,
     "manual": 117
   },
   "provenance": {
     "app_sha256": "e399e8daf009ab0d4fc11e1c1b80899236b5e12ce6f47898cde3084610846a38",
-    "actions_sha256": "ef6104bfd691b65ecb0f6c8a8b68c7bfaaf7c1f13e20a1316d0f9a0d6e2c71de",
-    "actions_json_sha256": "b34ed9888c7823b4bad07b4e597137384a232528776275da961fdfc8101312ed",
+    "actions_sha256": "ed2a03ba98d77f3dddf7894b8cdcaa206a78b2232874c6c7524775b63c7db495",
+    "actions_json_sha256": "88731f17c701d8410d5bd52aea7c46a6a33ed5790d399b03cf83d6bed2605c75",
     "scope_map_entries": 87
   },
   "routes": [
@@ -5410,6 +5410,21 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 30000,
+      "scopes": [
+        "channels:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "channels.webhook_repair",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 45000,
       "scopes": [
         "channels:write"
       ],

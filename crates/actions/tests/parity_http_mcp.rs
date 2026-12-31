@@ -4356,7 +4356,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let id = seed_gate(pg, ctx).await;
             ctx.push("approvals.escalate", id);
         }
-        "channels.get" | "channels.test" => {
+        "channels.get" | "channels.test" | "channels.webhook_repair" => {
             // A read/test needs a real binding; one fresh web route per round.
             let key = Uuid::now_v7();
             let mut prepared = None;
@@ -7440,6 +7440,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         prepared_field("channels.get", "binding_id", None),
         prepared_field("channels.test", "binding_id", None),
+        // The prepared binding is a `web` route; webhook repair only applies to Telegram and
+        // answers 422 on both transports.
+        expecting(
+            prepared_field("channels.webhook_repair", "binding_id", None),
+            422,
+        ),
         // ── S07's governance surface ─────────────────────────────────────────────────────
         {
             // The key is derived from the title and unique per (tenant, kind), so it is minted
