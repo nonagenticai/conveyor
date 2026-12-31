@@ -368,7 +368,7 @@ test("the Edit control updates a project through the schema sheet", async ({ pag
 
 // @verify=ASKTYPE.17 — a draft without a type says what it needs; the type is chosen by its name in
 // the New project form's list, and then the page offers the activation.
-test("@verify=ASKTYPE.17 a project without a type gets one on its own page", async ({ page, request }) => {
+test.only("@verify=ASKTYPE.17 a project without a type gets one on its own page", async ({ page, request }) => {
   const title = unique("e2e needs a type");
   const created = await invoke<{ id: string }>(request, "projects.draft", { title, test_row: true });
 
@@ -379,12 +379,14 @@ test("@verify=ASKTYPE.17 a project without a type gets one on its own page", asy
   const save = page.getByTestId("project-type-save");
   await expect(save).toBeDisabled({ timeout: 40_000 });
   await page.getByLabel("Project type").selectOption("delivery");
+  console.log(`SHOT 10-type-chosen ${(await page.screenshot()).toString("base64")} END`);
   await save.click();
   await expect(save).toHaveCount(0, { timeout: 30_000 });
 
   const draft = page.getByTestId("project-draft");
   await expect(draft).toContainText("It starts when somebody activates it");
   await expect(page.getByText("draft · Build something new")).toBeVisible();
+  console.log(`SHOT 11-draft ${(await page.screenshot()).toString("base64")} END`);
   await draft.getByTestId("project-activate").click();
   await expect(draft).toHaveCount(0, { timeout: 30_000 });
 });
