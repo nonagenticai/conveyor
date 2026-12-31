@@ -7,13 +7,13 @@
 # PACKGUARD.11 and .19 are Rust tests: apps/server/src/publish.rs and
 # crates/api/tests/publish_action.rs.
 #
-# TEXT and TRIAL test the shared search (scripts/ci/public_text.py) for every scenario that scans.
+# PACKGUARD.22 also proves that one reader, one pattern file and one file with cases exist.
 #
 # @verify=PACKGUARD.1  @verify=PACKGUARD.2  @verify=PACKGUARD.3  @verify=PACKGUARD.4
 # @verify=PACKGUARD.5  @verify=PACKGUARD.6  @verify=PACKGUARD.7  @verify=PACKGUARD.8
 # @verify=PACKGUARD.9  @verify=PACKGUARD.10 @verify=PACKGUARD.12 @verify=PACKGUARD.13
 # @verify=PACKGUARD.14 @verify=PACKGUARD.15 @verify=PACKGUARD.16 @verify=PACKGUARD.17
-# @verify=PACKGUARD.18 @verify=PACKGUARD.20 @verify=PACKGUARD.21
+# @verify=PACKGUARD.18 @verify=PACKGUARD.20 @verify=PACKGUARD.21 @verify=PACKGUARD.22
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/pack-publication.XXXXXX")"
@@ -21,6 +21,7 @@ trap 'rm -rf "$tmp"' EXIT
 # A caller's git and pack environment must not reach the sandbox.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE PUBLIC_PACK_PRIVATE_NAMES PACK_DATA_REF
 python3 -I - "$root" "$tmp" "${1:-}" <<'PY'
+import ast
 import copy
 import hashlib
 import json
@@ -34,6 +35,8 @@ from pathlib import Path
 ROOT, TMP, ONLY = Path(sys.argv[1]), Path(sys.argv[2]).resolve(), sys.argv[3]
 CHECK = "scripts/ci/check-pack-publication.py"
 TEXT, PATTERNS = "scripts/ci/public_text.py", "scripts/ci/public-text-patterns.json"
+CASES = "scripts/fixtures/public-text.json"
+WORKFLOWS = (".github/workflows/publish-pack.yml", ".github/workflows/publish-record.yml")
 PUSH = "docs/design/scripts/push-pack-data.sh"
 EXPECTED = "scripts/ci/pack-publication-expected.txt"
 HARMLESS = "scripts/ci/pack-publication-harmless.txt"
@@ -43,6 +46,7 @@ LIVE, STAGED = "refs/heads/design-pack-live", "refs/heads/design-pack-data"
 RULE = {"id": "card-origin", "version": 1}
 NAME = "Quillon Verbeke"
 SALT = "# salt: " + "5a" * 32
+TRIAL = " | trial: 2026-01-31 " + "0" * 64
 ENV = {
     **{k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
     "GIT_CONFIG_GLOBAL": "/dev/null",
@@ -434,13 +438,55 @@ def second_look_order(steps):
     return looks[0]
 
 
+def main_only(text):
+    """A publish job starts for main only, in the environment that holds the list."""
+    triggers = text.split("\non:\n", 1)[1].split("\nconcurrency:", 1)[0]
+    events = set(re.findall(r"(?m)^  ([a-z_]+):", triggers))
+    assert events <= {"push", "schedule", "workflow_dispatch"}, f"another trigger: {events}"
+    assert re.search(r"(?m)^    branches: \[main\]$", triggers), "a push to another branch starts it"
+    jobs = re.findall(r"(?m)^  [a-z-]+:\n", text.split("\njobs:\n", 1)[1])
+    assert len(jobs) == 1, "another job can write"
+    condition = re.search(r"(?m)^    if: (.*)$", text)
+    wanted = "${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}"
+    assert condition and condition[1] == wanted, "the job is not limited to main"
+    assert re.search(r"(?m)^    environment: design-pack-publish$", text), "no environment"
+
+
 def second_look(box):
     unrecorded = with_text("a new text")
     box.git("push", "-q", "origin", f"{box.commit(unrecorded)}:{STAGED}")
     output = box.home / "output"
-    env = {"PACK_CHECK_REF": STAGED, "GITHUB_OUTPUT": str(output), "PUBLIC_PACK_PRIVATE_NAMES": ""}
+    env = {"PACK_CHECK_REF": STAGED, "GITHUB_OUTPUT": str(output)}
+    listed = {**env, "PUBLIC_PACK_PRIVATE_NAMES": box.names.read_text()}
     scripts = []
-    for path in (".github/workflows/publish-pack.yml", ".github/workflows/publish-record.yml"):
+
+    def look(script, env):
+        output.unlink(missing_ok=True)
+        return sh("bash", "-c", script, cwd=box.dir, ok=False, env=env)
+
+    def refused(script):
+        """No list, an empty one and one that cannot be used: never a pass, never a crash."""
+        for names in (None, "", "\n", "# only a comment\n", f"{NAME}\n", f"{SALT}\nTamsin\n"):
+            secret = {} if names is None else {"PUBLIC_PACK_PRIVATE_NAMES": names}
+            result = look(script, {**env, **secret})
+            stopped(result, "STOP names not checked, the list cannot be used: ")
+            assert not re.search("quillon|verbeke|tamsin", result[1], re.I), result[1]
+            assert not output.exists(), "a stopped check names a commit"
+        stopped(look(script, env), "the list cannot be used: it is missing or empty")
+
+    for path in WORKFLOWS:
+        text = (ROOT / path).read_text()
+        main_only(text)
+        for bad in (text.replace(" && github.ref == 'refs/heads/main'", ""),
+                    text.replace("branches: [main]", "branches: [main, 'issue/**']"),
+                    text.replace("\n  workflow_dispatch:", "\n  pull_request:\n  workflow_dispatch:"),
+                    text.replace("    environment: design-pack-publish\n", "")):
+            assert bad != text
+            try:
+                main_only(bad)
+            except AssertionError:
+                continue
+            raise AssertionError(f"{path}: a wider start is not noticed")
         steps = step_blocks(path)
         at = second_look_order(steps)
         for bad in (steps[:at] + steps[at + 1 :], steps[:at] + steps[at + 1 :] + [steps[at]]):
@@ -449,17 +495,22 @@ def second_look(box):
             except AssertionError:
                 continue
             raise AssertionError(f"{path}: a missing or late check step is not noticed")
+        assert "continue-on-error" not in text and "always()" not in text, path
         script = re.sub(r"(?m)^ {10}", "", steps[at].split("        run: |\n", 1)[1])
         scripts.append(script)
-        result = sh("bash", "-c", script, cwd=box.dir, ok=False, env=env)
-        stopped(result, "STOP names not checked")
-        assert not output.exists(), "a stopped check names a commit"
+        refused(script)
     box.git("push", "-q", "origin", f":{STAGED}")
     passed(box.push(unrecorded))
     for script in scripts:
-        output.unlink(missing_ok=True)
-        passed(sh("bash", "-c", script, cwd=box.dir, ok=False, env=env), "recorded its check of the names")
+        refused(script)  # the record of the push step does not replace the list
+        passed(look(script, listed))
         assert output.read_text() == f"commit={box.staged()}\n"
+    # The bundle that is already published is no new publication: the run goes on to its write step,
+    # also without a list (PACKGUARD.14). Only a new bundle stops here.
+    box.git("push", "-q", "-f", "origin", f"{box.staged()}:{LIVE}")
+    for script in scripts:
+        passed(look(script, env), "there is nothing new to scan")
+        assert output.exists()
 
 
 def nothing_new(box):
@@ -552,12 +603,43 @@ def stamped(box, content):
     return box.commit(new)
 
 
-def shared_cases(_):
+def one_word(box):
+    for line in ("Quillon", "name: Quillon"):
+        box.name_list(line)
+        result = box.push(with_text("a new text"))
+        stopped(result, "line 2: a name of one word is written as", "nothing was pushed")
+        assert "quillon" not in result[1].lower() and box.staged() == "", result[1]
+    box.name_list("name: Quillon" + TRIAL)
+    for text in ("Quillon's plan", "quillon-plan", "my_quillon_plan", "QUILLON.md"):
+        result = box.push(with_text(text))
+        stopped(result, "STOP 1 hit(s): private name", "nothing was pushed")
+        assert "quillon" not in result[1].lower() and box.staged() == "", result[1]
+    passed(box.push(with_text("Quillonia")))
+    trial_counts(box)
+    shared_cases()
+    same_in_the_guard(box)
+    one_reader()
+
+
+def trial_counts(box):
+    """The trial of a marked word: totals in the output, numbers per line in the private report."""
+    box.name_list(NAME, "name: Tamsin")
+    new = with_text("Tamsin, Tamsin's, Tamsin\u2019s, tamsin-plan, old-tamsin, a tamsin-b")
+    new["data"]["work.json"].update({"tamsin_note": "x", "my_tamsin": "x", "by_tamsin_too": "TAMSIN.md"})
+    stopped(box.check(new), "STOP names not checked", "line 3")
+    code, out = sh("python3", "-I", CHECK, "--trial", box.commit(new), "--names", str(box.names),
+                   "--private-report", str(box.report), cwd=box.dir)
+    counts = "plain 1, possessive 2, hyphenated 3, joined 4"
+    assert f"trial: {counts}" in out and "tamsin" not in out.lower(), out
+    assert f"line 3: {counts}" in box.report.read_text()
+
+
+def shared_cases():
     """The made-up lists and texts that every reader of the patterns and the list must agree on."""
     sys.path.insert(0, str(ROOT / "scripts/ci"))
     import public_text
 
-    cases = json.loads((ROOT / "scripts/fixtures/public-text.json").read_text(encoding="utf-8"))
+    cases = json.loads((ROOT / CASES).read_text(encoding="utf-8"))
     for case in cases["lists"]:
         listed = public_text.read_names("\n".join(case["lines"]))
         if "entries" in case:
@@ -576,16 +658,53 @@ def shared_cases(_):
         assert sorted(found) == want, f"{case['text']!r}: {sorted(found)}"
 
 
-def trial_counts(box):
-    """The trial of a marked word: totals in the output, numbers per line in the private report."""
-    box.name_list(NAME, "name: Tamsin")
-    new = with_text("Tamsin, Tamsin's, tamsin-plan")
-    new["data"]["work.json"]["tamsin_note"] = "x"
-    stopped(box.check(new), "STOP names not checked", "line 3")
-    code, out = sh("python3", "-I", CHECK, "--trial", box.commit(new), "--names", str(box.names),
-                   "--private-report", str(box.report), cwd=box.dir)
-    assert "plain 1, possessive 1, hyphenated 1, joined 1" in out and "tamsin" not in out.lower(), out
-    assert "line 3: plain 1, possessive 1, hyphenated 1, joined 1" in box.report.read_text()
+def same_in_the_guard(box):
+    """The guard itself gives the result of every shared case."""
+    cases = json.loads((ROOT / CASES).read_text(encoding="utf-8"))
+    for case in cases["lists"]:
+        box.names.write_text("\n".join(case["lines"]), encoding="utf-8")
+        manifest = box.home / "stamped.json"
+        manifest.write_text("{}")
+        code, out = sh("python3", "-I", CHECK, "--stamp", str(manifest), "--names", str(box.names),
+                       cwd=box.dir, ok=False)
+        if "entries" in case:
+            assert code == 0, f"{case['name']}: {out}"
+            used = json.loads(manifest.read_text())["publication_check"]
+            assert used["names"] == case["checksum"], case["name"]
+        else:
+            stopped((code, out), "the list of names cannot be used")
+            assert [int(n) for n in re.findall(r"line (\d+):", out)] == case["refused"], case["name"]
+    box.names.write_text("\n".join(cases["search_list"]), encoding="utf-8")
+    new = pack(max(40, len(cases["texts"])))
+    for card, case in zip(new["data"]["work.json"]["cards"], cases["texts"]):
+        card["remark"] = case["text"]
+    stopped(box.check(new), "hit(s): private name")
+    rows = [line.split(" | ", 4) for line in box.report.read_text().splitlines()]
+    found = sorted((row[3], row[1], row[4]) for row in rows if row[0] == "hit")
+    want = sorted((f"card-{n}", hit["kind"], hit["match"])
+                  for n, case in enumerate(cases["texts"]) for hit in case["found"])
+    assert found == want, f"the guard differs in {set(found) ^ set(want)}"
+
+
+# Each program that reads the private list or the patterns, with its run of the shared cases. The
+# mask in the server is a later unit; it adds its reader and its test here, and no copy of a file.
+READERS = {TEXT: shared_cases}
+
+
+def one_reader():
+    def having(text):
+        found = sh("git", "-C", str(ROOT), "grep", "-lF", "-e", text, "--", ok=False)[1].split()
+        return {path for path in found if not path.startswith(("scripts/ci/tests/", "docs/"))}
+
+    assert having("public-text-patterns/v1") == {PATTERNS}, "another file with patterns"
+    assert having("public-text-fixture/v1") == {CASES}, "another file with shared cases"
+    for sign in ("public-text-patterns.json", "# salt:", "hex digits>`"):
+        others = {p for p in having(sign) if not p.endswith((".json", ".md"))} - set(READERS)
+        assert not others, f"a reader without a run of the shared cases: {sorted(others)}"
+    guard = (ROOT / CHECK).read_text()
+    assert "public_text.read_names(" in guard and "public_text.read_patterns(" in guard
+    for path in (CHECK, TEXT):  # a runner may have an older Python than the CI package
+        ast.parse((ROOT / path).read_text(), feature_version=(3, 12))
 
 
 def list_changed(box):
@@ -623,7 +742,7 @@ SCENARIOS = {
     6: no_name_list, 7: harmless, 8: not_covered, 9: only_checked_content, 10: direct_push,
     12: every_mode, 13: second_look, 14: nothing_new, 15: verdict_lifts, 16: verdict_limits,
     17: small_losses_add_up, 18: full_scan_once, 20: rule_required, 21: list_changed,
-    "TEXT": shared_cases, "TRIAL": trial_counts,
+    22: one_word,
 }
 chosen = [n for n in SCENARIOS if ONLY in ("", f"PACKGUARD.{n}")]
 if not chosen:
