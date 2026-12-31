@@ -482,6 +482,29 @@ mod tests {
         assert_eq!(register["drift"][0]["field"], "expected_outputs");
     }
 
+    /// @verify=ARCHCLS.3 — the seed's five architecture projects carry their class, name what is
+    /// missing and agree with the outputs they record themselves.
+    #[test]
+    fn the_architecture_projects_carry_their_class() {
+        let mut seed: serde_json::Value =
+            serde_json::from_str(include_str!("../../../seed/programme.json")).expect("the seed");
+        seed["projects"]
+            .as_array_mut()
+            .expect("projects")
+            .retain(|project| project["meta"]["track"] == "architecture");
+        let register = build(&seed, &[], None);
+        let rows = register["projects"].as_array().expect("projects");
+        assert_eq!(rows.len(), 5, "the seed's architecture projects");
+        for row in rows {
+            assert_eq!(row["class"], "architecture", "{}", row["key"]);
+            let missing = row["missing"]["now"].as_array().expect("missing now");
+            assert_eq!(missing.len(), 17, "{}: {missing:?}", row["key"]);
+            assert_eq!(row["missing"]["closure"], json!(["closure-review"]));
+        }
+        assert_eq!(register["totals"]["projects_without_class"], 0);
+        assert_eq!(register["drift"], json!([]));
+    }
+
     /// The register carries the per-kind target and the scope, so the campaign and the page read
     /// one list: evidenced/missing per declared kind, the pack that owns it, and whether the
     /// project is due at all.
