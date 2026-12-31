@@ -2,26 +2,28 @@
 # conveyor#4504 — bound the record_page write path, fan out the readiness tenant sweep, and
 # stop the record endpoint from reloading an unchanged 21 MB snapshot.
 #
-# Offline contract harness for the four @verify scenarios of issue #4504:
+# Offline contract harness for the @verify scenarios of issue #4504 and #4715 P2:
 #   DB.LAT.1 — insert_pages_tx is ONE set-based INSERT/UNNEST statement, no per-page loop
 #   DB.LAT.2 — prune_snapshots_tx deletes record_page rows for pruned snapshot versions
 #   DB.LAT.3 — action_surface checks the active tenants concurrently under one SWEEP_TIMEOUT
 #   DB.LAT.4 — snapshot_from_db checks the snapshot version before selecting the json column
+#   QRY.LAT.4 — the published-output list projects no body column (body-free list shape)
+#   QRY.LAT.5 — a caller that renders a body reads it by id or in a batch, not per document
 #
 # The on-database behaviour is covered by the Rust tests named in each check; this harness proves
 # the code contract those tests exercise at HEAD. Usage:
-#   bash scripts/ci/tests/conveyor_db_latency.sh [DB.LAT.1 DB.LAT.2 DB.LAT.3 DB.LAT.4]
+#   bash scripts/ci/tests/conveyor_db_latency.sh [DB.LAT.1 DB.LAT.2 DB.LAT.3 DB.LAT.4 QRY.LAT.4 QRY.LAT.5]
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
 ids=("$@")
 if [ "${#ids[@]}" -eq 0 ]; then
-  ids=(DB.LAT.1 DB.LAT.2 DB.LAT.3 DB.LAT.4)
+  ids=(DB.LAT.1 DB.LAT.2 DB.LAT.3 DB.LAT.4 QRY.LAT.4 QRY.LAT.5)
 fi
 for id in "${ids[@]}"; do
   case "$id" in
-    DB.LAT.1|DB.LAT.2|DB.LAT.3|DB.LAT.4) ;;
-    *) echo "usage: $0 [DB.LAT.1 DB.LAT.2 DB.LAT.3 DB.LAT.4]" >&2; exit 2 ;;
+    DB.LAT.1|DB.LAT.2|DB.LAT.3|DB.LAT.4|QRY.LAT.4|QRY.LAT.5) ;;
+    *) echo "usage: $0 [DB.LAT.1 DB.LAT.2 DB.LAT.3 DB.LAT.4 QRY.LAT.4 QRY.LAT.5]" >&2; exit 2 ;;
   esac
 done
 
@@ -196,6 +198,102 @@ PY
     ok DB.LAT.4
   else
     bad "DB.LAT.4: $out"
+  fi
+fi
+
+if want QRY.LAT.4; then
+  if out="$(python3 -I - <<'PY' 2>&1
+import pathlib
+
+src = pathlib.Path("crates/store/src/document.rs").read_text(errors="replace")
+tests = pathlib.Path("crates/store/tests/document_published.rs").read_text(errors="replace")
+all_rs = pathlib.Path("crates/store/tests/all.rs").read_text(errors="replace")
+start = src.find("pub async fn list_published_outputs_tx")
+end = src.find("pub async fn get_published_output_body_tx", start)
+body = src[start:end] if start != -1 and end != -1 else ""
+problems = []
+if not body:
+    problems.append("list_published_outputs_tx not found in crates/store/src/document.rs")
+else:
+    if "DOCUMENT_LIST_COLUMNS" not in body:
+        problems.append("list_published_outputs_tx does not project DOCUMENT_LIST_COLUMNS")
+    if "DOCUMENT_COLUMNS" in body:
+        problems.append("list_published_outputs_tx still selects DOCUMENT_COLUMNS (with body)")
+    select = body.split("SELECT", 1)[-1].split("FROM", 1)[0] if "SELECT" in body and "FROM" in body else ""
+    if "DOCUMENT_LIST_COLUMNS" not in select or "NULL::text AS body" not in src:
+        problems.append("the published list SELECT clause is not the body-free list projection")
+if "async fn the_published_output_list_projects_no_body_and_keeps_the_same_rows_and_order" not in tests:
+    problems.append("document_published test for the body-free published list is missing")
+if "mod document_published;" not in all_rs:
+    problems.append("crates/store/tests/all.rs does not register document_published")
+print("; ".join(problems))
+raise SystemExit(1 if problems else 0)
+PY
+)"; then
+    ok QRY.LAT.4
+  else
+    bad "QRY.LAT.4: $out"
+  fi
+fi
+
+if want QRY.LAT.5; then
+  if out="$(python3 -I - <<'PY' 2>&1
+import pathlib
+
+store = pathlib.Path("crates/store/src/document.rs").read_text(errors="replace")
+live = pathlib.Path("crates/pack/src/live.rs").read_text(errors="replace")
+outputs = pathlib.Path("crates/pack/src/outputs.rs").read_text(errors="replace")
+export = pathlib.Path("crates/pack/src/export.rs").read_text(errors="replace")
+store_tests = pathlib.Path("crates/store/tests/document_published.rs").read_text(errors="replace")
+deterministic = pathlib.Path("apps/server/tests/snapshot_deterministic.rs").read_text(errors="replace")
+problems = []
+gstart = store.find("pub async fn get_published_output_body_tx")
+gend = store.find("pub async fn hydrate_published_output_bodies_tx", gstart)
+get_body = store[gstart:gend] if gstart != -1 and gend != -1 else ""
+hstart = gend if gend != -1 else -1
+hend = store.find("pub async fn update_document_tx", hstart) if hstart != -1 else -1
+hydrate = store[hstart:hend] if hstart != -1 and hend != -1 else ""
+if not get_body:
+    problems.append("get_published_output_body_tx not found in crates/store/src/document.rs")
+else:
+    if "WHERE tenant_id = $1 AND id = $2" not in get_body:
+        problems.append("get_published_output_body_tx does not read one document by tenant and id")
+    if "published_at IS NOT NULL AND status = 'active'" not in get_body:
+        problems.append("get_published_output_body_tx lost the published-active filter")
+    if "SELECT body" not in get_body:
+        problems.append("get_published_output_body_tx does not select body")
+if not hydrate:
+    problems.append("hydrate_published_output_bodies_tx not found in crates/store/src/document.rs")
+else:
+    if "id = ANY($2)" not in hydrate:
+        problems.append("hydrate_published_output_bodies_tx does not batch the ids with = ANY($2)")
+    if hydrate.count("sqlx::query") != 1:
+        problems.append(f"hydrate_published_output_bodies_tx issues {hydrate.count('sqlx::query')} queries, expected one batch")
+if "render_output_index(" not in live or "site_view_page(" not in live:
+    problems.append("live.rs does not render the index body-free and the page on demand")
+if "get_published_output_body_tx" not in live:
+    problems.append("live.rs site_view_page does not read the one page's body by id")
+if "render_outputs(" in live:
+    problems.append("live.rs still calls the eager render_outputs over every body")
+if "hydrate_published_output_bodies_tx" not in outputs:
+    problems.append("outputs.rs read_outputs_inputs does not batch-hydrate the bodies")
+if "hydrate_published_output_bodies_tx" not in export:
+    problems.append("export.rs build does not batch-hydrate the bodies")
+if "pub fn render_output_index" not in outputs or "pub fn render_output_page" not in outputs:
+    problems.append("outputs.rs lacks render_output_index or render_output_page")
+if "async fn a_single_document_body_read_returns_exactly_the_stored_body" not in store_tests:
+    problems.append("document_published test for the single-document body read is missing")
+if "the_body_free_index_and_single_page_match_the_eager_render" not in outputs:
+    problems.append("outputs.rs test comparing the body-free and eager renders is missing")
+if "site_view_page" not in deterministic:
+    problems.append("snapshot_deterministic does not compare the live page via site_view_page")
+print("; ".join(problems))
+raise SystemExit(1 if problems else 0)
+PY
+)"; then
+    ok QRY.LAT.5
+  else
+    bad "QRY.LAT.5: $out"
   fi
 fi
 
