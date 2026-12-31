@@ -1703,6 +1703,16 @@ def review_checks(contract, delegation, types, artefacts):
     return checks
 
 
+def review_already_recorded(detail):
+    """Whether the engine refused a review because the contract already carries its one level.
+
+    Only that conflict counts. Every other refusal of the action also speaks of "a compliance
+    review" (the requester who reviews, a review with no checks), and none of them recorded a row.
+    """
+    refused = engine_refusal(detail)
+    return refused is not None and refused[0] == 409 and "already records its one level" in refused[1]
+
+
 def ensure_reviews(state):
     """Record the profile's phase-G compliance reviews, one per live contract.
 
@@ -1752,7 +1762,7 @@ def ensure_reviews(state):
                 read_action="architecture.contracts_get", read_input={"id": contract["id"]},
             )
         except RecorderError as error:
-            if "one compliance level" in error.detail or "compliance review" in error.detail:
+            if review_already_recorded(error.detail):
                 print(f"SKIP  review {kind}: already recorded (the store refuses a second level)")
                 recorded.append({"kind": kind, "level": level, "contract_id": contract["id"]})
                 continue
@@ -2198,6 +2208,18 @@ def review_self_test() -> int:
         except RuntimeError:
             got = None
         print(f"review self-test: {'ok' if got == expected else 'FAIL'} — {name}")
+        failed = failed or got != expected
+    refusals = [
+        ("the contract's one level is already recorded", "409", "the compliance review conflicts: "
+         "this delivery contract already records its one level", True),
+        ("the requester reviewed", "409", "a compliance review is recorded by an actor other than "
+         "the contract's requester", False),
+        ("the review lists no checks", "422", "a compliance review with no findings must list what "
+         "was checked with its evidence", False),
+    ]
+    for name, code, detail, expected in refusals:
+        got = review_already_recorded(f"architecture.reviews_record refused ({code}): {detail}")
+        print(f"review self-test: {'ok' if got == expected else 'FAIL'} — refusal: {name}")
         failed = failed or got != expected
     return 1 if failed else 0
 

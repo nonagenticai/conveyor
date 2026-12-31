@@ -897,7 +897,9 @@ adopted profile; the six compliance categories and review levels
 3. Assess the project against the architecture specification and assign exactly one of the six
    review levels (`irrelevant`, `consistent`, `compliant`, `conformant`, `fully_conformant`,
    `non_conformant`); the reviewer is a distinct actor from the contract requester and cites
-   the standing `delegation_ref` input — `architecture.reviews_record`.
+   the standing `delegation_ref` input. Record the findings; with no findings, the evidence
+   carries a `checks` list with one `{check, evidence}` entry per thing that was checked —
+   `architecture.reviews_record`.
 4. Where the level is `non_conformant` or `irrelevant`, prepare the deviation response — reject
    the change, mitigate it, or waive it for a defined period — and record the finding with its
    CAPA action where it belongs in the governance & compliance capability —
@@ -937,6 +939,8 @@ the governance & compliance capability owns it, the Phase-G gate result, the car
   delivery contract, not a SoAW.
 - The reviewer is the contract requester: `architecture.reviews_record` refuses
   `409 requester_is_reviewer`; a distinct reviewer re-runs step 3.
+- The review has no findings and does not list what was checked: `architecture.reviews_record`
+  refuses `422 review_empty`; the reviewer lists each check with its evidence and re-runs step 3.
 - A second compliance level for the same contract: the one-review uniqueness refuses; a
   changed assessment is a new review cycle or waiver decision, not an edit.
 - A `non_conformant` or `irrelevant` level with no active unexpired waiver: the Phase-G gate

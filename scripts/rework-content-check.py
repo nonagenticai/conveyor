@@ -24,6 +24,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import sys
@@ -135,6 +136,19 @@ def check_authored(body: str, required: list[str], label: str, problems: list[st
     for phrase in BOILERPLATE:
         if phrase in lowered:
             problems.append(f"{label} carries a template stub: {phrase!r}")
+
+
+def review_is_empty(findings: Any, evidence: Any) -> bool:
+    """Whether `architecture.reviews_record` refuses the review as empty (#4725). The rule is
+    `verify-project.py`'s, not a copy."""
+    module = sys.modules.get("verify_project")
+    if module is None:
+        spec = importlib.util.spec_from_file_location(
+            "verify_project", ROOT / "scripts" / "verify-project.py")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["verify_project"] = module
+        spec.loader.exec_module(module)
+    return module._compliance_review_is_empty(findings, evidence)
 
 
 def substantive_fields(body: dict, label: str, problems: list[str]) -> None:
@@ -428,8 +442,11 @@ def check(content: dict, template_standard: dict, snapshot_ids: set[str],
     review = content.get("review") or {}
     expect(review.get("level") in LEVELS, f"review level {review.get('level')!r} is not one of the six")
     findings = review.get("findings")
-    expect(isinstance(findings, (str, list, dict)) and bool(findings), "review findings are empty")
+    expect(isinstance(findings, (str, list, dict)), "review findings must be text, a list or an object")
     expect(isinstance(review.get("evidence"), dict), "review evidence must be an object")
+    expect(not review_is_empty(findings, review.get("evidence")),
+           "the review has no findings and does not list what was checked: evidence.checks needs "
+           "one {check, evidence} entry per check")
 
     templates = template_standard.get("templates") or {}
     # Every output the project declares in `meta.expected_outputs` must be authored: the
@@ -603,6 +620,20 @@ def self_test() -> None:
                    "nowhere in the snapshot"):
         if not any(needle in problem for problem in problems):
             raise SystemExit(f"self-test: the mutant did not trip {needle!r}: {problems}")
+
+    # A review with no findings says what it checked, each with its evidence; the action refuses
+    # one that does not, part-way through the project's writes.
+    checks = {"checks": [{"check": "the manifest", "evidence": "acceptance/programme/X.toml"}]}
+    for findings, evidence, refused in (
+        ([], good["review"]["evidence"], True),
+        ("none", good["review"]["evidence"], True),
+        ([], checks, False),
+    ):
+        reviewed = json.loads(json.dumps(good))
+        reviewed["review"].update(findings=findings, evidence=evidence)
+        problems = check(reviewed, standard, ids, wsjf, True)
+        if any("list what was checked" in problem for problem in problems) != refused:
+            raise SystemExit(f"self-test: review findings {findings!r} with {evidence}: {problems}")
 
     # The authored-prose gate: a thin artefact body and a source-citation stub are refused.
     thin = json.loads(json.dumps(good))

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import shlex
@@ -43,6 +44,19 @@ DELEGATION = "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
 
 class SeedError(RuntimeError):
     """A refusal: the live state is not what the unit authorises."""
+
+
+def review_is_empty(review: dict[str, Any]) -> bool:
+    """Whether `architecture.reviews_record` refuses this review as empty (#4725): no findings, no
+    `evidence.checks` and no typed outcome. The rule is `verify-project.py`'s, not a copy."""
+    path = Path(__file__).resolve().parent / "verify-project.py"
+    module = sys.modules.get("verify_project")
+    if module is None:
+        spec = importlib.util.spec_from_file_location("verify_project", path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["verify_project"] = module
+        spec.loader.exec_module(module)
+    return module._compliance_review_is_empty(review.get("findings"), review.get("evidence"))
 
 
 # ── transport ───────────────────────────────────────────────────────────────────────────────
@@ -233,10 +247,16 @@ def build_plan(
     for contract in live_delivery_contracts(contracts):
         if str(contract.get("id")) in reviewed:
             continue
-        steps.append({
-            "contract": contract,
-            "prior": prior_for(contract, reviews_by_project, contracts_by_id),
-        })
+        prior = prior_for(contract, reviews_by_project, contracts_by_id)
+        if review_is_empty(prior):
+            # The action refuses it, and a re-record may not add checks nobody recorded. Refuse
+            # the plan before the first write; the contract needs a real review.
+            raise SeedError(
+                f"live contract {contract.get('id')}: its prior review {prior.get('id')} has no "
+                "findings and does not list what was checked, so it cannot be re-recorded; "
+                "review the live contract and record that review"
+            )
+        steps.append({"contract": contract, "prior": prior})
     return steps
 
 
@@ -380,6 +400,17 @@ def self_test() -> int:
         assert "no prior review" in str(error), error
     else:
         raise AssertionError("a live contract with no prior review was not refused")
+    # A prior review that lists nothing is refused at the plan, before any write; one with no
+    # findings that names its checks is re-recorded.
+    empty = {**prior, "findings": [], "evidence": {"basis": "the live gate"}}
+    try:
+        build_plan(contracts, [empty, own])
+    except SeedError as error:
+        assert "review-prior" in str(error) and "what was checked" in str(error), error
+    else:
+        raise AssertionError("an empty prior review was planned")
+    listed = {**empty, "evidence": {"checks": [{"check": "the manifest", "evidence": "T.toml"}]}}
+    assert len(build_plan(contracts, [listed, own])) == 1
     # The apply records one row, and a second run plans nothing (idempotent).
     client = FakeClient()
     for row in (prior, own):
