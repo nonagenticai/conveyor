@@ -299,6 +299,54 @@ pub async fn sole_holder_approver(
     sole_human_tx(conn).await
 }
 
+/// Take turns with every other writer of this action's policy until the transaction ends.
+///
+/// A row lock would not do: the row may not exist yet.
+pub async fn lock_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    action: &str,
+) -> Result<(), ApprovalPolicyStoreError> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!("approval_policy:{}:{action}", tenant.as_uuid()))
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+/// The policy as it is stored, or the default: what a change of it replaces.
+pub async fn stored_or_default(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    action: &str,
+) -> Result<ApprovalPolicy, ApprovalPolicyStoreError> {
+    Ok(stored(conn, tenant, action)
+        .await?
+        .unwrap_or_else(|| ApprovalPolicy::default_for(action)))
+}
+
+/// Record that an approved gate was used for a policy change. `false` when it already was.
+pub async fn use_change_approval_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    change: &Value,
+) -> Result<bool, ApprovalPolicyStoreError> {
+    let used = sqlx::query(
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object('used', $3::jsonb),
+                version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND status = 'approved' AND NOT meta ? 'used'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(change)
+    .execute(conn)
+    .await?;
+    Ok(used.rows_affected() == 1)
+}
+
 /// Insert or replace the tenant's policy for one action.
 pub async fn set(
     conn: &mut PgConnection,
@@ -311,6 +359,7 @@ pub async fn set(
     if policy.self_approval == SelfApproval::Allowed && sole_human_tx(conn).await?.is_none() {
         return Err(ApprovalPolicyStoreError::SelfApprovalAllowed);
     }
+    lock_tx(&mut *conn, tenant, &policy.action).await?;
     sqlx::query(
         "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind,
                                       conditions, expires_at, required_decisions, updated_by)

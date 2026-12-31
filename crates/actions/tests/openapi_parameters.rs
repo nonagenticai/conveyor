@@ -36,6 +36,12 @@
 //!
 //! @verify=OAPAR.20
 //! Scenario: a published tool refuses a value its query cannot carry
+//!
+//! @verify=OAPAR.17
+//! Scenario: a path stays below the registered path
+//!
+//! @verify=OAPAR.18
+//! Scenario: a published path with an unfilled parameter is not called
 
 use std::sync::{Arc, Mutex};
 
