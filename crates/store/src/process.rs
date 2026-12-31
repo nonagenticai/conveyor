@@ -506,6 +506,30 @@ async fn lock_process_tx(
     row.map(Into::into).ok_or(ProcessStoreError::NotFound)
 }
 
+/// Whether `step` belongs to the process that `run` executes and calls the process `called`.
+pub async fn step_calls_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run: Uuid,
+    step: Uuid,
+    called: Uuid,
+) -> Result<bool, ProcessStoreError> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM process_step s
+              JOIN run r ON r.tenant_id = s.tenant_id AND r.process_id = s.process_id
+             WHERE s.tenant_id = $1 AND r.id = $2 AND s.id = $3
+               AND s.child_process_key =
+                   (SELECT key FROM process WHERE tenant_id = $1 AND id = $4))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run)
+    .bind(step)
+    .bind(called)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
 /// The published version of a key.
 pub async fn published_by_key_tx(
     conn: &mut PgConnection,

@@ -35,16 +35,15 @@ const RELEASE: &str = "release";
 /// Whether a model makes this call in somebody's name.
 ///
 /// A model's tool call in a person's conversation carries that person's identity and the turn it
-/// was made in. It counts as the person's only when they confirmed it, which names an approval.
+/// was made in. So does the proposal such a call becomes, whoever confirms it.
 pub(crate) fn is_by_model(ctx: &HandlerCtx) -> bool {
-    ctx.approval_id.is_none()
-        && ctx.usage.as_ref().is_some_and(|usage| {
-            usage.conversation_turn_id.is_some()
-                || matches!(
-                    usage.caller_kind,
-                    CallerKind::Copilot | CallerKind::AgentRun
-                )
-        })
+    ctx.usage.as_ref().is_some_and(|usage| {
+        usage.conversation_turn_id.is_some()
+            || matches!(
+                usage.caller_kind,
+                CallerKind::Copilot | CallerKind::AgentRun
+            )
+    })
 }
 
 /// Whether a person makes this call in their own session.

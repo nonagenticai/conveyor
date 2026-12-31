@@ -391,6 +391,30 @@ fn card_type_mismatch(process: &ProcessRecord) -> ActionError {
     )
 }
 
+/// Whether the engine starts this run as a step of a run that is already going.
+///
+/// Such a child is part of work that was admitted when its root started. A start that only names a
+/// parent, by any other caller or for a process that step does not call, is a start of its own.
+async fn is_engines_child_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: &ProcessRunStartIn,
+    process_id: Uuid,
+) -> Result<bool, ActionError> {
+    let Some(parent) = input.parent_run_id else {
+        return Ok(false);
+    };
+    if ctx.actor_kind != "service" || ctx.channel.is_some() {
+        return Ok(false);
+    }
+    match input.step_id {
+        Some(step) => store::process::step_calls_tx(&mut *tx, ctx.tenant, parent, step, process_id)
+            .await
+            .map_err(|error| process_error(error, ACTION)),
+        None => Ok(true),
+    }
+}
+
 /// Start a run of a published process on a card.
 ///
 /// One transaction: card/board resolution, version + card-type checks, the queued run, its
@@ -479,12 +503,15 @@ pub(crate) async fn process_runs_start(
             ACTION,
         )
         .await?;
-        // v1-p6-1: the coach's remedy was applied when it was recorded; the dispatch enforces
-        // it. A block, a pending ask and a standing no refuse the run.
-        ensure_coach_admits_start_tx(&mut *tx, &ctx, input.card_id, ACTION).await?;
     }
 
     let process = resolve_version(&mut *tx, ctx.tenant, &input).await?;
+
+    // v1-p6-1: the coach's remedy was applied when it was recorded; the dispatch enforces it. A
+    // block, a pending ask and a standing no refuse the run.
+    if !is_engines_child_tx(&mut *tx, &ctx, &input, process.id).await? {
+        ensure_coach_admits_start_tx(&mut *tx, &ctx, input.card_id, ACTION).await?;
+    }
 
     if let Some(card_type_id) = process.card_type_id
         && card.card_type_id != card_type_id
