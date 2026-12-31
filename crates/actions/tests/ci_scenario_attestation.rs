@@ -7,7 +7,7 @@
 //!
 //! * @verify=CIATT.2 `an_executed_scenario_is_recorded_and_cited`
 //! * @verify=CIATT.3 `a_source_reading_row_is_refused`
-//! * @verify=CIATT.4 `an_unrelated_action_step_is_shown_as_a_statement`
+//! * @verify=CIATT.4 `an_unrelated_action_step_is_not_evidence`
 
 use crate::support;
 
@@ -1163,30 +1163,21 @@ async fn a_row_that_did_not_pass_or_is_not_reviewed_is_refused() {
     world.not_evidence(step, "no complete CI result").await;
 }
 
-/// @verify=CIATT.4 — another action's step proves nothing, even with a copy of a real proof: it is
-/// accepted as a statement and shown as one. A copy on another attestation step is refused.
+/// @verify=CIATT.4 — another action's step proves nothing, even with a copy of a real proof, and
+/// neither does a copy on another attestation step.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_unrelated_action_step_is_shown_as_a_statement() {
+async fn an_unrelated_action_step_is_not_evidence() {
     let world = World::new().await;
     let (_, proof) = world.proves().await;
-    for (action, basis) in [
-        ("cards.get", "declared by a step, not proven by a run"),
-        ("agent.run", "stated by an agent, not run"),
+    for (action, reason) in [
+        ("cards.get", "not a scenario executor"),
+        ("agent.run", "an agent step only states"),
+        (SCENARIO_ATTESTATION, "for another card, work package"),
     ] {
         let (step, position) = world.start(&world.run, action, &[KEY]).await;
         world.finish(&world.run, position, &proof).await;
-        let gate = world.cite(step).await.expect("a statement is accepted");
-        let (evidence, source) = approval_meta(&world.pg, &world.seeded, &gate).await;
-        let item = evidence.expect("the evidence")[0].clone();
-        assert_eq!(item["basis"], basis, "{action}");
-        assert!(item.get("ci_results").is_none(), "{action}: {item}");
-        assert_eq!(source.as_deref(), Some("asserted"), "{action}");
+        world.not_evidence(step, reason).await;
     }
-    let (step, position) = world.start(&world.run, SCENARIO_ATTESTATION, &[KEY]).await;
-    world.finish(&world.run, position, &proof).await;
-    world
-        .not_evidence(step, "for another card, work package")
-        .await;
 }
 
 // ── where the proof comes from ──────────────────────────────────────────────────────────

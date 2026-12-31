@@ -851,23 +851,18 @@ evidence names a step, that step's `scenario_keys` carry the scenario, and an at
 work_package_evidence_unmet`). A waiver is an approval with a recorded reason; it is counted in the override metric and
 never edits a scenario. A step that verifies nothing is not evidence.
 
-**The bound agent step and the evidence source (owner amendment, 2026-12-15; conveyor#2691).** The automatic
-`card_done` derivation admits a succeeded step in two forms and records which one supplied the evidence. A **registered
-scenario executor's own runner attempt** (`media.run_gherkin`, `verify.command`) binds the card and its selected
-scenario to a succeeded runner attempt carrying the executor's report; that evidence source is **`executed`**. A
-**bound agent step** — a succeeded `agent.run` step of a succeeded run pinned to the card's current spec version and
-bound through `job_binding_id` to the `internal_agent` executor — whose `run_step.scenario_keys` carry the scenario
-contributes that recorded key as **`asserted`** evidence, never `executed`: the key is the bound step's declaration,
-not an independent scenario verification. A step with no key, or any other step whose declaration has neither a runner
-attempt nor a bound agent step behind it, proves nothing. The gate's `meta.evidence_source` is `executed` only when
-every scenario was proven by a registered scenario executor's own runner attempt; if any scenario came from a bound
-agent step (or the evidence was supplied by a person or a waiver), it is `asserted` and counted as an asserted DoD in
-the override metric. The 2026-12-06 runner-invocation rule (#1589) continues to bind every other step and remains the
-definition of `executed` evidence. Independent verification remains: the bound agent step must have succeeded on a
-run created from an INVEST-ready spec at the card's current spec version under a job binding; the `card_done` gate
-still requires approval under §5.4/AP-03 (the executor never approves its own work, with dual control where required); a
-registered scenario executor's runner attempt still yields `executed` evidence and takes precedence over an agent
-declaration for the same scenario; and the explicit-citation path remains an assertion.
+**Only an execution is evidence (owner ruling, 2026-12-30; conveyor#4591).** A work package is accepted only on a
+real recorded run of its scenarios. Two forms of step count. The first is a **registered scenario executor's own runner
+attempt** (`media.run_gherkin`, `verify.command`), which binds the card and its selected scenario to a succeeded runner
+attempt carrying the executor's report. The second is a **CI result** (`ci.scenario_attestation`, below). An agent step that only states that a scenario passed never counts, whether or not its
+run is bound to an executor; this replaces the owner amendment of 2026-12-15 (conveyor#2691), which admitted a bound
+agent step's recorded keys as `asserted` evidence. A run with no steps, a gate or control-flow step, a tool call, and a
+step of any other action that only declares the key prove nothing either.
+
+The step's own `scenario_keys` must carry the scenario key (the name slug). A request may cite a scenario by its key or
+its `@verify` id, but a step recorded only under the `@verify` id proves nothing, and neither do the run's own
+`scenario_keys`: they are the plan the caller declared in `runs.create`. A step whose recorded output was replaced
+through `runs.checkpoints_edit` (its `version` is no longer 1) proves nothing either.
 
 **A CI result (conveyor#4596).** A scenario whose test runs in CI is proven by `ci.scenario_attestation`. The step names
 one commit, by its full 40-character SHA, and one or more scenarios. A workflow node may declare `$inputs.scenarios`, a
@@ -910,22 +905,47 @@ that is written again needs the tests to run again.
 incomplete, or for another card, work package, scenario, step or spec version. While GitHub does not answer, the step
 waits, for at most 30 minutes; it never passes.
 
-**What the gate does with a CI result.** `ci.scenario_attestation` is one more registered scenario executor, so a gate
-that names no evidence derives it from such a step as `executed`. A request that cites a step or run whose CI result does
-not hold is refused `422 gate_evidence_step_not_executed` or `gate_evidence_run_not_executed` with the reason. Before
-`approvals.decide` approves a gate it judges every CI result the gate rests on again. The other ways to supply evidence are
-unchanged by this: a cited run, step or certificate is an assertion.
+The rule is applied when a `card_done` gate is requested, in every way to supply evidence:
+
+- A request that cites a `step_id` is refused `422 gate_evidence_step_not_executed` unless that step is such an attempt or
+  CI result.
+- A request that cites a `run_id` is refused `422 gate_evidence_run_not_executed` unless that run holds such a step.
+- A request that cites nothing is derived from the card's succeeded steps and refused `422
+  work_package_evidence_unmet`, naming each scenario that no such step proves.
+- A `proof_id` alone is refused `422 gate_evidence_proof_not_executed`. A Lean certificate is checked over the stored
+  spec text and runs nothing, so it is kept only as extra information beside a run or step that proves the scenario.
+
+Each refusal gives its reason: for example that the step only states a pass, or that its job is still running, failed
+or wrote no report. Before it approves a pending work-package gate that is not waived, `approvals.decide` judges each run,
+step or proof that the gate cites for a scenario again, so a gate citing one that does not meet the rule can only be
+rejected. It does not ask for every scenario: a gate with only typed evidence, or with evidence for some of the
+scenarios, can be approved, and the move to `done` refuses it. A gate that is already approved is not re-judged, so an
+approval already given stands.
 
 **What the approver sees.** Every item of `meta.evidence` that names a scenario states its `basis`: `run by CI on the
-default branch`, `run by a runner job`, `stated by an agent, not run`, `declared by a step, not proven by a run` or `a
+default branch`, `run by a runner job` or `a
 certificate over the scenario's text, not run`. A CI result also shows the repository's name, the commit, the merged pull
 requests, the time of the run, that the review was `not checked`, and a failure of the same test on the newest later
 commit that has a record. Each item says whether the card records a maker. The writer of every decision refuses the
 requester, the card's assignee and its creator; when the card records neither of the last two, the gate says that
 conveyor cannot tell whether the approver is independent.
 
-**Limits of a CI result.**
+**The evidence source.** The gate's `meta.evidence_source` is `executed` when the gate derived the evidence itself, and
+`asserted` when a person supplied it (a hand-typed citation or a waiver), which the override metric counts. A gate
+stored before 2026-12-30 may also say `asserted` for an agent step. The 2026-12-06 runner-invocation rule (#1589)
+remains the definition of `executed` evidence, and the `card_done` gate still requires approval under §5.4/AP-03.
 
+**Limits.** The rule proves that a registered executor's job for the scenario ran and succeeded. It does not prove that
+the job tested the scenario, and it does not cover every way to close a package:
+
+- `verify.command` runs any argv its caller names, so a command that tests nothing can succeed. `media.run_gherkin`
+  runs the card's own scenario against a `target_url` its caller names, not necessarily the delivered product.
+- `wbs.update` accepts a work-package node on its own typed record (the merged pull request and the caller's scenario
+  results) and does not read the card's `card_done` gate.
+- Two real executions are still refused: the delivery executor's own test step (`coding_jobs.get`), which is not a
+  registered executor, and `verify.command` called as a tool by an agent, because the step is then the agent's.
+- A step whose output was edited while it was still running is refused too, although its own output replaced the edit,
+  because its `version` stays 2. That scenario must be run again.
 - A later change on the default branch does not make a recorded CI result invalid. The gate's evidence shows the tested
   commit and the time of its run, so the approver can judge its age.
 - Scenarios of one card that are recorded by different steps may be proven on different commits. The gate's evidence
@@ -939,11 +959,13 @@ conveyor cannot tell whether the approver is independent.
 - A CI result shows that the reviewed test passed on that commit; the review, not the gate, judges that the test covers
   the scenario. The artifact is kept for 90 days, so an older commit can no longer be recorded.
 - Unlinking a repository and linking it again makes every spec of that project too old, without a warning.
+- A waiver still closes the card. The nine-gate evaluator's G3 then fails, because no scenario was run.
 
 **Gate order and refusal.** DoR at run start → work → DoD at done. The domain validator refuses first, the action
 returns the typed 422, and the database CHECK is the second door. The refusal codes are
 `work_package_story_incomplete`, `work_package_scenarios_missing`, `work_package_dor_unmet`,
-`work_package_scenario_unknown` and `work_package_evidence_unmet`.
+`work_package_scenario_unknown`, `work_package_evidence_unmet`, `gate_evidence_run_not_executed`,
+`gate_evidence_step_not_executed` and `gate_evidence_proof_not_executed`.
 
 **A stored spec that no longer parses.** A row written before a validator change can fail to re-parse. Every read
 and run-start path then answers one typed `409 work_package_spec_unsupported`, naming the stored spec — never a
