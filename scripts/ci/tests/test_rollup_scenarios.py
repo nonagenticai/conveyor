@@ -633,6 +633,8 @@ def scenario_12():
             check(f"the full id in the body decides for a branch with the {name} name", told == [wp], told)
     told = lineage._wp_ids_of_pr({"head_ref": wp_branch(A1), "body": f"{A1} and {A2}"})
     check("a body with two fitting ids decides nothing for the older name", told == [], told)
+    shared = json.loads((ROOT / "scripts/ci/tests/fixtures/package-short-id.json").read_text(encoding="utf-8"))["short_ids"]
+    check("Rust and Python show the same 8 characters", shared and {wp: lineage.short_id(wp) for wp in shared} == shared)
     twins = [{**anchors[0]}, {**anchors[1], "labels": ["work-package", "ALPHA", f"wp:99999999-9999-4333-8444-555500000a01"]}]
     both = work_package_claim.verdict(f"wp/ALPHA-{lineage.short_id(A1)}-x", twins)
     check("last 8 characters that fit two anchors claim neither", not both["ready"] and "name the full id" in str(both["gaps"]), both)
