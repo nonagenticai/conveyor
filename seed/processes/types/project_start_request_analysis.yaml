@@ -1,8 +1,9 @@
 # project_start_request_analysis — the card `projects.create` files and starts (S13 §5.8).
 #
 # The start card carries the project's brief (problem statement, desired outcome, success
-# criteria, scope). READY analyses the brief; the move that ends READY puts the card in the
-# board's `active` lane, where the project's own card types take over.
+# criteria, scope). READY analyses the brief and stores the analysis as a document; the move that
+# ends READY puts the card in the board's `active` lane, where the project's own card types take
+# over.
 card_type: project_start_request_analysis
 capability: project_management
 outputs: []
@@ -14,16 +15,19 @@ agent:
   model: local-llm
   max_iterations: 12
   timeout_secs: 300
-  allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]
+  # No tools, on purpose: the brief is in the prompt, the reply is the analysis, and the process
+  # stores it. A tool list here made the model hunt for documents instead of writing (#383).
+  allowed_actions: []
 
 sops:
   - key: project_start_request_analysis.ready
     title: Start request — definition of ready
     definition_of_ready: {checks: [brief_present]}
-    definition_of_done: {checks: [brief_unchanged]}
+    definition_of_done: {checks: [brief_unchanged, answer_is_the_analysis]}
     acceptance_criteria:
       - {name: brief_unchanged, text: "The analysis adds no requirement the brief did not state."}
       - {name: scope_is_stated, text: "The analysis names what is in scope and what is not."}
+      - {name: answer_is_the_analysis, text: "The answer is the complete start-request analysis — what the brief states, what is in scope and what is not, and the gaps it leaves open — not a plan to write it and not a description of steps taken. The READY process stores this answer verbatim as the analysis document."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: []
 
@@ -77,8 +81,40 @@ processes:
         sop: project_start_request_analysis.ready
         on_result: fail
         max_attempts: 1
-        input_template: {stage: ready, phase: readying}
+        # The agent's final answer is `agent.run`'s `output`; step 2 stores it.
+        outputs: [output]
+        # The prompt's own text says to act through tools and to end with a summary. This message
+        # says what this step owes, in the words the SOP judges it by.
+        input_template:
+          stage: ready
+          phase: readying
+          messages:
+            - role: user
+              content: >-
+                Write the start-request analysis of this project now. Your reply is the analysis:
+                it is stored word for word as the project's analysis document. Use only the
+                project's title and description and this card. Write Markdown with four parts: what
+                the brief states, what is in scope, what is out of scope, and the open questions
+                the brief leaves. Add no requirement the brief does not state; anything missing is
+                an open question. If the brief is very short, say so and still write the four
+                parts. Do not describe this step, the process or your tools, and do not say what
+                you will do next.
+      # The artefact is the process's, not the model's: the analysis is stored before the card
+      # moves, so a move that is refused cannot lose it (the shape of `architecture_task.READY`).
       - position: 2
+        kind: computed
+        actor: system
+        action: documents.compose
+        sop: project_start_request_analysis.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          title: "{{card.name}} — start request analysis"
+          body: "{{steps.1.output.output}}"
+          project_id: "{{run.project_id}}"
+          card_id: "{{card.id}}"
+          publishable: false
+      - position: 3
         kind: computed
         actor: system
         action: cards.move
