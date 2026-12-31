@@ -148,6 +148,7 @@ async fn programme_metrics(running: &support::Running, programme: Uuid) -> Value
     output(&body).clone()
 }
 
+// @verify=T11-RQ10.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_level_moves_only_when_the_evidence_crosses_the_recorded_threshold() {
     let (pg, running, seeded) = fixture().await;
@@ -1950,4 +1951,48 @@ async fn a_benefits_threshold_moves_on_one_programmes_crossing_figure() {
     }
     let lowered = threshold(&running, "C3", json!({"benefits.planned": 2})).await;
     assert_eq!(lowered["version"], 2, "{lowered}");
+}
+
+/// No threshold row means no configured level: the ladder has no value in code to fall back on,
+/// and another tenant's rows are not a default. The first row the tenant writes takes effect.
+// @verify=T11-RQ10.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tenant_without_threshold_rows_has_no_level_until_it_writes_one() {
+    let (pg, running, seeded) = fixture().await;
+    let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    sqlx::query(
+        "INSERT INTO metric_threshold (tenant_id, level, version, metrics)
+         VALUES ($1, 'C0', 1, '{\"runs.total\": 0}'::jsonb)",
+    )
+    .bind(other.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the other tenant's threshold");
+
+    let (status, configured) = running
+        .invoke("metrics.threshold_get", TOKEN, json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{configured}");
+    assert_eq!(output(&configured)["levels"], json!([]), "{configured}");
+
+    let unconfigured = maturity(&running).await;
+    assert!(unconfigured["level"].is_null(), "{unconfigured}");
+    assert!(
+        unconfigured["threshold_version"].is_null(),
+        "{unconfigured}"
+    );
+    assert_eq!(unconfigured["levels"], json!([]), "{unconfigured}");
+    assert_eq!(
+        unconfigured["evidence"]["runs.total"], 0.0,
+        "{unconfigured}"
+    );
+    assert!(
+        stored_thresholds(&pg, &seeded, "C0").await.is_empty(),
+        "a read configures nothing"
+    );
+
+    threshold(&running, "C0", json!({"runs.total": 0})).await;
+    let configured = maturity(&running).await;
+    assert_eq!(configured["level"], "C0", "{configured}");
+    assert_eq!(configured["threshold_version"], 1, "{configured}");
 }

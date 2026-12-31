@@ -205,6 +205,7 @@ async fn the_fourteen_domain_tables_isolate_runtime_owner_and_superuser() {
 }
 
 /// T11 — the C0–C5 threshold configuration is tenant-isolated by the same policy as the domain.
+// @verify=T11-RQ10.2
 #[tokio::test]
 async fn metric_thresholds_are_tenant_isolated() {
     let db = support::TestDb::fresh().await;
