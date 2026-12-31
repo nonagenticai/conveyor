@@ -760,9 +760,25 @@ def build_seed(
             committed.get(tuple(review["items"])) if not numbers else None
         )
         items: list[dict] = []
+        committed_for_review = committed_by_review.get(review_id, {})
         for position, text in enumerate(review["items"]):
             citations = citations_by_item[position]
-            if numbers:
+            committed_entry = committed_for_review.get(normalise(text).strip().lower())
+            committed_historical = (
+                committed_entry.get("carrier")
+                if isinstance(committed_entry, dict)
+                and str(committed_entry.get("carrier", "")).startswith("historical:")
+                else None
+            )
+            if committed_historical:
+                # A recorded delivered/historical disposition is not reopened by an issue body
+                # that later starts naming the review: the committed record is the evidence.
+                carrier = committed_historical
+                evidence = (
+                    "the committed ledger row for this review carries this item; "
+                    "historical disposition retained"
+                )
+            elif numbers:
                 if not open_numbers:
                     chosen = next((n for n in citations if n in numbers), numbers[0])
                     uncarried.append(
