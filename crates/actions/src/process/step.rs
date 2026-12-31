@@ -2704,8 +2704,9 @@ async fn agent_checker_verdict(
     .await
     .map_err(database)?;
     tx.commit().await.map_err(database)?;
-    if judge::attempt_wrote(&calls) {
-        return Ok(judge::checker_verdict(rule, output));
+    // An output the rule itself refuses stays refused, as for every other kind of step.
+    if judge::attempt_wrote(&calls) && judge::checker_verdict(rule, output).accepted {
+        return Ok(judge::withheld_rejection(rule, &verdict.reason));
     }
     Ok(verdict)
 }

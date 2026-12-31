@@ -529,6 +529,21 @@ fn agent_output(answer: &str, calls: &[(&str, bool)]) -> Value {
     json!({"output": answer, "turns": 2, "tool_calls": calls})
 }
 
+/// The verdict of a step that was accepted only because it had already written says so, names the
+/// `cause`, and carries no score.
+fn assert_withheld(verdict: &Value, cause: &str) {
+    let reason = verdict["reason"].as_str().expect("a reason");
+    assert!(
+        reason.contains("already wrote something") && reason.contains(cause),
+        "{reason}"
+    );
+    let withheld = verdict["raw"]["rejection_withheld"]
+        .as_str()
+        .expect("the searchable field");
+    assert!(withheld.contains(cause), "{withheld}");
+    assert_eq!(verdict["score"], Value::Null, "{verdict}");
+}
+
 /// @verify=AGCHK.2 — an error the agent recovered from is not a reject.
 #[test]
 fn a_checker_accepts_an_agent_step_that_recovered_from_a_tool_error() {
@@ -565,8 +580,25 @@ fn a_checker_never_reruns_an_agent_step_that_already_wrote() {
             let verdict =
                 agent_checker_verdict(CheckerRule::ToolsAccepted, &agent_output(answer, calls));
             assert!(verdict.accepted, "{calls:?}: {}", verdict.reason);
+            let cause = if answer.trim().is_empty() {
+                "gave no answer"
+            } else {
+                "`cards.get`"
+            };
+            assert_withheld(
+                &json!({"score": verdict.score, "reason": verdict.reason, "raw": verdict.raw}),
+                cause,
+            );
         }
     }
+    // A write followed by an answer the rule accepts is an ordinary accept.
+    let ordinary = agent_checker_verdict(
+        CheckerRule::ToolsAccepted,
+        &agent_output("triaged", &[("coach.triage", false)]),
+    );
+    assert!(ordinary.accepted, "{}", ordinary.reason);
+    assert_eq!(ordinary.score, Some(1.0));
+    assert_eq!(ordinary.raw.get("rejection_withheld"), None);
     let refused = agent_output(
         "I stopped.",
         &[("cards.get", false), ("coach.triage", true)],
@@ -651,9 +683,13 @@ async fn commenting_router(
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_checker_never_reruns_a_step_whose_earlier_pass_wrote() {
     let _env = LAYA_ENV.lock().await;
-    for (rule, answer) in [
-        ("tools_accepted", "The call was refused, so I stopped."),
-        ("non_empty", " "),
+    for (rule, answer, cause) in [
+        (
+            "tools_accepted",
+            "The call was refused, so I stopped.",
+            "`cards.comment`",
+        ),
+        ("non_empty", " ", "gave no answer"),
     ] {
         let (pg, running, seeded) = fixture().await;
         let card = board_card_and_lane(&running).await;
@@ -725,5 +761,17 @@ async fn a_checker_never_reruns_a_step_whose_earlier_pass_wrote() {
             1,
             "{rule}: a step that wrote is not rerun"
         );
+        let (stored,): (Value,) = sqlx::query_as(
+            "SELECT judge FROM run_step
+              WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1
+                AND judge->'raw' ? 'rejection_withheld'",
+        )
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&run).expect("run id"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the stored verdict is found by its field");
+        assert_eq!(stored["decision"], "accept", "{rule}: {stored}");
+        assert_withheld(&stored, cause);
     }
 }
