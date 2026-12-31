@@ -42,12 +42,12 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-31T07:54:46Z",
-  "source_sha": "630314e4ab701f54bb97d697475239d6342a637b",
+  "recorded_at": "2026-12-31T08:33:39Z",
+  "source_sha": "9040dd07aac435aa29d6c0fb3181a18ebb3e69fb",
   "scenario_files": {
     "acceptance/programme/S17.toml": "sha256:ea4035ab0b72870645c13ae3779205855936c9c9dce63e7385a41b2e3364f147",
     "scripts/programme-record.py": "sha256:1b4d6f29e0b72ca354fd95069d061ebdc117db9c0d11c9ad896263c428477424",
-    "scripts/check-s17-benchmark-gate.py": "sha256:2a211e46a4f63e180cfcbe7a21fe4948bd58f26925b510670687e1e290498fe1",
+    "scripts/check-s17-benchmark-gate.py": "sha256:fd2d70d5573a5418098f5e7c98d7d4c9419e8f55b47bdaa6f911deccb3b3189b",
     "scripts/ci/tests/s17_svc_proof.sh": "sha256:18a36fd02ef22b17333108c8f8cadaa8e01de182f7ca9e8386760a2fa28483f2"
   }
 }
