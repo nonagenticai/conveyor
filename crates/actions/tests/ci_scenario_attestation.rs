@@ -332,6 +332,8 @@ async fn answer(State(hub): State<Shared>, uri: Uri, headers: HeaderMap) -> Resp
             runs.insert(0, newer);
         }
         json!({"total_count": runs.len(), "workflow_runs": runs})
+    } else if rest == format!("/compare/{OTHER_COMMIT}...{COMMIT}") {
+        json!({"status": "diverged"})
     } else if rest.starts_with("/compare/") {
         json!({"status": ci.compare, "ahead_by": ci.ahead_by})
     } else if rest == "/actions/workflows/scenario-attest-main.yml/runs" {
@@ -788,12 +790,16 @@ async fn an_executed_scenario_is_recorded_and_cited() {
         evidence,
         Some(
             json!([{"scenario": KEY, "step_id": step, "basis": "run by CI on the default branch",
+                          "maker": "recorded: the maker cannot approve this card",
                           "ci_results": [{
                 "commit": COMMIT,
+                "merged_work": [{"pull_request": 12, "merge_commit": MERGE}],
+                "github_repository": REPO,
                 "github_repository_id": REPO_ID,
                 "test": TEST,
                 "ci_run_id": PRODUCER_RUN,
                 "ci_run_started_at": proof["ci_run_started_at"],
+                "review": "not checked",
                 "reviewed_by_unchecked": "a reviewer",
             }]}])
         )
@@ -1375,7 +1381,9 @@ async fn a_commit_without_the_packages_work_is_refused() {
     // Every merged pull request of the package counts, not only one of them.
     let body = format!("The rest of wp:{}", world.package);
     world.pull_request(13, &body, Some(OTHER_COMMIT)).await;
-    world.proves().await;
+    world
+        .refuses("ci_evidence_commit_without_work", "a second one", |_| {})
+        .await;
     world.forget_pull_requests().await;
     for (what, number, body, merge) in [
         (
