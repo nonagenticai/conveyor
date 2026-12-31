@@ -25,7 +25,7 @@ function unique(prefix: string): string {
 }
 
 // @verify=SHELL1.1
-test("@verify=LEADRET.12 the inbox renders notifications with their text and the role preset never grants authority", async ({
+test("@verify=SHELL1.1 @verify=LEADRET.12 the inbox renders notifications and the role preset never grants authority", async ({
   page,
   context,
   request,
