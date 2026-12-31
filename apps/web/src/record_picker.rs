@@ -263,7 +263,7 @@ pub fn form_plan(action: &str, input: &Value, bound: &[String]) -> Vec<PlannedFi
         let kind = field_kind(input, schema);
         let source = source_for(property)
             .filter(|_| kind == FieldKind::Text)
-            .filter(|source| source.needs.is_none_or(&has));
+            .filter(|source| source.needs.is_none_or(has));
         let place = words.and_then(|words| {
             words
                 .fields
