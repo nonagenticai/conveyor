@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
   "snapshot": {
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
   },
   "runs": [
     {
@@ -15,8 +15,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T07:11:35Z",
-  "source_sha": "41b4eb21b404dd327e74e33e2e45309b5871ce15",
+  "recorded_at": "2026-12-31T09:33:58Z",
+  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
   "scenario_files": {
     "acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml": "sha256:4fbcf9cfda42991739b830ce7049723d6a117e83cf3e67cbab0363d02847bb7a",
     "scripts/ci/tests/blog_b023_acceptance_proof.sh": "sha256:e044df09ab4608ad192279c608177b0ca56280d47370a01cc95a061a0d1cfd74"

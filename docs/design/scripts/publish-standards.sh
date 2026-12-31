@@ -223,6 +223,10 @@ open(path, "w", encoding="utf-8").write(
     prefix + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
 )
 PY
+  # The evidence ledger is the register's second carrier, and check-data and standards_pack.sh
+  # refuse a pack whose two copies differ. A pinned bundle may carry a newer rework.json than the
+  # fetched ref's ledger (conveyor#4400), so the carry installs the pack's register as the ledger.
+  cp "$register" "$root/docs/evidence/rework-register.json"
 fi
 
 # 4. Pass 2: the record, one page per artefact and the register global. The generator writes
@@ -264,7 +268,8 @@ fi
 #    last: a failure while copying the small files leaves the old pages beside the old record (a
 #    stale pack the gate refuses), never new pages beside an old register. The standards directory
 #    is replaced wholesale: a page for a retired artefact must not survive. The published register
-#    (`rework.json`) and its ledger are NOT written here — the live publish owns both.
+#    (`rework.json`) is NOT written here — the live publish or the pinned bundle owns it; its
+#    ledger copy is written only by the builder's carry in step 3b.
 mkdir -p "$pack/data" "$pack/docs/standards" "$(dirname "$findings_ledger")"
 cp "$tmp/data/standards.json" "$tmp/data/standards.js" "$tmp/data/rework.js" "$pack/data/"
 cp "$tmp/standards-findings.json" "$findings_ledger"

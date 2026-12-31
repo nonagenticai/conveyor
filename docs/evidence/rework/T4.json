@@ -106,19 +106,19 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a2b639-e644-7847-81c9-e3dfa9531b18: every value input is zero, 01a2b639-e65f-77db-9f7d-a3283057e842: every value input is zero, 01a2b639-e67c-78da-a8b4-3fa66cae38ed: every value input is zero, 01a2b639-e696-7b53-bec9-da160accfdcd: every value input is zero, 01a2b639-e6b0-719f-b651-205db2a905ed: every value input is zero, 01a2b639-e6c9-75b5-a544-43b3b547d356: every value input is zero, 01a2b639-e6e2-776e-b88a-468c0d5b58dc: every value input is zero, 01a2b639-e6fc-72d4-8b3f-aac59dd0d872: every value input is zero, 01a2b639-e715-731a-a90c-8f9fa3e179ff: every value input is zero",
+      "detail": "18 WBS node(s) carry the four WSJF inputs",
       "id": "T4-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "detail": "no accepted deliverable to demo",
       "id": "T4-demo-credits",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -142,7 +142,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T4, std-safe-epic-t4:T4",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T4, project_started_before_prerequisite_done:T4",
       "id": "T4-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -151,7 +151,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), std-safe-epic-t4:T4 (P1)",
+      "detail": "4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), project_started_before_prerequisite_done:T4 (P1), scenario_unverified:T4 (P1), work_package_dor_unmet:T4 (P1)",
       "id": "T4-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -160,10 +160,10 @@
     {
       "check": "scope_coverage",
       "description": "every T4 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source d42651b96bd2342223e32f47a276990c491e25c4 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-22.1, svc-22.2, svc-22.3, svc-22.4",
+      "detail": "baseline benefit T4-B2: Systemic classes become one measured kata rather than a recurring fault maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit T4-B1: One coach card, one triage and at most one remedy per interruption, with a repeat signature escalating instead of flooding the board maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e644-7847-81c9-e3dfa9531b18: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c247-8372-7874-98d3-3db542553850: T4 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c247-c2ef-78f9-9e4d-c99e4f7c92a3: T4 \u2014 Every model call ledgered and budgeted (RQ-08) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c247-d814-79bd-8f48-c12cc6e71d61: T4 \u2014 Kanban coach: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-0162-7044-98ad-397ccea25066: T4 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e65f-77db-9f7d-a3283057e842: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c247-955d-7d35-8242-fabfbb427436: T4 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-268d-7fef-ba19-cf14c82469d1: T4 \u2014 Measured configuration change (RQ-09) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e67c-78da-a8b4-3fa66cae38ed: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-3c7c-7ba8-9b19-9911db5e334d: T4 \u2014 Tenant policy rows over code (RQ-10) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e696-7b53-bec9-da160accfdcd: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c8c5-746c-7aab-b58a-5732f8280c8e: T4 \u2014 An escalated coach decision becomes one question maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e6b0-719f-b651-205db2a905ed: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e6c9-75b5-a544-43b3b547d356: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e6e2-776e-b88a-468c0d5b58dc: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e6fc-72d4-8b3f-aac59dd0d872: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e715-731a-a90c-8f9fa3e179ff: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
       "id": "T4-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -186,25 +186,25 @@
           "crates/actions/tests/coach.rs::a_systemic_class_without_a_pinned_instrument_escalates",
           "crates/actions/tests/coach.rs::a_transient_class_opens_no_kata"
         ],
-        "output_digest": "sha256:70fac9244cfdc30ff50be04427315977356d3b361fa37b49b635df009515bb86",
+        "output_digest": "sha256:61806d05f88b9b3f813962928f1313938aed21e623062423b6a7afe6db0aa682",
         "schema": "gate-content/v1",
         "script": "scripts/check-t4-coach-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {
-          "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
-          "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
           "crates/actions/src/board/pull.rs": "sha256:452dfaceb06f28fa3541fc985acf90d027afa765f2c5900eca037c87003845dc",
-          "crates/actions/src/process/step.rs": "sha256:cd2e6013c56ad7ce18345487c924520dd89ffc20fe4391a123498bcfa000bd83",
+          "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
           "crates/actions/src/invoke.rs": "sha256:8daeec06b8060308181b1af0249a7464533feade283c2999ec200e1987fa7035",
+          "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
+          "crates/actions/src/process/step.rs": "sha256:cd2e6013c56ad7ce18345487c924520dd89ffc20fe4391a123498bcfa000bd83",
           "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
           "crates/store/src/coach.rs": "sha256:d907e4e7decfa4e57466b2673388d36793e36315a0086b63322cbc5e4f3bd732",
           "crates/store/src/kata.rs": "sha256:15058c87361bae41e971e4a8eb8401485ae234d2793081064077ff4e6927b4be"
         },
         "test_files": {
-          "crates/actions/tests/coach.rs": "sha256:c85f62ca5aeae03fe611a5ca388b608d113324b5ca0257a39802317aaf9aa5ed",
+          "crates/actions/tests/coach.rs": "sha256:a5fdaf4b654c5e104cf1e279a02a90d98fe8b0f56b8a35c087d46fac717f1d00",
           "crates/actions/tests/support/mod.rs": "sha256:020e6570b41f7d6b466d452c9aabf56c18e7529b31db0b8923f6833b6546d3f2"
         },
         "tests_passed": [
@@ -230,7 +230,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t4-coach-gate: evidence at e3ec03e76dbc9e080670cb551493de7cbca8d807 covers all 12 named tests\n"
+      "stdout": "t4-coach-gate: evidence at 2eb0d09dd8a238022ee50ec3a074344dea744e2d covers all 12 named tests\n"
     },
     {
       "check": null,
@@ -287,7 +287,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T4-wsjf' did not pass; the gate check 'T4-artefact-standard' did not pass; the gate check 'T4-rework' did not pass",
+      "detail": "the gate check 'T4-demo-credits' did not pass; the gate check 'T4-artefact-standard' did not pass; the gate check 'T4-rework' did not pass; the gate check 'T4-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -295,21 +295,22 @@
     }
   ],
   "failures": [
-    "T4-wsjf (P0): WBS nodes without WSJF inputs: 01a2b639-e644-7847-81c9-e3dfa9531b18: every value input is zero, 01a2b639-e65f-77db-9f7d-a3283057e842: every value input is zero, 01a2b639-e67c-78da-a8b4-3fa66cae38ed: every value input is zero, 01a2b639-e696-7b53-bec9-da160accfdcd: every value input is zero, 01a2b639-e6b0-719f-b651-205db2a905ed: every value input is zero, 01a2b639-e6c9-75b5-a544-43b3b547d356: every value input is zero, 01a2b639-e6e2-776e-b88a-468c0d5b58dc: every value input is zero, 01a2b639-e6fc-72d4-8b3f-aac59dd0d872: every value input is zero, 01a2b639-e715-731a-a90c-8f9fa3e179ff: every value input is zero",
-    "T4-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T4, std-safe-epic-t4:T4",
-    "T4-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), std-safe-epic-t4:T4 (P1)",
-    "gate (P0): the gate check 'T4-wsjf' did not pass; the gate check 'T4-artefact-standard' did not pass; the gate check 'T4-rework' did not pass"
+    "T4-demo-credits (P0): no accepted deliverable to demo",
+    "T4-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T4, project_started_before_prerequisite_done:T4",
+    "T4-rework (P0): 4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), project_started_before_prerequisite_done:T4 (P1), scenario_unverified:T4 (P1), work_package_dor_unmet:T4 (P1)",
+    "T4-scope-coverage (P0): baseline benefit T4-B2: Systemic classes become one measured kata rather than a recurring fault maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit T4-B1: One coach card, one triage and at most one remedy per interruption, with a repeat signature escalating instead of flooding the board maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e644-7847-81c9-e3dfa9531b18: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c247-8372-7874-98d3-3db542553850: T4 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c247-c2ef-78f9-9e4d-c99e4f7c92a3: T4 \u2014 Every model call ledgered and budgeted (RQ-08) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c247-d814-79bd-8f48-c12cc6e71d61: T4 \u2014 Kanban coach: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-0162-7044-98ad-397ccea25066: T4 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e65f-77db-9f7d-a3283057e842: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c247-955d-7d35-8242-fabfbb427436: T4 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-268d-7fef-ba19-cf14c82469d1: T4 \u2014 Measured configuration change (RQ-09) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e67c-78da-a8b4-3fa66cae38ed: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-3c7c-7ba8-9b19-9911db5e334d: T4 \u2014 Tenant policy rows over code (RQ-10) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e696-7b53-bec9-da160accfdcd: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c8c5-746c-7aab-b58a-5732f8280c8e: T4 \u2014 An escalated coach decision becomes one question maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e6b0-719f-b651-205db2a905ed: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e6c9-75b5-a544-43b3b547d356: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e6e2-776e-b88a-468c0d5b58dc: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e6fc-72d4-8b3f-aac59dd0d872: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b639-e715-731a-a90c-8f9fa3e179ff: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+    "gate (P0): the gate check 'T4-demo-credits' did not pass; the gate check 'T4-artefact-standard' did not pass; the gate check 'T4-rework' did not pass; the gate check 'T4-scope-coverage' did not pass"
   ],
   "gate": "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata",
-  "generated_at": "2026-12-29T17:12:57.586676+00:00",
+  "generated_at": "2026-12-31T09:43:33.287197+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T4.toml",
   "name": "Kanban coach",
   "project": "T4",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

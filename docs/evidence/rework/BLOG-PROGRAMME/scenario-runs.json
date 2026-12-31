@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "BLOG-PROGRAMME",
   "snapshot": {
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
   },
   "runs": [
     {
@@ -69,8 +69,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T05:54:46Z",
-  "source_sha": "6d95e7f3c97786b2181fb71a0d32cfd43419feb9",
+  "recorded_at": "2026-12-31T09:48:25Z",
+  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
   "scenario_files": {
     "acceptance/programme/BLOG-PROGRAMME.toml": "sha256:8c2bde0c085f321c3c31c22704467b50d7f39b6cf3bdf4106eaf61536e2fb174",
     "scripts/check-blog-programme-gate.py": "sha256:e9ac0531ce885dc732177addc80f402e63969f91ca8e5ecda1b938affeaa04a7",

@@ -97,10 +97,10 @@
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "detail": "no accepted deliverable to demo",
       "id": "T9-demo-credits",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9, project_started_before_prerequisite_done:T9",
       "id": "T9-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1)",
+      "detail": "4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1), project_started_before_prerequisite_done:T9 (P1), scenario_unverified:T9 (P1), work_package_dor_unmet:T9 (P1)",
       "id": "T9-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -165,8 +165,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t9-adm-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -220,7 +220,7 @@
     {
       "check": "benefit_baseline",
       "description": "the programme's benefit baselines are structured measured values",
-      "detail": "13 benefit baselines are measured",
+      "detail": "44 benefit baselines are measured",
       "id": "T9-benefit-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -229,16 +229,16 @@
     {
       "check": "scope_coverage",
       "description": "every T9 baseline requirement, declared output and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T9.1, T9.2, T9.3, svc-06.1, svc-06.2, svc-06.3, svc-06.4, svc-07.1, svc-07.2, svc-07.3, svc-07.4, svc-15.1, svc-15.2, svc-15.3, svc-15.4",
+      "detail": "baseline benefit T9-B3: One recorded compliance level and a dated waiver make governance auditable maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit T9-B2: A delivery project without a live contract is refused at design maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit T9-B1: A phase missing a mandatory artefact is refused, not discovered late maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8f14-7911-b980-7d3d4148f988: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-8f5b-738f-9598-deba2c19a6f1: T9 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-a2c4-742b-8ee7-00e0b9371aba: T9 \u2014 TOGAF ADM capability: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-b7b8-7742-8d15-3ba0eec99e4c: T9 \u2014 Tenant provisioning outside conveyor (CON-05) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-ccc0-77ae-91a6-1b5422af9947: T9 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8f2d-7b3c-bb23-ec1bdbaf7732: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-98e3-7de4-a242-8c008871e026: T9 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-e1fc-7640-81f9-5c957e3b48c7: T9 \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8f46-7802-b27f-c96f837a1e8a: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-f6de-71c0-b976-584a952ea446: T9 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8f5f-769b-8741-95c05ee587fb: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c249-0c1f-7f59-ad58-ffd66d1c6a78: T9 \u2014 Requirements Catalog types and trace links (RQ-04) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8f78-786b-b031-a5b7cc5d41ce: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c249-21b2-7cb5-8045-e9c6ac87f08c: T9 \u2014 Dual control on gates (RQ-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8f91-735a-b80b-27c7cd920af6: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c249-35f3-702f-a0ca-4db7a21d1f35: T9 \u2014 Tenant policy rows over code (RQ-10) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8faa-71ca-bef3-247fef882a85: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c249-4bf7-7e2a-a4aa-d985f7b09673: T9 \u2014 Strategy claim evidence and person approval (M8) (RQ-12) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8fc3-73d0-8243-1698f3d3eeb6: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c249-610f-73f4-8850-2929f3f4a9c3: T9 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8fdc-7bdc-98a8-500a3b0e24d7: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c249-75ee-77b2-b8d5-11c150cdc6ff: T9 \u2014 Tenant isolation structural (RQ-14) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2cb0a-ddc6-77a5-bba2-a86ac964af48: T9 \u2014 The R-D06 meeting-row citation and the T9 phase-H outcome wording match the migrations and the specification maps to no @verify scenario (no matching [[scope]] row with scenarios)",
       "id": "T9-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T9-wsjf' did not pass; the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass",
+      "detail": "the gate check 'T9-wsjf' did not pass; the gate check 'T9-demo-credits' did not pass; the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass; the gate check 'T9-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -247,20 +247,22 @@
   ],
   "failures": [
     "T9-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-8f14-7911-b980-7d3d4148f988: every value input is zero, 01a2b63a-8f2d-7b3c-bb23-ec1bdbaf7732: every value input is zero, 01a2b63a-8f46-7802-b27f-c96f837a1e8a: every value input is zero, 01a2b63a-8f5f-769b-8741-95c05ee587fb: every value input is zero, 01a2b63a-8f78-786b-b031-a5b7cc5d41ce: every value input is zero, 01a2b63a-8f91-735a-b80b-27c7cd920af6: every value input is zero, 01a2b63a-8faa-71ca-bef3-247fef882a85: every value input is zero, 01a2b63a-8fc3-73d0-8243-1698f3d3eeb6: every value input is zero, 01a2b63a-8fdc-7bdc-98a8-500a3b0e24d7: every value input is zero",
-    "T9-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9",
-    "T9-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1)",
-    "gate (P0): the gate check 'T9-wsjf' did not pass; the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass"
+    "T9-demo-credits (P0): no accepted deliverable to demo",
+    "T9-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9, project_started_before_prerequisite_done:T9",
+    "T9-rework (P0): 4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1), project_started_before_prerequisite_done:T9 (P1), scenario_unverified:T9 (P1), work_package_dor_unmet:T9 (P1)",
+    "T9-scope-coverage (P0): baseline benefit T9-B3: One recorded compliance level and a dated waiver make governance auditable maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit T9-B2: A delivery project without a live contract is refused at design maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit T9-B1: A phase missing a mandatory artefact is refused, not discovered late maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8f14-7911-b980-7d3d4148f988: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-8f5b-738f-9598-deba2c19a6f1: T9 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-a2c4-742b-8ee7-00e0b9371aba: T9 \u2014 TOGAF ADM capability: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-b7b8-7742-8d15-3ba0eec99e4c: T9 \u2014 Tenant provisioning outside conveyor (CON-05) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-ccc0-77ae-91a6-1b5422af9947: T9 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8f2d-7b3c-bb23-ec1bdbaf7732: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-98e3-7de4-a242-8c008871e026: T9 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-e1fc-7640-81f9-5c957e3b48c7: T9 \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8f46-7802-b27f-c96f837a1e8a: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c248-f6de-71c0-b976-584a952ea446: T9 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8f5f-769b-8741-95c05ee587fb: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c249-0c1f-7f59-ad58-ffd66d1c6a78: T9 \u2014 Requirements Catalog types and trace links (RQ-04) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8f78-786b-b031-a5b7cc5d41ce: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c249-21b2-7cb5-8045-e9c6ac87f08c: T9 \u2014 Dual control on gates (RQ-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8f91-735a-b80b-27c7cd920af6: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c249-35f3-702f-a0ca-4db7a21d1f35: T9 \u2014 Tenant policy rows over code (RQ-10) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8faa-71ca-bef3-247fef882a85: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c249-4bf7-7e2a-a4aa-d985f7b09673: T9 \u2014 Strategy claim evidence and person approval (M8) (RQ-12) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8fc3-73d0-8243-1698f3d3eeb6: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c249-610f-73f4-8850-2929f3f4a9c3: T9 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b63a-8fdc-7bdc-98a8-500a3b0e24d7: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c249-75ee-77b2-b8d5-11c150cdc6ff: T9 \u2014 Tenant isolation structural (RQ-14) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2cb0a-ddc6-77a5-bba2-a86ac964af48: T9 \u2014 The R-D06 meeting-row citation and the T9 phase-H outcome wording match the migrations and the specification maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+    "gate (P0): the gate check 'T9-wsjf' did not pass; the gate check 'T9-demo-credits' did not pass; the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass; the gate check 'T9-scope-coverage' did not pass"
   ],
   "gate": "an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
-  "generated_at": "2026-12-28T18:56:09.343319+00:00",
+  "generated_at": "2026-12-31T09:43:46.662307+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T9.toml",
   "name": "TOGAF ADM capability",
   "project": "T9",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

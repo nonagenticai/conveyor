@@ -44,7 +44,7 @@ ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
 KEYS = ["ARCH-BIZ", "ARCH-DATA", "ARCH-MODEL", "ARCH-PRELIM", "ARCH-PRINCIPLES"]
 EVID = ROOT / "docs" / "evidence" / "architecture-buildout" / "arch-closure-2026-12-29"
 MERGE_SHA = "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
-SNAPSHOT_SHA = MERGE_SHA
+SNAPSHOT_SHA = "8d5494d8dd919e56a472a8fb45180325251dfb4c"  # the 2026-12-30 07:19Z record the receipts were re-probed at
 NODES = {"ARCH-BIZ": 18, "ARCH-DATA": 16, "ARCH-MODEL": 19, "ARCH-PRELIM": 17, "ARCH-PRINCIPLES": 14}
 WORK_PACKAGES = {"ARCH-BIZ": 7, "ARCH-DATA": 5, "ARCH-MODEL": 7, "ARCH-PRELIM": 6, "ARCH-PRINCIPLES": 3}
 ARTEFACTS = {"ARCH-BIZ": 4, "ARCH-DATA": 5, "ARCH-MODEL": 4, "ARCH-PRELIM": 0, "ARCH-PRINCIPLES": 0}
@@ -178,6 +178,17 @@ def scenario_2() -> None:
     ok("ARCHCLOSE.2", "the closure acts are recorded with their inputs and outputs — tranche 0 authorised, PR facts synced, registers, change, WSJF, WBS acceptance, demo credit, artefacts, cards, documents, close and measured_status")
 
 
+# The four milestones the maturity-and-skills lane recorded on ARCH-PRELIM at 2026-12-29T12:36Z
+# carry job_size 1 and zero value inputs, so ARCH-PRELIM-wsjf is honestly red on them at the
+# 2026-12-29 11:45Z record; the other four ARCH projects keep the WSJF check green.
+ARCH_PRELIM_MILESTONES = (
+    "01a2c1cd-5fb1-79f6-8e1d-254358b42f0e",
+    "01a2c1cd-5fcc-7ffe-926d-357548aef7ad",
+    "01a2c1cd-5fe7-7880-8172-631a6b7ce4d1",
+    "01a2c1cd-6001-7097-9c36-1768b4e61e17",
+)
+
+
 def scenario_3() -> None:
     passing = ["project", "baseline", "contract", "review", "waivers", "pi-cadence", "wsjf", "demo-credits", "scope-coverage"]
     residual = [f"{k}-product" for k in KEYS] + [f"{k}-artefact-standard" for k in KEYS] + [f"{k}-rework" for k in KEYS] + ["gate", "closed-on-red"]
@@ -193,14 +204,23 @@ def scenario_3() -> None:
         checks = {c.get("id"): c for c in receipt.get("checks") or []}
         if len(checks) != 14:
             fail(f"ARCHCLOSE.3 {key} receipt has {len(checks)} checks, expected 14")
+        expected_failing = {f"{key}-product", f"{key}-artefact-standard", f"{key}-rework", "gate", "closed-on-red"}
+        if key == "ARCH-PRELIM":
+            expected_failing.add("ARCH-PRELIM-wsjf")
+            wsjf_detail = (checks.get("ARCH-PRELIM-wsjf") or {}).get("detail") or ""
+            if "every value input is zero" not in wsjf_detail or not all(
+                milestone in wsjf_detail for milestone in ARCH_PRELIM_MILESTONES
+            ):
+                fail(f"ARCHCLOSE.3 ARCH-PRELIM-wsjf does not name the four new milestones without WSJF inputs: {wsjf_detail!r}")
         for suffix in passing:
             cid = f"{key}-{suffix}"
+            if cid in expected_failing:
+                continue
             if (checks.get(cid) or {}).get("result") != "pass":
                 fail(f"ARCHCLOSE.3 {key} closure check {cid} is {(checks.get(cid) or {}).get('result')!r}, not pass")
         failing = {cid for cid, c in checks.items() if c.get("result") != "pass"}
-        expected_failing = {f"{key}-product", f"{key}-artefact-standard", f"{key}-rework", "gate", "closed-on-red"}
         if failing != expected_failing:
-            fail(f"ARCHCLOSE.3 {key} failing checks are {sorted(failing)}, expected the standards-audit residuals {sorted(expected_failing)}")
+            fail(f"ARCHCLOSE.3 {key} failing checks are {sorted(failing)}, expected {sorted(expected_failing)}")
         if "open P0 package(s): wbs_accepted_without_verified_dod" not in (checks[f"{key}-product"].get("detail") or ""):
             fail(f"ARCHCLOSE.3 {key} product check does not name the open P0 audit package")
         if receipt.get("verdict") != "red":

@@ -93,7 +93,7 @@
       "name": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "active"
+      "status": "closed"
     },
     {
       "description": "Capability catalogue and data architecture: domain vocabulary 9\u21927 and DB-truth 21-capability catalogue, database-is-the-truth refactor, capability definition reconciliation and framework map re-point, strategy/campaign join anchors and strict campaign.create, and the business_capability drop.",
@@ -133,7 +133,7 @@
       "name": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "active"
+      "status": "closed"
     },
     {
       "description": "Programme Motivation/Strategy model and its trace: trace_link END_TYPES 10\u219218 with trace meta, model-backed ADM artefacts and Board subject_kind=model, published programme model core, benefits.trace, strategy-architect skill/viewpoints, console Motivation & Strategy tab and model bindings/mirror.",
@@ -173,7 +173,7 @@
       "name": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "active"
+      "status": "closed"
     },
     {
       "description": "Preliminary-phase architecture capability: governance baseline (Design Board, contract chain, waiver PDCA), maturity and skills, RCDA and architecture runway, harness skills and runtime agent wiring, mandatory artefact metadata and ADM phase coverage gaps.",
@@ -213,7 +213,7 @@
       "name": "ARCH-PRELIM \u2014 Preliminary foundations, governance & harness",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "active"
+      "status": "closed"
     },
     {
       "description": "One authoritative PF-1 v5 architecture-principles catalogue (AP-01\u2026AP-33), AP-## namespace migration and citation lint, principle derivation/realization and evidence truth, and the compliance-review citation refactor.",
@@ -253,7 +253,7 @@
       "name": "ARCH-PRINCIPLES \u2014 PF-1 v5 principles & citation truth",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "active"
+      "status": "closed"
     },
     {
       "description": "Programme-track project (plan: docs/plans/asset-authoring.md)",

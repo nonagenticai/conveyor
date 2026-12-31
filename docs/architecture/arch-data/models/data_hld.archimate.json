@@ -7,7 +7,7 @@
   "plateau": "hld",
   "authoring_key": "arch-data-archimate-data-hld-v1",
   "title": "ARCH-DATA — Data architecture (Phase C / HLD)",
-  "description": "Authored companion for the ARCH-DATA conceptual_data, data_dissemination and logical_data approved rows from their own section entries (docs/design/architecture/data-architecture.md); prepared offline 2026-12-25, no live publish claimed.",
+  "description": "Authored companion for the ARCH-DATA conceptual_data, data_dissemination and logical_data approved rows from their own section entries (docs/design/architecture/data-architecture.md), plus the business_capability_map and solution_concept rows grounded in the project's approved capability entries C-07, C-08, C-09, C-17 and C-22; prepared offline 2026-12-29, no live publish claimed.",
   "elements": [
     {
       "key": "cd-cd01",
@@ -200,9 +200,124 @@
       "kind": "data_object",
       "name": "LD-12 §12",
       "documentation": "A schema change is a new migrations/*.sql file; scripts/check-data-architecture.py --check derives the new table and column set and fails unless the catalogue documents every table and column and its glossary and external-store inventory are complete; --write regenerates the physical catalogue and ERD; the gate runs in scripts/ci/design-pack.sh and the policy job of .github/workflows/ci-public.yml."
+    },
+    {
+      "key": "cap-c07",
+      "kind": "capability",
+      "name": "C-07 Measurement and improvement",
+      "documentation": "Domain measurement_data: the CMMI-5 measurement and improvement loop (approved capability entry C-07)."
+    },
+    {
+      "key": "cap-c08",
+      "kind": "capability",
+      "name": "C-08 Tool governance",
+      "documentation": "Domain platform_tools: tool governance and broker invocation (approved capability entry C-08)."
+    },
+    {
+      "key": "cap-c09",
+      "kind": "capability",
+      "name": "C-09 Software delivery",
+      "documentation": "Domain delivery_operations: software delivery and operations (approved capability entry C-09)."
+    },
+    {
+      "key": "cap-c17",
+      "kind": "capability",
+      "name": "C-17 Agent integration",
+      "documentation": "Domain platform_tools: agent integration and the MCP boundary (approved capability entry C-17)."
+    },
+    {
+      "key": "cap-c22",
+      "kind": "capability",
+      "name": "C-22 Data architecture and ownership",
+      "documentation": "Domain measurement_data: the ARCH-DATA capability — the capability catalogue, database-is-the-truth data architecture and ownership (approved capability entry C-22)."
+    },
+    {
+      "key": "role-data-owner",
+      "kind": "business_role",
+      "name": "Data architecture owner",
+      "documentation": "The data architecture owner / steward accountable for the capability catalogue and the record's data architecture (BR-19)."
+    },
+    {
+      "key": "bp-data-architecture",
+      "kind": "business_process",
+      "name": "Data architecture and ownership governance",
+      "documentation": "Govern the capability catalogue and the data architecture: reconcile capability definitions, keep the database the truth and own the data entities."
+    },
+    {
+      "key": "bs-data-architecture",
+      "kind": "business_service",
+      "name": "Data architecture and ownership",
+      "documentation": "The data architecture and ownership service that realises C-22 for the programme."
+    },
+    {
+      "key": "out-data-truth",
+      "kind": "outcome",
+      "name": "Database-is-the-truth capability catalogue and data architecture",
+      "documentation": "ARCH-DATA outcome: the capability catalogue is the authoritative tenant-scoped planning and reporting surface and the architecture lives in the database."
     }
   ],
-  "relationships": [],
+  "relationships": [
+    {
+      "key": "drel-01",
+      "kind": "assignment",
+      "source": "role-data-owner",
+      "target": "bp-data-architecture"
+    },
+    {
+      "key": "drel-02",
+      "kind": "realization",
+      "source": "bp-data-architecture",
+      "target": "bs-data-architecture"
+    },
+    {
+      "key": "drel-03",
+      "kind": "realization",
+      "source": "bs-data-architecture",
+      "target": "cap-c22"
+    },
+    {
+      "key": "drel-04",
+      "kind": "realization",
+      "source": "bp-data-architecture",
+      "target": "cap-c22"
+    },
+    {
+      "key": "drel-05",
+      "kind": "access",
+      "source": "bp-data-architecture",
+      "target": "cd-cd03"
+    },
+    {
+      "key": "drel-06",
+      "kind": "realization",
+      "source": "cap-c22",
+      "target": "out-data-truth"
+    },
+    {
+      "key": "drel-07",
+      "kind": "realization",
+      "source": "bp-data-architecture",
+      "target": "cap-c07"
+    },
+    {
+      "key": "drel-08",
+      "kind": "realization",
+      "source": "bp-data-architecture",
+      "target": "cap-c08"
+    },
+    {
+      "key": "drel-09",
+      "kind": "realization",
+      "source": "bp-data-architecture",
+      "target": "cap-c09"
+    },
+    {
+      "key": "drel-10",
+      "kind": "realization",
+      "source": "bp-data-architecture",
+      "target": "cap-c17"
+    }
+  ],
   "views": [
     {
       "key": "view-conceptual-data",
@@ -562,6 +677,193 @@
         }
       ],
       "connections": []
+    },
+    {
+      "key": "view-business-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "ARCH-DATA — business capability map (data architecture)",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-c07",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "cap-c08",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "cap-c09",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "cap-c17",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "cap-c22",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        }
+      ],
+      "connections": []
+    },
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "ARCH-DATA — solution concept (data architecture)",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "role-data-owner",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "bp-data-architecture",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "bs-data-architecture",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "cd-cd03",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "cap-c07",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "cap-c08",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "cap-c09",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "cap-c17",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "cap-c22",
+          "bounds": {
+            "x": 1080,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "out-data-truth",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        }
+      ],
+      "connections": [
+        "drel-01",
+        "drel-02",
+        "drel-03",
+        "drel-04",
+        "drel-05",
+        "drel-06",
+        "drel-07",
+        "drel-08",
+        "drel-09",
+        "drel-10"
+      ]
     }
   ]
 }

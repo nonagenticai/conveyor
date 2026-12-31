@@ -64,10 +64,10 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "no project baseline",
+      "detail": "baseline 01a2c1f8-b8a9-71b5-97fd-215314bce572 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1cf1e-09dd-7580-99cc-de395f3e86cc, snapshot frozen",
       "id": "M6-baseline",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -127,16 +127,16 @@
     {
       "check": "product_findings",
       "description": "no open P0 product finding remains for the project",
-      "detail": "2 open P0 package(s): std-pmp-change-control-m6:M6, std-pmp-project-baseline-m6:M6",
+      "detail": "no open P0 package for this project",
       "id": "M6-product",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "14 mandatory artefact package(s) open: std-pmp-change-control-m6:M6, std-pmp-project-baseline-m6:M6, std-pmp-closure-review-m6:M6, std-pmp-project-registers-m6:M6, mandatory_artefacts:M6, std-togaf-delivery-contract-m6:M6, unpublished_declared_output:M6, project_class_outputs:M6, +6 more",
+      "detail": "1 mandatory artefact package(s) open: project_started_before_prerequisite_done:M6",
       "id": "M6-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -145,7 +145,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "6 unresolved P0/P1 package(s): std-pmp-change-control-m6:M6 (P0), std-pmp-project-baseline-m6:M6 (P0), std-pmp-closure-review-m6:M6 (P1), std-pmp-project-registers-m6:M6 (P1), mandatory_artefacts:M6 (P1), std-togaf-delivery-contract-m6:M6 (P1)",
+      "detail": "2 unresolved P0/P1 package(s): project_started_before_prerequisite_done:M6 (P1), work_package_dor_unmet:M6 (P1)",
       "id": "M6-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -180,14 +180,12 @@
     }
   ],
   "failures": [
-    "M6-baseline (P0): no project baseline",
     "M6-contract (P0): no live board-approved delivery contract",
     "M6-review (P0): no Phase-G compliance review for the project's live contract",
     "M6-wsjf (P0): WBS nodes without WSJF inputs: 01a2b633-b88b-7f36-b270-856057ba408c: every value input is zero, 01a27f48-088e-7836-902a-2e47ce628b5e: every value input is zero, 01a2b633-b8a5-7239-bfba-2ed04b277772: every value input is zero, 01a2b633-b8be-7797-8d78-5d6978cf8e1f: every value input is zero, 01a2b633-b8d7-7c1b-962c-c91782143df0: every value input is zero, 01a2b633-b8f0-7c69-83be-f280265fdf91: every value input is zero, 01a2b633-b90c-7e0c-82fc-1e5fa77513f7: every value input is zero, 01a2b633-b927-792b-b86a-fc35293f8fd7: every value input is zero, 01a2b633-b940-7942-a401-621bb71828a2: every value input is zero, 01a2b633-b95a-708f-9d3b-c51f543a6e94: every value input is zero",
     "M6-demo-credits (P0): no accepted deliverable to demo",
-    "M6-product (P0): 2 open P0 package(s): std-pmp-change-control-m6:M6, std-pmp-project-baseline-m6:M6",
-    "M6-artefact-standard (P1): 14 mandatory artefact package(s) open: std-pmp-change-control-m6:M6, std-pmp-project-baseline-m6:M6, std-pmp-closure-review-m6:M6, std-pmp-project-registers-m6:M6, mandatory_artefacts:M6, std-togaf-delivery-contract-m6:M6, unpublished_declared_output:M6, project_class_outputs:M6, +6 more",
-    "M6-rework (P0): 6 unresolved P0/P1 package(s): std-pmp-change-control-m6:M6 (P0), std-pmp-project-baseline-m6:M6 (P0), std-pmp-closure-review-m6:M6 (P1), std-pmp-project-registers-m6:M6 (P1), mandatory_artefacts:M6 (P1), std-togaf-delivery-contract-m6:M6 (P1)",
+    "M6-artefact-standard (P1): 1 mandatory artefact package(s) open: project_started_before_prerequisite_done:M6",
+    "M6-rework (P0): 2 unresolved P0/P1 package(s): project_started_before_prerequisite_done:M6 (P1), work_package_dor_unmet:M6 (P1)",
     "paperwork (P0): gate check(s) M6-brief, M6.1, M6.2, M6.3 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "M6-brief (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "M6.1 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
@@ -197,15 +195,15 @@
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run"
   ],
   "gate": "reopened only on a measured M1 case; no default port of Twenty or growth (D4)",
-  "generated_at": "2026-12-28T18:52:34.102550+00:00",
+  "generated_at": "2026-12-31T09:39:44.508606+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M6.toml",
   "name": "Growth and Twenty",
   "project": "M6",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

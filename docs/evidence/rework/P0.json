@@ -61,7 +61,7 @@
     {
       "check": "benefit_baseline",
       "description": "the programme's six benefit baselines are measured",
-      "detail": "13 benefit baselines are measured",
+      "detail": "44 benefit baselines are measured",
       "id": "P0-benefit-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -79,19 +79,19 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a2b634-1293-7987-a586-eca21a9ac925: every value input is zero, 01a2b634-12ad-7ad6-b8d7-f4ee0ae44436: every value input is zero, 01a2b634-12c7-799d-b6ca-c7d194c195a9: every value input is zero, 01a2b634-12e1-7058-9966-37c1944168bb: every value input is zero, 01a2b634-12fc-7a81-be4a-5c884609854e: every value input is zero, 01a2b634-1317-7606-b013-b3e99810e06b: every value input is zero, 01a2b634-1339-7b66-869d-8611e920cc1d: every value input is zero, 01a2b634-1356-79bf-96ba-2c8a8fb787f6: every value input is zero, 01a2b634-1370-750b-bc9a-8a611fad780f: every value input is zero",
+      "detail": "16 WBS node(s) carry the four WSJF inputs",
       "id": "P0-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "no accepted deliverable to demo",
+      "detail": "1 accepted deliverable(s), each with a demo credit",
       "id": "P0-demo-credits",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -133,19 +133,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0",
+      "detail": "no open standard artefact package for this project",
       "id": "P0-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:P0 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "P0-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -168,19 +168,19 @@
           "crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close",
           "crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused"
         ],
-        "output_digest": "sha256:5048e4044433c20771a078992c0d53f8fcd29c8854d46fdb1a871b3fd825b5fd",
+        "output_digest": "sha256:11d4f8401f4aa58d2f43d3b09bc25ecf7a742706279d5eefa584eef26f8fce98",
         "schema": "gate-content/v1",
         "script": "scripts/check-p0-definition-set-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
           "crates/actions/tests/closure_gate.rs": "sha256:b5a938ab7a41753e87487d2e95da163a0fa20197c87699215786126aff1eebb4",
-          "crates/actions/tests/spine_gates.rs": "sha256:5d018b71d02ac86acdb27106f8f02e4088963beabcd083f56ef0a581c65dc836",
-          "crates/store/tests/seed_programme_definition.rs": "sha256:6fb03c501dae01f9cb3cc124f2f1dc722f5c7201b9537b6191ce6f4359735d84",
-          "scripts/check-output-standard.py": "sha256:9f0868f0ad802a997de18d03e18daa80f3f6c07a5dcc3b57cdee6d786707cfc2",
+          "crates/actions/tests/spine_gates.rs": "sha256:205be1ca6b8f9e903017412c4e392fd85b92ad3a3cc06670d7ea52067b0d3f24",
+          "crates/store/tests/seed_programme_definition.rs": "sha256:81fcc2e9bb10c0226c9a69ed2607d567f002950aade41abb064c4b0613778840",
+          "scripts/check-output-standard.py": "sha256:fd304b9ce5a1465170c3785b49f1a5eb077050fc939bdf4ac102fb983e22c10b",
           "scripts/ci/tests/check-p0-live-evidence.sh": "sha256:75abe57bd097fff2afdfb83face75c9331544cf8537db2ca4e9e5853cfd783cd",
           "scripts/ci/tests/msp_definition_set.sh": "sha256:64fec54d1eaf640a44cc93d48b6287356c59041e21ab74d3893ef1234cf2f50f",
           "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63"
@@ -208,7 +208,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "p0-definition-set-gate: 3 clauses and 12 named checks are mapped and bound; 38 definition-set categories, 211 published P0 outputs; charter asset 01a1fbb1-430f-78ff-a9ae-956f7759a67d approved gate, scope baseline 01a1fbb1-b05c-76b6-a5ac-7186fb859dcc approved by distinct approver; closure gate 01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda recorded with closure outputs published\n"
+      "stdout": "p0-definition-set-gate: 3 clauses and 12 named checks are mapped and bound; 38 definition-set categories, 210 published P0 outputs; charter asset 01a1fbb1-430f-78ff-a9ae-956f7759a67d approved gate, scope baseline 01a1fbb1-b05c-76b6-a5ac-7186fb859dcc approved by distinct approver; closure gate 01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda recorded with closure outputs published\n"
     },
     {
       "check": null,
@@ -226,16 +226,16 @@
     {
       "check": "scope_coverage",
       "description": "every P0 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 58c3504e49bac0a2c2c319685af42099c5f0515c for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for P0.1, P0.2, P0.3",
+      "detail": "baseline benefit 01a2279c-60b7-7a42-ba49-7443d3c5a415: B1 Auditable decisions: every choice has a decision row maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit 01a2275e-5288-7707-bb31-cf70e19bc416: Programme-level benefit; no project-level measurement recorded maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-1293-7987-a586-eca21a9ac925: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-12ad-7ad6-b8d7-f4ee0ae44436: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c137-7c8a-7160-b8f2-9c81762550b5: P0 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-12c7-799d-b6ca-c7d194c195a9: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c137-8e9b-7bd8-90aa-f99e530e1126: P0 \u2014 SAFe Large Solution excluded (CON-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-12e1-7058-9966-37c1944168bb: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c137-a0c0-7e90-8a22-788a03886020: P0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-12fc-7a81-be4a-5c884609854e: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-1317-7606-b013-b3e99810e06b: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-1339-7b66-869d-8611e920cc1d: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-1356-79bf-96ba-2c8a8fb787f6: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-1370-750b-bc9a-8a611fad780f: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c617-0227-79b4-8488-6a1c69e374b3: P0 \u2014 Architecture and contract (ADM preliminary, psa) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c617-1782-7e2e-9677-866792735816: P0 \u2014 Programme definition \u2014 vision, blueprint, plan and project briefs: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c617-09d7-77cc-9028-02cd161b35ca: P0 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios)",
       "id": "P0-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass",
+      "detail": "the gate check 'P0-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -243,22 +243,19 @@
     }
   ],
   "failures": [
-    "P0-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-1293-7987-a586-eca21a9ac925: every value input is zero, 01a2b634-12ad-7ad6-b8d7-f4ee0ae44436: every value input is zero, 01a2b634-12c7-799d-b6ca-c7d194c195a9: every value input is zero, 01a2b634-12e1-7058-9966-37c1944168bb: every value input is zero, 01a2b634-12fc-7a81-be4a-5c884609854e: every value input is zero, 01a2b634-1317-7606-b013-b3e99810e06b: every value input is zero, 01a2b634-1339-7b66-869d-8611e920cc1d: every value input is zero, 01a2b634-1356-79bf-96ba-2c8a8fb787f6: every value input is zero, 01a2b634-1370-750b-bc9a-8a611fad780f: every value input is zero",
-    "P0-demo-credits (P0): no accepted deliverable to demo",
-    "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0",
-    "P0-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:P0 (P1)",
-    "gate (P0): the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass"
+    "P0-scope-coverage (P0): baseline benefit 01a2279c-60b7-7a42-ba49-7443d3c5a415: B1 Auditable decisions: every choice has a decision row maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit 01a2275e-5288-7707-bb31-cf70e19bc416: Programme-level benefit; no project-level measurement recorded maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-1293-7987-a586-eca21a9ac925: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-12ad-7ad6-b8d7-f4ee0ae44436: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c137-7c8a-7160-b8f2-9c81762550b5: P0 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-12c7-799d-b6ca-c7d194c195a9: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c137-8e9b-7bd8-90aa-f99e530e1126: P0 \u2014 SAFe Large Solution excluded (CON-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-12e1-7058-9966-37c1944168bb: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c137-a0c0-7e90-8a22-788a03886020: P0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-12fc-7a81-be4a-5c884609854e: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-1317-7606-b013-b3e99810e06b: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-1339-7b66-869d-8611e920cc1d: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-1356-79bf-96ba-2c8a8fb787f6: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b634-1370-750b-bc9a-8a611fad780f: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c617-0227-79b4-8488-6a1c69e374b3: P0 \u2014 Architecture and contract (ADM preliminary, psa) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c617-1782-7e2e-9677-866792735816: P0 \u2014 Programme definition \u2014 vision, blueprint, plan and project briefs: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c617-09d7-77cc-9028-02cd161b35ca: P0 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+    "gate (P0): the gate check 'P0-scope-coverage' did not pass"
   ],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-29T07:49:06.623508+00:00",
+  "generated_at": "2026-12-31T09:48:47.404417+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
   "project": "P0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

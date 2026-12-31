@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S03, std-pmp-project-registers-s03:S03",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S03, project_started_before_prerequisite_done:S03",
       "id": "S03-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S03 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S03 (P1), project_started_before_prerequisite_done:S03 (P1), work_package_dor_unmet:S03 (P1)",
       "id": "S03-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -171,8 +171,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s03-domain-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -241,21 +241,21 @@
   ],
   "failures": [
     "S03-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-a92e-70ea-b7a6-c7c2a95c32c8: every value input is zero, 01a2b634-a948-7b1c-a2fd-f7a3b1a1b419: every value input is zero, 01a2b634-a967-77f4-a444-d293e45f9421: every value input is zero, 01a2b634-a982-77f8-a143-efc4ee2c245a: every value input is zero, 01a2b634-a9a1-70b3-a8dd-8b4ab1dc2715: every value input is zero, 01a2b634-a9bb-7a6c-ba47-f144c8021f51: every value input is zero, 01a2b634-a9d4-7f78-9ddb-66db271883c2: every value input is zero, 01a2b634-a9ee-73d9-961e-f86e8b9f4776: every value input is zero, 01a2b634-aa08-737e-940b-ecaa273c8a63: every value input is zero",
-    "S03-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S03, std-pmp-project-registers-s03:S03",
-    "S03-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S03 (P1)",
+    "S03-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S03, project_started_before_prerequisite_done:S03",
+    "S03-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S03 (P1), project_started_before_prerequisite_done:S03 (P1), work_package_dor_unmet:S03 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S03-wsjf' did not pass; the gate check 'S03-artefact-standard' did not pass; the gate check 'S03-rework' did not pass"
   ],
   "gate": "proptest on transitions and schema review \u2014 no transition leaves `list.kind` and `archived_at` contradictory, a claim never succeeds twice without release or expiry, one pending approval per (run, gate), and truncate/archive invariants hold",
-  "generated_at": "2026-12-28T18:52:51.992376+00:00",
+  "generated_at": "2026-12-31T09:40:02.129427+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S03.toml",
   "name": "Domain and schema \u2014 aggregates, state machines, baseline domain migration",
   "project": "S03",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

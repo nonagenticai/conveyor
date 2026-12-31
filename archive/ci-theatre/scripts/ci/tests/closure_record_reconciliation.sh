@@ -25,11 +25,11 @@
 # @verify=RECON.13 T7's active manifest no longer gates on closure, the post-reset receipt is honestly red naming project_in_unauthorised_tranche:T7 and project:T7 is honestly UNPROVEN on the tightened behavioural proof rule
 # @verify=RECON.14 the repo records stay consistent with the refreshed snapshot and its derived records
 # @verify=RECON.15 the refreshed snapshot, claims, 2026-12-24 review rows and receipts agree; project:T16 is honestly UNPROVEN on the tightened behavioural proof rule
-# @verify=RECON.16 the 2026-12-28 study snapshot, page figures, dossier, shortcut register and count/date pins agree
+# @verify=RECON.16 the 2026-12-29 study snapshot, page figures, dossier, shortcut register and count/date pins agree
 # @verify=RECON.17 the snapshot-refresh residual is recorded resolved with its bundle and evidence pack
 # @verify=RECON.18 the superseding T14 closure review is published and read back: 16 published / 1 draft (`youtube`) toolkits, 438 rows / 324 zero-use, Open items None.
 # @verify=RECON.19 the T14 and T15 content-bound receipts pass `--check`; project:T14/T15 are honestly UNPROVEN on the tightened behavioural proof rule; a stale receipt and a falsely PROVEN verdict are refused
-# @verify=RECON.20 the live-record snapshot pin (#4325 bundle ecc8e60520, 2,261 outputs, 0233ef455da), claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 and T1/T2/T20 honestly UNPROVEN on the U3.3 behavioural proof rule and T12 UNPROVEN
+# @verify=RECON.20 the live-record snapshot pin (#4400 bundle 0572b41fd0, 2,279 outputs, 8098254717), claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 and T1/T2/T20 honestly UNPROVEN on the U3.3 behavioural proof rule and T12 UNPROVEN
 #
 # Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.20]
 set -uo pipefail
@@ -60,7 +60,7 @@ ROOT = pathlib.Path(sys.argv[1])
 SID = sys.argv[2]
 # The 2026-12-26 post-reset design-pack snapshot the receipts and pins were re-run against
 # (the Phase R U2 reset: 18/18 tranches planned, 84 projects, 2,259 outputs).
-POST_RESET_SNAPSHOT_SHA = "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+POST_RESET_SNAPSHOT_SHA = "8d5494d8dd919e56a472a8fb45180325251dfb4c"
 
 
 def text(rel, base=ROOT):
@@ -571,8 +571,8 @@ def output_count_problems(rows, figures):
     return problems
 
 
-STUDY_DIR_2026_12_28 = "docs/evidence/study-snapshot-2026-12-28"  # the 2026-12-27 live-record snapshot refresh measure
-REFRESH_EVIDENCE = "docs/evidence/rework/4325/snapshot-refresh"
+STUDY_DIR_2026_12_28 = "docs/evidence/study-snapshot-2026-12-31"  # the 2026-12-29 live-record snapshot refresh measure
+REFRESH_EVIDENCE = "docs/evidence/rework/4400/snapshot-refresh"
 REFRESH_PIN = "docs/evidence/design-pack-snapshot-pin.json"
 PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the 2026-12-25 refresh moves past it
 
@@ -680,7 +680,7 @@ def check_recon15():
         assert r.returncode == 0, f"{script} --check exit {r.returncode}: {r.stderr[-200:]}"
     bundle = refresh_bundle_commit()
     pack = text(f"{REFRESH_EVIDENCE}/README.md")
-    assert bundle in pack and "2026-12-27" in pack, "snapshot-refresh evidence README lacks the bundle or date"
+    assert bundle in pack and "2026-12-29" in pack, "snapshot-refresh evidence README lacks the bundle or date"
     # Negative: dropping a 2026-12-24 output row is refused by the same predicate.
     mutated = {k: v for k, v in rows.items() if k != f"output:{LIVE_REVIEW_DOCS[0]}"}
     assert refreshed_ledger_problems(mutated, figures) != [], (
@@ -716,12 +716,12 @@ def study_record_problems(figures, reg, page, progress, claims27, prog_test):
     if str(documents) not in claims27:
         problems.append(f"claims27.sh does not pin the refreshed output count {documents}")
     if STUDY_DIR_2026_12_28 not in prog_test:
-        problems.append("wave2_acceptance_truth.sh does not pin the 2026-12-28 study snapshot")
+        problems.append("wave2_acceptance_truth.sh does not pin the 2026-12-29 study snapshot")
     return problems
 
 
 def check_recon16():
-    """The 2026-12-28 study snapshot, page §5 figures, progress dossier, shortcut register and
+    """The 2026-12-29 study snapshot, page §5 figures, progress dossier, shortcut register and
     the count/date pins agree."""
     newest = newest_study_dir()
     assert newest == STUDY_DIR_2026_12_28, f"newest study evidence is {newest}"
@@ -731,7 +731,7 @@ def check_recon16():
     for needle in ("architecture.iterations", "msp.benefit_dependencies", "msp.plan_bindings"):
         assert needle in readme, f"study README lacks {needle}"
     page = text("docs/design/Program_Architecture_and_Benefits_Realization.md")
-    assert "2026-12-28" in page, "study page is not dated 2026-12-28"
+    assert "2026-12-29" in page, "study page is not dated 2026-12-29"
     progress = text("docs/plans/PROGRAMME-PROGRESS.md")
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
     claims = json.loads(text("docs/evidence/claims.json"))
@@ -1099,19 +1099,19 @@ def check_recon19():
     )
 
 
-POST_RESET_BUNDLE_COMMIT = "ecc8e6052034d362e815164f99bd0fcddf58b6c0"
+POST_RESET_BUNDLE_COMMIT = "d93d77a9e1c328090da903cdc2de3097879631e2"
 POST_RESET_BUNDLE_MANIFEST_SHA256 = (
-    "cf9b3b7a3e7b997a3ca8fa41a418d3994616dba7cdc869ba110ac7f86cb38262"
+    "60df5797027877b48307f06df172b7fc11d82cbce2831bb36e0583829e478a14"
 )
-POST_RESET_GENERATED_AT = "2026-12-27T08:55:44.640130+00:00"
-POST_RESET_OUTPUTS = 2261
-POST_RESET_MIGRATION = {"description": "tranche reopen", "version": 331}
+POST_RESET_GENERATED_AT = "2026-12-30T07:19:56.067332+00:00"
+POST_RESET_OUTPUTS = 2716
+POST_RESET_MIGRATION = {"description": "wbs dependency", "version": 332}
 POST_RESET_TENANT = "nonagentic"
 
 
 def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_test,
                             pin, installed_manifest, t14_review_doc, pack_record):
-    """The live-record snapshot predicate (conveyor#4325): the live bundle is pinned and
+    """The live-record snapshot predicate (conveyor#4400): the live bundle is pinned and
     installed, the claims/study/register counts agree, the snapshot carries the superseding
     T14 review, and the study figures, page §5, dossier and count/date pins agree. Pure over
     its inputs."""
@@ -1146,8 +1146,8 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
             f"snapshot pin bundle_manifest_sha256 {pin.get('bundle_manifest_sha256')!r} "
             f"!= {POST_RESET_BUNDLE_MANIFEST_SHA256!r}"
         )
-    if pin.get("issue") != "#4325":
-        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #4325")
+    if pin.get("issue") != "#4400":
+        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #4400")
     if pin.get("outputs") != documents:
         problems.append(
             f"snapshot pin outputs {pin.get('outputs')!r} != study documents {documents}"
@@ -1209,7 +1209,7 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
 
 
 def check_recon20():
-    """The live-record snapshot refresh (conveyor#4325): the live bundle is pinned and
+    """The live-record snapshot refresh (conveyor#4400): the live bundle is pinned and
     installed, the claims/study/register counts agree, the snapshot carries the superseding
     T14 review, and the study figures, page §5, dossier and count/date pins agree."""
     pin = json.loads(text(REFRESH_PIN))
@@ -1347,7 +1347,7 @@ run RECON.16 "2026-12-26 study snapshot, page figures, dossier, shortcut registe
 run RECON.17 "snapshot-refresh residual recorded resolved with its bundle and evidence pack"
 run RECON.18 "T14 superseding review published: 16 published / 1 draft, 438/324 zero-use, Open items None."
 run RECON.19 "T14/T15 content-bound receipts pass --check; project:T14/T15 honestly UNPROVEN on the tightened behavioural proof rule"
-run RECON.20 "live-record snapshot refresh: bundle pin (#4325, 2,261 outputs), claims, study figures, page §5, dossier and pins agree"
+run RECON.20 "live-record snapshot refresh: bundle pin (#4400, 2,716 outputs), claims, study figures, page §5, dossier and pins agree"
 
 if [ -n "$only" ]; then
   case "$only" in RECON.[1-9]|RECON.1[0-9]|RECON.20) ;; *) echo "unknown scenario: $only" >&2; exit 2 ;; esac

@@ -88,19 +88,19 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a2b638-3097-764d-b589-8416863f5e99: every value input is zero, 01a2b638-30b3-7d4f-b7ad-125baaac08e0: every value input is zero, 01a2b638-30cf-77e7-b2c1-8fcc5173e6d3: every value input is zero, 01a2b638-30e8-7c89-a2a1-3512b4c16315: every value input is zero, 01a2b638-3101-75b7-bf55-266b4ca7dd98: every value input is zero, 01a2b638-311a-7b7c-a661-d833be6cf4e0: every value input is zero, 01a2b638-3134-7946-bd20-ee73fe5300d7: every value input is zero, 01a2b638-3150-7853-8dba-76d784498af6: every value input is zero, 01a2b638-316b-71c9-953b-4b92de49a21a: every value input is zero",
+      "detail": "25 WBS node(s) carry the four WSJF inputs",
       "id": "T11-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "detail": "no accepted deliverable to demo",
       "id": "T11-demo-credits",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T11, std-pmp-project-registers-t11:T11",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T11, project_started_before_prerequisite_done:T11",
       "id": "T11-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1)",
+      "detail": "4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1), project_started_before_prerequisite_done:T11 (P1), scenario_unverified:T11 (P1), work_package_dor_unmet:T11 (P1)",
       "id": "T11-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -162,8 +162,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t11-metrics-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -196,10 +196,10 @@
     {
       "check": "scope_coverage",
       "description": "every T11 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-20.1, svc-20.2, svc-20.3, svc-20.4",
+      "detail": "baseline benefit 01a2275f-4617-7c11-b50b-b6d8ea38e340: Programme-level benefit; no project-level measurement recorded maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-3097-764d-b589-8416863f5e99: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-c058-7d52-8258-2dec7c9ebc6d: T11 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-e694-7a61-b4a7-8361efd63211: T11 \u2014 Metrics, metering and maturity: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-2c7c-7a06-ae98-8ad0bd75c09b: T11 \u2014 Tenant provisioning outside conveyor (CON-05) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-6c9f-7230-82c4-766e00a04100: T11 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-30b3-7d4f-b7ad-125baaac08e0: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-d6f3-7f60-bba7-7ec446982f4a: T11 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-8773-7155-9954-aab337aecbaa: T11 \u2014 SAFe Large Solution excluded (CON-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-30cf-77e7-b2c1-8fcc5173e6d3: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-9c4c-7486-bc0f-d1e38c8224a7: T11 \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-30e8-7c89-a2a1-3512b4c16315: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-b099-7709-9772-009e2b62c1d8: T11 \u2014 Benefit profile six field groups (RQ-03) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-3101-75b7-bf55-266b4ca7dd98: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-c53d-779d-89e4-432cc5bc1234: T11 \u2014 Every model call ledgered and budgeted (RQ-08) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-311a-7b7c-a661-d833be6cf4e0: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-d912-7cd9-8c90-2d93a9cddd7b: T11 \u2014 Measured configuration change (RQ-09) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-3134-7946-bd20-ee73fe5300d7: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-ed2f-7371-af60-462956bd53e3: T11 \u2014 Tenant policy rows over code (RQ-10) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-3150-7853-8dba-76d784498af6: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-023f-72ff-97bf-3604c6f9cef3: T11 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-316b-71c9-953b-4b92de49a21a: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-166f-7045-a879-024336bc68c7: T11 \u2014 Tenant isolation structural (RQ-14) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c694-c7ec-73b9-a607-3605eb453eee: T11 \u2014 A licence plan sets the budget in billing maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2cabe-8340-7620-a9d5-61c585b63565: T11 \u2014 The Claude Code licence carries a capped paid-only add-on exposed apart from the local budget maps to no @verify scenario (no matching [[scope]] row with scenarios)",
       "id": "T11-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -257,7 +257,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T11-wsjf' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass",
+      "detail": "the gate check 'T11-demo-credits' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass; the gate check 'T11-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -265,21 +265,22 @@
     }
   ],
   "failures": [
-    "T11-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-3097-764d-b589-8416863f5e99: every value input is zero, 01a2b638-30b3-7d4f-b7ad-125baaac08e0: every value input is zero, 01a2b638-30cf-77e7-b2c1-8fcc5173e6d3: every value input is zero, 01a2b638-30e8-7c89-a2a1-3512b4c16315: every value input is zero, 01a2b638-3101-75b7-bf55-266b4ca7dd98: every value input is zero, 01a2b638-311a-7b7c-a661-d833be6cf4e0: every value input is zero, 01a2b638-3134-7946-bd20-ee73fe5300d7: every value input is zero, 01a2b638-3150-7853-8dba-76d784498af6: every value input is zero, 01a2b638-316b-71c9-953b-4b92de49a21a: every value input is zero",
-    "T11-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T11, std-pmp-project-registers-t11:T11",
-    "T11-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1)",
-    "gate (P0): the gate check 'T11-wsjf' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass"
+    "T11-demo-credits (P0): no accepted deliverable to demo",
+    "T11-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T11, project_started_before_prerequisite_done:T11",
+    "T11-rework (P0): 4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1), project_started_before_prerequisite_done:T11 (P1), scenario_unverified:T11 (P1), work_package_dor_unmet:T11 (P1)",
+    "T11-scope-coverage (P0): baseline benefit 01a2275f-4617-7c11-b50b-b6d8ea38e340: Programme-level benefit; no project-level measurement recorded maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-3097-764d-b589-8416863f5e99: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-c058-7d52-8258-2dec7c9ebc6d: T11 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-e694-7a61-b4a7-8361efd63211: T11 \u2014 Metrics, metering and maturity: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-2c7c-7a06-ae98-8ad0bd75c09b: T11 \u2014 Tenant provisioning outside conveyor (CON-05) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-6c9f-7230-82c4-766e00a04100: T11 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-30b3-7d4f-b7ad-125baaac08e0: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-d6f3-7f60-bba7-7ec446982f4a: T11 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-8773-7155-9954-aab337aecbaa: T11 \u2014 SAFe Large Solution excluded (CON-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-30cf-77e7-b2c1-8fcc5173e6d3: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-9c4c-7486-bc0f-d1e38c8224a7: T11 \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-30e8-7c89-a2a1-3512b4c16315: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-b099-7709-9772-009e2b62c1d8: T11 \u2014 Benefit profile six field groups (RQ-03) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-3101-75b7-bf55-266b4ca7dd98: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-c53d-779d-89e4-432cc5bc1234: T11 \u2014 Every model call ledgered and budgeted (RQ-08) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-311a-7b7c-a661-d833be6cf4e0: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-d912-7cd9-8c90-2d93a9cddd7b: T11 \u2014 Measured configuration change (RQ-09) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-3134-7946-bd20-ee73fe5300d7: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-ed2f-7371-af60-462956bd53e3: T11 \u2014 Tenant policy rows over code (RQ-10) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-3150-7853-8dba-76d784498af6: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-023f-72ff-97bf-3604c6f9cef3: T11 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-316b-71c9-953b-4b92de49a21a: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-166f-7045-a879-024336bc68c7: T11 \u2014 Tenant isolation structural (RQ-14) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c694-c7ec-73b9-a607-3605eb453eee: T11 \u2014 A licence plan sets the budget in billing maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2cabe-8340-7620-a9d5-61c585b63565: T11 \u2014 The Claude Code licence carries a capped paid-only add-on exposed apart from the local budget maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+    "gate (P0): the gate check 'T11-demo-credits' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass; the gate check 'T11-scope-coverage' did not pass"
   ],
   "gate": "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0\u2013C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged",
-  "generated_at": "2026-12-28T18:53:50.444334+00:00",
+  "generated_at": "2026-12-31T09:41:08.475167+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T11.toml",
   "name": "Metrics, metering and maturity",
   "project": "T11",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

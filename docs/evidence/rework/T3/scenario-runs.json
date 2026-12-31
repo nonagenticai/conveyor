@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "T3",
   "snapshot": {
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
   },
   "runs": [
     {
@@ -69,11 +69,11 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-31T07:54:56Z",
-  "source_sha": "630314e4ab701f54bb97d697475239d6342a637b",
+  "recorded_at": "2026-12-31T09:34:55Z",
+  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
   "scenario_files": {
     "acceptance/programme/T3.toml": "sha256:a7fff667c5b4e487eb2f6f9642910da1cb50a9307faf0f1d71524b3039f79e77",
-    "scripts/programme-record.py": "sha256:1b4d6f29e0b72ca354fd95069d061ebdc117db9c0d11c9ad896263c428477424",
+    "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
     "scripts/check-t3-pm-gate.py": "sha256:3fd9a08f9d9d12c5184d0abd4eb0893d4fef7a66d01dfa8f0e7747d46be7fd98",
     "scripts/ci/tests/t3_pm_job_proof.sh": "sha256:efc8b9c254b855433ce811749c10dd9897e2b7f02701bf8957493f0cf6f7f172"
   }

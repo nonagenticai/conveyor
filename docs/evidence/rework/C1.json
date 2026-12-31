@@ -38,28 +38,28 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "no project baseline",
+      "detail": "baseline 01a2c1cd-6aee-7e34-b683-8a827142fab4 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1cf1e-09dd-7580-99cc-de395f3e86cc, snapshot frozen",
       "id": "C1-baseline",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "no live board-approved delivery contract",
+      "detail": "contract 01a2c216-6232-7a00-907f-fa741aaac10f approved by board decision 01a2c216-6d16-7507-a97e-78aaa17d863f about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "C1-contract",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "no Phase-G compliance review for the project's live contract",
+      "detail": "review 01a2c216-986f-72d0-bbc9-e9fa644f947e (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b",
       "id": "C1-review",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -101,16 +101,16 @@
     {
       "check": "product_findings",
       "description": "no open P0 product finding remains for the project",
-      "detail": "2 open P0 package(s): std-pmp-change-control-c1:C1, std-pmp-project-baseline-c1:C1",
+      "detail": "no open P0 package for this project",
       "id": "C1-product",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "16 mandatory artefact package(s) open: std-pmp-change-control-c1:C1, std-pmp-project-baseline-c1:C1, project_in_unauthorised_tranche:C1, unpublished_declared_output:C1, std-pmp-closure-review-c1:C1, std-safe-epic-c1:C1, mandatory_artefacts:C1, std-togaf-delivery-contract-c1:C1, +8 more (2 not yet due: tranche planned)",
+      "detail": "3 mandatory artefact package(s) open: project_in_unauthorised_tranche:C1, project_started_before_prerequisite_done:C1, project_class_outputs:C1 (2 not yet due: tranche planned)",
       "id": "C1-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -119,7 +119,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "8 unresolved P0/P1 package(s): std-pmp-change-control-c1:C1 (P0), std-pmp-project-baseline-c1:C1 (P0), project_in_unauthorised_tranche:C1 (P1), unpublished_declared_output:C1 (P1), std-pmp-closure-review-c1:C1 (P1), std-safe-epic-c1:C1 (P1), mandatory_artefacts:C1 (P1), std-togaf-delivery-contract-c1:C1 (P1) (2 not yet due: tranche planned)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:C1 (P1), project_started_before_prerequisite_done:C1 (P1), work_package_dor_unmet:C1 (P1) (2 not yet due: tranche planned)",
       "id": "C1-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -155,7 +155,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'C1-plan' did not pass; the gate check 'C1-baseline-model' did not pass; the gate check 'C1-baseline' did not pass; the gate check 'C1-contract' did not pass; the gate check 'C1-review' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-product' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass",
+      "detail": "the gate check 'C1-plan' did not pass; the gate check 'C1-baseline-model' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -163,31 +163,27 @@
     }
   ],
   "failures": [
-    "C1-baseline (P0): no project baseline",
-    "C1-contract (P0): no live board-approved delivery contract",
-    "C1-review (P0): no Phase-G compliance review for the project's live contract",
     "C1-wsjf (P0): WBS nodes without WSJF inputs: 01a2b631-ae3f-75d2-be75-3daf902a6e0b: every value input is zero, 01a27f48-9afb-7f9d-a5f3-bf908a874be4: every value input is zero, 01a2b631-ae5a-709e-85e2-fc51d27d8020: every value input is zero, 01a2b631-ae73-73e4-b889-8183854380dc: every value input is zero, 01a2b631-ae91-7d0c-9637-058b158f961d: every value input is zero, 01a2b631-aeae-70ea-9069-e5824b59ea15: every value input is zero, 01a2b631-aec8-760b-afbc-0439a2bbf4f0: every value input is zero, 01a2b631-aee1-743d-9e12-97afc2293784: every value input is zero, 01a2b631-aefa-7582-87fc-35c034ae127d: every value input is zero, 01a2b631-af13-7080-9c0c-44e4bd3370ee: every value input is zero",
     "C1-demo-credits (P0): no accepted deliverable to demo",
-    "C1-product (P0): 2 open P0 package(s): std-pmp-change-control-c1:C1, std-pmp-project-baseline-c1:C1",
-    "C1-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-c1:C1, std-pmp-project-baseline-c1:C1, project_in_unauthorised_tranche:C1, unpublished_declared_output:C1, std-pmp-closure-review-c1:C1, std-safe-epic-c1:C1, mandatory_artefacts:C1, std-togaf-delivery-contract-c1:C1, +8 more (2 not yet due: tranche planned)",
-    "C1-rework (P0): 8 unresolved P0/P1 package(s): std-pmp-change-control-c1:C1 (P0), std-pmp-project-baseline-c1:C1 (P0), project_in_unauthorised_tranche:C1 (P1), unpublished_declared_output:C1 (P1), std-pmp-closure-review-c1:C1 (P1), std-safe-epic-c1:C1 (P1), mandatory_artefacts:C1 (P1), std-togaf-delivery-contract-c1:C1 (P1) (2 not yet due: tranche planned)",
+    "C1-artefact-standard (P1): 3 mandatory artefact package(s) open: project_in_unauthorised_tranche:C1, project_started_before_prerequisite_done:C1, project_class_outputs:C1 (2 not yet due: tranche planned)",
+    "C1-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:C1 (P1), project_started_before_prerequisite_done:C1 (P1), work_package_dor_unmet:C1 (P1) (2 not yet due: tranche planned)",
     "paperwork (P0): gate check(s) C1-plan, C1-baseline-model are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "C1-plan (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "C1-baseline-model (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "not-behavioural (P0): the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = \"document\" for a document-only deliverable",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'C1-plan' did not pass; the gate check 'C1-baseline-model' did not pass; the gate check 'C1-baseline' did not pass; the gate check 'C1-contract' did not pass; the gate check 'C1-review' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-product' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass"
+    "gate (P0): the gate check 'C1-plan' did not pass; the gate check 'C1-baseline-model' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass"
   ],
   "gate": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence",
-  "generated_at": "2026-12-28T18:51:53.503931+00:00",
+  "generated_at": "2026-12-31T09:38:57.255660+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/C1.toml",
   "name": "Measurement and improvement (the CMMI-5 loop)",
   "project": "C1",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

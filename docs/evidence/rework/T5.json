@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a2b63a-0a22-7966-a279-f71c07c1ca35: every value input is zero, 01a2b63a-0a3c-7641-80af-cb17221c6997: every value input is zero, 01a2b63a-0a56-707d-b0f0-2b061df857f6: every value input is zero, 01a2b63a-0a71-7dcf-8d05-01fde15661d1: every value input is zero, 01a2b63a-0a8c-7be5-a55b-690869d7b66b: every value input is zero, 01a2b63a-0aa7-744d-9e5b-5a18ed7745a3: every value input is zero, 01a2b63a-0ac1-7310-b5b6-0bbdf04a2043: every value input is zero, 01a2b63a-0ada-7128-a847-5e0c5219ba10: every value input is zero, 01a2b63a-0af3-75d6-a5ec-01768e38f6dc: every value input is zero",
+      "detail": "17 WBS node(s) carry the four WSJF inputs",
       "id": "T5-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T5",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T5, project_started_before_prerequisite_done:T5",
       "id": "T5-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T5 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T5 (P1), project_started_before_prerequisite_done:T5 (P1), work_package_dor_unmet:T5 (P1)",
       "id": "T5-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -142,7 +142,7 @@
     {
       "check": "scope_coverage",
       "description": "every T5 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-23.1, svc-23.2, svc-23.3, svc-23.4",
+      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 1017fb4db345831408a7609d206d94bc12c36b95 for data snapshot 8d5494d8dd919e56a472a8fb45180325251dfb4c for svc-23.1, svc-23.2, svc-23.3, svc-23.4",
       "id": "T5-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -167,8 +167,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t5-kata-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -252,7 +252,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T5-wsjf' did not pass; the gate check 'T5-artefact-standard' did not pass; the gate check 'T5-rework' did not pass",
+      "detail": "the gate check 'T5-artefact-standard' did not pass; the gate check 'T5-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -260,21 +260,20 @@
     }
   ],
   "failures": [
-    "T5-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-0a22-7966-a279-f71c07c1ca35: every value input is zero, 01a2b63a-0a3c-7641-80af-cb17221c6997: every value input is zero, 01a2b63a-0a56-707d-b0f0-2b061df857f6: every value input is zero, 01a2b63a-0a71-7dcf-8d05-01fde15661d1: every value input is zero, 01a2b63a-0a8c-7be5-a55b-690869d7b66b: every value input is zero, 01a2b63a-0aa7-744d-9e5b-5a18ed7745a3: every value input is zero, 01a2b63a-0ac1-7310-b5b6-0bbdf04a2043: every value input is zero, 01a2b63a-0ada-7128-a847-5e0c5219ba10: every value input is zero, 01a2b63a-0af3-75d6-a5ec-01768e38f6dc: every value input is zero",
-    "T5-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T5",
-    "T5-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T5 (P1)",
-    "gate (P0): the gate check 'T5-wsjf' did not pass; the gate check 'T5-artefact-standard' did not pass; the gate check 'T5-rework' did not pass"
+    "T5-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T5, project_started_before_prerequisite_done:T5",
+    "T5-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T5 (P1), project_started_before_prerequisite_done:T5 (P1), work_package_dor_unmet:T5 (P1)",
+    "gate (P0): the gate check 'T5-artefact-standard' did not pass; the gate check 'T5-rework' did not pass"
   ],
   "gate": "T5 is accepted when `SPEC_V2` \u00a712's T5 acceptance is met: a procedure change is measured on a held-out instrument; a regression is reverted; self-approval is refused; an unmeasurable kata is not opened.",
-  "generated_at": "2026-12-28T18:55:59.005900+00:00",
+  "generated_at": "2026-12-31T09:43:35.605128+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T5.toml",
   "name": "Kata",
   "project": "T5",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

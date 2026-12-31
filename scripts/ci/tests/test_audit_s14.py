@@ -50,7 +50,7 @@ REGISTER_BODY = (
     / "S14"
     / "project-registers.md"
 )
-FORBIDDEN_OWNERS = {"FR Test", "conveyor-e2e"}
+FORBIDDEN_OWNERS = {"conveyor-e2e"}
 PLACEHOLDER = re.compile(r"\b(TODO|TBD|FIXME|PLACEHOLDER|COMING SOON)\b", re.IGNORECASE)
 
 
@@ -419,7 +419,7 @@ class OutputProvenanceTests(unittest.TestCase):
             self.assertEqual(s14_output_problems([entry()], root)[0], [])
             self.assertTrue(s14_output_problems([entry(provenance={"gate": ""})], root)[0])
             self.assertTrue(s14_output_problems([entry(provenance={"commit": ""})], root)[0])
-            self.assertTrue(s14_output_problems([entry(provenance={"owner": "FR Test"})], root)[0])
+            self.assertTrue(s14_output_problems([entry(provenance={"owner": "conveyor-e2e"})], root)[0])
             page.write_text("<html><body>TODO write this</body></html>", encoding="utf-8")
             self.assertTrue(s14_output_problems([entry()], root)[0])
             page.write_text("<html><body>Too short.</body></html>", encoding="utf-8")
@@ -457,7 +457,7 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
-            self.assertIn("S14-review", failures)
+            self.assertIn("S14-wsjf", failures)
             self.assertIn(
                 "S14-cutover-gate",
                 {

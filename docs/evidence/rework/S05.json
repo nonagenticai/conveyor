@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S05",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S05, project_started_before_prerequisite_done:S05",
       "id": "S05-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S05 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S05 (P1), project_started_before_prerequisite_done:S05 (P1), work_package_dor_unmet:S05 (P1)",
       "id": "S05-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -161,8 +161,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s05-board-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -219,21 +219,21 @@
   ],
   "failures": [
     "S05-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-e93f-78cb-a117-3a4c9f74779a: every value input is zero, 01a2b634-e959-7c76-8ca8-9044d0a94636: every value input is zero, 01a2b634-e972-7e45-b078-1277c202d41b: every value input is zero, 01a2b634-e98c-7354-a4e7-647f0f304ff5: every value input is zero, 01a2b634-e9a6-7410-a438-cf3ced0cc8f3: every value input is zero, 01a2b634-e9c0-7162-871f-06876af3e861: every value input is zero, 01a2b634-e9da-7cba-8708-b0929f52ea05: every value input is zero, 01a2b634-e9f5-76e3-acf5-970b9148f478: every value input is zero, 01a2b634-ea0e-7e29-aabf-a4bd4743ffca: every value input is zero",
-    "S05-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S05",
-    "S05-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S05 (P1)",
+    "S05-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S05, project_started_before_prerequisite_done:S05",
+    "S05-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S05 (P1), project_started_before_prerequisite_done:S05 (P1), work_package_dor_unmet:S05 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S05-wsjf' did not pass; the gate check 'S05-artefact-standard' did not pass; the gate check 'S05-rework' did not pass"
   ],
   "gate": "replay a board export, win a two-client race and survive the 1k-card load \u2014 zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 \u2264 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store",
-  "generated_at": "2026-12-28T18:52:56.337198+00:00",
+  "generated_at": "2026-12-31T09:40:06.497372+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S05.toml",
   "name": "Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",
   "project": "S05",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

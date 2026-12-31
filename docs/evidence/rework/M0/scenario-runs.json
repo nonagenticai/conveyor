@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "M0",
   "snapshot": {
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
   },
   "runs": [
     {
@@ -33,8 +33,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T11:59:14Z",
-  "source_sha": "15b1ff9ccc3dc34dca8d4e63bb49cfc2c330eec5",
+  "recorded_at": "2026-12-31T09:48:36Z",
+  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
   "scenario_files": {
     "acceptance/programme/M0.toml": "sha256:92fee9637177f1e86a386481183fcc63c26fa44e470b2779bae00079ba67f7f2",
     "scripts/check-m0-definition-set-gate.py": "sha256:262b4d35755e45101b664ff5642ed90ee22be8480e1a135252e4a9ea380652e6",

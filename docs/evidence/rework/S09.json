@@ -97,10 +97,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a2b635-efda-78a9-a951-06ade38e00cc: every value input is zero, 01a2b635-eff4-7453-bfe1-8023919cadbe: every value input is zero, 01a2b635-f00d-79dd-a70a-9399290dc4e4: every value input is zero, 01a2b635-f026-7c00-a11a-109ee76f4c52: every value input is zero, 01a2b635-f03f-79b9-b4f1-2c091ea729a4: every value input is zero, 01a2b635-f058-7d82-8a55-562a4b29837c: every value input is zero, 01a2b635-f071-7c16-8c1b-0eae126edbc4: every value input is zero, 01a2b635-f08a-7c07-af46-27ec5ec91c53: every value input is zero, 01a2b635-f0a3-7e65-9045-585783585e5f: every value input is zero",
+      "detail": "16 WBS node(s) carry the four WSJF inputs",
       "id": "S09-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S09",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S09, project_started_before_prerequisite_done:S09",
       "id": "S09-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S09 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S09 (P1), project_started_before_prerequisite_done:S09 (P1), work_package_dor_unmet:S09 (P1)",
       "id": "S09-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -164,8 +164,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s09-feature-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -209,7 +209,7 @@
     {
       "check": "scope_coverage",
       "description": "every S09 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-36.1, svc-36.2, svc-36.3, svc-36.4",
+      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 1017fb4db345831408a7609d206d94bc12c36b95 for data snapshot 8d5494d8dd919e56a472a8fb45180325251dfb4c for svc-36.1, svc-36.2, svc-36.3, svc-36.4",
       "id": "S09-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -270,7 +270,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S09-wsjf' did not pass; the gate check 'S09-artefact-standard' did not pass; the gate check 'S09-rework' did not pass",
+      "detail": "the gate check 'S09-artefact-standard' did not pass; the gate check 'S09-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -278,21 +278,20 @@
     }
   ],
   "failures": [
-    "S09-wsjf (P0): WBS nodes without WSJF inputs: 01a2b635-efda-78a9-a951-06ade38e00cc: every value input is zero, 01a2b635-eff4-7453-bfe1-8023919cadbe: every value input is zero, 01a2b635-f00d-79dd-a70a-9399290dc4e4: every value input is zero, 01a2b635-f026-7c00-a11a-109ee76f4c52: every value input is zero, 01a2b635-f03f-79b9-b4f1-2c091ea729a4: every value input is zero, 01a2b635-f058-7d82-8a55-562a4b29837c: every value input is zero, 01a2b635-f071-7c16-8c1b-0eae126edbc4: every value input is zero, 01a2b635-f08a-7c07-af46-27ec5ec91c53: every value input is zero, 01a2b635-f0a3-7e65-9045-585783585e5f: every value input is zero",
-    "S09-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S09",
-    "S09-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S09 (P1)",
-    "gate (P0): the gate check 'S09-wsjf' did not pass; the gate check 'S09-artefact-standard' did not pass; the gate check 'S09-rework' did not pass"
+    "S09-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S09, project_started_before_prerequisite_done:S09",
+    "S09-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S09 (P1), project_started_before_prerequisite_done:S09 (P1), work_package_dor_unmet:S09 (P1)",
+    "gate (P0): the gate check 'S09-artefact-standard' did not pass; the gate check 'S09-rework' did not pass"
   ],
   "gate": "the feature-list items are green \u2014 a 1 MiB round-trip whose sha256 equals `content_hash` with the object key gone after delete, a 10 MiB upload refused `413`, secrets never returning plaintext, the workers page rendering live rows, every report number equal to its SQL count, `timeout_ms` on every external, and billing with no write action and no metering event",
-  "generated_at": "2026-12-28T18:53:14.379349+00:00",
+  "generated_at": "2026-12-31T09:40:25.640643+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S09.toml",
   "name": "Documents, repositories, secrets, workers UI, reports/metrics, billing display",
   "project": "S09",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

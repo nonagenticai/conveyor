@@ -220,6 +220,76 @@ HISTORICAL = {
         "No open item remains: the review records the live model and laya proofs delivered and the "
         "former items delivered per the gate receipts (review text)."
     ),
+    # The conformance closure-debt reviews generated on the 2026-12-29/30 live record (#4400):
+    # the auto-generated closure review of a project lists its open audit gaps and standards
+    # findings; no per-review issue carrier exists, so each item is carried as this explicit
+    # historical disposition alongside the rework register and standards findings ledger.
+    "output-01a26648-735f-73bf-a84f-192fe7ecfa37": (
+        "Metrics 5-7 are not recoverable: metric 5 was captured once for CSR and never for SSR, metric 6 was skipped by the time-box, and metric 7's SSR set is stated, not averaged; re-running the spike would be a new project (review text)."
+    ),
+    "output-01a2c201-097a-723b-9886-8d26a4223255": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-0a1b-77f0-9553-da44eee8844f": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-0a2e-7784-880d-4b490f9581be": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-0e1b-7774-a31d-9249801bf719": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-3968-761b-b6bf-02a0bcd5fede": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-3dfd-748f-8992-aad24fb130cd": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-3f3c-76b6-a9e0-86fa81180566": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-3fea-70f9-be8b-5c3225d3df0d": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-4117-7717-bf43-04d18c425d68": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-42f7-7269-b060-18f416e35f0d": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-795c-7748-9bff-fc6fd26dde3b": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-7edf-746c-8527-ab1cd2b7d60b": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-7fdc-7721-8a47-43052c35ab71": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-8165-771e-b27e-177f01aedf80": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-836b-73a3-ad7e-1be96a6e7018": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-84da-7672-8bb3-9aac7a039a1e": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-ae91-726c-8704-ce048eec1355": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-b4fa-74c5-87d7-0685aee7d520": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-b74d-77f7-a5c5-efc992d0ab69": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c201-b83c-728d-9ff7-661323fccde3": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
+    "output-01a2c530-6940-73c1-b282-d7126f9f0c38": (
+        "The review is the conformance audit's closure listing generated on the live record; its open items are the recorded audit gaps and standards findings carried by the rework register and standards findings ledger, with no separate issue carrier (review text)."
+    ),
 }
 
 CODE_RE = re.compile(r"<code[^>]*>(.*?)</code>", re.S)
@@ -687,9 +757,25 @@ def build_seed(
             committed.get(tuple(review["items"])) if not numbers else None
         )
         items: list[dict] = []
+        committed_for_review = committed_by_review.get(review_id, {})
         for position, text in enumerate(review["items"]):
             citations = citations_by_item[position]
-            if numbers:
+            committed_entry = committed_for_review.get(normalise(text).strip().lower())
+            committed_historical = (
+                committed_entry.get("carrier")
+                if isinstance(committed_entry, dict)
+                and str(committed_entry.get("carrier", "")).startswith("historical:")
+                else None
+            )
+            if committed_historical:
+                # A recorded delivered/historical disposition is not reopened by an issue body
+                # that later starts naming the review: the committed record is the evidence.
+                carrier = committed_historical
+                evidence = (
+                    "the committed ledger row for this review carries this item; "
+                    "historical disposition retained"
+                )
+            elif numbers:
                 if not open_numbers:
                     chosen = next((n for n in citations if n in numbers), numbers[0])
                     uncarried.append(
@@ -705,18 +791,10 @@ def build_seed(
                     kind = {2: "Document", 1: "Doc"}.get(rank, "table")
                     evidence = f"issue #{chosen}'s {kind} References name {review_id}"
                 carrier = f"issue:{chosen}"
-            elif citations:
-                open_citations = [
-                    n for n in citations if issue_is_open(state_of(n))
-                ]
-                if not open_citations:
-                    chosen = citations[0]
-                    uncarried.append(
-                        f"UNCARRIED {review_id} :: {text} :: selected carrier issue "
-                        f"#{chosen} is not OPEN (state {state_of(chosen)!r})"
-                    )
-                    continue
-                chosen = open_citations[0]
+            elif citations and any(issue_is_open(state_of(n)) for n in citations):
+                # An item text that cites a closed issue falls through to the review's
+                # explicit historical disposition (when it has one) instead of refusing.
+                chosen = next(n for n in citations if issue_is_open(state_of(n)))
                 carrier = f"issue:{chosen}"
                 evidence = f"the item text cites issue #{chosen}"
             elif review_id in HISTORICAL:

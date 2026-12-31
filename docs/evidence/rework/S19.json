@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S19",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S19, project_started_before_prerequisite_done:S19",
       "id": "S19-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S19 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S19 (P1), project_started_before_prerequisite_done:S19 (P1), work_package_dor_unmet:S19 (P1)",
       "id": "S19-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -144,7 +144,7 @@
       "command": "python3 -I scripts/check-s19-eval-gate.py --self-test",
       "content": {
         "check_id": "S19-eval-gate",
-        "exit": 0,
+        "exit": 1,
         "filters": [
           "crates/store/tests/eval_schema.rs::ten_tables_rls_forced_and_0026_applied",
           "crates/store/tests/eval_signoff_idx.rs::a_second_pending_signoff_is_refused",
@@ -167,12 +167,12 @@
           "scripts/ci/served-spec-lock.sh::--check",
           "scripts/ci/tests/gate_text.sh::check_route docs/plans/slices/S19-eval-builder.md S19"
         ],
-        "output_digest": "sha256:a0263bddd9a162fa528b3a35fb2371f612e675f6c97812aa96d2e2179b1a525b",
+        "output_digest": "sha256:65cf92d2707def7f338581b87534b1e95f2d50f6f919d7260ab1ec12d2ca3f59",
         "schema": "gate-content/v1",
         "script": "scripts/check-s19-eval-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -190,41 +190,20 @@
           "crates/store/tests/eval_schema.rs": "sha256:4a7c1e06d5e241e9e319c743aa6d05d1bd6317a38dc4c7e9c06b23f265dcebcf",
           "crates/store/tests/eval_signoff_idx.rs": "sha256:5949d3173fc7248dd0b821319387ef550f9fbb0c06d421070475ea7a342ceef3",
           "crates/store/tests/eval_slot.rs": "sha256:92ddbf3d149b47eeaa21d07dd7b1a9bc1a52ce2834f677b72df3ab35343d1fdb",
-          "scripts/ci/served-spec-lock.sh": "sha256:db4dcaf703a51d5413ba829921ea36ff1d31d6c37667865cadfce2863a917090",
+          "scripts/ci/served-spec-lock.sh": "sha256:a3fad38f124859f22080bead767cdff39e25def01bed89fd22332741120dcc2d",
           "scripts/ci/tests/gate_text.sh": "sha256:6770fd49f20f868284cad58b4505623a63ba6ed6dfd95ff2c16dfc6e8174f16b"
         },
-        "tests_passed": [
-          "crates/store/tests/eval_schema.rs::ten_tables_rls_forced_and_0026_applied",
-          "crates/store/tests/eval_signoff_idx.rs::a_second_pending_signoff_is_refused",
-          "crates/actions/tests/eval_signoff_gate.rs::both_signoffs_a_metric_and_a_locked_split_are_what_makes_an_eval_ready",
-          "crates/actions/tests/eval_runs.rs::start_names_every_missing_gate_in_one_answer",
-          "crates/domain/tests/eval_isolation.rs::subject_input_carries_no_expected_bytes",
-          "crates/domain/tests/eval_grade.rs::the_answer_key_never_reaches_the_subject_request",
-          "crates/api/tests/eval_heldout.rs::an_agent_reads_the_instrument_but_never_the_held_out_half",
-          "crates/store/tests/eval_slot.rs::a_result_slot_is_unique_and_a_failed_attempt_never_fills_it",
-          "apps/server/tests/eval_controls.rs::an_induced_error_is_a_classified_attempt_and_never_a_slot",
-          "crates/store/tests/eval_constraints.rs::no_eval_table_has_a_cost_column",
-          "crates/actions/tests/eval_report.rs::every_amount_is_derived_from_the_ledger_and_the_remainder_is_explicit",
-          "crates/actions/tests/eval_accounting.rs::the_report_and_the_climb_agree_to_the_cent_on_the_same_model",
-          "apps/server/tests/eval_controls.rs::the_oracle_scores_one_through_the_runner_and_grader",
-          "apps/server/tests/eval_controls.rs::the_null_scores_zero_through_the_runner_and_grader",
-          "crates/domain/tests/eval_grade.rs::the_oracle_scores_every_case_and_the_null_scores_none",
-          "crates/store/tests/eval_constraints.rs::a_bad_variant_a_scalar_grade_and_a_long_label_are_refused_by_name",
-          "crates/actions/tests/registry.rs::no_eval_signoff_or_answer_key_action_is_machine_reachable",
-          "crates/actions/tests/schema_contract.rs::the_lock_matches_the_served_document",
-          "scripts/ci/served-spec-lock.sh::--check",
-          "scripts/ci/tests/gate_text.sh::check_route docs/plans/slices/S19-eval-builder.md S19"
-        ]
+        "tests_passed": []
       },
       "description": "the twelve-step gate is bound clause by clause to named executable tests and actions: ten tables RLS-forced and 0026 in the ledger, the second pending sign-off refused, no run without both sign-offs, the answer key unreachable from the subject input, the held-out wall enforced by access, a failed attempt unable to occupy its `(case,rep)` slot, cost derived with no cost column, the oracle \u2248100% and null \u22480% controls, the variant grammar and grade shape enforced as database invariants, no answer-key or sign-off action machine-reachable, the served surface matching the lock, and the current CI equivalent of the retired `rbuild --gate`",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: s19-eval-gate: ci-public.yml does not run 'nextest run --profile ci --no-tests=fail'",
+      "exit": 1,
       "id": "S19-eval-gate",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "s19-eval-gate: 12 clauses and 20 tests are mapped and bound\n"
+      "stderr": "s19-eval-gate: ci-public.yml does not run 'nextest run --profile ci --no-tests=fail'\n",
+      "stdout": ""
     },
     {
       "check": null,
@@ -238,7 +217,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S19-wsjf' did not pass; the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass",
+      "detail": "the gate check 'S19-wsjf' did not pass; the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass; the gate check 'S19-eval-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -247,21 +226,22 @@
   ],
   "failures": [
     "S19-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-48f2-7b98-b6a2-c78cfaba2043: every value input is zero, 01a2b637-490c-7ca2-ab6a-3da0a1092d38: every value input is zero, 01a2b637-4a0a-79ac-a7a3-1cb8da91676f: every value input is zero, 01a2b637-4a24-7888-9ad6-e816c7be35ea: every value input is zero, 01a2b637-4a3d-77cc-94e8-19e939f21e8a: every value input is zero, 01a2b637-4a56-7bf7-a191-35c0b811da0b: every value input is zero, 01a2b637-4a71-7b57-81a8-c057c1749524: every value input is zero, 01a2b637-4a8a-7fe7-9b72-3226c8befdce: every value input is zero, 01a2b637-4aa4-72fa-b010-434699d4f29d: every value input is zero",
-    "S19-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S19",
-    "S19-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S19 (P1)",
+    "S19-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S19, project_started_before_prerequisite_done:S19",
+    "S19-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S19 (P1), project_started_before_prerequisite_done:S19 (P1), work_package_dor_unmet:S19 (P1)",
+    "S19-eval-gate (P0): exit 1: s19-eval-gate: ci-public.yml does not run 'nextest run --profile ci --no-tests=fail'",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'S19-wsjf' did not pass; the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass"
+    "gate (P0): the gate check 'S19-wsjf' did not pass; the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass; the gate check 'S19-eval-gate' did not pass"
   ],
   "gate": "S19 is accepted when its twelve-step gate is green: ten tables RLS-forced and `0026` in the ledger, the second pending sign-off refused, no run without both sign-offs, the answer key unreachable from the subject input, the held-out wall enforced by access, a failed attempt unable to occupy its `(case,rep)` slot, cost derived with no cost column, the oracle \u2248100% and null \u22480% controls, the variant grammar and grade shape enforced as database invariants, no answer-key or sign-off action machine-reachable, the served surface matching the lock, and `rbuild --gate`.",
-  "generated_at": "2026-12-28T18:53:34.978503+00:00",
+  "generated_at": "2026-12-31T09:40:48.597035+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S19.toml",
   "name": "Eval builder",
   "project": "S19",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

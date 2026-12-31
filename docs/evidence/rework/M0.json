@@ -1,37 +1,46 @@
 {
   "checks": [
     {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "baseline 01a2c1c7-2b2a-7664-9119-338958b35567 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1cf1e-09dd-7580-99cc-de395f3e86cc, snapshot frozen",
+      "id": "M0-baseline",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
       "check": null,
       "command": "python3 -I scripts/check-m0-definition-set-gate.py --self-test",
       "content": {
         "check_id": "M0-definition-set-gate",
-        "exit": 1,
+        "exit": 0,
         "filters": [],
-        "output_digest": "sha256:020a8e9f56c979640c928d7f688dd85c874cc8b1cc16d36606868515b13fadc9",
+        "output_digest": "sha256:92dc11c17651363cd213cdae160cc92f057ea344d8fe529abd9600b806be2a04",
         "schema": "gate-content/v1",
         "script": "scripts/check-m0-definition-set-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {},
         "tests_passed": []
       },
       "description": "the declared M0 gate is discharged by executed registration assertions (seed rows, tranche plan, frozen seed counts, check-output-standard.py exit 0, output classes, index), the snapshot's closed tranche 14 with a continue review, and the sha256-pinned ten-scenario registration script",
-      "detail": "exit 1: m0-gate: scripts/ci/tests/merqi_m0_registration.sh changed since it was pinned (efdfbb6d3257 != 7e1083cd8534); update docs/evidence/rework/M0/test-pins.json in the same change",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "M0-definition-set-gate",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "m0-gate: scripts/ci/tests/merqi_m0_registration.sh changed since it was pinned (efdfbb6d3257 != 7e1083cd8534); update docs/evidence/rework/M0/test-pins.json in the same change\n",
-      "stdout": ""
+      "stderr": "",
+      "stdout": "ok: M0 definition-set gate \u2014 2 clauses and 10 scenarios are mapped and bound; 31 definition-set records, seed checked at 86 projects, scripts/check-output-standard.py exit 0, tranche 14 closed by a recorded continue review\n"
     },
     {
       "check": "scope_coverage",
       "description": "every M0 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "no approved, frozen scope baseline exists for project M0 (an approved baseline is required to measure scope coverage)",
+      "detail": "baseline output 01a2b632-7daa-706a-833e-40cdddab2c78: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ab-0b40-7252-9852-167bd83bc981: M0 \u2014 Architecture and contract (ADM preliminary, psa) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ab-1d2c-7a8d-9e84-a65732057bb9: M0 \u2014 Programme registration \u2014 merqi consolidation increment: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ab-327b-7493-82fc-c7b323d4e172: M0 \u2014 SAFe Large Solution excluded (CON-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ab-4665-7e20-bb66-918f5a8def61: M0 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a26f28-ba7b-73a3-86ab-d510cd46c441: Register the merqi consolidation increment's definition set and decision register maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7dc3-737f-8f64-df5a410ebd5a: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ab-1402-7811-b03f-0374ee0c3710: M0 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ab-5d02-7cf9-ad56-c97aeea0e2f8: M0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7ddd-7073-a8cb-27658dc4ad73: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7df6-79e0-901a-38e0059ded8a: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7e11-70bd-8ddd-42c85cb0d925: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7e2a-7bee-ac48-7753e4cf9bff: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7e43-7dca-ac20-ad3ce8466672: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7e5d-7072-85cf-a6a0f7dc02cb: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7e85-7f58-b8ae-f25ef58be9f0: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
       "id": "M0-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -40,7 +49,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'M0-definition-set-gate' did not pass; the gate check 'M0-scope-coverage' did not pass",
+      "detail": "the gate check 'M0-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -48,20 +57,19 @@
     }
   ],
   "failures": [
-    "M0-definition-set-gate (P0): exit 1: m0-gate: scripts/ci/tests/merqi_m0_registration.sh changed since it was pinned (efdfbb6d3257 != 7e1083cd8534); update docs/evidence/rework/M0/test-pins.json in the same change",
-    "M0-scope-coverage (P0): no approved, frozen scope baseline exists for project M0 (an approved baseline is required to measure scope coverage)",
-    "gate (P0): the gate check 'M0-definition-set-gate' did not pass; the gate check 'M0-scope-coverage' did not pass"
+    "M0-scope-coverage (P0): baseline output 01a2b632-7daa-706a-833e-40cdddab2c78: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ab-0b40-7252-9852-167bd83bc981: M0 \u2014 Architecture and contract (ADM preliminary, psa) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ab-1d2c-7a8d-9e84-a65732057bb9: M0 \u2014 Programme registration \u2014 merqi consolidation increment: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ab-327b-7493-82fc-c7b323d4e172: M0 \u2014 SAFe Large Solution excluded (CON-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ab-4665-7e20-bb66-918f5a8def61: M0 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a26f28-ba7b-73a3-86ab-d510cd46c441: Register the merqi consolidation increment's definition set and decision register maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7dc3-737f-8f64-df5a410ebd5a: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ab-1402-7811-b03f-0374ee0c3710: M0 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ab-5d02-7cf9-ad56-c97aeea0e2f8: M0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7ddd-7073-a8cb-27658dc4ad73: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7df6-79e0-901a-38e0059ded8a: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7e11-70bd-8ddd-42c85cb0d925: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7e2a-7bee-ac48-7753e4cf9bff: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7e43-7dca-ac20-ad3ce8466672: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7e5d-7072-85cf-a6a0f7dc02cb: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b632-7e85-7f58-b8ae-f25ef58be9f0: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+    "gate (P0): the gate check 'M0-scope-coverage' did not pass"
   ],
   "gate": "the definition set is published and adopted at the tranche-14 review; no M1\u2013M7 unit is claimed before it",
-  "generated_at": "2026-12-28T18:52:25.365205+00:00",
+  "generated_at": "2026-12-31T09:49:03.713872+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M0.toml",
   "name": "Programme registration \u2014 merqi consolidation increment",
   "project": "M0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

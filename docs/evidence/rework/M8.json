@@ -26,66 +26,66 @@
       "check": null,
       "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability strategy_set_carries_elements\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin M8 --check-id M8-SET --filter 'crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"M8-SET crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\"; fi\n    exit 1\n  }\nfi",
       "description": "a strategy set carries positioning, ICP, personas, claims, messaging and brand identity as governed versioned documents: crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements",
-      "detail": "exit 1: M8-SET crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+      "detail": "exit 1: verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot",
       "exit": 1,
       "id": "M8-SET",
       "kind": "command",
       "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "M8-SET crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\n"
+      "stderr": "verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot\n",
+      "stdout": ""
     },
     {
       "check": null,
       "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability claim_requires_cited_source\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin M8 --check-id M8-CLAIM-EVIDENCE --filter 'crates/actions/tests/strategy_capability.rs::claim_requires_cited_source' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"M8-CLAIM-EVIDENCE crates/actions/tests/strategy_capability.rs::claim_requires_cited_source: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\"; fi\n    exit 1\n  }\nfi",
       "description": "a claim without a cited source is refused and a claim citing an approved source resolves it: crates/actions/tests/strategy_capability.rs::claim_requires_cited_source",
-      "detail": "exit 1: M8-CLAIM-EVIDENCE crates/actions/tests/strategy_capability.rs::claim_requires_cited_source: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+      "detail": "exit 1: verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot",
       "exit": 1,
       "id": "M8-CLAIM-EVIDENCE",
       "kind": "command",
       "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "M8-CLAIM-EVIDENCE crates/actions/tests/strategy_capability.rs::claim_requires_cited_source: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\n"
+      "stderr": "verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot\n",
+      "stdout": ""
     },
     {
       "check": null,
       "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability claim_person_approval_gates_use\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin M8 --check-id M8-CLAIM-APPROVAL --filter 'crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"M8-CLAIM-APPROVAL crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\"; fi\n    exit 1\n  }\nfi",
       "description": "an unapproved claim and identity are refused at publish or use and an agent cannot self-approve: crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use",
-      "detail": "exit 1: M8-CLAIM-APPROVAL crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+      "detail": "exit 1: verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot",
       "exit": 1,
       "id": "M8-CLAIM-APPROVAL",
       "kind": "command",
       "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "M8-CLAIM-APPROVAL crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\n"
+      "stderr": "verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot\n",
+      "stdout": ""
     },
     {
       "check": null,
       "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability brand_identity_grounded_and_approved\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin M8 --check-id M8-BRAND-IDENTITY --filter 'crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"M8-BRAND-IDENTITY crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\"; fi\n    exit 1\n  }\nfi",
       "description": "the brand identity is grounded in brand facts or recorded provenance and person-approved: crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved",
-      "detail": "exit 1: M8-BRAND-IDENTITY crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+      "detail": "exit 1: verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot",
       "exit": 1,
       "id": "M8-BRAND-IDENTITY",
       "kind": "command",
       "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "M8-BRAND-IDENTITY crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\n"
+      "stderr": "verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot\n",
+      "stdout": ""
     },
     {
       "check": null,
       "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability strategy_tenant_isolation\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin M8 --check-id M8-TENANT --filter 'crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"M8-TENANT crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\"; fi\n    exit 1\n  }\nfi",
       "description": "tenant A (conveyor) and tenant C (commonpractice) are isolated by RLS and the same actions author both: crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation",
-      "detail": "exit 1: M8-TENANT crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+      "detail": "exit 1: verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot",
       "exit": 1,
       "id": "M8-TENANT",
       "kind": "command",
       "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "M8-TENANT crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\n"
+      "stderr": "verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot\n",
+      "stdout": ""
     },
     {
       "check": null,
@@ -142,10 +142,10 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "no project baseline",
+      "detail": "baseline 01a2c1f9-9aac-7dcf-8426-e80fddba13c0 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1cf1e-09dd-7580-99cc-de395f3e86cc, snapshot frozen",
       "id": "M8-baseline",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -205,16 +205,16 @@
     {
       "check": "product_findings",
       "description": "no open P0 product finding remains for the project",
-      "detail": "2 open P0 package(s): std-pmp-change-control-m8:M8, std-pmp-project-baseline-m8:M8",
+      "detail": "no open P0 package for this project",
       "id": "M8-product",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "16 mandatory artefact package(s) open: std-pmp-change-control-m8:M8, std-pmp-project-baseline-m8:M8, project_in_unauthorised_tranche:M8, unpublished_declared_output:M8, std-pmp-closure-review-m8:M8, std-pmp-project-registers-m8:M8, std-safe-epic-m8:M8, mandatory_artefacts:M8, +8 more (2 not yet due: tranche planned)",
+      "detail": "3 mandatory artefact package(s) open: project_in_unauthorised_tranche:M8, project_started_before_prerequisite_done:M8, project_class_outputs:M8 (2 not yet due: tranche planned)",
       "id": "M8-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -223,7 +223,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "9 unresolved P0/P1 package(s): std-pmp-change-control-m8:M8 (P0), std-pmp-project-baseline-m8:M8 (P0), project_in_unauthorised_tranche:M8 (P1), unpublished_declared_output:M8 (P1), std-pmp-closure-review-m8:M8 (P1), std-pmp-project-registers-m8:M8 (P1), std-safe-epic-m8:M8 (P1), mandatory_artefacts:M8 (P1), +1 more (2 not yet due: tranche planned)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:M8 (P1), project_started_before_prerequisite_done:M8 (P1), work_package_dor_unmet:M8 (P1) (2 not yet due: tranche planned)",
       "id": "M8-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -292,7 +292,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: C3UI.3 Playwright specs and UI map cover the new screens (four states, @verify tags, testids implemented); 5 negative fixtures refused\n"
+      "stdout": "ok: C3UI.3 Playwright specs cover the new screens (four states, @verify tags, testids implemented); 3 negative fixtures refused\n"
     },
     {
       "check": null,
@@ -315,7 +315,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'M8-plan' did not pass; the gate check 'M8-SET' did not pass; the gate check 'M8-CLAIM-EVIDENCE' did not pass; the gate check 'M8-CLAIM-APPROVAL' did not pass; the gate check 'M8-BRAND-IDENTITY' did not pass; the gate check 'M8-TENANT' did not pass; the gate check 'M8-baseline' did not pass; the gate check 'M8-contract' did not pass; the gate check 'M8-review' did not pass; the gate check 'M8-wsjf' did not pass; the gate check 'M8-demo-credits' did not pass; the gate check 'M8-product' did not pass; the gate check 'M8-artefact-standard' did not pass; the gate check 'M8-rework' did not pass",
+      "detail": "the gate check 'M8-plan' did not pass; the gate check 'M8-SET' did not pass; the gate check 'M8-CLAIM-EVIDENCE' did not pass; the gate check 'M8-CLAIM-APPROVAL' did not pass; the gate check 'M8-BRAND-IDENTITY' did not pass; the gate check 'M8-TENANT' did not pass; the gate check 'M8-contract' did not pass; the gate check 'M8-review' did not pass; the gate check 'M8-wsjf' did not pass; the gate check 'M8-demo-credits' did not pass; the gate check 'M8-artefact-standard' did not pass; the gate check 'M8-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -323,34 +323,32 @@
     }
   ],
   "failures": [
-    "M8-SET (P0): exit 1: M8-SET crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
-    "M8-CLAIM-EVIDENCE (P0): exit 1: M8-CLAIM-EVIDENCE crates/actions/tests/strategy_capability.rs::claim_requires_cited_source: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
-    "M8-CLAIM-APPROVAL (P0): exit 1: M8-CLAIM-APPROVAL crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
-    "M8-BRAND-IDENTITY (P0): exit 1: M8-BRAND-IDENTITY crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
-    "M8-TENANT (P0): exit 1: M8-TENANT crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
-    "M8-baseline (P0): no project baseline",
+    "M8-SET (P0): exit 1: verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot",
+    "M8-CLAIM-EVIDENCE (P0): exit 1: verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot",
+    "M8-CLAIM-APPROVAL (P0): exit 1: verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot",
+    "M8-BRAND-IDENTITY (P0): exit 1: verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot",
+    "M8-TENANT (P0): exit 1: verify-project: CI evidence pin docs/evidence/rework/M8/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8d5494d8dd919e56a472a8fb45180325251dfb4c: CI evidence at another commit does not prove this snapshot",
     "M8-contract (P0): no live board-approved delivery contract",
     "M8-review (P0): no Phase-G compliance review for the project's live contract",
     "M8-wsjf (P0): WBS nodes without WSJF inputs: 01a2b633-f5c1-7b1b-b468-c5c263dc55f1: every value input is zero, 01a27f48-1fe0-7f72-ada6-4fbbc2057600: every value input is zero, 01a2b633-f5db-7d25-91a7-031101e3a409: every value input is zero, 01a27f48-670e-7591-997c-a53b8ae85c30: every value input is zero, 01a2b633-f5f5-7694-9127-6d1cc8d92199: every value input is zero, 01a2b633-f60e-7851-b810-f7b76c4f58c4: every value input is zero, 01a2b633-f627-7c92-96ae-e2b5acf7b3fb: every value input is zero, 01a2b633-f640-7f66-a14c-7818ce499765: every value input is zero, 01a2b633-f65a-7303-a68c-3aab303294d5: every value input is zero, 01a2b633-f673-7348-b6ea-8411e41f7830: every value input is zero, 01a2b633-f68b-7ed1-b8f6-2ba8ee2dd28a: every value input is zero",
     "M8-demo-credits (P0): no accepted deliverable to demo",
-    "M8-product (P0): 2 open P0 package(s): std-pmp-change-control-m8:M8, std-pmp-project-baseline-m8:M8",
-    "M8-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-m8:M8, std-pmp-project-baseline-m8:M8, project_in_unauthorised_tranche:M8, unpublished_declared_output:M8, std-pmp-closure-review-m8:M8, std-pmp-project-registers-m8:M8, std-safe-epic-m8:M8, mandatory_artefacts:M8, +8 more (2 not yet due: tranche planned)",
-    "M8-rework (P0): 9 unresolved P0/P1 package(s): std-pmp-change-control-m8:M8 (P0), std-pmp-project-baseline-m8:M8 (P0), project_in_unauthorised_tranche:M8 (P1), unpublished_declared_output:M8 (P1), std-pmp-closure-review-m8:M8 (P1), std-pmp-project-registers-m8:M8 (P1), std-safe-epic-m8:M8 (P1), mandatory_artefacts:M8 (P1), +1 more (2 not yet due: tranche planned)",
+    "M8-artefact-standard (P1): 3 mandatory artefact package(s) open: project_in_unauthorised_tranche:M8, project_started_before_prerequisite_done:M8, project_class_outputs:M8 (2 not yet due: tranche planned)",
+    "M8-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:M8 (P1), project_started_before_prerequisite_done:M8 (P1), work_package_dor_unmet:M8 (P1) (2 not yet due: tranche planned)",
     "paperwork (P0): gate check(s) M8-plan are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "M8-plan (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'M8-plan' did not pass; the gate check 'M8-SET' did not pass; the gate check 'M8-CLAIM-EVIDENCE' did not pass; the gate check 'M8-CLAIM-APPROVAL' did not pass; the gate check 'M8-BRAND-IDENTITY' did not pass; the gate check 'M8-TENANT' did not pass; the gate check 'M8-baseline' did not pass; the gate check 'M8-contract' did not pass; the gate check 'M8-review' did not pass; the gate check 'M8-wsjf' did not pass; the gate check 'M8-demo-credits' did not pass; the gate check 'M8-product' did not pass; the gate check 'M8-artefact-standard' did not pass; the gate check 'M8-rework' did not pass"
+    "gate (P0): the gate check 'M8-plan' did not pass; the gate check 'M8-SET' did not pass; the gate check 'M8-CLAIM-EVIDENCE' did not pass; the gate check 'M8-CLAIM-APPROVAL' did not pass; the gate check 'M8-BRAND-IDENTITY' did not pass; the gate check 'M8-TENANT' did not pass; the gate check 'M8-contract' did not pass; the gate check 'M8-review' did not pass; the gate check 'M8-wsjf' did not pass; the gate check 'M8-demo-credits' did not pass; the gate check 'M8-artefact-standard' did not pass; the gate check 'M8-rework' did not pass"
   ],
   "gate": "a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity",
-  "generated_at": "2026-12-28T18:52:37.154737+00:00",
+  "generated_at": "2026-12-31T09:39:46.440652+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M8.toml",
   "name": "Strategy capability \u2014 the strategy and brand set",
   "project": "M8",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

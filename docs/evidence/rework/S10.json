@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S10",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S10, project_started_before_prerequisite_done:S10",
       "id": "S10-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S10 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S10 (P1), project_started_before_prerequisite_done:S10 (P1), work_package_dor_unmet:S10 (P1)",
       "id": "S10-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -162,8 +162,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s10-copilot-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -222,21 +222,21 @@
   ],
   "failures": [
     "S10-wsjf (P0): WBS nodes without WSJF inputs: 01a2b636-126b-7397-a82b-77b3deb82017: every value input is zero, 01a2b636-1284-7785-9c35-8256be93da0b: every value input is zero, 01a2b636-129d-7e6c-9f2e-07c9617cedaa: every value input is zero, 01a2b636-12b7-71c8-9e95-3e5962815f44: every value input is zero, 01a2b636-12d0-7561-81c0-fa38955e68f7: every value input is zero, 01a2b636-12e9-7f14-959a-1964a5186374: every value input is zero, 01a2b636-1303-77fd-89ea-e65cbc5015f8: every value input is zero, 01a2b636-131d-72ce-946e-20e5ce6fb190: every value input is zero, 01a2b636-1336-7fdb-a0aa-360525946d7c: every value input is zero",
-    "S10-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S10",
-    "S10-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S10 (P1)",
+    "S10-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S10, project_started_before_prerequisite_done:S10",
+    "S10-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S10 (P1), project_started_before_prerequisite_done:S10 (P1), work_package_dor_unmet:S10 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S10-wsjf' did not pass; the gate check 'S10-artefact-standard' did not pass; the gate check 'S10-rework' did not pass"
   ],
   "gate": "S10 is accepted when a scripted agent session passes \u2014 the tool list is the projection of the ActionSpecs the caller's scopes admit, a destructive tool call becomes an S06 approval, and the conversation is two tables plus an SSE stream, not a second action system.",
-  "generated_at": "2026-12-28T18:53:16.373357+00:00",
+  "generated_at": "2026-12-31T09:40:27.973053+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S10.toml",
   "name": "Copilot / AG-UI \u2014 one action surface, proposals, conversations",
   "project": "S10",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "T20",
   "snapshot": {
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
   },
   "runs": [
     {
@@ -33,14 +33,14 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T18:49:26Z",
-  "source_sha": "7a893ccfabe39d6567b56730bf4ca3350770e9d6",
+  "recorded_at": "2026-12-31T09:34:54Z",
+  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
   "scenario_files": {
     "acceptance/programme/T20.toml": "sha256:87eb4a2871da174a88a567cee024e38f2e905af29792342275e9be042344fbaf",
     "scripts/ci/tests/t20_delivery.sh": "sha256:af05107d9bd18b02d19c70cce65c7f4e7fbea12b2ddcbe0245125268099b9e14",
     "scripts/ci/tests/t20_model_source.sh": "sha256:a015ed7bc0693ad6402397667d1b752f912cf07073e3f2c727d1be2d5df55e0a",
-    "scripts/ci/tests/t20_artefact_pack.sh": "sha256:7a95fafb0dbbabc3c56e6af87a2df413b4a480beeb63fc6a7b6c8ab3007ea1b6",
-    "scripts/ci/tests/t20_design_doc.sh": "sha256:39d3e36df4db7651458dd8437ac3e901b6afb3fd36be9b280e243200780daae4",
+    "scripts/ci/tests/t20_artefact_pack.sh": "sha256:a258726ec936d5a6b16d10547d343ca0e8a707c5b78b410f30dfbb374debb8f3",
+    "scripts/ci/tests/t20_design_doc.sh": "sha256:028a5076c651276780f1f8711cb055b8bd16de680c98325ca4784bea58b457d8",
     "scripts/ci/tests/t20_behavioural.sh": "sha256:868aab24b3dc05ff99854f86486c7975c4fa242218730eecb336611aea954417",
     "scripts/check-t20-chain-gate.py": "sha256:a24638f426173c7d7cf1fe320e55999f8cc65cd72697502a9049261051e5ec8f",
     "scripts/ci/tests/t20_scope_baseline.sh": "sha256:657ebc32112026ab65b6ad65217d3902ea813f973e29d210c7a1db5717907bc5"

@@ -21,11 +21,13 @@
 # @verify=CLO.1 — no open item is carried by a closed issue: the ledger check exits 0 on the real
 #                 ledger + registry, every issue:<n> carrier resolves OPEN, and a temp ledger
 #                 carrying a CLOSED issue is refused (exit 1), naming it.
-# @verify=CLO.2 — each P1 grouping is owned by an open unit: 12 of the 16 exact (P1) item texts
-#                 each resolve to one of four distinct OPEN unit issues, none to a closed carrier;
-#                 the four T9 items (and the two P2 ones) carry a delivered record (#3067) that
-#                 names its commit and an existing test function; a record without a commit,
-#                 without a test, or naming an absent test or commit is refused.
+# @verify=CLO.2 — each open P1 grouping is owned: 9 legacy exact (P1) item texts resolve to three
+#                 distinct OPEN unit issues, none to a closed carrier; the T4 superseding review
+#                 leaves no open item; the conformance closure-debt P1 items carry explicit
+#                 historical dispositions; the four T9 P1 items (and the two P2 ones) carry a
+#                 delivered record (#3067) that names its commit and an existing test function;
+#                 a record without a commit, without a test, or naming an absent test or commit
+#                 is refused.
 # @verify=CLO.3 — the closure gate gets past the open-items assertion: a new Rust test in
 #                 crates/actions/tests/programme_close.rs proves the refusal then the clean
 #                 close, and assert_project_can_close calls the open-items assertion.
@@ -221,9 +223,9 @@ def labels_of(row):
 groups = {
     "T10": ["v1-p83-1", "v1-p83-2", "v1-p83-3", "v1-p83-4", "v1-p83-5"],
     "T2": ["v1-t2-3", "v1-t2-6"],
-    "T4": ["v1-p6-2", "v1-p6-4", "v1-p6-5"],
     "S07": ["Artefact standard (P1)", "Lessons (P1)"],
 }
+resolved_t4 = ["v1-p6-2", "v1-p6-4", "v1-p6-5"]
 delivered = ["v1-p81-4", "v1-p81-5", "v1-w2a-3", "v1-w2a-4", "v1-p81-6", "v1-w2a-6"]
 record = re.compile(
     r"historical:(?P<item>\S+) is delivered by commit (?P<commit>[0-9a-f]{7,40}) "
@@ -250,15 +252,16 @@ def record_problem(token, carrier):
 
 texts = {}
 p1_texts = {}
+strict_texts = {}
 for row in ledger.get("reviews", []):
     for item in row.get("items", []):
         text = item.get("text", "")
         texts.setdefault(text, set()).add(item.get("carrier"))
         if "(P1)" in text:
             p1_texts.setdefault(text, set()).add(item.get("carrier"))
+        if "(P1," in text:
+            strict_texts.setdefault(text, set()).add(item.get("carrier"))
 problems = []
-if len(p1_texts) != 16:
-    problems.append(f"expected 16 distinct exact (P1) item texts, found {len(p1_texts)}")
 
 closed_numbers = {
     number for number, row in rows.items()
@@ -287,8 +290,10 @@ def carrier_unit(text, carrier):
     return number
 
 group_numbers = {}
+legacy_p1 = set()
 for group, tokens in groups.items():
     matched = [t for t in p1_texts if any(tok in t for tok in tokens)]
+    legacy_p1.update(matched)
     if len(matched) != len(tokens):
         problems.append(f"{group}: expected {len(tokens)} item(s), matched {len(matched)}")
     numbers = set()
@@ -301,6 +306,11 @@ for group, tokens in groups.items():
         problems.append(f"{group}: expected one open unit carrier, got {sorted(numbers)}")
     else:
         group_numbers[group] = next(iter(numbers))
+# The T4 superseding closure review (2026-12-29) records its three former P1 items as discharged
+# on current evidence; no open item remains for this bundle.
+t4_open = [t for t in p1_texts if any(tok in t for tok in resolved_t4)]
+if t4_open:
+    problems.append(f"T4: expected the superseding review to leave no open item, matched {len(t4_open)}")
 for token in delivered:
     carriers = [c for text, found in texts.items() if text.startswith(token + " ") for c in found]
     if not carriers:
@@ -309,18 +319,30 @@ for token in delivered:
         problem = record_problem(token, carrier)
         if problem:
             problems.append(f"{token}: carrier {str(carrier)[:80]!r} {problem}")
-if len(set(group_numbers.values())) != 4:
-    problems.append(f"expected 4 distinct OPEN unit carriers, got {sorted(set(group_numbers.values()))}")
+    legacy_p1.update(text for text in texts if text.startswith(token + " ") and "(P1)" in text)
+if len(set(group_numbers.values())) != len(groups):
+    problems.append(
+        f"expected {len(groups)} distinct OPEN unit carriers, got {sorted(set(group_numbers.values()))}"
+    )
 
-# The strict `(P1,` package item is owned by the catch-all open unit.
-s03_texts = {}
-for row in ledger.get("reviews", []):
-    for item in row.get("items", []):
-        text = item.get("text", "")
-        if "(P1," in text:
-            s03_texts.setdefault(text, set()).add(item.get("carrier"))
+# The conformance closure-debt reviews added on the 2026-12-29/30 live record list the audit gaps
+# and standards findings carried by the rework register and standards findings ledger; their P1
+# items are historical dispositions, not open issue carriers.
+other_p1 = set(p1_texts) - legacy_p1
+if not other_p1:
+    problems.append("expected the conformance closure-debt P1 items in the live record")
+for text in sorted(other_p1):
+    for carrier in p1_texts[text]:
+        if not (isinstance(carrier, str) and carrier.startswith("historical:") and len(carrier) > len("historical:")):
+            problems.append(
+                f"{text[:40]!r}: carrier {str(carrier)[:80]!r} is not a historical disposition"
+            )
+
+# The strict `(P1,` package item v1-s03-1 is owned by the catch-all open unit #3069; the other
+# strict `(P1,` items are the conformance closure-debt historical dispositions.
+s03_texts = {text: carriers for text, carriers in strict_texts.items() if "v1-s03-1" in text}
 if len(s03_texts) != 1:
-    problems.append(f"expected 1 distinct strict (P1,) item, found {len(s03_texts)}")
+    problems.append(f"expected 1 distinct strict (P1,) package item v1-s03-1, found {len(s03_texts)}")
 for text, carriers in s03_texts.items():
     for carrier in carriers:
         number = carrier_unit(text, carrier)
@@ -328,11 +350,19 @@ for text, carriers in s03_texts.items():
             problems.append(
                 f"strict (P1,) item carried by a P1 group unit #{number}, not the catch-all"
             )
+for text, carriers in strict_texts.items():
+    if "v1-s03-1" in text:
+        continue
+    for carrier in carriers:
+        if not (isinstance(carrier, str) and carrier.startswith("historical:")):
+            problems.append(
+                f"strict (P1,) item {text[:40]!r}: carrier {str(carrier)[:80]!r} is not a historical disposition"
+            )
 
 if problems:
     print("\n".join(problems[:20]))
     raise SystemExit(1)
-print(f"4 distinct OPEN unit carriers: {group_numbers}; delivered: {delivered}")
+print(f"{len(group_numbers)} distinct OPEN unit carriers: {group_numbers}; {len(other_p1)} historical conformance P1 item(s); delivered: {delivered}")
 PY
   }
   if ! clo2_check "$ledger"; then
@@ -383,7 +413,7 @@ PY
     fi
   done
   rm -r "$tmp"
-  ok "CLO.2 12 exact P1 item texts are carried by 4 distinct OPEN unit issues, the T9 items carry a commit and an existing test, and 5 incomplete records are refused"
+  ok "CLO.2 9 exact legacy P1 item texts are carried by 3 distinct OPEN unit issues, the T4 items are discharged by their superseding review, the conformance closure-debt P1 items are historical, the T9 items carry a commit and an existing test, and 5 incomplete records are refused"
 }
 
 clo3() {

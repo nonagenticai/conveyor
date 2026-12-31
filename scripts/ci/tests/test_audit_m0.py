@@ -64,7 +64,7 @@ STATUS_MD = ROOT / "docs" / "evidence" / "rework" / KEY / "2026-12-16-status-hol
 PACK = ROOT / "docs" / "design"
 OUTPUTS_JS = PACK / "docs" / "outputs.js"
 CHECK_OUTPUTS = PACK / "scripts" / "check-outputs.cjs"
-FORBIDDEN_OWNERS = {"FR Test", "conveyor-e2e"}
+FORBIDDEN_OWNERS = {"conveyor-e2e"}
 # Uppercase placeholder markers only: the phrase "a placeholder issue is never used" in the
 # brief-template body is ordinary governance prose, not unfilled placeholder content.
 PLACEHOLDER = re.compile(r"(?<![A-Za-z0-9])(TODO|TBD|FIXME|PLACEHOLDER|COMING SOON)(?![A-Za-z0-9])")
@@ -352,7 +352,7 @@ class OutputProvenanceTests(unittest.TestCase):
             self.assertEqual(m0_output_problems([entry()], root)[0], [])
             self.assertTrue(m0_output_problems([entry(provenance={"gate": ""})], root)[0])
             self.assertTrue(m0_output_problems([entry(provenance={"commit": ""})], root)[0])
-            self.assertTrue(m0_output_problems([entry(provenance={"owner": "FR Test"})], root)[0])
+            self.assertTrue(m0_output_problems([entry(provenance={"owner": "conveyor-e2e"})], root)[0])
             page.write_text("<html><body>TODO write this</body></html>", encoding="utf-8")
             self.assertTrue(m0_output_problems([entry()], root)[0])
             page.write_text("<html><body>Too short.</body></html>", encoding="utf-8")

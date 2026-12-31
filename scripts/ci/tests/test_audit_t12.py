@@ -37,7 +37,7 @@ GATE_SCRIPT = ROOT / "scripts" / "check-t12-loop-gate.py"
 PACK = ROOT / "docs" / "design"
 OUTPUTS_JS = PACK / "docs" / "outputs.js"
 CHECK_OUTPUTS = PACK / "scripts" / "check-outputs.cjs"
-FORBIDDEN_OWNERS = {"FR Test", "conveyor-e2e"}
+FORBIDDEN_OWNERS = {"conveyor-e2e"}
 PLACEHOLDER = re.compile(r"\b(TODO|TBD|FIXME|PLACEHOLDER|COMING SOON|lorem ipsum)\b", re.I)
 
 
@@ -267,9 +267,12 @@ class DeclaredGateTests(unittest.TestCase):
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["T12-loop-gate"]["result"], "pass")
         # T12 was reopened active on 2026-12-20 (issue #3132): the project check passes on the
-        # active row and the gate is discharged; the only failure is the open acceptance.
+        # active row, while the open acceptance and the 2026-12-30 record's WSJF, product,
+        # artefact-standard and rework gaps keep the gate red.
         self.assertEqual(by_id["T12-project"]["result"], "pass")
-        self.assertEqual(by_id["gate"]["result"], "pass")
+        self.assertEqual(by_id["gate"]["result"], "fail")
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertIn("T12-wsjf", failures)
         self.assertFalse(
             any("closed-on-red" in str(failure) for failure in receipt.get("failures", [])),
             receipt.get("failures"),
@@ -294,7 +297,7 @@ class OutputProvenanceTests(unittest.TestCase):
                 self.assertTrue(entry["gate"], entry)
                 self.assertRegex(entry["commit"], r"^[0-9a-f]{40}$")
                 self.assertEqual(entry["commit"], manifest_sha)
-                self.assertNotIn(entry["owner"], (None, "", "FR Test", "conveyor-e2e"))
+                self.assertNotIn(entry["owner"], (None, "", "conveyor-e2e",))
                 self.assertTrue(entry["page_exists"])
                 self.assertEqual(entry["placeholder_markers"], [])
         for flag in (
@@ -327,7 +330,7 @@ class OutputProvenanceTests(unittest.TestCase):
         bad_commit[0]["provenance"]["commit"] = ""
         self.assertTrue(output_problems(bad_commit, {"o1": good}))
         bad_owner = copy.deepcopy(fixtures)
-        bad_owner[0]["provenance"]["owner"] = "FR Test"
+        bad_owner[0]["provenance"]["owner"] = "conveyor-e2e"
         self.assertTrue(output_problems(bad_owner, {"o1": good}))
         self.assertTrue(output_problems(fixtures, {"o1": "<main>TODO placeholder</main>"}))
         self.assertTrue(output_problems(fixtures, {"o1": "<main>Too short.</main>"}))

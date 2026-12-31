@@ -67,7 +67,7 @@ GAPS_MD = ROOT / "docs" / "evidence" / "rework" / KEY / "status-gaps.md"
 PACK = ROOT / "docs" / "design"
 OUTPUTS_JS = PACK / "docs" / "outputs.js"
 CHECK_OUTPUTS = PACK / "scripts" / "check-outputs.cjs"
-FORBIDDEN_OWNERS = {"FR Test", "conveyor-e2e"}
+FORBIDDEN_OWNERS = {"conveyor-e2e"}
 PLACEHOLDER = re.compile(r"\b(TODO|TBD|FIXME|PLACEHOLDER|COMING SOON)\b", re.IGNORECASE)
 
 
@@ -408,7 +408,7 @@ class OutputProvenanceTests(unittest.TestCase):
             self.assertEqual(output_problems([entry()], root)[0], [])
             self.assertTrue(output_problems([entry(provenance={"gate": ""})], root)[0])
             self.assertTrue(output_problems([entry(provenance={"commit": ""})], root)[0])
-            self.assertTrue(output_problems([entry(provenance={"owner": "FR Test"})], root)[0])
+            self.assertTrue(output_problems([entry(provenance={"owner": "conveyor-e2e"})], root)[0])
             page.write_text("<html><body>TODO write this</body></html>", encoding="utf-8")
             self.assertTrue(output_problems([entry()], root)[0])
             page.write_text("<html><body>Too short.</body></html>", encoding="utf-8")

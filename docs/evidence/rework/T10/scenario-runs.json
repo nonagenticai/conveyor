@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "T10",
   "snapshot": {
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
   },
   "runs": [
     {
@@ -141,13 +141,13 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T21:04:13Z",
-  "source_sha": "a0abe2bb5ae518e5949d1616b1f5c7465346f720",
+  "recorded_at": "2026-12-31T09:51:15Z",
+  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
   "scenario_files": {
     "acceptance/programme/T10.toml": "sha256:57b31fae2d6590c9fc8183c684b2f5fad69ed3c5fb6f23bcde8d7d2338d3edaf",
     "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
     "scripts/check-t10-cadence-gate.py": "sha256:dbfc20780d91c9467d7a49bf621937db57ca4ac6dd23899557c67fce71c4f164",
     "scripts/ci/tests/t10_live_governance.sh": "sha256:603d63dfad41f961945ce7067b05ef94042081fb683c7f4075a1376566c90c39",
-    "scripts/ci/tests/safet_tranches_15_17.sh": "sha256:8d06d9224f166fff80a13337860e0a8a9109fa39040dbc41cfa17e93758e5d5b"
+    "scripts/ci/tests/safet_tranches_15_17.sh": "sha256:54a5f4af2c8fba9f0da12cc88958b57932769955d5de96a624b0bafa1f2cb0b4"
   }
 }

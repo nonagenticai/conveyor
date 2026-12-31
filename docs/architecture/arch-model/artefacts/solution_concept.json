@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-MODEL",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "arch-model-solution_concept-v1",
+  "model": "models/programme_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "ARCH-MODEL — Solution Concept (Phase A, PSA)",
+  "purpose": "The solution concept of ARCH-MODEL: the programme Motivation/Strategy model core and trace — the owner and Architecture Board, the motivation driver, goal, outcome and course of action, the model record, and the capabilities C-18 Strategy and motivation modelling and C-19 Architecture governance and compliance that publish and govern it.",
+  "scope": "ARCH-MODEL — Motivation & Strategy model core and trace — delivers the Strategy and motivation modelling capability (C-18); the approved solution_concept diagram row grounded in its approved capability entries C-18 and C-19; prepared package content, not a live architecture_artifact.",
+  "stakeholders": [
+    "programme-architect",
+    "programme-manager",
+    "architecture-board"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

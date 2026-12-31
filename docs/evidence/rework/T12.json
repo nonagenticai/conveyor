@@ -133,7 +133,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T12, std-togaf-architecture-artifact-instance-01a2b154-9a5d-7358-8d88-273994db6f64:T12 (1 not yet due: tranche planned)",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T12, project_started_before_prerequisite_done:T12 (1 not yet due: tranche planned)",
       "id": "T12-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -142,7 +142,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T12 (P1) (1 not yet due: tranche planned)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T12 (P1), project_started_before_prerequisite_done:T12 (P1), work_package_dor_unmet:T12 (P1) (1 not yet due: tranche planned)",
       "id": "T12-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -172,8 +172,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t12-loop-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -227,21 +227,21 @@
     "acceptance-open (P0): the acceptance manifest declares open acceptance: the production rollback exercise through the deployment repository and GitOps remains GATED (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises the disposable t6-drill workload through development_projects.rollback/ops.k8s_rollback and records the failed live-verify command and the rollback_exercise read-back, not the deployment-repository/GitOps route",
     "T12-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-5b1c-78d0-a630-8fee8d51f149: every value input is zero, 01a2b638-5b36-73da-a1b2-aa6c1d361919: every value input is zero, 01a2b638-5b50-7c78-8e24-93215a836ea4: every value input is zero, 01a2b638-5b6a-7326-b2e9-bcf42511385b: every value input is zero, 01a2b638-5b83-7c08-a467-a538453d2618: every value input is zero, 01a2b638-5b9e-78fb-84cc-30e354fa2baf: every value input is zero, 01a2b638-5bb8-76b6-afea-4ce0b20c2d7b: every value input is zero, 01a2b638-5bd1-7cb1-bf6c-9dfa769d2399: every value input is zero, 01a2b638-5beb-74eb-ad5a-bbdf94475a1f: every value input is zero",
     "T12-product (P0): 31 open P0 package(s): tranche_exit_unmet:tranche-0, tranche_exit_unmet:tranche-1, tranche_exit_unmet:tranche-10, tranche_exit_unmet:tranche-11, tranche_exit_unmet:tranche-12, tranche_exit_unmet:tranche-13, tranche_exit_unmet:tranche-14, tranche_exit_unmet:tranche-16, tranche_exit_unmet:tranche-2, tranche_exit_unmet:tranche-3, tranche_exit_unmet:tranche-4, tranche_exit_unmet:tranche-5, tranche_exit_unmet:tranche-6, tranche_exit_unmet:tranche-7, tranche_exit_unmet:tranche-8, tranche_exit_unmet:tranche-9, tranche_review_without_authorisation:tranche-0, tranche_review_without_authorisation:tranche-1, tranche_review_without_authorisation:tranche-10, tranche_review_without_authorisation:tranche-11, tranche_review_without_authorisation:tranche-12, tranche_review_without_authorisation:tranche-14, tranche_review_without_authorisation:tranche-16, tranche_review_without_authorisation:tranche-2, tranche_review_without_authorisation:tranche-3, tranche_review_without_authorisation:tranche-4, tranche_review_without_authorisation:tranche-5, tranche_review_without_authorisation:tranche-6, tranche_review_without_authorisation:tranche-7, tranche_review_without_authorisation:tranche-8, tranche_review_without_authorisation:tranche-9",
-    "T12-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T12, std-togaf-architecture-artifact-instance-01a2b154-9a5d-7358-8d88-273994db6f64:T12 (1 not yet due: tranche planned)",
-    "T12-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T12 (P1) (1 not yet due: tranche planned)",
+    "T12-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T12, project_started_before_prerequisite_done:T12 (1 not yet due: tranche planned)",
+    "T12-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T12 (P1), project_started_before_prerequisite_done:T12 (P1), work_package_dor_unmet:T12 (P1) (1 not yet due: tranche planned)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'T12-wsjf' did not pass; the gate check 'T12-product' did not pass; the gate check 'T12-artefact-standard' did not pass; the gate check 'T12-rework' did not pass"
   ],
   "gate": "T12 is built and measured built in the harness: the acceptance harness `apps/server/tests/organisation_loop.rs` (12 scenarios, PR #670, merge `64f3d6e`) drives request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson through the registered actions. Its acceptance \u2014 `SPEC_V2` \u00a712: 'one tenant runs request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area' \u2014 remains open on two recorded residual items after the 2026-12-23 re-measure of the closed-carrier evidence (docs/evidence/t6/production-deploy-rollback.json, docs/evidence/t10/live/): the production rollback exercise through the deployment repository and GitOps remains GATED (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises the disposable t6-drill workload through development_projects.rollback/ops.k8s_rollback and records the failed live-verify command and the rollback_exercise read-back, not the deployment-repository/GitOps route. No T12/BCM acceptance verdict on the live benefit delta is recorded: B-LOOP is realized under the approved benefit_profile gate 01a29796-1bad-7f9a-8ee9-d6c1f65a4e1c with baseline 10.0 h and post 34.51 h against the 15 h target, but the live row still carries the withdrawn 10.0 h baseline (sourced to docs/plans/T12/evidence.md, which does not contain it) and the delta is not claimed. The 2026-12-20 acceptance decision (issue #3132) discharged P7's live half (live receipt 2026-12-04 to 2026-12-06) and the conveyor-side `429 tool_budget_exceeded` spend gate with the ADR 0032 budget binding, and reopened T12; the 2026-12-23 re-measure (issue #3479) on the closed-carrier evidence keeps T12 active on these two residuals. This text states the delivered capability and the open acceptance; it does not claim the acceptance met.",
-  "generated_at": "2026-12-28T18:53:52.533830+00:00",
+  "generated_at": "2026-12-31T09:41:10.627617+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T12.toml",
   "name": "One organisation loop",
   "project": "T12",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

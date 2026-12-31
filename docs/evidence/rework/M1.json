@@ -12,10 +12,10 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "no Phase-G compliance review for the project's live contract",
+      "detail": "review 01a2c217-ae92-7fd4-9a76-df4a009dda77 (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b",
       "id": "M1-review",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -70,7 +70,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'M1-review' did not pass; the gate check 'M1-inventory' did not pass",
+      "detail": "the gate check 'M1-inventory' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -78,23 +78,22 @@
     }
   ],
   "failures": [
-    "M1-review (P0): no Phase-G compliance review for the project's live contract",
     "paperwork (P0): gate check(s) M1-inventory are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "M1-inventory (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "not-behavioural (P0): the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = \"document\" for a document-only deliverable",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'M1-review' did not pass; the gate check 'M1-inventory' did not pass"
+    "gate (P0): the gate check 'M1-inventory' did not pass"
   ],
   "gate": "the inventory, dispositions, drops and baselines are published and adopted at the tranche-14 review. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check.",
-  "generated_at": "2026-12-28T18:52:25.537516+00:00",
+  "generated_at": "2026-12-31T09:39:35.935909+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M1.toml",
   "name": "As-is audit of the merqi applications",
   "project": "M1",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

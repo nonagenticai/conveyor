@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "REMED",
   "snapshot": {
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
   },
   "runs": [
     {
@@ -88,12 +88,13 @@
     },
     {
       "id": "REMED.10",
-      "status": "passed",
-      "exit": 0,
+      "status": "failed",
+      "exit": 1,
       "command": "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.10",
       "scenario_keys": [
         "REMED.10"
-      ]
+      ],
+      "detail": "FAIL: REMED.10 scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.4 exited 1: FAIL: W2BEH.4 verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)"
     },
     {
       "id": "REMED.11",
@@ -105,10 +106,10 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T18:51:36Z",
-  "source_sha": "7a893ccfabe39d6567b56730bf4ca3350770e9d6",
+  "recorded_at": "2026-12-31T09:34:40Z",
+  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
   "scenario_files": {
-    "acceptance/programme/REMED.toml": "sha256:f2bdb74e4ed183ff656958c8bc538065f026e2285ebff16fb7c77e79971381a9",
-    "scripts/ci/tests/remed_acceptance_proof.sh": "sha256:6c730b1a23506fd698d54f783a77f2461226221bfcaa7f6ec84b59b83e04a38b"
+    "acceptance/programme/REMED.toml": "sha256:08914b316bff9390555527d10ee8fd21a319aaecbd6f412174fa73b63f0e7b22",
+    "scripts/ci/tests/remed_acceptance_proof.sh": "sha256:2ae3e4fd2d25b5f5c46c167c0beebd5b53c04f249ae58951775679556e3d1e5e"
   }
 }

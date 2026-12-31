@@ -38,10 +38,10 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "no project baseline",
+      "detail": "baseline 01a2c1f7-d41e-7145-8c3b-f2396799b10d approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1cf1e-09dd-7580-99cc-de395f3e86cc, snapshot frozen",
       "id": "ASSET-baseline",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -101,16 +101,16 @@
     {
       "check": "product_findings",
       "description": "no open P0 product finding remains for the project",
-      "detail": "2 open P0 package(s): std-pmp-change-control-asset:ASSET, std-pmp-project-baseline-asset:ASSET",
+      "detail": "no open P0 package for this project",
       "id": "ASSET-product",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "21 mandatory artefact package(s) open: std-pmp-change-control-asset:ASSET, std-pmp-project-baseline-asset:ASSET, project_in_unauthorised_tranche:ASSET, unpublished_declared_output:ASSET, std-pmp-closure-review-asset:ASSET, std-pmp-project-registers-asset:ASSET, std-safe-epic-asset:ASSET, mandatory_artefacts:ASSET, +13 more (2 not yet due: tranche planned)",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:ASSET, project_started_before_prerequisite_done:ASSET (2 not yet due: tranche planned)",
       "id": "ASSET-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -119,7 +119,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "12 unresolved P0/P1 package(s): std-pmp-change-control-asset:ASSET (P0), std-pmp-project-baseline-asset:ASSET (P0), project_in_unauthorised_tranche:ASSET (P1), unpublished_declared_output:ASSET (P1), std-pmp-closure-review-asset:ASSET (P1), std-pmp-project-registers-asset:ASSET (P1), std-safe-epic-asset:ASSET (P1), mandatory_artefacts:ASSET (P1), +4 more (2 not yet due: tranche planned)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:ASSET (P1), project_started_before_prerequisite_done:ASSET (P1), work_package_dor_unmet:ASSET (P1) (2 not yet due: tranche planned)",
       "id": "ASSET-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -155,7 +155,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'ASSET-plan' did not pass; the gate check 'ASSET-source' did not pass; the gate check 'ASSET-baseline' did not pass; the gate check 'ASSET-contract' did not pass; the gate check 'ASSET-review' did not pass; the gate check 'ASSET-wsjf' did not pass; the gate check 'ASSET-demo-credits' did not pass; the gate check 'ASSET-product' did not pass; the gate check 'ASSET-artefact-standard' did not pass; the gate check 'ASSET-rework' did not pass",
+      "detail": "the gate check 'ASSET-plan' did not pass; the gate check 'ASSET-source' did not pass; the gate check 'ASSET-contract' did not pass; the gate check 'ASSET-review' did not pass; the gate check 'ASSET-wsjf' did not pass; the gate check 'ASSET-demo-credits' did not pass; the gate check 'ASSET-artefact-standard' did not pass; the gate check 'ASSET-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -164,30 +164,28 @@
   ],
   "failures": [
     "ASSET-source (P0): exit 1: FAIL: no source at docs/architecture/asset/ (to create)",
-    "ASSET-baseline (P0): no project baseline",
     "ASSET-contract (P0): no live board-approved delivery contract",
     "ASSET-review (P0): no Phase-G compliance review for the project's live contract",
     "ASSET-wsjf (P0): WBS nodes without WSJF inputs: 01a2b631-6e60-7cf2-bbf8-bd3f198f1582: every value input is zero, 01a2b631-6e79-7cbc-85e9-98514947c3ba: every value input is zero, 01a2b631-6e92-782e-af6a-7f47b70bcdd8: every value input is zero, 01a2b631-6eab-791a-aa2f-a4f9ac83f8d2: every value input is zero, 01a2b631-6ec4-79a9-b694-23a2ec600ff9: every value input is zero, 01a2b631-6edd-7a34-8394-f2d65b6afe4a: every value input is zero, 01a2b631-6ef7-7074-8055-4aa5b0661945: every value input is zero, 01a2b631-6f12-7c50-8a21-71611c3bebd1: every value input is zero, 01a2b631-6f42-739b-8b8b-d26abf0b4759: every value input is zero",
     "ASSET-demo-credits (P0): no accepted deliverable to demo",
-    "ASSET-product (P0): 2 open P0 package(s): std-pmp-change-control-asset:ASSET, std-pmp-project-baseline-asset:ASSET",
-    "ASSET-artefact-standard (P1): 21 mandatory artefact package(s) open: std-pmp-change-control-asset:ASSET, std-pmp-project-baseline-asset:ASSET, project_in_unauthorised_tranche:ASSET, unpublished_declared_output:ASSET, std-pmp-closure-review-asset:ASSET, std-pmp-project-registers-asset:ASSET, std-safe-epic-asset:ASSET, mandatory_artefacts:ASSET, +13 more (2 not yet due: tranche planned)",
-    "ASSET-rework (P0): 12 unresolved P0/P1 package(s): std-pmp-change-control-asset:ASSET (P0), std-pmp-project-baseline-asset:ASSET (P0), project_in_unauthorised_tranche:ASSET (P1), unpublished_declared_output:ASSET (P1), std-pmp-closure-review-asset:ASSET (P1), std-pmp-project-registers-asset:ASSET (P1), std-safe-epic-asset:ASSET (P1), mandatory_artefacts:ASSET (P1), +4 more (2 not yet due: tranche planned)",
+    "ASSET-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:ASSET, project_started_before_prerequisite_done:ASSET (2 not yet due: tranche planned)",
+    "ASSET-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:ASSET (P1), project_started_before_prerequisite_done:ASSET (P1), work_package_dor_unmet:ASSET (P1) (2 not yet due: tranche planned)",
     "paperwork (P0): gate check(s) ASSET-plan are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "ASSET-plan (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "not-behavioural (P0): the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = \"document\" for a document-only deliverable",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'ASSET-plan' did not pass; the gate check 'ASSET-source' did not pass; the gate check 'ASSET-baseline' did not pass; the gate check 'ASSET-contract' did not pass; the gate check 'ASSET-review' did not pass; the gate check 'ASSET-wsjf' did not pass; the gate check 'ASSET-demo-credits' did not pass; the gate check 'ASSET-product' did not pass; the gate check 'ASSET-artefact-standard' did not pass; the gate check 'ASSET-rework' did not pass"
+    "gate (P0): the gate check 'ASSET-plan' did not pass; the gate check 'ASSET-source' did not pass; the gate check 'ASSET-contract' did not pass; the gate check 'ASSET-review' did not pass; the gate check 'ASSET-wsjf' did not pass; the gate check 'ASSET-demo-credits' did not pass; the gate check 'ASSET-artefact-standard' did not pass; the gate check 'ASSET-rework' did not pass"
   ],
   "gate": "every register row resolves to governed outputs and no asset publishes itself",
-  "generated_at": "2026-12-28T18:51:52.645170+00:00",
+  "generated_at": "2026-12-31T09:38:55.787668+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ASSET.toml",
   "name": "Asset-authoring register",
   "project": "ASSET",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

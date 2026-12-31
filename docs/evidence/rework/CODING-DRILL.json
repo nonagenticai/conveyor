@@ -1,9 +1,18 @@
 {
   "checks": [
     {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "baseline 01a2c1c8-c77c-70d7-a9b9-1fd3bfec5ef0 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1cf1e-09dd-7580-99cc-de395f3e86cc, snapshot frozen",
+      "id": "CODING-DRILL-baseline",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
       "check": "scope_coverage",
       "description": "every CODING-DRILL baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "no approved, frozen scope baseline exists for project CODING-DRILL (an approved baseline is required to measure scope coverage)",
+      "detail": "baseline output 01a2b631-f0a1-716e-9e51-43237ebe31e0: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1aa-9eb9-71bf-86c3-e4b4bc9bcab9: CODING-DRILL \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1aa-bc70-724f-9e58-7057f6085e8b: CODING-DRILL \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1aa-d114-7045-9da8-446b9e4137bb: CODING-DRILL \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1aa-db05-705f-8911-7709c07c962d: CODING-DRILL \u2014 coding-drill \u2014 the live ladder proof: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a26f28-82b1-7982-81f0-d1e438e83f94: Ladder proof: an agent provisions a repo in the coding tool maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f0bc-76fb-a956-3697125c1b77: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1aa-a7ba-74b1-a382-9dfccbdaeff5: CODING-DRILL \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1aa-f12f-7488-95d3-a1ff3fa67aaf: CODING-DRILL \u2014 No local Rust compilation (CON-08) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f0d5-7af4-83d7-10239dabc942: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f0f0-7885-9668-e25dcb572fca: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f10a-736a-bba5-2cda9c252fcc: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f123-771e-a40c-645952fb9a8d: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f13d-7fb5-9c4a-7009812451b8: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f15c-71a6-91b9-cb6770983661: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f175-700f-ae99-7a1bb8267648: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
       "id": "CODING-DRILL-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -14,7 +23,7 @@
       "command": "python3 -I scripts/check-coding-drill-gate.py --self-test",
       "content": {
         "check_id": "CODING-DRILL-capability-gate",
-        "exit": 1,
+        "exit": 0,
         "filters": [
           "crates/actions/tests/coding_jobs.rs::a_coding_job_carries_the_callers_tenant_and_verbatim_body",
           "crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker",
@@ -22,34 +31,40 @@
           "crates/actions/tests/coding_jobs.rs::the_create_schema_mirrors_the_coding_contract",
           "crates/actions/tests/coding_workspaces.rs::every_workspace_action_dispatches_to_its_coding_route_with_the_tenant"
         ],
-        "output_digest": "sha256:3ee65eccf5213b1c9658f6d5bb3f1f3995ca6acddfe69584e9c42967675012e5",
+        "output_digest": "sha256:890a7ea67231befbfabe9adc97661aba9a972ab3803bd05e9cdfcafaecfc95b3",
         "schema": "gate-content/v1",
         "script": "scripts/check-coding-drill-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
           "crates/actions/tests/coding_jobs.rs": "sha256:257e7df8fe5776fd03ae34ba82ff37b61c2f76e1ddcb51f0ded9fabea8b55b9a",
           "crates/actions/tests/coding_workspaces.rs": "sha256:e257ce825207a1447fe313c7f6ca98114b9294c946ca59ce9a8f825a69c2d80c"
         },
-        "tests_passed": []
+        "tests_passed": [
+          "crates/actions/tests/coding_jobs.rs::a_coding_job_carries_the_callers_tenant_and_verbatim_body",
+          "crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker",
+          "crates/actions/tests/coding_jobs.rs::a_coding_job_created_from_a_run_is_recorded_on_the_run",
+          "crates/actions/tests/coding_jobs.rs::the_create_schema_mirrors_the_coding_contract",
+          "crates/actions/tests/coding_workspaces.rs::every_workspace_action_dispatches_to_its_coding_route_with_the_tenant"
+        ]
       },
       "description": "the declared CODING-DRILL gate is discharged by five sha256-pinned non-ignored coding job/workspace tests, the declared action names, the active tranche-14 project row and board card, the epic output and the accepted decision record",
-      "detail": "exit 1: coding-drill-gate: CODING-DRILL tranche is 0, not 14",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "CODING-DRILL-capability-gate",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "coding-drill-gate: CODING-DRILL tranche is 0, not 14\n",
-      "stdout": ""
+      "stderr": "",
+      "stdout": "ok: CODING-DRILL gate \u2014 3 clauses, 5 pinned capability tests (not ignored), 56 board cards, active in tranche 14, epic output, accepted decision record\n"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'CODING-DRILL-capability-gate' did not pass; the gate check 'CODING-DRILL-scope-coverage' did not pass",
+      "detail": "the gate check 'CODING-DRILL-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -57,20 +72,19 @@
     }
   ],
   "failures": [
-    "CODING-DRILL-scope-coverage (P0): no approved, frozen scope baseline exists for project CODING-DRILL (an approved baseline is required to measure scope coverage)",
-    "CODING-DRILL-capability-gate (P0): exit 1: coding-drill-gate: CODING-DRILL tranche is 0, not 14",
-    "gate (P0): the gate check 'CODING-DRILL-capability-gate' did not pass; the gate check 'CODING-DRILL-scope-coverage' did not pass"
+    "CODING-DRILL-scope-coverage (P0): baseline output 01a2b631-f0a1-716e-9e51-43237ebe31e0: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1aa-9eb9-71bf-86c3-e4b4bc9bcab9: CODING-DRILL \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1aa-bc70-724f-9e58-7057f6085e8b: CODING-DRILL \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1aa-d114-7045-9da8-446b9e4137bb: CODING-DRILL \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1aa-db05-705f-8911-7709c07c962d: CODING-DRILL \u2014 coding-drill \u2014 the live ladder proof: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a26f28-82b1-7982-81f0-d1e438e83f94: Ladder proof: an agent provisions a repo in the coding tool maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f0bc-76fb-a956-3697125c1b77: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1aa-a7ba-74b1-a382-9dfccbdaeff5: CODING-DRILL \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1aa-f12f-7488-95d3-a1ff3fa67aaf: CODING-DRILL \u2014 No local Rust compilation (CON-08) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f0d5-7af4-83d7-10239dabc942: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f0f0-7885-9668-e25dcb572fca: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f10a-736a-bba5-2cda9c252fcc: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f123-771e-a40c-645952fb9a8d: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f13d-7fb5-9c4a-7009812451b8: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f15c-71a6-91b9-cb6770983661: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b631-f175-700f-ae99-7a1bb8267648: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+    "gate (P0): the gate check 'CODING-DRILL-scope-coverage' did not pass"
   ],
   "gate": "An agent provisions a repository through the coding tool: the coding job and workspace actions dispatch to the coding service with the caller's tenant; the project row stays active in tranche 14 for the live ladder probe; its decision record is accepted",
-  "generated_at": "2026-12-28T18:51:54.867865+00:00",
+  "generated_at": "2026-12-31T09:38:59.485022+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/CODING-DRILL.toml",
   "name": "coding-drill \u2014 the live ladder proof",
   "project": "CODING-DRILL",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

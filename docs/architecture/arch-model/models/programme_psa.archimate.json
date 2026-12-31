@@ -1,0 +1,314 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-MODEL",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "arch-model-archimate-programme-psa-v1",
+  "title": "ARCH-MODEL — Motivation & Strategy model core (Phase A / PSA)",
+  "description": "Authored companion for the ARCH-MODEL solution_concept approved row: the programme Motivation/Strategy model core and trace, grounded in the project's approved capability entries C-18 and C-19; prepared offline 2026-12-29, no live publish claimed.",
+  "elements": [
+    {
+      "key": "st-owner",
+      "kind": "stakeholder",
+      "name": "Owner / sponsoring group",
+      "documentation": "The programme owner and sponsoring group whose intent the Motivation/Strategy model records (BA-04, BA-05)."
+    },
+    {
+      "key": "st-board",
+      "kind": "stakeholder",
+      "name": "Architecture Board",
+      "documentation": "The Architecture Board that approves the model core and its compliance (BA-07)."
+    },
+    {
+      "key": "dr-motivation",
+      "kind": "driver",
+      "name": "Motivation and strategy exist only as untyped entries",
+      "documentation": "The ARCH-MODEL problem: Motivation/Strategy elements exist only as untyped entries or generic elements, and nothing binds them to benefits, campaigns and strategy sets."
+    },
+    {
+      "key": "goal-model",
+      "kind": "goal",
+      "name": "Make the programme Motivation/Strategy model the record of intent",
+      "documentation": "The goal the model core serves: strategy sets, campaigns, benefits and capabilities trace to one published Motivation/Strategy model."
+    },
+    {
+      "key": "out-core",
+      "kind": "outcome",
+      "name": "Published, validated and traceable programme Motivation/Strategy model core",
+      "documentation": "The ARCH-MODEL desired outcome: the model core is published, validated, traceable through benefits.trace and bound to active capabilities, campaigns, benefits and strategy sets."
+    },
+    {
+      "key": "coa-publish",
+      "kind": "course_of_action",
+      "name": "Publish the programme Motivation/Strategy model core and its trace",
+      "documentation": "The course of action that delivers the outcome: author the core model, validate it, publish it and trace it through benefits.trace."
+    },
+    {
+      "key": "cap-c18",
+      "kind": "capability",
+      "name": "C-18 Strategy and motivation modelling",
+      "documentation": "Domain strategy_architecture: the ARCH-MODEL capability — the programme Motivation/Strategy model core and its trace (approved capability entry C-18)."
+    },
+    {
+      "key": "cap-c19",
+      "kind": "capability",
+      "name": "C-19 Architecture governance and compliance",
+      "documentation": "Domain strategy_architecture: architecture governance and compliance over the model core (approved capability entry C-19)."
+    },
+    {
+      "key": "bs-strategy",
+      "kind": "business_service",
+      "name": "Strategy and motivation modelling",
+      "documentation": "The strategy and motivation modelling service that realises C-18 and C-19 for the programme."
+    },
+    {
+      "key": "bp-adm",
+      "kind": "business_process",
+      "name": "Architecture development (ADM) cycle",
+      "documentation": "The ADM cycle that authors, validates, publishes and traces the programme Motivation/Strategy model core."
+    },
+    {
+      "key": "role-architect",
+      "kind": "business_role",
+      "name": "Programme architect",
+      "documentation": "The programme architect accountable for the Motivation/Strategy model core (BR-04)."
+    },
+    {
+      "key": "bo-model",
+      "kind": "business_object",
+      "name": "Model, element, relationship and view",
+      "documentation": "The model record: model, element, relationship and view rows the trace and console read (BO-09)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "mrel-01",
+      "kind": "assignment",
+      "source": "role-architect",
+      "target": "bp-adm"
+    },
+    {
+      "key": "mrel-02",
+      "kind": "realization",
+      "source": "bp-adm",
+      "target": "bs-strategy"
+    },
+    {
+      "key": "mrel-03",
+      "kind": "realization",
+      "source": "bs-strategy",
+      "target": "cap-c18"
+    },
+    {
+      "key": "mrel-04",
+      "kind": "realization",
+      "source": "bs-strategy",
+      "target": "cap-c19"
+    },
+    {
+      "key": "mrel-05",
+      "kind": "access",
+      "source": "bp-adm",
+      "target": "bo-model"
+    },
+    {
+      "key": "mrel-06",
+      "kind": "realization",
+      "source": "cap-c18",
+      "target": "out-core"
+    },
+    {
+      "key": "mrel-07",
+      "kind": "influence",
+      "source": "dr-motivation",
+      "target": "goal-model"
+    },
+    {
+      "key": "mrel-08",
+      "kind": "realization",
+      "source": "coa-publish",
+      "target": "goal-model"
+    },
+    {
+      "key": "mrel-09",
+      "kind": "influence",
+      "source": "goal-model",
+      "target": "out-core"
+    },
+    {
+      "key": "mrel-10",
+      "kind": "association",
+      "source": "st-owner",
+      "target": "goal-model"
+    },
+    {
+      "key": "mrel-11",
+      "kind": "association",
+      "source": "st-board",
+      "target": "cap-c19"
+    },
+    {
+      "key": "mrel-12",
+      "kind": "realization",
+      "source": "bs-strategy",
+      "target": "goal-model"
+    },
+    {
+      "key": "mrel-13",
+      "kind": "serving",
+      "source": "bs-strategy",
+      "target": "role-architect"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "ARCH-MODEL — solution concept (Motivation & Strategy model core)",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "st-owner",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "st-board",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "dr-motivation",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "goal-model",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "coa-publish",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "out-core",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "bo-model",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "role-architect",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "bp-adm",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "bs-strategy",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "cap-c18",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "cap-c19",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        }
+      ],
+      "connections": [
+        "mrel-01",
+        "mrel-02",
+        "mrel-03",
+        "mrel-04",
+        "mrel-05",
+        "mrel-06",
+        "mrel-07",
+        "mrel-08",
+        "mrel-09",
+        "mrel-10",
+        "mrel-11",
+        "mrel-12",
+        "mrel-13"
+      ]
+    }
+  ]
+}

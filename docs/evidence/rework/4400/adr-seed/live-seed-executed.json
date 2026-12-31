@@ -1,0 +1,68 @@
+{
+ "scenario": "adr-register-live-seed",
+ "issue": 4400,
+ "checked_at": "2026-12-29T06:49:00Z",
+ "transport": "operator CLI over ssh (live pod `conveyor admin action invoke --tenant nonagentic`); seed script --apply via a CLI adapter of the same shape",
+ "commands": [
+  "conveyor admin action invoke --tenant nonagentic --name decisions.list (precondition, 122 rows)",
+  "python3 -I scripts/seed-adr-register.py --apply --local-bin <pod-cli-adapter> --tenant nonagentic",
+  "conveyor admin action invoke --tenant nonagentic --name decisions.list (read-back, 123 rows)",
+  "python3 -I scripts/seed-adr-register.py --apply --local-bin <pod-cli-adapter> --tenant nonagentic (idempotent re-run)"
+ ],
+ "observed_before": {
+  "rows": 122,
+  "adr_0043": {
+   "id": "01a2b2ca-ebff-7bdb-81e4-2fca2a2ba82c",
+   "status": "draft",
+   "version": 1,
+   "content_sha256": "f8d12f89d636788cd6955d96495499cdaac6bea281a97b99ce5894554f8d8105"
+  },
+  "adr_0044_present": false,
+  "spec_d79": {
+   "id": "01a24a14-705b-7c40-bb2b-98726b19331d",
+   "status": "draft",
+   "version": 2,
+   "content_sha256": "9b2a39331dc5f4e913e63cf785009dbacc35f65ad8a32465bcb570441f82bad0"
+  }
+ },
+ "apply": {
+  "created": 1,
+  "updated": 2,
+  "unchanged": 110,
+  "transitions": 2,
+  "changed": [
+   "adr-0044",
+   "adr-0043",
+   "spec-d79"
+  ]
+ },
+ "idempotent_rerun": {
+  "created": 0,
+  "updated": 0,
+  "unchanged": 113,
+  "transitions": 0
+ },
+ "observed_after": {
+  "rows": 123,
+  "adr_0043": {
+   "id": "01a2b2ca-ebff-7bdb-81e4-2fca2a2ba82c",
+   "status": "approved",
+   "version": 4,
+   "content_sha256": "b5d47e5dc56f1aa562590ae0a5e00c1b8f025bd518c3b9293a46a0d7f947e226"
+  },
+  "adr_0044": {
+   "id": "01a2c090-c5d7-79b5-8645-1796a19a1c15",
+   "status": "draft",
+   "version": 1,
+   "content_sha256": "ca4884286f91b3c671bfbbfb5447a618f1e6b77d778c953a0dac15b586e344a0"
+  },
+  "spec_d79": {
+   "id": "01a24a14-705b-7c40-bb2b-98726b19331d",
+   "status": "draft",
+   "version": 3,
+   "content_sha256": "6ff60c32094ac156a31e97f2864db02e3572b8b64b70e9dec9657750a440cb21"
+  }
+ },
+ "why": "the live ADR register was seeded from docs/decisions on main before the refresh bundle build: adr-0043's source became Accepted (#4338) and adr-0044 was added; without the seed the live served record (323 governed assets) and the installed pack's ADR carry (324) disagreed by one governed asset, so check-study-freshness --live could never be green",
+ "no_approval_written": true
+}

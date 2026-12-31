@@ -64,10 +64,10 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "no project baseline",
+      "detail": "baseline 01a2c1f9-27fa-76b8-a9b6-65896077be50 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1cf1e-09dd-7580-99cc-de395f3e86cc, snapshot frozen",
       "id": "M7-baseline",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -127,16 +127,16 @@
     {
       "check": "product_findings",
       "description": "no open P0 product finding remains for the project",
-      "detail": "2 open P0 package(s): std-pmp-change-control-m7:M7, std-pmp-project-baseline-m7:M7",
+      "detail": "no open P0 package for this project",
       "id": "M7-product",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "14 mandatory artefact package(s) open: std-pmp-change-control-m7:M7, std-pmp-project-baseline-m7:M7, std-pmp-closure-review-m7:M7, std-pmp-project-registers-m7:M7, mandatory_artefacts:M7, std-togaf-delivery-contract-m7:M7, unpublished_declared_output:M7, project_class_outputs:M7, +6 more",
+      "detail": "1 mandatory artefact package(s) open: project_started_before_prerequisite_done:M7",
       "id": "M7-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -145,7 +145,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "6 unresolved P0/P1 package(s): std-pmp-change-control-m7:M7 (P0), std-pmp-project-baseline-m7:M7 (P0), std-pmp-closure-review-m7:M7 (P1), std-pmp-project-registers-m7:M7 (P1), mandatory_artefacts:M7 (P1), std-togaf-delivery-contract-m7:M7 (P1)",
+      "detail": "2 unresolved P0/P1 package(s): project_started_before_prerequisite_done:M7 (P1), work_package_dor_unmet:M7 (P1)",
       "id": "M7-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -180,14 +180,12 @@
     }
   ],
   "failures": [
-    "M7-baseline (P0): no project baseline",
     "M7-contract (P0): no live board-approved delivery contract",
     "M7-review (P0): no Phase-G compliance review for the project's live contract",
     "M7-wsjf (P0): WBS nodes without WSJF inputs: 01a2b633-d731-71d9-95b4-e9cc2578c2f3: every value input is zero, 01a27f48-b18e-7e18-a79a-85cd23088ef4: every value input is zero, 01a2b633-d74b-7667-9893-53f72a585c3c: every value input is zero, 01a2b633-d765-7385-b406-33b41d3dca1e: every value input is zero, 01a2b633-d77e-7546-894b-7e8000ad4602: every value input is zero, 01a2b633-d798-79da-8329-430de0465d79: every value input is zero, 01a2b633-d7b1-7287-a31f-8cf63652d6b6: every value input is zero, 01a2b633-d7ca-71a0-9054-b45a56ec6d87: every value input is zero, 01a2b633-d7e2-792d-ba54-fc9784e39307: every value input is zero, 01a2b633-d801-702a-a26c-fd3b799dab29: every value input is zero",
     "M7-demo-credits (P0): no accepted deliverable to demo",
-    "M7-product (P0): 2 open P0 package(s): std-pmp-change-control-m7:M7, std-pmp-project-baseline-m7:M7",
-    "M7-artefact-standard (P1): 14 mandatory artefact package(s) open: std-pmp-change-control-m7:M7, std-pmp-project-baseline-m7:M7, std-pmp-closure-review-m7:M7, std-pmp-project-registers-m7:M7, mandatory_artefacts:M7, std-togaf-delivery-contract-m7:M7, unpublished_declared_output:M7, project_class_outputs:M7, +6 more",
-    "M7-rework (P0): 6 unresolved P0/P1 package(s): std-pmp-change-control-m7:M7 (P0), std-pmp-project-baseline-m7:M7 (P0), std-pmp-closure-review-m7:M7 (P1), std-pmp-project-registers-m7:M7 (P1), mandatory_artefacts:M7 (P1), std-togaf-delivery-contract-m7:M7 (P1)",
+    "M7-artefact-standard (P1): 1 mandatory artefact package(s) open: project_started_before_prerequisite_done:M7",
+    "M7-rework (P0): 2 unresolved P0/P1 package(s): project_started_before_prerequisite_done:M7 (P1), work_package_dor_unmet:M7 (P1)",
     "paperwork (P0): gate check(s) M7-brief, M7.1, M7.2, M7.3 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "M7-brief (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "M7.1 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
@@ -197,15 +195,15 @@
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run"
   ],
   "gate": "the old applications are retired and the drop register is signed with live probes passing",
-  "generated_at": "2026-12-28T18:52:34.483408+00:00",
+  "generated_at": "2026-12-31T09:39:44.809882+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M7.toml",
   "name": "w2v cutover and decommission",
   "project": "M7",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",
