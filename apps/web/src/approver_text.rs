@@ -28,6 +28,9 @@ pub fn approver_text(item: &Value) -> String {
         .and_then(Value::as_str)
         .unwrap_or("not recorded whether it was run");
     let mut out = format!("{scenario}: {basis}");
+    if let Some(issue) = item.get("issue").and_then(Value::as_str) {
+        out.push_str(&format!("; scenario text: {issue}"));
+    }
     let results = item.get("ci_results").and_then(Value::as_array);
     for result in results.into_iter().flatten() {
         out.push_str(&format!(
@@ -59,6 +62,15 @@ mod tests {
         let stated =
             json!({"scenario": "one", "step_id": "s", "basis": "stated by an agent, not run"});
         assert_eq!(approver_text(&stated), "one: stated by an agent, not run");
+        let differs = json!({
+            "scenario": "one", "step_id": "s", "basis": "run by CI on the default branch",
+            "issue": "differs from the issue (#7, last changed 2026-12-31T10:00:00Z)",
+        });
+        assert_eq!(
+            approver_text(&differs),
+            "one: run by CI on the default branch; scenario text: differs from the issue (#7, \
+             last changed 2026-12-31T10:00:00Z)"
+        );
         // A gate that was opened before the basis was stored.
         let old = json!({"scenario": "one", "step_id": "s"});
         assert_eq!(approver_text(&old), "one: not recorded whether it was run");

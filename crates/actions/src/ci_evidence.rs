@@ -26,6 +26,7 @@
 //! invoke it.
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::io::Read as _;
 use std::time::Duration;
 
@@ -303,6 +304,46 @@ pub struct MergedWork {
     pub pull_request: i64,
     /// The commit that merged it.
     pub merge_commit: String,
+    /// Set when it was merged into another branch first, which a later pull request squashed into
+    /// the default branch: that later one, whose own commits contain this merge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brought_by: Option<BroughtBy>,
+}
+
+/// The pull request that brought merged work to the default branch.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BroughtBy {
+    /// Its number.
+    pub pull_request: i64,
+    /// The commit that merged it, which the tested commit contains.
+    pub merge_commit: String,
+}
+
+/// The card's scenario beside the one in the work package's issue.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct IssueComparison {
+    /// The issue's number.
+    pub number: u64,
+    /// When the issue last changed, as GitHub says it. Its author can change it too.
+    pub last_changed: String,
+    /// What the issue says about this scenario.
+    pub text: IssueText,
+}
+
+/// What a work package's issue says about one scenario of the card.
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum IssueText {
+    /// The issue has no scenario text at all, so nothing can be compared.
+    None,
+    /// The issue states the same scenario.
+    Same,
+    /// The issue states scenarios, and not this one, or with another text.
+    Differs,
 }
 
 /// A failure of the same test on a later commit of the default branch.
@@ -339,6 +380,9 @@ pub struct ScenarioResult {
     pub description_sha256: String,
     /// The review entry that admitted the test.
     pub review: Value,
+    /// The scenario beside the work package's issue. Absent when there is no issue to compare with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub issue: Option<IssueComparison>,
     /// Set when the test failed on the newest later commit that has a record. It does not undo the
     /// result; the approver must see it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -522,6 +566,8 @@ struct Subject {
     repository: store::repository::RepositoryRecord,
     /// The merged pull requests of the repository that name the work package.
     merged_work: Vec<store::work_package_lineage::PullRequestFact>,
+    /// The merged pull requests from the branches that work went into, and so on upwards.
+    carriers: Vec<store::work_package_lineage::PullRequestFact>,
     /// The repositories whose CI the tenant believes.
     trusted: Vec<u64>,
     /// The step has waited for GitHub long enough.
@@ -646,6 +692,9 @@ async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject
     )
     .await
     .map_err(database)?;
+    let carriers = carriers_tx(&mut *conn, ctx.tenant, repository.id, &merged_work)
+        .await
+        .map_err(database)?;
     let trusted = trusted_repositories_tx(conn, ctx.tenant)
         .await
         .map_err(database)?;
@@ -659,9 +708,42 @@ async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject
         work_package_id: *work_package_id,
         repository,
         merged_work,
+        carriers,
         trusted,
         outage_spent: step.outage_spent,
     })
+}
+
+/// How many branches work may pass before the default one: a package's, its project's, its tranche's.
+const MAX_LEVELS: usize = 4;
+
+/// The merged pull requests that may have brought `work` further: from the branch it was merged into,
+/// from the branch those were merged into, and so on.
+async fn carriers_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    repository_id: Uuid,
+    work: &[store::work_package_lineage::PullRequestFact],
+) -> Result<Vec<store::work_package_lineage::PullRequestFact>, sqlx::Error> {
+    let mut found = Vec::new();
+    let mut asked = BTreeSet::new();
+    let mut bases: Vec<String> = work.iter().map(|pull| pull.base_ref.clone()).collect();
+    for _ in 0..MAX_LEVELS {
+        bases.retain(|branch| asked.insert(branch.clone()));
+        if bases.is_empty() {
+            break;
+        }
+        let from = store::work_package_lineage::merged_pull_requests_from_tx(
+            &mut *conn,
+            tenant,
+            repository_id,
+            &bases,
+        )
+        .await?;
+        bases = from.iter().map(|pull| pull.base_ref.clone()).collect();
+        found.extend(from);
+    }
+    Ok(found)
 }
 
 /// The project's one repository: its only `primary` link, or its only link.
@@ -843,7 +925,7 @@ async fn read_ci(
         )
         .into());
     }
-    let merged_work = holds_the_work(github, repo, subject, commit).await?;
+    let merged_work = holds_the_work(github, repo, subject, default_branch, commit).await?;
 
     let producer = producer_run(github, repo, repo_id, default_branch, commit).await?;
     let jobs = jobs_of(github, repo, &producer).await?;
@@ -945,7 +1027,13 @@ async fn read_ci(
         holds_the_test(github, repo, commit, &result.test).await?;
     }
     let newer = newest_later_record(github, repo, default_branch, &producer).await?;
+    let issues = package_issues(github, repo, subject.work_package_id).await?;
     for result in &mut scenarios {
+        result.issue = subject
+            .scenarios
+            .iter()
+            .find(|scenario| scenario.key == result.scenario)
+            .and_then(|scenario| compare_with_issues(scenario, &issues));
         result.failed_on_newer_commit = newer
             .as_ref()
             .and_then(|(run_id, record)| failure_of(&result.test, *run_id, record));
@@ -973,6 +1061,24 @@ async fn read_ci(
     })
 }
 
+/// Whether commit `later` contains commit `earlier`, as GitHub's history says.
+async fn contains(
+    github: &GitHub,
+    repo: &RepoRef,
+    later: &str,
+    earlier: &str,
+) -> Result<bool, Stop> {
+    if !full_sha(later) || !full_sha(earlier) {
+        return Ok(false);
+    }
+    match github.compare(repo, earlier, later).await {
+        // An unknown commit is an answer about the work, not about the credential.
+        Err(GitHubError::NotFound { .. }) => Ok(false),
+        Err(error) => Err(Needs::Contents.stop(error)),
+        Ok(status) => Ok(matches!(status.as_str(), "ahead" | "identical")),
+    }
+}
+
 /// The package's merged pull requests, all of which `commit` must contain.
 ///
 /// Without them a test could pass on a commit that never had the work, or only a part of it.
@@ -980,6 +1086,7 @@ async fn holds_the_work(
     github: &GitHub,
     repo: &RepoRef,
     subject: &Subject,
+    default_branch: &str,
     commit: &str,
 ) -> Result<Vec<MergedWork>, Stop> {
     let package = subject.work_package_id;
@@ -998,32 +1105,127 @@ async fn holds_the_work(
     let mut held = Vec::with_capacity(subject.merged_work.len());
     for work in &subject.merged_work {
         let merge = work.merge_commit_sha.as_deref().unwrap_or_default();
-        // An unknown merge commit is an answer about the work, not about the credential.
-        let status = if full_sha(merge) {
-            match github.compare(repo, merge, commit).await {
-                Err(GitHubError::NotFound { .. }) => String::new(),
-                answer => answer.map_err(|error| Needs::Contents.stop(error))?,
-            }
+        let brought_by = if contains(github, repo, commit, merge).await? {
+            None
+        } else if let Some(landed) =
+            brought_by(github, repo, subject, default_branch, work, commit).await?
+        {
+            Some(landed)
         } else {
-            String::new()
-        };
-        if !matches!(status.as_str(), "ahead" | "identical") {
             return Err(refused(
                 "ci_evidence_commit_without_work",
                 format!(
                     "commit {commit} does not contain pull request #{} of work package {package}, \
-                     merged as {merge:?}: record the result of a commit that does",
-                    work.number
+                     merged as {merge:?} into {}, and conveyor knows no pull request that brought \
+                     that merge to {default_branch}: record the result of a commit that has the \
+                     work, and sync the repository's pull requests",
+                    work.number, work.base_ref
                 ),
             )
             .into());
-        }
+        };
         held.push(MergedWork {
             pull_request: work.number,
             merge_commit: merge.to_owned(),
+            brought_by,
         });
     }
     Ok(held)
+}
+
+/// The pull request that brought `work` to the default branch, when `work` was merged into another
+/// branch first and that branch was squashed.
+///
+/// A squash keeps the content and drops the history, so the merge of a project's pull request is
+/// no ancestor of anything on the default branch. The history that was squashed still shows it:
+/// the pull request from the branch the work was merged into has that merge among its own
+/// commits. Each step up needs that; a pull request that only names the package brings nothing.
+async fn brought_by(
+    github: &GitHub,
+    repo: &RepoRef,
+    subject: &Subject,
+    default_branch: &str,
+    work: &store::work_package_lineage::PullRequestFact,
+    commit: &str,
+) -> Result<Option<BroughtBy>, Stop> {
+    let mut seen = BTreeSet::from([work.number]);
+    let mut open = vec![work];
+    while let Some(lower) = open.pop() {
+        if lower.base_ref == default_branch {
+            // It landed there itself, and the commit does not contain it.
+            continue;
+        }
+        let merge = lower.merge_commit_sha.as_deref().unwrap_or_default();
+        for upper in &subject.carriers {
+            if upper.head_ref != lower.base_ref
+                || seen.contains(&upper.number)
+                || !contains(github, repo, &upper.head_sha, merge).await?
+            {
+                continue;
+            }
+            seen.insert(upper.number);
+            let landed = upper.merge_commit_sha.as_deref().unwrap_or_default();
+            if contains(github, repo, commit, landed).await? {
+                return Ok(Some(BroughtBy {
+                    pull_request: upper.number,
+                    merge_commit: landed.to_owned(),
+                }));
+            }
+            open.push(upper);
+        }
+    }
+    Ok(None)
+}
+
+/// The issues that state the package's scenarios: labelled `work-package` and `wp:<full id>`.
+///
+/// An issue that conveyor may not read is no reason to refuse a test that ran. The approver then
+/// reads that there is nothing to compare with.
+async fn package_issues(
+    github: &GitHub,
+    repo: &RepoRef,
+    package: Uuid,
+) -> Result<Vec<Value>, Stop> {
+    let suffix = format!("/issues?labels=work-package,wp:{package}&state=all&per_page=100");
+    match read(github, repo, &suffix, "issues").await {
+        Ok(Value::Array(mut issues)) => {
+            // GitHub lists pull requests as issues too.
+            issues.retain(|issue| issue.get("pull_request").is_none());
+            Ok(issues)
+        }
+        Ok(_) | Err(Stop::Refused(_)) => Ok(Vec::new()),
+        Err(outage) => Err(outage),
+    }
+}
+
+/// Compare a scenario of the card with the same scenario in the package's issues.
+///
+/// With several issues the worst answer counts, so a second issue cannot cover for the first.
+fn compare_with_issues(
+    scenario: &conveyor_domain::work_package_spec::Scenario,
+    issues: &[Value],
+) -> Option<IssueComparison> {
+    use conveyor_domain::work_package_spec::{GHERKIN_BLOCK, says_the_same, scenarios_in_markdown};
+    issues
+        .iter()
+        .map(|issue| {
+            let body = text(issue, "/body");
+            let same = scenarios_in_markdown(body)
+                .iter()
+                .any(|stated| says_the_same(stated, scenario));
+            IssueComparison {
+                number: number(issue, "/number"),
+                last_changed: text(issue, "/updated_at").to_owned(),
+                text: if same {
+                    IssueText::Same
+                } else if body.lines().any(|line| line.trim() == GHERKIN_BLOCK) {
+                    IssueText::Differs
+                } else {
+                    IssueText::None
+                },
+            }
+        })
+        .max_by_key(|compared| compared.text)
 }
 
 /// Refuse a test that is not in its file on `commit`.
@@ -1345,6 +1547,7 @@ fn result(
         manifest: row.manifest.clone(),
         description_sha256: row.description_sha256.clone(),
         review,
+        issue: None,
         failed_on_newer_commit: None,
     })
 }
@@ -1726,7 +1929,7 @@ pub(crate) async fn lock_tests_tx(
     tenant: TenantId,
     evidence: &[Value],
 ) -> Result<(), sqlx::Error> {
-    let tests: std::collections::BTreeSet<String> = evidence
+    let tests: BTreeSet<String> = evidence
         .iter()
         .flat_map(|item| items(item, "/ci_results"))
         .map(|result| {
@@ -1770,6 +1973,30 @@ async fn closed_another_tx(
     .bind(evidence)
     .fetch_one(conn)
     .await
+}
+
+/// What the approver reads about the card's scenario and the work package's issue.
+///
+/// Only a CI result has read the issue. Conveyor's own copy of an issue holds no text.
+fn beside_issue(results: &[Value]) -> String {
+    let compared = results
+        .iter()
+        .filter_map(|result| {
+            serde_json::from_value::<IssueComparison>(result.get("issue")?.clone()).ok()
+        })
+        .max_by_key(|compared| compared.text);
+    let Some(issue) = compared else {
+        return "no issue on record to compare with".to_owned();
+    };
+    let what = match issue.text {
+        IssueText::None => "nothing to compare with, the issue states no scenario text",
+        IssueText::Same => "same as the issue",
+        IssueText::Differs => "differs from the issue",
+    };
+    format!(
+        "{what} (#{}, last changed {})",
+        issue.number, issue.last_changed
+    )
 }
 
 /// Show the approver whose CI a cited result is from, which commit and merged work it is for, when it
@@ -1817,13 +2044,20 @@ pub(crate) async fn describe_tx(
                 shown["ci_run_started_at"] = output["ci_run_started_at"].clone();
                 shown["review"] = Value::from("not checked");
                 shown["reviewed_by_unchecked"] = result["review"]["reviewed_by"].clone();
+                if let Some(issue) = result.get("issue") {
+                    shown["issue"] = issue.clone();
+                }
                 if let Some(failure) = result.get("failed_on_newer_commit") {
                     shown["failed_on_newer_commit"] = failure.clone();
                 }
                 shown
             })
             .collect();
-        if let (false, Some(item)) = (results.is_empty(), item.as_object_mut()) {
+        let Some(item) = item.as_object_mut() else {
+            continue;
+        };
+        item.insert("issue".to_owned(), Value::from(beside_issue(&results)));
+        if !results.is_empty() {
             item.insert(RESULTS.to_owned(), Value::Array(results));
         }
     }

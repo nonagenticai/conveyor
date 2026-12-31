@@ -54,6 +54,11 @@ const MERGE: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const NEWER: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const NEWER_RUN: u64 = 950;
 const NEWER_ARTIFACT: u64 = 750;
+/// A project's pull request, merged into its tranche, and the tranche's, squashed into `main`.
+const PROJECT_MERGE: &str = "cccccccccccccccccccccccccccccccccccccccc";
+const PROJECT_HEAD: &str = "dddddddddddddddddddddddddddddddddddddddd";
+const TRANCHE_MERGE: &str = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+const TRANCHE_HEAD: &str = "ffffffffffffffffffffffffffffffffffffffff";
 
 /// The spec, with the test of [`KEY`] named in it.
 fn named(feature: &str) -> String {
@@ -82,6 +87,11 @@ struct Ci {
     record: Value,
     /// What the merge of the package's pull request is to the tested commit.
     merged: &'static str,
+    /// Which commit is an ancestor of which: earlier, later. These come before the fields above.
+    history: Vec<(&'static str, &'static str, bool)>,
+    /// The issues that carry the package's label.
+    issues: Value,
+    package: Uuid,
     /// The test files on the tested commit.
     source: String,
     /// The scenario rows of the record of [`NEWER`], when it has one.
@@ -158,6 +168,9 @@ impl Ci {
                 }],
             }),
             merged: "ahead",
+            history: Vec::new(),
+            issues: json!([]),
+            package,
             source: "async fn some_test() {}\nfn part_1() {} fn part_2() {}\nfn part_3() {} \
                      fn part_4() {}\ntest(\"a card moves @verify=V1\", async () => {});\n"
                 .to_owned(),
@@ -305,8 +318,18 @@ async fn answer(State(hub): State<Shared>, uri: Uri, headers: HeaderMap) -> Resp
         return (StatusCode::FOUND, [(header::LOCATION, storage)]).into_response();
     }
     let every_commit = !uri.query().unwrap_or_default().contains("head_sha=");
+    let known = ci
+        .history
+        .iter()
+        .find(|(earlier, later, _)| rest == format!("/compare/{earlier}...{later}"));
     let body = if rest.is_empty() {
         ci.repository.clone()
+    } else if let Some((_, _, holds)) = known {
+        json!({"status": if *holds { "ahead" } else { "diverged" }})
+    } else if rest == "/issues" {
+        let labels = format!("labels=work-package,wp:{}&", ci.package);
+        let asked = uri.query().unwrap_or_default().starts_with(&labels);
+        if asked { ci.issues.clone() } else { json!([]) }
     } else if rest.starts_with("/commits/") {
         json!({"sha": ci.resolved})
     } else if rest == format!("/compare/{MERGE}...{COMMIT}") {
@@ -497,6 +520,30 @@ impl World {
         .execute(&self.pg.super_pool)
         .await
         .expect("the pull request");
+    }
+
+    /// A merged pull request between two branches, as the sync stores it.
+    async fn branch_merge(
+        &self,
+        number: i64,
+        body: &str,
+        (head, head_sha): (&str, &str),
+        base: &str,
+        merge: &str,
+    ) {
+        self.pull_request(number, body, Some(merge)).await;
+        sqlx::query(
+            "UPDATE github_pull_request_fact SET head_ref = $3, head_sha = $4, base_ref = $5
+              WHERE tenant_id = $1 AND number = $2",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(number)
+        .bind(head)
+        .bind(head_sha)
+        .bind(base)
+        .execute(&self.pg.super_pool)
+        .await
+        .expect("the branches");
     }
 
     async fn forget_pull_requests(&self) {
@@ -791,6 +838,7 @@ async fn an_executed_scenario_is_recorded_and_cited() {
         Some(
             json!([{"scenario": KEY, "step_id": step, "basis": "run by CI on the default branch",
                           "maker": "recorded: the maker cannot approve this card",
+                          "issue": "no issue on record to compare with",
                           "ci_results": [{
                 "commit": COMMIT,
                 "merged_work": [{"pull_request": 12, "merge_commit": MERGE}],
@@ -1179,6 +1227,7 @@ async fn an_unrelated_action_step_is_shown_as_a_statement() {
         let (evidence, source) = approval_meta(&world.pg, &world.seeded, &gate).await;
         let item = evidence.expect("the evidence")[0].clone();
         assert_eq!(item["basis"], basis, "{action}");
+        assert_eq!(item["issue"], "no issue on record to compare with");
         assert!(item.get("ci_results").is_none(), "{action}: {item}");
         assert_eq!(source.as_deref(), Some("asserted"), "{action}");
     }
@@ -1414,6 +1463,241 @@ async fn a_commit_without_the_packages_work_is_refused() {
         for told in [&world.package.to_string()[..], REPO, "merged pull request"] {
             assert!(refused.detail.contains(told), "{}", refused.detail);
         }
+    }
+}
+
+/// A project's pull request goes into its tranche, and the tranche is squashed into `main` (#4626).
+/// Before that `main` has no result for the package. After it the result counts there, because the
+/// history that was squashed holds the project's merge. Naming the package brings nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_projects_work_counts_on_main_after_its_tranche_was_squashed() {
+    let world = World::new().await;
+    world.forget_pull_requests().await;
+    let project = format!("Rolls-up: project WIDGETS\n- `wp:{}`", world.package);
+    let tranche = "tranche/0-widgets";
+    let from = ("project/WIDGETS", PROJECT_HEAD);
+    world
+        .branch_merge(20, &project, from, tranche, PROJECT_MERGE)
+        .await;
+    // The commit of the project's own merge: GitHub runs no trusted workflow there.
+    let what = "the tranche commit after the project's merge";
+    world
+        .refuses("ci_evidence_commit_not_on_default_branch", what, |ci| {
+            ci.compare = "diverged";
+            ci.history = vec![(PROJECT_MERGE, COMMIT, true)];
+        })
+        .await;
+    let missing = "ci_evidence_commit_without_work";
+    let squashed = |tranche_holds_project: bool, main_holds_tranche: bool| {
+        vec![
+            (PROJECT_MERGE, COMMIT, false),
+            (PROJECT_MERGE, TRANCHE_HEAD, tranche_holds_project),
+            (TRANCHE_MERGE, COMMIT, main_holds_tranche),
+        ]
+    };
+    world
+        .refuses(missing, "main before the tranche", |ci| {
+            ci.history = squashed(true, true)
+        })
+        .await;
+    // On the tested commit, and it names the package, and it brought nothing of it.
+    let names = format!("About wp:{}", world.package);
+    world.pull_request(21, &names, Some(MERGE)).await;
+    world
+        .refuses(missing, "a pull request that only names it", |ci| {
+            ci.history = squashed(true, true)
+        })
+        .await;
+    world.forget_pull_requests().await;
+    world
+        .branch_merge(20, &project, from, tranche, PROJECT_MERGE)
+        .await;
+    let rolls_up = "Rolls-up: tranche 0";
+    let from = (tranche, TRANCHE_HEAD);
+    world
+        .branch_merge(30, rolls_up, from, "main", TRANCHE_MERGE)
+        .await;
+    for (what, holds_project, holds_tranche) in [
+        ("a tranche squashed before the project's merge", false, true),
+        ("main before the tranche's squash", true, false),
+    ] {
+        world
+            .refuses(missing, what, |ci| {
+                ci.history = squashed(holds_project, holds_tranche)
+            })
+            .await;
+    }
+    world.change(|ci| ci.history = squashed(true, true));
+    let (step, proof) = world
+        .attest(&world.run, COMMIT)
+        .await
+        .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+    let brought = json!([{
+        "pull_request": 20, "merge_commit": PROJECT_MERGE,
+        "brought_by": {"pull_request": 30, "merge_commit": TRANCHE_MERGE},
+    }]);
+    assert_eq!(proof["merged_work"], brought);
+    let gate = world.cite(step).await.expect("it is evidence");
+    let (evidence, _) = approval_meta(&world.pg, &world.seeded, &gate).await;
+    let shown = evidence.expect("the evidence")[0]["ci_results"][0].clone();
+    assert_eq!(shown["merged_work"], brought, "the approver sees both");
+}
+
+/// A package's own pull request from before that rule is followed through both squashes, and each
+/// of the two must hold the merge below it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_packages_own_pull_request_is_followed_through_both_squashes() {
+    let world = World::new().await;
+    world.forget_pull_requests().await;
+    let package = format!("wp:{}", world.package);
+    let (project, tranche) = ("project/WIDGETS", "tranche/0-widgets");
+    for (number, body, from, base, merge) in [
+        (10, &package[..], ("wp/a", OTHER_COMMIT), project, MERGE),
+        (20, "", (project, PROJECT_HEAD), tranche, PROJECT_MERGE),
+        (30, "", (tranche, TRANCHE_HEAD), "main", TRANCHE_MERGE),
+    ] {
+        world.branch_merge(number, body, from, base, merge).await;
+    }
+    let history = |project_holds: bool, tranche_holds: bool| {
+        vec![
+            (MERGE, COMMIT, false),
+            (MERGE, PROJECT_HEAD, project_holds),
+            (PROJECT_MERGE, COMMIT, false),
+            (PROJECT_MERGE, TRANCHE_HEAD, tranche_holds),
+            (TRANCHE_MERGE, COMMIT, true),
+        ]
+    };
+    for (project_holds, tranche_holds) in [(false, true), (true, false)] {
+        world
+            .refuses("ci_evidence_commit_without_work", "a gap", |ci| {
+                ci.history = history(project_holds, tranche_holds)
+            })
+            .await;
+    }
+    world.change(|ci| ci.history = history(true, true));
+    let (_, proof) = world
+        .attest(&world.run, COMMIT)
+        .await
+        .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+    assert_eq!(proof["merged_work"][0]["brought_by"]["pull_request"], 30);
+}
+
+/// One pull request may name seven packages. Each is proven by its own test only, and a package that
+/// the pull request does not name gets nothing from it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_pull_request_names_seven_packages_and_each_needs_its_own_test() {
+    let world = World::new().await;
+    let (pg, seeded) = (&world.pg, &world.seeded);
+    let own_test = "crates/actions/tests/some_module.rs::part_1";
+    let feature = TWO_SCENARIOS.replace("@verify=V1", &format!("@verify=V7 @test={own_test}"));
+    let mut cards = Vec::new();
+    for _ in 0..2 {
+        let (card, _) =
+            create_card_of_type(pg, seeded, &world.board, &world.active, "delivery").await;
+        let package = work_package(pg, seeded, world.project, &card).await;
+        put_spec(pg, seeded, &card, &feature, None).await;
+        let run = run_to_success(pg, seeded, &card, &[KEY]).await;
+        cards.push((card, package, run));
+    }
+    let (second, unnamed) = (&cards[0], &cards[1]);
+    let mut named = vec![world.package, second.1];
+    named.extend((0..5).map(|_| Uuid::now_v7()));
+    let list: String = named.iter().map(|id| format!("- `wp:{id}`\n")).collect();
+    world.forget_pull_requests().await;
+    world.pull_request(20, &list, Some(MERGE)).await;
+
+    let seven = |owner: Uuid| {
+        move |ci: &mut Ci| {
+            let mut row = ci.row().clone();
+            row["id"] = json!("V7");
+            row["test"] = json!(own_test);
+            row["work_packages"] = json!([owner]);
+            let rows = ci.record["scenarios"].as_array_mut().expect("the rows");
+            rows.push(row);
+        }
+    };
+    world.change(seven(second.1));
+    for run in [&world.run, &second.2] {
+        let (_, proof) = world
+            .attest(run, COMMIT)
+            .await
+            .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+        assert_eq!(proof["merged_work"][0]["pull_request"], 20);
+    }
+    // Named in the pull request, and the test that ran belongs to the first package.
+    world.change(seven(world.package));
+    let refused = world
+        .attest(&second.2, COMMIT)
+        .await
+        .expect_err("no test of its own ran");
+    assert_eq!(refused.code, "ci_evidence_other_work_package");
+    // A test of its own, and no pull request that names it.
+    world.change(seven(unnamed.1));
+    let refused = world
+        .attest(&unnamed.2, COMMIT)
+        .await
+        .expect_err("nothing shows where its work is");
+    assert_eq!(refused.code, "ci_evidence_work_not_recorded");
+}
+
+/// A scenario can be written so that its test proves nothing. Whoever approves reads whether the
+/// card's text is the one in the package's issue, or that there is nothing to compare it with.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_approver_reads_whether_the_scenario_is_that_of_the_issue() {
+    let world = World::new().await;
+    let issue = |number: u64, text: &str| {
+        json!({"number": number, "updated_at": "2026-12-31T10:00:00Z",
+               "body": format!("The work.\n\n```gherkin\n{text}```\n")})
+    };
+    let weaker = TWO_SCENARIOS.replace("the first scenario passes", "it prints its help");
+    let ids_only = json!({"number": 5, "updated_at": "2026-12-31T10:00:00Z", "body": "`V1`"});
+    let mut pull_request = issue(6, TWO_SCENARIOS);
+    pull_request["pull_request"] = json!({});
+    let nothing = "no issue on record to compare with";
+    let no_text = "nothing to compare with, the issue states no scenario text";
+    let at =
+        |what: &str, number: u64| format!("{what} (#{number}, last changed 2026-12-31T10:00:00Z)");
+    for (issues, denied, expected) in [
+        (json!([]), false, nothing.to_owned()),
+        (json!([pull_request]), false, nothing.to_owned()),
+        (json!([issue(7, TWO_SCENARIOS)]), true, nothing.to_owned()),
+        (json!([ids_only]), false, at(no_text, 5)),
+        (
+            json!([issue(7, TWO_SCENARIOS)]),
+            false,
+            at("same as the issue", 7),
+        ),
+        (
+            json!([issue(7, &weaker)]),
+            false,
+            at("differs from the issue", 7),
+        ),
+        (
+            json!([issue(7, "Feature: broken\n")]),
+            false,
+            at("differs from the issue", 7),
+        ),
+        // A second issue cannot cover for the first.
+        (
+            json!([issue(8, TWO_SCENARIOS), issue(7, &weaker), ids_only]),
+            false,
+            at("differs from the issue", 7),
+        ),
+    ] {
+        world.change(|ci| {
+            ci.issues = issues;
+            if denied {
+                let answer = "Resource not accessible by personal access token";
+                ci.denied = Some(("/issues", 403, answer));
+            }
+        });
+        let (step, _) = world
+            .attest(&world.run, COMMIT)
+            .await
+            .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+        let gate = world.cite(step).await.expect("shown, and not refused");
+        let (evidence, _) = approval_meta(&world.pg, &world.seeded, &gate).await;
+        assert_eq!(evidence.expect("the evidence")[0]["issue"], expected);
     }
 }
 

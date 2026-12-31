@@ -884,6 +884,12 @@ attempt, the artifact's digest, and per scenario the test and its review. It ref
 - The commit contains every merged pull request of that repository, as conveyor synced them, whose text holds the full id
   of the work package. Without one the result is refused: nothing then shows which commits hold the work. The test is in
   its file on that commit.
+- Work that was merged into another branch first, as a project's pull request into its tranche, is contained when a merged
+  pull request brought that branch further. A squash drops the history, so the merge itself is no ancestor of the default
+  branch. The history that was squashed still shows it: the merge is among the commits of the pull request from that
+  branch, and this holds at every step up to a merge that the tested commit contains. A pull request that only names
+  the package brings nothing. So a package of a project is proven on the default branch, after its tranche landed there;
+  a result of the tranche's own commit is refused, because no trusted workflow runs on it.
 - GitHub itself says that the record's run, and each run that executed the tests, belongs to that repository, workflow,
   event and commit, and that its latest attempt succeeded.
 - The record binds the scenario's `@verify` id to the card's work package, by a reviewed test that ran (`executed`) and
@@ -917,12 +923,20 @@ not hold is refused `422 gate_evidence_step_not_executed` or `gate_evidence_run_
 unchanged by this: a cited run, step or certificate is an assertion.
 
 **What the approver sees.** Every item of `meta.evidence` that names a scenario states its `basis`: `run by CI on the
-default branch`, `run by a runner job`, `stated by an agent, not run`, `declared by a step, not proven by a run` or `a
+default branch`, `run by a runner job`, `a command its caller chose ran and succeeded, no named test` (`verify.command`), `stated by an agent, not run`, `declared by a step, not proven by a run` or `a
 certificate over the scenario's text, not run`. A CI result also shows the repository's name, the commit, the merged pull
 requests, the time of the run, that the review was `not checked`, and a failure of the same test on the newest later
 commit that has a record. Each item says whether the card records a maker. The writer of every decision refuses the
 requester, the card's assignee and its creator; when the card records neither of the last two, the gate says that
 conveyor cannot tell whether the approver is independent.
+
+**The scenario beside its issue.** Whoever writes a scenario can write one that proves nothing. The step that reads a CI
+result therefore also reads the work package's issues, those with the labels `work-package` and `wp:<full id>`, and
+stores whether their Gherkin states the same scenario: its `@verify` id, name and steps, not its `@test` tag. Every item
+says so in `issue`: `same as the issue`, `differs from the issue`, `nothing to compare with, the issue states no scenario
+text`, or `no issue on record to compare with`, with the issue's number and the time it last changed. With several issues
+the worst answer counts. It is shown and refuses nothing. Evidence that is no CI result has read no issue, and
+conveyor's own record of an issue holds no text. The same author can change the issue too, so `same` is no review.
 
 **Limits of a CI result.**
 

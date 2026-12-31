@@ -583,6 +583,58 @@ struct Draft {
     test: Option<String>,
 }
 
+/// The line that opens a block of scenarios in a Markdown text.
+pub const GHERKIN_BLOCK: &str = "```gherkin";
+
+/// The scenarios that the ```` ```gherkin ```` blocks of a Markdown text declare.
+///
+/// A block that is no valid feature declares none: a reader that compares texts must then find
+/// nothing to agree with.
+pub fn scenarios_in_markdown(markdown: &str) -> Vec<Scenario> {
+    let mut found = Vec::new();
+    let mut block: Option<String> = None;
+    for line in markdown.lines() {
+        match block.as_mut() {
+            None if line.trim() == GHERKIN_BLOCK => block = Some(String::new()),
+            None => {}
+            Some(feature) if line.trim() == "```" => {
+                found.extend(parse_feature(feature).unwrap_or_default());
+                block = None;
+            }
+            Some(feature) => {
+                feature.push_str(line);
+                feature.push('\n');
+            }
+        }
+    }
+    found
+}
+
+/// Whether two scenarios say the same: their `@verify` id, their name and every step.
+///
+/// Only the amount of white space may differ. The `@test` tag is not compared: it says how the
+/// scenario is tested, not what it promises.
+pub fn says_the_same(one: &Scenario, other: &Scenario) -> bool {
+    let words = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let steps = |scenario: &Scenario| {
+        scenario
+            .steps
+            .iter()
+            .map(|step| {
+                (
+                    step.kind.clone(),
+                    words(&step.text),
+                    step.docstring.as_deref().map(words),
+                    step.table.clone(),
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    one.verify == other.verify
+        && words(&one.name) == words(&other.name)
+        && steps(one) == steps(other)
+}
+
 /// Expand one parsed scenario: a plain scenario yields one, an outline yields one per example
 /// row with `<column>` placeholders substituted in the name, every step's text, and each step's
 /// docstring and data-table cells.

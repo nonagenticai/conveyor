@@ -1907,13 +1907,16 @@ enum CitedAttempt {
 
 /// How the evidence of one scenario was obtained, in the words the approver reads.
 ///
-/// Only the first two are a run of the scenario. The rest is accepted as somebody's statement
+/// Only the first two are a run of the scenario. A chosen command is a run of something, and the rest is accepted as somebody's statement
 /// (conveyor#2691), so it must never look like one.
 mod basis {
     /// [`crate::ci_evidence::SCENARIO_ATTESTATION`] proves it.
     pub const CI: &str = "run by CI on the default branch";
     /// A scenario executor's own runner attempt proves it.
     pub const RUNNER: &str = "run by a runner job";
+    /// [`crate::verify::VERIFY_COMMAND`] ran the argv its caller wrote. Nothing says what it tested:
+    /// a command that only prints its help succeeds too.
+    pub const COMMAND: &str = "a command its caller chose ran and succeeded, no named test";
     /// An agent step recorded the scenario's key.
     pub const AGENT: &str = "stated by an agent, not run";
     /// Another step, or only the run's plan, names the scenario.
@@ -1925,6 +1928,8 @@ mod basis {
     pub fn of_proof(action: &str) -> &'static str {
         if action == crate::ci_evidence::SCENARIO_ATTESTATION {
             CI
+        } else if action == crate::verify::VERIFY_COMMAND {
+            COMMAND
         } else {
             RUNNER
         }

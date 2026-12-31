@@ -376,6 +376,11 @@ async fn a_verify_command_attempt_derives_evidence_and_closes_the_card() {
     assert_eq!(rows.len(), 1, "{evidence}");
     assert_eq!(rows[0]["scenario"], json!("one-spec-per-card"));
     assert_eq!(rows[0]["step_id"], json!(step.to_string()));
+    // Nothing says what the command tested, and the approver reads that.
+    assert_eq!(
+        rows[0]["basis"],
+        json!("a command its caller chose ran and succeeded, no named test")
+    );
     assert_eq!(source.as_deref(), Some("executed"));
 
     approve(&pg, &seeded, &text(output(&gate.body), "id")).await;
