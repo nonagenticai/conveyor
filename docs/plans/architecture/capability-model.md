@@ -142,7 +142,7 @@ measured).
 | **R-D02** | `job_binding` — position to pinned release/capability/procedure/executor | data object | §4.4, §10.3 |
 | **R-D03** | Work rows: `card`, `run`, `approval` | data object | §2, §5, §10.3 |
 | **R-D04** | Project/programme rows: `project`, `wbs_node`, `project_baseline`, `programme_tranche`, `programme_cadence` | data object | §5.1, §8.2–§8.3, §10.3 |
-| **R-D05** | Benefit rows: `benefit_profile`, `benefit_link`, `benefit_transition` | data object | §8.3, §10.3 |
+| **R-D05** | Benefit rows: `benefit_profile`, `benefit_link`, `benefit_transition` (T1, `migrations/0044_plan_spine.sql`); T10 extension: `governed_asset_benefit_binding`, `benefit_dependency` (`migrations/0136_benefit_plan_structures.sql`) | data object | §8.3, §10.3 |
 | **R-D06** | Governance rows: `architecture_artifact`, `architecture_contract`, `governance_body`, `meeting` | data object | §8.1, §6.8, §10.3 |
 | **R-D07** | Position rows: `position`, `position_authority`, `position_delegation`, `raci_assignment`, `collaboration_request`, `message_thread` | data object | §4.7, §10.3 |
 | **R-D08** | Decision rows: `decision`, `decision_option`, `decision_policy`, `decision_policy_refinement` | data object | §7, §10.3 |

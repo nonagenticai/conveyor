@@ -33,6 +33,12 @@ a failure.
 Machine-readable binding: `docs/evidence/t10/plan.json`. Exact live input plan generated from
 the observed snapshot (`origin/design-pack-data@7867867c`): `docs/evidence/t10/live-plan.json`.
 
+## Schema attribution
+
+R-D05 benefit rows: `benefit_profile`, `benefit_link` and `benefit_transition` are created by
+`migrations/0044_plan_spine.sql` (T1); `migrations/0136_benefit_plan_structures.sql` is T10's
+extension and adds `governed_asset_benefit_binding` and `benefit_dependency`.
+
 ## Code delivered
 
 - **P1.1 PI cadence operations** — `cadences.create`/`cadences.update` carry the timebox,
