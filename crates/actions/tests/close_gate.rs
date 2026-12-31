@@ -743,6 +743,43 @@ async fn an_approval_used_before_a_reopening_does_not_close_again() {
     assert_eq!(project_status(&running, &project).await, "closed");
 }
 
+/// The age of an approval counts whoever decided it: one stored as a rule's or an agent's does not
+/// close after a newer scope baseline or a reopening either.
+/// @verify=STALECLOSE.2
+/// @verify=STALECLOSE.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_older_approval_by_a_rule_or_an_agent_does_not_close() {
+    for kind in ["rule", "agent"] {
+        let (pg, running, seeded) = fixture().await;
+        let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
+        let old = close_approval(&pg, &running, &seeded, &project).await;
+        let stored =
+            sqlx::query("UPDATE approval_decision SET decided_by_kind = $2 WHERE approval_id = $1")
+                .bind(old)
+                .bind(kind)
+                .execute(&pg.super_pool)
+                .await
+                .expect("store the decision under that kind");
+        assert_eq!(stored.rows_affected(), 1);
+
+        let baseline = rebaseline(&pg, &running, &seeded, &project).await;
+        let gate = close_request(&running, &project, &delegation).await;
+        approve(&running, &gate).await;
+        let (status, body) = close_with(&running, &project, old).await;
+        assert_stale(status, &body, &old.to_string(), &baseline);
+
+        let fresh = close_approval(&pg, &running, &seeded, &project).await;
+        let (status, body) = close_with(&running, &project, fresh).await;
+        assert_eq!(status, 200, "{kind}: {body}");
+        let reopened_at = reopen(&pg, &running, &seeded, &project).await;
+        let gate = close_request(&running, &project, &delegation).await;
+        approve(&running, &gate).await;
+        let (status, body) = close_with(&running, &project, old).await;
+        assert_stale_by_reopening(status, &body, old, reopened_at);
+        assert_eq!(project_status(&running, &project).await, "active");
+    }
+}
+
 /// @verify=STALECLOSE.13
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_latest_reopening_counts_without_a_scope_baseline() {

@@ -185,8 +185,9 @@ async fn approvals_decide(
         via["admin_command"] = serde_json::Value::Bool(true);
         via["on_behalf_of"] = serde_json::Value::String(ctx.actor_id.to_string());
     }
-    // A closure decision is tied to the closure-review document's revision and content hash it
-    // saw: the close refuses as stale when the document changes after the decision.
+    // A decision on a closure gate records the closure-review document's revision and content hash
+    // it saw. The close reads it on the project's `closure` gate and refuses as stale when the
+    // document changed after the decision.
     if let Some(record) = store::approval::get_approval_tx(&mut *tx, ctx.tenant, input.approval_id)
         .await
         .map_err(|error| decide_error(error, "approvals.decide"))?

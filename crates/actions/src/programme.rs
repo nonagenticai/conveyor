@@ -544,10 +544,9 @@ impl StaleApproval {
 /// approved, or before the project was last reopened: the decision was taken about an older scope
 /// or an earlier lifecycle and does not authorise a close. The newer of the two events is named.
 ///
-/// The approval's time is its earliest approving decision by a person, the ones a close
-/// counts by default until the tenant setting of #4717 exists, so a quorum that spans the event
-/// is stale too. A project never reopened and with no approved scope baseline has no stale
-/// approval.
+/// The approval's time is its earliest approving decision, whoever made it, so a quorum that spans
+/// the event is stale too. A project never reopened and with no approved scope baseline has no
+/// stale approval.
 pub(crate) async fn stale_close_approval(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -580,21 +579,11 @@ pub(crate) async fn stale_close_approval(
                 tracing::error!(%error, "close gate: read the approval's decisions");
                 ActionError::internal()
             })?;
-    let mut decided_at: Option<chrono::DateTime<chrono::Utc>> = None;
-    for decision in &decisions {
-        let counts = approval_store::decision_is_persons_tx(&mut *tx, decision)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "close gate: read the approver's account");
-                ActionError::internal()
-            })?;
-        if counts {
-            decided_at = Some(decided_at.map_or(decision.decided_at, |earliest| {
-                earliest.min(decision.decided_at)
-            }));
-        }
-    }
-    Ok(decided_at
+    Ok(decisions
+        .iter()
+        .filter(|decision| decision.decision == "approve")
+        .map(|decision| decision.decided_at)
+        .min()
         .filter(|decided_at| *decided_at < superseded_at)
         .map(|decided_at| StaleApproval {
             approval_id,

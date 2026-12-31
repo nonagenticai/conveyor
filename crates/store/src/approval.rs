@@ -1737,21 +1737,6 @@ pub fn is_closure_gate(gate: &str) -> bool {
     CLOSURE_GATES.contains(&gate)
 }
 
-/// Whether this stored decision counts as a person's approving decision on a closure gate: an
-/// approve stored as `human` by an account registered as a person and not on the
-/// agent-operated registration.
-///
-/// By default, until the tenant setting of #4717 exists, a closure needs such decisions.
-pub async fn decision_is_persons_tx(
-    conn: &mut PgConnection,
-    decision: &ApprovalDecisionRecord,
-) -> Result<bool, sqlx::Error> {
-    if decision.decision != "approve" || decision.decided_by_kind != "human" {
-        return Ok(false);
-    }
-    account_is_person_tx(&mut *conn, decision.approver_id).await
-}
-
 /// Whether persons approved this gate: at least `required_decisions` approving decisions stored
 /// as `human` by accounts registered as people and not on the agent-operated registration.
 ///

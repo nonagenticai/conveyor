@@ -2788,8 +2788,8 @@ pub async fn close_item_tx(
     // permission — so the meeting excludes the requester's seat here unconditionally, and the
     // decision writer refuses the requester's own decision regardless.
     let self_approval_allowed = false;
-    // On a gate a seat counts as a person only when its account is registered as one, and a
-    // closure is decided by persons alone. Any other seat is left out of the tally.
+    // On a gate a seat counts as a person only when its account is registered as one, and in a
+    // meeting a closure is decided by persons alone. Any other seat is left out of the tally.
     let closure = gate
         .as_ref()
         .is_some_and(|gate| crate::approval::is_closure_gate(&gate.gate));
