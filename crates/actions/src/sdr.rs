@@ -13,7 +13,8 @@
 //! * `sdr.qualify` — the SDR qualification loop: validates the criteria against the tenant
 //!   policy, scores them deterministically with the same formula as `lead.qualify`, refuses a
 //!   suppressed address and writes both the reused `lead_qualification` row and an append-only
-//!   `sdr_qualification` snapshot naming it.
+//!   `sdr_qualification` snapshot naming it. The first row is recorded as `lead.qualify` records
+//!   it, so a qualified `lead` card becomes a `crm_lead` card here too.
 //! * `sdr.handover` — the conversation→handover procedure: reuses the `lead.handover`
 //!   behaviour (qualified band, recorded consent, unsuppressed address, active owner, one
 //!   immutable `lead_handover` row per card, card meta/comment/event) and links it to the
@@ -40,7 +41,7 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::lead::normalize_address;
 use crate::lead_handover::{
     DEFAULT_THRESHOLD, LEAD_CARD_TYPES, MAX_CRITERIA, MAX_EVIDENCE, MAX_KEY, MAX_NOTE,
-    QualificationCriterionIn,
+    QualificationCriterionIn, ScoredRule, record_qualification_tx,
 };
 use crate::spec::HandlerOutput;
 
@@ -492,38 +493,6 @@ async fn require_lead_card(
     Ok(record)
 }
 
-async fn resolve_lead_facts(
-    tx: &mut PgConnection,
-    ctx: &HandlerCtx,
-    card_id: Uuid,
-    action: &str,
-) -> Result<(String, String, bool), ActionError> {
-    let facts = store::lead_handover::lead_facts_tx(&mut *tx, ctx.tenant, card_id)
-        .await
-        .map_err(|error| store_error(error, action))?
-        .ok_or_else(|| ActionError::resource_not_found("card"))?;
-    let raw_address = facts.address.ok_or_else(|| {
-        ActionError::new(
-            422,
-            "lead_address_required",
-            "the lead has no email address to qualify or hand over",
-        )
-    })?;
-    let address = normalize_address(&raw_address).map_err(|_| {
-        ActionError::new(
-            422,
-            "invalid_address",
-            "the lead address is not a valid email address",
-        )
-    })?;
-    let source = facts
-        .source
-        .map(|source| source.trim().to_owned())
-        .filter(|source| !source.is_empty())
-        .unwrap_or_else(|| "unknown".to_owned());
-    Ok((address, source, facts.consent_to_contact))
-}
-
 /// Score weighted criteria with the same deterministic formula as `lead.qualify`:
 /// `floor(100 * passed_weight / total_weight)`.
 fn score_criteria(
@@ -881,37 +850,21 @@ async fn sdr_qualify(
             )));
         }
     }
-    let (address, source, consent_to_contact) =
-        resolve_lead_facts(&mut *tx, &ctx, card_id, action).await?;
-    if store::lead_handover::is_suppressed_tx(&mut *tx, ctx.tenant, &address)
-        .await
-        .map_err(|error| store_error(error, action))?
-    {
-        return Err(ActionError::new(
-            409,
-            "lead_suppressed",
-            "the lead address is on the suppression list",
-        ));
-    }
-    let created_by = recording_user(&ctx);
-    let lead_qualification = store::lead_handover::insert_qualification_tx(
+    let lead_qualification = record_qualification_tx(
         &mut *tx,
-        ctx.tenant,
-        &store::lead_handover::NewQualification {
-            card_id,
+        &ctx,
+        card_id,
+        ScoredRule {
             score,
             threshold,
-            band: band.as_str(),
+            band,
             criteria,
             evidence,
-            address: &address,
-            source: &source,
-            consent_to_contact,
-            created_by,
         },
+        action,
     )
-    .await
-    .map_err(|error| store_error(error, action))?;
+    .await?;
+    let created_by = recording_user(&ctx);
     let sdr_qualification = store::sdr::insert_sdr_qualification_tx(
         &mut *tx,
         ctx.tenant,
@@ -945,8 +898,8 @@ async fn sdr_qualify(
         band: sdr_qualification.band,
         criteria: sdr_qualification.criteria,
         evidence: sdr_qualification.evidence,
-        address,
-        source,
+        address: lead_qualification.address,
+        source: lead_qualification.source,
         consent_to_contact: sdr_qualification.consent_to_contact,
         created_by,
         created_at: sdr_qualification.created_at,

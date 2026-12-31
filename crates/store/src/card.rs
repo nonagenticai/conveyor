@@ -951,6 +951,38 @@ pub async fn set_card_meta_tx(
     }
 }
 
+/// Change a card's type in place, guarded by its version. `None` means the card is absent or stale,
+/// or the type is not in this tenant.
+///
+/// The card keeps its id, lane, position and `meta`: only the type and the version change.
+pub async fn set_card_type_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    card_type_id: Uuid,
+    expected_version: Version,
+) -> Result<Option<CardRecord>, sqlx::Error> {
+    let expected = i64::try_from(expected_version.get()).unwrap_or(i64::MAX);
+    let updated: Option<Uuid> = sqlx::query_scalar(
+        "UPDATE card c
+            SET card_type_id = t.id, version = c.version + 1, updated_at = now()
+           FROM card_type t
+          WHERE c.tenant_id = $1 AND c.id = $2 AND c.version = $4
+            AND t.tenant_id = c.tenant_id AND t.id = $3
+          RETURNING c.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(card_type_id)
+    .bind(expected)
+    .fetch_optional(&mut *conn)
+    .await?;
+    match updated {
+        None => Ok(None),
+        Some(_) => get_card_record_tx(conn, tenant, id).await,
+    }
+}
+
 /// Bump a card's `version` without touching any other column.
 ///
 /// A card's representation includes its labels (`CardView`), so labelling or unlabelling a
