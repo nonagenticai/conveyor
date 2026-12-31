@@ -702,10 +702,7 @@ fn quality_floor_evaluates_absolute_floor_without_control_samples() {
         below_floor.evidence_json(floor)["relative_control_evaluated"],
         json!(false)
     );
-    assert_eq!(
-        below_floor.evidence_json(floor)["breached_by"],
-        json!(null)
-    );
+    assert_eq!(below_floor.evidence_json(floor)["breached_by"], json!(null));
     let insufficient = QualitySummary {
         candidate_samples: 19,
         control_samples: 0,

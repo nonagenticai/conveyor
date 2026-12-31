@@ -237,20 +237,12 @@ async fn an_evaluated_decision_is_stored() {
     policy.min_margin = 0.1;
     policy.holdout_percent = 0.0;
     policy.version = 4;
-    store_policy(&db.pool, &policy)
-        .await
-        .expect("store policy");
+    store_policy(&db.pool, &policy).await.expect("store policy");
     let cache = Arc::new(LayaPolicyCache::new());
     cache.replace_all(vec![policy]);
     let laya = start_laya(Duration::from_millis(10)).await;
     let config = gate_config(&format!("http://{}", laya.address));
-    let state = state_for(
-        config,
-        &db.pool,
-        normal.address,
-        small.address,
-        cache,
-    );
+    let state = state_for(config, &db.pool, normal.address, small.address, cache);
 
     let canary = "canary-request-text-9f3a";
     let body = json!({
@@ -331,13 +323,7 @@ async fn a_shadow_policy_records_without_delay() {
     // A slow classifier: 1500 ms. The request must not wait for it.
     let laya = start_laya(Duration::from_millis(1500)).await;
     let config = gate_config(&format!("http://{}", laya.address));
-    let state = state_for(
-        config,
-        &db.pool,
-        normal.address,
-        small.address,
-        cache,
-    );
+    let state = state_for(config, &db.pool, normal.address, small.address, cache);
 
     let body = json!({
         "model": "stub-model",
@@ -387,5 +373,9 @@ async fn a_shadow_policy_records_without_delay() {
         row["added_delay_ms"].as_i64().is_some_and(|ms| ms >= 1000),
         "the stored added delay records the slow classifier: {row}"
     );
-    assert_eq!(laya.hits(), 1, "the shadow policy evaluated the classifier once");
+    assert_eq!(
+        laya.hits(),
+        1,
+        "the shadow policy evaluated the classifier once"
+    );
 }

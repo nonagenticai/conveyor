@@ -553,10 +553,7 @@ impl LayaClient {
         Ok(answer)
     }
 
-    async fn classify_gate_call(
-        &self,
-        input: &GateRequestFields,
-    ) -> Result<GateAnswer, LayaError> {
+    async fn classify_gate_call(&self, input: &GateRequestFields) -> Result<GateAnswer, LayaError> {
         let Some(token) = self.token.as_ref() else {
             return Err(LayaError::NoToken);
         };
@@ -581,11 +578,7 @@ impl LayaClient {
         result
     }
 
-    async fn send_systemone(
-        &self,
-        token: &LicenceToken,
-        body: &Value,
-    ) -> Result<Value, LayaError> {
+    async fn send_systemone(&self, token: &LicenceToken, body: &Value) -> Result<Value, LayaError> {
         let response = self
             .http
             .post(&self.url)
@@ -698,9 +691,7 @@ pub fn build_gate_fields(
     let kept_request = head_tail(&current, request_budget);
     let kept_role = head_tail(&assistant_role, role_budget);
     let chars = kept_request.chars().count() + kept_role.chars().count();
-    let dropped_chars = request_len
-        .saturating_add(role_len)
-        .saturating_sub(chars);
+    let dropped_chars = request_len.saturating_add(role_len).saturating_sub(chars);
     Some(GateRequestFields {
         request: kept_request,
         assistant_role: kept_role,

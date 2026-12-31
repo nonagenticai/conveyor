@@ -126,7 +126,10 @@ impl ProviderStub {
 }
 
 async fn start_provider(delay: Duration) -> ProviderStub {
-    async fn handler(State((hits, delay)): State<(Arc<AtomicUsize>, Duration)>, Json(_body): Json<Value>) -> Response {
+    async fn handler(
+        State((hits, delay)): State<(Arc<AtomicUsize>, Duration)>,
+        Json(_body): Json<Value>,
+    ) -> Response {
         hits.fetch_add(1, Ordering::SeqCst);
         if !delay.is_zero() {
             tokio::time::sleep(delay).await;
@@ -187,11 +190,8 @@ fn state_for(
     small_extra: &str,
     cache: Arc<LayaPolicyCache>,
 ) -> AppState {
-    let router = RouterService::new(
-        catalog(normal, small, small_extra),
-        Duration::from_secs(1),
-    )
-    .expect("router builds");
+    let router = RouterService::new(catalog(normal, small, small_extra), Duration::from_secs(1))
+        .expect("router builds");
     let laya = Arc::new(LayaClient::from_config(&config));
     AppState::with_deps(
         config,
@@ -406,7 +406,10 @@ async fn a_busy_small_host_skips_the_classifier() {
     });
     let deadline = Instant::now() + Duration::from_secs(5);
     while small.hits() == 0 {
-        assert!(Instant::now() < deadline, "the small host was never occupied");
+        assert!(
+            Instant::now() < deadline,
+            "the small host was never occupied"
+        );
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
 

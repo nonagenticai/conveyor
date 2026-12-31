@@ -138,7 +138,11 @@ async fn a_class_that_loses_to_its_control_returns_to_shadow() {
         PolicyMode::Shadow,
         "a losing class returns to shadow and keeps recording"
     );
-    assert_ne!(backed_off.mode, PolicyMode::Off, "shadow is not the off kill switch");
+    assert_ne!(
+        backed_off.mode,
+        PolicyMode::Off,
+        "shadow is not the off kill switch"
+    );
     assert!(!backed_off.enabled);
     assert_eq!(backed_off.version, previous.version + 1);
     assert_eq!(backed_off.evidence["backoff"], json!(true));

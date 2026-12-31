@@ -103,10 +103,7 @@ fn probabilities(choices: [&str; 3], chosen: &str, probability: f64) -> Value {
     Value::Object(map)
 }
 
-fn answer(
-    difficulty: (&str, f64),
-    work_kind: (&str, f64),
-) -> GateAnswer {
+fn answer(difficulty: (&str, f64), work_kind: (&str, f64)) -> GateAnswer {
     let (difficulty_choice, difficulty_probability) = difficulty;
     let (work_kind_choice, work_kind_probability) = work_kind;
     parse_gate_answer(&json!({

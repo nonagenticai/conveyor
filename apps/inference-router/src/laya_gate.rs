@@ -110,15 +110,18 @@ fn evaluation(
 /// Whether any message carries an image part: an image can never be answered by the text-only
 /// small model.
 fn request_has_image(request: &ChatCompletionRequest) -> bool {
-    request.messages.iter().any(|message| match &message.content {
-        Value::Array(parts) => parts.iter().any(|part| {
-            matches!(
-                part.get("type").and_then(Value::as_str),
-                Some("image_url" | "image" | "input_image")
-            )
-        }),
-        _ => false,
-    })
+    request
+        .messages
+        .iter()
+        .any(|message| match &message.content {
+            Value::Array(parts) => parts.iter().any(|part| {
+                matches!(
+                    part.get("type").and_then(Value::as_str),
+                    Some("image_url" | "image" | "input_image")
+                )
+            }),
+            _ => false,
+        })
 }
 
 /// Whether the request asks for a structured output format (JSON object or JSON schema).
@@ -151,7 +154,11 @@ fn score_json(answer: &GateAnswer) -> Value {
 /// has no free slot) or `cannot_fit` (prompt, margin and answer budget exceed the small model's
 /// known context window). `None` means the fixed rules allow the request to be classified.
 fn prefilter_reason(state: &AppState, request: &ChatCompletionRequest) -> Option<&'static str> {
-    if request.tools.as_ref().is_some_and(|tools| !tools.is_empty()) {
+    if request
+        .tools
+        .as_ref()
+        .is_some_and(|tools| !tools.is_empty())
+    {
         return Some("tools");
     }
     if request_has_image(request) {
@@ -375,11 +382,9 @@ async fn evaluate_for_policy(run: &GateRun<'_>) -> Option<GateEvaluation> {
     }
 
     let client = run.state.deps().laya.as_ref();
-    let Some(fields) = laya::build_gate_fields(
-        request,
-        client.max_state_chars(),
-        client.max_state_tokens(),
-    ) else {
+    let Some(fields) =
+        laya::build_gate_fields(request, client.max_state_chars(), client.max_state_tokens())
+    else {
         let decision = run.stay("no_text");
         run.emit(&decision, "stay_normal");
         run.record(false, "no_text", 0, None).await;
@@ -484,7 +489,8 @@ async fn evaluate_for_policy(run: &GateRun<'_>) -> Option<GateEvaluation> {
     if run.shadow {
         // Shadow records the classifier's scores and added delay; it never reroutes.
         let decision = run.stay("shadow");
-        run.record(false, "shadow", added_delay_ms, Some(scores)).await;
+        run.record(false, "shadow", added_delay_ms, Some(scores))
+            .await;
         return Some(evaluation(
             decision,
             None,
@@ -504,7 +510,8 @@ async fn evaluate_for_policy(run: &GateRun<'_>) -> Option<GateEvaluation> {
     ) {
         let decision = run.stay(reason);
         run.emit(&decision, "stay_normal");
-        run.record(false, reason, added_delay_ms, Some(scores)).await;
+        run.record(false, reason, added_delay_ms, Some(scores))
+            .await;
         emit_state_truncated(run.traffic_class, truncated);
         return Some(evaluation(
             decision,
