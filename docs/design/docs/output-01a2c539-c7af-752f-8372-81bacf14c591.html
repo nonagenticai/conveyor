@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>2013-THE-RESEARCHER-TOOL-SCHEMAS — Definition of done · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="2" data-provenance-hash="62ff4425e16c923a593dbc5454af123da0d5643780a8391acd93c7a35d720336" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c58b-ab09-73f6-85dd-f2c91abc67e8" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>62ff4425e16c923a593dbc5454af123da0d5643780a8391acd93c7a35d720336</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c58b-ab09-73f6-85dd-f2c91abc67e8</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Definition of done — 2013-THE-RESEARCHER-TOOL-SCHEMAS</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Scenario</th><th>Behaviour</th><th>Test</th><th>On 2026-12-30</th></tr></thead><tbody>
+<tr><td><code>TOOLSCHEMA.1</code></td><td>every researcher tool carries its registered action's input schema</td><td><code>crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas</code></td><td>passed in a recorded CI run</td></tr>
+<tr><td><code>TOOLSCHEMA.2</code></td><td>the seven schemas are closed objects</td><td><code>crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas</code></td><td>passed in a recorded CI run</td></tr>
+<tr><td><code>TOOLSCHEMA.3</code></td><td>a tool name outside the seven is refused before dispatch</td><td><code>crates/actions/tests/agent_run.rs::the_executor_refuses_a_tool_outside_the_research_surface</code></td><td>not proved yet</td></tr>
+<tr><td><code>TOOLSCHEMA.4</code></td><td>the actions accept a valid input and refuse a malformed one</td><td><code>crates/actions/tests/research_evidence.rs::every_researcher_action_accepts_a_valid_input_and_refuses_a_malformed_one</code></td><td>not proved yet</td></tr>
+<tr><td><code>BOARDREPAIR.1</code></td><td>a charter replay on a derived uppercase key heals the missing board</td><td><code>crates/actions/tests/development_project.rs::charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key</code></td><td>not proved yet</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<p>A recorded CI run at the merge commit in which every test above passed.</p>
+<p>So far, CI run 52672690626 succeeded at <code>ccadabac0b9fcf760b311d175358786bdd0d6c0a</code> and executed the test for TOOLSCHEMA.1 and TOOLSCHEMA.2. The tests for the other three are added by pull request #4589 for issue #4583, which was open and not merged on 2026-12-30. They count only when a run at its merge commit is recorded.</p>
+<h2>Repo gate</h2>
+<p>The checks of pull request #4589. Not complete on 2026-12-30.</p>
+<h2>Merge and closure</h2>
+<p>Not reached on 2026-12-30. Still to do: merge, deploy, charter replay, cards and work packages, their card_done gates, acceptance, closure review and closure gate. The project had no work packages, because it had no board.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>#2013 the researcher tool schemas are the actions closed schemas · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

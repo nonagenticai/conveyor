@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — REMED — Every live tranche is work-authorised automatically while closure stays sequential and owner-decided · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — REMED — Every live tranche is work-authorised automatically while closure stays sequential and owner-decided</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>REMED — Every live tranche is work-authorised automatically while closure stays sequential and owner-decided</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2cafb-8151-7139-a24d-9d3a4a23f079:REMED</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As programme owner, I want every non-retired tranche to be work-authorised automatically while closure advances sequentially by an owner decision through the engine and blocking gates, so that all live tranches 0–13 can proceed in parallel without weakening the sequential closure record.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>@verify=UNLOCK.1 · UNLOCK.1 work in tranches 0 to 13 starts in parallel and a retired tranche is refused · Given a programme with tranches 0–13 in planned or authorised state and tranches 14–17 retired · When a project in any non-retired tranche is activated and started, its work package is checked by the sequencing gate, and a project in a retired tranche is submitted · Then every non-retired tranche&#x27;s work is admitted without a per-tranche authorisation gate; the retired tranche&#x27;s work is refused</li>
+<li>@verify=UNLOCK.2 · UNLOCK.2 an out-of-turn tranche close and a close without an owner decision are refused in the engine · Given tranches 1–13 unclosed and a higher-numbered unclosed tranche holding a review · When a close review or authorisation is invoked over HTTP or MCP for the higher tranche, and a close decision is invoked without a person&#x27;s decision · Then the out-of-turn close is refused naming the lowest unclosed tranche; the close without a person&#x27;s decision is refused</li>
+<li>@verify=UNLOCK.3 · UNLOCK.3 a receipt at an accepted ancestor sha passes while a non-ancestor or pre-floor sha is refused · Given a review whose accepted snapshot sha is an ancestor of main and at or after the tranche&#x27;s round floor, with every member receipt green at that sha · When the tranche exit gate and the engine review path judge the review · Then the exit gate passes and the review is accepted without requiring the tip of main; a snapshot sha that is not an ancestor of main or is before the round floor is refused</li>
+<li>@verify=UNLOCK.4 · UNLOCK.4 a failing or unknown gate fails the CI check and a clean project passes · Given a fixture project whose nine gates all pass and a second project with one gate FAIL or UNKNOWN · When the CI gate entry point runs the G1–G9 evaluation for both projects · Then the clean project passes and the failing or unknown project fails the gate with the failing gate named</li>
+<li>@verify=UNLOCK.5 · UNLOCK.5 a prerequisite that is only closed or archived is refused and a FULLY DONE prerequisite is accepted · Given a project depending on a prerequisite project that is closed or archived but not FULLY DONE, and a second prerequisite that is FULLY DONE · When the dependent project is started through the engine · Then the closed or archived prerequisite is refused and the FULLY DONE prerequisite is accepted</li>
+<li>@verify=UNLOCK.6 · UNLOCK.6 tranche 13 closes with retired tranches 14–17 after it · Given tranches 0–12 not blocking, tranche 13 in review, and tranches 14–17 retired · When a close review is recorded for tranche 13 · Then the close is accepted and no TrancheCloseNotTerminal refusal is returned; a live later tranche still refuses the terminal close</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open prerequisite: #4266 is the tracking issue that names this missing REMED work package, which this change adds; the other links are related issues (#4672, #4673, #4626, #4616, #4597 open). No open pull request lists these files (open PRs read 2026-12-31). No branch exists yet; the issue carries no claim.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: all live tranches 0–13 can proceed in parallel without weakening the sequential closure record.</li>
+<li>estimable · met · Baseline: main at d24dd91e86, the baseline that the issue names, measured 2026-12-31. The main files are listed here; #4677 names the functions, scripts and tests in its References and Parts text.</li>
+<li>small · met · One tranche-authorisation model change across the store/actions programme gate, the sequencing scripts, the exit gate and the nine-gate CI wiring, with tests in existing files; no migration, no new action, one branch, one pull request.</li>
+<li>testable · met · 6 scenarios, each with its own @verify id and a named test in #4677.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>unlock-1-work-in-tranches-0-to-13-starts-in-parallel-and-a-retired-tranche-is-refused · open · no evidence</li>
+<li>unlock-2-an-out-of-turn-tranche-close-and-a-close-without-an-owner-decision-are-refused-in-the-engine · open · no evidence</li>
+<li>unlock-3-a-receipt-at-an-accepted-ancestor-sha-passes-while-a-non-ancestor-or-pre-floor-sha-is-refused · open · no evidence</li>
+<li>unlock-4-a-failing-or-unknown-gate-fails-the-ci-check-and-a-clean-project-passes · open · no evidence</li>
+<li>unlock-5-a-prerequisite-that-is-only-closed-or-archived-is-refused-and-a-fully-done-prerequisite-is-accepted · open · no evidence</li>
+<li>unlock-6-tranche-13-closes-with-retired-tranches-14-17-after-it · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2cafb-8151-7139-a24d-9d3a4a23f079:REMED</code>).</p>
+    </main>
+  </body>
+</html>

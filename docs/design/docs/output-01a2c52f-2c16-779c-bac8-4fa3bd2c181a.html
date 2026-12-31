@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>WEBSITE-PROSPECTS — evidence · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="6f31605182fe471691c6823330ee0557c290f75f65b79b3e76a32cd8b70c74ce" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c57d-7d4a-76f9-bff5-0b5c9c0db0cd" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6f31605182fe471691c6823330ee0557c290f75f65b79b3e76a32cd8b70c74ce</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c57d-7d4a-76f9-bff5-0b5c9c0db0cd</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Evidence — WEBSITE-PROSPECTS</h1>
+<h2>Claim</h2>
+<p>The nine Rust tests that prove the CRM write path and typed lead links passed in CI at commit bded11bbf2.</p>
+<h2>Evidence</h2>
+<p>CI run 52526366282 (success, merge group, commit bded11bbf2ad623bb4795051c840d6cbc58665a5, 2026-12-29). Its log carries a nextest PASS line for each of these tests:</p>
+<ul>
+<li><code>crates/actions/tests/crm_write_path.rs::a_crm_project_board_carries_the_five_lanes_and_admits_a_lead_move</code></li>
+<li><code>crates/actions/tests/crm_write_path.rs::a_captured_lead_records_its_source_email_and_company_name</code></li>
+<li><code>crates/actions/tests/crm_write_path.rs::the_mcp_channel_admits_the_capture_grant_and_refuses_anything_wider</code></li>
+<li><code>crates/actions/tests/crm_write_path.rs::the_licence_token_is_the_mcp_channel_for_app_conveyor</code></li>
+<li><code>crates/actions/tests/crm_write_path.rs::a_connector_creates_a_prospect_and_reads_it_back_once</code></li>
+<li><code>crates/actions/tests/board_satellites.rs::the_crm_vocabulary_creates_cards_and_moves_a_lead</code></li>
+<li><code>crates/actions/tests/crm_typed_links.rs::crml_1_typed_lead_links_round_trip_and_refusals</code></li>
+<li><code>crates/actions/tests/crm_typed_links.rs::crml_1_cross_tenant_link_is_refused</code></li>
+<li><code>crates/actions/tests/crm_typed_links.rs::crml_2_opportunity_validates_typed_lead_links</code></li>
+</ul>
+<h2>Verification</h2>
+<p>Read the run's log and search for the test names. The recorded pin on branch <code>issue/4451-t0-closeout</code> (<code>docs/evidence/rework/WEBSITE-PROSPECTS/ci-evidence.json</code>) binds the same tests to file digests; <code>python3 -I scripts/verify-project.py --ci-evidence-pin WEBSITE-PROSPECTS</code> checks it.</p>
+<h2>Links</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/WEBSITE-PROSPECTS.toml</code></li>
+<li>Decision record: <code>docs/decisions/0039-website-prospects-decision-record.md</code></li>
+<li>Published epic: document <code>01a2759c-7411-7649-a805-2b907fe2e422</code></li>
+</ul>
+<h2>Gap</h2>
+<ul>
+<li>The pin is not on <code>main</code> yet.</li>
+<li><code>docs/evidence/rework/WEBSITE-PROSPECTS/scenario-runs.json</code> records ten passes, but for scenarios 1 to 9 the command only checks that the Rust test exists and is not ignored. It does not run the test. The CI run above is the execution evidence.</li>
+<li>The four job runs on the two work-package cards (2026-12-29) are marked succeeded, lasted about two seconds and have no recorded steps. They are not evidence that a scenario ran.</li>
+<li>No live website submission was measured for this document.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Website prospects · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

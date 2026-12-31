@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Context Diagram — T7 Operations (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-context-diagram" data-provenance-version="1" data-provenance-hash="62fea11cf8c7fc38c4b52d2b899efd54f962c5f2ff6b7f7261ead17dacb46c0f" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c2a9-1aca-712e-817b-28cba6e54074" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>project-context-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>62fea11cf8c7fc38c4b52d2b899efd54f962c5f2ff6b7f7261ead17dacb46c0f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c2a9-1aca-712e-817b-28cba6e54074</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Project Context Diagram — T7 Operations (Phase E)</h1>
+<h2>Context</h2>
+<p>T7 Operations (project <code>01a1d039-0d34-7f89-a0be-f3de3c9f540e</code>, key T7) is a V2 slice in tranche 5. Its boundary: T7 — Operations: the five incident actions, the four gated write verbs (restart, scale, rollback, flag-flip), the Kubernetes read family, the host family, the /operations console and the incident card's meta lifecycle. The gate is docs/SPEC_V2.md §12 T7: an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable (Architecture Design — T7, <code>01a2757d-141e-7215-ac99-42232ec44c74</code>; Inception Analysis — T7, <code>01a2757d-1014-708a-a871-e5a32286509f</code>). The live delivery contract <code>01a27ff6-51d2-739e-a567-cbc31aab3464</code> governs the project; the Phase-G review <code>01a27ff7-cf06-7977-a57b-f2817604d413</code> records the relationship <code>compliant</code>.</p>
+<h2>Affected organisation</h2>
+<ul>
+<li><strong>The sponsoring group</strong> — authorises the tranche and the close (stakeholder_map 01a2284f-37cb-71fd-a794-71b0b839e477).</li>
+<li><strong>The SRO</strong> — accountable for the operations capability and the tranche outcome (stakeholder_map 01a2284f-37cb-71fd-a794-71b0b839e477).</li>
+<li><strong>The programme architect (conveyor-e2e)</strong> — owns the T7 record, the Phase A–D set and the acceptance instrument (stakeholder_map 01a2284f-37cb-71fd-a794-71b0b839e477).</li>
+<li><strong>The Architecture Board</strong> — approves the Phase A–D set and the delivery contract (stakeholder_map 01a2284f-37cb-71fd-a794-71b0b839e477).</li>
+<li><strong>The T2 delivery team</strong> — supplies the job, event and audit rows the incident lifecycle writes (stakeholder_map 01a2284f-37cb-71fd-a794-71b0b839e477).</li>
+<li><strong>The T4 delivery team</strong> — supplies the ActionSpec registry, scopes and the destructive effect (stakeholder_map 01a2284f-37cb-71fd-a794-71b0b839e477).</li>
+<li><strong>The T13 delivery team</strong> — owns tools and bindings; an ops asset never widens a tool grant (stakeholder_map 01a2284f-37cb-71fd-a794-71b0b839e477).</li>
+<li><strong>The S12/web team</strong> — owns the /operations screen and its Operations E2E (stakeholder_map 01a2284f-37cb-71fd-a794-71b0b839e477).</li>
+<li><strong>On-call operators and SRE</strong> — open, triage, mitigate, postmortem and resolve incidents; run the gated writes (stakeholder_map 01a2284f-37cb-71fd-a794-71b0b839e477).</li>
+<li><strong>Tenants and incident consumers</strong> — read the incident, the postmortem and the kata candidate (stakeholder_map 01a2284f-37cb-71fd-a794-71b0b839e477).</li>
+</ul>
+<h2>Affected systems</h2>
+<ul>
+<li><strong>The incident lifecycle</strong> — is the (solution_concept 01a23bc7-22b1-7be5-a434-29b7c76e299e).</li>
+<li><strong>The five incident actions (ops.incident, triage, mitigate, postmortem, resolve)</strong> — records (solution_concept 01a23bc7-22b1-7be5-a434-29b7c76e299e).</li>
+<li><strong>The four gated write verbs (restart, scale, rollback, flag-flip)</strong> — writes (solution_concept 01a23bc7-22b1-7be5-a434-29b7c76e299e).</li>
+<li><strong>The destructive-write gate</strong> — refuses (solution_concept 01a23bc7-22b1-7be5-a434-29b7c76e299e).</li>
+<li><strong>The tenant approval policy</strong> — sets the quorum (solution_concept 01a23bc7-22b1-7be5-a434-29b7c76e299e).</li>
+<li><strong>The /operations console</strong> — observes (solution_concept 01a23bc7-22b1-7be5-a434-29b7c76e299e).</li>
+<li><strong>The incident card and meta block</strong> — carries (data_entity_catalog 01a22850-38a8-7b34-ac4b-5f6934c317ce).</li>
+<li><strong>The postmortem asset</strong> — records (data_entity_catalog 01a22850-38a8-7b34-ac4b-5f6934c317ce).</li>
+<li><strong>The dry-run action_invocation row</strong> — proves (data_entity_catalog 01a22850-38a8-7b34-ac4b-5f6934c317ce).</li>
+<li><strong>The Kubernetes API</strong> — serves (solution_concept 01a23bc7-22b1-7be5-a434-29b7c76e299e).</li>
+<li><strong>Postgres 18</strong> — stores (solution_concept 01a23bc7-22b1-7be5-a434-29b7c76e299e).</li>
+<li><strong>The fixed-verb host agent (host_registry destination)</strong> — serves (architecture-design 01a2757d-141e-7215-ac99-42232ec44c74).</li>
+</ul>
+<p>Sources: stakeholder_map <code>01a2284f-37cb-71fd-a794-71b0b839e477</code>; solution_concept <code>01a23bc7-22b1-7be5-a434-29b7c76e299e</code>; data_entity_catalog <code>01a22850-38a8-7b34-ac4b-5f6934c317ce</code>; technology_standards <code>01a22850-6bc7-7a84-8a4c-9333953439a7</code>; closure review <code>01a2a344-84ab-767c-b26d-999a5583661d</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Operations · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

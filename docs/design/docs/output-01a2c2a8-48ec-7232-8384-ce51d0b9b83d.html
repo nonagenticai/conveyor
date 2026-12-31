@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Candidate Solutions — T7 Operations (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="candidate-solutions" data-provenance-version="1" data-provenance-hash="473560c2e33e4d41c36aafa4685fcb30b6be2be3c34c1b14ef7985cbb05c63e3" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c2a8-6c73-7f03-a599-dbd95b40cf93" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>candidate-solutions</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>473560c2e33e4d41c36aafa4685fcb30b6be2be3c34c1b14ef7985cbb05c63e3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c2a8-6c73-7f03-a599-dbd95b40cf93</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Candidate Solutions Catalog — T7 Operations (Phase E)</h1>
+<h2>Candidates</h2>
+<ul>
+<li><strong>OPT-01 Five incident actions over the incident card.</strong> ops.incident, ops.triage, ops.mitigate, ops.postmortem, ops.resolve over the incident card's meta block, reusing S06's approvals and S05's cards and comments. Capabilities: Incident intake, Triage and runbooks, Mitigation, Postmortem and kata. Work package: WBS 01a22214-5780-780f-9424-3dd00c0aaf79, 01a22214-5783-7d9a-858d-df7627e81f50, 01a22214-578d-7a38-85bb-af59ed8216aa. Criteria: one record: pass — the incident is a card with meta, no second store; gate: pass — named by ops.rs tests and the 2026-12-21 live proof; reuse: pass — S06 approvals, S05 cards. Sources: requirements_catalog 01a2284f-9f75-7ed0-9069-c0709596c157 R1–R3, architecture-design 01a2757d-141e-7215-ac99-42232ec44c74.</li>
+<li><strong>OPT-02 Four write verbs behind the destructive gate.</strong> restart, scale, rollback and flag-flip each behind an approval naming the exact operation, a recorded dry run and dual control; the tenant approval policy sets the quorum and a one-decision ops gate is refused. Capabilities: Gated writes, Mitigation. Work package: WBS 01a22214-5786-7e64-8923-b8ac9eb99008, 01a22214-578a-7060-be05-258dc32b6f18. Criteria: refuse: pass — a_destructive_call_without_approval_is_refused; every_destructive_action_refuses_without_an_approval; quorum: pass — the_tenant_policy_sets_the_quorum; read-back: pass — the_four_write_verbs_are_callable_and_read_back. Sources: requirements_catalog 01a2284f-9f75-7ed0-9069-c0709596c157 R4–R6, R8, driver_goal_objective 01a2284f-6b26-7441-9cf2-d327858fa5f5 D2/G2.</li>
+<li><strong>OPT-03 Fixed-verb host agent and the worker's service-account token.</strong> A fixed-verb host agent whose destination comes from host_registry (never the caller); reads through the worker's service-account token with closed inputs (namespace and label selector, never a URL). Capabilities: Operations, Operations console. Work package: WBS 01a22214-5790-7b32-9da0-513a3cbf2af3. Criteria: closed-inputs: pass — namespace and selector only; host: pass — the_restart_reads_back; host_registry destination. Sources: architecture-design 01a2757d-141e-7215-ac99-42232ec44c74, technology_standards 01a22850-6bc7-7a84-8a4c-9333953439a7.</li>
+</ul>
+<h2>Criteria</h2>
+<ul>
+<li>one card and one timestamp per state (no second incident store)</li>
+<li>a destructive write refused before the cluster without the tenant's configured approvals, a dry run and dual control</li>
+<li>the four write verbs callable and each read back; an undeclared verb refused</li>
+<li>the tenant approval policy sets the quorum; a one-decision ops gate refused</li>
+<li>the gate clauses proved by the executed suite (31 tests) and the 2026-12-21 live proof on the live cluster</li>
+</ul>
+<h2>Options rejected</h2>
+<ul>
+<li><strong>OPT-REJ-01 A second ops service or separate incident store.</strong> A dedicated operations service and incident table — rejected: reuse S06 approvals and cards; the incident is a card with meta (Inception Analysis — T7). Source: inception 01a2757d-1014-708a-a871-e5a32286509f.</li>
+<li><strong>OPT-REJ-02 A generic command path for bare-metal hosts.</strong> A generic shell/command transport to hosts — rejected: the fixed-verb host agent is chosen for bare-metal; the destination comes from host_registry, never from the caller (Architecture Analysis — T7). Source: architecture-analysis 01a2758c-e0bb-7232-b0a2-9030fbac9bb1.</li>
+<li><strong>OPT-REJ-03 A write that degrades when approval is missing.</strong> Allow an unapproved write to proceed read-only or record-only — rejected: the destructive gate refuses before the cluster; the write never degrades (Inception Analysis — T7 Risks). Source: inception 01a2757d-1014-708a-a871-e5a32286509f.</li>
+<li><strong>OPT-REJ-04 One-decision ops gate.</strong> A single approval without dual control or a dry run — rejected: the tenant's approval policy is the quorum floor; a one-decision ops gate is refused (D2, R5, R8). Source: requirements_catalog 01a2284f-9f75-7ed0-9069-c0709596c157 R5, R8.</li>
+<li><strong>OPT-REJ-05 Ops verbs as tenant-bound toolkit operations now.</strong> Route the ops verbs through the T13 broker as tenant-bound toolkit operations in this slice — rejected: the direction v1-p102-2 names; recorded as the gap the design states rather than claims as done (architecture-design ## Decisions). Source: architecture-design 01a2757d-141e-7215-ac99-42232ec44c74 ## Decisions.</li>
+</ul>
+<p>Sources: requirements_catalog <code>01a2284f-9f75-7ed0-9069-c0709596c157</code>; driver_goal_objective <code>01a2284f-6b26-7441-9cf2-d327858fa5f5</code>; architecture-analysis <code>01a2758c-e0bb-7232-b0a2-9030fbac9bb1</code>; architecture-design <code>01a2757d-141e-7215-ac99-42232ec44c74</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Operations · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

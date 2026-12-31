@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — T1 — The in-flight portfolio is read with a fixed number of statements · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — T1 — The in-flight portfolio is read with a fixed number of statements</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>T1 — The in-flight portfolio is read with a fixed number of statements</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c8be-d435-7613-b1f4-2e111e9e8828:T1</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As person who opens / or /portfolio, I want the in-flight portfolio to be read with a fixed number of database statements, so that the page shows its data within 20 s, also over a slow database link.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 4 row(s)</p>
+<ul>
+<li>@verify=INFLIGHTREADS.1 · INFLIGHTREADS.1 the number of statements does not grow with the number of work packages · Given a small tenant and a large tenant, both with specs, approved gates and cited steps, runs and certificates · When portfolio.in_flight is invoked for each tenant · Then both invocations send the same number of database statements</li>
+<li>@verify=INFLIGHTREADS.2 · INFLIGHTREADS.2 the number of round trips stays fixed for a tenant with many cards · Given a tenant with more than 1,000 work packages and further cards that are not work packages; work packages with several scenarios and several cited evidence objects · When the progress document is read · Then at most 14 database statements are sent; no statement is repeated for a further group of ids</li>
+<li>@verify=INFLIGHTREADS.3 · INFLIGHTREADS.3 the action&#x27;s and the snapshot&#x27;s progress documents equal the recorded ones · Given the fixture with specs, approved gates, cited evidence, and unproven and inconsistent cards · When the progress document is read for the action and for the published snapshot · Then each document is byte-identical to the one recorded from the baseline for that path</li>
+<li>@verify=INFLIGHTREADS.4 · INFLIGHTREADS.4 another tenant&#x27;s rows never count · Given two tenants with work packages, and a gate in the first tenant that cites a run, a step and a certificate of the second · When each tenant&#x27;s progress document is read as the runtime role · Then each document names only that tenant&#x27;s rows; the cited rows of the other tenant verify no scenario</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: the issue lists only related issues. #4591 changes the same file; the branch starts from a main that contains it, or merges it in.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: the page shows its data within 20 s, also over a slow database link.</li>
+<li>estimable · met · Baseline: main at 89dd5daa08, the baseline that the issue names. The main files are listed here; these are all files that #4641 names to change.</li>
+<li>small · met · Five set-based statements replace the reads per card; no action schema, client, migration or policy change, one pull request.</li>
+<li>testable · met · 4 scenarios, each with its own @verify id and a named test in #4641.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 4 row(s)</p>
+<ul>
+<li>inflightreads-1-the-number-of-statements-does-not-grow-with-the-number-of-work-packages · open · no evidence</li>
+<li>inflightreads-2-the-number-of-round-trips-stays-fixed-for-a-tenant-with-many-cards · open · no evidence</li>
+<li>inflightreads-3-the-action-s-and-the-snapshot-s-progress-documents-equal-the-recorded-ones · open · no evidence</li>
+<li>inflightreads-4-another-tenant-s-rows-never-count · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c8be-d435-7613-b1f4-2e111e9e8828:T1</code>).</p>
+    </main>
+  </body>
+</html>

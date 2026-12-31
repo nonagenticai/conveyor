@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>M0 — Evidence · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="08d4b4afbb276ec0fd3d3408a75973578f15e4156c00fb4a9502da2ef3085e3f" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c52c-0a66-72f5-9f39-c4a7c47849ed" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>08d4b4afbb276ec0fd3d3408a75973578f15e4156c00fb4a9502da2ef3085e3f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c52c-0a66-72f5-9f39-c4a7c47849ed</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>M0 — Evidence</h1>
+<h2>Claim</h2>
+<p>The merqi registration definition set and its decision register are on main, and M0's governance record exists. M0 is not accepted and not closed.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Definition set: <code>docs/plans/merqi/M0/</code>, landed by pull request 1517 and revised by 2058 and 1937. Decision register: <code>docs/plans/merqi/M0/decisions/DECISION-REGISTER.md</code>; each of D1–D10 names its owner and outcome. D3 is recorded as amended, with no decision date.</li>
+<li>Tranche-14 review <code>01a27956-49c7-70ef-96a9-f24b3e79e6a3</code>: decision <code>continue</code>, 2026-12-15.</li>
+<li>Scenario commands run on 2026-12-30 at main commit <code>319d1518d3399eda53ca700e7596d9f72dfc899c</code>: M0.1, M0.2 and M0.3 each exited 0, and <code>check-m0-definition-set-gate.py --self-test</code> exited 0.</li>
+<li>Approved baselines: scope <code>01a2c1c7-2b2a-7664-9119-338958b35567</code>, schedule <code>01a2c1c7-4ae3-734a-b952-45beb653b16f</code>, cost <code>01a2c1c7-6c21-786e-ad74-d1cafd263ae3</code>.</li>
+<li>Delivery contract <code>01a2c217-438c-761f-9e14-048b06fea77d</code>: live. Phase-G compliance review <code>01a2c217-6d72-7894-ab18-c4401d065656</code>: level compliant, with open deviations recorded in its findings.</li>
+<li>Benefit profile B-M0 <code>01a2c1a4-8c08-7247-9d58-5160656ae121</code>: active, baseline 0 of 3 plan work packages accepted, measured 2026-12-29.</li>
+</ul>
+<h2>Verification</h2>
+<p>From the repository root, run <code>bash scripts/ci/tests/m0_acceptance_proof.sh</code> and <code>python3 -I scripts/check-m0-definition-set-gate.py --self-test</code>. Both print <code>ok:</code> lines and exit 0 when the claims about the repository hold. M0.3 only checks that the named Rust test is defined and not ignored; the test itself runs in CI.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/merqi/M0-programme-registration.md</code></li>
+<li>Acceptance manifest: <code>acceptance/programme/M0.toml</code></li>
+<li>Closure review: document <code>01a2c201-3f3c-76b6-a9e0-86fa81180566</code> (decision: hold)</li>
+<li>Work-package anchors: issues 3905, 3906 and 3907</li>
+</ul>
+<h2>Gap</h2>
+<ul>
+<li>No plan work package is accepted, and the deliverable is open.</li>
+<li>The run rows keyed to M0.1–M0.3 in the live record carry no executed step. They are not used as proof here.</li>
+<li>The three <code>card_done</code> gates decided on 2026-12-30 were decided by an AI agent through a test login. The owner ruled on 2026-12-30 that they stand. They are not used as proof here, because the runs behind them carry no executed step.</li>
+<li>The benefit has a baseline and no post-transition measurement: the measured count is still 0 of 3.</li>
+<li>No CI-evidence pin at a merge commit exists for M0.</li>
+<li>The registration work package <code>01a26f28-ba7b-73a3-86ab-d510cd46c441</code> was cancelled by mistake and reopened on 2026-12-30. It is open; its definition set and D1–D10 register are on main. Its third criterion also names a D2 <code>Scope::granted_to</code> correction that no file under <code>docs/plans/merqi/</code> mentions.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
