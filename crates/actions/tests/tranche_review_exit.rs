@@ -387,6 +387,7 @@ async fn exit_gate_is_judged_at_the_accepted_snapshot_sha_in_the_engine() {
         (programme, tranche, key, document)
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn close_input(
         pg: &support::Pg,
         seeded: &support::Seeded,
