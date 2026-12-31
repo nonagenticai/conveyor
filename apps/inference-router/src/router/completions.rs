@@ -215,17 +215,20 @@ pub async fn create_chat_completion(
     // first, including the failover attempts and the (future) canary forward. Paid tiers reserve
     // from the licence's paid-only add-on scope; local tiers keep the shared budget.
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
-    if let Err(gate) = admit_budget(&state, &identity, tenant, &request).await {
-        crate::metrics::record_unrouted("budget");
-        crate::metrics::record_router_pre_dispatch(
-            "buffered",
-            "budget_refused",
-            pre_dispatch_started.elapsed(),
-        );
-        let refusal = budget_refusal(&gate);
-        refusal.log(&request.model, effective.tenant_id.as_deref(), None);
-        return refusal.into_response();
-    }
+    let gate = match admit_budget(&state, &identity, tenant, &request).await {
+        Ok(gate) => gate,
+        Err(gate) => {
+            crate::metrics::record_unrouted("budget");
+            crate::metrics::record_router_pre_dispatch(
+                "buffered",
+                "budget_refused",
+                pre_dispatch_started.elapsed(),
+            );
+            let refusal = budget_refusal(&gate);
+            refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+            return refusal.into_response();
+        }
+    };
     crate::metrics::record_router_pre_dispatch(
         "buffered",
         "admitted",
@@ -385,7 +388,7 @@ async fn admit_budget(
     identity: &CallerIdentity,
     tenant: &str,
     request: &ChatCompletionRequest,
-) -> Result<(), crate::billing::GateDecision> {
+) -> Result<crate::billing::GateDecision, crate::billing::GateDecision> {
     let estimated = estimate_tokens(request);
     if crate::tiers::PaidTier::from_model(&request.model).is_some() {
         let Some(addon) = identity.active_paid_addon() else {
@@ -409,13 +412,13 @@ async fn admit_budget(
         if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
             return Err(gate);
         }
-        return Ok(());
+        return Ok(gate);
     }
     let gate = state.deps().budget.reserve(tenant, estimated).await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
         return Err(gate);
     }
-    Ok(())
+    Ok(gate)
 }
 
 /// The measured 429 body: FastAPI wraps the detail, and the detail carries the numbers so the
@@ -1300,17 +1303,20 @@ async fn stream_completion(
         return refusal.into_response();
     }
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
-    if let Err(gate) = admit_budget(&state, &identity, tenant, &request).await {
-        crate::metrics::record_unrouted("budget");
-        crate::metrics::record_router_pre_dispatch(
-            "stream",
-            "budget_refused",
-            pre_dispatch_started.elapsed(),
-        );
-        let refusal = budget_refusal(&gate);
-        refusal.log(&request.model, effective.tenant_id.as_deref(), None);
-        return refusal.into_response();
-    }
+    let gate = match admit_budget(&state, &identity, tenant, &request).await {
+        Ok(gate) => gate,
+        Err(gate) => {
+            crate::metrics::record_unrouted("budget");
+            crate::metrics::record_router_pre_dispatch(
+                "stream",
+                "budget_refused",
+                pre_dispatch_started.elapsed(),
+            );
+            let refusal = budget_refusal(&gate);
+            refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+            return refusal.into_response();
+        }
+    };
     crate::metrics::record_router_pre_dispatch(
         "stream",
         "admitted",
