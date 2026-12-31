@@ -721,6 +721,33 @@ async fn serve_one(router: Router) -> StatusCode {
     serve_one_as(router, Some(ATTRIBUTABLE_TENANT)).await
 }
 
+/// A verified licence with a paid entitlement and a blank identifier: a priced provider needs the
+/// first, and the unlicensed family counts the second.
+async fn stub_blank_licence() -> std::net::SocketAddr {
+    let app = Router::new().route(
+        "/license/introspect",
+        post(|| async {
+            axum::Json(json!({
+                "active": true,
+                "tenant_id": ATTRIBUTABLE_TENANT,
+                "license_id": "",
+                "app": {"key": "inference-router"},
+                "plan": {"code": "paid", "entitlements": ["inference-router:large"]},
+            }))
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind licences");
+    let address = listener.local_addr().expect("address");
+    tokio::spawn(async move {
+        axum::serve(listener, app)
+            .await
+            .expect("licences stub serves")
+    });
+    address
+}
+
 /// The alert-keyed USD family must actually carry the catalog price, not the fixed zero the first
 /// port wired in: 7 prompt + 3 completion tokens at 1,000,000 per million is 10 USD. The provider
 /// is priced, so it cannot be `customer_eligible` (a boot refusal), and its name is unique to this
@@ -736,15 +763,25 @@ async fn the_unlicensed_usd_family_carries_the_catalog_price() {
     // The trio is booked before the XADD, so the default (delivering-nothing) deps still record it.
     preseed(&[]);
     let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
-    let state = AppState::with_deps(
-        Config::from_lookup(|_| None).expect("defaults"),
-        router,
-        AppDeps::default(),
-    );
-    assert_eq!(
-        serve_one_as(api_router(state), Some(ATTRIBUTABLE_TENANT)).await,
-        StatusCode::OK
-    );
+    let introspect = format!("http://{}/license/introspect", stub_blank_licence().await);
+    let config = Config::from_lookup(move |key| match key {
+        "INFERENCE_ROUTER_INTROSPECT_MODE" => Some("enforce".to_owned()),
+        "INFERENCE_ROUTER_LICENSE_INTROSPECT_URL" => Some(introspect.clone()),
+        _ => None,
+    })
+    .expect("config");
+    let state = AppState::with_deps(config, router, AppDeps::default());
+    let answer = api_router(state)
+        .oneshot(
+            Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("authorization", format!("Bearer {}", "a".repeat(43)))
+                .body(completion())
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    assert_eq!(answer.status(), StatusCode::OK);
 
     let body = scrape().await;
     assert_eq!(

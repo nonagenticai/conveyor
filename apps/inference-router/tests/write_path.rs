@@ -188,7 +188,8 @@ fn attributed_request() -> Body {
 
 /// A catalog price is what the event bills, at the reference's fixed 8 decimals: 7 prompt + 3
 /// completion tokens at 1,000,000 per million is 10 USD. The provider is priced, so it cannot be
-/// `customer_eligible` (the catalog refuses a priced customer-eligible provider at boot).
+/// `customer_eligible` (the catalog refuses a priced customer-eligible provider at boot), and its
+/// caller needs a paid entitlement.
 #[tokio::test]
 async fn a_priced_provider_is_billed_at_its_catalog_rate() {
     let address = stub_provider().await;
@@ -198,8 +199,23 @@ async fn a_priced_provider_is_billed_at_its_catalog_rate() {
     .expect("catalog");
     let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
     let recorder = Arc::new(Recorder::default());
+    let licences = stub_licence(json!({
+        "active": true,
+        "tenant_id": CALLER_TENANT,
+        "license_id": "00000000-0000-4000-8000-0000000000c1",
+        "app": {"key": "inference-router"},
+        "plan": {"code": "paid", "entitlements": ["inference-router:large"]},
+    }))
+    .await;
+    let introspect = format!("http://{licences}/license/introspect");
+    let config = Config::from_lookup(move |key| match key {
+        "INFERENCE_ROUTER_INTROSPECT_MODE" => Some("enforce".to_owned()),
+        "INFERENCE_ROUTER_LICENSE_INTROSPECT_URL" => Some(introspect.clone()),
+        _ => None,
+    })
+    .expect("config");
     let state = AppState::with_deps(
-        Config::from_lookup(|_| None).expect("defaults"),
+        config,
         router,
         AppDeps {
             cost: recorder.clone(),
@@ -211,7 +227,7 @@ async fn a_priced_provider_is_billed_at_its_catalog_rate() {
         .oneshot(
             Request::post("/api/chat/completions")
                 .header("content-type", "application/json")
-                .header("x-tenant-id", "00000000-0000-4000-8000-0000000000a1")
+                .header("authorization", format!("Bearer {LICENCE_TOKEN}"))
                 .body(attributed_request())
                 .expect("request"),
         )
@@ -1086,14 +1102,18 @@ const DELEGATING_SUBJECT: &str = "8382f0b3-c082-4f97-8d47-120ce5a18e05";
 const OTHER_SUBJECT: &str = "01a0dd02-d324-77bb-acd8-7c31fb6e95ec";
 
 async fn stub_licences(subject: &str) -> std::net::SocketAddr {
-    let payload = json!({
+    stub_licence(json!({
         "active": true,
         "tenant_id": CALLER_TENANT,
         "license_id": "00000000-0000-4000-8000-0000000000c1",
         "app": {"key": "inference-router"},
         "expires_at": "2030-01-01T00:00:00Z",
         "subject_id": subject,
-    });
+    }))
+    .await
+}
+
+async fn stub_licence(payload: Value) -> std::net::SocketAddr {
     async fn handler(
         axum::extract::State(payload): axum::extract::State<Value>,
     ) -> axum::Json<Value> {

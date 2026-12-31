@@ -261,6 +261,14 @@ impl ProviderEntry {
             || self.overlay.is_some()
     }
 
+    /// Whether the catalog puts a price on this provider's tokens. A key alone does not: a local
+    /// host can want one too.
+    pub fn is_priced(&self) -> bool {
+        self.cost_input_per_1m > 0.0
+            || self.cost_output_per_1m > 0.0
+            || self.cost_cached_input_per_1m.is_some_and(|cost| cost > 0.0)
+    }
+
     /// Every model id this provider advertises: the default (or explicit list) plus alias keys.
     pub fn model_ids(&self) -> Vec<String> {
         let mut ids = if self.models.is_empty() {

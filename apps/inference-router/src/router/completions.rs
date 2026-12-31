@@ -214,8 +214,8 @@ pub async fn create_chat_completion(
     // The pre-spend gate is at ADMISSION: every path that can spend money passes through here
     // first, including the failover attempts and the (future) canary forward.
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
-    let gate = match admit_budget(&state, &headers, &identity, tenant, &request).await {
-        Ok(gate) => gate,
+    let hold = match admit_budget(&state, &headers, &identity, tenant, &request, hops).await {
+        Ok(hold) => hold,
         Err(refusal) => {
             crate::metrics::record_unrouted("budget");
             crate::metrics::record_router_pre_dispatch(
@@ -315,7 +315,7 @@ pub async fn create_chat_completion(
         &request,
         &outcome,
         decision.as_ref(),
-        gate.reservation_id.as_deref(),
+        &hold,
     )
     .await;
     // The quality sample is spawned detached and never awaited: a sample can only lose an
@@ -374,24 +374,22 @@ pub(crate) fn estimate_tokens(request: &ChatCompletionRequest) -> i64 {
     (chars / 4).max(1)
 }
 
-/// The billing budget this request spends: the paid-only one for a paid tier when the add-on is
-/// required, else `None` for the shared one. Admission and the cost event both ask here, so a call
-/// is never reserved from one budget and debited from the other.
-fn budget_scope(
-    config: &crate::config::Config,
-    request: &ChatCompletionRequest,
-) -> Option<&'static str> {
-    (config.paid_addon_required && crate::tiers::PaidTier::from_model(&request.model).is_some())
-        .then_some(crate::billing::PAID_ONLY_SCOPE)
+/// What admission held for one request. The cost event settles exactly this, so a call is never
+/// reserved from one budget and debited from the other.
+#[derive(Clone, Debug)]
+struct Hold {
+    reservation_id: Option<String>,
+    /// The billing budget the call spends; `None` is the shared one.
+    budget_scope: Option<&'static str>,
 }
 
 /// The pre-spend admission for one request.
 ///
-/// With `paid_addon_required`, a paid tier (`large`, `extra-large`) reserves from the licence's
-/// own active paid-only add-on, and only an allowed reservation lets it through: no add-on, a
+/// With `paid_addon_required`, a paid call (`large`, `extra-large`, or a commercial provider named
+/// by pin, model or policy) reserves from the licence's own active paid-only add-on, and only an allowed reservation lets it through: no add-on, a
 /// refusal, a billing outage and a gate that is off all refuse it, in every gate mode. It never
 /// falls back to the shared budget. The add-on is the licence's own, so a call that names another
-/// tenant has none. Local tiers, and every tier when the setting is off, reserve from the shared
+/// tenant has none. Local calls, and every call when the setting is off, reserve from the shared
 /// budget.
 async fn admit_budget(
     state: &AppState,
@@ -399,9 +397,18 @@ async fn admit_budget(
     identity: &CallerIdentity,
     tenant: &str,
     request: &ChatCompletionRequest,
-) -> Result<crate::billing::GateDecision, Refusal> {
+    hops: Option<&[ResolvedHop]>,
+) -> Result<Hold, Refusal> {
     let estimated = estimate_tokens(request);
-    if let Some(scope) = budget_scope(state.config(), request) {
+    let x_provider = headers
+        .get("x-provider")
+        .and_then(|value| value.to_str().ok());
+    let paid = state.config().paid_addon_required
+        && (crate::tiers::PaidTier::from_model(&request.model).is_some()
+            || state
+                .router()
+                .names_commercial_provider(request, x_provider, hops));
+    if paid {
         let no_budget = crate::billing::GateDecision {
             reason: crate::billing::GateReason::NoActiveBudget,
             reservation_id: None,
@@ -416,14 +423,20 @@ async fn admit_budget(
         else {
             return Err(budget_refusal(&no_budget, BUDGET_EXHAUSTED));
         };
-        let scope = crate::billing::PaidScope { scope, license_id };
+        let scope = crate::billing::PaidScope {
+            scope: crate::billing::PAID_ONLY_SCOPE,
+            license_id,
+        };
         let gate = state
             .deps()
             .budget
             .reserve_paid(tenant, estimated, scope)
             .await;
         return if gate.reason == crate::billing::GateReason::Ok {
-            Ok(gate)
+            Ok(Hold {
+                reservation_id: gate.reservation_id,
+                budget_scope: Some(crate::billing::PAID_ONLY_SCOPE),
+            })
         } else {
             Err(budget_refusal(&gate, BUDGET_EXHAUSTED))
         };
@@ -432,7 +445,10 @@ async fn admit_budget(
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
         return Err(budget_refusal(&gate, BUDGET_EXHAUSTED));
     }
-    Ok(gate)
+    Ok(Hold {
+        reservation_id: gate.reservation_id,
+        budget_scope: None,
+    })
 }
 
 const BUDGET_EXHAUSTED: &str = "token budget exhausted for this tenant; the request was refused \
@@ -668,7 +684,7 @@ async fn record(
     request: &ChatCompletionRequest,
     outcome: &CompletionOutcome,
     decision: Option<&PolicyDecision>,
-    reservation_id: Option<&str>,
+    hold: &Hold,
 ) {
     let served_hop = outcome.served_hop.as_ref();
     let mut context = attributed(context, headers, decision, served_hop);
@@ -744,7 +760,7 @@ async fn record(
                 request,
                 attempt,
                 index > 0,
-                (reservation_id, budget_scope(state.config(), request)),
+                hold,
                 state.router().catalog().provider(&attempt.provider),
             ));
         }
@@ -775,7 +791,7 @@ async fn record(
                 request,
                 attempt,
                 index > 0,
-                (reservation_id, budget_scope(state.config(), request)),
+                hold,
                 state.router().catalog().provider(&attempt.provider),
             );
             emit_cost(state, &event).await;
@@ -857,7 +873,7 @@ fn cost_event(
     request: &ChatCompletionRequest,
     attempt: &ProviderAttempt,
     fallback_used: bool,
-    (reservation_id, budget_scope): (Option<&str>, Option<&str>),
+    hold: &Hold,
     catalog_entry: Option<&crate::catalog::ProviderEntry>,
 ) -> CostEvent {
     // Tokens are per ATTEMPT, never the served response's: every attempt spends its own tokens,
@@ -893,8 +909,8 @@ fn cost_event(
         usage_extra: Some(render_usage_extra(context, attempt, usage)),
         // Billing releases a reservation only by its handle; naming it is what stops a
         // settlement draining another caller's hold.
-        reservation_id: reservation_id.map(str::to_owned),
-        budget_scope: budget_scope.map(str::to_owned),
+        reservation_id: hold.reservation_id.clone(),
+        budget_scope: hold.budget_scope.map(str::to_owned),
         project_id: context.project_id.clone(),
         app_id: context.app_id.clone(),
         actor_id: context.actor_id.clone(),
@@ -1248,7 +1264,7 @@ fn spawn_stream_quality_sample(
 /// The trailing fields a never-opened stream's ledger write needs, bundled to keep the helper
 /// inside clippy's argument limit.
 struct UnopenedStreamMeta {
-    reservation_id: Option<String>,
+    hold: Hold,
     started: Instant,
 }
 
@@ -1323,8 +1339,8 @@ async fn stream_completion(
         return refusal.into_response();
     }
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
-    let gate = match admit_budget(&state, &headers, &identity, tenant, &request).await {
-        Ok(gate) => gate,
+    let hold = match admit_budget(&state, &headers, &identity, tenant, &request, hops).await {
+        Ok(hold) => hold,
         Err(refusal) => {
             crate::metrics::record_unrouted("budget");
             crate::metrics::record_router_pre_dispatch(
@@ -1431,7 +1447,7 @@ async fn stream_completion(
                         context,
                         request,
                         outcome.attempts,
-                        gate.reservation_id.clone(),
+                        hold,
                         served,
                         started,
                     )
@@ -1449,10 +1465,7 @@ async fn stream_completion(
                         &request,
                         &outcome.attempts,
                         refusal.status,
-                        UnopenedStreamMeta {
-                            reservation_id: gate.reservation_id.clone(),
-                            started,
-                        },
+                        UnopenedStreamMeta { hold, started },
                     )
                     .await;
                     refusal.into_response()
@@ -1470,7 +1483,7 @@ async fn stream_completion(
                 effective,
                 decision,
                 hint,
-                gate,
+                hold,
                 started,
                 open,
                 ticker,
@@ -1535,7 +1548,7 @@ struct GracefulStream {
     effective: EffectiveTenant,
     decision: Option<PolicyDecision>,
     hint: Option<crate::route_hint::RouteHint>,
-    gate: crate::billing::GateDecision,
+    hold: Hold,
     started: Instant,
     open: BoxFuture<'static, StreamOutcome>,
     ticker: tokio::time::Interval,
@@ -1618,7 +1631,7 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
                     context,
                     this.request.clone(),
                     outcome.attempts,
-                    this.gate.reservation_id.clone(),
+                    this.hold.clone(),
                     served,
                     this.started,
                 )
@@ -1632,7 +1645,7 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
             let tasks = this.state.stream_tasks();
             let state = this.state.clone();
             let request = this.request.clone();
-            let reservation_id = this.gate.reservation_id.clone();
+            let hold = this.hold.clone();
             let started = this.started;
             if !tasks.spawn(async move {
                 record_unopened_stream(
@@ -1641,10 +1654,7 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
                     &request,
                     &attempts,
                     status,
-                    UnopenedStreamMeta {
-                        reservation_id,
-                        started,
-                    },
+                    UnopenedStreamMeta { hold, started },
                 )
                 .await;
             }) {
@@ -1703,7 +1713,7 @@ impl Drop for GracefulStream {
         );
         let state = self.state.clone();
         let request = self.request.clone();
-        let reservation_id = self.gate.reservation_id.clone();
+        let hold = self.hold.clone();
         let started = self.started;
         let sample = self.sample.take();
         if !tasks.spawn(async move {
@@ -1712,7 +1722,7 @@ impl Drop for GracefulStream {
                 context,
                 request,
                 Vec::new(),
-                reservation_id,
+                hold,
                 started,
                 StreamCapture::default(),
                 STREAM_CLIENT_DISCONNECT,
@@ -1733,7 +1743,7 @@ struct RelayStream {
     context: CallContext,
     request: ChatCompletionRequest,
     attempts: Option<Vec<ProviderAttempt>>,
-    reservation_id: Option<String>,
+    hold: Hold,
     first: Option<ChatCompletionChunk>,
     rest: ChunkStream,
     provider: String,
@@ -1753,7 +1763,7 @@ impl RelayStream {
         context: CallContext,
         request: ChatCompletionRequest,
         attempts: Vec<ProviderAttempt>,
-        reservation_id: Option<String>,
+        hold: Hold,
         served: ServedStream,
         started: Instant,
     ) -> Self {
@@ -1765,7 +1775,7 @@ impl RelayStream {
             context,
             request,
             attempts: Some(attempts),
-            reservation_id,
+            hold,
             first: Some(served.first),
             rest: served.rest,
             provider: served.provider,
@@ -1807,23 +1817,14 @@ impl RelayStream {
         let state = self.state.clone();
         let context = self.context.clone();
         let request = self.request.clone();
-        let reservation_id = self.reservation_id.clone();
+        let hold = self.hold.clone();
         let started = self.started;
         let ttft_ms = self.ttft_ms;
         let sample = self.sample.take();
         let capture = std::mem::take(&mut self.capture);
         if !tasks.spawn(async move {
             finalise_stream(
-                state,
-                context,
-                request,
-                attempts,
-                reservation_id,
-                started,
-                capture,
-                status,
-                ttft_ms,
-                sample,
+                state, context, request, attempts, hold, started, capture, status, ttft_ms, sample,
             )
             .await;
         }) {
@@ -1889,7 +1890,7 @@ async fn finalise_stream(
     mut context: CallContext,
     request: ChatCompletionRequest,
     attempts: Vec<ProviderAttempt>,
-    reservation_id: Option<String>,
+    hold: Hold,
     started: Instant,
     capture: StreamCapture,
     status: &'static str,
@@ -1962,10 +1963,7 @@ async fn finalise_stream(
             &request,
             attempt,
             index > 0,
-            (
-                reservation_id.as_deref(),
-                budget_scope(state.config(), &request),
-            ),
+            &hold,
             if served { capture.usage.as_ref() } else { None },
             if served {
                 capture.served_model.as_deref()
@@ -1993,10 +1991,7 @@ async fn record_unopened_stream(
     status: StatusCode,
     meta: UnopenedStreamMeta,
 ) {
-    let UnopenedStreamMeta {
-        reservation_id,
-        started,
-    } = meta;
+    let UnopenedStreamMeta { hold, started } = meta;
     if context.credential_id.is_none() {
         context.credential_id = attempts
             .last()
@@ -2042,10 +2037,7 @@ async fn record_unopened_stream(
             request,
             attempt,
             index > 0,
-            (
-                reservation_id.as_deref(),
-                budget_scope(state.config(), request),
-            ),
+            &hold,
             None,
             None,
             None,
@@ -2063,7 +2055,7 @@ fn stream_cost_event(
     request: &ChatCompletionRequest,
     attempt: &ProviderAttempt,
     fallback_used: bool,
-    (reservation_id, budget_scope): (Option<&str>, Option<&str>),
+    hold: &Hold,
     usage: Option<&Usage>,
     served_model: Option<&str>,
     provider_request_id: Option<&str>,
@@ -2097,8 +2089,8 @@ fn stream_cost_event(
         fallback_used,
         provider_request_id: provider_request_id.map(str::to_owned),
         usage_extra: Some(render_usage_extra(context, attempt, usage)),
-        reservation_id: reservation_id.map(str::to_owned),
-        budget_scope: budget_scope.map(str::to_owned),
+        reservation_id: hold.reservation_id.clone(),
+        budget_scope: hold.budget_scope.map(str::to_owned),
         project_id: context.project_id.clone(),
         app_id: context.app_id.clone(),
         actor_id: context.actor_id.clone(),
@@ -2586,6 +2578,7 @@ mod tests {
             &identity,
             "tenant",
             &request,
+            None,
         )
         .await
         .expect_err("no licence, no paid budget");

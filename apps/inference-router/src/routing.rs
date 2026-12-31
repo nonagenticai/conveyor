@@ -53,6 +53,8 @@ pub const LARGE_REQUIRES_ENTITLEMENT: &str = "large_requires_entitlement";
 pub const DEEPSEEK_REQUIRES_LARGE_MODEL: &str = "deepseek_requires_large_model";
 /// Refusal classification when a provider reserved for a paid tier is targeted with another model.
 pub const PROVIDER_RESERVED_FOR_TIER: &str = "provider_reserved_for_tier";
+/// The refusal classification for a commercial provider without any paid entitlement.
+pub const PROVIDER_REQUIRES_PAID_ENTITLEMENT: &str = "provider_requires_paid_entitlement";
 
 /// The verified authority the router carries for one request. Default is unprivileged.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -118,6 +120,15 @@ fn reserved_tiers(catalog: &Catalog, provider: &str) -> Vec<PaidTier> {
     tiers
 }
 
+/// A priced provider that no paid tier names. It has no tier of its own to gate it, so it takes a
+/// paid entitlement and serves only a request that names it, never one that rides a chain.
+fn is_commercial(catalog: &Catalog, provider: &str) -> bool {
+    reserved_tiers(catalog, provider).is_empty()
+        && catalog
+            .provider(provider.trim())
+            .is_some_and(crate::catalog::ProviderEntry::is_priced)
+}
+
 fn reserved_provider_refusal(provider: &str, tiers: &[PaidTier], model: &str) -> Refusal {
     let names: Vec<String> = tiers
         .iter()
@@ -146,9 +157,31 @@ fn check_model_access(model: &str, access: DispatchAccess) -> Result<(), Refusal
 }
 
 /// The provider-level gate: a provider reserved for a paid tier requires that tier AND its
-/// verified entitlement. This is checked on every route shape (pin, alias, model id, policy hop,
-/// chain selection), so a legacy catalog alias can never reach a paid provider.
+/// verified entitlement, and a commercial provider no tier names requires a paid entitlement. This
+/// is checked on every route shape (pin, alias, model id, policy hop, chain selection), so a legacy
+/// catalog alias can never reach a paid provider.
 fn check_provider_access(
+    catalog: &Catalog,
+    provider: &str,
+    request_model: &str,
+    access: DispatchAccess,
+) -> Result<(), Refusal> {
+    check_tier_reservation(catalog, provider, request_model, access)?;
+    let entitled = PaidTier::ALL.into_iter().any(|tier| access.allows(tier));
+    if entitled || !is_commercial(catalog, provider) {
+        return Ok(());
+    }
+    Err(Refusal::detail(
+        StatusCode::FORBIDDEN,
+        format!(
+            "Provider '{provider}' is commercial: it requires a verified licence carrying a paid \
+             entitlement"
+        ),
+        PROVIDER_REQUIRES_PAID_ENTITLEMENT,
+    ))
+}
+
+fn check_tier_reservation(
     catalog: &Catalog,
     provider: &str,
     request_model: &str,
@@ -171,7 +204,8 @@ fn provider_dispatch_allowed(
     request_model: &str,
     access: DispatchAccess,
 ) -> bool {
-    check_provider_access(catalog, provider, request_model, access).is_ok()
+    !is_commercial(catalog, provider)
+        && check_provider_access(catalog, provider, request_model, access).is_ok()
 }
 
 fn check_policy_access(
@@ -182,7 +216,13 @@ fn check_policy_access(
 ) -> Result<(), Refusal> {
     check_model_access(request_model, access)?;
     for hop in hops {
-        check_provider_access(catalog, &hop.hop.target.provider, request_model, access)?;
+        let target = &hop.hop.target;
+        // The tenant's own credential pays for a BYO hop, whatever the vendor is called.
+        if target.kind == "byo" {
+            check_tier_reservation(catalog, &target.provider, request_model, access)?;
+        } else {
+            check_provider_access(catalog, &target.provider, request_model, access)?;
+        }
     }
     Ok(())
 }
@@ -1351,6 +1391,29 @@ impl RouterService {
         attempts.extend(fallback_outcome.attempts);
         fallback_outcome.attempts = attempts;
         fallback_outcome
+    }
+
+    /// Whether this request may be served by a commercial provider that no paid tier names, so its
+    /// model name alone does not say it spends money.
+    pub fn names_commercial_provider(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+    ) -> bool {
+        let catalog = self.catalog();
+        if let Some(hops) = policy {
+            return hops.iter().any(|hop| {
+                let target = &hop.hop.target;
+                target.kind != "byo" && is_commercial(&catalog, &target.provider)
+            });
+        }
+        x_provider
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .or_else(|| catalog.alias_owner(&request.model))
+            .or_else(|| catalog.model_id_owner(&request.model))
+            .is_some_and(|provider| is_commercial(&catalog, provider))
     }
 
     /// Check a non-streaming or streaming request against the large/deepseek gate WITHOUT
@@ -3344,6 +3407,77 @@ default_chain: [pgx-local]
             .expect_err("404");
         assert_eq!(error.status, StatusCode::NOT_FOUND);
         assert_eq!(error.headers[0].1, "unknown_model");
+    }
+
+    fn commercial_catalog() -> Catalog {
+        Catalog::from_yaml(
+            r#"
+providers:
+  - name: pgx-local
+    enabled: true
+    protocol: openai
+    endpoint: http://127.0.0.1:1/v1
+    model: local-llm
+  - name: keyed-local
+    enabled: true
+    protocol: openai
+    endpoint: http://127.0.0.1:1/v1
+    model: keyed-model
+    api_key_env: KEYED_LOCAL_KEY
+  - name: vendor-solo
+    enabled: true
+    protocol: openai
+    endpoint: http://127.0.0.1:1/v1
+    model: solo-model
+    cost_output_per_1m: 15.0
+default_chain: [pgx-local, vendor-solo]
+"#,
+        )
+        .expect("catalog")
+    }
+
+    fn hops(kind: &str, provider: &str) -> Vec<ResolvedHop> {
+        vec![ResolvedHop {
+            index: 0,
+            hop: serde_json::from_value(serde_json::json!({
+                "target": {"kind": kind, "provider": provider},
+                "model": "solo-model"
+            }))
+            .expect("hop"),
+        }]
+    }
+
+    #[test]
+    fn a_key_without_a_price_does_not_make_a_provider_commercial() {
+        let catalog = commercial_catalog();
+        let nobody = DispatchAccess::default();
+        for provider in ["pgx-local", "keyed-local"] {
+            assert!(!is_commercial(&catalog, provider), "{provider}");
+            assert!(check_provider_access(&catalog, provider, "medium", nobody).is_ok());
+        }
+        assert!(is_commercial(&catalog, "vendor-solo"));
+    }
+
+    #[test]
+    fn a_policy_hop_to_a_commercial_provider_needs_a_paid_entitlement_unless_the_tenant_pays() {
+        let catalog = commercial_catalog();
+        let nobody = DispatchAccess::default();
+        let entitled = DispatchAccess {
+            large_entitled: true,
+            ..DispatchAccess::default()
+        };
+        let platform = hops("platform", "vendor-solo");
+        let byo = hops("byo", "vendor-solo");
+        let refusal = check_policy_access(&catalog, &platform, "medium", nobody)
+            .expect_err("no paid entitlement");
+        assert_eq!(refusal.status, StatusCode::FORBIDDEN);
+        assert!(check_policy_access(&catalog, &platform, "medium", entitled).is_ok());
+        assert!(check_policy_access(&catalog, &byo, "medium", nobody).is_ok());
+
+        let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+        let medium = request("medium");
+        assert!(router.names_commercial_provider(&medium, None, Some(&platform)));
+        assert!(!router.names_commercial_provider(&medium, None, Some(&byo)));
     }
 
     #[tokio::test]

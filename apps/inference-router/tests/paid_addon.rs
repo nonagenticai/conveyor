@@ -26,8 +26,8 @@ use conveyor_inference_router::config::{Config, GateMode};
 use conveyor_inference_router::metering::{CostEvent, CostSink, NoopCostSink};
 use conveyor_inference_router::provider::BoxFuture;
 use conveyor_inference_router::routing::{
-    CLASSIFICATION_HEADER, EXTRA_LARGE_ENTITLEMENT, LARGE_ENTITLEMENT, PROVIDER_RESERVED_FOR_TIER,
-    RouterService,
+    CLASSIFICATION_HEADER, EXTRA_LARGE_ENTITLEMENT, LARGE_ENTITLEMENT,
+    PROVIDER_REQUIRES_PAID_ENTITLEMENT, PROVIDER_RESERVED_FOR_TIER, RouterService,
 };
 use conveyor_inference_router::state::{AppDeps, AppState};
 use serde_json::{Value, json};
@@ -259,6 +259,26 @@ fn catalog(fleet: &Fleet) -> Catalog {
     let paid = fleet.paid_enabled;
     // An alias is only shared while two enabled providers declare it.
     let shared = if paid { "house" } else { "" };
+    let (commercial, chained) = match &fleet.commercial {
+        Some(stub) => (
+            format!(
+                r#"  - name: vendor-solo
+    enabled: true
+    protocol: openai
+    endpoint: http://{}/v1
+    model: solo-model
+    cost_input_per_1m: 3.0
+    cost_output_per_1m: 15.0
+    model_aliases:
+      solo-name: solo-model
+      house: solo-model
+"#,
+                stub.address
+            ),
+            ", vendor-solo",
+        ),
+        None => (String::new(), ""),
+    };
     Catalog::from_yaml(&format!(
         r#"
 providers:
@@ -303,9 +323,9 @@ providers:
     model_aliases:
       extra-large: vendor-pro-model
       house: vendor-pro-model
-no_failover_aliases: [large, extra-large]
+{commercial}no_failover_aliases: [large, extra-large]
 shared_aliases: [{shared}]
-default_chain: [pgx-local, vendor-flash, vendor-pro]
+default_chain: [pgx-local, vendor-flash, vendor-pro{chained}]
 "#,
         fleet.small.address, fleet.medium.address, fleet.large.address, fleet.extra_large.address
     ))
@@ -322,6 +342,8 @@ struct Fleet {
     extra_large: Stub,
     /// False when neither paid tier has an enabled owner.
     paid_enabled: bool,
+    /// A priced provider that no paid tier names.
+    commercial: Option<Stub>,
 }
 
 impl Fleet {
@@ -332,6 +354,7 @@ impl Fleet {
             large: start_provider().await,
             extra_large: start_provider().await,
             paid_enabled: true,
+            commercial: None,
         }
     }
 
@@ -1583,4 +1606,103 @@ async fn paid_tiers_without_an_enabled_owner_serve_nobody() {
     }
     assert!(fleet.large.models().is_empty());
     assert!(fleet.extra_large.models().is_empty());
+}
+
+/// A priced provider without a tier name is paid all the same: by its own model name, its alias or
+/// a pin it needs a paid entitlement, and with the setting on the add-on's reservation too.
+#[tokio::test]
+async fn a_commercial_provider_without_a_tier_is_paid_all_the_same() {
+    let mut fleet = Fleet::start().await;
+    fleet.commercial = Some(start_provider().await);
+    let dialled = fleet.commercial.as_ref().expect("stub").seen.clone();
+    let count = || dialled.lock().expect("seen").len();
+    let licences = start_licences(vec![
+        (
+            TOKEN_A.to_owned(),
+            licence_payload(
+                TENANT,
+                LICENSE_A,
+                &[],
+                json!([paid_addon(5000, 1000, true)]),
+            ),
+        ),
+        (
+            TOKEN_B.to_owned(),
+            licence_payload(
+                TENANT,
+                LICENSE_B,
+                &[EXTRA_LARGE_ENTITLEMENT],
+                json!([paid_addon(5000, 1000, true)]),
+            ),
+        ),
+    ])
+    .await;
+    let names = [
+        ("solo-model", None),
+        ("solo-name", None),
+        ("medium", Some("vendor-solo")),
+    ];
+    let headers = |token: &str, pin: Option<&str>| {
+        let mut headers = caller(token);
+        headers.extend(pin.map(|provider| ("x-provider", provider.to_owned())));
+        headers
+    };
+
+    for settings in [vec![], vec![REQUIRED]] {
+        let required = !settings.is_empty();
+        let gate = Arc::new(RecordingGate::new());
+        let cost = Arc::new(CostWire::default());
+        let state = fleet.state_with(licences, gate.clone(), cost.clone(), &settings);
+        let refusing = fleet.state_with(
+            licences,
+            Arc::new(RecordingGate::exhausted(LICENSE_B)),
+            Arc::new(NoopCostSink),
+            &settings,
+        );
+        for stream in [false, true] {
+            for (model, pin) in names {
+                let case = format!("required={required} {model} pin={pin:?} stream={stream}");
+                let before = (gate.calls().len(), count());
+                let refused = ask_with(&state, &headers(TOKEN_A, pin), model, stream).await;
+                assert_eq!(refused.status, StatusCode::FORBIDDEN, "{case}");
+                assert_eq!(
+                    refused.classification.as_deref(),
+                    Some(PROVIDER_REQUIRES_PAID_ENTITLEMENT),
+                    "{case}"
+                );
+                assert_eq!((gate.calls().len(), count()), before, "{case}");
+
+                let served = ask_with(&state, &headers(TOKEN_B, pin), model, stream).await;
+                assert_eq!(served.status, StatusCode::OK, "{case}: {}", served.text);
+                assert_eq!(count(), before.1 + 1, "{case}");
+                assert_eq!(gate.calls().last().expect("call").paid, required, "{case}");
+                assert!(state.stream_tasks().wait_idle(Duration::from_secs(5)).await);
+                let events = cost.take();
+                assert_eq!(events.len(), 1, "{case}");
+                assert_eq!(
+                    events[0].get("budget_scope").map(String::as_str),
+                    required.then_some("paid_only"),
+                    "{case}"
+                );
+
+                if required {
+                    let denied = ask_with(&refusing, &headers(TOKEN_B, pin), model, stream).await;
+                    assert_eq!(denied.status, StatusCode::TOO_MANY_REQUESTS, "{case}");
+                    assert_eq!(count(), before.1 + 1, "{case}");
+                }
+            }
+        }
+    }
+
+    // A chain never overflows into it, not even for an entitled licence.
+    let before = count();
+    fleet.medium = Stub::dead();
+    let state = fleet.state(licences, Arc::new(RecordingGate::new()));
+    for token in [TOKEN_A, TOKEN_B] {
+        for stream in [false, true] {
+            let answer = ask_with(&state, &caller(token), "house", stream).await;
+            assert!(answer.status.is_server_error(), "{}", answer.text);
+        }
+    }
+    assert_eq!(count(), before);
 }

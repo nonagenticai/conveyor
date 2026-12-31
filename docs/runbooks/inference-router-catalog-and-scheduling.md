@@ -42,6 +42,11 @@ There is no cross-replica limiter.
   `INFERENCE_ROUTER_BUDGET_GATE_BREAKER_COOLDOWN_SECONDS` (default 30) skip the billing reserve
   (`circuit_open`, allowed) after consecutive infrastructure failures. Explicit billing verdicts
   never open the breaker.
+- A priced provider that no paid tier names is commercial. It serves only a request that names it
+  (`X-Provider`, its model or alias, or a platform policy hop) from a licence with a paid
+  entitlement, else 403 `provider_requires_paid_entitlement`. Chains skip it. With
+  `INFERENCE_ROUTER_PAID_ADDON_REQUIRED` it spends the paid-only add-on like a paid tier. A provider
+  with a key but no price is not commercial.
 - `INFERENCE_ROUTER_PAID_ADDON_REQUIRED` (default `false`) makes `large` and `extra-large` need the
   licence's active paid-only add-on. Turn it on only after billing knows the `paid_only` budget
   scope and licences report `addons`. It grants nothing: a licence without the tier's entitlement
