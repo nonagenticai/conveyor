@@ -471,6 +471,29 @@ impl WorkerChild {
         wait_worker_ready(&db.super_pool, mark).await;
         Self { child }
     }
+
+    /// Send SIGTERM, as Kubernetes does when it stops a pod.
+    pub fn terminate(&self) {
+        let status = Command::new("kill")
+            .args(["-TERM", &self.child.id().to_string()])
+            .status()
+            .expect("run kill");
+        assert!(status.success(), "the worker could not be signalled");
+    }
+
+    /// The exit status, or `None` when the worker is still running after `limit`.
+    pub async fn ended_within(&mut self, limit: Duration) -> Option<std::process::ExitStatus> {
+        let deadline = std::time::Instant::now() + limit;
+        loop {
+            if let Some(status) = self.child.try_wait().expect("read the worker's state") {
+                return Some(status);
+            }
+            if std::time::Instant::now() > deadline {
+                return None;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    }
 }
 
 impl Drop for WorkerChild {
