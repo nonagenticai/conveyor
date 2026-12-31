@@ -2,7 +2,7 @@
   "counts": {
     "placeholders": 0,
     "retrospective": 87,
-    "test_identity_owners": 0,
+    "test_identity_owners": 1,
     "thin": 0,
     "total": 210,
     "with_commit": 210,

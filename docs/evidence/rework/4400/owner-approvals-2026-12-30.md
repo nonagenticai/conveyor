@@ -32,3 +32,12 @@ Answered: "yes approved and ensure quality is achieved and you work by the book 
 Conditions stated with the question: every non-Rust gate check passes on the final commit, preflight
 is green on that commit, and the reason is logged and written in the pull request. If a non-Rust
 check fails, the override does not apply.
+
+## Withdrawal (owner, 2026-12-31)
+
+Section 1 (the conformance-baseline acceptance) was withdrawn by the owner on 2026-12-31. The
+475-entry acceptance recorded above never reached main and is withdrawn as authority; the
+812-entry acceptance written by the delivering session for the 2026-12-30 record is withdrawn
+as well. `docs/evidence/conformance-baseline.json` is restored exactly to origin/main's version
+(the 152-entry recorded state). No agent-written acceptance stands; the conformance check stays
+honestly red where it fails, with no waiver or masking.

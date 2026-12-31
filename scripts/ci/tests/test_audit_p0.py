@@ -108,7 +108,7 @@ def p0_work_packages() -> dict:
         and node.get("kind") == "work_package"
         and str(node.get("project_id")) == P0_ID
     }
-FORBIDDEN_OWNERS = {"conveyor-e2e"}
+FORBIDDEN_OWNERS = {"fr test", "conveyor-e2e"}
 PLACEHOLDER = re.compile(
     r"\b(TODO|TBD|FIXME|COMING SOON|lorem ipsum|to be (?:written|completed|filled|authored))\b",
     re.IGNORECASE,
@@ -473,7 +473,7 @@ class OutputProvenanceTests(unittest.TestCase):
         )
         self.assertTrue(
             evaluate_output(
-                {**positive, "provenance": {"gate": "g-1", "commit": "abc123", "owner": "conveyor-e2e"}},
+                {**positive, "provenance": {"gate": "g-1", "commit": "abc123", "owner": "FR Test"}},
                 good_page,
             )
         )
