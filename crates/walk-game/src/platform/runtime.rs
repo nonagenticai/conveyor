@@ -146,6 +146,20 @@ impl Runtime {
     }
 }
 
+/// Only an anonymous guest or a fresh offline boot may use local samples.
+/// A failed sign-in, tenant selection or lost manifest must never substitute samples.
+pub(crate) fn demo_available() -> bool {
+    with(|rt| {
+        (rt.status == Status::SignedOut || (rt.status == Status::Error && rt.auth_mode.is_empty()))
+            && rt.token.is_none()
+            && rt.principal.is_none()
+            && rt.tenant.is_none()
+            && rt.manifest.is_empty()
+            && rt.memberships.is_empty()
+            && rt.problem.is_none()
+    })
+}
+
 /// Scope for keeping tenant-specific UI data and in-flight requests independent.
 pub fn session_key() -> Option<(String, String)> {
     with(|rt| {
@@ -781,6 +795,9 @@ async fn load_manifest() -> Result<(), String> {
 
 /// `decisions.list`: the read model the panel shows and a write refetches.
 pub async fn refresh_decisions() -> Result<(), problem::Problem> {
+    if !granted("decisions.list") {
+        return Ok(());
+    }
     // Only the newest read applies. A boot read that resolves after a write's refetch has
     // issued would otherwise overwrite the newer answer with the older one.
     let generation = with(|rt| {

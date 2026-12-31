@@ -249,6 +249,9 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
             ..default()
         })
         .id();
+    commands
+        .entity(section)
+        .insert(UiKey::new("wp.handoff.heading"));
     commands.entity(parent).add_child(section);
     style::spawn_line(
         commands,

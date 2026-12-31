@@ -128,13 +128,77 @@ fn rows_status(
             if rows.is_empty() {
                 line(commands, parent, tokens, &format!("{key}.empty"), "None.");
             } else {
+                let grid = commands
+                    .spawn(Node {
+                        flex_wrap: FlexWrap::Wrap,
+                        align_items: AlignItems::Stretch,
+                        flex_shrink: 0.,
+                        row_gap: px(tokens.space[1]),
+                        ..style::row_node(tokens)
+                    })
+                    .id();
+                commands.entity(parent).add_child(grid);
                 for (row_index, row) in rows.iter().take(MAX_ROWS).enumerate() {
-                    line(
+                    let tint = style::color(
+                        if key == "board.blocked" || row.detail.ends_with(" - over limit") {
+                            tokens.danger
+                        } else if row.detail.starts_with("not computed") {
+                            tokens.muted
+                        } else if key == "board.policy" {
+                            tokens.sunset
+                        } else {
+                            tokens.accent_secondary
+                        },
+                    );
+                    let tile = commands
+                        .spawn((
+                            Node {
+                                flex_grow: 1.,
+                                flex_basis: px(215.),
+                                min_width: px(0.),
+                                max_width: percent(100.),
+                                flex_direction: FlexDirection::Column,
+                                padding: UiRect::all(px(tokens.space[1])),
+                                border: UiRect::left(px(3.)),
+                                row_gap: px(tokens.space[1]),
+                                ..default()
+                            },
+                            BackgroundColor(style::color(tokens.field)),
+                            BorderColor::all(tint),
+                        ))
+                        .id();
+                    commands.entity(grid).add_child(tile);
+                    let e = line(
                         commands,
-                        parent,
+                        tile,
                         tokens,
                         &format!("{key}.{row_index}"),
                         row.line(),
+                    );
+                    commands.entity(e).insert(TextLayout {
+                        linebreak: LineBreak::WordOrCharacter,
+                        ..default()
+                    });
+                    let metric = match row.label.as_str() {
+                        "Flow efficiency" => Some("flow_efficiency"),
+                        "Rework" => Some("rework_rate"),
+                        _ => None,
+                    };
+                    if key == "board.flow"
+                        && let Some(metric) = metric
+                        && let Some(ratio) =
+                            value[metric].as_f64().filter(|v| (0.0..=1.0).contains(v))
+                    {
+                        super::board::overview::bar(commands, tile, tokens, ratio as f32, tint);
+                    }
+                }
+                if rows.len() > MAX_ROWS {
+                    style::spawn_line(
+                        commands,
+                        parent,
+                        tokens,
+                        TextRole::Hint,
+                        format!("Showing {MAX_ROWS} of {} loaded", rows.len()),
                     );
                 }
             }

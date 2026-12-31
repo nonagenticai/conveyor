@@ -21,6 +21,8 @@ use super::{
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Look {
+    twilight: f32,
+    rain: f32,
     textured: usize,
     images: usize,
     lights: usize,
@@ -148,7 +150,7 @@ pub(super) fn publish(
     active: Res<ActiveFloor>,
     selection: Res<Selection>,
     boom: Res<Boom>,
-    look: Res<LookStats>,
+    (look, lighting): (Res<LookStats>, Res<super::lighting::Lighting>),
     walk: Res<CharacterWalk>,
     motion: Res<Motion>,
     travel: Res<Travel>,
@@ -287,6 +289,8 @@ pub(super) fn publish(
         selected: selection.room.as_deref(),
         sheet_open: !sheet.is_empty(),
         look: Look {
+            twilight: lighting.night.blend(),
+            rain: lighting.rain.blend(),
             textured: look.textured,
             images: look.images,
             lights: look.lights,

@@ -82,5 +82,6 @@ completion.
   `docs/decisions/0027-bevy-game-ui.md`
 - Spec: `docs/design/GEMBA-WALK-SPEC.md`
 - Plan: `docs/plans/GEMBA-WALK.md`
+- [Bevy Studio session handoff](bevy-studio-handoff.md)
 - [Bevy gaps against the design reference](bevy-game-reference-gaps.md)
 - Standard: `docs/plans/P0-programme-definition.md` §4–§6; `.claude/skills/{business-analyst,programme-architect,benefits-manager,quality-manager}`

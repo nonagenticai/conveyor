@@ -26,17 +26,63 @@ pub(super) fn page(
             let error = item["error_class"]
                 .as_str()
                 .map(|s| activity::excerpt(s, 48));
-            details.push((evidence, error));
+            let recorded = item["created_at"]
+                .as_str()
+                .map(|s| activity::excerpt(s, 36));
+            let http = item["http_status"].as_i64();
+            details.push((evidence, error, recorded, http));
         }
     }
     let Ok(calls) = activity::calls(page, &run.id) else {
         message(commands, body, t, "Unreadable tool history.");
         return;
     };
-    let heading = format!("Tool calls   /   Page {}", h.cursors.len() + 1);
-    style::spawn_line(commands, body, t, TextRole::Eyebrow, heading);
-    if !h.cursors.is_empty() || next.is_some() {
+    if let Some(status) = h.call_status
+        && calls.iter().any(|c| c.status != status)
+    {
+        message(
+            commands,
+            body,
+            t,
+            "The ledger returned a different status. Refresh the run.",
+        );
+        return;
+    }
+    let peak = calls
+        .iter()
+        .take(5)
+        .map(|call| call.latency_ms)
+        .max()
+        .unwrap_or(0);
+    let evidence_count = details.iter().filter(|(doc, ..)| doc.is_some()).count();
+    let heading = format!(
+        "Calls   /   Page {}   /   {} with evidence",
+        h.cursors.len() + 1,
+        evidence_count
+    );
+    let title = style::spawn_line(commands, body, t, TextRole::Eyebrow, heading);
+    commands
+        .entity(title)
+        .insert(UiKey::new("world.activity.page"));
+    if details.len() > 1 && peak > 0 {
+        style::spawn_line(
+            commands,
+            body,
+            t,
+            TextRole::Hint,
+            format!("Latency on this page · 0 to {peak} ms"),
+        );
+    }
+    {
         let nav = row(commands, body, t);
+        let filter = h
+            .call_status
+            .map_or_else(|| "Filter".to_owned(), |value| value.replace('_', " "));
+        let choose = control(commands, nav, t, "filter", &filter);
+        if h.call_status.is_some() {
+            commands.entity(choose).insert(ButtonKind::Primary);
+        }
+        filters(commands, body, choose);
         if !h.cursors.is_empty() {
             let newer = control(commands, nav, t, "newerCalls", "Newer calls");
             navigate(commands, body, newer, Step::Newer);
@@ -49,49 +95,78 @@ pub(super) fn page(
     if calls.is_empty() {
         message(commands, body, t, "No matching tool calls on this page.");
     }
-    for (i, (c, (evidence, error))) in calls.into_iter().zip(details).enumerate() {
-        let tint = match c.status.as_str() {
-            "ok" => t.accent_secondary,
-            "pending" => t.sunset,
-            _ => t.danger,
+    let multiple = details.len() > 1;
+    for (i, (c, (evidence, error, recorded, http))) in calls.into_iter().zip(details).enumerate() {
+        let tint = visual::status(t, &c.status);
+        let card = visual::inset(commands, body, t, tint);
+        let label = format!("{} v{}", activity::excerpt(&c.tool, 96), c.toolkit_version);
+        let summary = if multiple {
+            // The compact call list keeps all outcomes visible and one set of
+            // actions expanded. Expanding a call never fetches or submits.
+            let button = control(
+                commands,
+                card,
+                t,
+                &format!("inspect.{i}"),
+                &format!("{}   /   {}", i + 1, activity::excerpt(&label, 32)),
+            );
+            commands.entity(button).entry::<Node>().and_modify(|mut n| {
+                n.justify_content = JustifyContent::FlexStart;
+                n.padding = UiRect::axes(px(6.), px(4.));
+            });
+            Some(button)
+        } else {
+            None
         };
-        let card = commands
-            .spawn((
-                Node {
-                    flex_direction: FlexDirection::Column,
-                    padding: UiRect::axes(Val::Px(9.), Val::Px(6.)),
-                    row_gap: Val::Px(4.),
-                    border: UiRect::left(Val::Px(3.)),
-                    border_radius: BorderRadius::all(Val::Px(5.)),
-                    flex_shrink: 0.,
-                    ..default()
-                },
-                BackgroundColor(style::color(t.field)),
-                BorderColor::all(style::color(tint)),
-            ))
-            .id();
-        commands.entity(body).add_child(card);
-        let title = style::spawn_line(
-            commands,
-            card,
-            t,
-            TextRole::Body,
-            format!("{} v{}", activity::excerpt(&c.tool, 96), c.toolkit_version),
-        );
-        commands.entity(title).insert(TextLayout {
-            linebreak: LineBreak::WordOrCharacter,
-            ..default()
-        });
         let mut line = format!("{} · {} ms", c.status.replace('_', " "), c.latency_ms);
+        if let Some(code) = http {
+            line.push_str(&format!(" · HTTP {code}"));
+        }
+        if evidence.is_some() {
+            line.push_str(" · Evidence");
+        }
         if let Some(error) = error {
             line.push_str(" · ");
             line.push_str(&error);
         }
-        let status = style::spawn_line(commands, card, t, TextRole::Label, line);
+        let status = style::spawn_line(commands, card, t, TextRole::Label, &line);
         commands.entity(status).insert((
             TextColor(style::color(tint)),
             UiKey::new(format!("{KEY}.outcome.{i}")),
         ));
+        if multiple && peak > 0 && c.latency_ms >= 0 {
+            visual::bar(
+                commands,
+                card,
+                t,
+                tint,
+                0.,
+                c.latency_ms as f32 / peak as f32,
+            );
+        }
+        let detail = commands
+            .spawn((
+                CallDetail(i),
+                Node {
+                    display: if i == 0 { Display::Flex } else { Display::None },
+                    flex_direction: FlexDirection::Column,
+                    row_gap: px(4.),
+                    ..default()
+                },
+            ))
+            .id();
+        commands.entity(card).add_child(detail);
+        if let Some(button) = summary {
+            expand(commands, body, button, i);
+        }
+        let title = style::spawn_line(commands, detail, t, TextRole::Body, label);
+        commands.entity(title).insert(TextLayout {
+            linebreak: LineBreak::WordOrCharacter,
+            ..default()
+        });
+        if let Some(when) = recorded {
+            style::spawn_line(commands, detail, t, TextRole::Hint, when);
+        }
         let can_prepare = c.can_prepare(run) && runtime::granted("tools.call");
         let question = c
             .question(run)
@@ -102,21 +177,19 @@ pub(super) fn page(
         if !can_prepare && evidence.is_none() && question.is_none() && reference.is_none() {
             continue;
         }
-        let actions = row(commands, card, t);
+        let actions = row(commands, detail, t);
         if let Some(document) = evidence {
             let button = control(commands, actions, t, &format!("evidence.{i}"), "Evidence");
             let tool = activity::excerpt(&c.tool, 80);
+            let detail = line;
             commands.entity(button).observe(
                 move |_: On<Activate>,
                       history: Query<&History>,
                       mut commands: Commands,
-                      theme: Res<Theme>| {
+                      theme: Res<Theme>,
+                      stack: Res<ModalStack>| {
                     let Ok(h) = history.get(body) else { return };
-                    if !h.current()
-                        || h.request != "tool_calls.list"
-                        || !runtime::granted("tool_calls.list")
-                        || !runtime::granted("runs.list")
-                    {
+                    if !in_ledger(h, &stack) {
                         return;
                     }
                     let t = &theme.tokens;
@@ -130,6 +203,10 @@ pub(super) fn page(
                         TextRole::Subtitle,
                         format!("Evidence · {tool}"),
                     );
+                    let status = style::spawn_line(&mut commands, body, t, TextRole::Hint, &detail);
+                    commands
+                        .entity(status)
+                        .insert(TextColor(style::color(tint)));
                     result::inspect(&mut commands, body, t, document.clone());
                 },
             );
@@ -223,7 +300,7 @@ pub(super) fn page(
     }
 }
 
-fn in_ledger(h: &History, stack: &ModalStack) -> bool {
+pub(super) fn in_ledger(h: &History, stack: &ModalStack) -> bool {
     stack.top() == Some(KEY)
         && h.current()
         && h.request == "tool_calls.list"
@@ -274,7 +351,107 @@ fn question_action(
     );
 }
 
+#[derive(Component)]
+struct CallDetail(usize);
+
+fn expand(commands: &mut Commands, body: Entity, button: Entity, i: usize) {
+    commands.entity(button).observe(
+        move |_: On<Activate>,
+              history: Query<&History>,
+              stack: Res<ModalStack>,
+              mut entries: Query<(&CallDetail, &mut Node)>| {
+            if !history.get(body).is_ok_and(|h| in_ledger(h, &stack)) {
+                return;
+            }
+            for (detail, mut node) in &mut entries {
+                node.display = if detail.0 == i {
+                    Display::Flex
+                } else {
+                    Display::None
+                };
+            }
+        },
+    );
+}
+
+/// Filters are a server predicate over the entire run. A cursor can only be
+/// reused with the predicate which produced it.
+fn filters(commands: &mut Commands, body: Entity, button: Entity) {
+    commands.entity(button).observe(
+        move |_: On<Activate>,
+              history: Query<&History>,
+              stack: Res<ModalStack>,
+              mut commands: Commands,
+              theme: Res<Theme>| {
+            let Ok(h) = history.get(body) else { return };
+            if !in_ledger(h, &stack) {
+                return;
+            }
+            let t = &theme.tokens;
+            commands.entity(body).despawn_children();
+            let back = control(&mut commands, body, t, "ledger", "Back to calls");
+            navigate(&mut commands, body, back, Step::Reload);
+            style::spawn_line(
+                &mut commands,
+                body,
+                t,
+                TextRole::Subtitle,
+                "Filter this run by outcome",
+            );
+            for (status, caption) in [
+                (None, "All calls"),
+                (Some("ok"), "Successful"),
+                (Some("pending"), "Pending"),
+                (Some("refused"), "Refused"),
+                (Some("check_failed"), "Check failed"),
+                (Some("precondition_failed"), "Precondition failed"),
+                (Some("backend_error"), "Backend error"),
+            ] {
+                let key = format!("filter.{}", status.unwrap_or("all"));
+                let choice = control(&mut commands, body, t, &key, caption);
+                if h.call_status == status {
+                    commands.entity(choice).insert(ButtonKind::Primary);
+                }
+                navigate(&mut commands, body, choice, Step::Filter(status));
+            }
+        },
+    );
+}
+
+/// The catalogue and tool form replace the ledger body in the same modal.
+/// Return to the same run and cursor without implying a new tool call.
+pub(super) fn return_to_run(commands: &mut Commands, body: Entity, t: &Tokens) {
+    let back = control(commands, body, t, "return", "Back to run");
+    commands.entity(back).observe(
+        move |_: On<Activate>,
+              mut history: Query<&mut History>,
+              stack: Res<ModalStack>,
+              mut forms: ResMut<Forms>,
+              mut commands: Commands,
+              theme: Res<Theme>| {
+            let Ok(mut h) = history.get_mut(body) else {
+                return;
+            };
+            if stack.top() != Some(KEY) || !h.current() || !runtime::granted("runs.list") {
+                return;
+            }
+            forms.0.remove(FORM);
+            h.draft = None;
+            h.catalog = default();
+            commands.entity(body).despawn_children();
+            message(
+                &mut commands,
+                body,
+                &theme.tokens,
+                "Loading tool history...",
+            );
+            h.load_calls();
+        },
+    );
+}
+
 enum Step {
+    Filter(Option<&'static str>),
     Older(String),
     Newer,
     Reload,
@@ -285,18 +462,19 @@ fn navigate(commands: &mut Commands, body: Entity, button: Entity, step: Step) {
         move |_: On<Activate>,
               mut history: Query<&mut History>,
               mut commands: Commands,
-              theme: Res<Theme>| {
+              theme: Res<Theme>,
+              stack: Res<ModalStack>| {
             let Ok(mut h) = history.get_mut(body) else {
                 return;
             };
-            if !h.current()
-                || h.request != "tool_calls.list"
-                || !runtime::granted("tool_calls.list")
-                || !runtime::granted("runs.list")
-            {
+            if !in_ledger(&h, &stack) {
                 return;
             }
             match &step {
+                Step::Filter(status) => {
+                    h.call_status = *status;
+                    h.cursors.clear();
+                }
                 Step::Older(cursor) => h.cursors.push(cursor.clone()),
                 Step::Newer => {
                     h.cursors.pop();

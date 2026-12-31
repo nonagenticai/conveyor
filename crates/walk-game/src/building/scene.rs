@@ -296,6 +296,14 @@ pub fn furnish(
                 drop: 0.,
             }
         });
+        // A vacant desk retains its chair and display without a fictitious holder.
+        if let Some(id) = station.room.strip_prefix("position:")
+            && crate::destinations::population::staffing_snapshot()
+                .position(id)
+                .is_none_or(|p| p.vacant)
+        {
+            continue;
+        }
         spawn_figure(parent, station, level, index, occupant);
     }
 
@@ -868,6 +876,7 @@ fn spawn_shell(
         (8.0, -4.5),
     ] {
         parent.spawn((
+            crate::world::lighting::CeilingLamp(if z < 0. { 27_000. } else { 23_000. }),
             PointLight {
                 intensity: if z < 0. { 27_000. } else { 23_000. },
                 range: 10.5,
@@ -905,6 +914,7 @@ pub(crate) fn spawn_city(commands: &mut Commands, meshes: &mut Assets<Mesh>, art
     ] {
         let roof = height - 14.;
         for (mat, y, w, h) in [
+            (&art.windows, roof - height * 0.5, width + 0.02, height),
             (&art.facade, roof - height * 0.5, width, height),
             (&art.ground, roof, width + 0.3, 0.55),
             (&art.ground, roof + 1., width * 0.52, 2.),
@@ -1257,6 +1267,21 @@ fn spawn_station(
             // A slim task light on the back corner and a zone-coloured
             // portfolio underneath the paper. Keep the monitor face clear.
             let lamp_x = x - 0.52;
+            parent.spawn((
+                crate::world::lighting::TaskLamp(palette.level),
+                SpotLight {
+                    color: Color::srgb(1., 0.81, 0.56),
+                    range: 0.73,
+                    radius: 0.065,
+                    inner_angle: 0.31,
+                    outer_angle: 0.89,
+                    shadow_maps_enabled: false,
+                    ..default()
+                },
+                Transform::from_xyz(lamp_x + 0.07, 1.155, z - 0.22)
+                    .looking_to(Vec3::new(0.06, -1., 0.46), Vec3::Z),
+                Visibility::Hidden,
+            ));
             cube_at(
                 parent,
                 cube,
@@ -2400,7 +2425,7 @@ pub(crate) fn update_seating(
     // attracts a greeting after a moment within clear sight of one person.
     let candidate = nearest.filter(|_| player.walks() && prompt.speaking.is_none());
     let attention = welcome.advance(candidate, dt);
-    traffic.reset(here);
+    traffic.track(here, dt);
     for (_, figure, _, routine, agent) in figures.iter() {
         if figure.level == active.level {
             routine.reserve(&mut traffic, agent.map(|a| a.assignment.seat));
@@ -2412,18 +2437,29 @@ pub(crate) fn update_seating(
         }
         let mut position = transform.translation.xz();
         let distance = here.distance(position);
-        let approached = player.walks() && prompt.speaking.or(attention) == Some(entity);
+        // A guided destination stays exactly where the route found it.
+        // Unguided passers can step aside before a greeting takes priority.
+        let engaged = walk.visiting() == Some(&figure.room) || prompt.speaking == Some(entity);
+        let passing = !engaged
+            && (routine.stepping_aside() || (player.walks() && !routine.welcoming))
+            && routine.passing(
+                &mut position,
+                agent.as_ref().map(|a| &a.assignment),
+                &colliders,
+                &mut traffic,
+                dt,
+            );
+        let approached =
+            !passing && player.walks() && prompt.speaking.or(attention) == Some(entity);
         let already_welcoming = routine.welcoming;
         routine.notice(distance, approached, dt);
         if routine.welcoming && !already_welcoming && attention == Some(entity) {
             welcome.started();
         }
-        // Keep the destination still from route planning through conversation.
-        let paused = walk.visiting() == Some(&figure.room)
-            || prompt.speaking == Some(entity)
-            || routine.welcoming
-            || distance < 1.65;
-        let away = if paused {
+        let paused = engaged || routine.welcoming || distance < 1.65;
+        let away = if passing || routine.stepping_aside() {
+            true
+        } else if paused {
             routine.pause_patrol()
         } else {
             routine.patrol(
@@ -2517,6 +2553,7 @@ pub struct PlayerSeatDrop {
     pub drop: f32,
     pub stride: Vec2,
     pub occupied: bool,
+    pub reverse: bool,
 }
 
 /// The seat the seat control is offering this frame, written by `sync_seat_controls` and read by
@@ -2575,6 +2612,7 @@ pub(crate) fn update_player_seat(
     seat.advance(&mut position, &colliders, dt);
     drop.stride = position - avatar.translation.xz();
     drop.occupied = seat.seated();
+    drop.reverse = seat.reverse;
     avatar.translation.x = position.x;
     avatar.translation.z = position.y;
     let target = if seat.seated() { SEATED_DROP } else { 0.0 };

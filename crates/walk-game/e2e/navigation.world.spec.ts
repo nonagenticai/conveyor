@@ -3,6 +3,7 @@ import { t } from "./timeouts";
 
 type Rect = [number, number, number, number];
 type Walk = {
+  look: { twilight: number; rain: number };
   avatar: [number, number];
   avatarY: number;
   speed: number;
@@ -72,6 +73,84 @@ async function walkUntil(page: Page, key: string, reaches: (state: Walk) => bool
     await page.keyboard.up(key);
   }
 }
+
+test("night lighting reverses during film orbit and restores dusk", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await ready(page);
+  const state = () => read(page, "state");
+  const light = () => expect.poll(async () => (await state()).look.twilight);
+  const start = await state();
+  expect(start.look.twilight).toBe(0);
+  await page.keyboard.press("KeyB");
+  await page.keyboard.press("KeyL");
+  await light().toBeGreaterThan(0.1);
+  await page.keyboard.press("KeyL");
+  await light().toBe(0);
+  await page.keyboard.press("KeyL");
+  await light().toBe(1);
+  await page.keyboard.press("KeyY");
+  await expect.poll(async () => (await state()).look.rain).toBe(1);
+  expect((await state()).look.twilight).toBe(1);
+  expect((await state()).yaw).toBeGreaterThan(start.yaw + 0.3);
+  expect((await state()).avatar).toEqual(start.avatar);
+  await page.screenshot({ path: testInfo.outputPath("night.png") });
+  await page.keyboard.press("KeyL");
+  await light().toBe(0);
+});
+
+test("film wheel zoom holds through inspection and keeps orbiting", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await ready(page);
+  const state = () => read(page, "state");
+  const fov = () => expect.poll(async () => (await state()).verticalFov);
+  await page.keyboard.press("KeyB");
+  await expect.poll(() => node(page, "world.clean")).toBeDefined();
+  await page.mouse.move(640, 345);
+  await page.mouse.wheel(0, -160);
+  await fov().toBeLessThan(35);
+  const shot = await state();
+  await page.keyboard.down("KeyZ");
+  await fov().toBeLessThan(25);
+  await page.keyboard.up("KeyZ");
+  await fov().toBeGreaterThan(30);
+  await expect.poll(async () => (await state()).yaw).toBeGreaterThan(shot.yaw + 0.15);
+  expect((await state()).verticalFov).toBeLessThan(35);
+  await page.screenshot({ path: testInfo.outputPath("film-wheel.png") });
+  await page.keyboard.press("KeyC");
+  await fov().toBeCloseTo(55, 1);
+});
+
+test("film orbit holds position and hands the camera back to drag, jog and first person", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await ready(page);
+  const state = () => read(page, "state");
+  const start = await state();
+  await page.keyboard.press("KeyB");
+  await expect.poll(() => node(page, "world.clean")).toBeDefined();
+  await expect.poll(async () => (await state()).yaw).toBeGreaterThan(start.yaw + 0.65);
+  expect((await state()).avatar).toEqual(start.avatar);
+  await page.screenshot({ path: testInfo.outputPath("orbit.png") });
+  await page.mouse.move(640, 345);
+  await page.mouse.down();
+  const before = await state();
+  await page.mouse.move(750, 345, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => (await state()).yaw).toBeLessThan(before.yaw - 0.3);
+  const held = await state();
+  await expect.poll(async () => (await state()).frame).toBeGreaterThan(held.frame + 8);
+  expect((await state()).yaw).toBeCloseTo(held.yaw, 3);
+  await page.keyboard.press("KeyR");
+  await page.keyboard.down("Shift");
+  await walkUntil(page, "KeyA", s => s.verticalFov > 58);
+  await page.keyboard.up("Shift");
+  await expect.poll(async () => (await state()).verticalFov).toBeCloseTo(55, 1);
+  await page.keyboard.press("KeyB");
+  await expect.poll(async () => (await state()).yaw).toBeGreaterThan(0.1);
+  await page.keyboard.press("KeyV");
+  await expect.poll(async () => (await state()).firstPerson).toBe(true);
+  await page.keyboard.press("KeyC");
+  await expect.poll(() => node(page, "world.clean")).toBeUndefined();
+});
 
 test("clean view keeps the camera and walk live, consumes the restoring click and yields to maps", async ({ page }, testInfo) => {
   await page.goto("/");
@@ -223,6 +302,40 @@ function watchRenderer(page: Page) {
   });
   return faults;
 }
+
+test("street traffic passes the B3 windows at dusk and in rain", async ({ page }, testInfo) => {
+  const faults = watchRenderer(page);
+  await page.route("**/config.json", route => route.fulfill({ json: {} }));
+  await page.goto("/#/floor/8");
+  await ready(page);
+  const state = () => read(page, "state");
+  await expect.poll(async () => (await state()).floor).toBe(8);
+  await walkUntil(page, "KeyS", s => s.avatar[1] > 9.5);
+  await page.keyboard.press("KeyV");
+  await expect.poll(async () => (await state()).firstPerson).toBe(true);
+  await page.mouse.move(295, 350);
+  await page.mouse.down();
+  await page.mouse.move(923, 408, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.cos((await state()).yaw)).toBeLessThan(-0.98);
+  await page.keyboard.press("KeyC");
+  await expect.poll(() => node(page, "world.clean")).toBeDefined();
+  await expect.poll(async () => (await state()).speed).toBeLessThan(0.01);
+  const still = await state();
+  await page.screenshot({ path: testInfo.outputPath("street-dusk.png") });
+  // Below the horizon, with rain and HUD off, only the cars cross the road.
+  const clip = { x: 255, y: 350, width: 770, height: 190 };
+  const before = await page.screenshot({ clip });
+  await expect.poll(async () => !(await page.screenshot({ clip })).equals(before)).toBe(true);
+  await page.keyboard.press("KeyL");
+  await expect.poll(async () => (await state()).look.twilight).toBe(1);
+  await page.keyboard.press("KeyY");
+  await expect.poll(async () => (await state()).look.rain).toBe(1);
+  await page.screenshot({ path: testInfo.outputPath("street-rain.png") });
+  expect((await state()).avatar).toEqual(still.avatar);
+  expect((await state()).yaw).toEqual(still.yaw);
+  expect(faults).toEqual([]);
+});
 
 test("skyline train crosses the vista with the camera at rest", async ({ page }, testInfo) => {
   const faults = watchRenderer(page);
@@ -414,7 +527,7 @@ test("the physical Andon cord confirms a reason and displays a tenant refusal (c
 test.describe("narrow touch play", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test("offline sign-in stays above the navigation row", async ({ page }) => {
+  test("offline sign-in stays above the navigation row", async ({ page }, testInfo) => {
     await page.route("**/config.json", route => route.fulfill({ status: 503, body: "" }));
     await page.goto("/");
     await ready(page);
@@ -425,7 +538,78 @@ test.describe("narrow touch play", () => {
     expect(x).toBeGreaterThan(floorX + floorWidth);
     expect(x + w).toBeLessThanOrEqual(390);
     expect(h).toBeGreaterThanOrEqual(44);
-    expect(y + h).toBeLessThanOrEqual(top);
+    const [, activityTop, , activityHeight] = (await node(page, "hud.journal"))!;
+    expect(y + h).toBeLessThanOrEqual(activityTop);
+    expect(activityTop + activityHeight).toBeLessThanOrEqual(top);
+    await page.screenshot({ path: testInfo.outputPath("mobile-hud.png") });
+  });
+
+  test("night lighting can be changed by touch without picking", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await ready(page);
+    for (const key of ["hud.settings", "hud.lighting"]) {
+      await expect.poll(() => node(page, key)).toBeDefined();
+      const [x, y, w, h] = (await node(page, key))!;
+      await page.touchscreen.tap(x + w / 2, y + h / 2);
+    }
+    await expect.poll(async () => (await read(page, "state")).look.twilight).toBe(1);
+    expect((await read(page, "state")).selected).toBeNull();
+    await expect.poll(() => node(page, "hud.lighting")).toBeUndefined();
+    await page.screenshot({ path: testInfo.outputPath("night-mobile.png") });
+  });
+
+  test("film orbit starts from Controls and a tap stops it without picking", async ({ page }) => {
+    await page.goto("/");
+    await ready(page);
+    for (const key of ["hud.settings", "hud.orbit"]) {
+      await expect.poll(() => node(page, key)).toBeDefined();
+      const [x, y, w, h] = (await node(page, key))!;
+      await page.touchscreen.tap(x + w / 2, y + h / 2);
+    }
+    await expect.poll(async () => (await read(page, "state")).yaw).toBeGreaterThan(0.2);
+    await page.touchscreen.tap(195, 420);
+    await expect.poll(() => node(page, "world.clean")).toBeUndefined();
+    const held = await read(page, "state");
+    await expect.poll(async () => (await read(page, "state")).frame).toBeGreaterThan(held.frame + 8);
+    const after = await read(page, "state");
+    expect(after.yaw).toBeCloseTo(held.yaw, 3);
+    expect(after.avatar).toEqual(held.avatar);
+    expect(after.selected).toBeNull();
+  });
+
+  test("film pinch holds zoom without picking and releases both fingers", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await ready(page);
+    const cdp = await page.context().newCDPSession(page);
+    const state = () => read(page, "state");
+    const start = await state();
+    const pair = (radius: number) => [
+      { x: 195 - radius, y: 430, id: 1 }, { x: 195 + radius, y: 430, id: 2 },
+    ];
+    await page.keyboard.press("KeyB");
+    await expect.poll(() => node(page, "world.clean")).toBeDefined();
+    for (const type of ["touchCancel", "touchEnd"] as const) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pair(55) });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pair(125) });
+      await expect.poll(async () => (await state()).verticalFov).toBeLessThan(28);
+      await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [] });
+      const held = await state();
+      await expect.poll(async () => (await state()).yaw).toBeGreaterThan(held.yaw + 0.1);
+      expect((await state()).verticalFov).toBeLessThan(28);
+      expect(await node(page, "world.clean")).toBeDefined();
+      if (type === "touchCancel") {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pair(125) });
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pair(50) });
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await expect.poll(async () => (await state()).verticalFov).toBeGreaterThan(38);
+      }
+    }
+    await page.screenshot({ path: testInfo.outputPath("film-pinch.png") });
+    await page.touchscreen.tap(195, 420);
+    await expect.poll(() => node(page, "world.clean")).toBeUndefined();
+    await expect.poll(async () => (await state()).verticalFov).toBeCloseTo(55, 1);
+    expect((await state()).avatar).toEqual(start.avatar);
+    expect((await state()).selected).toBeNull();
   });
 
   test("clean view on touch ignores hidden pads and restores with one tap", async ({ page }, testInfo) => {
@@ -511,6 +695,7 @@ test.describe("narrow touch play", () => {
     expect(diagonal.avatar[1]).toBeGreaterThan(start.avatar[1]);
     await move(-75, 0);
     await speed().toBeGreaterThan(2.9);
+    await expect.poll(async () => (await state()).verticalFov).toBeGreaterThan(57);
     const path = testInfo.outputPath("jog.png");
     await page.screenshot({ path });
     await testInfo.attach("jog", { path, contentType: "image/png" });
@@ -520,6 +705,7 @@ test.describe("narrow touch play", () => {
     await speed().toBeGreaterThan(2.9);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
     await speed().toBeLessThan(0.01);
+    await expect.poll(async () => (await state()).verticalFov).toBeCloseTo(55, 1);
     const [left, top, width, height] = (await node(page, "hud.thumb"))!;
     expect(Math.abs(left + width / 2 - point(0, 0).x)).toBeLessThan(2);
     expect(Math.abs(top + height / 2 - point(0, 0).y)).toBeLessThan(2);

@@ -36,7 +36,7 @@ const DIFFUSE_FACE: u32 = 16;
 /// The sky's mean is about 1.1 and the diffuse convolution multiplies it by π, so this is
 /// roughly 1 380 of irradiance — about twice the flat ambient the scene carried before it had a
 /// sky (650), and a seventh of the 30 000 lux sun. Measured against the recorded frames.
-const INTENSITY: f32 = 360.0;
+pub(super) const INTENSITY: f32 = 360.0;
 
 /// Wraps one cube's half-float bytes in the `Image` the renderer uploads.
 pub(crate) fn cube_image(size: u32, levels: u32, data: Vec<u8>) -> Image {
@@ -372,20 +372,21 @@ pub(super) fn spawn_viaduct(
     let stone = [0.09, 0.077, 0.062, 1.];
     let leaves = [0.022, 0.058, 0.036, 1.];
     let lamp = [1.1, 0.56, 0.21, 1.];
-    let mut podium = block(0., -8.5, 0., 64., 16., 32., steel);
+    let recess = crate::model::boulevard::SHOP_FRONT - 19.;
+    let mut podium = block(0., -8.5, recess / 2., 64., 16., 32. - recess, steel);
     let mut add = |part: Mesh| podium.merge(&part).expect("indexed terrace");
     add(block(0., -0.44, 0., 64.6, 0.24, 32.6, stone));
     for level in 0..4 {
         let y = -2.35 - 3.85 * level as f32;
-        add(block(0., y, -16.03, 63.8, 2.4, 0.08, shadow));
+        add(block(0., y, -16.03 + recess, 63.8, 2.4, 0.08, shadow));
         for bay in -15..=15 {
             let x = 2. * bay as f32;
-            add(block(x, y, -16.10, 0.16, 2.55, 0.18, stone));
+            add(block(x, y, -16.10 + recess, 0.16, 2.55, 0.18, stone));
             if (bay * 7 + level * 3) % 5 == 0 {
                 add(block(
                     x + 0.97,
                     y + 0.1,
-                    -16.09,
+                    -16.09 + recess,
                     1.75,
                     1.92,
                     0.04,

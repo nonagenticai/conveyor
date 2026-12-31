@@ -112,10 +112,59 @@ pub(crate) struct Position {
     pub meta: Value,
 }
 
+/// Ambiguous authored aliases cannot select one position on behalf of
+/// another. Each active position still has its own generated desk.
+pub(crate) fn station_map(
+    value: &Value,
+) -> Result<std::collections::BTreeMap<String, Position>, String> {
+    let rows = value
+        .get("items")
+        .unwrap_or(value)
+        .as_array()
+        .ok_or("Unreadable positions")?;
+    let mut result = std::collections::BTreeMap::new();
+    let mut ambiguous = std::collections::BTreeSet::new();
+    for row in rows {
+        let Ok(position) = serde_json::from_value::<Position>(row.clone()) else {
+            continue;
+        };
+        if !matches!(position.status.as_str(), "active" | "open")
+            || !super::population::safe_record_id(&position.id)
+        {
+            continue;
+        }
+        let generated = format!("position:{}", position.id);
+        let keys = [Some(generated.as_str()), position.station()];
+        for key in keys
+            .into_iter()
+            .flatten()
+            .filter(|k| !k.is_empty() && position.matches_station(k))
+        {
+            if result.insert(key.to_owned(), position.clone()).is_some() {
+                ambiguous.insert(key.to_owned());
+            }
+        }
+    }
+    for key in ambiguous {
+        result.remove(&key);
+    }
+    Ok(result)
+}
+
 impl Position {
     /// The building room this seat belongs to, when its metadata names one.
     pub fn station(&self) -> Option<&str> {
         self.meta.get("station").and_then(Value::as_str)
+    }
+
+    /// Generated desks are addressed by exact tenant position ID. Metadata
+    /// aliases can only refer to authored rooms, never another tenant record.
+    pub fn matches_station(&self, room: &str) -> bool {
+        if let Some(id) = room.strip_prefix("position:") {
+            self.status == "active" && id == self.id && super::population::safe_record_id(id)
+        } else {
+            !room.contains(':') && self.station() == Some(room)
+        }
     }
 
     pub fn accepts_messages(&self) -> bool {
@@ -348,4 +397,20 @@ mod tests {
             })
         );
     }
+}
+
+#[test]
+fn generated_position_desks_are_exact_and_ambiguous_aliases_fail_closed() {
+    let map = station_map(&json!([
+        {"id":"a","title":"Lead","status":"active","meta":{"station":"op0"}},
+        {"id":"b","title":"Lead","status":"active","meta":{"station":"op0"}},
+        {"id":"c","title":"Lead","status":"active","meta":{"station":"position:a"}},
+        {"id":"d","title":"Manager","status":"open"},
+        {"id":"e","title":"Former","status":"closed"}
+    ]))
+    .unwrap();
+    assert_eq!(map.len(), 3);
+    assert_eq!(map["position:a"].id, "a");
+    assert!(!map.contains_key("op0"));
+    assert!(!map["position:c"].matches_station("position:a"));
 }

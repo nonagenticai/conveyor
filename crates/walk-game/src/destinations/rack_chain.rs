@@ -11,8 +11,10 @@
 //! loading, the denied state, the server's refusal verbatim or its rows; a denied or failed read
 //! never hides the granted sections.
 
+mod visual;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use visual::Section;
 
 use bevy::prelude::*;
 use serde_json::{Value, json};
@@ -59,7 +61,22 @@ fn line(
     role: TextRole,
 ) -> Entity {
     let entity = style::spawn_line(commands, parent, tokens, role, text);
-    commands.entity(entity).insert(UiKey::new(key));
+    commands.entity(entity).insert((
+        UiKey::new(key),
+        TextLayout {
+            linebreak: LineBreak::WordOrCharacter,
+            ..default()
+        },
+    ));
+    if key.ends_with(".problem") || key.ends_with(".refused") {
+        commands
+            .entity(entity)
+            .insert(TextColor(style::color(tokens.danger)));
+    } else if key.ends_with(".denied") {
+        commands
+            .entity(entity)
+            .insert(TextColor(style::color(tokens.sunset)));
+    }
     entity
 }
 
@@ -83,13 +100,43 @@ fn draw_rows(
         return;
     }
     for (index, row) in rows.iter().take(MAX_SECTION_ROWS).enumerate() {
-        line(
+        let e = line(
             commands,
             parent,
             tokens,
             &format!("{key}.{index}"),
             row.line(),
             TextRole::Body,
+        );
+        commands.entity(e).insert(Node {
+            width: percent(100.),
+            padding: UiRect::axes(px(9.), px(5.)),
+            border_radius: BorderRadius::all(px(4.)),
+            flex_shrink: 0.,
+            ..default()
+        });
+        if index.is_multiple_of(2) {
+            commands
+                .entity(e)
+                .insert(BackgroundColor(style::color(tokens.panel).with_alpha(0.43)));
+        }
+        if key == "rack.dependencies" && index > 0 {
+            let ink = match row.detail.split(" - ").next() {
+                Some("down") => tokens.danger,
+                Some("up") => tokens.success,
+                _ => tokens.ink,
+            };
+            commands.entity(e).insert(TextColor(style::color(ink)));
+        }
+    }
+    if rows.len() > MAX_SECTION_ROWS {
+        line(
+            commands,
+            parent,
+            tokens,
+            &format!("{key}.count"),
+            format!("Showing {MAX_SECTION_ROWS} of {} rows", rows.len()),
+            TextRole::Hint,
         );
     }
 }
@@ -109,14 +156,18 @@ fn draw(
     };
     match status {
         ReadStatus::Idle | ReadStatus::Loading => {
-            line(
-                commands,
-                parent,
-                tokens,
-                &format!("{key}.loading"),
-                "Reading…",
-                TextRole::Hint,
-            );
+            let primary = match key {
+                "rack.run" => Some(RUNS),
+                "rack.workers" => Some(JOBS),
+                "rack.dependencies" => Some(STACK),
+                _ => None,
+            };
+            if !matches!(
+                primary.and_then(read_status),
+                Some(ReadStatus::Idle | ReadStatus::Loading)
+            ) {
+                visual::loading(commands, parent, tokens, key);
+            }
         }
         ReadStatus::Denied => {
             line(
@@ -138,7 +189,15 @@ fn draw(
                 TextRole::Body,
             );
         }
-        ReadStatus::Ready(value) => draw_rows(commands, parent, tokens, key, parse(&value)),
+        ReadStatus::Ready(value) => {
+            match key {
+                "rack.workers" => visual::queue(commands, parent, tokens, &value),
+                "rack.runs" => visual::runs(commands, parent, tokens, &value),
+                "rack.dependencies" => visual::dependencies(commands, parent, tokens, &value),
+                _ => {}
+            }
+            draw_rows(commands, parent, tokens, key, parse(&value));
+        }
     }
 }
 
@@ -198,20 +257,10 @@ const HOST_READS: [(&str, &str); 3] = [
     (HOST_METRICS, "rack.host.metrics"),
 ];
 
-/// Whether a host read may be requested for this session: the manifest grant, or the
-/// signed-out demo store's own output.
-fn host_available(action: &str) -> bool {
-    if state::is_demo() {
-        super::demo::read_output(action).is_some()
-    } else {
-        runtime::granted(action)
-    }
-}
-
 /// The honest text when a host read is not available for this session.
 fn host_unavailable_text() -> &'static str {
     if state::is_demo() {
-        "The signed-out demo has no host reads; sign in to read the host registry."
+        "No matching demo host sample."
     } else {
         "Not granted for this role."
     }
@@ -250,9 +299,22 @@ fn prepare(
         }
         let generation = network.generation;
         let mut to_fetch = Vec::new();
-        if access.target.is_some() {
+        if let Some((host, unit)) = &access.target {
             for (action, _) in HOST_READS {
-                if !host_available(action) {
+                // Resolve only the synthetic host in the local store. A missing
+                // sample must never cause a request to the platform.
+                if state::is_demo() {
+                    let sample = super::demo::read_output(action)
+                        .and_then(|v| v.pointer("/output/items/0").cloned())
+                        .filter(|v| {
+                            v["host"] == host.as_str()
+                                && (action == HOST_METRICS || v["unit"] == unit.as_str())
+                        })
+                        .map_or(HostState::Denied, HostState::Ready);
+                    network.results.insert(action, sample);
+                    continue;
+                }
+                if !runtime::granted(action) {
                     network.results.insert(action, HostState::Denied);
                     continue;
                 }
@@ -271,7 +333,7 @@ fn prepare(
 /// target the player has left is discarded, and a stored reply repaints the panel once.
 fn fetch_host(action: &'static str, host: String, unit: String, generation: u64, access: Access) {
     spawn_local(async move {
-        if runtime::session_key() != access.session {
+        if access.session.is_none() || runtime::session_key() != access.session {
             return;
         }
         // The names were validated with `valid_name` before this task was scheduled; never
@@ -328,7 +390,12 @@ fn draw_host(
                 TextRole::Body,
             );
         }
-        Some(HostState::Ready(value)) => draw_rows(commands, parent, tokens, key, parse(value)),
+        Some(HostState::Ready(value)) => {
+            if key == "rack.host.metrics" {
+                visual::host(commands, parent, tokens, value);
+            }
+            draw_rows(commands, parent, tokens, key, parse(value))
+        }
     }
 }
 
@@ -361,32 +428,37 @@ fn refusal_text(target: Option<&HostTarget>, workers: &Option<ReadStatus>) -> St
 }
 
 /// Draws the chain from the open screen's reads and the host reads it requests itself.
-pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
-    line(
+pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens, compact: bool) {
+    let overview = visual::wrap(commands, parent, tokens);
+    let heading = line(
         commands,
-        parent,
+        overview,
         tokens,
         "rack.heading",
-        "Runtime rack chain",
-        TextRole::Label,
+        "SYSTEMS",
+        TextRole::Eyebrow,
     );
-    line(
+    commands.entity(heading).insert(Node {
+        width: Val::Auto,
+        ..default()
+    });
+    let note = line(
         commands,
-        parent,
+        overview,
         tokens,
         "rack.cluster",
-        "Read-only chain over directly callable reads. Cluster-only ops.k8s_* reads are dispatched through tools.call under a run's binding and are not called here.",
+        "Read only   /   Cluster checks (ops.k8s_*) require a bound run.",
         TextRole::Hint,
     );
-
-    line(
-        commands,
-        parent,
-        tokens,
-        "rack.run.heading",
-        "Run",
-        TextRole::Subtitle,
-    );
+    commands.entity(note).insert(Node {
+        width: Val::Auto,
+        max_width: percent(100.),
+        ..default()
+    });
+    let basis = if compact { percent(100.) } else { percent(47.) };
+    visual::nav(commands, parent, tokens, basis);
+    let grid = visual::wrap(commands, parent, tokens);
+    let parent = visual::section(commands, grid, tokens, basis, Section::Runs);
     draw(
         commands,
         parent,
@@ -404,14 +476,7 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
         rack_chain::run_detail_rows,
     );
 
-    line(
-        commands,
-        parent,
-        tokens,
-        "rack.queue.heading",
-        "Service queue",
-        TextRole::Subtitle,
-    );
+    let parent = visual::section(commands, grid, tokens, basis, Section::Queue);
     draw(
         commands,
         parent,
@@ -429,14 +494,7 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
         rack_chain::worker_rows,
     );
 
-    line(
-        commands,
-        parent,
-        tokens,
-        "rack.stack.heading",
-        "App and dependencies",
-        TextRole::Subtitle,
-    );
+    let parent = visual::section(commands, grid, tokens, basis, Section::Apps);
     draw(
         commands,
         parent,
@@ -454,14 +512,7 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
         rack_chain::dependency_rows,
     );
 
-    line(
-        commands,
-        parent,
-        tokens,
-        "rack.host.heading",
-        "Host",
-        TextRole::Subtitle,
-    );
+    let parent = visual::section(commands, grid, tokens, basis, Section::Host);
     let workers_status = read_status(WORKERS);
     let target = match &workers_status {
         Some(ReadStatus::Ready(value)) => rack_chain::host_target(value),
@@ -498,18 +549,8 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
     } else {
         // No validated host and unit: no host read is requested; say why on each host key.
         match &workers_status {
-            Some(ReadStatus::Idle | ReadStatus::Loading) | None => {
-                for (_, key) in HOST_READS {
-                    line(
-                        commands,
-                        parent,
-                        tokens,
-                        &format!("{key}.loading"),
-                        "Reading…",
-                        TextRole::Hint,
-                    );
-                }
-            }
+            // The target card already explains that discovery is in progress.
+            Some(ReadStatus::Idle | ReadStatus::Loading) | None => {}
             Some(ReadStatus::Denied) => {
                 for (_, key) in HOST_READS {
                     line(

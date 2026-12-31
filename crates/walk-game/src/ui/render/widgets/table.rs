@@ -95,7 +95,7 @@ fn cell(
             TextColor(style::color(ink)),
             TextLayout {
                 justify: Justify::Left,
-                linebreak: LineBreak::WordBoundary,
+                linebreak: LineBreak::WordOrCharacter,
             },
             Node {
                 width: Val::Percent(width),
@@ -146,6 +146,8 @@ pub fn spawn_table(
                 column_gap: Val::Px(tokens.space[1]),
                 ..default()
             },
+            bevy::ui::IgnoreScroll(BVec2::new(false, true)),
+            ZIndex(1),
             BackgroundColor(style::color(style::shade(tokens.field, 1.4))),
         ))
         .id();

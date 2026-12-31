@@ -192,21 +192,80 @@ pub fn flow_rows(flow: &Value) -> Vec<BoardRow> {
     rows
 }
 
+/// A checklist can report blockers even when a task lacks its completion
+/// flag. In that case the completion ratio is unknown, never zero.
+#[derive(Default)]
+pub struct Checklist {
+    pub progress: Option<(usize, usize)>,
+    pub blocker: Option<String>,
+}
+
+pub fn checklist(card: &Value) -> Checklist {
+    let Some(lists) = card.get("task_lists").and_then(Value::as_array) else {
+        return Checklist::default();
+    };
+    let mut total = 0;
+    let mut done = 0;
+    let mut complete = true;
+    let mut blocker = None;
+    for list in lists {
+        let Some(tasks) = list.get("tasks").and_then(Value::as_array) else {
+            complete = false;
+            continue;
+        };
+        for task in tasks {
+            total += 1;
+            match task.get("done").and_then(Value::as_bool) {
+                Some(true) => done += 1,
+                Some(false) => {}
+                None => complete = false,
+            }
+            if blocker.is_none() && text(task, "status") == "blocked" {
+                blocker = Some(text(task, "blocker"));
+            }
+        }
+    }
+    Checklist {
+        progress: (complete && total > 0).then_some((done, total)),
+        blocker,
+    }
+}
+
+/// Server lane counts include cards outside the currently loaded page.
+#[derive(Default, Clone, Copy)]
+pub struct Capacity {
+    pub cards: Option<u64>,
+    pub limit: Option<u64>,
+}
+
+impl Capacity {
+    pub fn from_entry(entry: &Value) -> Self {
+        let lane = entry.get("list").unwrap_or(entry);
+        Self {
+            cards: entry.get("card_count").and_then(Value::as_u64),
+            limit: lane.get("wip_limit").and_then(Value::as_u64),
+        }
+    }
+
+    pub fn label(self) -> String {
+        match (self.cards, self.limit) {
+            (Some(n), Some(limit)) if n > limit => format!("WIP {n}/{limit} · {} over", n - limit),
+            (Some(n), Some(limit)) if n == limit => format!("WIP {n}/{limit} · full"),
+            (Some(n), Some(limit)) => format!("WIP {n}/{limit}"),
+            (Some(1), None) => "1 card · No WIP limit".into(),
+            (Some(n), None) => format!("{n} cards · No WIP limit"),
+            (None, Some(limit)) => format!("WIP limit {limit}"),
+            (None, None) => "No WIP limit".into(),
+        }
+    }
+}
+
 /// The blocked cards on the board: each card carrying a checklist task whose server `status`
 /// is `blocked`, with that task's blocker text when one is recorded.
 pub fn blocked_rows(cards: &Value) -> Vec<BoardRow> {
     let mut out = Vec::new();
     for card in rows(cards) {
-        let Some(lists) = card.get("task_lists").and_then(Value::as_array) else {
-            continue;
-        };
-        let Some(blocker) = lists
-            .iter()
-            .filter_map(|list| list.get("tasks").and_then(Value::as_array))
-            .flatten()
-            .find(|task| text(task, "status") == "blocked")
-            .map(|task| text(task, "blocker"))
-        else {
+        let Some(blocker) = checklist(card).blocker else {
             continue;
         };
         let name = text(card, "name");

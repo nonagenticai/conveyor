@@ -33,6 +33,7 @@ enum Contact {
     Lens(Vec2),
     Use,
     IgnoredPad,
+    Pinch(Vec2),
     Look {
         start: Vec2,
         last: Vec2,
@@ -46,10 +47,27 @@ pub(super) struct Fingers {
     deferred: Vec<TouchInput>,
     contacts: BTreeMap<u64, Contact>,
     pub delta: Vec2,
+    pub pinch: f32,
     pub interact: bool,
 }
 
 impl Fingers {
+    /// In clean view the second finger takes ownership of an existing
+    /// free look. A third finger must never become a tap or a new drag.
+    fn pair_lens(&mut self, point: Vec2) -> Option<Contact> {
+        for contact in self.contacts.values_mut() {
+            match contact {
+                Contact::Pinch(_) => return Some(Contact::IgnoredPad),
+                Contact::Look { last, .. } => {
+                    *contact = Contact::Pinch(*last);
+                    return Some(Contact::Pinch(point));
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+
     pub fn lens(&self) -> bool {
         self.contacts
             .values()
@@ -92,6 +110,7 @@ pub(super) fn sample(
     buttons: Query<(&Pad, &ComputedNode, &UiGlobalTransform)>,
 ) {
     fingers.delta = Vec2::ZERO;
+    fingers.pinch = 0.;
     fingers.interact = false;
     let interrupted = INTERRUPTED.replace(false);
     if interrupted {
@@ -105,7 +124,11 @@ pub(super) fn sample(
     if clean.active {
         fingers
             .contacts
-            .retain(|_, c| matches!(c, Contact::Look { .. } | Contact::Other));
+            .retain(|_, c| matches!(c, Contact::Look { .. } | Contact::Pinch(_) | Contact::Other));
+    } else {
+        fingers
+            .contacts
+            .retain(|_, c| !matches!(c, Contact::Pinch(_)));
     }
     let offset = |point: Vec2, pad: Pad| {
         if clean.active {
@@ -138,6 +161,10 @@ pub(super) fn sample(
                 }
                 let contact = if capture.blocked || selection.room.is_some() || buttons.is_empty() {
                     Contact::Other
+                } else if clean.active
+                    && let Some(contact) = fingers.pair_lens(point)
+                {
+                    contact
                 } else if offset(point, Pad::Use).is_some_and(|p| p.length() <= 1.) {
                     Contact::Use
                 } else if offset(point, Pad::Lens).is_some_and(|p| p.length() <= 1.) {
@@ -172,7 +199,25 @@ pub(super) fn sample(
                 fingers.contacts.insert(id, contact);
             }
             TouchPhase::Moved => {
-                if let Some(Contact::Stick(p)) = fingers.contacts.get_mut(&id) {
+                if matches!(fingers.contacts.get(&id), Some(Contact::Pinch(_))) {
+                    let partner =
+                        fingers
+                            .contacts
+                            .iter()
+                            .find_map(|(&other, contact)| match contact {
+                                Contact::Pinch(p) if other != id => Some(*p),
+                                _ => None,
+                            });
+                    if let (Some(anchor), Some(Contact::Pinch(last))) =
+                        (partner, fingers.contacts.get_mut(&id))
+                    {
+                        // Ignore tiny separations where a pixel would change zoom abruptly.
+                        let ratio =
+                            point.distance(anchor).max(40.) / last.distance(anchor).max(40.);
+                        *last = point;
+                        fingers.pinch += ratio.ln();
+                    }
+                } else if let Some(Contact::Stick(p)) = fingers.contacts.get_mut(&id) {
                     *p = offset(point, Pad::Stick).unwrap_or_default();
                 } else if let Some(Contact::Lens(last)) = fingers.contacts.get_mut(&id) {
                     let delta = point - *last;
@@ -203,7 +248,8 @@ pub(super) fn sample(
                     && !matches!(
                         fingers.contacts.get(&id),
                         Some(
-                            Contact::Stick(_)
+                            Contact::Pinch(_)
+                                | Contact::Stick(_)
                                 | Contact::Lens(_)
                                 | Contact::Use
                                 | Contact::IgnoredPad
@@ -216,6 +262,14 @@ pub(super) fn sample(
                     continue;
                 }
                 let contact = fingers.contacts.remove(&id);
+                if matches!(contact, Some(Contact::Pinch(_))) {
+                    // Neither release may restore the HUD or pick a room.
+                    fingers
+                        .contacts
+                        .retain(|_, c| !matches!(c, Contact::Pinch(_)));
+                    event.phase = TouchPhase::Canceled;
+                    mirror.phase = event.phase;
+                }
                 if event.phase == TouchPhase::Canceled {
                     continue;
                 }

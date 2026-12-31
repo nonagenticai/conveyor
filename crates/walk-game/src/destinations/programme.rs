@@ -6,7 +6,9 @@
 //! own settled reads. Every read is shown in its honest state — loading, denied, empty, or the
 //! server's refusal verbatim — and a denied or failed read never hides the granted sections.
 
+pub(super) mod delivery;
 use bevy::prelude::*;
+pub(super) use delivery::overview;
 use serde_json::Value;
 
 use crate::destinations::state::{self, ReadStatus};
@@ -169,6 +171,9 @@ pub(super) fn spawn_programme(commands: &mut Commands, parent: Entity, tokens: &
     );
 
     heading(commands, dashboard, tokens, "Programme metrics");
+    if let ReadStatus::Ready(value) = state::read_status(PR_METRICS) {
+        delivery::progress(commands, dashboard, tokens, &value, "realised", "planned");
+    }
     rows_status(
         commands,
         dashboard,
@@ -235,6 +240,9 @@ fn in_flight_section(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
             status_line(commands, parent, tokens, "pf.queue.problem", problem);
         }
         ReadStatus::Ready(value) => {
+            if let Some(level) = value.pointer("/progress/portfolio") {
+                delivery::progress(commands, parent, tokens, level, "done", "total");
+            }
             match programme_dashboard::portfolio_progress(&value) {
                 Some(row) => line(commands, parent, tokens, "pf.progress", row.line()),
                 None => line(commands, parent, tokens, "pf.progress.empty", "None."),
@@ -314,7 +322,7 @@ fn column(commands: &mut Commands, parent: Entity, tokens: &Tokens) -> Entity {
 }
 
 fn heading(commands: &mut Commands, parent: Entity, tokens: &Tokens, text: &str) {
-    style::spawn_line(commands, parent, tokens, TextRole::Subtitle, text);
+    delivery::section(commands, parent, tokens, text);
 }
 
 fn titled(commands: &mut Commands, parent: Entity, tokens: &Tokens, key: &str, text: &str) {
@@ -339,6 +347,15 @@ fn draw_rows(
     key: &str,
     rows: &[DashRow],
 ) {
+    if rows.len() > MAX_ROWS {
+        style::spawn_line(
+            commands,
+            parent,
+            tokens,
+            TextRole::Hint,
+            format!("Showing {MAX_ROWS} of {} loaded", rows.len()),
+        );
+    }
     for (row_index, row) in rows.iter().take(MAX_ROWS).enumerate() {
         line(
             commands,

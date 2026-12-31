@@ -67,17 +67,16 @@ type Destinations = {
   reads: { action: string; status: string }[];
 };
 
-declare global {
-  interface Window {
-    __walkGame: {
-      state: () => State;
-      ui: () => Ui;
-      platform: () => ShellPlatform;
-      inventory: () => Inventory;
-      destinations: () => Destinations;
-    };
-  }
-}
+// Each scenario describes only the browser bridge methods it uses.
+declare const window: Window & {
+  __walkGame: {
+    state: () => State;
+    ui: () => Ui;
+    platform: () => ShellPlatform;
+    inventory: () => Inventory;
+    destinations: () => Destinations;
+  };
+};
 
 const PROJECT_ID = "11111111-1111-4111-8111-111111111111";
 const PROGRAMME_ID = "22222222-2222-4222-8222-222222222222";
@@ -281,11 +280,8 @@ async function populationFixture(
         next_cursor: null,
       };
     } else if (action === "positions.list") {
-      // The seat map (world/input.rs refresh_seats) and the role roster call positions.list
-      // with `{}` once per session; the population fetch sends `{status:"active"}`. Both are
-      // fulfilled alike, and the input is checked against the one shape each caller sends.
-      if ("status" in input) expect(input).toEqual({ status: "active" });
-      else expect(input).toEqual({});
+      // One shared snapshot includes open and active positions.
+      expect(input).toEqual({});
       output = [{ id: POSITION_ID, title: "Delivery lead", status: "active" }];
     } else if (action === "wbs.list") {
       output = {
@@ -339,22 +335,11 @@ test("a tenant record's station appears on the floor, opens its deep link and di
       { timeout: t(30_000) },
     )
     .toBe(true);
-  // The population fetch is the caller that sends `{status:"active"}`; the seat map's `{}`
-  // call may also land in the same window and must never carry the status filter.
-  await expect
-    .poll(
-      async () =>
-        fixture.calls.some(
-          (call) => call.action === "positions.list" && call.input.status === "active",
-        ),
-      { timeout: t(30_000) },
-    )
-    .toBe(true);
-  expect(
-    fixture.calls
-      .filter((call) => call.action === "positions.list")
-      .every((call) => call.input.status === undefined || call.input.status === "active"),
-  ).toBe(true);
+  // Keep vacancies for the staffing panel. Only active desks are drawn.
+  await expect.poll(() => fixture.calls.some(call => call.action === "positions.list")).toBe(true);
+  for (const call of fixture.calls.filter(call => call.action === "positions.list")) {
+    expect(call.input).toEqual({});
+  }
 
   // Walk up one storey from O1 to O2 (the projects floor) and wait for the reconciled station.
   await focusCanvas(page);

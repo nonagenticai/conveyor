@@ -2,6 +2,7 @@
 //! arrival as a manual walk. Only the lobby and final approach use pathfinding.
 use super::lift::{LiftPhase, Lifts};
 use super::navigation::{ClickWalk, NavigationStep};
+use super::seating::SeatDestination;
 use super::traversal::Shaft;
 use bevy_math::Vec2;
 
@@ -44,6 +45,7 @@ pub(super) struct Journey {
     leg: Leg,
     shaft: Shaft,
     blocked: f32,
+    seat: Option<SeatDestination>,
 }
 
 impl ClickWalk {
@@ -57,6 +59,13 @@ impl ClickWalk {
             hint: format!("Walking to {name}    Esc  Cancel"),
             ..Default::default()
         });
+    }
+
+    pub fn guide_to_seat(&mut self, seat: SeatDestination, name: &str, floor_code: &str) {
+        self.guide(seat.floor, &seat.room, name, floor_code);
+        if let Some(trip) = &mut self.journey {
+            trip.seat = Some(seat);
+        }
     }
 
     pub fn guiding(&self) -> bool {
@@ -127,6 +136,11 @@ impl ClickWalk {
         let cabin = cabin(trip.shaft);
         match trip.leg {
             Leg::Start => {
+                if let Some(seat) = trip.seat.take() {
+                    self.visit(floor, seat.aisle(), &trip.room, &trip.name);
+                    self.seat = Some(seat);
+                    return self.steer(step);
+                }
                 if let Some(position) = person {
                     self.visit(floor, position, &trip.room, &trip.name);
                     return self.steer(step);

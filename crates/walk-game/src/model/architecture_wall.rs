@@ -265,10 +265,14 @@ pub fn seat_rows(output: &Value) -> Vec<WallRow> {
                 return None;
             }
             let holder = text(row, "holder_user_id");
-            let holder_line = if holder.is_empty() {
-                "vacant".to_string()
-            } else {
-                format!("holder {}", short(&holder))
+            let binding = text(row, "binding_id");
+            let holder_line = match (holder.is_empty(), binding.is_empty()) {
+                (true, true) => "vacant".to_string(),
+                (true, false) => format!("binding {}", short(&binding)),
+                (false, true) => format!("holder {}", short(&holder)),
+                (false, false) => {
+                    format!("holder {} + binding {}", short(&holder), short(&binding))
+                }
             };
             let detail = join_detail(&[text(row, "scope_kind"), text(row, "status"), holder_line]);
             Some(WallRow::new(title, detail))
@@ -286,6 +290,168 @@ pub fn department_rows(output: &Value) -> Vec<WallRow> {
                 return None;
             }
             Some(WallRow::new(name, "Department".to_string()))
+        })
+        .collect()
+}
+
+/// A phase has two independent sources. Missing reads do not mean zero.
+/// The repository search is a second projection of artefacts and must
+/// never inflate the phase totals.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Phase {
+    pub code: String,
+    pub requirement: Vec<String>,
+    pub artifacts: Option<Vec<String>>,
+    pub contracts: Option<Vec<Branch>>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Branch {
+    pub title: String,
+    pub artifacts: Vec<String>,
+    pub reviews: Vec<(String, Vec<String>)>,
+}
+
+/// Only a server-issued key links records. Reject conflicting project keys
+/// even if an upstream response unexpectedly contains an inconsistent edge.
+fn linked(parent: &Value, child: &Value, key: &str) -> bool {
+    let Some(id) = parent["id"].as_str().filter(|v| !v.is_empty()) else {
+        return false;
+    };
+    if child[key].as_str() != Some(id) {
+        return false;
+    }
+    match (parent["project_id"].as_str(), child["project_id"].as_str()) {
+        (Some(a), Some(b)) => a == b,
+        _ => true,
+    }
+}
+
+fn phase_of(row: &Value) -> &str {
+    row["phase_code"].as_str().unwrap_or("").trim()
+}
+
+pub fn phase_map(
+    profile: Option<&Value>,
+    artifacts: Option<&Value>,
+    contracts: Option<&Value>,
+    reviews: Option<&Value>,
+    waivers: Option<&Value>,
+) -> Vec<Phase> {
+    let profile = profile.map(|v| &v["profile"]).unwrap_or(&Value::Null);
+    let mut codes = Vec::<String>::new();
+    let mut add = |code: &str| {
+        if !code.is_empty() && !codes.iter().any(|c| c.as_str() == code) {
+            codes.push(code.to_owned());
+        }
+    };
+    if let Some(phases) = profile["phase_set"].as_array() {
+        for phase in phases.iter().filter_map(Value::as_str) {
+            add(phase.trim())
+        }
+    }
+    let docs = artifacts.map(rows);
+    let agreements = contracts.map(rows);
+    for row in docs.iter().chain(agreements.iter()).flatten() {
+        add(phase_of(row));
+    }
+    let reviews = reviews.map(rows).unwrap_or_default();
+    let waivers = waivers.map(rows).unwrap_or_default();
+    codes
+        .into_iter()
+        .map(|code| {
+            let mut requirement = Vec::new();
+            if let Some(kind) = profile["contract_kinds"][&code].as_str() {
+                requirement.push(format!("Contract · {}", kind.replace('_', " ")));
+            }
+            if let Some(groups) = profile["artifact_requirements"][&code].as_object() {
+                for (plateau, items) in groups {
+                    if let Some(keys) = items.as_array() {
+                        let labels = keys
+                            .iter()
+                            .filter_map(Value::as_str)
+                            .map(|key| key.replace('_', " "))
+                            .collect::<Vec<_>>();
+                        if !labels.is_empty() {
+                            requirement.push(format!(
+                                "{} · {}",
+                                plateau.to_uppercase(),
+                                labels.join(", ")
+                            ))
+                        }
+                    }
+                }
+            }
+            let artifacts = docs.as_ref().map(|values| {
+                values
+                    .iter()
+                    .filter(|r| phase_of(r) == code)
+                    .map(|r| first_text(r, &["title", "artifact_kind", "id"]))
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            });
+            let contracts = agreements.as_ref().map(|values| {
+                values
+                    .iter()
+                    .filter(|r| phase_of(r) == code)
+                    .filter_map(|contract| {
+                        let title = first_text(contract, &["title", "id"]);
+                        if title.is_empty() {
+                            return None;
+                        }
+                        let artifacts = docs
+                            .iter()
+                            .flatten()
+                            .filter(|a| linked(contract, a, "contract_id"))
+                            .map(|a| {
+                                join_detail(&[
+                                    first_text(a, &["title", "artifact_kind", "id"]),
+                                    text(a, "status"),
+                                ])
+                            })
+                            .filter(|s| !s.is_empty())
+                            .collect();
+                        let reviews = reviews
+                            .iter()
+                            .filter(|r| linked(contract, r, "contract_id"))
+                            .map(|r| {
+                                let label = join_detail(&[
+                                    first_text(r, &["level", "id"]),
+                                    text(r, "reviewed_at"),
+                                    text(r, "outcome"),
+                                ]);
+                                let children = waivers
+                                    .iter()
+                                    .filter(|w| linked(r, w, "review_id"))
+                                    .map(|w| {
+                                        join_detail(&[
+                                            first_text(w, &["reason", "id"]),
+                                            text(w, "status"),
+                                            text(w, "reassessment_at"),
+                                        ])
+                                    })
+                                    .collect();
+                                (label, children)
+                            })
+                            .collect();
+                        Some(Branch {
+                            title: join_detail(&[
+                                title,
+                                text(contract, "status"),
+                                text(contract, "review_date"),
+                            ]),
+                            artifacts,
+                            reviews,
+                        })
+                    })
+                    .collect()
+            });
+            Phase {
+                code,
+                requirement,
+                artifacts,
+                contracts,
+            }
         })
         .collect()
 }
@@ -428,5 +594,50 @@ mod tests {
         assert_eq!(board_rows(&json!({"items": [{}]})), vec![]);
         assert_eq!(seat_rows(&json!({"nodes": []})), vec![]);
         assert_eq!(department_rows(&json!([{"id": "d1"}])), vec![]);
+    }
+}
+
+#[cfg(test)]
+mod phase_tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn loaded_contract_tree_uses_identifiers_even_for_same_phase_and_title() {
+        let phases = phase_map(
+            Some(
+                &json!({"profile":{"phase_set":["B","A"],"artifact_requirements":{"A":{"hld":["vision"]}}}}),
+            ),
+            Some(
+                &json!([{"title":"Vision","phase_code":"A","contract_id":"a"},{"title":"Vision","phase_code":"A"}]),
+            ),
+            Some(&json!({"items":[{"id":"a","project_id":"p","title":"Plan","phase_code":"A"}]})),
+            Some(
+                &json!([{"id":"r","contract_id":"a","level":"H"},{"id":"s","contract_id":"a","project_id":"elsewhere"}]),
+            ),
+            Some(&json!([{"review_id":"r","reason":"Permit"},{"reason":"Other"}])),
+        );
+        assert_eq!(phases[0].code, "B");
+        assert_eq!(phases[1].requirement, ["HLD · vision"]);
+        assert_eq!(phases[1].artifacts.as_ref().unwrap().len(), 2);
+        let branch = &phases[1].contracts.as_ref().unwrap()[0];
+        assert_eq!(branch.artifacts, ["Vision"]);
+        assert_eq!(
+            branch.reviews,
+            vec![("H".to_owned(), vec!["Permit".to_owned()])]
+        );
+    }
+
+    #[test]
+    fn restricted_sources_have_no_counts() {
+        let phases = phase_map(
+            Some(&json!({"profile":{"phase_set":["A","A"]}})),
+            None,
+            Some(&json!([])),
+            None,
+            None,
+        );
+        assert_eq!(phases.len(), 1);
+        assert_eq!(phases[0].artifacts, None);
+        assert_eq!(phases[0].contracts, Some(vec![]));
     }
 }

@@ -94,7 +94,11 @@ pub(super) fn refresh(
     }
     for (line, mut text) in &mut lines {
         let JobLine(room, agent) = line;
-        let mut label = format!("Agent · {agent}");
+        let mut label = if crate::model::population::dynamic_kind(room).is_some() {
+            agent.clone()
+        } else {
+            format!("Agent · {agent}")
+        };
         if pulse.session.is_some()
             && let Ok(seat) = station_seat(room)
             && let Some(job) = seat.binding_id.filter(|s| !s.is_empty())

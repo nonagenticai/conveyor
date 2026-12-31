@@ -4,13 +4,62 @@ The demo opens on Operations 1. Use **WASD** to walk, hold **Shift** to jog, and
 
 Hold **Z** for a 2.4× view. Drag or use the arrows to look more precisely. Release to return to the previous magnification. During a third-person conversation, hold **Z** or **Lens** for a close-up and release to see both people again. Press **X** in the third-person walking view to switch shoulders. **R** also restores the right shoulder.
 
+Press **B** or choose **Film orbit** in Controls to hide the HUD and circle the player in third person. Press **B** again to hold the angle. Hold **Z** for a slower close-up. Drag, use the arrows or start walking with **WASD** to take over. Tap or press **C** to restore the HUD. Jogging widens the shoulder view and leaves extra room ahead of a sideways run.
+
 On narrow screens, slide the round thumbstick to steer. Move a little to edge around a desk, about two thirds out to walk, or to the rim to jog. Slide back to the center or lift your thumb to stop. Drag elsewhere with a second finger to look around. Hold **Lens** and drag the same finger to look closer. Release to zoom out. Tap **Use** for the nearby action.
 
-Press **C** or choose **Controls → Hide controls** to watch the floor without labels, route markers or the HUD. A guided walk continues. You can still drag to look, walk with the keyboard and hold **Z** for a close-up. Press **C** again or tap the view once to restore the controls. That tap does not open a workstation.
+Press **C** or choose **Controls → Hide controls** to watch the floor without labels, route markers or the HUD. A guided walk continues. You can still drag to look, walk with the keyboard and hold **Z** for a close-up. While the HUD is hidden, spread two fingers to zoom in or pinch to zoom out. On desktop use the wheel. The lens holds the framing after release, including during film orbit. Hold **Z** for maximum magnification and release to return to your chosen zoom. Press **C** again or tap the view once to restore the controls and normal magnification. That tap does not open a workstation.
+
+Follow the floor arrows on a guided walk. An overhead sign shows the next turn, lift transfer or destination. The pink ring shrinks as you approach. Enable reduced motion in the operating system to stop the route markers pulsing.
 
 Press **M** on the current floor and choose **Down** or **Up** beside the destination code. The route ends on the landing. Walk between the rails to change floors. The prompt names both floors while you are on the stairs.
 
 To walk downstairs from the lobby without the map, keep the starting camera angle. Hold **S** to reach the aisle in front of the glazing columns, **D** to reach the east stair entrance, and **W** to descend. At B1, you can circle the stairwell via the east corridor to reach the lift entrance. Press **E** at the lift entrance, walk into the car when the doors open, use **Page Up** or **Page Down** to choose O1, and press **E** to ride. **F3** opens the directory for direct navigation.
+
+## Explore Meridian without signing in
+
+Choose **Demo** beside Activity and Walls. The Meridian pilot is a fictional example. Its four interactive views share a story about launching sign-in at a branch. Closing the exercise resets your selections, schedule changes and simulated results.
+
+- **Gherkin** opens Contract #813. Select a scenario and inspect Given, When and Then. Simulate all four examples to see the expected results. This exercise runs locally and never requests credentials.
+- **Gantt** shows dependencies and progress. Highlight the critical path and add a two-week delay to Contract #813. Launch moves from week 10 to week 12. Select the user guide to see its available float.
+- **Diagrams** shows the sign-in flow as ArchiMate layers, a BPMN decision and a UML sequence. Select an element to inspect its role.
+- **Strategy** connects a nine-block Business Model Canvas to pilot operations and a go-to-market funnel.
+- **Library** opens any catalog destination with sample records or an example brief. Search the local catalog for “authentication” to find the work card.
+
+Guest examples are bundled with the game. Some actions only have a preview. The existing job release, decision and run examples change in memory and disappear on reload. Signing in uses the active tenant's data and granted actions. A missing grant never unlocks a sample action.
+
+## Navigate a workstation
+
+Use **Sections** in the pinned header to find a source or dashboard, jump to it, or return to the top. Choose **Sections → Records** to search across the workstation’s loaded tables. Results name their source. Only displayed columns are searched. On catalog tables with more than three rows, **Search rows** looks through the displayed columns across the entire loaded response. It can reach records beyond the 60-row table preview. A record link opens the same destination as selecting that row in the table.
+
+- **Portfolio, programme and project** dashboards show direct staffing coverage and links between records. Use **With vacancies** in Portfolio & staffing to find unfilled positions. Review blocked packages on the project wall and open a work package to compare readiness criteria with verified scenarios.
+- **Kanban** offers filters for blocked work, your cards, cards with open tasks and overloaded lanes when matches exist. Choose **All lanes** to restore the board.
+- **Architecture** shows phase requirements and the linked contracts, reviews and waivers present in the loaded data. Choose a phase again to collapse its details. Use **First unavailable source** to inspect a missing read.
+- **Operations and Platform** let you focus on runs, queues, dependencies or host data. Check dependency counts and host load per core when reported. Select **All** to restore the full view.
+- **Council and Meetings** provide shortcuts to the seats, agenda and discussion when present. Large council and architecture lists page through the rows already loaded.
+- **Improve** groups cases and Kata entries with their respective controls. Use **Sections** to return to the selected case or Kata.
+
+## Browse a tenant's portfolio
+
+Sign in, select your tenant and open **F3 → Portfolio & staffing**. Choose a portfolio for its programmes and projects, or open **Standalone** for projects with an explicit empty programme link. A missing field is marked unknown. A named programme that you cannot read retains its ID. Search by name, key, role or assigned person. **Details** shows direct assignments, vacancies and any available holder, executor, manager and owner information. Programme staffing and project staffing are counted separately.
+
+**Departments**, **Jobs** and **Capabilities** let you start from the operating organisation. Open a position with **Find desk → Walk to this seat**. **View staffing & portfolio** on a project, programme or portfolio desk returns to its team. **Refresh** reloads the current tenant. Missing permissions can hide individual sources. Seeing a role or sitting in a chair does not give your account its permissions.
+
+## Work from a shared seat
+
+Use **F3 → People & seats → Seats**, choose a floor and pick a numbered desk on the floor plan. Check its role and any visible position assignment, then choose a chair. You can also pick a workstation and choose **Walk to this seat** or a side of the council table. The guide uses the passenger lift between floors. Press **Esc** to cancel. Choose **Stand** to leave the chair.
+
+**Monitor view** switches perspective. **E** opens the workstation. The seat changes your view and leaves your account permissions intact. Multiple people can work with the same tenant position. A chair is local to your game and does not reserve a real position or grant access to someone else’s work.
+
+- **Work queue** shows cards assigned to the position. Filter by your own assignments, work in progress or waiting items. Select a card, its board, or the linked run. The filters can overlap.
+- **Discuss** lists open threads for that card and position. If the list is empty, a user with the relevant grants can create a discussion. **Messages** shows notes addressed to this position. A note uses your signed-in identity. The inbox checks for updates every ten seconds. Filter the latest 20 notes by author and intent. Switching threads keeps separate drafts until you close the inbox.
+- **Guide run** opens a draft for the selected live run. Review the text and choose **Send to this run**. Editing the message requires a new review. A pending receipt means the executor has yet to receive it.
+- **Handoff** lets a position holder with the grant ask a staffed position for review, joint work or a handoff. **Requests** shows sent and received requests. Choose **Preview** to check the card, blockers and latest comment. **Visit desk** takes you to the other mapped station. A confirmed reply records a verdict. Card assignment and formal approval stay separate.
+- **Tools** shows the position’s granted toolkits. Open run history to inspect actual steps, call durations, evidence and results. Compare two runs of the same job and optionally compare up to 20 calls per run. Calls that can change records still need the existing action and approval path.
+
+## Camera and weather
+
+**L** switches between dusk and night. **Y** toggles rain independently. Both are also in Controls. Weather is local to your session. Walk toward the windows to see the terrace, elevated train and helicopter. At B3, face the glass in first person to see the two lanes of traffic. Nearby desk lamps brighten at night and in rain. Film orbit frames the avatar differently from the front, side and back. Press **B** again to hold the shot.
 
 ## Keep a field notebook
 

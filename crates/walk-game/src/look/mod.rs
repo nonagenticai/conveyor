@@ -7,6 +7,7 @@
 
 pub mod apply;
 pub mod assets;
+mod fronds;
 
 use bevy::asset::AssetApp;
 use bevy::prelude::*;
@@ -20,7 +21,8 @@ impl Plugin for LookPlugin {
     fn build(&self, app: &mut App) {
         app.init_asset::<assets::SkyCube>()
             .register_asset_loader(assets::SkyCubeLoader)
-            .add_systems(Startup, assets::load)
+            .add_systems(Startup, (assets::load, fronds::build))
+            .add_systems(Update, fronds::sway)
             .add_systems(
                 Update,
                 (

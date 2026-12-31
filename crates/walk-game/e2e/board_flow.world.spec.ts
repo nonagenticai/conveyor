@@ -314,8 +314,12 @@ async function clickVisible(page: Page, key: string): Promise<void> {
   const canvas = (await page.locator("#walk-game-canvas").boundingBox())!;
   for (let attempt = 0; attempt < 16; attempt += 1) {
     await waitNode(page, key);
-    const [x, y, width, height] = (await snapshot(page)).nodes[key];
-    if (y >= 64 && y + height <= canvas.height - 18) {
+    const { nodes } = await snapshot(page);
+    const [x, y, width, height] = nodes[key];
+    // Sections is pinned in the header. Scrolling only moves the board beneath it.
+    const header = nodes["dest.header"];
+    const top = header && key !== "dest.sections" ? header[1] + header[3] : 0;
+    if (width > 0 && height > 0 && y >= top && y + height <= canvas.height - 18) {
       await page.mouse.move(canvas.x + x + width / 2, canvas.y + y + height / 2);
       await page.waitForTimeout(120);
       await page.mouse.down();
@@ -324,7 +328,7 @@ async function clickVisible(page: Page, key: string): Promise<void> {
       return;
     }
     await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
-    await page.mouse.wheel(0, y < 64 ? -320 : 320);
+    await page.mouse.wheel(0, y < top ? -320 : 320);
     await page.waitForTimeout(150);
   }
   throw new Error(`control is outside the visible panel: ${key}`);
@@ -343,6 +347,11 @@ test("the board shows each lane's WIP limit against its card count and the flow 
   const calls = await fixture(page);
   await openBoard(page);
   await waitNode(page, "board.policy.0");
+  // A collapsed caption can push the whole board below the fold.
+  await expect.poll(async () => {
+    const rect = (await snapshot(page)).nodes["dest.sources"];
+    return rect && rect[3] > 0 && rect[2] > rect[3];
+  }).toBe(true);
   await text(page, "board.policy.0", "Active - 2 cards - WIP limit 1 - over limit");
   await text(page, "board.policy.1", "Waiting - 1 card - no WIP limit");
   await text(page, "board.policy.2", "Done - 1 card - WIP limit 5");
@@ -361,6 +370,19 @@ test("the board shows each lane's WIP limit against its card count and the flow 
   });
   await waitNode(page, "dest.board.lane.l1");
   await waitNode(page, "dest.board.lane.l2");
+  await page.screenshot({path:test.info().outputPath("kanban.png")});
+  await expect.poll(async () => (await snapshot(page)).texts["dest.board.checklists"]).toContain("1/4 tasks complete");
+  await clickVisible(page, "dest.board.filter.unfinished");
+  await expect.poll(async () => (await snapshot(page)).nodes["dest.board.lane.l3"]?.[2] ?? 0).toBe(0);
+  await expect.poll(async () => (await snapshot(page)).nodes["dest.board.lane.l2"]?.[2]).toBeGreaterThan(0);
+  await clickVisible(page, "dest.board.filter.over");
+  await expect.poll(async () => (await snapshot(page)).nodes["dest.board.lane.l2"]?.[2] ?? 0).toBe(0);
+  await clickVisible(page, "dest.board.filter.all");
+  await expect.poll(async () => (await snapshot(page)).nodes["dest.board.lane.l2"]?.[2]).toBeGreaterThan(0);
+  await clickVisible(page, "dest.sections");
+  await clickVisible(page, "dest.jump.board.flow.0");
+  await expect.poll(async () => (await snapshot(page)).nodes["board.flow.0"]?.[1]).toBeLessThan(600);
+  await page.screenshot({path:test.info().outputPath("flow.png")});
 });
 
 test("the board shows its coach queue and opens an item at the Improve screen", async ({ page }) => {

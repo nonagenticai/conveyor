@@ -466,6 +466,7 @@ test("the portfolio dashboard shows the investment queue, budget and capacity, s
   expect(fixture.calls.some((call) => call.action === "raci.matrix")).toBe(true);
   expect(fixture.calls.some((call) => call.action === "value_stream_budgets.list")).toBe(true);
 
+  await page.screenshot({ path: test.info().outputPath("portfolio.png") });
   // Reopen with value_stream_budgets.list refused: the refusal is shown verbatim and the
   // granted sections above still render.
   fixture.failNext({
@@ -545,6 +546,7 @@ test("the programme dashboard shows the benefits, tranches, metrics, streams, st
   await expect
     .poll(async () => (await snapshot(page)).texts["pr.raci.1"])
     .toBe("programme 11111111 - Sponsor:A - complete");
+  await page.screenshot({ path: test.info().outputPath("programme.png") });
   expect(fixture.calls.some((call) => call.action === "positions.chart" && call.input.scope_kind === "programme")).toBe(true);
   expect(fixture.calls.some((call) => call.action === "raci.matrix" && call.input.subject_kind === "programme")).toBe(true);
   expect(fixture.calls.some((call) => call.action === "benefits.list" && call.input.programme_id === PROGRAMME_ID)).toBe(true);

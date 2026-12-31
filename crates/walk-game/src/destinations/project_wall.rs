@@ -14,6 +14,7 @@ use bevy::prelude::*;
 use serde_json::{Value, json};
 use wasm_bindgen_futures::spawn_local;
 
+use super::programme::delivery;
 use crate::destinations::state::{self, ReadStatus};
 use crate::model::project_wall::{self, SpecState, WallRow};
 use crate::platform::runtime;
@@ -24,7 +25,7 @@ use crate::ui::tokens::Tokens;
 /// Read indices of `/projects/:project_id` in `data/screens.json`: project (GET), programmes,
 /// WBS, baselines, registers, project seats, project RACI.
 const PROJECT: usize = 0;
-const WBS: usize = 2;
+pub(super) const WBS: usize = 2;
 const BASELINES: usize = 3;
 const REGISTERS: usize = 4;
 const SEATS: usize = 5;
@@ -76,8 +77,6 @@ fn with<R>(f: impl FnOnce(&mut Network) -> R) -> R {
 
 /// Whether the per-card spec read is available: the signed-out demo store decides when nobody
 /// is signed in, exactly as `screen::action_available` does, and the manifest grant otherwise.
-/// The demo models no `cards.spec_get` output, so the demo shows an honest line, never a false
-/// "not granted".
 fn spec_available() -> bool {
     if state::is_demo() {
         super::demo::read_output(SPEC_ACTION).is_some()
@@ -110,7 +109,24 @@ fn prepare(card_ids: &[String]) -> (u64, Access, Vec<String>, BTreeMap<String, S
         }
         let generation = network.generation;
         let mut to_fetch = Vec::new();
-        if spec_available() {
+        if state::is_demo() {
+            // Keep the sample evidence scoped to its own card. Never fall
+            // through to a platform request for missing demo records.
+            let page = super::demo::read_output(SPEC_ACTION);
+            let samples = page
+                .as_ref()
+                .and_then(|v| v.pointer("/output/items"))
+                .and_then(Value::as_array);
+            for card in card_ids {
+                let spec = samples
+                    .and_then(|rows| rows.iter().find(|row| row["card_id"] == card.as_str()))
+                    .map_or_else(
+                        || SpecState::Failed("No demo spec for this card.".to_owned()),
+                        |row| SpecState::Loaded(row.clone()),
+                    );
+                network.specs.insert(card.clone(), spec);
+            }
+        } else if spec_available() {
             for card in card_ids {
                 if network.requested.contains(card) {
                     continue;
@@ -127,7 +143,7 @@ fn prepare(card_ids: &[String]) -> (u64, Access, Vec<String>, BTreeMap<String, S
 /// discarded, and a stored reply repaints the panel once.
 fn fetch_spec(card: String, generation: u64, access: Access) {
     spawn_local(async move {
-        if runtime::session_key() != access.session {
+        if access.session.is_none() || runtime::session_key() != access.session {
             return;
         }
         let request_card = card.clone();
@@ -237,7 +253,8 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
         project_wall::register_rows,
     );
 
-    heading(commands, wall, tokens, "Evidence rollup");
+    let evidence = delivery::section(commands, wall, tokens, "Evidence rollup");
+    commands.entity(evidence).insert(UiKey::new("pw.evidence"));
     let spec_granted = spec_available();
     let wbs_status = state::read_status(WBS);
     let card_ids: Vec<String> = match &wbs_status {
@@ -294,6 +311,7 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
                     for card in to_fetch {
                         fetch_spec(card, generation, access.clone());
                     }
+                    evidence_meter(commands, wall, tokens, &card_ids, &specs);
                     for (index, card) in card_ids.iter().enumerate() {
                         match specs.get(card) {
                             Some(spec) => {
@@ -469,7 +487,7 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
 }
 
 fn heading(commands: &mut Commands, parent: Entity, tokens: &Tokens, text: &str) {
-    style::spawn_line(commands, parent, tokens, TextRole::Subtitle, text);
+    delivery::section(commands, parent, tokens, text);
 }
 
 fn section(
@@ -544,4 +562,57 @@ fn line(
     let entity = style::spawn_line(commands, parent, tokens, TextRole::Body, text);
     commands.entity(entity).insert(UiKey::new(key));
     entity
+}
+
+/// Count successful reads separately from proof. Missing scenarios and
+/// failed reads never turn into verified work on this summary.
+fn evidence_meter(
+    commands: &mut Commands,
+    parent: Entity,
+    t: &Tokens,
+    cards: &[String],
+    specs: &BTreeMap<String, SpecState>,
+) {
+    let (mut verified, mut scenarios, mut failed, mut empty, mut pending) = (0, 0, 0, 0, 0);
+    for id in cards {
+        match specs.get(id) {
+            Some(SpecState::Loaded(value)) => {
+                let rows = crate::model::work_package::scenario_rows(value);
+                empty += usize::from(rows.is_empty());
+                scenarios += rows.len();
+                verified += rows
+                    .iter()
+                    .filter(|row| row.verified && row.evidence != "no evidence recorded")
+                    .count();
+            }
+            Some(SpecState::Failed(_)) => failed += 1,
+            None => pending += 1,
+        }
+    }
+    line(
+        commands,
+        parent,
+        t,
+        "pw.proof.summary",
+        format!("Loaded scenarios   /   {verified} of {scenarios} verified with evidence"),
+    );
+    delivery::meter(
+        commands,
+        parent,
+        t,
+        &[
+            (verified, t.accent_secondary),
+            (scenarios - verified, t.sunset),
+        ],
+    );
+    line(
+        commands,
+        parent,
+        t,
+        "pw.proof.sources",
+        format!(
+            "{} linked cards   /   {empty} without scenarios   /   {failed} unavailable   /   {pending} pending",
+            cards.len()
+        ),
+    );
 }

@@ -32,15 +32,14 @@ type ShellPlatform = {
   route?: { hash?: string };
 };
 
-declare global {
-  interface Window {
-    __walkGame: {
-      state: () => State;
-      ui: () => Ui;
-      platform: () => ShellPlatform;
-    };
-  }
-}
+// Each scenario describes only the browser bridge methods it uses.
+declare const window: Window & {
+  __walkGame: {
+    state: () => State;
+    ui: () => Ui;
+    platform: () => ShellPlatform;
+  };
+};
 
 const SHELL_TENANT = {
   tenant_id: "a1",
@@ -170,7 +169,7 @@ const ALL_ARCHITECTURE = [
  */
 async function architectureFixture(
   page: Page,
-  options: { manifest?: string[] } = {},
+  options: { manifest?: string[]; models?: number } = {},
 ): Promise<{ calls: ActionCall[]; failNext: (failure: Failure) => void }> {
   const calls: ActionCall[] = [];
   const manifest = options.manifest ?? ALL_ARCHITECTURE;
@@ -210,7 +209,7 @@ async function architectureFixture(
     }
     let output: unknown = { items: [] };
     if (action === "models.list") {
-      output = { items: [], next_cursor: null };
+      output = { items: Array.from({ length: options.models ?? 0 }, (_, i) => ({ title: `System ${i}`, language: "UML", internal: "hidden" })), next_cursor: null };
     } else if (action === "architecture.profile_get") {
       output = {
         profile: {
@@ -387,6 +386,11 @@ test("the Architecture wall groups phases, artefacts, contracts, waivers, review
     .toContain("waivers read refused for this role");
   expect((await snapshot(page)).nodes["arch.waiver.0"]).toBeUndefined();
 
+  await clickVisible(page, "arch.phase.1");
+  await expect.poll(async () => (await snapshot(page)).texts["arch.focus"]).toContain("Phase A");
+  await expect.poll(async () => (await snapshot(page)).texts["arch.link.contract.0"]).toContain("Architecture contract");
+  await page.screenshot({path:test.info().outputPath("phase-a.png")});
+
   // The EA desk screen (/architecture) draws the same grouped wall after its models read.
   await openHash(page, "#/floor/1/dest/architecture");
   await expect
@@ -463,7 +467,42 @@ test("the Architecture wall shows denied reads honestly and never fabricates reg
   ]) {
     expect(ui.texts[key], `${key} is drawn`).toContain("Not granted for this role.");
   }
+  for (const key of ["hud.demo", "dest.demo.label", "dest.showcase", "showcase"]) {
+    expect(ui.nodes[key], "Denied tenant reads must not switch to sample data").toBeUndefined();
+  }
   expect(ui.nodes["arch.phases.0"]).toBeUndefined();
   expect(ui.nodes["arch.artifact.0"]).toBeUndefined();
   expect(ui.nodes["arch.contract.0"]).toBeUndefined();
+});
+
+test("Architecture searches loaded models beyond the preview using only displayed columns", async ({ page }, info) => {
+  await architectureFixture(page, { manifest: ["models.list"], models: 68 });
+  await openGame(page);
+  await shellSignedIn(page);
+  await openHash(page, "#/floor/1/dest/architecture");
+  await waitNode(page, "dest.browse.0");
+  await clickVisible(page, "dest.browse.0");
+  await waitNode(page, "dest.jump.filter");
+  await clickVisible(page, "dest.jump.filter");
+  await page.keyboard.type("hidden");
+  const count = () => expect.poll(async () => (await snapshot(page)).texts["dest.browse.count"]);
+  await count().toContain("0 of 68 loaded");
+  for (let i = 0; i < 6; i++) await page.keyboard.press("Backspace");
+  await page.keyboard.type("system 67");
+  await count().toContain("1 of 68 loaded");
+  await expect.poll(async () => (await snapshot(page)).texts["dest.browse.cell.0.0"]).toBe("System 67");
+  await page.screenshot({ path: info.outputPath("model-search.png") });
+  await clickVisible(page, "dest.jump.cancel");
+  // Sections stays pinned above the scrollable content at every scroll offset.
+  await clickNode(page, "dest.sections");
+  await clickVisible(page, "dest.jump.records");
+  await count().toContain("68 of 68 loaded");
+  await clickVisible(page, "dest.jump.filter");
+  await page.keyboard.type("hidden");
+  await count().toContain("0 of 68 loaded");
+  for (let i = 0; i < 6; i++) await page.keyboard.press("Backspace");
+  await page.keyboard.type("system 67");
+  await count().toContain("1 of 68 loaded");
+  await waitNode(page, "dest.browse.source.0");
+  await page.screenshot({ path: info.outputPath("station-records.png") });
 });

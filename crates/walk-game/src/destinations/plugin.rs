@@ -99,6 +99,7 @@ impl Plugin for DestinationsPlugin {
                     search::track,
                     search::poll,
                     screen::sync,
+                    screen::sync_navigator,
                     submit,
                     stream_frames,
                     escape,

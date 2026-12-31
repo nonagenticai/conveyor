@@ -328,9 +328,63 @@ pub fn roughness_map(size: u32, base: f32, spread: f32, seed: u32) -> Vec<u8> {
     data
 }
 
+/// Rain in a repeating four-metre tile. Wrap both edges, including the
+/// windward edge, so a streak doesn't pop as it passes a tile boundary.
+/// The glass layer uses stationary beads with a shadow and a bright rim.
+pub fn rainfall(beads: bool) -> Vec<u8> {
+    let mut tile = vec![0; 512 * 512 * 4];
+    for pixel in tile.as_chunks_mut::<4>().0 {
+        pixel[..3].fill(255);
+    }
+    let mut draw = |x: i32, y: i32, shade: u8, alpha: u8| {
+        let offset = ((y & 511) * 512 + (x & 511)) as usize * 4;
+        tile[offset..offset + 4].copy_from_slice(&[shade, shade, shade, alpha]);
+    };
+    for i in 0..if beads { 860 } else { 190 } {
+        let x = (hash(i, 1, 237) * 512.) as i32;
+        let y = (hash(i, 2, 237) * 512.) as i32;
+        let size = hash(i, 3, 237);
+        if beads {
+            let r = 0.6 + size.powi(5) * 2.4;
+            for dy in -4..=4 {
+                for dx in -3..=3 {
+                    let v = dy as f32 * 0.8 / r;
+                    let d = (dx as f32 / r).powi(2) + v * v;
+                    if d < 1. {
+                        draw(
+                            x + dx,
+                            y + dy,
+                            if v < 0. { 25 } else { 255 },
+                            (60. + 160. * d) as u8,
+                        );
+                    }
+                }
+            }
+        } else {
+            let length = 9 + (size * 27.) as i32;
+            for j in 0..length {
+                let u = j as f32 * 0.18;
+                let a = (j as f32 / length as f32) * (90. + 150. * size);
+                draw(x + u as i32, y + j, 255, (a * (1. - u.fract())) as u8);
+                draw(x + u as i32 + 1, y + j, 255, (a * u.fract()) as u8);
+            }
+        }
+    }
+    tile
+}
+
 /// A glass office elevation. Group neighbouring lights into suites, then
 /// vary the blinds and reflections pane by pane behind the bronze framing.
 pub fn facade() -> Vec<u8> {
+    elevation(false)
+}
+
+/// Additive layer for the skyline. Only occupied suites emit through the blinds.
+pub fn office_windows() -> Vec<u8> {
+    elevation(true)
+}
+
+fn elevation(windows_only: bool) -> Vec<u8> {
     let mut pixels = Vec::with_capacity(128 * 256 * 4);
     for y in 0..256 {
         for x in 0..128 {
@@ -338,13 +392,16 @@ pub fn facade() -> Vec<u8> {
             let floor = y / 16;
             let suite = hash(bay / 2, floor, 213);
             let tint = (hash(bay, floor, 214) * 28.) as u8;
-            let [r, g, b] = if y % 16 < 4 || x % 16 == 0 {
+            let lit = suite > 0.69 && y % 16 > 5 + u32::from(tint) / 5 && x % 16 > 1 && x % 8 != 0;
+            let [r, g, b] = if windows_only && !lit {
+                [0, 0, 0]
+            } else if y % 16 < 4 || x % 16 == 0 {
                 [29, 38, 51]
             } else if y % 16 == 4 || x % 16 == 1 {
                 [114, 105, 104]
             } else if x % 8 == 0 {
                 [47, 54, 68]
-            } else if suite > 0.69 && y % 16 > 5 + u32::from(tint) / 5 {
+            } else if lit {
                 if suite > 0.9 {
                     [132 + tint, 164 + tint, 197 + tint]
                 } else {
@@ -580,6 +637,22 @@ mod tests {
         for pixel in roughness_map(TEX, 0.3, 0.2, 3).as_chunks::<4>().0 {
             assert_eq!(pixel[2], 0, "the metal channel is 0");
         }
+    }
+
+    #[test]
+    fn windows_match_suites_and_leave_mullions_dark() {
+        let mask = office_windows();
+        let base = facade();
+        let mut count = 0;
+        for (i, pixel) in mask.as_chunks::<4>().0.iter().enumerate() {
+            if pixel[0] != 0 {
+                assert_eq!(pixel, &base[i * 4..i * 4 + 4]);
+                assert_ne!(i % 8, 0);
+                assert!(i / 128 % 16 > 5);
+                count += 1;
+            }
+        }
+        assert!((1000..12000).contains(&count));
     }
 
     #[test]

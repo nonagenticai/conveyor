@@ -1,0 +1,428 @@
+{
+  "industries.list": [
+    {
+      "key": "services",
+      "name": "Digital services",
+      "status": "active"
+    }
+  ],
+  "positions.get": [
+    {
+      "id": "lead",
+      "title": "Access lead",
+      "status": "active",
+      "chain": [
+        "Product",
+        "Delivery"
+      ],
+      "scope_kind": "project"
+    },
+    {
+      "id": "qa",
+      "title": "Verification engineer",
+      "status": "active",
+      "scope_kind": "project",
+      "scope_id": "meridian",
+      "chain": [
+        "Product",
+        "Delivery",
+        "Access lead"
+      ]
+    }
+  ],
+  "authority.list": [
+    {
+      "action": "cards.review",
+      "decision_class": "quality",
+      "allowed": true,
+      "max_effect": "review",
+      "position_id": "lead"
+    }
+  ],
+  "raci.list": [
+    {
+      "subject_kind": "project",
+      "subject_id": "meridian",
+      "letter": "A",
+      "position_id": "lead",
+      "version": 2
+    }
+  ],
+  "wbs.list": [
+    {
+      "id": "813",
+      "title": "User authentication",
+      "kind": "work_package",
+      "status": "in_progress",
+      "card_id": "813"
+    },
+    {
+      "id": "814",
+      "title": "Recovery guide",
+      "kind": "deliverable",
+      "status": "planned"
+    }
+  ],
+  "procedures.list": [
+    {
+      "id": "release",
+      "title": "Run the pilot checklist",
+      "key": "PILOT",
+      "status": "active",
+      "version": 3
+    }
+  ],
+  "project_requests.list": [
+    {
+      "external_ref": "MER-14",
+      "external_origin": "Product council",
+      "status": "approved",
+      "repository_url": "https://example.invalid/meridian"
+    }
+  ],
+  "baselines.list": [
+    {
+      "kind": "schedule",
+      "taken_at": "2026-12-04",
+      "approved_by": "Access lead"
+    }
+  ],
+  "registers.list": [
+    {
+      "kind": "risk",
+      "code": "R-08",
+      "title": "Pilot blocked by late access review",
+      "status": "open"
+    }
+  ],
+  "cards.spec_get": [
+    {
+      "spec": {
+        "story_persona": "Returning member",
+        "story_benefit": "resume my work",
+        "story_action": "sign in",
+        "dor": {
+          "independent": {
+            "met": true,
+            "evidence": "One access flow"
+          },
+          "negotiable": {
+            "met": true,
+            "evidence": "Recovery copy can change"
+          },
+          "valuable": {
+            "met": true,
+            "evidence": "Resume a saved workspace"
+          },
+          "estimable": {
+            "met": true,
+            "evidence": "Four weeks estimated"
+          },
+          "small": {
+            "met": true,
+            "evidence": "One branch pilot"
+          },
+          "testable": {
+            "met": true,
+            "evidence": "Four acceptance examples"
+          }
+        }
+      },
+      "scenarios": [
+        {
+          "key": "P1.1",
+          "name": "Sign in",
+          "verify": "@verify=P1.1",
+          "given": [
+            "I am on the sign-in page"
+          ],
+          "when": [
+            "I enter valid credentials"
+          ],
+          "then": [
+            "I can open my workspace"
+          ]
+        },
+        {
+          "key": "P1.2",
+          "name": "Wrong password",
+          "verify": "@verify=P1.2",
+          "given": [
+            "My account is active"
+          ],
+          "when": [
+            "I enter a wrong password"
+          ],
+          "then": [
+            "I can try again"
+          ]
+        },
+        {
+          "key": "P1.3",
+          "name": "Locked account",
+          "verify": "@verify=P1.3",
+          "given": [
+            "My account is locked"
+          ],
+          "when": [
+            "I enter valid credentials"
+          ],
+          "then": [
+            "I see a recovery option"
+          ]
+        },
+        {
+          "key": "P1.4",
+          "name": "Expired session",
+          "verify": "@verify=P1.4",
+          "given": [
+            "My session has expired"
+          ],
+          "when": [
+            "I open a private project"
+          ],
+          "then": [
+            "I must sign in again"
+          ]
+        }
+      ],
+      "card_id": "813",
+      "dod": [
+        {
+          "scenario": "P1.1",
+          "verified": false,
+          "evidence": []
+        },
+        {
+          "scenario": "P1.2",
+          "verified": true,
+          "evidence": [
+            {
+              "run_id": "sample-P1.2"
+            }
+          ]
+        },
+        {
+          "scenario": "P1.3",
+          "verified": true,
+          "evidence": [
+            {
+              "run_id": "sample-P1.3"
+            }
+          ]
+        },
+        {
+          "scenario": "P1.4",
+          "verified": true,
+          "evidence": [
+            {
+              "run_id": "sample-P1.4"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "positions.list": [
+    {
+      "id": "lead",
+      "title": "Access lead",
+      "status": "active",
+      "scope_kind": "project",
+      "scope_id": "meridian"
+    },
+    {
+      "id": "qa",
+      "title": "Verification engineer",
+      "status": "active",
+      "scope_kind": "project",
+      "scope_id": "meridian"
+    }
+  ],
+  "tenants.get": [
+    {
+      "name": "Meridian Demo",
+      "slug": "meridian-demo",
+      "settings": {
+        "mode": "fictional"
+      }
+    }
+  ],
+  "members.list": [
+    {
+      "label": "Mira Lane",
+      "role": "reviewer",
+      "status": "active"
+    },
+    {
+      "label": "Eli Hart",
+      "role": "planner",
+      "status": "active"
+    }
+  ],
+  "roles.policy_get": [
+    {
+      "role": "reviewer",
+      "scope": "Meridian pilot",
+      "allowed": [
+        "read",
+        "comment"
+      ]
+    }
+  ],
+  "service_endpoint.list": [
+    {
+      "service": "Demo mail",
+      "url": "https://mail.example.invalid",
+      "credential_present": false
+    }
+  ],
+  "tools.list": [
+    {
+      "toolkit": "Pilot QA",
+      "toolkit_version": 2,
+      "tool": "Check scenario",
+      "effect": "read",
+      "status": "active"
+    }
+  ],
+  "tool_bindings.list": [
+    {
+      "id": "binding-qa",
+      "job_binding_id": "job-qa",
+      "run_id": "smoke-3",
+      "effect_ceiling": "read",
+      "enabled": true
+    }
+  ],
+  "toolkits.list": [
+    {
+      "toolkit": "Pilot QA",
+      "version": 2,
+      "status": "active"
+    }
+  ],
+  "proofs.catalogue": [
+    {
+      "theorem": "Expired sessions return to sign-in",
+      "verdict": "passed",
+      "link_grade": "direct",
+      "trust": "sample",
+      "subject_type": "contract"
+    }
+  ],
+  "storyboards.list": [
+    {
+      "id": "onboarding",
+      "key": "MER-02",
+      "title": "First sign-in",
+      "draft": {
+        "id": "onboarding",
+        "version": 3,
+        "status": "draft"
+      },
+      "approved": {
+        "id": "approved",
+        "version": 2,
+        "status": "approved"
+      }
+    }
+  ],
+  "storyboards.get": [
+    {
+      "status": "draft",
+      "version": 3,
+      "lock_version": 2,
+      "key": "MER-02",
+      "title": "First sign-in",
+      "scenes": [
+        {
+          "title": "Branch pilot",
+          "panels": [
+            {
+              "shot_number": 1,
+              "shot_size": "Wide",
+              "duration_seconds": 4,
+              "action_description": "Mira arrives at her desk",
+              "vo_lines": [
+                {
+                  "text": "Your workspace is ready.",
+                  "seconds": 3,
+                  "voice_pack": "Demo",
+                  "speed": 1
+                }
+              ]
+            },
+            {
+              "shot_number": 2,
+              "shot_size": "Close",
+              "duration_seconds": 4,
+              "action_description": "Mira opens the pilot",
+              "vo_lines": [
+                {
+                  "text": "Sign in to pick up where you left off.",
+                  "seconds": 3,
+                  "voice_pack": "Demo",
+                  "speed": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "id": "onboarding"
+    }
+  ],
+  "capability_domains.list": [
+    {
+      "code": "IAM",
+      "label": "Identity and access"
+    }
+  ],
+  "audit.list": [
+    {
+      "created_at": "2026-12-09T14:00:00Z",
+      "actor_id": "demo-reviewer",
+      "action": "Review pilot criteria",
+      "status": "completed"
+    }
+  ],
+  "events.list": [
+    {
+      "created_at": "2026-12-09T14:05:00Z",
+      "type": "pilot.review_requested"
+    }
+  ],
+  "data.catalog_list": [
+    {
+      "table": "pilot_events",
+      "context": "Access",
+      "owner": "Verification",
+      "classification": "synthetic",
+      "retention_class": "30 days"
+    }
+  ],
+  "data.glossary_list": [
+    {
+      "term": "Activation",
+      "definition": "A pilot member opens their first workspace."
+    }
+  ],
+  "repositories.list": [
+    {
+      "url": "https://example.invalid/meridian",
+      "provider": "Demo",
+      "default_branch": "main",
+      "installation_ref": "sample"
+    }
+  ],
+  "development_projects.list": [
+    {
+      "project_key": "MER",
+      "repo": "meridian",
+      "lane": "Pilot",
+      "status": "in_progress",
+      "latest_step": "Contract review"
+    }
+  ]
+}

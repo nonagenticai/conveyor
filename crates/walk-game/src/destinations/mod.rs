@@ -33,6 +33,8 @@ pub mod plugin;
 #[cfg(target_arch = "wasm32")]
 pub mod population;
 #[cfg(target_arch = "wasm32")]
+pub mod portfolio_tree;
+#[cfg(target_arch = "wasm32")]
 pub mod programme;
 #[cfg(target_arch = "wasm32")]
 pub mod project_wall;
@@ -42,6 +44,8 @@ pub mod rack_chain;
 pub mod screen;
 #[cfg(target_arch = "wasm32")]
 pub mod search;
+#[cfg(target_arch = "wasm32")]
+pub mod staffing;
 #[cfg(target_arch = "wasm32")]
 pub mod state;
 #[cfg(target_arch = "wasm32")]

@@ -1,5 +1,7 @@
 //! The in-world meeting room, roster picker, and card conversation.
 
+pub(in crate::destinations) mod briefing;
+
 use std::collections::BTreeMap;
 
 use bevy::prelude::*;
@@ -84,28 +86,69 @@ pub(in crate::destinations) fn spawn_list(
         );
         return;
     }
-    let can_open = runtime::granted("meetings.get");
+    // Keep server order within each group. Unknown states stay visible.
+    let mut groups = [Vec::new(), Vec::new(), Vec::new()];
     for row in rows {
-        let Some(id) = row.get("id").and_then(Value::as_str) else {
-            continue;
+        let i = match row.get("status").and_then(Value::as_str) {
+            Some("live") => 0,
+            Some("scheduled") => 1,
+            _ => 2,
         };
-        let name = screens::cell(row, "card_name");
-        let status = screens::cell(row, "status");
-        let label = format!("{name} · {status}");
-        if can_open {
-            let path = format!("/meetings/{id}");
-            action(
+        groups[i].push(row);
+    }
+    let can_open = runtime::granted("meetings.get");
+    let links = (groups.iter().filter(|g| !g.is_empty()).count() > 1)
+        .then(|| briefing::row(commands, parent, tokens));
+    for ((section, title, tint), group) in [
+        ("live", "Live", tokens.success),
+        ("scheduled", "Scheduled", tokens.accent_secondary),
+        ("other", "Other meetings", tokens.muted),
+    ]
+    .into_iter()
+    .zip(groups)
+    {
+        if group.is_empty() {
+            continue;
+        }
+        let key = format!("dest.meeting.group.{section}");
+        let heading = format!("{title}  /  {}", group.len());
+        if let Some(links) = links {
+            briefing::jump(
                 commands,
-                parent,
+                links,
                 tokens,
-                format!("dest.meeting.open.{id}"),
-                label,
-                move || {
-                    navigate(path.clone());
-                },
+                format!("dest.meeting.find.{section}"),
+                &heading,
+                key.clone(),
             );
-        } else {
-            style::spawn_line(commands, parent, tokens, TextRole::Body, label);
+        }
+        let panel = briefing::panel(commands, parent, tokens, tint);
+        let heading = style::spawn_line(commands, panel, tokens, TextRole::Subtitle, heading);
+        commands
+            .entity(heading)
+            .insert((UiKey::new(key), TextColor(style::color(tint))));
+        for row in group {
+            let name = screens::cell(row, "card_name");
+            let status = screens::cell(row, "status");
+            let label = format!("{name} · {status}");
+            if can_open
+                && let Some(id) = row
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .filter(|id| !id.is_empty())
+            {
+                let path = format!("/meetings/{id}");
+                action(
+                    commands,
+                    panel,
+                    tokens,
+                    format!("dest.meeting.open.{id}"),
+                    label,
+                    move || navigate(path.clone()),
+                );
+            } else {
+                style::spawn_line(commands, panel, tokens, TextRole::Body, label);
+            }
         }
     }
 }
@@ -173,6 +216,7 @@ pub(in crate::destinations) fn spawn_room(
         TextRole::Hint,
         format!("{} · {}", meeting.meeting_type_name, meeting.status),
     );
+    briefing::summary(commands, parent, tokens, &detail, &room);
     if room.pending {
         style::spawn_line(commands, parent, tokens, TextRole::Hint, "Saving…");
     }
@@ -194,7 +238,13 @@ pub(in crate::destinations) fn spawn_room(
         &room,
         principal.as_deref(),
     );
-    agenda(commands, parent, tokens, &detail);
+    agenda(
+        commands,
+        parent,
+        tokens,
+        &detail,
+        !room.pending && detail.own_seat(principal.as_deref()).is_some(),
+    );
     driving(
         commands,
         parent,
@@ -215,7 +265,11 @@ fn attendance(
     room: &Room,
     principal: Option<&str>,
 ) {
-    style::spawn_line(commands, parent, tokens, TextRole::Label, "Attendance");
+    let parent = briefing::panel(commands, parent, tokens, tokens.accent_secondary);
+    commands
+        .entity(parent)
+        .insert(UiKey::new("dest.meeting.attendance"));
+    style::spawn_line(commands, parent, tokens, TextRole::Eyebrow, "Attendance");
     if let Some(seat) = detail.own_seat(principal) {
         keyed_line(
             commands,
@@ -226,12 +280,13 @@ fn attendance(
             format!("Your seat · {} · {}", seat.seat, seat.response_state),
         );
         if runtime::granted("meetings.respond") && !room.pending {
+            let responses = briefing::row(commands, parent, tokens);
             for (response, label, key) in [
                 ("accepted", "Join meeting", "dest.meeting.join"),
                 ("declined", "Decline", "dest.meeting.decline"),
             ] {
                 if detail.respond(principal, response).is_some() {
-                    action(commands, parent, tokens, key, label, move || {
+                    action(commands, responses, tokens, key, label, move || {
                         session::respond(response)
                     });
                 }
@@ -276,8 +331,8 @@ fn attendance(
             format!("dest.meeting.seat.{}", seat.participant_id),
             TextRole::Body,
             format!(
-                "{who} · {label} · {} · {}",
-                seat.seat, seat.invitation_state
+                "{who} · {label} · {} · {} · {}",
+                seat.seat, seat.invitation_state, seat.response_state
             ),
         );
     }
@@ -449,8 +504,18 @@ fn spawn_bindings<'a>(
     }
 }
 
-fn agenda(commands: &mut Commands, parent: Entity, tokens: &Tokens, detail: &Detail) {
-    style::spawn_line(commands, parent, tokens, TextRole::Label, "Agenda");
+fn agenda(
+    commands: &mut Commands,
+    parent: Entity,
+    tokens: &Tokens,
+    detail: &Detail,
+    participating: bool,
+) {
+    let parent = briefing::panel(commands, parent, tokens, tokens.sunset);
+    commands
+        .entity(parent)
+        .insert(UiKey::new("dest.meeting.agenda.section"));
+    style::spawn_line(commands, parent, tokens, TextRole::Eyebrow, "Agenda");
     if detail.agenda.is_empty() {
         style::spawn_line(
             commands,
@@ -460,21 +525,100 @@ fn agenda(commands: &mut Commands, parent: Entity, tokens: &Tokens, detail: &Det
             "No agenda items yet.",
         );
     }
-    for row in &detail.agenda {
-        style::spawn_line(
+    let interactive = participating && can_drive_items(detail);
+    // Keep every recorded position for the principal. Neither order nor
+    // a missing row tells us which stance counts toward a decision.
+    let principal = runtime::with(|rt| rt.principal_id().map(str::to_owned));
+    let mut positions = BTreeMap::<String, Vec<String>>::new();
+    if let Some(principal) = principal {
+        state::with(|state| {
+            let Some(state::ReadStatus::Ready(value)) = state.reads.first() else {
+                return;
+            };
+            let Some(records) = value.get("positions").and_then(Value::as_array) else {
+                return;
+            };
+            for row in records {
+                if row.get("participant_kind").and_then(Value::as_str) != Some("app_user")
+                    || row.get("participant_id").and_then(Value::as_str) != Some(principal.as_str())
+                {
+                    continue;
+                }
+                if let (Some(id), Some(stance)) = (
+                    row.get("agenda_item_id").and_then(Value::as_str),
+                    row.get("stance").and_then(Value::as_str),
+                ) && !stance.is_empty()
+                {
+                    positions
+                        .entry(id.to_owned())
+                        .or_default()
+                        .push(stance.replace('_', " "));
+                }
+            }
+        });
+    }
+    for item in &detail.agenda {
+        let row = briefing::row(commands, parent, tokens);
+        let tint = match item.outcome.as_deref() {
+            None => tokens.accent_secondary,
+            Some("deferred") => tokens.sunset,
+            Some(_) => tokens.ink,
+        };
+        let label = style::spawn_line(
             commands,
-            parent,
+            row,
             tokens,
             TextRole::Body,
             format!(
-                "{} · {} {} · {}",
-                row.sequence,
-                row.resolved_kind,
-                row.resolved_id,
-                row.outcome.as_deref().unwrap_or("open")
+                "{:02}   /   {} {}   ·   {}",
+                item.sequence,
+                item.resolved_kind,
+                item.resolved_id,
+                item.outcome.as_deref().unwrap_or("open")
             ),
         );
+        commands.entity(label).insert((
+            UiKey::new(format!("dest.meeting.agenda.item.{}", item.id)),
+            Node {
+                flex_basis: px(230.),
+                min_width: px(0.),
+                flex_grow: 4.,
+                ..default()
+            },
+            TextColor(style::color(tint)),
+            TextLayout {
+                linebreak: LineBreak::WordOrCharacter,
+                ..default()
+            },
+        ));
+        if interactive && item.is_open() {
+            briefing::jump(
+                commands,
+                row,
+                tokens,
+                format!("dest.meeting.jump.item.{}", item.id),
+                "Item actions",
+                format!("dest.meeting.controls.{}", item.id),
+            );
+        }
+        if let Some(stances) = positions.get(&item.id) {
+            keyed_line(
+                commands,
+                parent,
+                tokens,
+                format!("dest.meeting.stance.{}", item.id),
+                TextRole::Hint,
+                format!("Your recorded positions  /  {}", stances.join(" · ")),
+            );
+        }
     }
+}
+
+fn can_drive_items(detail: &Detail) -> bool {
+    detail.is_live()
+        && ["meetings.position", "meetings.defer", "meetings.close_item"]
+            .into_iter()
+            .any(runtime::granted)
 }
 
 /// The seat holder's controls for driving the meeting itself: agenda, positions, deferrals,
@@ -500,10 +644,7 @@ fn driving(
         .is_some_and(|seat| seat.seat == "chair");
     let agenda_open =
         runtime::granted("meetings.agenda_add") && detail.meeting.accepts_attendance();
-    let item_drive = live
-        && ["meetings.position", "meetings.defer", "meetings.close_item"]
-            .into_iter()
-            .any(runtime::granted);
+    let item_drive = can_drive_items(detail);
     let minutes = chair && runtime::granted("meetings.minutes_publish") && detail.takes_minutes();
     let can_close = chair && live && runtime::granted("meetings.close");
     // A gate needs a parent: the meeting's card satisfies `approvals.request`'s parent rule.
@@ -552,7 +693,21 @@ fn driving(
             );
         }
     }
-    for item in detail.open_items() {
+    for item in detail.open_items().filter(|_| item_drive) {
+        let parent = briefing::panel(commands, parent, tokens, tokens.sunset);
+        commands
+            .entity(parent)
+            .insert(UiKey::new(format!("dest.meeting.controls.{}", item.id)));
+        style::spawn_line(
+            commands,
+            parent,
+            tokens,
+            TextRole::Subtitle,
+            format!(
+                "Item {}   /   {} {}",
+                item.sequence, item.resolved_kind, item.resolved_id
+            ),
+        );
         let id = item.id.clone();
         let label = format!("item {}", item.sequence);
         if runtime::granted("meetings.position") && live {
@@ -731,11 +886,15 @@ fn conversation(
     room: &Room,
     principal: Option<&str>,
 ) {
+    let parent = briefing::panel(commands, parent, tokens, tokens.accent);
+    commands
+        .entity(parent)
+        .insert(UiKey::new("dest.meeting.discussion"));
     style::spawn_line(
         commands,
         parent,
         tokens,
-        TextRole::Label,
+        TextRole::Eyebrow,
         "Meeting messages",
     );
     if !runtime::granted("messages.list") {
@@ -908,7 +1067,30 @@ fn spawn_note(
     principal: Option<&str>,
     note: &Note,
 ) {
-    let who = if principal.is_some() && note.sender_id.as_deref() == principal {
+    let mine = principal.is_some() && note.sender_id.as_deref() == principal;
+    let parent = briefing::panel(
+        commands,
+        parent,
+        tokens,
+        if mine {
+            tokens.accent_secondary
+        } else {
+            tokens.sunset
+        },
+    );
+    commands
+        .entity(parent)
+        .insert(BackgroundColor(style::color(tokens.field)))
+        .entry::<Node>()
+        .and_modify(move |mut n| {
+            n.width = percent(92.);
+            n.align_self = if mine {
+                AlignSelf::End
+            } else {
+                AlignSelf::Start
+            };
+        });
+    let who = if mine {
         "You"
     } else if let Some(position) = &note.from_position_id {
         position_label(room, position)
@@ -965,6 +1147,11 @@ fn action(
             kind: ButtonKind::Default,
         },
     );
+    commands.entity(button).entry::<Node>().and_modify(|mut n| {
+        n.min_height = px(44.);
+        n.flex_shrink = 0.;
+        n.max_width = percent(100.);
+    });
     commands
         .entity(button)
         .observe(move |_: On<Activate>| on_activate());
@@ -979,5 +1166,11 @@ fn keyed_line(
     text: String,
 ) {
     let line = style::spawn_line(commands, parent, tokens, role, text);
-    commands.entity(line).insert(UiKey::new(key));
+    commands.entity(line).insert((
+        UiKey::new(key),
+        TextLayout {
+            linebreak: LineBreak::WordOrCharacter,
+            ..default()
+        },
+    ));
 }

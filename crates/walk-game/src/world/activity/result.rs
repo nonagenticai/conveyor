@@ -44,22 +44,19 @@ pub(super) fn show(
 
 pub(super) fn inspect(commands: &mut Commands, body: Entity, t: &Tokens, document: Value) {
     let view = ToolResult::new(document);
-    let panel = commands
-        .spawn(Node {
-            flex_direction: FlexDirection::Column,
-            row_gap: Val::Px(t.space[1]),
-            width: Val::Percent(100.0),
-            ..default()
-        })
-        .id();
-    commands.entity(body).add_child(panel);
+    let panel = visual::inset(commands, body, t, t.accent_secondary);
     render(commands, panel, t, &view);
     commands.entity(panel).insert(Inspector(view));
 }
 
 fn render(commands: &mut Commands, panel: Entity, t: &Tokens, view: &ToolResult) {
     let (page, pages) = view.pages();
-    let location = format!("{} · {page} / {pages}", view.location());
+    let detail = match view.current() {
+        Value::Array(values) => format!("{} rows", values.len()),
+        Value::Object(map) => format!("{} fields", map.len()),
+        _ => "Value".into(),
+    };
+    let location = format!("{} · {detail} · {page} / {pages}", view.location());
     let path = style::spawn_line(commands, panel, t, TextRole::Eyebrow, location);
     commands.entity(path).insert((
         UiKey::new("world.activity.result.path"),
@@ -68,6 +65,16 @@ fn render(commands: &mut Commands, panel: Entity, t: &Tokens, view: &ToolResult)
             ..default()
         },
     ));
+    if pages > 1 {
+        visual::bar(
+            commands,
+            panel,
+            t,
+            t.accent_secondary,
+            0.,
+            page as f32 / pages as f32,
+        );
+    }
     let nav = commands
         .spawn(Node {
             flex_wrap: FlexWrap::Wrap,
@@ -107,6 +114,7 @@ fn render(commands: &mut Commands, panel: Entity, t: &Tokens, view: &ToolResult)
         ));
         return;
     }
+    chart(commands, panel, t, view);
     // Show two representative columns on narrow screens. Opening any record
     // reveals its own complete field list, including heterogeneous keys.
     let columns = view
@@ -139,7 +147,19 @@ fn render(commands: &mut Commands, panel: Entity, t: &Tokens, view: &ToolResult)
         rows.push((Some(i), label, cells));
     }
     for (index, label, cells) in rows {
-        let row = commands.spawn(style::row_node(t)).id();
+        let row = commands
+            .spawn((
+                Node {
+                    padding: UiRect::vertical(px(2.)),
+                    ..style::row_node(t)
+                },
+                BackgroundColor(style::color(if index.is_some_and(|i| i % 2 == 0) {
+                    t.button
+                } else {
+                    t.field
+                })),
+            ))
+            .id();
         commands.entity(panel).add_child(row);
         let width = if columns.is_empty() { 43. } else { 23. };
         let left = commands
@@ -183,21 +203,90 @@ fn render(commands: &mut Commands, panel: Entity, t: &Tokens, view: &ToolResult)
     }
 }
 
+/// Compare only the same field across rows on the visible page. Never
+/// combine different units or graph identifiers, and keep the raw table.
+fn chart(commands: &mut Commands, panel: Entity, t: &Tokens, view: &ToolResult) {
+    if !view.current().is_array() {
+        return;
+    }
+    let entries: Vec<_> = view.entries().collect();
+    if entries.len() < 2 {
+        return;
+    }
+    let key = if let Some(record) = entries[0].2.as_object() {
+        let Some(key) = record.keys().take(12).find(|key| {
+            let name = key.to_ascii_lowercase();
+            name != "id"
+                && !name.ends_with("_id")
+                && entries.iter().all(|(_, _, v)| v[key.as_str()].is_number())
+        }) else {
+            return;
+        };
+        Some(key.as_str())
+    } else {
+        None
+    };
+    let Some(series) = entries
+        .iter()
+        .map(|(_, _, v)| key.map_or(*v, |k| &v[k]).as_f64())
+        .collect::<Option<Vec<_>>>()
+    else {
+        return;
+    };
+    let min = series.iter().copied().fold(0., f64::min);
+    let max = series.iter().copied().fold(0., f64::max);
+    let range = max - min;
+    if range == 0. || !range.is_finite() {
+        return;
+    }
+    let scale = |n: f64| ((n - min) / range) as f32;
+    let field = excerpt(key.unwrap_or("Value"), 32);
+    style::spawn_line(
+        commands,
+        panel,
+        t,
+        TextRole::Label,
+        format!("{field} · Visible rows"),
+    );
+    for ((index, _, value), v) in entries.into_iter().zip(series) {
+        let exact = key.map_or(value, |k| &value[k]);
+        let target = control(
+            commands,
+            panel,
+            t,
+            &format!("result.chart.{index}"),
+            &format!("Row {}   /   {exact}", index + 1),
+        );
+        commands.entity(target).entry::<Node>().and_modify(|mut n| {
+            n.flex_direction = FlexDirection::Column;
+            n.align_items = AlignItems::Stretch;
+            n.row_gap = px(4.);
+            n.padding = UiRect::axes(px(8.), px(4.));
+        });
+        let tint = if v < 0. { t.sunset } else { t.accent_secondary };
+        visual::bar(commands, target, t, tint, scale(0.), scale(v));
+        observe(commands, target, panel, Inspect::Open(index));
+    }
+}
+
 fn observe(commands: &mut Commands, target: Entity, panel: Entity, action: Inspect) {
     commands.entity(target).observe(
         move |_: On<Activate>,
               mut commands: Commands,
               theme: Res<Theme>,
               mut inspectors: Query<&mut Inspector>,
-              history: Query<&History>| {
+              history: Query<&History>,
+              stack: Res<ModalStack>| {
             let Ok(mut inspector) = inspectors.get_mut(panel) else {
                 return;
             };
-            if !history.single().is_ok_and(|h| {
-                h.current()
-                    && matches!(h.request, "tools.call" | "tool_calls.list")
-                    && runtime::granted(h.request)
-            }) || !runtime::granted("runs.list")
+            if stack.top() != Some(KEY)
+                || !history.single().is_ok_and(|h| {
+                    h.current()
+                        && matches!(h.request, "tools.call" | "tool_calls.list" | "runs.get")
+                        && runtime::granted(h.request)
+                })
+                || !runtime::granted("runs.list")
             {
                 return;
             }

@@ -9,6 +9,8 @@
 /// disc in the reflections and the light that casts the shadows cannot drift apart.
 pub const SUN_EULER: (f32, f32, f32) = (-0.35, -0.6, 0.0);
 
+pub mod weather;
+
 /// A 3-vector as `[x, y, z]`, so this module stays free of Bevy types.
 pub type Dir = [f32; 3];
 
@@ -361,5 +363,58 @@ mod tests {
             blurred[0] < sharp[0] * 0.5,
             "blurred {blurred:?} should be far below sharp {sharp:?}"
         );
+    }
+}
+
+/// Local lighting preview. Keep linear progress so reversing midway retraces
+/// the same light curve, independent of the frame rate.
+#[derive(Default, Debug)]
+pub struct SkyFade {
+    enabled: bool,
+    progress: f32,
+}
+
+impl SkyFade {
+    pub fn toggle(&mut self) {
+        self.enabled = !self.enabled;
+    }
+
+    pub fn advance(&mut self, seconds: f32) {
+        let step = seconds / 2.4;
+        self.progress = (self.progress + if self.enabled { step } else { -step }).clamp(0., 1.);
+    }
+
+    pub fn blend(&self) -> f32 {
+        let t = self.progress;
+        t * t * (3. - 2. * t)
+    }
+}
+
+#[cfg(test)]
+mod twilight_tests {
+    use super::SkyFade;
+
+    #[test]
+    fn changing_direction_keeps_the_current_light() {
+        let mut sky = SkyFade::default();
+        sky.toggle();
+        sky.advance(1.2);
+        assert_eq!(sky.blend(), 0.5);
+        sky.toggle();
+        assert_eq!(sky.blend(), 0.5);
+        sky.advance(2.);
+        assert_eq!(sky.blend(), 0.);
+    }
+
+    #[test]
+    fn lighting_uses_elapsed_time_and_stops_at_full_strength() {
+        let mut sky = SkyFade::default();
+        sky.toggle();
+        for _ in 0..72 {
+            sky.advance(1. / 60.);
+        }
+        assert!((sky.blend() - 0.5).abs() < 0.00001);
+        sky.advance(3.);
+        assert_eq!(sky.blend(), 1.);
     }
 }

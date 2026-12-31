@@ -43,6 +43,7 @@ const PAGE: usize = 3;
 
 fn render(commands: &mut Commands, body: Entity, t: &Tokens, h: &History, start: usize) {
     commands.entity(body).despawn_children();
+    ledger::return_to_run(commands, body, t);
     let catalog = &h.catalog;
     style::spawn_line(
         commands,
@@ -54,6 +55,12 @@ fn render(commands: &mut Commands, body: Entity, t: &Tokens, h: &History, start:
             h.runs[h.index].id.chars().take(8).collect::<String>()
         ),
     );
+    let description = format!(
+        "{} matching operations on this page · {} enabled grants checked",
+        catalog.operations.len(),
+        catalog.grants.len()
+    );
+    style::spawn_line(commands, body, t, TextRole::Hint, description);
     if catalog.partial {
         style::spawn_line(
             commands,
@@ -72,11 +79,21 @@ fn render(commands: &mut Commands, body: Entity, t: &Tokens, h: &History, start:
         );
     }
     for (i, op) in catalog.operations.iter().enumerate().skip(start).take(PAGE) {
-        let label = format!("{} v{} · {}", op.name(), op.toolkit_version, op.effect);
+        let tint = visual::effect(t, &op.effect);
+        let panel = visual::inset(commands, body, t, tint);
+        let label = format!("{} v{}", op.name(), op.toolkit_version);
+        let kind = style::spawn_line(
+            commands,
+            panel,
+            t,
+            TextRole::Eyebrow,
+            format!("{}   /   {}", i + 1, op.effect),
+        );
+        commands.entity(kind).insert(TextColor(style::color(tint)));
         if runtime::granted("tools.call") {
             let button = control(
                 commands,
-                body,
+                panel,
                 t,
                 &format!("operation.{i}"),
                 &format!("Prepare · {label}"),
@@ -128,14 +145,14 @@ fn render(commands: &mut Commands, body: Entity, t: &Tokens, h: &History, start:
                 },
             );
         } else {
-            style::spawn_line(commands, body, t, TextRole::Label, label);
+            style::spawn_line(commands, panel, t, TextRole::Body, label);
         }
         if let Some(summary) = &op.summary {
             style::spawn_line(
                 commands,
-                body,
+                panel,
                 t,
-                TextRole::Body,
+                TextRole::Hint,
                 summary.chars().take(90).collect::<String>(),
             );
         }
@@ -148,8 +165,7 @@ fn render(commands: &mut Commands, body: Entity, t: &Tokens, h: &History, start:
             "Your role can browse tools but cannot submit calls.",
         );
     }
-    let row = commands.spawn(style::row_node(t)).id();
-    commands.entity(body).add_child(row);
+    let row = row(commands, body, t);
     for (key, label, offset) in [
         ("previous", "Previous", start.checked_sub(PAGE)),
         (

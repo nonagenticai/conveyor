@@ -11,6 +11,8 @@
 //! lane with no card named (never a silent gap), and an action the manifest does not grant
 //! drawn as no control at all.
 
+pub(super) mod overview;
+
 use std::collections::BTreeMap;
 
 use bevy::prelude::*;
@@ -19,6 +21,7 @@ use bevy::ui_widgets::Activate;
 use crate::destinations::screen;
 use crate::destinations::screens::{self, ActionSpec, BoardSpec};
 use crate::destinations::state::{self, DescribeStatus, ReadStatus};
+use crate::model::board_flow::{self, Capacity, Checklist};
 use crate::platform::runtime;
 use crate::ui::render::focus::UiKey;
 use crate::ui::render::style::{self, TextRole};
@@ -54,7 +57,7 @@ pub(in crate::destinations) fn spawn_board(
         .id();
     commands.entity(root).add_child(block);
 
-    match state::read_status(board_index) {
+    let board = match state::read_status(board_index) {
         ReadStatus::Idle | ReadStatus::Loading => {
             style::spawn_line(
                 commands,
@@ -71,7 +74,7 @@ pub(in crate::destinations) fn spawn_board(
                 block,
                 tokens,
                 TextRole::Hint,
-                "not today: the board is not granted to this role",
+                "Your role cannot read this board.",
             );
             return;
         }
@@ -79,15 +82,80 @@ pub(in crate::destinations) fn spawn_board(
             style::spawn_line(commands, block, tokens, TextRole::Body, message);
             return;
         }
-        ReadStatus::Ready(_) => {}
-    }
-    if let ReadStatus::Failed(message) = state::read_status(cards_index) {
-        // The board renders; its cards read is the failure — shown, never swallowed.
-        style::spawn_line(commands, block, tokens, TextRole::Body, message);
-    }
-    let Some((lanes, cards)) = state::board_rows(spec) else {
-        return;
+        ReadStatus::Ready(board) => board,
     };
+    let (cards, unavailable) = match state::read_status(cards_index) {
+        ReadStatus::Ready(page) => (page, None),
+        ReadStatus::Failed(message) => {
+            style::spawn_line(commands, block, tokens, TextRole::Body, message);
+            (serde_json::Value::Null, Some("Cards unavailable."))
+        }
+        ReadStatus::Denied => (
+            serde_json::Value::Null,
+            Some("Your role cannot read cards."),
+        ),
+        _ => (serde_json::Value::Null, Some("Loading cards...")),
+    };
+    let lanes = screens::lanes(&board, spec);
+    if lanes.is_empty() {
+        style::spawn_line(
+            commands,
+            block,
+            tokens,
+            TextRole::Hint,
+            "No lanes on this board.",
+        );
+        return;
+    }
+    // screens::lanes unwraps each list in source order. The wrapper carries
+    // the total count, which can exceed the number in the loaded cards page.
+    let capacities: Vec<_> = board
+        .get(spec.lanes_key.as_str())
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(Capacity::from_entry)
+        .collect();
+    let rows = screens::rows(&cards);
+    let grouped: Vec<_> = lanes
+        .iter()
+        .map(|lane| {
+            screens::lane_cards(&rows, lane, &spec.lane_key)
+                .into_iter()
+                .map(|card| (card, board_flow::checklist(card)))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    if let Some(name) = board
+        .pointer("/board/name")
+        .and_then(serde_json::Value::as_str)
+    {
+        style::spawn_line(commands, block, tokens, TextRole::Subtitle, name);
+    }
+    if cards
+        .get("next_cursor")
+        .is_some_and(|cursor| !cursor.is_null())
+    {
+        style::spawn_line(
+            commands,
+            block,
+            tokens,
+            TextRole::Hint,
+            format!(
+                "Filters cover the first {} cards. WIP counts cover the full lanes.",
+                rows.len()
+            ),
+        );
+    }
+    overview::filters(
+        commands,
+        block,
+        tokens,
+        &lanes,
+        &grouped,
+        &capacities,
+        unavailable.is_none(),
+    );
 
     let lanes_row = commands
         .spawn(Node {
@@ -102,11 +170,38 @@ pub(in crate::destinations) fn spawn_board(
         .id();
     commands.entity(block).add_child(lanes_row);
 
-    for lane in &lanes {
-        spawn_lane(commands, lanes_row, tokens, spec, lane, &cards);
+    for (index, lane) in lanes.iter().enumerate() {
+        spawn_lane(
+            commands,
+            lanes_row,
+            tokens,
+            spec,
+            lane,
+            Column {
+                index,
+                load: capacities[index],
+                cards: &grouped[index],
+                unavailable,
+            },
+        );
     }
 
-    spawn_sheet(commands, block, tokens, forms, preserved, &lanes);
+    spawn_sheet(
+        commands,
+        block,
+        tokens,
+        forms,
+        preserved,
+        &lanes,
+        &capacities,
+    );
+}
+
+struct Column<'a> {
+    index: usize,
+    load: Capacity,
+    cards: &'a [(&'a serde_json::Value, Checklist)],
+    unavailable: Option<&'static str>,
 }
 
 fn spawn_lane(
@@ -115,15 +210,27 @@ fn spawn_lane(
     tokens: &Tokens,
     spec: &BoardSpec,
     lane: &serde_json::Value,
-    cards: &[serde_json::Value],
+    data: Column<'_>,
 ) {
     let lane_id = screens::row_id(lane);
     let column = commands
         .spawn((
             UiKey::new(format!("dest.board.lane.{lane_id}")),
+            overview::Lane {
+                index: data.index,
+                mine: data.cards.iter().any(|(card, _)| overview::mine(card)),
+                over: overview::over(data.load),
+                unfinished: data
+                    .cards
+                    .iter()
+                    .any(|(_, tasks)| overview::unfinished(tasks)),
+                blocked: data.cards.iter().any(|(_, tasks)| tasks.blocker.is_some()),
+            },
             Node {
                 width: Val::Percent(LANE_WIDTH),
-                min_width: Val::Px(220.0),
+                min_width: Val::Px(245.0),
+                max_width: percent(100),
+                flex_grow: 1.,
                 flex_direction: FlexDirection::Column,
                 row_gap: Val::Px(tokens.space[1]),
                 padding: UiRect::all(Val::Px(tokens.space[2])),
@@ -137,16 +244,22 @@ fn spawn_lane(
         .id();
     commands.entity(parent).add_child(column);
 
-    let header = commands.spawn(style::row_node(tokens)).id();
-    commands.entity(column).add_child(header);
-    let name = commands
-        .spawn(style::line_bundle(
-            tokens,
-            TextRole::Label,
-            screens::row_name(lane),
-        ))
-        .id();
-    commands.entity(header).add_child(name);
+    let heading = style::spawn_line(
+        commands,
+        column,
+        tokens,
+        TextRole::Subtitle,
+        screens::row_name(lane),
+    );
+    commands.entity(heading).insert((
+        TextColor(style::color(tokens.ink)),
+        TextLayout {
+            linebreak: LineBreak::WordOrCharacter,
+            ..default()
+        },
+    ));
+    overview::capacity(commands, column, tokens, &lane_id, data.load);
+    let header = overview::row(commands, column, tokens);
     for action in &spec.lane_actions {
         if !runtime::granted(&action.action) {
             continue;
@@ -169,29 +282,22 @@ fn spawn_lane(
             .observe(move |_: On<Activate>| state::board_action(&action, &row));
     }
 
-    let lane_cards = {
-        let refs: Vec<&serde_json::Value> = cards.iter().collect();
-        screens::lane_cards(&refs, lane, &spec.lane_key)
-            .into_iter()
-            .cloned()
-            .collect::<Vec<_>>()
-    };
-    if lane_cards.is_empty() {
-        let empty = commands
-            .spawn(style::line_bundle(
-                tokens,
-                TextRole::Hint,
-                spec.empty_lane.clone(),
-            ))
-            .id();
+    if data.cards.is_empty() {
+        let message = match data.unavailable {
+            Some(reason) => reason,
+            None if data.load.cards.is_some_and(|n| n > 0) => {
+                "No cards from this lane on the loaded page."
+            }
+            None => spec.empty_lane.as_str(),
+        };
+        let empty = style::spawn_line(commands, column, tokens, TextRole::Hint, message);
         commands
             .entity(empty)
             .insert(UiKey::new(format!("dest.board.empty.{lane_id}")));
-        commands.entity(column).add_child(empty);
         return;
     }
-    for card in &lane_cards {
-        spawn_card(commands, column, tokens, spec, card);
+    for (card, tasks) in data.cards {
+        spawn_card(commands, column, tokens, spec, card, tasks);
     }
 }
 
@@ -201,11 +307,17 @@ fn spawn_card(
     tokens: &Tokens,
     spec: &BoardSpec,
     card: &serde_json::Value,
+    tasks: &Checklist,
 ) {
     let card_id = screens::row_id(card);
     let block = commands
         .spawn((
             UiKey::new(format!("dest.board.card.{card_id}")),
+            overview::Card {
+                blocked: tasks.blocker.is_some(),
+                unfinished: overview::unfinished(tasks),
+                mine: overview::mine(card),
+            },
             Node {
                 width: Val::Percent(100.0),
                 flex_direction: FlexDirection::Column,
@@ -216,23 +328,35 @@ fn spawn_card(
                 ..default()
             },
             BackgroundColor(style::color(tokens.field)),
-            BorderColor::all(style::color(tokens.field_border)),
+            BorderColor::all(style::color(if tasks.blocker.is_some() {
+                tokens.danger
+            } else {
+                tokens.field_border
+            })),
         ))
         .id();
     commands.entity(parent).add_child(block);
 
+    let mut details = Vec::new();
     for column in &spec.card_columns {
         let value = screens::cell(card, &column.key);
-        style::spawn_line(
-            commands,
-            block,
-            tokens,
-            TextRole::Value,
-            format!("{} · {}", column.label, value),
-        );
+        if column.key == "name" {
+            let title = style::spawn_line(commands, block, tokens, TextRole::Value, value);
+            commands.entity(title).insert(TextLayout {
+                linebreak: LineBreak::WordOrCharacter,
+                ..default()
+            });
+        } else {
+            details.push(format!("{} {}", column.label, value));
+        }
     }
-    let actions = commands.spawn(style::row_node(tokens)).id();
-    commands.entity(block).add_child(actions);
+    if !details.is_empty() {
+        style::spawn_line(commands, block, tokens, TextRole::Hint, details.join(" · "));
+    }
+    overview::checklist(commands, block, tokens, &card_id, tasks);
+    overview::assignment(commands, block, tokens, card, &card_id);
+    let actions = overview::row(commands, block, tokens);
+    overview::open_card(commands, actions, tokens, &card_id);
     for action in &spec.card_actions {
         spawn_action_button(commands, actions, tokens, card, &card_id, action);
     }
@@ -280,6 +404,7 @@ fn spawn_sheet(
     forms: &mut Forms,
     preserved: &screen::Preserved,
     lanes: &[serde_json::Value],
+    capacities: &[Capacity],
 ) {
     let Some(action) = state::board_action_state() else {
         return;
@@ -301,8 +426,7 @@ fn spawn_sheet(
         ))
         .id();
     commands.entity(parent).add_child(sheet);
-    let header = commands.spawn(style::row_node(tokens)).id();
-    commands.entity(sheet).add_child(header);
+    let header = overview::row(commands, sheet, tokens);
     let heading = format!("{} · {}", action.label, screens::row_name(&action.row));
     let line = commands
         .spawn(style::line_bundle(tokens, TextRole::Label, heading))
@@ -336,7 +460,7 @@ fn spawn_sheet(
             TextRole::Hint,
             "Move the card into a lane:",
         );
-        for lane in lanes {
+        for (lane, load) in lanes.iter().zip(capacities) {
             let lane_id = screens::row_id(lane);
             if lane_id == current {
                 continue;
@@ -348,7 +472,7 @@ fn spawn_sheet(
                 tokens,
                 &ButtonSpec {
                     key,
-                    label: format!("Move to {}", screens::row_name(lane)),
+                    label: format!("Move to {} · {}", screens::row_name(lane), load.label()),
                     kind: ButtonKind::Default,
                 },
             );

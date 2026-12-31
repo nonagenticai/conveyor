@@ -1,4 +1,6 @@
 //! Preview the building's people without taking the directory's floor shortcut.
+mod seat_map;
+
 use crate::building::workstations::{self, Workspace};
 use crate::model::round::{ROUTES, Round};
 use bevy::ecs::system::SystemParam;
@@ -6,7 +8,11 @@ use bevy::input_focus::AutoFocus;
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, ScrollArea};
 
-use crate::model::{building::Building, navigation::ClickWalk, seating::PlayerSeat};
+use crate::model::{
+    building::Building,
+    navigation::ClickWalk,
+    seating::{Chair, PlayerSeat, SeatDestination},
+};
 use crate::ui::render::{
     Theme,
     focus::UiKey,
@@ -28,6 +34,7 @@ const WORKSPACES_PER_PAGE: usize = 6;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
     People,
+    Seats,
     Round,
     Jobs,
     Work(Option<usize>),
@@ -37,6 +44,7 @@ enum Tab {
 struct Preview {
     floor: u32,
     page: usize,
+    selected_seat: usize,
     tab: Tab,
     guide: Vec<Workspace>,
     guide_page: usize,
@@ -65,6 +73,7 @@ struct TabChoice(Tab);
 pub(crate) struct Roster<'w, 's> {
     previews: Query<'w, 's, (Entity, &'static mut Preview)>,
     jobs: Query<'w, 's, (&'static Job, &'static mut Text)>,
+    records: Query<'w, 's, (&'static seat_map::Record, &'static mut Text), Without<Job>>,
     choices: Query<'w, 's, (&'static FloorChoice, &'static mut ButtonKind)>,
     tabs: Query<'w, 's, (&'static TabChoice, &'static mut ButtonKind), Without<FloorChoice>>,
     round: Res<'w, Round>,
@@ -103,13 +112,52 @@ fn action(
 }
 
 pub(super) fn launcher(commands: &mut Commands, parent: Entity, t: &Tokens, count: usize) {
+    let row = commands
+        .spawn(Node {
+            flex_wrap: FlexWrap::Wrap,
+            flex_shrink: 0.,
+            ..style::row_node(t)
+        })
+        .id();
+    commands.entity(parent).add_child(row);
+    let parent = row;
     let people = action(
         commands,
         parent,
         t,
         "people",
-        &format!("People   /   Visit {count} colleagues"),
+        &format!("People & seats   /   {count} rooms"),
         ButtonKind::Primary,
+    );
+    let portfolio = action(
+        commands,
+        row,
+        t,
+        "portfolio",
+        "Portfolio & staffing",
+        ButtonKind::Default,
+    );
+    for button in [people, portfolio] {
+        commands.entity(button).entry::<Node>().and_modify(|mut n| {
+            n.flex_grow = 1.;
+            n.width = Val::Auto;
+        });
+    }
+    commands.entity(portfolio).observe(
+        |_: On<Activate>,
+         mut commands: Commands,
+         theme: Res<Theme>,
+         mut stack: ResMut<ModalStack>,
+         mut panel: ResMut<crate::shell::portfolio::PortfolioPanelState>| {
+            if stack.top() == Some("directory") {
+                crate::shell::portfolio::toggle(
+                    &mut commands,
+                    &theme.tokens,
+                    &mut stack,
+                    &mut panel,
+                );
+            }
+        },
     );
     commands.entity(people).observe(
         |_: On<Activate>,
@@ -128,7 +176,7 @@ pub(super) fn launcher(commands: &mut Commands, parent: Entity, t: &Tokens, coun
                 &mut stack,
                 ModalSpec {
                     key: KEY,
-                    title: "Colleagues".into(),
+                    title: "Colleagues & seats".into(),
                     width: 620.,
                 },
             );
@@ -145,6 +193,7 @@ pub(super) fn launcher(commands: &mut Commands, parent: Entity, t: &Tokens, coun
             commands.entity(dialog).add_child(tabs);
             for (key, label, tab_kind) in [
                 ("browse", "People", Tab::People),
+                ("seats", "Seats", Tab::Seats),
                 ("jobs", "Jobs", Tab::Jobs),
                 ("round", "My round", Tab::Round),
                 ("work", "Workspaces", Tab::Work(None)),
@@ -154,6 +203,8 @@ pub(super) fn launcher(commands: &mut Commands, parent: Entity, t: &Tokens, coun
                     move |_: On<Activate>, mut views: Query<&mut Preview>| {
                         if let Ok(mut view) = views.single_mut() {
                             view.tab = tab_kind;
+                            view.page = 0;
+                            view.selected_seat = 0;
                             view.job_page = 0;
                             view.round_page = 0;
                         }
@@ -186,9 +237,9 @@ pub(super) fn launcher(commands: &mut Commands, parent: Entity, t: &Tokens, coun
                 commands.entity(choice).insert(FloorChoice(floor)).observe(
                     move |_: On<Activate>, mut previews: Query<&mut Preview>| {
                         if let Ok(mut view) = previews.single_mut() {
-                            view.tab = Tab::People;
                             view.floor = floor;
                             view.page = 0;
+                            view.selected_seat = 0;
                         }
                     },
                 );
@@ -207,6 +258,7 @@ pub(super) fn launcher(commands: &mut Commands, parent: Entity, t: &Tokens, coun
                         paging: nav,
                         floor: active.level,
                         page: 0,
+                        selected_seat: 0,
                         shown: None,
                         jobs_order: Vec::new(),
                     },
@@ -253,8 +305,14 @@ pub(super) fn launcher(commands: &mut Commands, parent: Entity, t: &Tokens, coun
                                     (view.round_page + if forward { 1 } else { pages - 1 }) % pages;
                                 return;
                             }
-                            let pages = building.0.rooms_on(view.floor).len().div_ceil(PAGE).max(1);
+                            let count = if view.tab == Tab::Seats {
+                                chair_stations(&building.0, view.floor).len()
+                            } else {
+                                building.0.rooms_on(view.floor).len()
+                            };
+                            let pages = count.div_ceil(PAGE).max(1);
                             view.page = (view.page + if forward { 1 } else { pages - 1 }) % pages;
+                            view.selected_seat = view.page * PAGE;
                         }
                     },
                 );
@@ -302,7 +360,7 @@ impl Roster<'_, '_> {
             Tab::Round => view.round_page,
             Tab::Jobs | Tab::Work(Some(_)) => view.job_page,
             Tab::Work(None) => view.guide_page,
-            Tab::People => view.page,
+            Tab::People | Tab::Seats => view.page,
         };
         let layout = (view.floor, page, can_visit, view.tab);
         // A pulse tick marks the resource changed even when no status moved. Rebuild the job
@@ -319,6 +377,12 @@ impl Roster<'_, '_> {
             ids != view.jobs_order
         };
         if view.shown == Some(layout) && !self.round.is_changed() && !pulse_reordered {
+            for (record, mut text) in &mut self.records {
+                let label = style::ascii(&seat_map::record(&record.0, &self.pulse));
+                if text.0 != label {
+                    text.0 = label;
+                }
+            }
             for (job, mut text) in &mut self.jobs {
                 let line = station_label(&job.label, &job.room, &self.pulse);
                 if line != text.0 {
@@ -367,7 +431,14 @@ impl Roster<'_, '_> {
         } else {
             building.rooms_on(view.floor)
         };
-        let count = if view.tab == Tab::Round {
+        let chairs = if view.tab == Tab::Seats {
+            chair_stations(building, view.floor)
+        } else {
+            Vec::new()
+        };
+        let count = if view.tab == Tab::Seats {
+            chairs.len()
+        } else if view.tab == Tab::Round {
             self.round.pending.len()
         } else {
             rooms.len()
@@ -378,7 +449,7 @@ impl Roster<'_, '_> {
             count.div_ceil(PAGE).max(1)
         };
         for (entity, hidden) in [
-            (view.floors, view.tab != Tab::People),
+            (view.floors, !matches!(view.tab, Tab::People | Tab::Seats)),
             (view.paging, pages == 1),
         ] {
             commands
@@ -389,6 +460,21 @@ impl Roster<'_, '_> {
                 });
         }
         let page = page.min(pages - 1);
+        if view.tab == Tab::Seats {
+            view.page = page;
+            seat_view(
+                commands,
+                body,
+                t,
+                level,
+                &chairs,
+                &view,
+                can_visit,
+                building,
+                &self.pulse,
+            );
+            return;
+        }
         if view.tab == Tab::Work(None) {
             let first = page * WORKSPACES_PER_PAGE;
             style::spawn_line(
@@ -667,6 +753,239 @@ impl Roster<'_, '_> {
                     prompt.clear_dialogue();
                     selection.room = None;
                     walk.guide(floor, &id, &name, &code);
+                    modal::close_modal(&mut commands, &mut stack, KEY);
+                    modal::close_modal(&mut commands, &mut stack, "directory");
+                },
+            );
+        }
+    }
+}
+
+/// Only authored chairs appear in the local picker. Reconciled tenant desks
+/// are session-specific and can disappear before a lift ride finishes.
+fn chair_stations(building: &Building, floor: u32) -> Vec<crate::building::Station> {
+    let Some(plan) = crate::building::plan_floor(building, floor) else {
+        return Vec::new();
+    };
+    plan.stations
+        .into_iter()
+        .filter(|station| {
+            crate::model::population::dynamic_kind(&station.room).is_none()
+                && !station.role.trim().is_empty()
+                && !Chair::choices(station.kind.code()).is_empty()
+        })
+        .collect()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn seat_view(
+    commands: &mut Commands,
+    body: Entity,
+    t: &Tokens,
+    level: &crate::model::building::Level,
+    stations: &[crate::building::Station],
+    view: &Preview,
+    available_now: bool,
+    building: &Building,
+    pulse: &Pulse,
+) {
+    let page = view.page;
+    let count: usize = stations
+        .iter()
+        .map(|s| Chair::choices(s.kind.code()).len())
+        .sum();
+    let heading = if count == 0 {
+        format!("{}   /   No chairs on this floor", level.code)
+    } else {
+        format!(
+            "{}   /   {} chairs   /   Page {} of {}",
+            level.code,
+            count,
+            page + 1,
+            stations.len().div_ceil(PAGE)
+        )
+    };
+    let title = style::spawn_line(commands, body, t, TextRole::Subtitle, heading);
+    commands.entity(title).insert((
+        UiKey::new("directory.seats.floor"),
+        TextColor(style::color(t.accent_secondary)),
+    ));
+    let hint = if count == 0 {
+        "Choose a floor with desks or council tables."
+    } else if available_now {
+        "Pick a number to preview. Choose a chair to walk there. Permissions stay the same."
+    } else {
+        "Stand up or finish travelling to choose another chair."
+    };
+    style::spawn_line(commands, body, t, TextRole::Hint, hint);
+    seat_map::draw(
+        commands,
+        body,
+        t,
+        building,
+        level.index,
+        stations,
+        view.selected_seat,
+    );
+    // Bring the chosen station directly under the map, keeping the other
+    // two entries and all chair actions on the same page.
+    let mut entries: Vec<_> = stations
+        .iter()
+        .enumerate()
+        .skip(page * PAGE)
+        .take(PAGE)
+        .collect();
+    entries.sort_by_key(|(index, _)| *index != view.selected_seat);
+    for (index, station) in entries {
+        let selected = index == view.selected_seat;
+        let card = commands
+            .spawn((
+                Node {
+                    flex_wrap: FlexWrap::Wrap,
+                    padding: UiRect::all(px(8.)),
+                    row_gap: px(5.),
+                    flex_shrink: 0.,
+                    border: UiRect::left(px(3.)),
+                    border_radius: BorderRadius::all(px(6.)),
+                    ..style::row_node(t)
+                },
+                BackgroundColor(style::color(t.field)),
+                BorderColor::all(style::color(if selected {
+                    t.accent_secondary
+                } else {
+                    t.field_border
+                })),
+            ))
+            .id();
+        commands.entity(body).add_child(card);
+        let info = commands
+            .spawn(Node {
+                width: px(180.),
+                flex_grow: 1.,
+                flex_direction: FlexDirection::Column,
+                row_gap: px(3.),
+                ..default()
+            })
+            .id();
+        commands.entity(card).add_child(info);
+        let title = style::spawn_line(
+            commands,
+            info,
+            t,
+            TextRole::Body,
+            format!("{:02}   /   {}", index + 1, station.label),
+        );
+        style::spawn_line(commands, info, t, TextRole::Hint, &station.role);
+        if selected {
+            commands.entity(title).insert((
+                UiKey::new("directory.seats.selected"),
+                TextColor(style::color(t.accent_secondary)),
+            ));
+            let record = style::spawn_line(
+                commands,
+                info,
+                t,
+                TextRole::Hint,
+                seat_map::record(&station.room, pulse),
+            );
+            commands.entity(record).insert((
+                UiKey::new(format!("directory.seats.record.{}", station.room)),
+                seat_map::Record(station.room.clone()),
+            ));
+        }
+        if !available_now {
+            continue;
+        }
+        let council = station.kind == crate::building::StationKind::Council && selected;
+        let choices = commands
+            .spawn(if council {
+                Node {
+                    width: px(168.),
+                    height: px(103.),
+                    ..default()
+                }
+            } else {
+                Node {
+                    flex_wrap: FlexWrap::Wrap,
+                    column_gap: px(5.),
+                    row_gap: px(5.),
+                    ..default()
+                }
+            })
+            .id();
+        commands.entity(card).add_child(choices);
+        if council {
+            let table = commands
+                .spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        top: px(48.),
+                        left: px(10.),
+                        width: px(148.),
+                        height: px(7.),
+                        border_radius: BorderRadius::all(px(3.)),
+                        ..default()
+                    },
+                    BackgroundColor(style::color(t.sunset)),
+                    Pickable::IGNORE,
+                ))
+                .id();
+            commands.entity(choices).add_child(table);
+        }
+        for &chair in Chair::choices(station.kind.code()) {
+            let (suffix, label) = match chair {
+                Chair::Desk => ("", "Walk & sit"),
+                Chair::Left => (".left", "Left"),
+                Chair::Right => (".right", "Right"),
+                Chair::Rear => (".rear", "Rear"),
+            };
+            let choose = action(
+                commands,
+                choices,
+                t,
+                &format!("sit.{}{suffix}", station.room),
+                label,
+                if selected {
+                    ButtonKind::Primary
+                } else {
+                    ButtonKind::Default
+                },
+            );
+            if council {
+                let position = chair.position(Vec2::ZERO);
+                commands
+                    .entity(choose)
+                    .entry::<Node>()
+                    .and_modify(move |mut node| {
+                        node.position_type = PositionType::Absolute;
+                        node.width = px(80.);
+                        node.left = px(44. + 55. * position.x);
+                        node.top = px(if position.y < 0. { 0. } else { 59. });
+                    });
+            }
+            let destination = SeatDestination {
+                floor: level.index,
+                room: station.room.clone(),
+                station: Vec2::new(station.x, station.z),
+                chair,
+            };
+            let code = level.code.clone();
+            let name = format!("{} chair", station.label);
+            commands.entity(choose).observe(
+                move |_: On<Activate>,
+                      mut commands: Commands,
+                      mut stack: ResMut<ModalStack>,
+                      seat: Res<PlayerSeat>,
+                      travel: Res<Travel>,
+                      mut prompt: ResMut<WorldPrompt>,
+                      mut selection: ResMut<Selection>,
+                      mut walk: ResMut<ClickWalk>| {
+                    if stack.top() != Some(KEY) || !available(&seat, &travel) {
+                        return;
+                    }
+                    prompt.clear_dialogue();
+                    selection.room = None;
+                    walk.guide_to_seat(destination.clone(), &name, &code);
                     modal::close_modal(&mut commands, &mut stack, KEY);
                     modal::close_modal(&mut commands, &mut stack, "directory");
                 },

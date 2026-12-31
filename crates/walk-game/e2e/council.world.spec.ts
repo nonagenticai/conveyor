@@ -465,6 +465,7 @@ test("the council shows the agenda, seats, decisions and minutes and distinguish
   // and close buttons and the generic meetings.close action.
   await waitNode(page, "dest.action.meetings-close");
   await waitNode(page, "dest.meeting.drive.minutes");
+  await page.screenshot({ path: test.info().outputPath("council.png") });
   await waitNode(page, "dest.meeting.drive.close-meeting");
   // A server refusal of the chair's close is shown verbatim.
   fixture.failNext({

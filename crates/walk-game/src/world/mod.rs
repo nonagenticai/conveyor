@@ -8,18 +8,26 @@
 //! load/unload subject: after a change exactly one floor root exists.
 
 mod activity;
+mod air_traffic;
+mod boulevard;
 mod camera;
 pub(crate) mod character;
 mod clean_view;
 mod contact;
 pub(crate) mod environment;
+mod handoff;
+mod seat_collab;
+mod seat_queue;
+pub(crate) mod seat_route;
 pub(crate) use clean_view::CleanView;
 mod input;
-pub(crate) use input::WorldPrompt;
+pub(crate) use input::{WorldPrompt, install_positions, station_seat};
 mod labels;
+pub(crate) mod lighting;
 pub(crate) mod monitor;
 mod notebook;
 pub(crate) mod pulse;
+mod rain;
 mod reticle;
 mod scene;
 mod sheet;
@@ -286,6 +294,30 @@ impl Plugin for WorldPlugin {
                 PostUpdate,
                 reticle::update.after(bevy::transform::TransformSystems::Propagate),
             )
+            .init_resource::<handoff::review::Departure>()
+            .init_resource::<lighting::Lighting>()
+            .add_systems(Startup, (rain::spawn, air_traffic::spawn, boulevard::spawn))
+            .add_systems(
+                Update,
+                (
+                    air_traffic::animate,
+                    boulevard::stroll,
+                    seat_collab::sync,
+                    seat_queue::sync,
+                    seat_queue::steer::sync,
+                    seat_queue::discussion::sync,
+                    handoff::sync,
+                    handoff::review::sync,
+                ),
+            )
+            .add_systems(
+                PostUpdate,
+                (
+                    lighting::update,
+                    (lighting::tasks, rain::animate, boulevard::drive),
+                )
+                    .chain(),
+            )
             .init_resource::<CleanView>()
             .add_systems(
                 PostUpdate,
@@ -356,8 +388,10 @@ impl Plugin for WorldPlugin {
                     // frame bends their knees in the same frame. The player's seat runs next to it: the
                     // colleague machine is clock-driven, this one is keyed, and they never share
                     // a chair (#2147 G1970.P2.1).
+                    seat_route::arrive,
                     crate::building::scene::update_seating,
                     crate::building::scene::update_player_seat,
+                    handoff::review::depart,
                     character::drive_avatar,
                     input::interact,
                     // A population refresh replaces the floor in place so a reconciled tenant
@@ -380,6 +414,7 @@ impl Plugin for WorldPlugin {
                     // Selection state, after the floor change that may have cleared it.
                     crate::building::scene::apply_selection_highlight,
                     input::sync_seat_controls,
+                    input::seat_identity,
                     input::sync_zone_chips,
                     crate::building::scene::animate_lift,
                     camera::follow_camera,

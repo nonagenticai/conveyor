@@ -2,6 +2,78 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Meridian guest workstations · 2026-12-31
+
+[Continue from the Studio handoff](bevy-studio-handoff.md). Choose **Demo** beside Activity and Walls. The [exercise](../../../../crates/walk-game/src/shell/showcase.rs) opens Contract #813. Inspect a Given, When or Then clause, simulate four local cases, explore three architecture views, test a two-week delay in the Gantt chart and compare the strategy canvas, operating handoffs and market funnel. The Library links all 96 catalog screens to local examples. The earlier strategy gate still applies to authenticated operations.
+
+**Coverage and limits.** The catalog has a sample for every configured read. Eight destinations without reads show example briefs and Search matches local data. The demo supports a limited set of simulated actions. Some detail routes default to the first fixture even when a different ID is requested. Diagrams are fixed illustrations and simulation outcomes do not yet change the other views. Keep sample and authenticated state separate when extending these paths.
+
+**Checks.** 486 native tests passed. The optimized Wasm was 9,734,255 bytes with gzip. Chrome captured the desktop exercise, narrow touch views and guest board. See the handoff for scenario coverage, artifacts and outstanding checks.
+
+## Film controls, window lighting and guided walks · 2026-12-31
+
+**Framing.** In Film orbit or Hide controls, spread two fingers to zoom in, pinch to zoom out or use the mouse wheel. The [lens](../../../../crates/walk-game/src/model/camera.rs) holds the chosen magnification up to 2.4× without moving the camera through furniture. Hold Z for a closer look. Releasing Z restores the chosen zoom. Restoring the HUD clears it.
+
+**Directions.** On a guided walk, the [route sign](../../../../crates/walk-game/src/world/trail.rs) shows the next bend, lift transfer or destination within ten metres. Walls occlude signs and looking back suppresses misleading turn arrows. The arrival ring contracts over the final 2.5 metres. The browser's reduced motion preference stops the pulse. Clean view hides the trail.
+
+**Appearance.** The player and some colleagues wear padded headphones that move with the head joint. The wardrobe adds claret and deep teal jackets. On the active floor, five broad, shadow-free lights along the windows shift from warm dusk to cooler rain and night. Cloud cover softens sky reflections and haze.
+
+**Remaining gaps.** The cast still shares two base rigs. Distinct faces, movement between floors for ambient pedestrians, synchronized occupancy, physical phone testing and live tenant verification remain open. This pass adds no tenant reads or writes.
+
+## Workstation controls and street lighting · 2026-12-31
+
+**Verification.** 477 native tests and 13 full-quality Chrome scenarios passed. The Platform scenario checks the two-column layout, switches to a 390 × 844 viewport, then returns to 1505 × 745. The project table and record search share the same scoped record. Unavailable project lists no longer produce zero-count summaries. Browser checks used tenant fixtures and viewport emulation. The local gallery contains 24 captures.
+
+**Workspace layout.** The workstation fills the screen and keeps the title and controls together above the data. Platform and Operations put the four system panels ahead of the write form. The panels pair up on desktop and stack in compact mode. While the primary read is pending, each panel shows a labelled placeholder.
+
+**Shared controls.** Open [Sections → Records](../../../../crates/walk-game/src/destinations/screen/navigator.rs) to search the displayed columns across loaded catalog tables. Each match names its source and uses the existing record route where available. The list excludes raw dashboard payloads and unloaded pages. The section index also links to action forms, work-package evidence, improvement cases and meeting sections. Source colours are paired with text counts.
+
+**Delivery.** Portfolio & staffing adds owner search and a vacancy filter. Delivery dashboards distinguish unknown project membership, show linked child projects and offer a blocked-package view. The work-package gallery separates the six readiness criteria from scenario verification. Improve groups each case or Kata with its open control.
+
+**Flow and review.** Kanban reports checklist completion on loaded cards and filters cards with open tasks. Operations displays available dependency readings and host load per core. Architecture links to the first unavailable read. Architecture and Council page through loaded records. Meetings groups records by status and links to the first open agenda item when present.
+
+**World.** Local desk lights fade with proximity, weather and active floor. Two lanes of ambient traffic pass the B3 windows. Vehicle light pools are drawn on the road and do not illuminate interior surfaces. Cars follow fixed loops and cannot be driven. Individual character rigs, travel between floors for pedestrians, synchronized occupancy, physical phones and live tenant verification remain open.
+
+## Workstation navigation and dashboards · 2026-12-30
+
+**Across workstations.** The pinned [Sections menu](../../../../crates/walk-game/src/destinations/screen/navigator.rs) jumps to a source or dashboard. Search rows looks through the catalog's displayed columns, including loaded records past the 60-row preview. It does not search unloaded pages. Closing the directory on a station keeps keyboard focus on its primary action.
+
+**Portfolio, programmes and projects.** [Delivery dashboards](../../../../crates/walk-game/src/destinations/programme/delivery.rs) link programme and standalone project lists with direct staffing, vacancies and work packages where available. A project with an unknown relationship stays out of the standalone list. Use F3 → Portfolio & staffing to inspect departments and reporting lines across delivery scopes.
+
+**Kanban, architecture and operations.** The board marks work in progress against lane limits, supports card inspection and filters blocked, assigned and overloaded work. The [phase explorer](../../../../crates/walk-game/src/destinations/architecture/explorer.rs) groups requirements, contracts, reviews and waivers. Operations views separate run, queue, dependency and host details. The platform skips the decisions read when the manifest omits its grant.
+
+**Local verification.** 474 native tests and 11 targeted Chrome scenarios passed across the workstation changes. The 42-position department scenario checks a narrow viewport, selects a desk beyond the first 28 positions, walks to the chair and opens its handover. The model search scenario finds row 68 without matching an undisplayed field. The Chrome scenarios use local tenant fixtures. Live identity, role changes, concurrent seat occupancy and physical phones still need verification.
+
+## Tenant portfolio and staffing · 2026-12-30
+
+**F3 → Portfolio & staffing** combines the [portfolio hierarchy](../../../../crates/walk-game/src/model/portfolio_tree.rs) and [staffing](../../../../crates/walk-game/src/model/staffing.rs) in a [searchable directory](../../../../crates/walk-game/src/shell/portfolio.rs). Programme links come from project records. Explicit null means standalone. A hidden programme retains its link and an omitted field remains unknown. Counts reflect open and active positions directly scoped to that record. Owners, reporting lines, human holders and executor bindings are distinct. Job, department and capability views include visible definitions without seats.
+
+**World population.** The [floor projection](../../../../crates/walk-game/src/model/tenant_floor.rs) groups positions with their scopes. Programmes and portfolios use T2, projects and teams O2, work packages O1, and line departments, capability seats and unfamiliar scopes T1. The 28 physical slots per floor remain bounded. Selecting a desk can page other records out of view. Generated position desks address the actual position ID even without an authored room alias. Seat claims are local. Only active positions get desks, and vacant generated positions have no simulated occupant.
+
+**Refresh.** Sign-in, changed read grants, stream activity and manual refresh reconcile the tenant snapshot. Catalogue and project pages follow server cursors. Optional executor reads run six at a time, with an early roster for more than 24 bindings. The existing background WBS pass still samples the first 50 projects. A future operations scope can display its positions now. Dedicated operational records, actions and real-time presence still require their own contracts.
+
+## Shared seats and workstation controls · 2026-12-30
+
+**Chairs.** The [numbered floor plan](../../../../crates/walk-game/src/shell/directory/people/seat_map.rs) offers 38 authored desk chairs and three choices at each of nine council tables. The [route](../../../../crates/walk-game/src/world/seat_route.rs) checks the active floor, station and chair before seating. Local guests can inspect the monitor and station. Shared records require the signed-in tenant and the relevant grants. Dynamic desks can disappear during travel and stay out of the chair picker.
+
+**Collaboration.** The [position queue](../../../../crates/walk-game/src/world/seat_queue.rs) uses `queues.position`. It distinguishes a card assignment, a job binding and a live run. A position’s [shared inbox](../../../../crates/walk-game/src/world/seat_collab.rs) uses `messages.list` and `messages.post`, with sender identity supplied by the server. Discuss opens card threads, with explicit creation through `messages.open_thread`. The [request panel](../../../../crates/walk-game/src/world/handoff.rs) uses `collaboration.list`, `collaboration.request` and `collaboration.answer`. The game checks the holder before sending or answering. Request previews use the returned card, checklist and comments. Visiting the counterpart follows a mapped desk without tracking the principal. Inbox filters apply to the latest 20 loaded notes. Drafts remain in memory until the panel closes. The [run guidance dialog](../../../../crates/walk-game/src/world/seat_queue/steer.rs) refreshes the queue before invoking `runs.nudge` for the reviewed run. A note, request or pending nudge alone proves no agent action.
+
+**Displays.** Desks, boards, council tables and racks have distinct displays. The workstation sheet highlights the selected station on its floor plan. The tool ledger shows call durations, outcome filters, evidence and run steps where granted. Run comparison scopes both sides to one job and limits each optional tool sample to 20 calls. Destination summaries and filters describe loaded rows only. Board filters retain the complete move targets. Meeting and council panels summarize the returned agenda, participation and stance records.
+
+**World.** The film camera frames profiles and portraits differently. Visitors follow a colleague’s glance toward a nearby device. Moving colleagues can yield in free space and return to their route. L changes the lighting and Y adds rain at the glass. The wind moves the palm crowns and an aircraft crosses the skyline.
+
+**Verification.** 459 native tests and 20 targeted Chrome scenarios passed. The two-account scenario uses separate browser sessions and a shared local action fixture. It covers the visitor’s message, holder-only handoff, review before sending guidance and a pending receipt. A guest travels by lift to a rear council chair and sees the sign-in gate. Narrow-screen tests exercise simultaneous walk and look, cancellation, tap interaction and a return to mouse and keyboard. These checks do not exercise a live tenant or prove delivery to an executor.
+
+**Remaining gaps.** Separate players share tenant records, not synchronized physical occupancy. No chair lock, remote body, location feed or implied role transfer. The two principal-presence decisions in the design record are still open. Physical phones, a live multi-user tenant, real executor delivery, individual character rigs and floor-to-floor pedestrian travel remain to verify or implement.
+
+## Film orbit and running camera · 2026-12-29
+
+- Press **B** or choose **Controls → Film orbit** to circle the player in third person with the walking HUD hidden. **B** pauses or resumes the orbit. Hold **Z** to tighten the shot and slow the pan. Dragging, steering with WASD, turning with the arrows, resetting the view or changing perspective takes over from the orbit. **C** or a tap restores the HUD.
+- The [shoulder camera](../../../../crates/walk-game/src/world/camera.rs) widens from 55° to 60° at full jog and shifts toward the direction of sideways movement. It uses actual ground speed after collisions, with less sideways travel in portrait. The same collision checks protect the camera. The effect fades during inspection, conversations and tight passages.
+- [Navigation scenarios](../../../../crates/walk-game/e2e/navigation.world.spec.ts) cover desktop and narrow touch handoff, restoring the HUD without picking, and recovery after canceling a jog.
+
+**Still open** Physical phone testing, individual character rigs and cross-floor pedestrian journeys remain open. The orbit follows live play and does not pause the simulation or record video in game. This pass adds no tenant reads or actions.
+
 ## Architecture wall · 2026-12-25
 
 The Architecture Board (`/design/adm`) and EA desk (`/architecture`) screens now show one grouped
@@ -884,7 +956,7 @@ Implementation anchors include [world input and seating](../../../../crates/walk
 | --- | --- | --- |
 | Player presence and shared view | The mock shows other players, their locations and a player roster by sharing positions across tabs or devices. Bevy renders the local avatar and local colleague figures and receives server events for records. It has no player presence feed, player list or remote avatars; the production contract is proposed in [GEMBA-WALK-PRINCIPAL-PRESENCE.md](../../../design/GEMBA-WALK-PRINCIPAL-PRESENCE.md) with the owner decisions pending, so no presence table, action, topic, remote avatar or roster is built yet. | Two principals in one tenant see each other enter, walk, move floors and leave. A different tenant sees none of those events. Implement the server and game units from the adopted principal-presence record. |
 | Role selection and saved viewpoint | Bevy supports taking and releasing a nearby workstation seat and shows its role while seated. A player with the roster reads can now assume a configured department or position role as a view preset: the HUD and the player's nameplate show it, the walker moves to the role's authored floor, and the role, floor, room and camera mode are restored from `conveyor.walk.prefs.v1` on reload. The action manifest and authorization are untouched. | Verify the live tenant roster and physical-device reload behaviour; the local API returns 502. |
-| Player messages | The mock has a shared player-message list on its Kanban collaboration tab. Bevy implements colleague questions, run-backed responses and an inbox for notifications and requests. The HUD now opens a Messages modal over the existing tenant-scoped `messages.list`, `messages.post`, `messages.open_thread` and `messages.resolve` contract: it lists threads, shows a note log, posts with an intent, opens a card thread and resolves a thread while the colleague inbox and approval requests stay independent. | Verify live tenant conversations against the API (local API returns 502); real-time push is not wired. |
+| Player messages | The mock has a shared player-message list on its Kanban collaboration tab. Bevy implements colleague questions, run-backed responses and an inbox for notifications and requests. The seated inbox also shows messages to the current position. The HUD opens a Messages modal over the existing tenant-scoped `messages.list`, `messages.post`, `messages.open_thread` and `messages.resolve` contract: it lists threads, shows a note log, posts with an intent, opens a card thread and resolves a thread while the colleague inbox and approval requests stay independent. | Verify live tenant conversations against the API (local API returns 502); real-time push is not wired. |
 | Tenant-driven floor population | The mock adds a desk when a work package, portfolio, programme, project or staffed position is created. Bevy now reconciles those records from the existing reads into dynamic stations (`<kind>:<record_id>`) in free floor slots with canonical deep links; a repeat refresh adds no duplicate, a vanished record removes only its station, and the 72 authored rooms stay fixed. | Verify live tenant records against the API (local API returns 502); real-time push is not wired. |
 
 ## Operating walls and workstation workflows

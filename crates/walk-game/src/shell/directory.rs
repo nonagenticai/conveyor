@@ -24,6 +24,7 @@ use crate::world::{BuildingData, PendingFloor, Selection};
 pub struct DirectoryState {
     /// The floor whose rooms are shown (the last floor chosen).
     pub floor: u32,
+    page: usize,
     /// The floor the room list was built for.
     pub shown_floor: Option<u32>,
     /// The dialog.
@@ -46,6 +47,7 @@ pub fn open(
     active: u32,
 ) {
     state.floor = active;
+    state.page = 0;
     state.shown_floor = None;
     state.container = None;
     state.rooms_list = None;
@@ -104,6 +106,7 @@ pub fn open(
             {
                 list::select_row(&mut commands, floors_list, &rows_for_observer, Some(index));
                 state.floor = index as u32;
+                state.page = 0;
                 pending.0 = Some(index as u32);
             }
         },
@@ -115,6 +118,7 @@ pub fn open(
             if let Some(index) = floor_rows.iter().position(|row| *row == reselect.row) {
                 list::select_row(&mut commands, floors_list, &floor_rows, Some(index));
                 state.floor = index as u32;
+                state.page = 0;
             }
         },
     );
@@ -144,7 +148,7 @@ pub(crate) fn sync(
         };
         commands.entity(dialog).insert(visibility);
     }
-    if state.shown_floor == Some(state.floor) {
+    if state.shown_floor == Some(state.floor) && !building.is_changed() {
         return;
     }
     if let Some(container) = state.container.take() {
@@ -172,6 +176,40 @@ pub(crate) fn sync(
         format!("Rooms on {code}"),
     );
     let rooms = building.0.rooms_on(state.floor);
+    // Bound Bevy entities even when the tenant has thousands of rooms.
+    const PAGE: usize = 48;
+    let pages = rooms.len().div_ceil(PAGE).max(1);
+    state.page = state.page.min(pages - 1);
+    if pages > 1 {
+        use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
+        let row = commands.spawn(style::row_node(&theme.tokens)).id();
+        commands.entity(container).add_child(row);
+        for (key, label, page) in [
+            ("previous", "Previous", state.page.saturating_sub(1)),
+            ("next", "Next", (state.page + 1).min(pages - 1)),
+        ] {
+            if page == state.page {
+                continue;
+            }
+            let b = button::spawn_button(
+                &mut commands,
+                row,
+                &theme.tokens,
+                &ButtonSpec {
+                    key: format!("directory.rooms.{key}"),
+                    label: format!("{label} · {} / {pages}", page + 1),
+                    kind: ButtonKind::Default,
+                },
+            );
+            commands.entity(b).observe(
+                move |_: On<bevy::ui_widgets::Activate>, mut state: ResMut<DirectoryState>| {
+                    state.page = page;
+                    state.shown_floor = None;
+                },
+            );
+        }
+    }
+    let rooms = &rooms[(state.page * PAGE)..((state.page + 1) * PAGE).min(rooms.len())];
     let rows: Vec<ListRowSpec> = rooms
         .iter()
         .map(|room| ListRowSpec {

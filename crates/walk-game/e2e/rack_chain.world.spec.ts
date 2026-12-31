@@ -32,15 +32,14 @@ type ShellPlatform = {
   route?: { hash?: string };
 };
 
-declare global {
-  interface Window {
-    __walkGame: {
-      state: () => State;
-      ui: () => Ui;
-      platform: () => ShellPlatform;
-    };
-  }
-}
+// Each scenario describes only the browser bridge methods it uses.
+declare const window: Window & {
+  __walkGame: {
+    state: () => State;
+    ui: () => Ui;
+    platform: () => ShellPlatform;
+  };
+};
 
 const SHELL_TENANT = {
   tenant_id: "a1",
@@ -467,6 +466,12 @@ test("a run's chain shows the queue, the app and dependencies, the pod section s
     action: "ops.host_metrics",
     input: { host: "rack-01" },
   });
+  await page.screenshot({path:test.info().outputPath("runtime.png")});
+  await clickVisible(page, "rack.filter.host");
+  await expect.poll(async () => (await snapshot(page)).nodes["rack.run.heading"]?.[2] ?? 0).toBe(0);
+  await page.screenshot({path:test.info().outputPath("host.png")});
+  await clickVisible(page, "rack.filter.all");
+  await expect.poll(async () => (await snapshot(page)).nodes["rack.run.heading"]?.[2]).toBeGreaterThan(0);
   // No cluster-only ops.k8s_* read is issued, and every call is one of the granted reads.
   expect(fixture.calls.filter((call) => call.action.startsWith("ops.k8s_"))).toEqual([]);
   for (const call of fixture.calls) {
@@ -495,6 +500,15 @@ test("the Platform screen shows an ok pod section with namespace and pods and a 
   await openHash(page, "#/floor/6/dest/platform");
   await waitNode(page, "rack.stack.2");
   await expectText(page, "dest.title", "Platform");
+  // Neither the desktop title nor the first card heading should wrap vertically.
+  for (const key of ["dest.title", "rack.run.heading"]) {
+    await expect.poll(async () => {
+      const height = (await nodeRect(page, key))[3];
+      return height > 0 && height < 50;
+    }, { message: `${key} fits a single desktop line` }).toBe(true);
+  }
+  await expect.poll(async () => (await snapshot(page)).texts["rack.signal.apps"])
+    .toContain("1 up - 1 down");
   await expectText(page, "rack.stack.2", "Pods - ok - namespace conveyor - 2 pods");
   await expectText(page, "rack.stack.3", "Pod - conveyor-abc - Running");
   await expectText(page, "rack.stack.4", "Pod - conveyor-def - Pending");
@@ -519,6 +533,29 @@ test("the Platform screen shows an ok pod section with namespace and pods and a 
     "Host metrics - rack-01 - load 1.50 on 8 cores - memory 2048 / 8192 MiB - disk / 20 / 100 GiB",
   );
   expect(fixture.calls.filter((call) => call.action.startsWith("ops.k8s_"))).toEqual([]);
+  const layout = async () => {
+    const { nodes } = await snapshot(page);
+    const run = nodes["rack.run.heading"];
+    const queue = nodes["rack.queue.heading"];
+    if (!run?.[2] || !queue?.[2]) return "pending";
+    if (queue[0] > run[0] + run[2] && Math.abs(run[1] - queue[1]) < 3) return "grid";
+    if (Math.abs(run[0] - queue[0]) < 3 && queue[1] > run[1] + run[3]) return "stack";
+    return "pending";
+  };
+  await expect.poll(layout).toBe("grid");
+  await page.screenshot({ path: test.info().outputPath("platform.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(layout).toBe("stack");
+  for (const key of ["dest.close", "dest.sections", "rack.filter.apps", "rack.filter.host"]) {
+    const [x, y, w, h] = await nodeRect(page, key);
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x + w).toBeLessThanOrEqual(391);
+    expect(y + h).toBeLessThanOrEqual(844);
+  }
+  await page.screenshot({ path: test.info().outputPath("platform-mobile.png") });
+  await page.setViewportSize({ width: 1505, height: 745 });
+  await expect.poll(layout).toBe("grid");
+  await page.screenshot({ path: test.info().outputPath("platform-wide.png") });
 });
 
 test("the runtime rack chain shows denied reads honestly when the role lacks the grants", async ({

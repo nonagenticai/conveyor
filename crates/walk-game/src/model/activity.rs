@@ -10,6 +10,9 @@ pub struct Run {
     pub attempt: i64,
     pub created_at: String,
     pub executor_kind: Option<String>,
+    pub started_at: Option<String>,
+    pub finished_at: Option<String>,
+    pub error_class: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -49,6 +52,59 @@ pub fn calls(page: Value, run: &str) -> Result<Vec<Call>, serde_json::Error> {
         .into_iter()
         .filter(|c| !run.is_empty() && c.run_id.as_deref() == Some(run))
         .collect())
+}
+
+/// A bounded call sample for comparing runs. Keep no input, evidence,
+/// credential or output data. Versions remain distinct even for the same name.
+#[derive(Debug, Default)]
+pub struct CallSample {
+    pub count: usize,
+    pub succeeded: usize,
+    pub pending: usize,
+    pub more: bool,
+    pub uses: std::collections::BTreeMap<(String, i64), usize>,
+    latency: u64,
+    timed: usize,
+}
+
+impl CallSample {
+    pub const LIMIT: usize = 20;
+
+    pub fn read(value: Value, id: &str) -> Result<Self, serde_json::Error> {
+        let page: Page<Call> = serde_json::from_value(value)?;
+        let mut sample = Self {
+            more: page.next_cursor.is_some_and(|s| !s.is_empty()),
+            ..Self::default()
+        };
+        for call in page
+            .items
+            .into_iter()
+            .filter(|c| !id.is_empty() && c.run_id.as_deref() == Some(id))
+        {
+            if sample.count == Self::LIMIT {
+                sample.more = true;
+                break;
+            }
+            sample.count += 1;
+            sample.succeeded += usize::from(call.status == "ok");
+            sample.pending += usize::from(call.status == "pending");
+            *sample
+                .uses
+                .entry((call.tool, call.toolkit_version))
+                .or_default() += 1;
+            if call.status != "pending"
+                && let Ok(ms) = u64::try_from(call.latency_ms)
+            {
+                sample.latency = sample.latency.saturating_add(ms);
+                sample.timed += 1;
+            }
+        }
+        Ok(sample)
+    }
+
+    pub fn average_ms(&self) -> Option<f64> {
+        (self.timed > 0).then(|| self.latency as f64 / self.timed as f64)
+    }
 }
 
 /// A shareable pointer into a ledger. Never serialize the raw call or its payload.

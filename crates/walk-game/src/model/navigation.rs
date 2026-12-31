@@ -6,7 +6,11 @@ use bevy_ecs::prelude::Resource;
 use bevy_math::Vec2;
 
 use super::collision::{AVATAR_RADIUS, Aabb2, CharacterBody, CollisionMap};
+use super::seating::SeatDestination;
 use super::traversal::{Shaft, stairwell};
+
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(crate) mod sign;
 
 const CELL: f32 = 0.45;
 // A finer grid reaches the two inner T2 desks through their narrow aisle.
@@ -70,6 +74,8 @@ pub struct ClickWalk {
     route: Option<(u32, VecDeque<Vec2>)>,
     visit: Option<(String, String)>,
     arrived: Option<String>,
+    pub(super) seat: Option<SeatDestination>,
+    seat_arrival: Option<SeatDestination>,
     destination: Vec2,
     retries: u8,
     stalled: f32,
@@ -102,11 +108,15 @@ impl ClickWalk {
         self.arrived.take()
     }
 
+    pub fn take_seat_arrival(&mut self) -> Option<SeatDestination> {
+        self.seat_arrival.take()
+    }
+
     pub fn cancel(&mut self) {
         *self = Self::default();
     }
 
-    pub(super) fn fail_route(&mut self) {
+    pub(crate) fn fail_route(&mut self) {
         self.cancel();
         self.unavailable = 2.5;
     }
@@ -244,17 +254,23 @@ impl ClickWalk {
                 return Vec2::ZERO;
             }
             self.closest = None;
-            self.route = plan(
+            // Aim for the chair's approach point. A conversation stops short
+            // of a person, which can be on the wrong side of a desk.
+            self.route = plan_grid(
                 position,
                 target,
                 colliders,
                 characters,
-                self.visit.is_some(),
+                self.visit.is_some() && self.seat.is_none(),
+                if self.visit.is_some() {
+                    VISIT_CELL
+                } else {
+                    CELL
+                },
             )
             .map(|path| (floor, path));
             if self.route.is_none() {
-                self.visit = None;
-                self.unavailable = 2.5;
+                self.fail_route();
             }
         }
         self.unavailable = (self.unavailable - dt).max(0.0);
@@ -275,8 +291,13 @@ impl ClickWalk {
         }
         let Some(next) = route.front() else {
             let arrival = self.visit.take().map(|(room, _)| room);
+            let seat = self.seat.take();
             self.cancel();
-            self.arrived = arrival;
+            if seat.is_some() {
+                self.seat_arrival = seat;
+            } else {
+                self.arrived = arrival;
+            }
             return Vec2::ZERO;
         };
         // Sliding against furniture can register speed without ever getting
@@ -392,6 +413,24 @@ pub(super) fn plan(
     characters: &[CharacterBody],
     visiting: bool,
 ) -> Option<VecDeque<Vec2>> {
+    plan_grid(
+        start,
+        target,
+        map,
+        characters,
+        visiting,
+        if visiting { VISIT_CELL } else { CELL },
+    )
+}
+
+fn plan_grid(
+    start: Vec2,
+    target: Vec2,
+    map: &CollisionMap,
+    characters: &[CharacterBody],
+    visiting: bool,
+    cell: f32,
+) -> Option<VecDeque<Vec2>> {
     if !start.is_finite() || !target.is_finite() {
         return None;
     }
@@ -404,7 +443,7 @@ pub(super) fn plan(
     }
     let min = Vec2::new(clear.bounds.min_x, clear.bounds.min_z);
     let max = Vec2::new(clear.bounds.max_x, clear.bounds.max_z);
-    let cell = if visiting { VISIT_CELL } else { CELL };
+
     let width = ((max.x - min.x) / cell).floor() as usize + 1;
     let depth = ((max.y - min.y) / cell).floor() as usize + 1;
     let count = width.checked_mul(depth)?;

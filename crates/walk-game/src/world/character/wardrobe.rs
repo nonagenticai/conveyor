@@ -4,10 +4,10 @@ use bevy::prelude::*;
 
 pub(super) const DYES: [[u8; 3]; 9] = [
     [24, 136, 139], // the player's petrol jacket
-    [154, 78, 99],
+    [105, 53, 74],
     [62, 94, 146],
     [178, 92, 56],
-    [86, 124, 101],
+    [44, 80, 83],
     [111, 92, 151],
     [195, 183, 157],
     [127, 165, 182],
@@ -68,11 +68,59 @@ const IVORY: [u8; 3] = [234, 224, 199];
 const BRASS: [u8; 3] = [222, 174, 106];
 const TRIM: [u8; 3] = [32, 42, 52];
 
+fn family(style: usize) -> usize {
+    if matches!(style, 1 | 4) { 3 } else { style % 3 }
+}
+
+// Return both dye and relief so the normal map follows the folded lapel,
+// including its notch and the stitched edge along the inset shirt.
+fn tailored(x: i32, v: i32, front: bool) -> (Option<[u8; 3]>, i32, f32) {
+    let a = x.abs();
+    if front {
+        let opening = (v - 90) * 2 / 5;
+        let edge = a - opening;
+        if edge < 0 {
+            let collar = v - 204 - (a - 30).abs();
+            if collar > 0 {
+                return (Some(IVORY), if collar < 3 { -48 } else { 6 }, 1.);
+            }
+            return (Some(IVORY), if a < 8 { -31 } else { -16 }, 0.);
+        }
+        let notch = (23 - 3 * (v - 198).abs()).max(0);
+        let width = ((v - 90) / 2).min(46) - notch;
+        if edge < width {
+            let seam = edge.min(width - edge);
+            return if seam < 3 {
+                (None, -24, -0.5)
+            } else {
+                (None, 19, 1.5)
+            };
+        }
+        if x > 64 && x < 128 && (v - x / 15 - 158).abs() <= 3 {
+            return (Some(IVORY), 0, 0.8);
+        }
+        if a < 14 && v < 90 {
+            let dy = v - if v > 61 { 78 } else { 44 };
+            if x * x + 5 * dy * dy < 56 {
+                return (Some(BRASS), -dy * 10, 1.3);
+            }
+            return (None, -16, 0.45);
+        }
+    } else if a < 3 {
+        return (None, -21, -0.48);
+    }
+    (None, if a % 18 <= 1 { 12 } else { 0 }, 0.)
+}
+
 // x is lateral distance in millimetres. v runs from hem to neck in 256 rows.
 // The sleeves and outer seams share a pattern across both panels.
 fn pattern(style: usize, x: i32, v: i32, front: bool) -> ([u8; 3], i32) {
     let dye = DYES[style];
     let a = x.abs();
+    if family(style) == 3 {
+        let (trim, shade, _) = tailored(x, v, front);
+        return (trim.unwrap_or(dye), shade);
+    }
     let yoke = v - 187 - a.min(169) / 6 + (a - 169).max(0) / 2;
     let cuff = a - 460 - (v - 90) * 7 / 4;
     if !(16..244).contains(&v) || cuff > 0 {
@@ -181,7 +229,7 @@ fn panel_edge(v: i32) -> i32 {
 #[derive(Default)]
 pub(in crate::world) struct Fabrics {
     dyes: [Option<Handle<Image>>; DYES.len()],
-    relief: [Option<Handle<Image>>; 3],
+    relief: [Option<Handle<Image>>; 4],
 }
 
 impl Fabrics {
@@ -191,7 +239,7 @@ impl Fabrics {
         material: &mut StandardMaterial,
         images: &mut Assets<Image>,
     ) {
-        let family = style % 3;
+        let family = family(style);
         let dye = self.dyes[style].get_or_insert_with(|| images.add(fabric(style)));
         let relief = self.relief[family].get_or_insert_with(|| images.add(normal_map(family)));
         material.base_color_texture = Some(dye.clone());
@@ -200,7 +248,7 @@ impl Fabrics {
         material.normal_map_channel = bevy::mesh::UvChannel::Uv1;
         material.uv_transform = bevy::math::Affine2::IDENTITY;
         material.base_color = Color::WHITE;
-        material.perceptual_roughness = [0.62, 0.81, 0.86][family];
+        material.perceptual_roughness = [0.62, 0.81, 0.86, 0.74][family];
     }
 }
 
@@ -214,6 +262,9 @@ fn ridge(distance: f32, width: f32) -> f32 {
 fn height(family: usize, x: i32, v: i32, front: bool) -> f32 {
     let a = x.abs();
     let cuff = a - 460 - (v - 90) * 7 / 4;
+    if family == 3 {
+        return tailored(x, v, front).2;
+    }
     if !(16..244).contains(&v) || cuff > 0 {
         return 0.21 * (a / 2 % 3) as f32;
     }

@@ -231,7 +231,7 @@ pub enum Source {
 }
 
 pub fn source() -> Source {
-    if crate::platform::runtime::status() == crate::platform::runtime::Status::SignedOut {
+    if runtime::demo_available() {
         Source::Demo
     } else {
         Source::Live
@@ -342,7 +342,8 @@ pub fn open(path: &str) -> bool {
         });
     }
     // The board's live topic (one stream: a new board replaces the old subscription).
-    if let Some(live) = spec.board().and_then(|board| board.live.as_ref())
+    if runtime::session_key().is_some()
+        && let Some(live) = spec.board().and_then(|board| board.live.as_ref())
         && let Some(topic) = screens::resolve_path(&live.topic, &params)
         && runtime::subscribe_topic(&topic).is_ok()
     {
@@ -437,20 +438,23 @@ pub fn load_reads(generation: u64) {
     });
     // The session is not known yet: a read now would guess — and a GET read would issue an
     // `/api` request with nobody signed in. The route sync reloads once the boot settles.
-    if runtime::status() == crate::platform::runtime::Status::Booting {
+    if !is_demo() && runtime::session_key().is_none() {
         return;
     }
     let demo = is_demo();
     spawn_local(async move {
         let mut outputs: Vec<Option<Value>> = vec![None; specs.len()];
         for (index, spec) in specs.iter().enumerate() {
-            if stale(generation) || with(|state| state.read_request) != request || session_changed()
+            if stale(generation)
+                || with(|state| state.read_request) != request
+                || session_changed()
+                || demo != is_demo()
             {
                 return;
             }
             if demo {
                 if spec.is_action() {
-                    match super::demo::read_output(&spec.action) {
+                    match super::demo::read_for_route(&spec.action, &params) {
                         // The read model holds the action's OUTPUT, exactly as `invoke` unwraps
                         // the live `{"output": …}` envelope; the demo store keeps the envelope.
                         Some(value) => {

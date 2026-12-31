@@ -1,0 +1,1189 @@
+{
+  "models.list": [
+    {
+      "id": "models-813-1",
+      "title": "Meridian access landscape",
+      "language": "ArchiMate",
+      "language_version": "3.2",
+      "head_revision": 8,
+      "version": 3,
+      "updated_at": "2026-12-10T09:45:00Z"
+    },
+    {
+      "id": "models-813-2",
+      "title": "Sign-in and recovery",
+      "language": "BPMN",
+      "language_version": "2.0",
+      "head_revision": 6,
+      "version": 2,
+      "updated_at": "2026-12-09T08:30:00Z"
+    },
+    {
+      "id": "models-813-3",
+      "title": "Session sequence",
+      "language": "UML",
+      "language_version": "2.5.1",
+      "head_revision": 4,
+      "version": 2,
+      "updated_at": "2026-12-09T08:30:00Z"
+    }
+  ],
+  "architecture.profile_get": [
+    {
+      "id": "profile-813-1",
+      "key": "MER-ID",
+      "name": "Meridian access governance",
+      "status": "active",
+      "adopted_at": "2026-11-02T09:00:00Z",
+      "profile": {
+        "id": "profile-813-1",
+        "key": "MER-ID",
+        "name": "Meridian access governance",
+        "status": "active",
+        "adopted_at": "2026-11-02T09:00:00Z",
+        "contract_kinds": {
+          "C": "interface",
+          "D": "service"
+        },
+        "phase_set": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "artifact_requirements": {
+          "B": {
+            "baseline": [
+              "model"
+            ]
+          },
+          "C": {
+            "target": [
+              "diagram"
+            ]
+          },
+          "D": {
+            "transition": [
+              "specification"
+            ]
+          }
+        }
+      },
+      "standard": [
+        "model",
+        "diagram",
+        "specification"
+      ]
+    }
+  ],
+  "architecture.board_list": [
+    {
+      "id": "board-813-1",
+      "name": "Identity design authority",
+      "status": "active"
+    },
+    {
+      "id": "board-813-2",
+      "name": "Branch rollout council",
+      "status": "active"
+    }
+  ],
+  "architecture.contracts_list": [
+    {
+      "id": "813",
+      "title": "813 / User authentication",
+      "kind": "interface",
+      "phase_code": "C",
+      "status": "approved",
+      "approved_by": "Design authority"
+    },
+    {
+      "id": "814",
+      "title": "814 / Session renewal",
+      "kind": "service",
+      "phase_code": "D",
+      "status": "draft",
+      "approved_by": "Pending review"
+    }
+  ],
+  "architecture.artifacts_list": [
+    {
+      "id": "artifacts-813-1",
+      "title": "Access capability map",
+      "artifact_kind": "model",
+      "phase_code": "B",
+      "plateau": "baseline",
+      "status": "approved"
+    },
+    {
+      "id": "artifacts-813-2",
+      "title": "Session sequence",
+      "artifact_kind": "diagram",
+      "phase_code": "C",
+      "plateau": "target",
+      "status": "review",
+      "contract_id": "813"
+    },
+    {
+      "id": "artifacts-813-3",
+      "title": "Branch integration guide",
+      "artifact_kind": "specification",
+      "phase_code": "D",
+      "plateau": "transition",
+      "status": "draft",
+      "contract_id": "814"
+    }
+  ],
+  "architecture.repository_search": [
+    {
+      "id": "artifacts-813-1",
+      "title": "Access capability map",
+      "artifact_kind": "model",
+      "phase_code": "B",
+      "plateau": "baseline",
+      "status": "approved"
+    },
+    {
+      "id": "artifacts-813-2",
+      "title": "Session sequence",
+      "artifact_kind": "diagram",
+      "phase_code": "C",
+      "plateau": "target",
+      "status": "review",
+      "contract_id": "813"
+    },
+    {
+      "id": "artifacts-813-3",
+      "title": "Branch integration guide",
+      "artifact_kind": "specification",
+      "phase_code": "D",
+      "plateau": "transition",
+      "status": "draft",
+      "contract_id": "814"
+    }
+  ],
+  "architecture.waivers_list": [
+    {
+      "id": "waivers-813-1",
+      "reason": "Pilot kiosks require a staffed recovery desk",
+      "status": "active",
+      "reassessment_at": "2027-01-08T10:00:00Z",
+      "contract_id": "813",
+      "review_id": "reviews-813-1"
+    }
+  ],
+  "architecture.reviews_list": [
+    {
+      "id": "reviews-813-1",
+      "project_id": "Meridian",
+      "contract_id": "813",
+      "level": "compliant",
+      "reviewed_at": "2026-12-09T08:30:00Z"
+    },
+    {
+      "id": "reviews-813-2",
+      "project_id": "Meridian",
+      "contract_id": "814",
+      "level": "conditional",
+      "reviewed_at": "2026-12-10T09:45:00Z"
+    }
+  ],
+  "departments.list": [
+    {
+      "id": "delivery",
+      "name": "Meridian delivery",
+      "parent_id": "office",
+      "industry_id": "services",
+      "version": 2
+    },
+    {
+      "id": "departments-813-2",
+      "name": "Identity",
+      "parent_id": "delivery",
+      "industry_id": "services",
+      "version": 4
+    },
+    {
+      "id": "departments-813-3",
+      "name": "Branch operations",
+      "parent_id": "delivery",
+      "industry_id": "services",
+      "version": 3
+    }
+  ],
+  "authoring.intakes": [
+    {
+      "id": "authoring-813-1",
+      "brief": "Document the branch sign-in flow",
+      "status": "accepted",
+      "version": 2,
+      "created_at": "2026-12-09T08:30:00Z"
+    },
+    {
+      "id": "authoring-813-2",
+      "brief": "Review recovery prompts",
+      "status": "draft",
+      "version": 1,
+      "created_at": "2026-12-10T09:45:00Z"
+    }
+  ],
+  "authoring.assets": [
+    {
+      "id": "authoring-813-1",
+      "key": "branch-sign-in",
+      "kind": "guide",
+      "status": "published",
+      "version": 3
+    },
+    {
+      "id": "authoring-813-2",
+      "key": "recovery-training",
+      "kind": "lesson",
+      "status": "draft",
+      "version": 1
+    }
+  ],
+  "boards.get": [
+    {
+      "list": {
+        "id": "ready",
+        "name": "Ready",
+        "wip_limit": 3
+      },
+      "card_count": 1
+    },
+    {
+      "list": {
+        "id": "building",
+        "name": "In progress",
+        "wip_limit": 1
+      },
+      "card_count": 1
+    },
+    {
+      "list": {
+        "id": "done",
+        "name": "Verified",
+        "wip_limit": 4
+      },
+      "card_count": 1
+    }
+  ],
+  "coach.list": [
+    {
+      "id": "coach-813-1",
+      "state": "open",
+      "signature": "Recovery copy unclear",
+      "triage_class": "quality",
+      "remedy": {
+        "remedy_class": "coaching"
+      }
+    },
+    {
+      "id": "coach-813-2",
+      "state": "resolved",
+      "signature": "Verification handover delayed",
+      "triage_class": "flow",
+      "remedy": {
+        "remedy_class": "standard_work"
+      }
+    }
+  ],
+  "messages.list": [
+    {
+      "id": "messages-813-1",
+      "status": "open",
+      "subject_kind": "contract",
+      "subject_id": "813"
+    },
+    {
+      "id": "messages-813-2",
+      "status": "answered",
+      "subject_kind": "requirement",
+      "subject_id": "REQ-07"
+    }
+  ],
+  "process_maps.list": [
+    {
+      "id": "process-maps-813-1",
+      "title": "Identity service blueprint",
+      "key": "MAP-ID",
+      "status": "published",
+      "version": 2
+    },
+    {
+      "id": "process-maps-813-2",
+      "title": "Branch onboarding",
+      "key": "MAP-BR",
+      "status": "review",
+      "version": 1
+    }
+  ],
+  "process_maps.get": [
+    {
+      "id": "process-maps-813-1",
+      "key": "MAP-ID",
+      "title": "Identity service blueprint",
+      "kind": "service"
+    },
+    {
+      "id": "process-maps-813-2",
+      "key": "MAP-BR",
+      "title": "Branch onboarding",
+      "kind": "process"
+    }
+  ],
+  "processes.list": [
+    {
+      "id": "processes-813-1",
+      "title": "Sign in at a branch",
+      "key": "SIGN-IN",
+      "status": "active",
+      "version": 3
+    },
+    {
+      "id": "processes-813-2",
+      "title": "Restore access",
+      "key": "RECOVER",
+      "status": "review",
+      "version": 2
+    }
+  ],
+  "processes.get": [
+    {
+      "id": "processes-813-1",
+      "key": "SIGN-IN",
+      "status": "active",
+      "version": 3,
+      "card_type_code": "story",
+      "owner_user_id": "Identity lead"
+    },
+    {
+      "id": "processes-813-2",
+      "key": "RECOVER",
+      "status": "review",
+      "version": 2,
+      "card_type_code": "task",
+      "owner_user_id": "Service lead"
+    }
+  ],
+  "models.get": [
+    {
+      "id": "models-813-1",
+      "title": "Meridian access landscape",
+      "language": "ArchiMate",
+      "language_version": "3.2",
+      "head_revision": 8,
+      "version": 3,
+      "updated_at": "2026-12-10T09:45:00Z"
+    },
+    {
+      "id": "models-813-2",
+      "title": "Sign-in and recovery",
+      "language": "BPMN",
+      "language_version": "2.0",
+      "head_revision": 6,
+      "version": 2,
+      "updated_at": "2026-12-09T08:30:00Z"
+    },
+    {
+      "id": "models-813-3",
+      "title": "Session sequence",
+      "language": "UML",
+      "language_version": "2.5.1",
+      "head_revision": 4,
+      "version": 2,
+      "updated_at": "2026-12-09T08:30:00Z"
+    }
+  ],
+  "model_views.list": [
+    {
+      "id": "model-views-813-1",
+      "name": "Business to application",
+      "kind": "layered",
+      "status": "approved",
+      "model_id": "models-813-1"
+    },
+    {
+      "id": "model-views-813-2",
+      "name": "Branch service interfaces",
+      "kind": "application",
+      "status": "review",
+      "model_id": "models-813-2"
+    }
+  ],
+  "requirements.list": [
+    {
+      "id": "requirements-813-1",
+      "title": "Show the signed-in member their dashboard",
+      "key": "REQ-07",
+      "status": "approved",
+      "version": 3,
+      "phase_code": "C"
+    },
+    {
+      "id": "requirements-813-2",
+      "title": "Guide a locked member to recovery",
+      "key": "REQ-08",
+      "status": "review",
+      "version": 2,
+      "phase_code": "C"
+    }
+  ],
+  "requirements.get": [
+    {
+      "id": "requirements-813-1",
+      "title": "Show the signed-in member their dashboard",
+      "key": "REQ-07",
+      "status": "approved",
+      "version": 3,
+      "phase_code": "C"
+    },
+    {
+      "id": "requirements-813-2",
+      "title": "Guide a locked member to recovery",
+      "key": "REQ-08",
+      "status": "review",
+      "version": 2,
+      "phase_code": "C"
+    }
+  ],
+  "trace_links.list": [
+    {
+      "id": "trace-links-813-1",
+      "from_type": "requirement",
+      "to_type": "contract",
+      "kind": "realized_by",
+      "from_id": "requirements-813-1"
+    },
+    {
+      "id": "trace-links-813-2",
+      "from_type": "requirement",
+      "to_type": "scenario",
+      "kind": "verified_by",
+      "from_id": "requirements-813-2"
+    }
+  ],
+  "evals.list": [
+    {
+      "id": "evals-813-1",
+      "name": "Sign-in acceptance",
+      "subject_kind": "contract",
+      "entry_action": "verify.sign_in",
+      "status": "active",
+      "current_version_id": "acceptance-v3"
+    },
+    {
+      "id": "evals-813-2",
+      "name": "Recovery guidance",
+      "subject_kind": "procedure",
+      "entry_action": "verify.recovery",
+      "status": "draft",
+      "current_version_id": "acceptance-v2"
+    }
+  ],
+  "evals.get": [
+    {
+      "id": "evals-813-1",
+      "name": "Sign-in acceptance",
+      "subject_kind": "contract",
+      "entry_action": "verify.sign_in",
+      "status": "active",
+      "current_version_id": "acceptance-v3"
+    },
+    {
+      "id": "evals-813-2",
+      "name": "Recovery guidance",
+      "subject_kind": "procedure",
+      "entry_action": "verify.recovery",
+      "status": "draft",
+      "current_version_id": "acceptance-v2"
+    }
+  ],
+  "eval_cases.list": [
+    {
+      "id": "eval-cases-813-1",
+      "ordinal": 1,
+      "input": "Member opens the sign-in page",
+      "tags": [
+        "sign-in"
+      ],
+      "split": "test",
+      "source": "contract 813",
+      "gold_provenance": "reviewed",
+      "eval_id": "evals-813-1"
+    },
+    {
+      "id": "eval-cases-813-2",
+      "ordinal": 2,
+      "input": "Member requests recovery",
+      "tags": [
+        "recovery"
+      ],
+      "split": "test",
+      "source": "contract 813",
+      "gold_provenance": "reviewed",
+      "eval_id": "evals-813-1"
+    },
+    {
+      "id": "eval-cases-813-3",
+      "ordinal": 3,
+      "input": "Session expires",
+      "tags": [
+        "session"
+      ],
+      "split": "test",
+      "source": "contract 813",
+      "gold_provenance": "reviewed",
+      "eval_id": "evals-813-1"
+    },
+    {
+      "id": "eval-cases-813-4",
+      "ordinal": 4,
+      "input": "Identity service unavailable",
+      "tags": [
+        "availability"
+      ],
+      "split": "test",
+      "source": "contract 813",
+      "gold_provenance": "reviewed",
+      "eval_id": "evals-813-1"
+    }
+  ],
+  "eval_runs.list": [
+    {
+      "id": "eval-runs-813-1",
+      "variant": "Meridian v3",
+      "mode": "replay",
+      "status": "completed",
+      "round": 3,
+      "case_count": 4,
+      "eval_id": "evals-813-1"
+    },
+    {
+      "id": "eval-runs-813-2",
+      "variant": "Meridian v2",
+      "mode": "replay",
+      "status": "completed",
+      "round": 2,
+      "case_count": 4,
+      "eval_id": "evals-813-1"
+    }
+  ],
+  "eval_audits.list": [
+    {
+      "id": "audit-813",
+      "status": "completed",
+      "oracle_score": 0.75,
+      "null_score": 0.25,
+      "eval_id": "evals-813-1"
+    },
+    {
+      "id": "audit-812",
+      "status": "completed",
+      "oracle_score": 0.5,
+      "null_score": 0.25,
+      "eval_id": "evals-813-1"
+    }
+  ],
+  "benchmark_suites.list": [
+    {
+      "id": "meridian-sign-in",
+      "slug": "meridian-sign-in",
+      "swebench_version": "1.0",
+      "baseline_run_id": "baseline-813"
+    }
+  ],
+  "benchmark_runs.list": [
+    {
+      "id": "baseline-813",
+      "suite_id": "meridian-sign-in",
+      "arm": "baseline",
+      "status": "completed"
+    },
+    {
+      "id": "pilot-813",
+      "suite_id": "meridian-sign-in",
+      "arm": "candidate",
+      "status": "running"
+    }
+  ],
+  "benchmark_runs.get": [
+    {
+      "id": "baseline-813",
+      "suite_id": "meridian-sign-in",
+      "arm": "baseline",
+      "status": "completed"
+    },
+    {
+      "id": "pilot-813",
+      "suite_id": "meridian-sign-in",
+      "arm": "candidate",
+      "status": "running"
+    }
+  ],
+  "lessons.list": [
+    {
+      "id": "lessons-813-1",
+      "statement": "Explain how to restore access before the desk closes.",
+      "state": "adopted",
+      "independent_count": 3,
+      "version": 2
+    },
+    {
+      "id": "lessons-813-2",
+      "statement": "Bundle verification evidence with each handover.",
+      "state": "trial",
+      "independent_count": 2,
+      "version": 1
+    }
+  ],
+  "runs.get": [
+    {
+      "id": "a1b2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      "status": "succeeded",
+      "attempt": 1,
+      "version": 1,
+      "run": {
+        "id": "a1b2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+        "status": "succeeded",
+        "attempt": 1,
+        "executor_kind": "agent",
+        "version": 1,
+        "created_at": "2026-12-08T18:04:12Z",
+        "card_id": "813"
+      }
+    },
+    {
+      "id": "b2c3d4e5-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+      "status": "succeeded",
+      "attempt": 2,
+      "version": 1,
+      "run": {
+        "id": "b2c3d4e5-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+        "status": "succeeded",
+        "attempt": 2,
+        "executor_kind": "agent",
+        "version": 1,
+        "created_at": "2026-12-09T08:27:55Z",
+        "card_id": "813"
+      }
+    },
+    {
+      "id": "c3d4e5f6-7a8b-4c9d-8e0f-2a3b4c5d6e7f",
+      "status": "failed",
+      "attempt": 1,
+      "version": 1,
+      "run": {
+        "id": "c3d4e5f6-7a8b-4c9d-8e0f-2a3b4c5d6e7f",
+        "status": "failed",
+        "attempt": 1,
+        "executor_kind": "agent",
+        "version": 1,
+        "created_at": "2026-12-09T10:11:03Z",
+        "card_id": "814"
+      }
+    },
+    {
+      "id": "d4e5f6a7-8b9c-4d0e-9f1a-3b4c5d6e7f80",
+      "status": "running",
+      "attempt": 2,
+      "version": 1,
+      "run": {
+        "id": "d4e5f6a7-8b9c-4d0e-9f1a-3b4c5d6e7f80",
+        "status": "running",
+        "attempt": 2,
+        "executor_kind": "agent",
+        "version": 1,
+        "created_at": "2026-12-10T09:42:38Z",
+        "card_id": "814"
+      }
+    },
+    {
+      "id": "e5f6a7b8-9c0d-4e1f-8a2b-4c5d6e7f8091",
+      "status": "queued",
+      "attempt": 1,
+      "version": 1,
+      "run": {
+        "id": "e5f6a7b8-9c0d-4e1f-8a2b-4c5d6e7f8091",
+        "status": "queued",
+        "attempt": 1,
+        "executor_kind": "agent",
+        "version": 1,
+        "created_at": "2026-12-10T14:05:51Z",
+        "card_id": "9b1d7e53-0a2c-4f8d-b3e9-5c4a2d1f7b68"
+      }
+    },
+    {
+      "id": "f6a7b8c9-0d1e-4f2a-9b3c-5d6e7f8091a2",
+      "status": "cancelled",
+      "attempt": 1,
+      "version": 1,
+      "run": {
+        "id": "f6a7b8c9-0d1e-4f2a-9b3c-5d6e7f8091a2",
+        "status": "cancelled",
+        "attempt": 1,
+        "executor_kind": "agent",
+        "version": 1,
+        "created_at": "2026-12-07T21:33:17Z",
+        "card_id": "4e8a2f19-6c3d-4b7a-8e25-1f9c0d3a6b74"
+      }
+    },
+    {
+      "id": "a7b8c9d0-1e2f-4a3b-8c4d-6e7f8091a2b3",
+      "status": "succeeded",
+      "attempt": 2,
+      "version": 1,
+      "run": {
+        "id": "a7b8c9d0-1e2f-4a3b-8c4d-6e7f8091a2b3",
+        "status": "succeeded",
+        "attempt": 2,
+        "executor_kind": "agent",
+        "version": 1,
+        "created_at": "2026-12-08T07:19:44Z",
+        "card_id": "4e8a2f19-6c3d-4b7a-8e25-1f9c0d3a6b74"
+      }
+    },
+    {
+      "id": "b8c9d0e1-2f3a-4b4c-9d5e-7f8091a2b3c4",
+      "status": "succeeded",
+      "attempt": 1,
+      "version": 1,
+      "run": {
+        "id": "b8c9d0e1-2f3a-4b4c-9d5e-7f8091a2b3c4",
+        "status": "succeeded",
+        "attempt": 1,
+        "executor_kind": "agent",
+        "version": 1,
+        "created_at": "2026-12-05T12:56:29Z",
+        "card_id": "c7f1a9b4-3e2d-4c8a-a6f5-0b9e8d7c6a52"
+      }
+    },
+    {
+      "id": "c9d0e1f2-3a4b-4c5d-8e6f-8091a2b3c4d5",
+      "status": "failed",
+      "attempt": 1,
+      "version": 1,
+      "run": {
+        "id": "c9d0e1f2-3a4b-4c5d-8e6f-8091a2b3c4d5",
+        "status": "failed",
+        "attempt": 1,
+        "executor_kind": "agent",
+        "version": 1,
+        "created_at": "2026-12-06T16:22:09Z",
+        "card_id": "5a2b8c41-9d6e-4f0a-b7c3-8e1f4d2a9b63"
+      }
+    },
+    {
+      "id": "d0e1f2a3-4b5c-4d6e-9f70-91a2b3c4d5e6",
+      "status": "running",
+      "attempt": 2,
+      "version": 1,
+      "run": {
+        "id": "d0e1f2a3-4b5c-4d6e-9f70-91a2b3c4d5e6",
+        "status": "running",
+        "attempt": 2,
+        "executor_kind": "agent",
+        "version": 1,
+        "created_at": "2026-12-11T06:48:33Z",
+        "card_id": "5a2b8c41-9d6e-4f0a-b7c3-8e1f4d2a9b63"
+      }
+    }
+  ],
+  "tool_calls.list": [
+    {
+      "id": "tool-calls-813-1",
+      "tool": "Read acceptance criteria",
+      "toolkit_version": "2.1",
+      "status": "succeeded"
+    },
+    {
+      "id": "tool-calls-813-2",
+      "tool": "Compare scenario evidence",
+      "toolkit_version": "2.1",
+      "status": "succeeded"
+    }
+  ],
+  "presence.list": [
+    {
+      "id": "presence-813-1",
+      "agent": "Pilot verifier",
+      "run_id": "d4e5f6a7-8b9c-4d0e-9f1a-3b4c5d6e7f80",
+      "card_id": "814",
+      "executor_kind": "agent",
+      "status": "running",
+      "working": true,
+      "started_at": "2026-12-10T09:42:38Z",
+      "lease_until": "2026-12-10T10:00:00Z"
+    }
+  ],
+  "feedback.list": [
+    {
+      "id": "feedback-813-1",
+      "kind": "usability",
+      "status": "open",
+      "title": "Explain the recovery step",
+      "route": "/design/requirements",
+      "created_at": "2026-12-10T09:45:00Z"
+    },
+    {
+      "id": "feedback-813-2",
+      "kind": "request",
+      "status": "resolved",
+      "title": "Show evidence at handover",
+      "route": "/review",
+      "created_at": "2026-12-09T08:30:00Z"
+    }
+  ],
+  "capabilities.list": [
+    {
+      "id": "capabilities-813-1",
+      "key": "identity",
+      "name": "Member identity",
+      "status": "active",
+      "code": "ID",
+      "label": "Sign-in"
+    },
+    {
+      "id": "capabilities-813-2",
+      "key": "recovery",
+      "name": "Service recovery",
+      "status": "pilot",
+      "code": "REC",
+      "label": "Restore access"
+    }
+  ],
+  "prompt_audits.list": [
+    {
+      "id": "prompt-813",
+      "status": "completed",
+      "finding_count": 2,
+      "target_model": "Meridian guide",
+      "created_at": "2026-12-10T09:45:00Z"
+    }
+  ],
+  "prompt_findings.list": [
+    {
+      "id": "finding-01",
+      "location": "Greeting",
+      "pattern": "Unclear next step",
+      "confidence": 0.94,
+      "status": "resolved"
+    },
+    {
+      "id": "finding-02",
+      "location": "Recovery",
+      "pattern": "Missing support hours",
+      "confidence": 0.88,
+      "status": "open"
+    }
+  ],
+  "prompt_recipes.list": [
+    {
+      "id": "prompt-recipes-813-1",
+      "key": "first-visit",
+      "version": 3,
+      "title": "Welcome a branch member",
+      "status": "approved",
+      "updated_at": "2026-12-09T08:30:00Z"
+    },
+    {
+      "id": "prompt-recipes-813-2",
+      "key": "locked-account",
+      "version": 2,
+      "title": "Explain staffed recovery",
+      "status": "review",
+      "updated_at": "2026-12-10T09:45:00Z"
+    }
+  ],
+  "review.artifacts": [
+    {
+      "id": "review-813-1",
+      "project_name": "Meridian",
+      "kind": "diagram",
+      "title": "Session sequence",
+      "age_seconds": 2700
+    },
+    {
+      "id": "review-813-2",
+      "project_name": "Meridian",
+      "kind": "guide",
+      "title": "Branch recovery handout",
+      "age_seconds": 5400
+    }
+  ],
+  "metrics.usage": [
+    {
+      "id": "metrics-813-1",
+      "key": "Verification",
+      "calls": 40,
+      "tool_calls": 28,
+      "tokens": 18500,
+      "cost_usd": 1.35,
+      "runs": 8
+    },
+    {
+      "id": "metrics-813-2",
+      "key": "Guidance",
+      "calls": 16,
+      "tool_calls": 12,
+      "tokens": 9000,
+      "cost_usd": 0.65,
+      "runs": 4
+    }
+  ],
+  "billing.summary": [
+    {
+      "id": "billing-813-1",
+      "from": "2026-11-11",
+      "to": "2026-12-10",
+      "total_usd": 2.0,
+      "inference_calls": 56,
+      "tool_calls": 40
+    }
+  ],
+  "meetings.type_list": [
+    {
+      "id": "meetings-813-1",
+      "meeting_type_name": "Design review",
+      "meeting_type_version": 2,
+      "decision_rule": "consensus"
+    },
+    {
+      "id": "meetings-813-2",
+      "meeting_type_name": "Release gate",
+      "meeting_type_version": 1,
+      "decision_rule": "majority"
+    }
+  ],
+  "meetings.list": [
+    {
+      "id": "meetings-813-1",
+      "card_name": "Contract 813 design review",
+      "status": "closed",
+      "decision_rule": "consensus"
+    },
+    {
+      "id": "meetings-813-2",
+      "card_name": "Branch launch readiness",
+      "status": "scheduled",
+      "decision_rule": "majority"
+    }
+  ],
+  "meetings.get": [
+    {
+      "id": "meetings-813-1",
+      "card_name": "Contract 813 design review",
+      "status": "closed",
+      "decision_rule": "consensus"
+    },
+    {
+      "id": "meetings-813-2",
+      "card_name": "Branch launch readiness",
+      "status": "scheduled",
+      "decision_rule": "majority"
+    }
+  ],
+  "decisions.list": [
+    {
+      "id": "decisions-813-1",
+      "key": "ADR-07",
+      "title": "Adopt the common sign-in service",
+      "status": "approved"
+    },
+    {
+      "id": "decisions-813-2",
+      "key": "ADR-08",
+      "title": "Expand to a second branch",
+      "status": "proposed"
+    }
+  ],
+  "governed_assets.list": [
+    {
+      "id": "governed-assets-813-1",
+      "title": "Design review minutes",
+      "status": "published"
+    },
+    {
+      "id": "governed-assets-813-2",
+      "title": "Launch readiness agenda",
+      "status": "draft"
+    }
+  ],
+  "jobs.list": [
+    {
+      "id": "jobs-813-1",
+      "kind": "Verify sign-in",
+      "status": "running",
+      "attempts": 1,
+      "dedupe_key": "pilot-813",
+      "max_attempts": 3
+    },
+    {
+      "id": "jobs-813-2",
+      "kind": "Publish recovery guide",
+      "status": "queued",
+      "attempts": 0,
+      "dedupe_key": "guide-814",
+      "max_attempts": 3
+    }
+  ],
+  "workers.list": [
+    {
+      "id": "workers-813-1",
+      "hosts": [
+        {
+          "name": "pilot-worker",
+          "enabled": true,
+          "units": [
+            "verification"
+          ]
+        }
+      ],
+      "queue": [
+        {
+          "kind": "Verify sign-in",
+          "status": "running",
+          "count": 1
+        },
+        {
+          "kind": "Publish recovery guide",
+          "status": "queued",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "ops.stack": [
+    {
+      "id": "ops-813-1",
+      "tier": "pilot",
+      "app": {
+        "name": "Meridian gateway",
+        "status": "healthy",
+        "version": "1.3.0"
+      },
+      "pods": {
+        "state": "ok",
+        "items": [
+          {
+            "name": "gateway-pilot",
+            "phase": "Running"
+          }
+        ]
+      },
+      "checked_at": "2026-12-10T09:45:00Z",
+      "dependencies": {
+        "id": "ops-813-1",
+        "tier": "pilot",
+        "checked_at": "2026-12-10T09:45:00Z",
+        "summary": {
+          "up": 2,
+          "down": 0,
+          "total": 2
+        },
+        "dependencies": [
+          {
+            "name": "Directory",
+            "status": "up",
+            "key": "Directory"
+          },
+          {
+            "name": "Session store",
+            "status": "up",
+            "key": "Session store"
+          }
+        ]
+      }
+    }
+  ],
+  "ops.dependency_health": [
+    {
+      "id": "ops-813-1",
+      "tier": "pilot",
+      "checked_at": "2026-12-10T09:45:00Z",
+      "summary": {
+        "up": 2,
+        "down": 0,
+        "total": 2
+      },
+      "dependencies": [
+        {
+          "name": "Directory",
+          "status": "up",
+          "key": "Directory"
+        },
+        {
+          "name": "Session store",
+          "status": "up",
+          "key": "Session store"
+        }
+      ]
+    }
+  ],
+  "ops.git_ci_status": [
+    {
+      "id": "ops-813-1",
+      "name": "Acceptance checks",
+      "head_branch": "pilot-813",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": "ops-813-2",
+      "name": "Pilot packaging",
+      "head_branch": "pilot-813",
+      "status": "in_progress",
+      "conclusion": "pending"
+    }
+  ],
+  "review.inbox": [
+    {
+      "id": "review-813-1",
+      "run_id": "a1b2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      "state": "pending",
+      "updated_at": "2026-12-10T09:45:00Z"
+    },
+    {
+      "id": "review-813-2",
+      "run_id": "b2c3d4e5-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+      "state": "reviewed",
+      "updated_at": "2026-12-09T08:30:00Z"
+    }
+  ],
+  "ops.host_status": [
+    {
+      "host": "pilot-worker",
+      "unit": "verification",
+      "state": "active",
+      "mechanism": "simulation",
+      "detail": "Checking the branch pilot"
+    }
+  ],
+  "ops.host_logs": [
+    {
+      "host": "pilot-worker",
+      "unit": "verification",
+      "lines": 3,
+      "log": "09:42 Pilot started\n09:43 Session restored\n09:45 Three of four scenarios passed"
+    }
+  ],
+  "ops.host_metrics": [
+    {
+      "host": "pilot-worker",
+      "cpu": {
+        "load_1": 1.68,
+        "cores": 4
+      },
+      "memory": {
+        "total_bytes": 8589934592,
+        "used_bytes": 5368709120
+      },
+      "disk": {
+        "mount": "/",
+        "total_bytes": 107374182400,
+        "used_bytes": 34359738368
+      }
+    }
+  ]
+}

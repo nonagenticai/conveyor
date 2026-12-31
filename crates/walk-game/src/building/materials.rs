@@ -72,7 +72,8 @@ pub struct Art {
     pub cove: Handle<StandardMaterial>,
     /// The far city backdrop (unlit).
     pub city: Handle<StandardMaterial>,
-    pub(super) facade: Handle<StandardMaterial>,
+    pub(crate) windows: Handle<StandardMaterial>,
+    pub(crate) facade: Handle<StandardMaterial>,
     /// The ground far below the building (unlit).
     pub ground: Handle<StandardMaterial>,
     /// Plant foliage.
@@ -637,6 +638,19 @@ impl Art {
             unlit: true,
             ..default()
         });
+        let windows = materials.add(StandardMaterial {
+            base_color_texture: Some(images.add(image(
+                128,
+                256,
+                art::office_windows(),
+                true,
+                false,
+            ))),
+            base_color: Color::BLACK,
+            alpha_mode: AlphaMode::Add,
+            unlit: true,
+            ..default()
+        });
         let facade = materials.add(StandardMaterial {
             base_color_texture: Some(images.add(image(128, 256, art::facade(), true, false))),
             unlit: true,
@@ -743,6 +757,7 @@ impl Art {
             &fabric,
             &city,
             &facade,
+            &windows,
             &garden,
             &contact,
             &fins,
@@ -802,6 +817,7 @@ impl Art {
             cove,
             city,
             facade,
+            windows,
             ground,
             plant,
             ceramic,

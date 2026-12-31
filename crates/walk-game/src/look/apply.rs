@@ -285,24 +285,43 @@ pub(super) fn spawn_palms(
     }
 }
 
-/// Shares a matte material across the palms. The source glTF's metallic surfaces show
-/// pale reflections against the backlight.
-pub(crate) fn dress_palms(
+/// Keep the matte trunk and replace only the two authored leaf tiers.
+pub(super) fn dress_palms(
     mut commands: Commands,
-    roots: Query<(Entity, &PalmMarker), Without<PalmsDressed>>,
+    roots: Query<(Entity, &PalmMarker, &Transform), Without<PalmsDressed>>,
+    nodes: Query<(&Name, &Transform)>,
+    canopy: Res<super::fronds::Canopy>,
     children: Query<&Children>,
     mut meshes: Query<&mut MeshMaterial3d<StandardMaterial>>,
     mut look: ResMut<LookStats>,
 ) {
-    for (root, PalmMarker(silhouette)) in &roots {
-        let mut stack = vec![root];
+    for (root, PalmMarker(silhouette), tree) in &roots {
+        let mut stack = vec![(root, None)];
         let mut dressed = 0;
-        while let Some(entity) = stack.pop() {
+        while let Some((entity, mut tier)) = stack.pop() {
+            if let Ok((name, transform)) = nodes.get(entity)
+                && name.as_str() == "leafs"
+            {
+                tier = Some(usize::from(transform.scale.y > 1.1));
+                commands.entity(entity).insert(super::fronds::Crown {
+                    rest: transform.rotation,
+                    phase: tree.translation.x * 0.21
+                        + tree.translation.z * 0.08
+                        + transform.scale.y,
+                });
+            }
             if let Ok(kids) = children.get(entity) {
-                stack.extend(kids.iter());
+                stack.extend(kids.iter().map(|child| (child, tier)));
             }
             if let Ok(mut material_slot) = meshes.get_mut(entity) {
-                material_slot.0 = silhouette.clone();
+                if let Some(i) = tier {
+                    commands
+                        .entity(entity)
+                        .insert(Mesh3d(canopy.tiers[i].clone()));
+                    material_slot.0 = canopy.material.clone();
+                } else {
+                    material_slot.0 = silhouette.clone();
+                }
                 dressed += 1;
             }
         }

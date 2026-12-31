@@ -6,9 +6,11 @@
 //! state — loading, denied, empty, or the server's refusal verbatim — and a denied or failed
 //! read never hides the granted sections.
 
+mod explorer;
 use bevy::prelude::*;
 use serde_json::Value;
 
+use crate::destinations::meetings::panel::briefing;
 use crate::destinations::state::{self, ReadStatus};
 use crate::model::architecture_wall::{self, WallRow};
 use crate::ui::render::focus::UiKey;
@@ -26,9 +28,6 @@ const WAIVERS: usize = 5;
 const REVIEWS: usize = 6;
 const SEATS: usize = 7;
 const DEPARTMENTS: usize = 8;
-
-/// The most rows a wall section draws; the reads stay whole in the model and on the server.
-const MAX_ROWS: usize = 20;
 
 fn offset() -> usize {
     if state::open_path().as_deref() == Some("/architecture") {
@@ -51,108 +50,112 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
     let wall = commands
         .spawn(Node {
             width: Val::Percent(100.0),
+            flex_shrink: 0.,
             flex_direction: FlexDirection::Column,
             row_gap: Val::Px(tokens.space[0]),
             ..default()
         })
         .id();
     commands.entity(parent).add_child(wall);
+    explorer::spawn(commands, wall, tokens, base);
 
-    section(
+    // Give each source its own status, including the two overlapping
+    // artefact reads. Pair cards only when the panel has room.
+    let summary = briefing::row(commands, wall, tokens);
+    let grid = commands
+        .spawn(Node {
+            flex_wrap: FlexWrap::Wrap,
+            row_gap: px(tokens.space[1]),
+            flex_shrink: 0.,
+            ..style::row_node(tokens)
+        })
+        .id();
+    commands.entity(wall).add_child(grid);
+    use architecture_wall::*;
+    type Parser = fn(&Value) -> Vec<WallRow>;
+    let sources: [(&str, &str, usize, Parser); 9] = [
+        ("Phase overview", "arch.phases", PROFILE, profile_rows),
+        ("Related board records", "arch.board", BOARDS, board_rows),
+        (
+            "Artefact repository",
+            "arch.artifact",
+            ARTIFACTS,
+            artifact_rows,
+        ),
+        ("Repository search", "arch.search", SEARCH, artifact_rows),
+        ("Contracts", "arch.contract", CONTRACTS, contract_rows),
+        ("Reviews", "arch.review", REVIEWS, review_rows),
+        ("Waivers", "arch.waiver", WAIVERS, waiver_rows),
+        ("Organisation seats", "arch.seat", SEATS, seat_rows),
+        (
+            "Departments",
+            "arch.department",
+            DEPARTMENTS,
+            department_rows,
+        ),
+    ];
+    let mut loaded = 0;
+    let mut unavailable = 0;
+    let mut first_issue = None;
+    for (title, key, source, parse) in sources {
+        let read = state::read_status(base + source);
+        let tint = match &read {
+            ReadStatus::Denied | ReadStatus::Failed(_) => {
+                unavailable += 1;
+                first_issue.get_or_insert(key);
+                tokens.sunset
+            }
+            ReadStatus::Idle | ReadStatus::Loading => tokens.muted,
+            ReadStatus::Ready(_) => {
+                loaded += 1;
+                tokens.accent_secondary
+            }
+        };
+        let card = commands
+            .spawn((
+                Node {
+                    width: Val::Auto,
+                    flex_basis: px(332.),
+                    min_width: px(0.),
+                    flex_grow: 1.,
+                    border: UiRect::top(px(2.)),
+                    ..style::panel_node(tokens, tokens.space[2])
+                },
+                BackgroundColor(style::color(tokens.wood)),
+                BorderColor::all(style::color(tint)),
+            ))
+            .id();
+        commands.entity(grid).add_child(card);
+        let heading = style::spawn_line(commands, card, tokens, TextRole::Subtitle, title);
+        commands.entity(heading).insert((
+            UiKey::new(format!("{key}.heading")),
+            TextColor(style::color(tint)),
+        ));
+        rows_status(commands, card, tokens, key, read, parse);
+    }
+    let pending = sources.len() - loaded - unavailable;
+    briefing::meter(
         commands,
-        wall,
+        summary,
         tokens,
-        "Phase overview",
-        "arch.phases",
-        base + PROFILE,
-        architecture_wall::profile_rows,
+        "arch.sources",
+        format!("Sources  /  {loaded} loaded · {pending} pending · {unavailable} unavailable"),
+        &[
+            (loaded, tokens.success),
+            (pending, tokens.muted),
+            (unavailable, tokens.sunset),
+        ],
     );
-    heading(commands, wall, tokens, "Artefact repository");
-    rows_status(
-        commands,
-        wall,
-        tokens,
-        "arch.artifact",
-        base + ARTIFACTS,
-        architecture_wall::artifact_rows,
-    );
-    rows_status(
-        commands,
-        wall,
-        tokens,
-        "arch.search",
-        base + SEARCH,
-        architecture_wall::artifact_rows,
-    );
-    heading(commands, wall, tokens, "Contracts and waivers");
-    rows_status(
-        commands,
-        wall,
-        tokens,
-        "arch.contract",
-        base + CONTRACTS,
-        architecture_wall::contract_rows,
-    );
-    rows_status(
-        commands,
-        wall,
-        tokens,
-        "arch.waiver",
-        base + WAIVERS,
-        architecture_wall::waiver_rows,
-    );
-    section(
-        commands,
-        wall,
-        tokens,
-        "Reviews",
-        "arch.review",
-        base + REVIEWS,
-        architecture_wall::review_rows,
-    );
-    heading(commands, wall, tokens, "Organisation context");
-    rows_status(
-        commands,
-        wall,
-        tokens,
-        "arch.seat",
-        base + SEATS,
-        architecture_wall::seat_rows,
-    );
-    rows_status(
-        commands,
-        wall,
-        tokens,
-        "arch.department",
-        base + DEPARTMENTS,
-        architecture_wall::department_rows,
-    );
-    section(
-        commands,
-        wall,
-        tokens,
-        "Related board records",
-        "arch.board",
-        base + BOARDS,
-        architecture_wall::board_rows,
-    );
-}
-
-fn heading(commands: &mut Commands, parent: Entity, tokens: &Tokens, text: &str) {
-    style::spawn_line(commands, parent, tokens, TextRole::Subtitle, text);
-}
-
-fn section(
-    commands: &mut Commands,
-    parent: Entity,
-    tokens: &Tokens,
-    title: &str,
-    key: &str,
-    index: usize,
-    parse: fn(&Value) -> Vec<WallRow>,
-) {
-    heading(commands, parent, tokens, title);
-    rows_status(commands, parent, tokens, key, index, parse);
+    if let Some(key) = first_issue {
+        briefing::jump(
+            commands,
+            summary,
+            tokens,
+            "arch.sources.issue".into(),
+            "First unavailable source",
+            format!("{key}.heading"),
+        );
+    }
 }
 
 fn rows_status(
@@ -160,10 +163,10 @@ fn rows_status(
     parent: Entity,
     tokens: &Tokens,
     key: &str,
-    index: usize,
+    read: ReadStatus,
     parse: fn(&Value) -> Vec<WallRow>,
 ) {
-    match state::read_status(index) {
+    match read {
         ReadStatus::Idle | ReadStatus::Loading => {
             line(
                 commands,
@@ -190,15 +193,13 @@ fn rows_status(
             if rows.is_empty() {
                 line(commands, parent, tokens, &format!("{key}.empty"), "None.");
             } else {
-                for (row_index, row) in rows.iter().take(MAX_ROWS).enumerate() {
-                    line(
-                        commands,
-                        parent,
-                        tokens,
-                        &format!("{key}.{row_index}"),
-                        row.line(),
-                    );
-                }
+                briefing::records(
+                    commands,
+                    parent,
+                    tokens,
+                    key,
+                    rows.iter().map(WallRow::line).collect(),
+                );
             }
         }
     }
@@ -212,6 +213,12 @@ fn line(
     text: impl Into<String>,
 ) -> Entity {
     let entity = style::spawn_line(commands, parent, tokens, TextRole::Body, text);
-    commands.entity(entity).insert(UiKey::new(key));
+    commands.entity(entity).insert((
+        UiKey::new(key),
+        TextLayout {
+            linebreak: LineBreak::WordOrCharacter,
+            ..default()
+        },
+    ));
     entity
 }

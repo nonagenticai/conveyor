@@ -3,6 +3,7 @@
 pub mod attention;
 pub mod face;
 pub mod hair;
+pub mod presentation;
 
 use bevy_math::Vec2;
 

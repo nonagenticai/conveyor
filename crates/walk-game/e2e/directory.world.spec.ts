@@ -389,3 +389,144 @@ test("approach a work package board and inspect its station", async ({page}, tes
   await press(page, "hud.prompt.E");
   await expect.poll(async () => (await ui(page)).nodes["world.workstation"]).toBeDefined();
 });
+
+test("two accounts share a seat inbox and only its holder can request a card handoff (fixture)", async ({ browser, baseURL }, testInfo) => {
+  test.setTimeout(t(140_000));
+  const owner = "10000000-0000-4000-8000-000000000001";
+  const guest = "20000000-0000-4000-8000-000000000002";
+  const position = "30000000-0000-4000-8000-000000000003";
+  const peer = "40000000-0000-4000-8000-000000000004";
+  const card = "50000000-0000-4000-8000-000000000005";
+  const binding = "60000000-0000-4000-8000-000000000006";
+  const tenant = {tenant_id: "studio-fixture", slug: "studio", name: "Studio", role: "member"};
+  const notes: Record<string, unknown>[] = [];
+  const requests: Record<string, unknown>[] = [];
+  const guidance: unknown[] = [];
+  const grants = ["positions.list", "messages.list", "messages.post", "runs.nudge", "queues.position", "collaboration.list", "collaboration.request", "collaboration.answer"];
+  const created_at = "2026-12-29T11:00:00Z";
+  const visit = async (id: string) => {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 960 } });
+    await page.context().addCookies([{name: "conveyor_dev", value: "seat-fixture", url: baseURL!}]);
+    const principal = { id, display_name: id === owner ? "Devon" : "Rae", subject: "dev:" + id };
+    await page.route("**/config.json", route => route.fulfill({ json: { dev_auth: true } }));
+    await page.route("**/api/me", route => route.fulfill({ json: { principal, memberships: [tenant], active_tenant: tenant } }));
+    await page.route("**/api/actions", route => route.fulfill({ json: {
+      actions: grants.map(name => ({ name, idempotent: name.endsWith(".list") || name === "queues.position" })),
+    } }));
+    await page.route("**/api/actions/*/invocations", route => {
+      const req = route.request();
+      const action = new URL(req.url()).pathname.split("/")[3];
+      const input = req.postDataJSON().input;
+      expect(req.headers()["x-active-tenant"]).toBe(tenant.tenant_id);
+      const send = (output: unknown) => route.fulfill({ json: { output } });
+      if (action === "positions.list") return send([
+        {id: position, title:"Service design", status:"active", holder_user_id:owner, meta:{station:"op0"}},
+        {id: peer, title:"Design review", status:"active", binding_id:binding, meta:{station:"op1"}},
+      ]);
+      if (action === "queues.position") {
+        expect(input).toEqual({position_id:position});
+        return send([{root_position_id:position, position_id:position, card_id:card, board_id:binding,
+          assignee_id:owner, run_id:binding, run_status:"running", card_name:"Review the delivery brief", depth:0, leased:false, list_kind:"active"}]);
+      }
+      if (action === "messages.list") {
+        expect(input.to_position_id).toBe(position);
+        return send({messages:notes});
+      }
+      if (action === "messages.post") {
+        expect(input).toEqual({to_position_id:position, intent:"ask", body:"Can you review the brief?"});
+        notes.push({...input, id:card, sender_id:id, created_at});
+        return send(notes[0]);
+      }
+      if (action === "runs.nudge") {
+        expect(input).toEqual({ run_id: binding, message: "Check scope" });
+        guidance.push(input);
+        return send({ ...input, id: card, status: "pending", created_at });
+      }
+      if (action === "collaboration.request") {
+        expect(id).toBe(owner);
+        expect(input).toEqual({from_position_id:position,to_position_id:peer,subject_id:card,subject_kind:"card",kind:"handoff",card_id:card});
+        requests.push({...input, id:binding, created_at});
+        return send(requests[0]);
+      }
+      if (action === "collaboration.list") return send({items:input.from_position_id === position ? requests : []});
+      return send({ items: [] });
+    });
+    await page.goto("/");
+    await page.waitForFunction(() => (window as unknown as {__walkGame?:Game}).__walkGame?.platform().manifestCount);
+    await page.locator("#walk-game-canvas").focus();
+    await page.keyboard.press("F3");
+    await press(page,"directory.people");
+    await press(page,"directory.seats");
+    await expect.poll(async () => (await ui(page)).texts["directory.seats.floor"]).toContain("O1");
+    await press(page,"directory.seats.map.op0");
+    await page.screenshot({path:testInfo.outputPath("seats.png")});
+    await press(page,"directory.sit.op0");
+    await expect.poll(async () => (await ui(page)).nodes["world.seat.stand"],{timeout:t(35_000)}).toBeDefined();
+    return page;
+  };
+  const writer = await visit(guest);
+  await press(writer,"world.seat.queue");
+  await expect.poll(async () => (await ui(writer)).texts["world.seat-queue.title.0"]).toContain("Review the delivery brief");
+  expect((await ui(writer)).nodes["world.seat-queue.handoff.0"]).toBeUndefined();
+  await press(writer,"world.seat-queue.close");
+  await press(writer,"world.seat.collaborate");
+  await press(writer,"world.seat_collab.body");
+  await writer.keyboard.type("Can you review the brief?");
+  await press(writer,"world.seat_collab.post.ask");
+  await expect.poll(() => notes.length).toBe(1);
+  const holder = await visit(owner);
+  await press(holder,"world.seat.collaborate");
+  await expect.poll(async () => (await ui(holder)).texts["world.seat_collab.note.0"]).toContain("Can you review the brief?");
+  await holder.screenshot({path:testInfo.outputPath("shared-inbox.png")});
+  await press(holder,"world.seat_collab.close");
+  await press(holder,"world.seat.queue");
+  await expect.poll(async () => (await ui(holder)).nodes["world.seat-queue.handoff.0"]).toBeDefined();
+  await holder.screenshot({path:testInfo.outputPath("queue.png")});
+  await press(holder,"world.seat-queue.mine");
+  await press(holder,"world.seat-queue.steer.0");
+  await press(holder,"world.steer.message");
+  await holder.keyboard.type("Check scope");
+  await press(holder,"world.steer.review");
+  expect(guidance).toHaveLength(0);
+  await press(holder,"world.steer.send");
+  await expect.poll(async () => (await ui(holder)).texts["world.steer.status"]).toContain("pending");
+  expect(guidance).toHaveLength(1);
+  await press(holder,"world.steer.close");
+  await press(holder,"world.seat-queue.handoff.0");
+  await press(holder,"world.handoff.position.0");
+  await holder.screenshot({path:testInfo.outputPath("handoff.png")});
+  await press(holder,"world.handoff.handoff");
+  await expect.poll(async () => (await ui(holder)).texts["world.handoff.status"]).toContain("Request sent");
+  expect(requests).toHaveLength(1);
+  await press(holder,"world.handoff.close");
+  await press(holder,"world.seat-queue.close");
+  await press(holder,"world.seat.requests");
+  await press(holder,"world.handoff.out");
+  await expect.poll(async () => Object.values((await ui(holder)).texts).join(" ")).toContain("Awaiting reply");
+  await holder.close();
+  await writer.close();
+});
+
+test("a rear council seat uses the lift, faces its console and retains guest gates", async ({page}, testInfo) => {
+  test.setTimeout(t(110_000));
+  await page.setViewportSize({width:1440, height:960});
+  await open(page);
+  await page.locator("#walk-game-canvas").focus();
+  await page.keyboard.press("F3");
+  for (const key of ["directory.people","directory.seats","directory.floor.T2","directory.seats.map.ccmo"]) {
+    await press(page,key);
+  }
+  await expect.poll(async () => (await ui(page)).texts["directory.seats.selected"]).toContain("Central Change");
+  await page.screenshot({path:testInfo.outputPath("council-plan.png")});
+  await press(page,"directory.sit.ccmo.rear");
+  await expect.poll(async () => (await state(page)).floor,{timeout:t(50_000)}).toBe(2);
+  await expect.poll(async () => (await ui(page)).nodes["world.seat.stand"],{timeout:t(35_000)}).toBeDefined();
+  await press(page,"world.seat.view");
+  await expect.poll(async () => Math.cos((await state(page)).yaw)).toBeLessThan(-0.99);
+  await page.screenshot({path:testInfo.outputPath("council-monitor.png")});
+  await press(page,"world.seat.collaborate");
+  await expect.poll(async () => (await ui(page)).texts["world.seat_collab.unavailable"]).toContain("Sign in");
+  await press(page,"world.seat_collab.close");
+  await press(page,"world.seat.stand");
+  await expect.poll(async () => (await ui(page)).nodes["world.seat.stand"]).toBeUndefined();
+});

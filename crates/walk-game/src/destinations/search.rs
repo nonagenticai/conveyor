@@ -7,7 +7,7 @@ use bevy::input_focus::InputFocus;
 use bevy::prelude::*;
 use bevy::text::EditableText;
 use bevy::ui_widgets::Activate;
-use serde_json::Value;
+use serde_json::{Value, json};
 use wasm_bindgen_futures::spawn_local;
 
 use crate::model::search::{self as model, Filters};
@@ -41,12 +41,74 @@ fn with<R>(f: impl FnOnce(&mut SearchState) -> R) -> R {
 
 /// Clears the panel when a different destination opens or the screen closes.
 pub(super) fn reset() {
-    with(|state| *state = SearchState::default());
+    // A reply from the previous screen must never replace a new local result.
+    with(|state| {
+        *state = SearchState {
+            generation: state.generation + 1,
+            ..default()
+        }
+    });
+}
+
+/// Search only the bundled records and only the text the hit can display.
+/// Never route a demo query through the platform bridge.
+fn demo_hits(query: &str) -> Vec<Value> {
+    let needle = query.to_lowercase();
+    let mut hits = Vec::new();
+    for (action, arm, kind) in [
+        ("requirements.list", "governed_asset", "requirement"),
+        ("governed_assets.list", "governed_asset", "asset"),
+        (
+            "architecture.repository_search",
+            "governed_asset",
+            "artifact",
+        ),
+        ("", "card", "card"),
+        ("catalogues.list", "catalogue_entry", "catalogue"),
+        ("job_catalogue.list", "catalogue_entry", "job"),
+    ] {
+        let data = if arm == "card" {
+            super::demo::read_get("/api/boards/access/cards")
+        } else {
+            super::demo::read_output(action)
+        };
+        let Some(data) = data else { continue };
+        for row in super::screens::rows(data.get("output").unwrap_or(&data)) {
+            let hit = json!({
+                "entity_type": arm, "id": row["id"],
+                "kind": row.get("card_type_code").or_else(||row.get("artifact_kind")).and_then(Value::as_str).unwrap_or(kind),
+                "title": row.get("title").or_else(||row.get("name")),
+                "key": row.get("key").or_else(||row.get("id")), "status": row["status"],
+            });
+            let text =
+                format!("{} {}", model::hit_title(&hit), model::hit_detail(&hit)).to_lowercase();
+            if needle.split_whitespace().all(|word| text.contains(word)) {
+                hits.push(hit);
+                if hits.len() == 50 {
+                    return hits;
+                }
+            }
+        }
+    }
+    hits
 }
 
 /// Draws the search form and the settled result, if any.
 pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
-    if !runtime::granted(ACTION) {
+    if super::state::session_changed() {
+        reset();
+        return;
+    }
+    let demo = super::state::is_demo();
+    if demo {
+        line(
+            commands,
+            parent,
+            tokens,
+            "dest.search.demo",
+            "Search fictional records locally. Try authentication, REQ-07 or architect.",
+        );
+    } else if !runtime::granted(ACTION) {
         line(
             commands,
             parent,
@@ -87,8 +149,10 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
             kind: ButtonKind::Primary,
         },
     );
-    commands.entity(submit).observe(|_: On<Activate>| {
-        with(|state| state.clicked = true);
+    commands.entity(submit).observe(move |_: On<Activate>| {
+        if demo == super::state::is_demo() && !super::state::session_changed() {
+            with(|state| state.clicked = true);
+        }
     });
     if let Some(notice) = notice {
         line(commands, parent, tokens, "dest.search.notice", notice);
@@ -123,10 +187,14 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
                 parent,
                 tokens,
                 "dest.search.count",
-                format!(
-                    "{} results · scores compare only within one response",
-                    hits.len()
-                ),
+                if demo {
+                    format!("{} local demo results", hits.len())
+                } else {
+                    format!(
+                        "{} results · scores compare only within one response",
+                        hits.len()
+                    )
+                },
             );
             if hits.is_empty() {
                 line(
@@ -176,6 +244,9 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
                             },
                         );
                         commands.entity(open).observe(move |_: On<Activate>| {
+                            if demo != super::state::is_demo() || super::state::session_changed() {
+                                return;
+                            }
                             let mut current = runtime::route_now();
                             current.dest = Some(route.clone());
                             current.level = None;
@@ -222,6 +293,27 @@ pub(super) fn poll(inputs: Query<&EditableText>, mut focus: ResMut<InputFocus>) 
         .and_then(|entity| inputs.get(entity).ok().map(|text| text.value().to_string()))
         .unwrap_or(draft);
     let validated = model::validate_query(&raw);
+    if super::state::session_changed() {
+        reset();
+        return;
+    }
+    if super::state::is_demo() {
+        with(|state| {
+            state.generation += 1;
+            state.pending = false;
+            state.draft = raw;
+            state.notice = None;
+            state.result = match validated {
+                Ok(query) => Some(Ok(demo_hits(&query))),
+                Err(notice) => {
+                    state.notice = Some(notice);
+                    None
+                }
+            };
+        });
+        super::state::touch();
+        return;
+    }
     let Some(session) = runtime::session_key() else {
         with(|state| {
             state.notice = Some("Sign in to search this tenant.".into());

@@ -6,6 +6,7 @@ use bevy::{input_focus::InputFocus, prelude::*};
 #[derive(Resource, Default)]
 pub(crate) struct CleanView {
     pub active: bool,
+    pub orbit: bool,
 }
 
 #[derive(Component)]
@@ -38,6 +39,9 @@ pub(super) fn sync(
     backdrop: Query<Entity, With<Backdrop>>,
     mut layers: Query<&mut Visibility, WalkingLayers>,
 ) {
+    if !view.active {
+        view.orbit = false;
+    }
     if !view.active && backdrop.is_empty() {
         return;
     }
@@ -48,6 +52,7 @@ pub(super) fn sync(
         || keys.any_just_pressed([KeyCode::Tab, KeyCode::Escape, KeyCode::KeyE])
     {
         view.active = false;
+        view.orbit = false;
     }
     for mut visibility in &mut layers {
         visibility.set_if_neq(if view.active {

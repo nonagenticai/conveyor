@@ -196,6 +196,55 @@ pub enum PlayerSeatPhase {
     Standing,
 }
 
+/// A physical chair relative to its station, independent of any tenant position.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Chair {
+    Desk,
+    Left,
+    Right,
+    Rear,
+}
+
+impl Chair {
+    pub fn choices(kind: &str) -> &'static [Self] {
+        match kind {
+            "desk" => &[Self::Desk],
+            "council" => &[Self::Left, Self::Right, Self::Rear],
+            _ => &[],
+        }
+    }
+
+    pub fn position(self, station: Vec2) -> Vec2 {
+        station
+            + match self {
+                Self::Desk => Vec2::new(0., CHAIR_Z),
+                Self::Left => Vec2::new(-0.8, 0.92),
+                Self::Right => Vec2::new(0.8, 0.92),
+                Self::Rear => Vec2::new(0., -0.92),
+            }
+    }
+}
+
+/// A guide targets the fixed chair, even when the colleague is out on a walk.
+/// Recheck this snapshot against the active floor before taking the seat.
+#[derive(Debug, Clone)]
+pub struct SeatDestination {
+    pub floor: u32,
+    pub room: String,
+    pub chair: Chair,
+    pub station: Vec2,
+}
+
+impl SeatDestination {
+    pub fn aisle(&self) -> Vec2 {
+        chair_aisle(self.chair.position(self.station), self.station)
+    }
+}
+
+fn chair_aisle(seat: Vec2, station: Vec2) -> Vec2 {
+    seat + Vec2::Y * 0.74_f32.copysign(seat.y - station.y)
+}
+
 /// The player's seat: where they stood when they claimed the chair, the chair, and the phase.
 ///
 /// Pure data, like [`SeatAssignment`]: no renderer and no ECS, so the native tests drive the
@@ -214,6 +263,8 @@ pub struct PlayerSeat {
     pub approach: std::collections::VecDeque<Vec2>,
     /// First step when leaving the chair.
     pub aisle: Option<Vec2>,
+    /// A chair behind a council table faces the opposite direction.
+    pub reverse: bool,
 }
 
 impl Default for PlayerSeat {
@@ -225,6 +276,7 @@ impl Default for PlayerSeat {
             role: String::new(),
             approach: Default::default(),
             aisle: None,
+            reverse: false,
         }
     }
 }
@@ -250,6 +302,7 @@ impl PlayerSeat {
         self.home = home;
         self.seat = seat;
         self.role = role.into();
+        self.reverse = false;
         self.phase = PlayerSeatPhase::Sitting;
         true
     }
@@ -270,7 +323,7 @@ impl PlayerSeat {
             z: station.y + STANDING_Z,
             radius: COLLEAGUE_RADIUS,
         };
-        let aisle = seat + Vec2::Y * 0.74;
+        let aisle = chair_aisle(seat, station);
         // A seated colleague will vacate the chair. A visitor may already
         // occupy their standing mark, in which case leave it by the shortest path.
         let displaced = colleague.overlaps(start.x, start.y, AVATAR_RADIUS + 0.10);
@@ -327,6 +380,7 @@ impl PlayerSeat {
         if !self.claim(home, seat, role) {
             return false;
         }
+        self.reverse = seat.y < station.y;
         self.aisle = (home != aisle).then_some(aisle);
         self.approach = path;
         true

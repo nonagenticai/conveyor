@@ -3,6 +3,8 @@
 //! The game bar, the palette and the directory are the UI part's (`crate::shell`); this is the
 //! room record the world opens when a desk is picked or the directory chooses a room.
 
+mod locator;
+
 use bevy::input_focus::{AutoFocus, tab_navigation::TabGroup};
 use bevy::prelude::*;
 use bevy::ui::GlobalZIndex;
@@ -37,6 +39,7 @@ fn spawn_sheet(
     room: &Room,
     theme: &Theme,
     narrow: bool,
+    walking: bool,
     next: Option<&Room>,
 ) {
     let tokens = &theme.tokens;
@@ -46,11 +49,11 @@ fn spawn_sheet(
             Node {
                 position_type: PositionType::Absolute,
                 right: Val::Px(16.0),
-                top: if narrow { Val::Auto } else { Val::Px(186.0) },
+                top: if narrow { Val::Auto } else { Val::Px(140.0) },
                 bottom: if narrow { Val::Px(16.0) } else { Val::Auto },
-                width: Val::Px(352.0),
+                width: Val::Px(402.0),
                 max_width: Val::Percent(88.0),
-                max_height: Val::Vh(58.0),
+                max_height: if narrow { Val::Vh(65.) } else { Val::Vh(75.) },
                 overflow: Overflow::scroll_y(),
                 ..style::panel_node(tokens, 14.0)
             },
@@ -64,22 +67,40 @@ fn spawn_sheet(
         ))
         .id();
     style::spawn_accent_rule(commands, panel, tokens);
-    let title = style::spawn_line(commands, panel, tokens, TextRole::Title, &room.label);
-    commands
-        .entity(title)
-        .remove::<crate::look::CondensedFont>()
-        .insert(crate::look::DisplayFont);
-    if let Some(zone) = building.zone(&room.zone) {
-        style::spawn_line(commands, panel, tokens, TextRole::Eyebrow, &zone.label);
+    let plan = crate::building::plan_floor(building, room.level);
+    if let Some(plan) = &plan {
+        locator::heading(commands, panel, tokens, plan, room, building);
+    } else {
+        style::spawn_line(commands, panel, tokens, TextRole::Title, &room.label);
     }
-    style::spawn_line(commands, panel, tokens, TextRole::Subtitle, &room.role);
-    style::spawn_line(commands, panel, tokens, TextRole::Body, &room.task);
+    let brief = commands
+        .spawn((
+            Node {
+                flex_direction: FlexDirection::Column,
+                flex_shrink: 0.,
+                row_gap: px(4.),
+                padding: UiRect::all(px(10.)),
+                border: UiRect::left(px(3.)),
+                border_radius: BorderRadius::all(px(5.)),
+                ..default()
+            },
+            BorderColor::all(style::color(tokens.accent_secondary)),
+            BackgroundColor(style::color(tokens.field)),
+        ))
+        .id();
+    commands.entity(panel).add_child(brief);
+    style::spawn_line(commands, brief, tokens, TextRole::Subtitle, &room.role);
+    style::spawn_line(commands, brief, tokens, TextRole::Body, &room.task);
     let agent = style::spawn_line(
         commands,
-        panel,
+        brief,
         tokens,
         TextRole::Hint,
-        format!("Agent · {}", room.agent),
+        if crate::model::population::is_dynamic_room(room) {
+            room.agent.clone()
+        } else {
+            format!("Agent · {}", room.agent)
+        },
     );
     commands.entity(agent).insert((
         super::pulse::JobLine(room.id.clone(), room.agent.clone()),
@@ -88,7 +109,7 @@ fn spawn_sheet(
     if !room.dept.is_empty() {
         style::spawn_line(
             commands,
-            panel,
+            brief,
             tokens,
             TextRole::Hint,
             format!("Department · {}", room.dept),
@@ -155,6 +176,41 @@ fn spawn_sheet(
             .entity(chain)
             .insert(UiKey::new("world.rack_chain"));
     }
+    if matches!(
+        room.id.split_once(':'),
+        Some(("portfolio" | "programme" | "project", _))
+    ) {
+        let staff = button::spawn_button(
+            commands,
+            panel,
+            tokens,
+            &ButtonSpec {
+                key: "world.sheet.staffing".into(),
+                label: "View staffing & portfolio".into(),
+                kind: ButtonKind::Default,
+            },
+        );
+        let id = room.id.clone();
+        commands.entity(staff).observe(
+            move |_: On<Activate>,
+                  mut commands: Commands,
+                  theme: Res<Theme>,
+                  mut stack: ResMut<ModalStack>,
+                  mut state: ResMut<crate::shell::portfolio::PortfolioPanelState>,
+                  mut selection: ResMut<Selection>| {
+                if selection.room.as_ref() == Some(&id) && stack.top().is_none() {
+                    selection.room = None;
+                    crate::shell::portfolio::open_record(
+                        &mut commands,
+                        &theme.tokens,
+                        &mut stack,
+                        &mut state,
+                        &id,
+                    );
+                }
+            },
+        );
+    }
     if let Some(link) = room.link.clone() {
         // A reconciled tenant station opens its record's canonical deep link (#3684 BGG.28);
         // the route resolves to the record screen the catalog already carries.
@@ -214,6 +270,11 @@ fn spawn_sheet(
             },
         );
     }
+    let sample = match room.id.as_str() {
+        "bmc" | "om" | "gtm" | "ceo" => room.id.as_str(),
+        id => workstations::destination(id).unwrap_or("/"),
+    };
+    crate::shell::showcase::launcher(commands, panel, tokens, "world.showcase", sample);
     if matches!(room.id.as_str(), "run" | "queue") {
         // The run and queue stations' own screens (/execution, /runs) keep the frozen wave-8
         // reads; this button opens /operations, where the full rack chain reads live.
@@ -260,9 +321,20 @@ fn spawn_sheet(
             });
         button
     };
+    let vacant = room.id.strip_prefix("position:").is_some_and(|id| {
+        crate::destinations::population::staffing_snapshot()
+            .position(id)
+            .is_none_or(|p| p.vacant)
+    });
     let visit = action("visit", "Walk over");
     let ask = action("ask", "Ask");
     let tools = action("tools", "Tools");
+    if vacant {
+        commands
+            .entity(visit)
+            .entry::<Node>()
+            .and_modify(|mut n| n.display = Display::None);
+    }
     let (id, name, floor) = (room.id.clone(), room.agent.clone(), room.level);
     let code = building
         .level(floor)
@@ -308,6 +380,9 @@ fn spawn_sheet(
             toolbox::open(&mut commands, &theme, &mut stack, &id, &name);
         },
     );
+    if walking && let Some(plan) = &plan {
+        locator::chairs(commands, panel, tokens, plan, room);
+    }
     if let Some(next) = next {
         let resume = button::spawn_button(
             commands,
@@ -410,5 +485,13 @@ pub(super) fn sync_sheet(
     } else {
         None
     };
-    spawn_sheet(&mut commands, &building.0, room, &theme, narrow, next);
+    spawn_sheet(
+        &mut commands,
+        &building.0,
+        room,
+        &theme,
+        narrow,
+        seat.walks(),
+        next,
+    );
 }

@@ -1,65 +1,156 @@
-//! An unlit insert just in front of demo-monitor.glb's glass. The device underneath
-//! remains the pick target. Each desk replaces its texture only on a status change.
-use super::{BuildingData, character::DemoModel, pulse::Pulse};
-use crate::building::{materials, scene::WorkstationDevice};
+//! Unlit overlays on the original device meshes. The underlying device
+//! remains the only pick target. All dashboards share the floor's run poll.
+mod dashboard;
+
+use super::{BuildingData, pulse::Pulse};
+use crate::{
+    building::{
+        StationKind, materials,
+        scene::{SeatOffer, WorkstationDevice},
+    },
+    model::{population::dynamic_kind, seating::PlayerSeat},
+    platform::runtime,
+};
 use bevy::prelude::*;
 
 #[derive(Component)]
 pub(super) struct Screen {
     face: Entity,
+    rear: Option<Entity>,
+    seated: bool,
     status: String,
+    attempt: Option<i64>,
+}
+
+// Desks use a metre-sized GLB. The three other devices are scaled unit
+// cubes, so their child rectangles are specified in fractions of the bezel.
+fn glass(kind: StationKind) -> (Rectangle, Transform) {
+    match kind {
+        StationKind::Desk => (
+            Rectangle::new(0.527, 0.296),
+            Transform::from_xyz(0., 0.261, 0.0006),
+        ),
+        // Clear the existing printed brief mounted 4 mm ahead of the metal.
+        StationKind::Board => (
+            Rectangle::new(0.978, 0.975),
+            Transform::from_xyz(0., 0., 0.8),
+        ),
+        StationKind::Council | StationKind::Server => (
+            Rectangle::new(0.977, 0.92),
+            Transform::from_xyz(0., 0., 0.55),
+        ),
+    }
 }
 
 pub(super) fn update(
     mut commands: Commands,
-    building: Res<BuildingData>,
-    pulse: Res<Pulse>,
+    (building, pulse): (Res<BuildingData>, Res<Pulse>),
+    (player, offer): (Res<PlayerSeat>, Res<SeatOffer>),
     mut meshes: ResMut<Assets<Mesh>>,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
-    mut desks: Query<(Entity, &WorkstationDevice, &DemoModel, Option<&mut Screen>)>,
+    mut desks: Query<(Entity, &WorkstationDevice, Option<&mut Screen>)>,
 ) {
-    for (device, desk, model, screen) in &mut desks {
-        if !matches!(model, DemoModel::Monitor) {
-            continue;
-        }
-        let status = pulse.status(&desk.room).unwrap_or("");
-        if screen.as_ref().is_some_and(|s| s.status == status) {
+    let gate = if runtime::session_key().is_none() {
+        Some("Sign in for jobs")
+    } else if !runtime::granted("positions.list") || !runtime::granted("runs.list") {
+        Some("Jobs restricted")
+    } else {
+        None
+    };
+    for (device, desk, screen) in &mut desks {
+        let job = if gate.is_none() {
+            pulse.job(&desk.room).map(|(_, run)| run)
+        } else {
+            None
+        };
+        let status = job.map_or(gate.unwrap_or("No job data"), |run| run.status.as_str());
+        let attempt = job.map(|run| run.attempt);
+        let seated = player.seated() && offer.room == desk.room;
+        // Population refreshes can rename tenant stations but never change
+        // the authored rooms. Keep their GPU textures across stream frames.
+        if (!building.is_changed() || dynamic_kind(&desk.room).is_none())
+            && screen
+                .as_ref()
+                .is_some_and(|s| s.status == status && s.attempt == attempt && s.seated == seated)
+        {
             continue;
         }
         let Some(room) = building.0.rooms.iter().find(|r| r.id == desk.room) else {
+            // A tenant station can disappear as its floor is rebuilt.
+            if let Some(screen) = screen {
+                commands.entity(screen.face).try_despawn();
+                if let Some(rear) = screen.rear {
+                    commands.entity(rear).try_despawn();
+                }
+                commands.entity(device).remove::<Screen>();
+            }
             continue;
         };
-        let pixels = display(&room.agent, &room.label, status);
-        let texture = images.add(materials::image(192, 108, pixels, true, false));
+        let Some(kind) = StationKind::from_code(&room.kind) else {
+            continue;
+        };
+        let code = building
+            .0
+            .level(room.level)
+            .map_or("", |level| level.code.as_str());
+        let art = dashboard::display(room, code, kind, status, attempt, seated);
+        let texture = images.add(materials::image(
+            art.width, art.height, art.pixels, true, false,
+        ));
         let material = MeshMaterial3d(materials.add(StandardMaterial {
             base_color_texture: Some(texture),
             unlit: true,
             ..default()
         }));
         if let Some(mut screen) = screen {
+            if let Some(rear) = screen.rear {
+                commands.entity(rear).insert(material.clone());
+            }
             commands.entity(screen.face).insert(material);
+            screen.seated = seated;
             screen.status = status.to_owned();
+            screen.attempt = attempt;
         } else {
+            let (rectangle, transform) = glass(kind);
+            // The rear chair faces the back of the council console.
+            // Share the front texture and leave the device collider alone.
+            let rear = (kind == StationKind::Council).then(|| {
+                let back = commands
+                    .spawn((
+                        Mesh3d(meshes.add(Rectangle::new(1.09, 1.18))),
+                        material.clone(),
+                        Transform::from_xyz(0., -0.059, -6.25)
+                            .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
+                        bevy::light::NotShadowCaster,
+                        Pickable::IGNORE,
+                    ))
+                    .id();
+                commands.entity(device).add_child(back);
+                back
+            });
             let face = commands
                 .spawn((
-                    Mesh3d(meshes.add(Rectangle::new(0.527, 0.296))),
+                    Mesh3d(meshes.add(rectangle)),
                     material,
-                    Transform::from_xyz(0., 0.261, 0.0006),
+                    transform,
                     bevy::light::NotShadowCaster,
                     Pickable::IGNORE,
                 ))
                 .id();
             commands.entity(device).add_child(face).insert(Screen {
                 face,
+                rear,
+                seated,
                 status: status.to_owned(),
+                attempt,
             });
         }
     }
 }
 
 // Five vertical columns per letter, low bit at the top. All text here is
-// authored building data or a short status code, never a run's input/output.
+// room data or a short status code, never a run's input/output.
 pub(crate) fn glyph(c: u8) -> [u8; 5] {
     const FONT: [[u8; 5]; 36] = [
         [126, 9, 9, 9, 126],
@@ -104,54 +195,11 @@ pub(crate) fn glyph(c: u8) -> [u8; 5] {
         b'0'..=b'9' => FONT[26 + (c - b'0') as usize],
         b'-' => [8; 5],
         b'&' => [54, 73, 85, 34, 80],
+        b'/' => [96, 16, 8, 4, 3],
+        b'.' => [0, 96, 96, 0, 0],
+        b',' => [0, 64, 32, 0, 0],
+        b':' => [0, 54, 54, 0, 0],
+        b'+' => [8, 8, 62, 8, 8],
         _ => [0; 5],
     }
-}
-
-fn display(name: &str, station: &str, status: &str) -> Vec<u8> {
-    let mut pixels = [11, 17, 34, 255].repeat(192 * 108);
-    let accent = match status {
-        "failed" | "cancelled" => [255, 96, 132],
-        "waiting_approval" | "queued" => [255, 184, 80],
-        _ => [80, 232, 212],
-    };
-    let mut rect = |x: usize, y: usize, w: usize, h: usize, color: [u8; 3]| {
-        for row in y..y + h {
-            for col in x..x + w {
-                let i = (row * 192 + col) * 4;
-                pixels[i..i + 3].copy_from_slice(&color);
-            }
-        }
-    };
-    rect(0, 0, 192, 3, accent);
-    rect(10, 12, 6, 7, [255, 55, 121]);
-    rect(10, 74, 172, 23, [25, 43, 64]);
-    rect(10, 74, 3, 23, accent);
-    let mut text = |line: &str, x: usize, y: usize, size: usize, color: [u8; 3]| {
-        for (i, c) in line.bytes().take((190 - x) / (6 * size)).enumerate() {
-            for (dx, bits) in glyph(c.to_ascii_uppercase()).into_iter().enumerate() {
-                for dy in 0..7 {
-                    if bits & (1 << dy) != 0 {
-                        rect(x + (6 * i + dx) * size, y + dy * size, size, size, color);
-                    }
-                }
-            }
-        }
-    };
-    text("Conveyor", 22, 12, 1, accent);
-    text(
-        name,
-        10,
-        32,
-        if name.len() <= 15 { 2 } else { 1 },
-        [249, 244, 226],
-    );
-    text(station, 10, 55, 1, [180, 203, 222]);
-    let line = if status.is_empty() {
-        "Workstation".into()
-    } else {
-        format!("Job - {}", status.replace('_', " "))
-    };
-    text(&line, 20, 82, 1, accent);
-    pixels
 }

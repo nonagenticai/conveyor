@@ -2,6 +2,7 @@
 
 mod features;
 mod hair;
+mod headphones;
 mod wardrobe;
 
 use bevy::animation::AnimatedBy;
@@ -10,7 +11,7 @@ use bevy::gltf::Gltf;
 use bevy::prelude::*;
 use bevy::world_serialization::WorldAssetRoot;
 
-use crate::building::scene::{FigureMarker, FloorRoutine};
+use crate::building::scene::{FigureMarker, FloorRoutine, WorkstationDevice};
 use crate::model::locomotion::{
     Gait, JOG_SPEED,
     feet::{LowerBody, Step},
@@ -23,7 +24,7 @@ use crate::model::character_motion as motion;
 
 #[derive(Resource)]
 pub struct Character {
-    sam: Handle<Gltf>,
+    pub(super) sam: Handle<Gltf>,
     maya: Handle<Gltf>,
     monitor: Handle<Gltf>,
 }
@@ -75,6 +76,7 @@ pub(crate) struct ActorAnimation {
     face: motion::face::Face,
     tail: motion::hair::Tail,
     reaction: motion::Reaction,
+    presentation: motion::presentation::Presentation,
     balance: motion::Balance,
     breathing: motion::Breathing,
     chest: Vec3,
@@ -165,6 +167,7 @@ pub fn attach_players(
     parents: Query<&ChildOf>,
     avatars: Query<(), With<Avatar>>,
     figures: Query<&FigureMarker>,
+    pedestrians: Query<&super::boulevard::Pedestrian>,
 ) {
     for (entity, animated_by) in &roots {
         if animated_by.0 != entity {
@@ -174,6 +177,22 @@ pub fn attach_players(
         let mut ancestor = entity;
         while let Ok(parent) = parents.get(ancestor) {
             ancestor = parent.parent();
+            if let Ok(ped) = pedestrians.get(ancestor) {
+                if let Some(rig) = &walk.player {
+                    // Street walkers only need the relaxed loop. Skip the
+                    // indoor character's attention and interaction systems.
+                    let mut player = AnimationPlayer::default();
+                    player
+                        .start(rig.nodes[1])
+                        .repeat()
+                        .set_speed(ped.speed / 1.35)
+                        .set_seek_time(ped.phase * rig.durations[1]);
+                    commands
+                        .entity(entity)
+                        .insert((player, AnimationGraphHandle(rig.graph.clone())));
+                }
+                break;
+            }
             let figure = figures.get(ancestor).ok();
             let avatar = avatars.contains(ancestor);
             if !avatar && figure.is_none() {
@@ -215,6 +234,7 @@ pub fn attach_players(
                         face: default(),
                         tail: default(),
                         reaction: default(),
+                        presentation: default(),
                         balance: default(),
                         breathing: default(),
                         chest: Vec3::ONE,
@@ -280,6 +300,8 @@ pub(super) fn drive_avatar(
     prompt: Res<super::WorldPrompt>,
     figures: Query<(&Transform, &FigureMarker, &FloorRoutine), Without<Avatar>>,
     floor: Res<super::ActiveFloor>,
+    roots: Query<&super::FloorRoot>,
+    devices: Query<(&WorkstationDevice, &Transform, &ChildOf), Without<Avatar>>,
     mut players: Query<(&mut ActorAnimation, &mut AnimationPlayer)>,
     mut avatar: Query<&mut Transform, With<Avatar>>,
 ) {
@@ -295,7 +317,7 @@ pub(super) fn drive_avatar(
     };
     let moving = speed > 0.18 && !travel.lifts.locks_movement();
     let direction = if seat.occupied {
-        Vec2::NEG_Y
+        if seat.reverse { Vec2::Y } else { Vec2::NEG_Y }
     } else if seat_distance > 0.0 {
         seat.stride.normalize()
     } else if moving {
@@ -333,6 +355,27 @@ pub(super) fn drive_avatar(
         return;
     };
     let blend = 1.0 - (-10.0 * time.delta_secs()).exp();
+    // Device probes and figures share the floor's coordinate frame.
+    // Resolve only the active conversation, once for both participants.
+    let device = prompt.speaking.and_then(|id| {
+        let (host, marker, _) = figures.get(id).ok()?;
+        if marker.level != floor.level {
+            return None;
+        }
+        let (device, transform, _) = devices.iter().find(|(device, _, parent)| {
+            device.room == marker.room
+                && roots
+                    .get(parent.parent())
+                    .is_ok_and(|root| root.level == floor.level)
+        })?;
+        let point = transform.transform_point(device.probe);
+        let ray = point.xz() - host.translation.xz();
+        let other = avatar.translation.xz() - host.translation.xz();
+        let along = (other.dot(ray) / ray.length_squared().max(0.001)).clamp(0., 1.);
+        // Don't reach through the visitor or point across the office.
+        (ray.length_squared() < 2.75 * 2.75 && (other - ray * along).length_squared() > 0.32 * 0.32)
+            .then_some(point)
+    });
     for (mut actor, mut player) in &mut players {
         let agent = actor.figure.and_then(|id| seated.get(id).ok());
         let drop = if actor.avatar {
@@ -420,13 +463,18 @@ pub(super) fn drive_avatar(
             .or(prompt.speaking)
             .and_then(|id| figures.get(id).ok())
             .filter(|(_, marker, _)| marker.level == floor.level);
+        let passing = !walker
+            && !engaged
+            && !welcoming
+            && exchange.is_none()
+            && partner.is_some_and(|(_, _, routine)| routine.stepping_aside());
         let (offset, drop) = partner.map_or((Vec2::ZERO, 0.), |(other, marker, _)| {
             let from_player = other.translation.xz() - avatar.translation.xz();
             let height = if marker.maya { 0.09 } else { 0.0 };
             let eye_delta = height - other.translation.y - seat.drop;
             if walker && !moving {
                 (from_player, eye_delta)
-            } else if !walker && (engaged || welcoming) {
+            } else if !walker && (engaged || welcoming || passing) {
                 (-from_player, -eye_delta)
             } else {
                 (Vec2::ZERO, 0.)
@@ -434,12 +482,33 @@ pub(super) fn drive_avatar(
         });
         let (offset, drop) = exchange.map_or((offset, drop), |cue| (cue.offset, cue.drop));
         let local = body.rotation.inverse() * Vec3::new(offset.x, 0., offset.y);
-        actor.gaze.advance(local.xz(), drop, dt);
+        // While stepping aside the feet face the gap. Track the passer
+        // from the corner of the eye until they go behind the shoulder.
+        let look = if passing {
+            let side = local.xz().normalize_or_zero();
+            let strength = ((side.y + 0.72) * 2.).clamp(0., 1.);
+            Vec2::new(side.x * strength, side.y.max(0.48)) * local.xz().length()
+        } else {
+            local.xz()
+        };
+        actor.gaze.advance(look, drop, dt);
+        let screen = device
+            .filter(|_| engaged || (walker && talking))
+            .map(|point| {
+                let eye = if maya { 1.553 } else { 1.656 } - SEATED_DROP * actor.sit;
+                let position = body.translation.xz();
+                body.rotation.inverse() * (point - Vec3::new(position.x, eye, position.y))
+            });
+        let turn = actor.reaction.elapsed;
+        actor.presentation.advance(screen, walker, turn, dt);
+
         if maya {
             let yaw = forward.x.atan2(forward.z)
                 + actor.gaze.head.x
                 + actor.gaze.neck.x
-                + actor.reaction.look;
+                + actor.reaction.look
+                + actor.presentation.head.x
+                + actor.presentation.chest;
             let phase = actor.stride_phase;
             actor.tail.advance(yaw, pace, phase, dt);
         }
@@ -512,6 +581,7 @@ struct ArmPose {
     moving_shoulder: Quat,
     moving_elbow: Quat,
     moving_wrist: Quat,
+    point: f32,
     forward_lean: f32,
 }
 
@@ -540,6 +610,31 @@ impl ArmPose {
             Quat::from_rotation_z(-0.18 * mirror) * Quat::from_rotation_x(swing.bend);
         let moving_wrist = Quat::from_rotation_x(-0.065 - 0.05 * jog)
             * Quat::from_rotation_y(mirror * (0.69 - 0.14 * jog));
+        // Bend the elbow slightly below the line from shoulder to screen.
+        // On both rigs local +Y runs down the arm and local X folds the elbow.
+        let point = actor.presentation.hands[side] * (1. - stride);
+        let point = if point > 0.001 { point } else { 0. };
+        let (moving_shoulder, moving_elbow, moving_wrist) = if point > 0. {
+            let aim = actor.presentation.direction;
+            let bend_angle = 0.46 + 0.32 * sit;
+            let elevation = std::f32::consts::FRAC_PI_2 + aim.y - 0.62 * bend_angle;
+            let shoulder = clavicle.inverse()
+                * Quat::from_rotation_y(aim.x)
+                * Quat::from_rotation_x(-elevation)
+                * Quat::from_rotation_z(-mirror * (std::f32::consts::PI - 0.08));
+            let elbow = Quat::from_rotation_x(bend_angle);
+            let wrist =
+                Quat::from_rotation_x(-0.31 * bend_angle) * Quat::from_rotation_y(mirror * 0.73);
+            // Share one set of arm targets during the handoff to walking.
+            let fraction = point / (stride + point);
+            (
+                moving_shoulder.slerp(shoulder, fraction),
+                moving_elbow.slerp(elbow, fraction),
+                moving_wrist.slerp(wrist, fraction),
+            )
+        } else {
+            (moving_shoulder, moving_elbow, moving_wrist)
+        };
         let work = sit * actor.working;
         let typing = actor.desk.typing[side];
         let mouse = if side == 1 { actor.desk.reach } else { 0. };
@@ -595,6 +690,7 @@ impl ArmPose {
             moving_shoulder,
             moving_elbow,
             moving_wrist,
+            point,
             forward_lean: stride * (0.043 + 0.062 * jog),
             sleeve_roll: Quat::from_rotation_y(-roll),
             cuff_roll: Quat::from_rotation_y(-0.57 * roll),
@@ -630,7 +726,8 @@ pub(super) fn pose_actors(
             "hair_upper" => joint.rotation = actor.tail.upper(),
             "hair_lower" => joint.rotation = actor.tail.lower(),
             "face_eye_l" | "face_eye_r" => {
-                let aim = actor.face.eye(&actor.gaze, mirror);
+                let aim = (actor.face.eye(&actor.gaze, mirror) + actor.presentation.eyes)
+                    .clamp(Vec2::new(-0.31, -0.19), Vec2::new(0.31, 0.22));
                 joint.rotation = Quat::from_rotation_y(aim.x) * Quat::from_rotation_x(aim.y);
             }
             "face_upper" => {
@@ -639,18 +736,30 @@ pub(super) fn pose_actors(
             "face_lower" => {
                 joint.translation = Vec3::new(0., 0.004, 0.001) * actor.face.lower_lid()
             }
-            "face_brow" => joint.translation = Vec3::Y * 0.0035 * actor.face.brow,
+            "face_brow" => {
+                // Both brows share a head-space joint. Tilt around the
+                // bridge of the nose rather than the base of the neck.
+                let pivot = Vec3::Y * 0.054;
+                joint.rotation = Quat::from_rotation_z(actor.face.brow_tilt);
+                joint.translation =
+                    pivot - joint.rotation * pivot + Vec3::Y * 0.0035 * actor.face.brow;
+            }
             "face_smile_l" | "face_smile_r" => {
                 let bias = ((actor.seed >> 6) % 5) as f32 - 2.;
                 let lift = actor.face.smile * (1. + mirror * bias * 0.085);
-                joint.translation = Vec3::new(mirror * 0.0025, 0.004, -0.001) * lift;
+                let shape = actor.face.rounding.max(-1. + 0.65 * actor.face.smile);
+                joint.translation = Vec3::new(mirror * 0.0025, 0.004, -0.001) * lift
+                    + Vec3::new(-mirror * 0.0035, -0.001, 0.0025) * shape;
             }
             "face_cheek_l" | "face_cheek_r" => {
                 let fullness = ((actor.seed >> 14) % 7) as f32 - 3.;
                 joint.translation = Vec3::new(mirror, 0., 0.65) * fullness * 0.0014
                     + Vec3::new(0., 0.0025, 0.0015) * actor.face.smile;
             }
-            "face_jaw" => joint.translation = Vec3::new(0., -0.008, -0.0015) * actor.face.jaw,
+            "face_jaw" => {
+                joint.translation = Vec3::new(0., -0.009, -0.0015) * actor.face.jaw
+                    + Vec3::Z * (0.0015 * actor.face.rounding.max(0.));
+            }
             "pelvis" => {
                 joint.translation = actor.lower.pelvis;
                 joint.rotation = actor.lower.orientation;
@@ -677,6 +786,7 @@ pub(super) fn pose_actors(
                     + actor.welcome.nod
                     + actor.gaze.head.y
                     + actor.reaction.nod
+                    + actor.presentation.head.y
                     + actor.desk.down
                     - 0.72 * actor.reaction.lean
                     - actor.attention * 0.04
@@ -687,6 +797,7 @@ pub(super) fn pose_actors(
                         + actor.desk.scan
                         + glance
                         + actor.reaction.look
+                        + actor.presentation.head.x
                         + actor.welcome.turn
                         - 0.85 * actor.reaction.twist
                         - 0.46 * arm.swing.chest_yaw * arm.stride,
@@ -709,6 +820,7 @@ pub(super) fn pose_actors(
                         + actor.gaze.shoulders
                         + actor.idle.twist
                         + actor.reaction.twist
+                        + actor.presentation.chest
                         + 0.13 * actor.idle.check
                         + arm.swing.chest_yaw * arm.stride,
                 ) * Quat::from_rotation_z(
@@ -729,12 +841,12 @@ pub(super) fn pose_actors(
             // before posing its child, preserving elbow and wrist targets.
             "upperarm_l" | "upperarm_r" => {
                 joint.rotation = (arm.shoulder * joint.rotation * arm.sleeve_roll)
-                    .slerp(arm.moving_shoulder, arm.stride);
+                    .slerp(arm.moving_shoulder, arm.stride + arm.point);
             }
             "lowerarm_l" | "lowerarm_r" => {
                 joint.rotation =
                     (arm.sleeve_roll.inverse() * arm.elbow * joint.rotation * arm.cuff_roll)
-                        .slerp(arm.moving_elbow, arm.stride);
+                        .slerp(arm.moving_elbow, arm.stride + arm.point);
             }
             "hand_l" | "hand_r" => {
                 // Turn resting palms toward the thigh and soften into the
@@ -744,20 +856,33 @@ pub(super) fn pose_actors(
                     * Quat::from_rotation_z(arm.wrist)
                     * joint.rotation
                     * Quat::from_rotation_y(0.43 * arm.palm - 0.34 * mirror * relaxed))
-                .slerp(arm.moving_wrist, arm.stride);
+                .slerp(arm.moving_wrist, arm.stride + arm.point);
             }
             // Relax the curved second knuckles when presenting an open palm.
             "index_02_l" | "index_02_r" | "middle_02_l" | "middle_02_r" | "ring_02_l"
             | "ring_02_r" | "pinky_02_l" | "pinky_02_r" => {
                 joint.rotation = Quat::from_rotation_x(
                     arm.swing.curl * arm.stride + 0.13 * actor.desk.typing[side]
-                        - 0.31 * arm.palm.abs(),
+                        - 0.31 * arm.palm.abs()
+                        + arm.point
+                            * if name.starts_with("index") {
+                                -0.43
+                            } else {
+                                0.66
+                            },
                 ) * joint.rotation;
             }
             "index_03_l" | "index_03_r" | "middle_03_l" | "middle_03_r" | "ring_03_l"
             | "ring_03_r" | "pinky_03_l" | "pinky_03_r" => {
-                joint.rotation =
-                    Quat::from_rotation_x(0.52 * arm.swing.curl * arm.stride) * joint.rotation;
+                joint.rotation = Quat::from_rotation_x(
+                    0.52 * arm.swing.curl * arm.stride
+                        + arm.point
+                            * if name.starts_with("index") {
+                                -0.21
+                            } else {
+                                0.36
+                            },
+                ) * joint.rotation;
             }
             "thigh_l" | "thigh_r" => joint.rotation = leg.thigh,
             "calf_l" | "calf_r" => joint.rotation = leg.calf,
@@ -806,7 +931,7 @@ pub(super) fn dress_actors(
         let Some(figure) = actor_for_mesh(parent, &parents, &actors) else {
             continue;
         };
-        let style = style_seed(figure);
+        let style = portrait_seed(figure);
         let kit = accessories.get_or_insert_with(|| Accessories::new(&mut meshes, &mut materials));
         if name.as_str() == "head" && figure.is_some_and(|_| style % 3 == 1) {
             kit.glasses(
@@ -815,6 +940,14 @@ pub(super) fn dress_actors(
                 figure.is_some_and(|f| f.maya),
                 style & 256 != 0,
             );
+        } else if name.as_str() == "head" && (style >> 7).is_multiple_of(4) {
+            commands.entity(entity).with_child((
+                Mesh3d(kit.headphones.clone()),
+                MeshMaterial3d(kit.enamel.clone()),
+                headphones::fit(figure.is_some_and(|f| f.maya), style),
+                Pickable::IGNORE,
+                bevy::light::NotShadowCaster,
+            ));
         } else if name.as_str() == "hand_l" && style.is_multiple_of(2) {
             kit.watch(&mut commands, entity);
         }
@@ -875,12 +1008,19 @@ pub(super) fn dress_actors(
         let Some(figure) = actor_for_mesh(parent, &parents, &actors) else {
             continue;
         };
-        let seed = style_seed(figure);
+        let seed = portrait_seed(figure);
         cuts.fit(part, seed, &mut mesh, &mut meshes);
         let skin = matches!(
             part,
             "Maya | anatomical body.body" | "Sam | anatomical body.body"
         );
+        if matches!(
+            part,
+            "Sam | anatomical body.eyebrow001" | "Maya | anatomical body.eyebrow006"
+        ) && let Some(actor) = figure
+        {
+            faces.brows(actor.maya, seed, &mut mesh, &mut meshes);
+        }
         if skin && let Some(actor) = figure {
             faces.fit(actor.maya, seed, &mut mesh, &mut meshes);
         }
@@ -973,6 +1113,15 @@ fn style_seed(figure: Option<&FigureMarker>) -> usize {
     })
 }
 
+/// Sequentially numbered colleagues share most bits of the name hash.
+/// Spread those bits across the portrait choices without changing idle
+/// timing, gestures or the player's original (zero) style.
+fn portrait_seed(figure: Option<&FigureMarker>) -> usize {
+    let seed = style_seed(figure) as u32;
+    let mixed = (seed ^ (seed >> 16)).wrapping_mul(0x9e37_79b9);
+    (mixed ^ (mixed >> 16)) as usize
+}
+
 /// Rigid accessories follow the animated joints. Shared geometry and materials
 /// survive floor changes, but the instances leave with the character hierarchy.
 pub(super) struct Accessories {
@@ -980,6 +1129,8 @@ pub(super) struct Accessories {
     frame: Handle<StandardMaterial>,
     bronze: Handle<StandardMaterial>,
     rims: [Handle<Mesh>; 2],
+    headphones: Handle<Mesh>,
+    enamel: Handle<StandardMaterial>,
     face: Handle<StandardMaterial>,
 }
 
@@ -988,6 +1139,12 @@ impl Accessories {
         Self {
             cube: meshes.add(Cuboid::new(1.0, 1.0, 1.0)),
             rims: [false, true].map(|wire| meshes.add(Self::spectacles(wire))),
+            headphones: meshes.add(headphones::build()),
+            enamel: materials.add(StandardMaterial {
+                metallic: 0.28,
+                perceptual_roughness: 0.42,
+                ..default()
+            }),
             bronze: materials.add(StandardMaterial {
                 base_color: Color::srgb_u8(160, 104, 60),
                 metallic: 0.53,

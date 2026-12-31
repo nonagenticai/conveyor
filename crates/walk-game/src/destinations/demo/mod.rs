@@ -6,6 +6,8 @@
 //! a thread-local store, and [`submit`] mutates that store so a following [`read_output`] sees
 //! the write.
 
+pub mod brief;
+
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 
@@ -30,21 +32,95 @@ pub fn read_output(action: &str) -> Option<Value> {
     })
 }
 
+/// Keep the bundled collection intact for list views. A detail view receives
+/// just its selected row, both at the root and through the table's items key.
+pub fn read_for_route(action: &str, params: &BTreeMap<String, String>) -> Option<Value> {
+    let mut envelope = read_output(action)?;
+    if params.is_empty() {
+        return Some(envelope);
+    }
+    // These workspaces have a single set of related sample reads. Never
+    // attach them to a deep link for a different parent.
+    for (key, expected) in [
+        ("board_id", "access"),
+        ("project_id", "meridian"),
+        ("programme_id", "22222222-2222-4222-8222-222222222222"),
+    ] {
+        if params.get(key).is_some_and(|id| id != expected) {
+            return None;
+        }
+    }
+    let selector = match action {
+        "process_maps.get" => ("map_id", "id"),
+        "processes.get" => ("process_id", "id"),
+        "models.get" => ("model_id", "id"),
+        "evals.get" => ("eval_id", "id"),
+        "benchmark_runs.get" | "runs.get" => ("run_id", "id"),
+        "meetings.get" | "requirements.get" | "positions.get" | "storyboards.get" => ("id", "id"),
+        "cards.spec_get" => ("card_id", "card_id"),
+        _ => {
+            // Collections belong to the selected record, even when empty.
+            let (param, field) = match action {
+                "runs.list" | "approvals.list" => ("card_id", "card_id"),
+                "model_views.list" => ("model_id", "model_id"),
+                "trace_links.list" => ("id", "from_id"),
+                "authority.list" => ("id", "position_id"),
+                "eval_cases.list" | "eval_runs.list" | "eval_audits.list" => ("eval_id", "eval_id"),
+                _ => return Some(envelope),
+            };
+            let id = params.get(param)?;
+            envelope["output"]["items"]
+                .as_array_mut()?
+                .retain(|row| row[field] == id.as_str());
+            return Some(envelope);
+        }
+    };
+    let (param, field) = selector;
+    let id = params.get(param)?;
+    let mut row = envelope["output"]["items"]
+        .as_array_mut()?
+        .iter_mut()
+        .find(|row| row[field] == id.as_str())?
+        .take();
+    row["items"] = json!([row]);
+    Some(json!({"output": row}))
+}
+
 /// The raw GET body for a catalog `get` path (e.g. "/api/projects?limit=50&include=boards" -> projects.boards.json).
 pub fn read_get(path: &str) -> Option<Value> {
-    let path_only = path.split('?').next().unwrap_or(path);
-    if path_only.trim_end_matches('/') != "/api/projects" {
-        return None;
+    let path_only = path.split('?').next()?.trim_matches('/');
+    let parts: Vec<_> = path_only.split('/').collect();
+    if parts.as_slice() == ["api", "projects"] && path.contains("include=boards") {
+        return BOARDS.with(|slot| {
+            let mut slot = slot.borrow_mut();
+            Some(
+                slot.get_or_insert_with(|| {
+                    parse_demo(include_str!("../../../data/demo/projects.boards.json"))
+                })
+                .clone(),
+            )
+        });
     }
-    BOARDS.with(|slot| {
-        let mut slot = slot.borrow_mut();
-        if slot.is_none() {
-            *slot = Some(parse_demo(include_str!(
-                "../../../data/demo/projects.boards.json"
-            )));
+    let sample = parse_demo(include_str!("../../../data/demo/workspace.json"));
+    let cards = &sample["cards"];
+    match parts.as_slice() {
+        ["api", "projects"] => Some(json!({"items":[sample["project"]]})),
+        ["api", "projects", id] if sample["project"]["id"] == *id => {
+            Some(json!({"project":sample["project"],"cards":cards}))
         }
-        slot.as_ref().cloned()
-    })
+        ["api", "boards", id] if sample["board"]["board"]["id"] == *id => {
+            Some(sample["board"].clone())
+        }
+        ["api", "boards", id, "cards"] if sample["board"]["board"]["id"] == *id => {
+            Some(json!({"items":cards}))
+        }
+        ["api", "cards", id] => {
+            let card = cards.as_array()?.iter().find(|r| r["id"] == *id)?;
+            Some(json!({"card":card}))
+        }
+        ["api", "issues"] => Some(json!({"items":sample["issues"]})),
+        _ => None,
+    }
 }
 
 /// A describe-shaped answer: {"input": <JSON schema object>, "effect": "write"} for the actions the demo models.
@@ -136,9 +212,13 @@ pub fn submit(action: &str, input: &Value) -> Result<Value, String> {
                 "card_id": input.get("card_id").and_then(Value::as_str).unwrap_or(""),
                 "attempt": 1,
                 "status": "queued",
+                "version": 1,
                 "created_at": "2026-12-11T00:00:00Z"
             });
             push_item("runs.list", &row);
+            let mut detail = row.clone();
+            detail["run"] = row.clone();
+            push_item("runs.get", &detail);
             Ok(row)
         }
         _ => Err(format!("The demo does not model {action}.")),
@@ -256,6 +336,30 @@ fn build_store() -> BTreeMap<String, Value> {
         "runs.list",
         include_str!("../../../data/demo/runs.list.json"),
     );
+    if let Some(chart) = store.get_mut("positions.chart") {
+        chart["output"]["items"] = chart["output"]["nodes"].clone();
+    }
+    // Explicit, bundled examples only. Never infer a read or a grant from a route.
+    for source in [
+        include_str!("../../../data/demo/meridian.json"),
+        include_str!("../../../data/demo/engineering.json"),
+        include_str!("../../../data/demo/research.json"),
+    ] {
+        let samples: BTreeMap<String, Vec<Value>> =
+            serde_json::from_str(source).expect("demo rows");
+        for (action, rows) in samples {
+            let mut output = if action.ends_with("get")
+                || action.starts_with("ops.")
+                || action == "workers.list"
+            {
+                rows[0].clone()
+            } else {
+                json!({})
+            };
+            output["items"] = Value::Array(rows);
+            assert!(store.insert(action, json!({"output":output})).is_none());
+        }
+    }
     store
 }
 
@@ -332,6 +436,35 @@ fn fnv1a(bytes: &[u8]) -> u64 {
     hash
 }
 
+/// Resolve catalog templates only against fictional references. No guest
+/// deep link uses parameters from the currently open route.
+pub fn sample_path(template: &str) -> String {
+    template
+        .split('/')
+        .map(|segment| match segment {
+            ":map_id" => "process-maps-813-1",
+            ":process_id" => "processes-813-1",
+            ":model_id" => "models-813-1",
+            ":eval_id" => "evals-813-1",
+            ":run_id" if template.starts_with("/evals/") => "baseline-813",
+            ":run_id" => "a1b2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+            ":id" if template.starts_with("/design/requirements/") => "requirements-813-1",
+            ":id" if template.starts_with("/meetings/") => "meetings-813-1",
+            ":board_id" => "access",
+            ":card_id" => "813",
+            ":project_id" => "meridian",
+            ":programme_id" => "22222222-2222-4222-8222-222222222222",
+            ":id" if template.starts_with("/storyboards/") => "onboarding",
+            ":id" if template.starts_with("/organisation/") => "lead",
+            ":tool" => "storyboard",
+            ":tab" => "cases",
+            parameter if parameter.starts_with(':') => "sample",
+            literal => literal,
+        })
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -399,6 +532,119 @@ mod tests {
         assert_eq!(after, before + 1, "publish grows the releases list by one");
 
         assert!(submit("unmodelled.action", &json!({})).is_err());
+    }
+
+    #[test]
+    fn missing_guest_references_never_substitute_another_record() {
+        for path in [
+            "/api/projects/wrong",
+            "/api/boards/wrong",
+            "/api/boards/wrong/cards?limit=200",
+            "/api/cards/wrong",
+        ] {
+            assert!(read_get(path).is_none(), "{path}");
+        }
+        for (action, key) in [
+            ("models.get", "model_id"),
+            ("cards.spec_get", "card_id"),
+            ("boards.get", "board_id"),
+            ("wbs.list", "project_id"),
+            ("programmes.get", "programme_id"),
+            ("meetings.get", "id"),
+            ("runs.get", "run_id"),
+        ] {
+            assert!(
+                read_for_route(action, &BTreeMap::from([(key.into(), "wrong".into())])).is_none(),
+                "{action}"
+            );
+        }
+    }
+
+    #[test]
+    fn guest_detail_and_related_lists_follow_selection_without_mutating_the_catalog() {
+        let catalog = read_output("models.list").unwrap();
+        for row in &catalog["output"]["items"].as_array().unwrap()[..2] {
+            let id = row["id"].as_str().unwrap();
+            let params = BTreeMap::from([("model_id".into(), id.into())]);
+            let detail = read_for_route("models.get", &params).unwrap();
+            assert_eq!(detail["output"]["id"], id);
+            assert_eq!(detail["output"]["items"], json!([row]));
+            let views = read_for_route("model_views.list", &params).unwrap();
+            assert_eq!(views["output"]["items"][0]["model_id"], id);
+        }
+        assert_eq!(read_output("models.list").unwrap(), catalog);
+        assert_eq!(
+            read_output("models.get").unwrap()["output"]["items"]
+                .as_array()
+                .unwrap()
+                .len(),
+            3
+        );
+    }
+
+    #[test]
+    fn guest_cards_filter_history_and_new_runs_can_be_opened() {
+        for id in ["813", "814"] {
+            let card = read_get(&format!("/api/cards/{id}")).unwrap();
+            assert_eq!(card["card"]["id"], id);
+            let params = BTreeMap::from([("card_id".into(), id.into())]);
+            let history = read_for_route("runs.list", &params).unwrap();
+            let rows = history["output"]["items"].as_array().unwrap();
+            assert!(!rows.is_empty());
+            assert!(rows.iter().all(|row| row["card_id"] == id));
+        }
+        let created = submit("runs.create", &json!({"card_id":"814"})).unwrap();
+        let params = BTreeMap::from([("run_id".into(), created["id"].as_str().unwrap().into())]);
+        let detail = read_for_route("runs.get", &params).unwrap();
+        assert_eq!(detail["output"]["run"], created);
+    }
+
+    #[test]
+    fn library_opens_each_screen_without_borrowing_tenant_ids() {
+        use crate::destinations::screens::{load, match_path};
+        let catalog = load();
+        for screen in &catalog {
+            let path = sample_path(&screen.path);
+            assert!(!path.contains(':'));
+            assert_eq!(match_path(&catalog, &path).unwrap().0.path, screen.path);
+            if screen.read_specs().is_empty() && path != "/search" {
+                assert!(brief::brief(&screen.path).is_some(), "{}", screen.path);
+            }
+        }
+    }
+
+    #[test]
+    fn every_catalog_read_has_a_local_record() {
+        use crate::destinations::screens::{load, match_path, resolve_path, row_value};
+        let catalog = load();
+        for screen in &catalog {
+            let path = sample_path(&screen.path);
+            let (_, params) = match_path(&catalog, &path).unwrap();
+            for read in screen.read_specs() {
+                let data = if read.is_action() {
+                    read_for_route(&read.action, &params).map(|v| v["output"].clone())
+                } else {
+                    read.get
+                        .as_deref()
+                        .and_then(|get| resolve_path(get, &params))
+                        .and_then(|path| read_get(&path))
+                }
+                .unwrap_or_else(|| panic!("missing {} {:?}", read.action, read.get));
+                let rows = read.table_rows(&data);
+                assert!(!rows.is_empty(), "{} {}", screen.path, read.action);
+                for column in &read.columns {
+                    assert!(
+                        rows.iter().any(|r| row_value(r, &column.key).is_some()),
+                        "{} {} {}",
+                        screen.path,
+                        read.action,
+                        column.key
+                    );
+                }
+            }
+        }
+        assert!(read_output("unknown.read").is_none());
+        assert!(read_get("/api/me").is_none());
     }
 
     /// The signed-out demo's contract with the catalog: every row a prospect route draws must

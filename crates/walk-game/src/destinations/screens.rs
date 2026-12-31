@@ -59,6 +59,17 @@ pub struct ReadSpec {
 }
 
 impl ReadSpec {
+    /// The project detail endpoint returns a project alongside related
+    /// collections. Keep the original payload for actions and drill-downs.
+    pub fn table_rows<'a>(&self, response: &'a Value) -> Vec<&'a Value> {
+        if self.get.as_deref() == Some("/api/projects/$project_id")
+            && let Some(project) = response.get("project").filter(|item| item.is_object())
+        {
+            return vec![project];
+        }
+        rows(response)
+    }
+
     /// Whether the read is an action invocation (as opposed to a literal GET).
     pub fn is_action(&self) -> bool {
         !self.action.is_empty()
@@ -843,6 +854,22 @@ mod tests {
         assert_eq!(human_bytes(512), "512 B");
         assert_eq!(human_bytes(2048), "2.0 KiB");
         assert_eq!(human_bytes(3 * 1024 * 1024), "3.0 MiB");
+    }
+
+    #[test]
+    fn project_table_and_search_share_the_scoped_record() {
+        let catalog = load();
+        let screen = catalog
+            .iter()
+            .find(|s| s.path == "/projects/:project_id")
+            .unwrap();
+        let project = json!({"name":"Delivery", "meta":{"phase":"Discovery"}});
+        let view = json!({"project":project, "boards":[{"name":"Private board"}]});
+        let read = &screen.reads[0];
+        assert_eq!(read.table_rows(&view), vec![&project]);
+        assert_eq!(read.table_rows(&project), vec![&project]);
+        assert_eq!(cell(read.table_rows(&view)[0], "meta.phase"), "Discovery");
+        assert_eq!(screen.reads[1].table_rows(&view), vec![&view]);
     }
 
     #[test]

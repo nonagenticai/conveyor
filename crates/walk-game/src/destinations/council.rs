@@ -16,6 +16,7 @@ use bevy::ui_widgets::Activate;
 use serde_json::{Value, json};
 use wasm_bindgen_futures::spawn_local;
 
+use crate::destinations::meetings::panel::briefing;
 use crate::destinations::state::{self, ReadStatus};
 use crate::model::council::{self, CouncilRow};
 use crate::platform::runtime;
@@ -39,7 +40,7 @@ const MINUTES: usize = 4;
 /// Read index of `/meetings/:id`: `meetings.get`.
 const MEETING: usize = 0;
 
-/// The most rows a section draws; the reads stay whole on the server.
+/// Limit the inline charts separately from the paged lists.
 const MAX_ROWS: usize = 20;
 
 /// One council read's load state out of the screen reads (denied, failed, ready).
@@ -399,7 +400,18 @@ fn navigate(path: &str) {
 }
 
 fn heading(commands: &mut Commands, parent: Entity, tokens: &Tokens, text: &str) {
-    style::spawn_line(commands, parent, tokens, TextRole::Subtitle, text);
+    let title = style::spawn_line(commands, parent, tokens, TextRole::Subtitle, text);
+    commands
+        .entity(title)
+        .insert((
+            UiKey::new(format!(
+                "council.section.{}",
+                text.to_ascii_lowercase().replace(' ', "-")
+            )),
+            TextColor(style::color(tokens.accent_secondary)),
+        ))
+        .entry::<Node>()
+        .and_modify(|mut n| n.margin.top = px(10.));
 }
 
 fn line(
@@ -410,21 +422,38 @@ fn line(
     text: impl Into<String>,
 ) -> Entity {
     let entity = style::spawn_line(commands, parent, tokens, TextRole::Body, text);
-    commands.entity(entity).insert(UiKey::new(key));
+    commands.entity(entity).insert((
+        UiKey::new(key),
+        TextLayout {
+            linebreak: LineBreak::WordOrCharacter,
+            ..default()
+        },
+    ));
     entity
 }
 
 fn column(commands: &mut Commands, parent: Entity, tokens: &Tokens) -> Entity {
-    let id = commands
-        .spawn(Node {
-            width: Val::Percent(100.0),
-            flex_direction: FlexDirection::Column,
-            row_gap: Val::Px(tokens.space[0]),
-            ..default()
-        })
-        .id();
-    commands.entity(parent).add_child(id);
-    id
+    let title = style::spawn_line(commands, parent, tokens, TextRole::Title, "Council");
+    commands
+        .entity(title)
+        .insert((UiKey::new("council.heading"), crate::look::DisplayFont));
+    let wall = briefing::panel(commands, parent, tokens, tokens.accent_secondary);
+    let links = briefing::row(commands, wall, tokens);
+    for (key, title) in [
+        ("decision-records", "Decisions"),
+        ("ladder-decisions", "Ladder"),
+        ("minutes", "Minutes"),
+    ] {
+        briefing::jump(
+            commands,
+            links,
+            tokens,
+            format!("council.jump.{key}"),
+            title,
+            format!("council.section.{key}"),
+        );
+    }
+    wall
 }
 
 fn row_node(commands: &mut Commands, parent: Entity, tokens: &Tokens) -> Entity {
@@ -451,15 +480,13 @@ fn draw_rows(
         line(commands, parent, tokens, &format!("{key}.empty"), empty);
         return;
     }
-    for (index, row) in rows.iter().take(MAX_ROWS).enumerate() {
-        line(
-            commands,
-            parent,
-            tokens,
-            &format!("{key}.{index}"),
-            row.line(),
-        );
-    }
+    briefing::records(
+        commands,
+        parent,
+        tokens,
+        key,
+        rows.iter().map(CouncilRow::line).collect(),
+    );
 }
 
 fn all_ladder(page: &Value) -> Vec<CouncilRow> {
@@ -591,7 +618,6 @@ fn load_rows_idle(
 /// Draws the Council overview on `/meetings`: the current council and the tenant's decision
 /// records, ladder decisions and published minutes from the screen's settled reads.
 pub(super) fn spawn_overview(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
-    line(commands, parent, tokens, "council.heading", "Council");
     let wall = column(commands, parent, tokens);
     heading(commands, wall, tokens, "Current council");
     match state::read_status(LIST) {
@@ -683,6 +709,67 @@ pub(super) fn spawn_overview(commands: &mut Commands, parent: Entity, tokens: &T
     );
 }
 
+/// Keep the stance totals scoped to one item. A recorded position is not
+/// a decision, and no majority, quorum or meeting result is inferred here.
+fn stance_breakdown(commands: &mut Commands, parent: Entity, tokens: &Tokens, detail: &Value) {
+    let (Some(agenda), Some(positions)) = (
+        detail.get("agenda").and_then(Value::as_array),
+        detail.get("positions").and_then(Value::as_array),
+    ) else {
+        return;
+    };
+    let mut by_item = BTreeMap::<&str, BTreeMap<&str, usize>>::new();
+    for position in positions {
+        let (Some(id), Some(stance)) = (
+            position.get("agenda_item_id").and_then(Value::as_str),
+            position.get("stance").and_then(Value::as_str),
+        ) else {
+            continue;
+        };
+        if !id.is_empty() && !stance.trim().is_empty() {
+            *by_item.entry(id).or_default().entry(stance).or_default() += 1;
+        }
+    }
+    if by_item.is_empty() {
+        return;
+    }
+    let chart = briefing::row(commands, parent, tokens);
+    for item in agenda.iter().take(MAX_ROWS) {
+        let Some(id) = item.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(tally) = by_item.remove(id) else {
+            continue;
+        };
+        let sequence = item
+            .get("sequence")
+            .and_then(Value::as_u64)
+            .map(|n| n.to_string())
+            .unwrap_or_else(|| council::short(id));
+        let mut labels = vec![format!("Item {sequence}")];
+        let mut parts = Vec::new();
+        for (stance, n) in tally {
+            let tint = match stance {
+                "approve" => tokens.success,
+                "approve_with_conditions" => tokens.sunset,
+                "reject" => tokens.danger,
+                "request_evidence" => tokens.accent_secondary,
+                _ => tokens.muted,
+            };
+            labels.push(format!("{}  {n}", stance.replace('_', " ")));
+            parts.push((n, tint));
+        }
+        briefing::meter(
+            commands,
+            chart,
+            tokens,
+            &format!("council.stances.{id}"),
+            labels.join(" · "),
+            &parts,
+        );
+    }
+}
+
 /// Draws the scoped Council view on `/meetings/:id`: the current meeting's agenda, seats,
 /// positions, decisions, minutes, record links and the chair controls.
 pub(super) fn spawn_meeting(
@@ -691,7 +778,6 @@ pub(super) fn spawn_meeting(
     tokens: &Tokens,
     forms: &mut Forms,
 ) {
-    line(commands, parent, tokens, "council.heading", "Council");
     let wall = column(commands, parent, tokens);
     let detail = match state::read_status(MEETING) {
         ReadStatus::Idle | ReadStatus::Loading => {
@@ -828,6 +914,29 @@ pub(super) fn spawn_meeting(
         council::role_line(own_seat.as_deref()),
     );
 
+    let chair_visible = council::is_chair(own_seat.as_deref())
+        && (runtime::granted("meetings.close") || runtime::granted("meetings.minutes_publish"));
+    let sections = briefing::row(commands, wall, tokens);
+    for (anchor, label) in [
+        ("agenda", "Agenda"),
+        ("seats", "Seats"),
+        ("recorded-positions", "Positions"),
+        ("records", "Card and decisions"),
+        ("chair-controls", "Chair controls"),
+    ] {
+        if anchor == "chair-controls" && !chair_visible {
+            continue;
+        }
+        briefing::jump(
+            commands,
+            sections,
+            tokens,
+            format!("council.jump.{anchor}"),
+            label,
+            format!("council.section.{anchor}"),
+        );
+    }
+
     heading(commands, wall, tokens, "Agenda");
     let agenda = council::agenda_rows(&detail);
     draw_rows(
@@ -849,6 +958,7 @@ pub(super) fn spawn_meeting(
         "No attendance is recorded.",
     );
     heading(commands, wall, tokens, "Recorded positions");
+    stance_breakdown(commands, wall, tokens, &detail);
     let positions = council::position_rows(&detail);
     draw_rows(
         commands,

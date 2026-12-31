@@ -14,6 +14,11 @@
 //! one with the shell's own words (`APPROVAL_REQUIRED`) before any request is sent. The
 //! submit is consumed by [`crate::destinations::plugin`] and sent through the platform bridge.
 
+mod navigator;
+pub(super) mod overview;
+pub(super) use navigator::sync as sync_navigator;
+mod records;
+
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
@@ -142,8 +147,12 @@ pub(in crate::destinations) fn sync(
     focus: Res<bevy::input_focus::InputFocus>,
     mut forms: ResMut<Forms>,
     mut preserved: Local<Preserved>,
+    windows: Query<&Window>,
+    scale: Res<UiScale>,
+    mut last_compact: Local<bool>,
     mut last: Local<(u64, usize, bool, &'static str, Option<String>)>,
 ) {
+    let compact = style::compact_viewport(&windows, &scale);
     let revision = state::revision();
     let manifest = runtime::manifest_len();
     let open = state::is_open();
@@ -160,7 +169,8 @@ pub(in crate::destinations) fn sync(
     let stale = existing.is_empty() && open
         || !existing.is_empty() && !open
         || *last != (revision, manifest, open, status, error.clone())
-        || theme.is_changed();
+        || theme.is_changed()
+        || compact != *last_compact;
     if !stale {
         return;
     }
@@ -183,6 +193,7 @@ pub(in crate::destinations) fn sync(
     {
         return;
     }
+    *last_compact = compact;
     *last = (revision, manifest, open, status, error);
     // The player's place, read before the panel is torn down. A rebuild onto a different
     // instance is a different screen and keeps nothing; onto the same one it keeps the scroll
@@ -195,7 +206,7 @@ pub(in crate::destinations) fn sync(
         open: path.clone(),
         ..Default::default()
     };
-    if preserved.keeps(path.as_deref()) {
+    if !door_moved && preserved.keeps(path.as_deref()) {
         // The tracker, not the live component: the wheel never bumps the revision that wakes
         // this sync, and a loading refetch clamps the ScrollArea to zero against the empty
         // table — the component at rebuild time is a clamp, not the player's place.
@@ -236,6 +247,7 @@ pub(in crate::destinations) fn sync(
         &mut forms,
         &preserved,
         kept_root.filter(|_| same_path),
+        compact,
     );
 }
 
@@ -353,6 +365,19 @@ fn drafts_of(
     drafts
 }
 
+pub(super) fn delivery_open() -> bool {
+    state::open_spec().is_some_and(|s| {
+        matches!(
+            s.path.as_str(),
+            "/portfolio"
+                | "/portfolio/:programme_id"
+                | "/programme"
+                | "/projects"
+                | "/projects/:project_id"
+        )
+    })
+}
+
 fn spawn(
     commands: &mut Commands,
     tokens: &Tokens,
@@ -360,11 +385,13 @@ fn spawn(
     forms: &mut Forms,
     preserved: &Preserved,
     kept_root: Option<Entity>,
+    compact: bool,
 ) {
     let root = kept_root.unwrap_or_else(|| {
         commands
             .spawn((
                 ScreenRoot,
+                crate::ui::render::widgets::scroll::CustomSurface,
                 bevy::ui_widgets::ScrollArea,
                 ScrollPosition(Vec2::new(0.0, preserved.scroll)),
                 bevy::input_focus::tab_navigation::TabIndex(0),
@@ -372,28 +399,43 @@ fn spawn(
                 GlobalZIndex(40),
                 Node {
                     position_type: PositionType::Absolute,
-                    left: Val::Px(24.0),
-                    right: Val::Px(24.0),
-                    top: Val::Px(65.0),
-                    bottom: Val::Px(20.0),
+                    left: px(0.),
+                    right: px(0.),
+                    top: px(0.),
+                    bottom: px(0.),
                     flex_direction: FlexDirection::Column,
-                    row_gap: Val::Px(tokens.space[2]),
-                    padding: UiRect::all(Val::Px(tokens.space[3])),
-                    border: UiRect::all(Val::Px(1.0)),
-                    border_radius: BorderRadius::all(Val::Px(tokens.radius)),
+                    row_gap: px(tokens.space[2]),
                     overflow: Overflow::scroll_y(),
                     ..default()
                 },
-                BackgroundColor(style::color(tokens.panel)),
+                BackgroundColor(navigator::surface(tokens)),
                 BorderColor::all(style::color(tokens.panel_border)),
             ))
             .id()
     });
 
+    // Keep the existing ScrollArea on resize and only change its insets.
+    let inset = if compact {
+        tokens.space[1]
+    } else {
+        tokens.space[4]
+    };
+    commands
+        .entity(root)
+        .insert(BackgroundColor(navigator::surface(tokens)))
+        .entry::<Node>()
+        .and_modify(move |mut n| {
+            n.padding = UiRect {
+                bottom: px(24.),
+                ..UiRect::horizontal(px(inset))
+            };
+        });
+    let runtime_desk = matches!(spec.path.as_str(), "/operations" | "/platform");
     let header = commands
         .spawn((
             Node {
                 flex_wrap: FlexWrap::Wrap,
+                flex_shrink: 0.,
                 row_gap: Val::Px(tokens.space[0]),
                 padding: UiRect::vertical(Val::Px(tokens.space[1])),
                 border: UiRect::bottom(Val::Px(1.0)),
@@ -406,11 +448,70 @@ fn spawn(
             // the player's place is lost before the refetch even starts (measured: the #2147
             // diagnostic trace, `dest.screen` 34 -> 0 inside the click window).
             bevy::ui::IgnoreScroll(BVec2::new(true, true)),
-            BackgroundColor(style::color(tokens.panel)),
+            BackgroundColor(navigator::surface(tokens)),
             GlobalZIndex(41),
         ))
         .id();
+    commands.entity(header).insert(UiKey::new("dest.header"));
     commands.entity(root).add_child(header);
+    let mast = commands
+        .spawn(Node {
+            width: if compact { percent(100.) } else { Val::Auto },
+            flex_grow: 1.,
+            flex_basis: if compact { percent(100.) } else { px(0.) },
+            min_width: px(0.),
+            column_gap: px(14.),
+            align_items: AlignItems::Center,
+            ..default()
+        })
+        .id();
+    commands.entity(header).add_child(mast);
+    if !compact {
+        let mark = commands
+            .spawn(Node {
+                column_gap: px(3.),
+                height: px(34.),
+                align_items: AlignItems::End,
+                flex_shrink: 0.,
+                ..default()
+            })
+            .id();
+        commands.entity(mast).add_child(mark);
+        for (height, tint) in [
+            (16., tokens.accent),
+            (33., tokens.sunset),
+            (24., tokens.accent_secondary),
+        ] {
+            let bar = commands
+                .spawn((
+                    Node {
+                        width: px(6.),
+                        height: px(height),
+                        border_radius: BorderRadius::all(px(2.)),
+                        ..default()
+                    },
+                    BackgroundColor(style::color(tint)),
+                ))
+                .id();
+            commands.entity(mark).add_child(bar);
+        }
+    }
+    let title = style::spawn_line(commands, mast, tokens, TextRole::Title, &spec.title);
+    commands.entity(title).insert((
+        UiKey::new("dest.title"),
+        crate::look::DisplayFont,
+        Node {
+            min_width: px(0.),
+            width: percent(100.),
+            flex_basis: px(0.),
+            flex_grow: 1.,
+            ..default()
+        },
+        TextLayout {
+            linebreak: LineBreak::WordBoundary,
+            ..default()
+        },
+    ));
     let close = button::spawn_button(
         commands,
         header,
@@ -440,9 +541,12 @@ fn spawn(
             kind: ButtonKind::Default,
         },
     );
-    commands
-        .entity(refresh)
-        .observe(|_: On<Activate>| state::refetch());
+    commands.entity(refresh).observe(|_: On<Activate>| {
+        if delivery_open() {
+            super::population::refresh();
+        }
+        state::refetch();
+    });
     // The wall switcher stays reachable from inside a destination: it carries the current
     // record scope to another operating wall without leaving the deep link (#3658).
     let walls = button::spawn_button(
@@ -465,24 +569,30 @@ fn spawn(
         },
     );
 
-    style::spawn_accent_rule(commands, root, tokens);
-
-    // The identity line: the census room, the owner and the route the player is on.
+    let sections = navigator::launcher(commands, header, tokens);
+    for button in [close, refresh, walls, sections] {
+        commands
+            .entity(button)
+            .entry::<Node>()
+            .and_modify(move |mut n| {
+                if compact {
+                    n.min_height = px(44.);
+                    n.flex_grow = 1.;
+                    n.padding = UiRect::all(px(6.));
+                }
+            });
+    }
     let identity = destination_line(spec, preserved.open.as_deref());
     let line = style::spawn_line(commands, root, tokens, TextRole::Eyebrow, identity);
-    commands.entity(line).insert(UiKey::new("dest.identity"));
-    let title = commands
-        .spawn(style::line_bundle(
-            tokens,
-            TextRole::Title,
-            spec.title.clone(),
-        ))
-        .id();
-    commands
-        .entity(title)
-        .insert((UiKey::new("dest.title"), crate::look::DisplayFont));
-    commands.entity(root).add_child(title);
-    if !spec.lede.is_empty() {
+    commands.entity(line).insert((
+        UiKey::new("dest.identity"),
+        TextColor(style::color(tokens.accent_secondary)),
+        TextLayout {
+            linebreak: LineBreak::WordOrCharacter,
+            ..default()
+        },
+    ));
+    if !runtime_desk && !spec.lede.is_empty() {
         style::spawn_line(
             commands,
             root,
@@ -510,58 +620,42 @@ fn spawn(
                 .insert(UiKey::new("dest.gate.booting"));
             return;
         }
-        runtime::Status::SignedOut => {
-            // A demo store can answer without a session, so the signed-out screen labels it as
-            // demo data and falls through to the note/reads/writes/console. When the demo cannot
-            // answer (the data is absent), the gate below is kept exactly: a hint, a sign-in
-            // button, and nothing else drawn from the un-signed-in store.
-            if state::is_demo() {
-                let line = style::spawn_line(
-                    commands,
-                    root,
-                    tokens,
-                    TextRole::Label,
-                    "Demo data — sign in for your tenant".to_string(),
-                );
-                commands.entity(line).insert(UiKey::new("dest.demo.label"));
-                let sign_in = button::spawn_button(
-                    commands,
-                    root,
-                    tokens,
-                    &ButtonSpec {
-                        key: "dest.signin".to_string(),
-                        label: "Sign in".to_string(),
-                        kind: ButtonKind::Ghost,
-                    },
-                );
-                commands.entity(sign_in).observe(|_: On<Activate>| {
-                    runtime::sign_in();
-                });
-            } else {
-                let line = style::spawn_line(
+        runtime::Status::SignedOut | runtime::Status::Error if state::is_demo() => {
+            let line = style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Label,
+                "Demo data — sign in for your tenant".to_string(),
+            );
+            commands.entity(line).insert(UiKey::new("dest.demo.label"));
+            let sign_in = button::spawn_button(
+                commands,
+                root,
+                tokens,
+                &ButtonSpec {
+                    key: "dest.signin".to_string(),
+                    label: "Sign in".to_string(),
+                    kind: ButtonKind::Ghost,
+                },
+            );
+            commands.entity(sign_in).observe(|_: On<Activate>| {
+                runtime::sign_in();
+            });
+            crate::shell::showcase::launcher(commands, root, tokens, "dest.showcase", &spec.path);
+            if let Some((title, example)) = super::demo::brief::brief(&spec.path) {
+                let card = overview::card(commands, root, tokens, tokens.accent_secondary);
+                style::spawn_line(commands, card, tokens, TextRole::Subtitle, title);
+                style::spawn_line(commands, card, tokens, TextRole::Body, example);
+            }
+            if status == runtime::Status::Error {
+                style::spawn_line(
                     commands,
                     root,
                     tokens,
                     TextRole::Hint,
-                    "Sign in to load this workspace.".to_string(),
+                    "Offline. Only local examples are available.",
                 );
-                commands
-                    .entity(line)
-                    .insert(UiKey::new("dest.gate.signed-out"));
-                let sign_in = button::spawn_button(
-                    commands,
-                    root,
-                    tokens,
-                    &ButtonSpec {
-                        key: "dest.signin".to_string(),
-                        label: "Sign in".to_string(),
-                        kind: ButtonKind::Ghost,
-                    },
-                );
-                commands.entity(sign_in).observe(|_: On<Activate>| {
-                    runtime::sign_in();
-                });
-                return;
             }
         }
         runtime::Status::TenantRequired => {
@@ -600,7 +694,7 @@ fn spawn(
             }
             return;
         }
-        runtime::Status::Error => {
+        runtime::Status::Error | runtime::Status::SignedOut => {
             let line = style::spawn_line(
                 commands,
                 root,
@@ -653,6 +747,8 @@ fn spawn(
         }
     }
 
+    overview::sources(commands, root, tokens);
+    super::programme::overview(commands, root, tokens, &spec.path);
     if let Some(note) = &spec.note {
         style::spawn_line(commands, root, tokens, TextRole::Body, note.clone());
     }
@@ -676,23 +772,23 @@ fn spawn(
     } else if spec.path == "/improve" || spec.path == "/evals/improvement" {
         // The Improve screen keeps its census reads, actions and write, and adds the Andon ->
         // coach -> Kata case chain and the Kata ledger (#3586 BGG.10).
+        super::improve::spawn(commands, root, tokens);
         if spec.write.is_some() {
             spawn_write(commands, root, tokens, spec, forms, preserved);
         }
         for (index, read) in spec.reads.iter().enumerate() {
-            spawn_read(commands, root, tokens, index, read);
+            spawn_read(commands, root, tokens, index, read, compact);
         }
-        super::improve::spawn(commands, root, tokens);
     } else if spec.path == "/design/adm" || spec.path == "/architecture" {
         // The Architecture wall (#3665 BGG.18-19): grouped phases, artefacts, contracts,
         // waivers, reviews, organisation and board records from the screen's settled reads.
         if spec.write.is_some() {
             spawn_write(commands, root, tokens, spec, forms, preserved);
         }
-        for (index, read) in spec.reads.iter().enumerate() {
-            spawn_read(commands, root, tokens, index, read);
-        }
         super::architecture::spawn(commands, root, tokens);
+        for (index, read) in spec.reads.iter().enumerate() {
+            spawn_read(commands, root, tokens, index, read, compact);
+        }
     } else if is_storyboard(&spec.path) {
         // The storyboard destination (conveyor#1839): the board library and one board's
         // ordered panels and voice-over. The catalog still owns the two reads
@@ -703,7 +799,7 @@ fn spawn(
         // The Council overview (#3675 BGG.25): the meetings list plus the decision records,
         // ladder decisions and published minutes from the screen's settled reads.
         for (index, read) in spec.reads.iter().enumerate() {
-            spawn_read(commands, root, tokens, index, read);
+            spawn_read(commands, root, tokens, index, read, compact);
         }
         super::council::spawn_overview(commands, root, tokens);
     } else if spec.path == "/meetings/:id" {
@@ -721,21 +817,20 @@ fn spawn(
             spawn_write(commands, root, tokens, spec, forms, preserved);
         }
         for (index, read) in spec.reads.iter().take(3).enumerate() {
-            spawn_read(commands, root, tokens, index, read);
+            spawn_read(commands, root, tokens, index, read, compact);
         }
         super::project_wall::spawn(commands, root, tokens);
     } else if spec.sections.is_empty() {
         // The v1 path: the primary write, the runtime rack chain where the screen carries its
         // reads, then the read blocks.
+        if runtime_desk {
+            super::rack_chain::spawn(commands, root, tokens, compact);
+        }
         if spec.write.is_some() {
             spawn_write(commands, root, tokens, spec, forms, preserved);
         }
-        if matches!(spec.path.as_str(), "/operations" | "/platform") {
-            // The runtime rack chain (#3683 BGG.26) over the screen's directly callable reads.
-            super::rack_chain::spawn(commands, root, tokens);
-        }
         for (index, read) in spec.reads.iter().enumerate() {
-            spawn_read(commands, root, tokens, index, read);
+            spawn_read(commands, root, tokens, index, read, compact);
         }
         // The portfolio and programme dashboards (#3672 BGG.20-21): the investment queue,
         // budget and capacity, timeline, benefits, metrics, stakeholders and organisation
@@ -751,7 +846,7 @@ fn spawn(
         for section in &spec.sections {
             match section {
                 screens::Section::Table(read) => {
-                    spawn_read(commands, root, tokens, index, read);
+                    spawn_read(commands, root, tokens, index, read, compact);
                     index += 1;
                 }
                 screens::Section::Board(board) => {
@@ -857,8 +952,9 @@ fn spawn_actions(
     // A row action opens the same form as a screen action, so the open form must draw even
     // when this screen has no screen-level actions of its own.
     if !available.is_empty() {
-        let row = commands.spawn(style::row_node(tokens)).id();
+        let row = commands.spawn(overview::wrapping_row(tokens)).id();
         commands.entity(root).add_child(row);
+        commands.entity(row).insert(UiKey::new("dest.actions"));
         for (index, action) in available {
             let control = button::spawn_button(
                 commands,
@@ -867,7 +963,11 @@ fn spawn_actions(
                 &ButtonSpec {
                     key: action_key(&action.action).to_string(),
                     label: action.label().to_string(),
-                    kind: ButtonKind::Default,
+                    kind: if action.destructive {
+                        ButtonKind::Danger
+                    } else {
+                        ButtonKind::Default
+                    },
                 },
             );
             commands
@@ -879,15 +979,16 @@ fn spawn_actions(
         return;
     };
     let key = action_key(&open.spec.action);
-    let section = commands
-        .spawn(Node {
-            width: Val::Percent(100.0),
-            flex_direction: FlexDirection::Column,
-            row_gap: Val::Px(tokens.space[1]),
-            ..default()
-        })
-        .id();
-    commands.entity(root).add_child(section);
+    let section = overview::card(
+        commands,
+        root,
+        tokens,
+        if open.form.destructive {
+            tokens.danger
+        } else {
+            tokens.accent
+        },
+    );
     style::spawn_line(
         commands,
         section,
@@ -895,6 +996,9 @@ fn spawn_actions(
         TextRole::Label,
         format!("Action · {}", open.spec.action),
     );
+    commands
+        .entity(section)
+        .insert(UiKey::new("dest.open_action"));
     let mut fields = open.form.fields.clone();
     if open.form.destructive {
         fields.push(state::approval_field());
@@ -973,7 +1077,7 @@ fn spawn_storyboard_planned(
 }
 
 fn spawn_storyboard_library(commands: &mut Commands, root: Entity, tokens: &Tokens) {
-    if !runtime::granted("storyboards.list") {
+    if !state::is_demo() && !runtime::granted("storyboards.list") {
         spawn_storyboard_planned(
             commands,
             root,
@@ -1116,7 +1220,7 @@ fn spawn_storyboard_detail(commands: &mut Commands, root: Entity, tokens: &Token
             dest: Some("/storyboards".to_string()),
         });
     });
-    if !runtime::granted("storyboards.get") {
+    if !state::is_demo() && !runtime::granted("storyboards.get") {
         spawn_storyboard_planned(
             commands,
             root,
@@ -1353,14 +1457,11 @@ fn destination_line(spec: &ScreenSpec, instance: Option<&str>) -> String {
     let route = instance
         .filter(|path| !path.is_empty())
         .unwrap_or(&spec.path);
-    let mut parts = vec![format!("Destination · {route}")];
+    let mut parts = vec!["GEMBA WALK".to_string()];
     if let Some(row) = row {
-        parts.push(format!("{} room", row.room));
-        parts.push(format!("owner {}", row.owner));
+        parts.push(row.room.to_uppercase());
     }
-    if let Some(level) = spec.level {
-        parts.push(format!("floor {level}"));
-    }
+    parts.push(route.to_owned());
     parts.join(" · ")
 }
 
@@ -1370,19 +1471,8 @@ fn spawn_read(
     tokens: &Tokens,
     index: usize,
     read: &screens::ReadSpec,
+    compact: bool,
 ) {
-    let block = commands
-        .spawn((
-            UiKey::new(format!("dest.read.{index}")),
-            Node {
-                width: Val::Percent(100.0),
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(tokens.space[1]),
-                ..default()
-            },
-        ))
-        .id();
-    commands.entity(root).add_child(block);
     let heading = if read.title.is_empty() {
         if read.is_action() {
             read.action.clone()
@@ -1392,9 +1482,11 @@ fn spawn_read(
     } else {
         read.title.clone()
     };
-    style::spawn_line(commands, block, tokens, TextRole::Label, heading.clone());
-
     let status = state::read_status(index);
+    let block = overview::read_card(commands, root, tokens, index, &heading, &status);
+    commands
+        .entity(block)
+        .insert(navigator::Source(index, heading.clone()));
     match status {
         ReadStatus::Idle => {
             style::spawn_line(commands, block, tokens, TextRole::Hint, "waiting…");
@@ -1418,10 +1510,7 @@ fn spawn_read(
                 block,
                 tokens,
                 TextRole::Hint,
-                format!(
-                    "not today: {} is not granted to this role, so no control is drawn",
-                    read.action
-                ),
+                format!("Your role does not grant {}.", read.action),
             );
         }
         ReadStatus::Failed(message) => {
@@ -1435,7 +1524,7 @@ fn spawn_read(
                 super::meetings::panel::spawn_list(commands, block, tokens, &value);
                 return;
             }
-            let rows = screens::rows(&value);
+            let rows = read.table_rows(&value);
             if rows.is_empty() {
                 style::spawn_line(
                     commands,
@@ -1459,15 +1548,11 @@ fn spawn_read(
                 }
                 return;
             }
-            let width = 100.0 / read.columns.len() as f32;
-            let columns: Vec<TableColumn> = read
-                .columns
-                .iter()
-                .map(|column| TableColumn {
-                    label: column.label.clone(),
-                    width,
-                })
-                .collect();
+            if rows.len() > 3 {
+                navigator::browse(commands, block, tokens, index);
+            }
+            let filters = overview::distribution(commands, block, tokens, index, read, &rows);
+            let columns = records::columns(read);
             let table_rows: Vec<TableRowSpec> = rows
                 .iter()
                 .take(MAX_ROWS)
@@ -1514,7 +1599,7 @@ fn spawn_read(
             let row_action = std::sync::Arc::new(move |row_index: usize, action_index: usize| {
                 state::row_action_open(index, row_index, action_index);
             }) as std::sync::Arc<dyn Fn(usize, usize) + Send + Sync>;
-            let (table, row_entities) = table::spawn_table(
+            let (table, row_entities) = records::spawn(
                 commands,
                 block,
                 tokens,
@@ -1527,8 +1612,9 @@ fn spawn_read(
                     row_actions,
                     on_row_action: Some(row_action),
                 },
+                compact,
             );
-            let _ = table;
+            overview::bind_filters(commands, filters, table, &row_entities);
             spawn_truncated(
                 commands,
                 block,
@@ -1576,40 +1662,21 @@ fn spawn_write(
     let Some(write) = &spec.write else {
         return;
     };
-    let section = commands
-        .spawn((
-            UiKey::new("dest.write"),
-            Node {
-                width: Val::Percent(100.0),
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(tokens.space[1]),
-                ..default()
-            },
-        ))
-        .id();
-    commands.entity(root).add_child(section);
-    style::spawn_line(
-        commands,
-        section,
-        tokens,
-        TextRole::Label,
-        format!("Write · {}", write.action),
-    );
-    // The demo answers the actions it models without a manifest, so the grant gate is the live
-    // path's own: a demo action the store does not model already says so in its describe.
     if !state::is_demo() && !runtime::granted(&write.action) {
-        style::spawn_line(
+        let notice = style::spawn_line(
             commands,
-            section,
+            root,
             tokens,
             TextRole::Hint,
-            format!(
-                "not today: {} is not granted to this role, so no control is drawn",
-                write.action
-            ),
+            format!("{} · Requires additional permissions", write.label),
         );
+        commands.entity(notice).insert(UiKey::new("dest.write"));
         return;
     }
+    let section = overview::card(commands, root, tokens, tokens.accent);
+    commands.entity(section).insert(UiKey::new("dest.write"));
+    style::spawn_line(commands, section, tokens, TextRole::Subtitle, &write.label);
+    style::spawn_line(commands, section, tokens, TextRole::Hint, &write.action);
     let Some(form_state) = state::write_form() else {
         return;
     };

@@ -380,6 +380,7 @@ test("the project wall shows the timeline, scenario and evidence rollup, done-wi
   await shellSignedIn(page);
   await openHash(page, `#/floor/4/dest/projects/${PROJECT}`);
   await waitNode(page, "pw.project");
+  await expect.poll(async () => (await snapshot(page)).texts["dest.read.0.table.row.0.cell.0"]).toBe("Conveyor delivery");
   await expect
     .poll(async () => (await snapshot(page)).texts["pw.project"])
     .toBe("Project: PRJ Conveyor delivery - closed");
@@ -413,6 +414,7 @@ test("the project wall shows the timeline, scenario and evidence rollup, done-wi
   await expect
     .poll(async () => (await snapshot(page)).texts["pw.spec.2.0"] ?? "")
     .toContain("card cccccccc - spec unavailable -");
+  await page.screenshot({ path: test.info().outputPath("project.png") });
   // Done without proof: only the accepted package with an unproven scenario is listed.
   await expect
     .poll(async () => (await snapshot(page)).texts["pw.unproven.0"])

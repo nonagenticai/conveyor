@@ -1,0 +1,503 @@
+{
+  "research.protocol_list": [
+    {
+      "id": "PRO-813",
+      "title": "Member sign-in and recovery",
+      "key": "meridian.access",
+      "status": "locked",
+      "updated_at": "2026-12-03T09:00:00Z"
+    },
+    {
+      "id": "PRO-814",
+      "title": "Shared device sign-out",
+      "key": "meridian.devices",
+      "status": "draft",
+      "updated_at": "2026-12-16T09:00:00Z"
+    }
+  ],
+  "research.protocol_get": [
+    {
+      "protocol": {
+        "id": "PRO-813",
+        "title": "Member sign-in and recovery",
+        "key": "meridian.access",
+        "status": "locked",
+        "updated_at": "2026-12-03T09:00:00Z"
+      },
+      "locked_version": {
+        "id": "PRO-813-v2",
+        "version_no": 2,
+        "status": "locked"
+      }
+    }
+  ],
+  "research.pack_list": [
+    {
+      "key": "access-pilot",
+      "name": "Member access pilot",
+      "installed_at": "2026-12-01T09:00:00Z"
+    },
+    {
+      "key": "session-audit",
+      "name": "Session review",
+      "installed_at": "2026-12-02T09:00:00Z"
+    }
+  ],
+  "research.pack_get": [
+    {
+      "key": "access-pilot",
+      "name": "Member access pilot",
+      "description": "Compare member sign-in outcomes across phone and desktop trials."
+    }
+  ],
+  "research.dedupe_list": [
+    {
+      "cluster_key": "same-login-trial",
+      "created_at": "2026-12-06T09:00:00Z"
+    },
+    {
+      "cluster_key": "repeated-interview",
+      "created_at": "2026-12-06T11:00:00Z"
+    }
+  ],
+  "research.dedupe_runs": [
+    {
+      "id": "DD-813",
+      "config_hash": "5ad1e731",
+      "candidate_count": 28,
+      "cluster_count": 2,
+      "created_at": "2026-12-06T12:00:00Z"
+    }
+  ],
+  "research.search_runs": [
+    {
+      "id": "SRC-813",
+      "hit_count": 28,
+      "source_count": 4,
+      "created_at": "2026-12-05T09:00:00Z"
+    },
+    {
+      "id": "SRC-812",
+      "hit_count": 12,
+      "source_count": 2,
+      "created_at": "2026-12-04T09:00:00Z"
+    }
+  ],
+  "research.search_run_get": [
+    {
+      "id": "SRC-813",
+      "hit_count": 28,
+      "source_count": 4,
+      "status": "completed"
+    }
+  ],
+  "research.screen_policy_get": [
+    {
+      "policy": {
+        "id": "dual-review",
+        "status": "active",
+        "reversible_audit": true
+      }
+    }
+  ],
+  "research.screen_queue": [
+    {
+      "assignment_id": "REV-17",
+      "source_id": "OBS-09",
+      "stage": "full_text",
+      "round_number": 1,
+      "reviewer_position_id": "reviewer-a",
+      "assignment_status": "completed",
+      "decision": "include"
+    },
+    {
+      "assignment_id": "REV-18",
+      "source_id": "OBS-09",
+      "stage": "full_text",
+      "round_number": 1,
+      "reviewer_position_id": "reviewer-b",
+      "assignment_status": "completed",
+      "decision": "exclude"
+    },
+    {
+      "assignment_id": "REV-19",
+      "source_id": "OBS-10",
+      "stage": "full_text",
+      "round_number": 1,
+      "reviewer_position_id": "reviewer-a",
+      "assignment_status": "pending",
+      "decision": "awaiting review"
+    }
+  ],
+  "research.screen_decisions": [
+    {
+      "source_id": "OBS-07",
+      "stage": "full_text",
+      "round_number": 1,
+      "blinded": true,
+      "decision": "include",
+      "reason_code": "matched_population"
+    },
+    {
+      "source_id": "OBS-08",
+      "stage": "full_text",
+      "round_number": 1,
+      "blinded": true,
+      "decision": "exclude",
+      "reason_code": "duplicate_trial"
+    }
+  ],
+  "research.screen_conflicts": [
+    {
+      "id": "CF-09",
+      "source_id": "OBS-09",
+      "stage": "full_text",
+      "status": "open",
+      "blinded": true
+    }
+  ],
+  "research.flow": [
+    {
+      "completed": false,
+      "content_hash": "ef18ae21"
+    }
+  ],
+  "research.screen_stages": [
+    {
+      "stage": "abstract",
+      "reviewers_required": 2,
+      "total": 26,
+      "decided": 26,
+      "pending": 0
+    },
+    {
+      "stage": "full_text",
+      "reviewers_required": 2,
+      "total": 14,
+      "decided": 10,
+      "pending": 4
+    }
+  ],
+  "research.reliability_compute": [
+    {
+      "kind": "binary",
+      "items": 10,
+      "raters": 2,
+      "agreement_rate": 0.9,
+      "cohen_kappa": 0.8,
+      "fleiss_kappa": 0.798,
+      "icc_1_1": 0.8
+    }
+  ],
+  "research.claim_list": [
+    {
+      "id": "CL-18",
+      "kind": "observation",
+      "statement": "In the pilot, 18 of 20 members signed in on their first attempt.",
+      "state": "accepted",
+      "interpretation_state": "reviewed",
+      "protocol_version_id": "PRO-813-v2"
+    },
+    {
+      "id": "CL-19",
+      "kind": "hypothesis",
+      "statement": "A clearer retry message may shorten recovery time.",
+      "state": "draft",
+      "interpretation_state": "pending",
+      "protocol_version_id": "PRO-813-v2"
+    }
+  ],
+  "research.claim_trace": [
+    {
+      "claim": {
+        "id": "CL-18",
+        "kind": "observation",
+        "statement": "In the pilot, 18 of 20 members signed in on their first attempt.",
+        "state": "accepted",
+        "interpretation_state": "reviewed",
+        "protocol_version_id": "PRO-813-v2"
+      },
+      "resolvable": true
+    }
+  ],
+  "research.evidence_list": [
+    {
+      "id": "EV-18",
+      "research_source_id": "OBS-07",
+      "document_id": "DOC-813",
+      "locator": "Table 2, first attempt",
+      "content_hash": "c649df31"
+    },
+    {
+      "id": "EV-19",
+      "research_source_id": "OBS-06",
+      "document_id": "DOC-814",
+      "locator": "Notes, retry prompts",
+      "content_hash": "fb843d14"
+    }
+  ],
+  "research.evidence_get": [
+    {
+      "id": "EV-18",
+      "research_source_id": "OBS-07",
+      "document_id": "DOC-813",
+      "locator": "Table 2, first attempt",
+      "content_hash": "c649df31"
+    }
+  ],
+  "research.observation_list": [
+    {
+      "id": "OBS-07",
+      "subject": "Member pilot",
+      "field": "first_attempt_success",
+      "state": "accepted"
+    },
+    {
+      "id": "OBS-06",
+      "subject": "Recovery trial",
+      "field": "retry_time",
+      "state": "accepted"
+    }
+  ],
+  "research.evidence_snapshot_list": [
+    {
+      "id": "SN-18",
+      "content_hash": "40cc30d9",
+      "member_count": 2,
+      "created_at": "2026-12-13T09:00:00Z"
+    }
+  ],
+  "research.evidence_snapshot_get": [
+    {
+      "id": "SN-18",
+      "content_hash": "40cc30d9",
+      "member_count": 2,
+      "created_at": "2026-12-13T09:00:00Z"
+    }
+  ],
+  "research.analysis_get": [
+    {
+      "run_id": "AN-18",
+      "spec_id": "first-attempt-rate",
+      "engine": "Meridian counts",
+      "engine_version": "1.2",
+      "result_hash": "17b6ac1d"
+    }
+  ],
+  "research.manifest_build": [
+    {
+      "run_id": "AN-18",
+      "protocol_version_id": "PRO-813-v2",
+      "snapshot_id": "SN-18",
+      "spec_id": "first-attempt-rate",
+      "result_hash": "17b6ac1d"
+    }
+  ],
+  "research.snapshot_verify": [
+    {
+      "run_id": "AN-18",
+      "snapshot_id": "SN-18",
+      "content_hash": "40cc30d9",
+      "verified": true
+    }
+  ],
+  "research.output_get": [
+    {
+      "output_id": "OUT-18",
+      "template_name": "Access pilot summary",
+      "status": "published",
+      "snapshot_hash": "40cc30d9"
+    }
+  ],
+  "research.import_get": [
+    {
+      "id": "BATCH-4",
+      "source_system": "Meridian pilot log",
+      "record_count": 30,
+      "imported_count": 28,
+      "quarantined_count": 2
+    }
+  ],
+  "research.quarantine_list": [
+    {
+      "id": "Q-01",
+      "status": "open",
+      "quarantine_reason": "Missing trial date",
+      "record_hash": "41ba9206"
+    },
+    {
+      "id": "Q-02",
+      "status": "open",
+      "quarantine_reason": "Unknown device class",
+      "record_hash": "d642af0b"
+    }
+  ],
+  "strategy.claim_research": [
+    {
+      "research_claim_id": "CL-18",
+      "kind": "observation",
+      "state": "accepted",
+      "relation": "supports",
+      "evidence_id": "EV-18"
+    }
+  ],
+  "strategy.brand_fact_research": [
+    {
+      "strategy_brand_fact_id": "BF-18",
+      "research_claim_id": "CL-18",
+      "kind": "observation",
+      "state": "accepted",
+      "relation": "supports"
+    }
+  ],
+  "strategy.claim_by_research": [
+    {
+      "id": "SC-18",
+      "set_title": "Meridian access",
+      "text": "In the pilot, 18 of 20 members signed in on their first attempt.",
+      "status": "approved",
+      "research_claim_state": "accepted",
+      "relation": "supports"
+    }
+  ],
+  "strategy.brand_fact_by_research": [
+    {
+      "id": "BF-18",
+      "set_title": "Meridian access",
+      "subject": "First-attempt sign-in rate in pilot",
+      "status": "approved",
+      "research_claim_state": "accepted",
+      "relation": "supports"
+    }
+  ],
+  "sdr.policy_get": [
+    {
+      "policy_key": "pilot-eligibility",
+      "qualification_threshold": 75,
+      "allowed_channels": [
+        "inbound",
+        "referral"
+      ],
+      "required_criteria": [
+        "opt_in",
+        "active_member"
+      ],
+      "no_outbound_send": true,
+      "version": 2
+    }
+  ],
+  "lead.handover_list": [
+    {
+      "handover_id": "HO-81",
+      "card_id": "CONTACT-17",
+      "score": 92,
+      "band": "high",
+      "address": "pilot@lighthouse.example",
+      "owner_id": "partner-team",
+      "created_at": "2026-12-19T09:00:00Z",
+      "source": "referral"
+    },
+    {
+      "handover_id": "HO-82",
+      "card_id": "CONTACT-21",
+      "score": 81,
+      "band": "qualified",
+      "address": "access@harbour.example",
+      "owner_id": "member-team",
+      "created_at": "2026-12-20T09:00:00Z",
+      "source": "inbound"
+    }
+  ],
+  "contact.links": [
+    {
+      "contact_card_id": "CONTACT-17",
+      "company_card_id": "Lighthouse Studio",
+      "relation": "employee",
+      "role_title": "Operations lead",
+      "is_primary": true
+    },
+    {
+      "contact_card_id": "CONTACT-21",
+      "company_card_id": "Harbour Labs",
+      "relation": "employee",
+      "role_title": "Identity specialist",
+      "is_primary": true
+    }
+  ],
+  "campaign.list": [
+    {
+      "id": "CAM-17",
+      "name": "Partner access pilot",
+      "status": "completed",
+      "strategy_set": {
+        "title": "Meridian access"
+      },
+      "programme": {
+        "name": "Meridian"
+      },
+      "lead_counts": {
+        "captured": 8,
+        "qualified": 3,
+        "handed_over": 1
+      }
+    },
+    {
+      "id": "CAM-21",
+      "name": "Member sign-in preview",
+      "status": "active",
+      "strategy_set": {
+        "title": "Meridian access"
+      },
+      "programme": {
+        "name": "Meridian"
+      },
+      "lead_counts": {
+        "captured": 12,
+        "qualified": 4,
+        "handed_over": 1
+      }
+    }
+  ],
+  "gtm.plan_list": [
+    {
+      "id": "GTM-813",
+      "title": "Meridian pilot rollout",
+      "subject": "Member authentication",
+      "status": "active",
+      "strategy_set_id": "SET-18",
+      "programme_id": "Meridian",
+      "project_id": "AUTH-813",
+      "version": 2
+    }
+  ],
+  "gtm.cadence_list": [
+    {
+      "name": "Monday pilot review",
+      "plan_id": "GTM-813",
+      "cron": "0 9 * * 1",
+      "enabled": true,
+      "next_run_at": "2027-01-04T09:00:00Z",
+      "last_run_at": "2026-12-28T09:00:00Z"
+    }
+  ],
+  "gtm.run_list": [
+    {
+      "status": "completed",
+      "current_stage": "review",
+      "procedure_key": "summarize_pilot",
+      "plan_id": "GTM-813",
+      "campaign_id": "CAM-21",
+      "started_at": "2026-12-28T09:00:00Z",
+      "completed_at": "2026-12-28T10:00:00Z"
+    },
+    {
+      "status": "completed",
+      "current_stage": "handover",
+      "procedure_key": "review_partners",
+      "plan_id": "GTM-813",
+      "campaign_id": "CAM-17",
+      "started_at": "2026-12-21T09:00:00Z",
+      "completed_at": "2026-12-21T10:00:00Z"
+    }
+  ]
+}

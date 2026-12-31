@@ -1,8 +1,11 @@
 //! Job history is fetched only on demand. Every request owns a fresh reply slot,
 //! so switching runs or closing a desk discards even a slow response.
+mod compare;
 mod discovery;
 mod ledger;
 mod result;
+mod trace;
+pub(super) mod visual;
 use std::sync::{Arc, Mutex};
 
 use bevy::prelude::*;
@@ -42,11 +45,13 @@ pub(super) struct History {
     runs: Vec<Run>,
     index: usize,
     cursors: Vec<String>,
+    call_status: Option<&'static str>,
     ledger_visible: bool,
     request: &'static str,
     reply: Reply,
     draft: Option<(String, bool)>,
     catalog: discovery::Catalog,
+    comparison: Option<compare::Pending>,
 }
 
 impl History {
@@ -56,6 +61,7 @@ impl History {
     }
 
     fn fetch(&mut self, action: &'static str, input: Value) {
+        self.comparison = None;
         self.request = action;
         self.reply = Reply::default();
         let reply = self.reply.clone();
@@ -83,6 +89,7 @@ impl History {
 
     fn select(&mut self, index: usize) {
         self.index = index;
+        self.call_status = None;
         self.cursors.clear();
         self.load_calls();
     }
@@ -92,10 +99,11 @@ impl History {
         if let Some(cursor) = self.cursors.last() {
             page["cursor"] = json!(cursor);
         }
-        self.fetch(
-            "tool_calls.list",
-            json!({"run_id":self.runs[self.index].id,"page":page}),
-        );
+        let mut input = json!({"run_id":self.runs[self.index].id,"page":page});
+        if let Some(status) = self.call_status {
+            input["status"] = json!(status);
+        }
+        self.fetch("tool_calls.list", input);
     }
 }
 
@@ -112,6 +120,7 @@ fn control(commands: &mut Commands, parent: Entity, t: &Tokens, key: &str, label
     );
     commands.entity(button).entry::<Node>().and_modify(|mut n| {
         n.min_height = Val::Px(44.);
+        n.padding = UiRect::axes(px(8.), px(5.));
     });
     button
 }
@@ -180,11 +189,13 @@ pub(super) fn open(
         runs: vec![],
         index: 0,
         cursors: vec![],
+        call_status: None,
         ledger_visible: false,
         request: "",
         reply: default(),
         draft: None,
         catalog: default(),
+        comparison: None,
     };
     if !history.current() {
         return;
@@ -197,11 +208,12 @@ pub(super) fn open(
         ModalSpec {
             key: KEY,
             title: format!("{name} · Job activity"),
-            width: 480.,
+            width: 570.,
         },
     );
     // Keep the underlying toolbox text from bleeding through the ledger.
     let panel = t.panel;
+    let padding = UiRect::all(px(t.space[3]));
     commands
         .entity(dialog)
         .insert((
@@ -210,23 +222,10 @@ pub(super) fn open(
             bevy::ui_widgets::ScrollArea,
         ))
         .entry::<Node>()
-        .and_modify(|mut node| node.overflow = Overflow::scroll_y());
-    let body = commands
-        .spawn(Node {
-            flex_direction: FlexDirection::Column,
-            row_gap: Val::Px(t.space[1]),
-            ..default()
-        })
-        .id();
-    commands.entity(dialog).add_child(body);
-    history.fetch("runs.list", json!({"limit":200}));
-    message(
-        commands,
-        body,
-        t,
-        "Checking the 200 most recent tenant runs...",
-    );
-    commands.entity(body).insert(history);
+        .and_modify(move |mut node| {
+            node.overflow = Overflow::scroll_y();
+            node.padding = padding;
+        });
     let back = control(
         commands,
         dialog,
@@ -243,6 +242,24 @@ pub(super) fn open(
             modal::close_modal(&mut commands, &mut stack, KEY);
         },
     );
+    let body = commands
+        .spawn(Node {
+            flex_shrink: 0.,
+            width: percent(100.),
+            flex_direction: FlexDirection::Column,
+            row_gap: Val::Px(t.space[1]),
+            ..default()
+        })
+        .id();
+    commands.entity(dialog).add_child(body);
+    history.fetch("runs.list", json!({"limit":200}));
+    message(
+        commands,
+        body,
+        t,
+        "Checking the 200 most recent tenant runs...",
+    );
+    commands.entity(body).insert(history);
 }
 
 fn message(commands: &mut Commands, body: Entity, t: &Tokens, line: &str) {
@@ -264,9 +281,11 @@ fn message(commands: &mut Commands, body: Entity, t: &Tokens, line: &str) {
 
 fn show_run(commands: &mut Commands, body: Entity, t: &Tokens, h: &History) {
     let run = &h.runs[h.index];
-    style::spawn_line(
+    let tone = visual::status(t, &run.status);
+    let summary = visual::inset(commands, body, t, tone);
+    let heading = style::spawn_line(
         commands,
-        body,
+        summary,
         t,
         TextRole::Eyebrow,
         format!(
@@ -276,9 +295,13 @@ fn show_run(commands: &mut Commands, body: Entity, t: &Tokens, h: &History) {
             run.status
         ),
     );
+    commands.entity(heading).insert((
+        TextColor(style::color(tone)),
+        UiKey::new("world.activity.selected"),
+    ));
     let label = style::spawn_line(
         commands,
-        body,
+        summary,
         t,
         TextRole::Body,
         format!(
@@ -292,6 +315,7 @@ fn show_run(commands: &mut Commands, body: Entity, t: &Tokens, h: &History) {
     commands
         .entity(label)
         .insert(UiKey::new("world.activity.run"));
+    visual::runs(commands, body, t, h);
     let row = row(commands, body, t);
     refresh(commands, body, row, t);
     for (key, label, index) in [
@@ -302,27 +326,11 @@ fn show_run(commands: &mut Commands, body: Entity, t: &Tokens, h: &History) {
             continue;
         };
         let nav = control(commands, row, t, key, label);
-        commands.entity(nav).observe(
-            move |_: On<Activate>,
-                  mut history: Query<&mut History>,
-                  mut commands: Commands,
-                  theme: Res<Theme>| {
-                if let Ok(mut h) = history.get_mut(body)
-                    && h.current()
-                {
-                    commands.entity(body).despawn_children();
-                    message(
-                        &mut commands,
-                        body,
-                        &theme.tokens,
-                        "Loading tool history...",
-                    );
-                    h.select(index);
-                }
-            },
-        );
+        select_run(commands, body, nav, index);
     }
+    compare::launcher(commands, body, row, t, h);
     if runtime::granted("runs.get") {
+        trace::launcher(commands, row, body, t);
         let open = control(commands, row, t, "detail", "Open run");
         let path = format!("/runs/{}", run.id);
         commands.entity(open).observe(
@@ -331,7 +339,10 @@ fn show_run(commands: &mut Commands, body: Entity, t: &Tokens, h: &History) {
                   mut stack: ResMut<ModalStack>,
                   mut pending: ResMut<PendingStationDestination>,
                   history: Query<&History>| {
-                if history.get(body).is_ok_and(History::current) {
+                if stack.top() == Some(KEY)
+                    && runtime::granted("runs.get")
+                    && history.get(body).is_ok_and(History::current)
+                {
                     modal::close_modal(&mut commands, &mut stack, KEY);
                     modal::close_modal(&mut commands, &mut stack, super::toolbox::KEY);
                     pending.0 = Some(path.clone());
@@ -340,6 +351,32 @@ fn show_run(commands: &mut Commands, body: Entity, t: &Tokens, h: &History) {
         );
     }
     discovery::launch(commands, body, t, h);
+}
+
+fn select_run(commands: &mut Commands, body: Entity, nav: Entity, index: usize) {
+    commands.entity(nav).observe(
+        move |_: On<Activate>,
+              mut history: Query<&mut History>,
+              mut commands: Commands,
+              stack: Res<ModalStack>,
+              theme: Res<Theme>| {
+            if let Ok(mut h) = history.get_mut(body)
+                && stack.top() == Some(KEY)
+                && h.current()
+                && runtime::granted("runs.list")
+                && index < h.runs.len()
+            {
+                commands.entity(body).despawn_children();
+                message(
+                    &mut commands,
+                    body,
+                    &theme.tokens,
+                    "Loading tool history...",
+                );
+                h.select(index);
+            }
+        },
+    );
 }
 
 fn row(commands: &mut Commands, parent: Entity, t: &Tokens) -> Entity {
@@ -422,8 +459,15 @@ fn prepare(
     h.draft = Some((tool.clone(), fields.is_some()));
 
     commands.entity(body).despawn_children();
+    ledger::return_to_run(commands, body, t);
+    let detail = visual::inset(commands, body, t, t.sunset);
+    style::spawn_line(commands, detail, t, TextRole::Eyebrow, "New tool call");
     let subject = format!("{}\nRun {}", tool, h.runs[h.index].id);
-    style::spawn_line(commands, body, t, TextRole::Label, subject);
+    let title = style::spawn_line(commands, detail, t, TextRole::Value, subject);
+    commands.entity(title).insert(TextLayout {
+        linebreak: LineBreak::WordOrCharacter,
+        ..default()
+    });
     if let Some(hint) = hint {
         let line = style::spawn_line(
             commands,
@@ -484,6 +528,10 @@ pub(super) fn sync(
     if !h.current()
         || !runtime::granted("runs.list")
         || h.ledger_visible && !runtime::granted("tool_calls.list")
+        || h.request == "runs.get" && !runtime::granted("runs.get")
+        || matches!(h.request, "tool_bindings.list" | "tools.list" | "tools.get")
+            && !(runtime::granted("tool_bindings.list") && runtime::granted("tools.list"))
+        || h.request == "tools.get" && !runtime::granted("tools.get")
         || (h.request == "tools.call" || h.draft.is_some()) && !runtime::granted("tools.call")
     {
         commands.entity(body).despawn_children().remove::<History>();
@@ -508,6 +556,7 @@ pub(super) fn sync(
         h.fetch("tools.call", input);
         return;
     }
+    compare::sync(&mut commands, t, &mut h);
     let response = h.reply.lock().unwrap().take();
     let Some(result) = response else { return };
     commands.entity(body).despawn_children();
@@ -521,6 +570,13 @@ pub(super) fn sync(
     if h.request == "runs.list" && result.is_err() {
         refresh(&mut commands, body, body, t);
     }
+    if matches!(
+        h.request,
+        "runs.get" | "tool_bindings.list" | "tools.list" | "tools.get"
+    ) && result.is_err()
+    {
+        ledger::return_to_run(&mut commands, body, t);
+    }
     let page = match result {
         Ok(value) => value,
         Err(reason) => {
@@ -529,6 +585,7 @@ pub(super) fn sync(
         }
     };
     match h.request {
+        "runs.get" => trace::receive(&mut commands, body, t, &h, page),
         "runs.list" => match activity::runs(page, &h.job) {
             Ok(runs) if runs.is_empty() => {
                 refresh(&mut commands, body, body, t);

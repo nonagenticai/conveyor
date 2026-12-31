@@ -70,6 +70,7 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
         ("Drag / Left or Right", "Orbit the camera"),
         ("Hold Z / X", "Magnify / switch shoulder"),
         ("C / tap view", "Hide controls / bring them back"),
+        ("Pinch / wheel", "Adjust zoom with controls hidden"),
         ("E / Esc", "Interact / close or cancel"),
         ("M / F3 / I", "Building map / directory / inbox"),
         ("Ctrl or Cmd + Shift + P", "Command search"),
@@ -181,6 +182,9 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
     let zoom_in = add("hud.zoom-in", "Zoom in  ]");
     let notices = add("controls.notices", "Notices");
     let clean = add("hud.clean", "Hide controls  C");
+    let orbit = add("hud.orbit", "Film orbit  B");
+    let lighting = add("hud.lighting", "Dusk / night  L");
+    let rain = add("hud.rain", "Rain  Y");
     let lab = add("hud.lab", "UI lab  F2");
 
     commands
@@ -216,15 +220,33 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
             }
         },
     );
-    commands.entity(clean).observe(
-        |_: On<Activate>,
-         mut commands: Commands,
-         mut stack: ResMut<ModalStack>,
-         mut view: ResMut<crate::world::CleanView>| {
-            modal::close_modal(&mut commands, &mut stack, KEY);
-            view.active = true;
-        },
-    );
+    for (button, weather) in [(lighting, false), (rain, true)] {
+        commands.entity(button).observe(
+            move |_: On<Activate>,
+                  mut commands: Commands,
+                  mut stack: ResMut<ModalStack>,
+                  mut lighting: ResMut<crate::world::lighting::Lighting>| {
+                modal::close_modal(&mut commands, &mut stack, KEY);
+                if weather {
+                    lighting.rain.toggle();
+                } else {
+                    lighting.night.toggle();
+                }
+            },
+        );
+    }
+    for (action, orbiting) in [(clean, false), (orbit, true)] {
+        commands.entity(action).observe(
+            move |_: On<Activate>,
+                  mut commands: Commands,
+                  mut stack: ResMut<ModalStack>,
+                  mut view: ResMut<crate::world::CleanView>| {
+                modal::close_modal(&mut commands, &mut stack, KEY);
+                view.active = true;
+                view.orbit = orbiting;
+            },
+        );
+    }
     commands.entity(lab).observe(
         |_: On<Activate>,
          mut commands: Commands,
@@ -247,7 +269,7 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
         },
     );
     for action in [
-        view, reset, contrast, zoom_out, zoom_in, notices, clean, lab, close,
+        view, reset, contrast, zoom_out, zoom_in, notices, clean, orbit, lighting, rain, lab, close,
     ] {
         commands
             .entity(action)

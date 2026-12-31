@@ -54,10 +54,15 @@ pub(crate) fn sync(
     windows: Query<&Window>,
     scale: Res<UiScale>,
     existing: Query<Entity, With<HudLayout>>,
-    mut last: Local<Option<(u32, bool, usize)>>,
+    mut last: Local<Option<(u32, bool, usize, bool)>>,
 ) {
     let narrow = style::compact_viewport(&windows, &scale);
-    let layout = (active.level, narrow, runtime::manifest_len());
+    let layout = (
+        active.level,
+        narrow,
+        runtime::manifest_len(),
+        runtime::demo_available(),
+    );
     if *last == Some(layout) && !theme.is_changed() && !existing.is_empty() {
         return;
     }
@@ -97,15 +102,47 @@ fn spawn(
         ))
         .id();
 
+    // On phones, reserve the top right for the identity panel. Flow the
+    // status and navigation rows below both cards so role actions can wrap.
+    let header = if narrow {
+        let header = commands
+            .spawn((
+                Pickable::IGNORE,
+                Node {
+                    position_type: PositionType::Absolute,
+                    top: px(16.),
+                    left: px(16.),
+                    right: px(16.),
+                    flex_direction: FlexDirection::Column,
+                    row_gap: px(6.),
+                    ..default()
+                },
+            ))
+            .id();
+        commands.entity(root).add_child(header);
+        header
+    } else {
+        root
+    };
     let location = commands
         .spawn((
             HudRoot,
             Pickable::IGNORE,
             Node {
-                position_type: PositionType::Absolute,
-                top: Val::Px(16.0),
-                left: Val::Px(16.0),
-                max_width: Val::Percent(if narrow { 90.0 } else { 51.0 }),
+                position_type: if narrow {
+                    PositionType::Relative
+                } else {
+                    PositionType::Absolute
+                },
+                top: if narrow { Val::Auto } else { px(16.) },
+                left: if narrow { Val::Auto } else { px(16.) },
+                margin: if narrow {
+                    UiRect::right(px(124.))
+                } else {
+                    default()
+                },
+                min_height: if narrow { px(81.) } else { Val::Auto },
+                max_width: if narrow { Val::Auto } else { percent(51.) },
                 flex_direction: FlexDirection::Column,
                 border: UiRect::all(Val::Px(1.0)),
                 border_radius: BorderRadius::all(Val::Px(tokens.radius)),
@@ -116,7 +153,7 @@ fn spawn(
             BorderColor::all(style::color(tokens.panel_border)),
         ))
         .id();
-    commands.entity(root).add_child(location);
+    commands.entity(header).add_child(location);
     style::spawn_accent_rule(commands, location, tokens);
     let plate = commands
         .spawn((
@@ -168,6 +205,17 @@ fn spawn(
         .spawn((
             Pickable::IGNORE,
             Node {
+                padding: if narrow {
+                    UiRect::horizontal(px(8.))
+                } else {
+                    default()
+                },
+                border_radius: BorderRadius::all(px(tokens.radius)),
+                justify_content: if narrow {
+                    JustifyContent::SpaceBetween
+                } else {
+                    default()
+                },
                 flex_direction: FlexDirection::Row,
                 flex_wrap: FlexWrap::Wrap,
                 align_items: AlignItems::Center,
@@ -177,7 +225,14 @@ fn spawn(
             },
         ))
         .id();
-    commands.entity(plate).add_child(status);
+    if narrow {
+        commands
+            .entity(status)
+            .insert(BackgroundColor(style::color(tokens.panel)));
+        commands.entity(header).add_child(status);
+    } else {
+        commands.entity(plate).add_child(status);
+    }
     label(
         commands,
         status,
@@ -261,8 +316,12 @@ fn spawn(
         Some(title) => format!("Role: {title}"),
         None => "Role: none".to_string(),
     };
-    label(commands, status, role_text, 12.0, tokens.accent_secondary)
-        .insert((UiKey::new("hud.role"), RoleLine));
+    if runtime::demo_available() {
+        super::showcase::launcher(commands, status, tokens, "hud.demo", "/");
+    } else {
+        label(commands, status, role_text, 12.0, tokens.accent_secondary)
+            .insert((UiKey::new("hud.role"), RoleLine));
+    }
     if runtime::granted("departments.list") || runtime::granted("positions.list") {
         let role_button = button::spawn_button(
             commands,
@@ -293,10 +352,13 @@ fn spawn(
         .spawn((
             Pickable::IGNORE,
             Node {
-                position_type: PositionType::Absolute,
-                top: Val::Px(if narrow { 156.0 } else { 16.0 }),
-                left: if narrow { Val::Px(16.0) } else { Val::Auto },
-                right: Val::Px(16.0),
+                position_type: if narrow {
+                    PositionType::Relative
+                } else {
+                    PositionType::Absolute
+                },
+                top: if narrow { Val::Auto } else { px(16.) },
+                right: if narrow { Val::Auto } else { px(16.) },
                 justify_content: if narrow {
                     JustifyContent::Start
                 } else {
@@ -309,7 +371,7 @@ fn spawn(
             },
         ))
         .id();
-    commands.entity(root).add_child(controls);
+    commands.entity(header).add_child(controls);
 
     let directory = button::spawn_button(
         commands,

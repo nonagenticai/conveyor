@@ -1003,7 +1003,10 @@ test("the work-package station opens its gallery with story, scenarios, readines
   await expect
     .poll(async () => (await snapshot(page)).texts["wp.evidence.0"])
     .toContain("run r1");
+  await expect.poll(async () => (await snapshot(page)).texts["wp.readiness"]).toBe("5 of 6 criteria met");
+  await expect.poll(async () => (await snapshot(page)).texts["wp.verification"]).toBe("1 of 1 scenarios verified");
   await waitNode(page, "wp.link.run.r1");
+  await page.screenshot({ path: test.info().outputPath("work-package.png") });
   // The evidence and links sit below the fold on the 720 px canvas: scroll the panel first.
   await page.mouse.move(640, 400);
   await page.mouse.wheel(0, 500);
@@ -1141,6 +1144,7 @@ test("an Andon case is followed through its coach inspection, linked Kata and re
   await expect
     .poll(async () => (await snapshot(page)).texts["improve.chain.cord.1"])
     .toContain("Released");
+  await page.screenshot({ path: test.info().outputPath("improve.png") });
   await clickNode(page, "improve.kata.open.0");
   await waitNode(page, "improve.kata.detail");
   await expect

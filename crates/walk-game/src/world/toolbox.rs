@@ -6,7 +6,7 @@ use bevy::ui_widgets::Activate;
 use serde_json::json;
 use wasm_bindgen_futures::spawn_local;
 
-use super::input::station_seat;
+use super::{activity::visual, input::station_seat};
 use crate::building::workstations;
 use crate::destinations::{plugin::PendingStationDestination, screens};
 use crate::platform::runtime;
@@ -15,18 +15,96 @@ use crate::ui::render::focus::UiKey;
 use crate::ui::render::style::{self, TextRole};
 use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
 use crate::ui::render::widgets::modal::{self, ModalSpec, ModalStack};
+use crate::ui::tokens::Tokens;
+use std::collections::BTreeMap;
 
 pub(super) const KEY: &str = "world.toolbox";
 
 /// Each modal owns its result slot. Late replies can't repaint another station.
-#[derive(Component, Default)]
+#[derive(Default)]
+struct GrantReport {
+    line: String,
+    effects: BTreeMap<String, usize>,
+    partial: bool,
+}
+
+impl GrantReport {
+    fn parse(binding: &str, page: serde_json::Value) -> Result<Self, serde_json::Error> {
+        let line = workstations::toolkit_summary(binding, page.clone())?;
+        let (grants, partial) = crate::model::activity::job_grants(page, binding)?;
+        let mut effects = BTreeMap::new();
+        for grant in grants {
+            *effects.entry(grant.effect_ceiling).or_default() += 1;
+        }
+        Ok(Self {
+            line,
+            effects,
+            partial,
+        })
+    }
+
+    fn draw(&self, commands: &mut Commands, parent: Entity, t: &Tokens) {
+        let total: usize = self.effects.values().sum();
+        if total == 0 {
+            return;
+        }
+        let track = commands
+            .spawn(Node {
+                width: percent(100.),
+                height: px(7.),
+                flex_shrink: 0.,
+                border_radius: BorderRadius::all(px(4.)),
+                overflow: Overflow::clip(),
+                ..default()
+            })
+            .id();
+        commands.entity(parent).add_child(track);
+        let mut labels = Vec::new();
+        for (effect, count) in &self.effects {
+            let tone = visual::effect(t, effect);
+            let section = commands
+                .spawn((
+                    Node {
+                        width: percent(100. * *count as f32 / total as f32),
+                        height: percent(100.),
+                        ..default()
+                    },
+                    BackgroundColor(style::color(tone)),
+                    Pickable::IGNORE,
+                ))
+                .id();
+            commands.entity(track).add_child(section);
+            labels.push(format!("{count} {effect}"));
+        }
+        let scope = if self.partial {
+            "First page"
+        } else {
+            "Enabled grants"
+        };
+        let text = style::spawn_line(
+            commands,
+            parent,
+            t,
+            TextRole::Hint,
+            format!("{scope} · {}", labels.join(" / ")),
+        );
+        commands
+            .entity(text)
+            .insert(UiKey::new("world.toolkits.effects"));
+    }
+}
+
+#[derive(Component)]
 pub(super) struct ToolkitRead {
     session: Option<(String, String)>,
-    result: Arc<Mutex<Option<String>>>,
+    room: String,
+    job: Option<String>,
+    chart: Entity,
+    result: Arc<Mutex<Option<GrantReport>>>,
 }
 
 impl ToolkitRead {
-    fn start(&self, room: &str) -> Result<&'static str, &'static str> {
+    fn start(&mut self, room: &str) -> Result<&'static str, &'static str> {
         let seat = station_seat(room)?;
         let binding = seat
             .binding_id
@@ -35,10 +113,11 @@ impl ToolkitRead {
         if !runtime::granted("tool_bindings.list") {
             return Err("Your role cannot view toolkit grants.");
         }
+        self.job = Some(binding.clone());
         let result = self.result.clone();
         let session = self.session.clone();
         spawn_local(async move {
-            if runtime::session_key() != session {
+            if runtime::session_key() != session || !runtime::granted("tool_bindings.list") {
                 return;
             }
             let response = runtime::invoke_action(
@@ -48,12 +127,14 @@ impl ToolkitRead {
                 None,
             )
             .await;
-            let line = match response {
-                Ok(page) => workstations::toolkit_summary(&binding, page)
-                    .unwrap_or_else(|_| "Unreadable toolkit list.".into()),
-                Err(problem) => problem.line(),
-            };
-            *result.lock().unwrap() = Some(line);
+            let report = response
+                .map_err(|problem| problem.line())
+                .and_then(|page| {
+                    GrantReport::parse(&binding, page)
+                        .map_err(|_| "Unreadable toolkit list.".into())
+                })
+                .unwrap_or_else(|line| GrantReport { line, ..default() });
+            *result.lock().unwrap() = Some(report);
         });
         Ok("Checking toolkit grants...")
     }
@@ -63,7 +144,9 @@ impl ToolkitRead {
 pub(super) struct ToolboxPanel;
 
 pub(super) fn sync(
-    mut lines: Query<(&ToolkitRead, &mut Text)>,
+    mut commands: Commands,
+    theme: Res<Theme>,
+    mut lines: Query<(Entity, &ToolkitRead, &mut Text)>,
     stack: Res<ModalStack>,
     mut panels: Query<&mut Visibility, With<ToolboxPanel>>,
     mut sheets: Query<&mut Visibility, (With<super::sheet::SheetRoot>, Without<ToolboxPanel>)>,
@@ -85,11 +168,19 @@ pub(super) fn sync(
         });
     }
 
-    for (read, mut text) in &mut lines {
-        if read.session != runtime::session_key() {
-            text.0 = "Session changed. Reopen this station.".into();
-        } else if let Some(line) = read.result.lock().unwrap().take() {
-            text.0 = line;
+    for (entity, read, mut text) in &mut lines {
+        if read.session != runtime::session_key()
+            || read.job.as_ref().is_some_and(|job| {
+                !runtime::granted("tool_bindings.list")
+                    || !station_seat(&read.room).is_ok_and(|s| s.binding_id.as_ref() == Some(job))
+            })
+        {
+            commands.entity(read.chart).despawn_children();
+            commands.entity(entity).remove::<ToolkitRead>();
+            text.0 = "Session, seat or grants changed. Reopen this station.".into();
+        } else if let Some(report) = read.result.lock().unwrap().take() {
+            report.draw(&mut commands, read.chart, &theme.tokens);
+            text.0 = report.line;
         }
     }
 }
@@ -112,10 +203,11 @@ pub(super) fn open(
         ModalSpec {
             key: KEY,
             title: format!("{name} · Tools"),
-            width: 440.,
+            width: 510.,
         },
     );
     let panel = tokens.panel;
+    let padding = UiRect::all(px(tokens.space[3]));
     commands
         .entity(dialog)
         .insert((
@@ -124,23 +216,43 @@ pub(super) fn open(
             bevy::ui_widgets::ScrollArea,
         ))
         .entry::<Node>()
-        .and_modify(|mut node| node.overflow = Overflow::scroll_y());
+        .and_modify(move |mut node| {
+            node.overflow = Overflow::scroll_y();
+            node.padding = padding;
+        });
+    let grants = visual::inset(commands, dialog, tokens, tokens.accent_secondary);
     style::spawn_line(
         commands,
-        dialog,
+        grants,
         tokens,
         TextRole::Eyebrow,
-        "Job toolkits · permission ceiling",
+        "Job toolkits · Permission ceiling",
     );
-    let read = ToolkitRead {
+    let chart = commands
+        .spawn(Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(4.),
+            ..default()
+        })
+        .id();
+    commands.entity(grants).add_child(chart);
+    let mut read = ToolkitRead {
         session: runtime::session_key(),
-        ..default()
+        room: room.to_owned(),
+        job: None,
+        chart,
+        result: default(),
     };
     let message = read.start(room).unwrap_or_else(|reason| reason);
-    let line = style::spawn_line(commands, dialog, tokens, TextRole::Body, message);
-    commands
-        .entity(line)
-        .insert((read, UiKey::new("world.toolkits")));
+    let line = style::spawn_line(commands, grants, tokens, TextRole::Body, message);
+    commands.entity(line).insert((
+        read,
+        UiKey::new("world.toolkits"),
+        TextLayout {
+            linebreak: LineBreak::WordOrCharacter,
+            ..default()
+        },
+    ));
     style::spawn_line(
         commands,
         dialog,
@@ -149,6 +261,14 @@ pub(super) fn open(
         "Related workspaces",
     );
     super::activity::launcher(commands, dialog, tokens, room, name);
+    let links = commands
+        .spawn(Node {
+            flex_wrap: FlexWrap::Wrap,
+            row_gap: px(tokens.space[1]),
+            ..style::row_node(tokens)
+        })
+        .id();
+    commands.entity(dialog).add_child(links);
     let peers = button::spawn_button(
         commands,
         dialog,
@@ -159,6 +279,10 @@ pub(super) fn open(
             kind: ButtonKind::Default,
         },
     );
+    commands
+        .entity(peers)
+        .entry::<Node>()
+        .and_modify(|mut n| n.min_height = px(44.));
     let source = room.to_owned();
     commands.entity(peers).observe(
         move |_: On<Activate>,
@@ -190,7 +314,7 @@ pub(super) fn open(
         let tools = path == "/tools";
         let button = button::spawn_button(
             commands,
-            dialog,
+            links,
             tokens,
             &ButtonSpec {
                 key: format!("world.workspace{path}"),
@@ -206,6 +330,10 @@ pub(super) fn open(
                 },
             },
         );
+        commands.entity(button).entry::<Node>().and_modify(|mut n| {
+            n.min_height = px(44.);
+            n.flex_grow = 1.;
+        });
         commands.entity(button).observe(
             move |_: On<Activate>,
                   mut commands: Commands,
@@ -226,6 +354,10 @@ pub(super) fn open(
             kind: ButtonKind::Ghost,
         },
     );
+    commands
+        .entity(back)
+        .entry::<Node>()
+        .and_modify(|mut n| n.min_height = px(44.));
     commands.entity(back).observe(
         |_: On<Activate>, mut commands: Commands, mut stack: ResMut<ModalStack>| {
             modal::close_modal(&mut commands, &mut stack, KEY);
@@ -277,21 +409,22 @@ fn open_peers(
         let Some(level) = building.level(peer.level) else {
             continue;
         };
+        let person = visual::inset(commands, dialog, t, t.accent_secondary);
         style::spawn_line(
             commands,
-            dialog,
+            person,
             t,
             TextRole::Subtitle,
             format!("{}   /   {}", level.code, peer.role),
         );
-        style::spawn_line(commands, dialog, t, TextRole::Hint, &peer.task);
+        style::spawn_line(commands, person, t, TextRole::Hint, &peer.task);
         if !walking {
-            style::spawn_line(commands, dialog, t, TextRole::Body, &peer.agent);
+            style::spawn_line(commands, person, t, TextRole::Body, &peer.agent);
             continue;
         }
         let visit = button::spawn_button(
             commands,
-            dialog,
+            person,
             t,
             &ButtonSpec {
                 key: format!("world.peer.{}", peer.id),
@@ -299,6 +432,10 @@ fn open_peers(
                 kind: ButtonKind::Primary,
             },
         );
+        commands
+            .entity(visit)
+            .entry::<Node>()
+            .and_modify(|mut n| n.min_height = px(44.));
         let (floor, id, name, code) = (
             peer.level,
             peer.id.clone(),
@@ -339,6 +476,10 @@ fn open_peers(
             kind: ButtonKind::Ghost,
         },
     );
+    commands
+        .entity(back)
+        .entry::<Node>()
+        .and_modify(|mut n| n.min_height = px(44.));
     commands.entity(back).observe(
         |_: On<Activate>, mut commands: Commands, mut stack: ResMut<ModalStack>| {
             modal::close_modal(&mut commands, &mut stack, PEERS)

@@ -1,5 +1,5 @@
 //! Local performance only. Neither a gesture nor a trip to a chair indicates job status.
-use super::collision::{Aabb2, COLLEAGUE_RADIUS, CollisionMap};
+use super::collision::{AVATAR_RADIUS, Aabb2, COLLEAGUE_RADIUS, CollisionMap};
 use super::navigation::Clearance;
 use super::seating::{PlayerSeat, SeatAssignment, SeatingPhase};
 use bevy_ecs::component::Component;
@@ -18,6 +18,7 @@ pub struct FloorRoutine {
     near_for: f32,
     greeted: bool,
     outing: Option<Outing>,
+    passing: Option<Passing>,
     next_walk: f32,
     trips: usize,
     desk_break: bool,
@@ -37,6 +38,7 @@ impl FloorRoutine {
             near_for: 0.,
             greeted: false,
             outing: None,
+            passing: None,
             next_walk: 0.6 + (seed % 8) as f32 * 0.72,
             trips: 0,
             desk_break: false,
@@ -68,6 +70,10 @@ impl FloorRoutine {
     pub fn resting_yaw(&self, seated: bool) -> f32 {
         if seated {
             return std::f32::consts::PI;
+        }
+        if let Some(pass) = &self.passing {
+            let direction = pass.origin - pass.aside;
+            return direction.x.atan2(direction.y);
         }
         if let Some(walk) = &self.outing {
             // Turn toward the next leg while the feet are planted.
@@ -125,6 +131,51 @@ impl FloorRoutine {
         if let Some(walk) = &self.outing {
             walk.reserve(traffic);
         }
+        if let Some(pass) = &self.passing {
+            traffic.reserve(pass.origin, pass.aside);
+        }
+    }
+
+    /// Keep normal walking approaches to a desk available for conversations.
+    /// A jogger can also ask someone standing at their station to make space.
+    pub fn passing(
+        &mut self,
+        position: &mut Vec2,
+        assignment: Option<&SeatAssignment>,
+        map: &CollisionMap,
+        traffic: &mut Traffic,
+        dt: f32,
+    ) -> bool {
+        if self.passing.is_none() {
+            if self.outing.is_none()
+                && (traffic.velocity.length_squared() < 2.1_f32.powi(2)
+                    || assignment.is_some_and(|seat| {
+                        !matches!(seat.phase, SeatingPhase::Standing | SeatingPhase::Assigned)
+                    }))
+            {
+                return false;
+            }
+            let Some(aside) = traffic.passing_space(self.home, *position, map) else {
+                return false;
+            };
+            self.pause_patrol();
+            traffic.reserve(*position, aside);
+            self.passing = Some(Passing {
+                origin: *position,
+                aside,
+                returning: false,
+                clear_for: 0.,
+            });
+        }
+        let pass = self.passing.as_mut().unwrap();
+        if pass.advance(position, traffic.visitor, dt) {
+            self.passing = None;
+        }
+        true
+    }
+
+    pub fn stepping_aside(&self) -> bool {
+        self.passing.is_some()
     }
 
     /// Keep a paused walk's place and reservations, but start from rest on release.
@@ -168,10 +219,13 @@ impl FloorRoutine {
                 return false;
             };
             let turn = traffic.extension(self.home, end, style, map);
+            let around =
+                turn.and_then(|corner| traffic.loop_back(self.home, end, corner, style, map));
             let walk = Outing {
                 home: self.home,
                 first: end,
                 turn,
+                around,
                 speed: 0.,
                 stop: 0.,
                 stage: Stage::Outbound,
@@ -193,8 +247,8 @@ impl FloorRoutine {
             walk.speed = 0.;
             (walk.stage, walk.stop) = match walk.stage {
                 Stage::Outbound if walk.turn.is_some() => (Stage::Across, 0.46),
-                Stage::Across => (Stage::Retrace, walk.linger),
-                Stage::Retrace => (Stage::Home, 0.38),
+                Stage::Across => (Stage::Return, walk.linger),
+                Stage::Return => (Stage::Home, 0.38),
                 Stage::Outbound => (Stage::Home, walk.linger),
                 Stage::Home => {
                     self.outing = None;
@@ -215,7 +269,7 @@ impl FloorRoutine {
 enum Stage {
     Outbound,
     Across,
-    Retrace,
+    Return,
     Home,
 }
 
@@ -223,6 +277,7 @@ struct Outing {
     home: Vec2,
     first: Vec2,
     turn: Option<Vec2>,
+    around: Option<Vec2>,
     stage: Stage,
     speed: f32,
     pace: f32,
@@ -235,8 +290,8 @@ impl Outing {
         match self.stage {
             Stage::Outbound => (self.home, self.first),
             Stage::Across => (self.first, self.turn.unwrap()),
-            Stage::Retrace => (self.turn.unwrap(), self.first),
-            Stage::Home => (self.first, self.home),
+            Stage::Return => (self.turn.unwrap(), self.around.unwrap_or(self.first)),
+            Stage::Home => (self.around.unwrap_or(self.first), self.home),
         }
     }
 
@@ -244,7 +299,58 @@ impl Outing {
         traffic.reserve(self.home, self.first);
         if let Some(end) = self.turn {
             traffic.reserve(self.first, end);
+            if let Some(corner) = self.around {
+                traffic.reserve(end, corner);
+                traffic.reserve(corner, self.home);
+            }
         }
+    }
+}
+
+/// A short detour while a visitor crosses the original route. Both the
+/// detour and the interrupted walk remain reserved through a conversation.
+struct Passing {
+    origin: Vec2,
+    aside: Vec2,
+    returning: bool,
+    clear_for: f32,
+}
+
+impl Passing {
+    fn advance(&mut self, position: &mut Vec2, visitor: Vec2, dt: f32) -> bool {
+        if *position == self.aside {
+            if visitor.distance(self.origin) < 1.65 {
+                self.clear_for = 0.;
+            } else {
+                self.clear_for += dt;
+            }
+            self.returning = self.clear_for >= 0.32;
+        }
+        let target = if self.returning {
+            self.origin
+        } else {
+            self.aside
+        };
+        let speed = if self.returning { 1.1 } else { 1.65 };
+        let delta = target - *position;
+        let next = if delta.length() <= dt * speed {
+            target
+        } else {
+            *position + delta.normalize_or_zero() * dt * speed
+        };
+        // The visitor may turn mid-pass. Check the swept step, not just
+        // the planned route, and allow separating motion at close range.
+        let step = next - *position;
+        let t = ((visitor - *position).dot(step) / step.length_squared().max(f32::EPSILON))
+            .clamp(0., 1.);
+        if t > 0. && visitor.distance(*position + step * t) < AVATAR_RADIUS + COLLEAGUE_RADIUS + 0.1
+        {
+            self.returning = !self.returning;
+            self.clear_for = 0.;
+            return false;
+        }
+        *position = next;
+        self.returning && *position == self.origin
     }
 }
 
@@ -254,12 +360,73 @@ impl Outing {
 pub struct Traffic {
     lanes: Vec<(Vec2, Aabb2)>,
     visitor: Vec2,
+    velocity: Vec2,
+    previous: Option<Vec2>,
+    sample_time: f32,
 }
 
 impl Traffic {
     pub fn reset(&mut self, visitor: Vec2) {
         self.lanes.clear();
         self.visitor = visitor;
+        self.velocity = Vec2::ZERO;
+        self.previous = None;
+        self.sample_time = 0.;
+    }
+
+    /// Sample several fixed simulation ticks together. A 120 Hz display
+    /// sees duplicate transforms between ticks, not alternating stops and runs.
+    pub fn track(&mut self, visitor: Vec2, dt: f32) {
+        self.lanes.clear();
+        self.visitor = visitor;
+        let previous = *self.previous.get_or_insert(visitor);
+        self.sample_time += dt;
+        let delta = visitor - previous;
+        if self.sample_time >= 0.05 || delta.length_squared() > 0.5 {
+            self.velocity = delta / self.sample_time.max(f32::EPSILON);
+            // Never project a teleport down the aisle.
+            if self.velocity.length_squared() > 4.5_f32.powi(2) {
+                self.velocity = Vec2::ZERO;
+            }
+            self.sample_time = 0.;
+            self.previous = Some(visitor);
+        }
+    }
+
+    fn passing_space(&self, home: Vec2, position: Vec2, map: &CollisionMap) -> Option<Vec2> {
+        let speed = self.velocity.length();
+        if speed < 0.85 {
+            return None;
+        }
+        let forward = self.velocity / speed;
+        let offset = position - self.visitor;
+        let ahead = offset.dot(forward);
+        let side = forward.perp();
+        let lateral = offset.dot(side);
+        if !(1.05..=1.1 + speed * 0.74).contains(&ahead) || lateral.abs() > 0.7 {
+            return None;
+        }
+        if map.solids.iter().any(|solid| {
+            solid
+                .segment_entry(self.visitor.to_array(), position.to_array())
+                .is_some()
+        }) {
+            return None;
+        }
+        let clear = Clearance::new(map, &[]);
+        let preferred = 1_f32.copysign(lateral);
+        for sign in [preferred, -preferred] {
+            let distance = 0.99 - sign * lateral;
+            // Do not cross in front of someone too close to finish the step.
+            if sign != preferred && ahead < speed * distance / 1.65 + 0.65 {
+                continue;
+            }
+            let aside = position + side * (sign * distance);
+            if self.open_lane(home, position, aside, &clear) && clear.connects(aside, position) {
+                return Some(aside);
+            }
+        }
+        None
     }
 
     fn reserve(&mut self, home: Vec2, end: Vec2) {
@@ -309,18 +476,41 @@ impl Traffic {
         None
     }
 
+    /// On some breaks take another aisle back. If a desk, a colleague's
+    /// return route or the visitor blocks either side, keep the retrace.
+    fn loop_back(
+        &self,
+        home: Vec2,
+        first: Vec2,
+        turn: Vec2,
+        style: usize,
+        map: &CollisionMap,
+    ) -> Option<Vec2> {
+        if style % 3 != 2 || (first - home).perp_dot(turn - first).abs() < 0.1 {
+            return None;
+        }
+        let clear = Clearance::new(map, &[]);
+        let corner = home + (turn - first);
+        (self.free(home, turn, corner, &clear) && self.free(home, corner, home, &clear))
+            .then_some(corner)
+    }
+
     fn free(&self, home: Vec2, from: Vec2, end: Vec2, clear: &Clearance<'_>) -> bool {
         let visitor = Aabb2::from_centre(self.visitor.x, self.visitor.y, 3.4, 3.4);
-        let crosses = |lane: Aabb2| {
-            lane.segment_entry(from.to_array(), end.to_array())
-                .is_some()
-        };
-        !crosses(visitor)
-            && clear.connects(from, end)
-            && self
-                .lanes
-                .iter()
-                .all(|&(other, lane)| other == home || !crosses(lane))
+        visitor
+            .segment_entry(from.to_array(), end.to_array())
+            .is_none()
+            && self.open_lane(home, from, end, clear)
+    }
+
+    fn open_lane(&self, home: Vec2, from: Vec2, end: Vec2, clear: &Clearance<'_>) -> bool {
+        clear.connects(from, end)
+            && self.lanes.iter().all(|&(other, lane)| {
+                other == home
+                    || lane
+                        .segment_entry(from.to_array(), end.to_array())
+                        .is_none()
+            })
     }
 }
 
@@ -328,6 +518,57 @@ impl Traffic {
 mod tests {
     use super::super::collision::Aabb2;
     use super::*;
+    #[test]
+    fn a_jogger_gets_room_then_the_colleague_returns_to_the_same_spot() {
+        let home = Vec2::new(-6., 4.);
+        let mut p = home;
+        let mut routine = FloorRoutine::new(home, 1);
+        let mut traffic = Traffic::default();
+        let map = CollisionMap::default();
+        let mut farthest = 0_f32;
+        for i in 0..80 {
+            let visitor = home + Vec2::Y * (-3.5 + i as f32 * 0.15);
+            traffic.track(visitor, 0.05);
+            routine.reserve(&mut traffic, None);
+            let before = p;
+            routine.passing(&mut p, None, &map, &mut traffic, 0.05);
+            assert!(p.distance(before) < 0.084);
+            assert!(p.distance(visitor) > AVATAR_RADIUS + COLLEAGUE_RADIUS);
+            farthest = farthest.max(p.distance(home));
+        }
+        assert!(farthest > 0.95);
+        assert!(!routine.stepping_aside());
+        assert_eq!(p, home);
+    }
+
+    #[test]
+    fn a_passing_step_cannot_enter_furniture_or_another_reserved_lane() {
+        let home = Vec2::new(-6., 4.);
+        let mut map = CollisionMap::default();
+        let mut traffic = Traffic::default();
+        traffic.track(home - Vec2::Y * 3.15, 0.05);
+        traffic.track(home - Vec2::Y * 3., 0.05);
+        map.add(Aabb2::from_centre(-7., 4., 0.5, 0.5));
+        assert!(traffic.passing_space(home, home, &map).unwrap().x > home.x);
+        traffic.reserve(home + Vec2::X, home + Vec2::X + Vec2::Y);
+        assert_eq!(traffic.passing_space(home, home, &map), None);
+    }
+
+    #[test]
+    fn the_loop_falls_back_to_retracing_when_the_return_aisle_is_busy() {
+        let home = Vec2::new(-8., 4.);
+        let first = home + Vec2::X * 3.;
+        let end = first + Vec2::Y * 2.;
+        let corner = home + Vec2::Y * 2.;
+        let mut traffic = Traffic::default();
+        let map = CollisionMap::default();
+        assert_eq!(traffic.loop_back(home, first, end, 2, &map), Some(corner));
+        traffic.reserve(corner - Vec2::X, corner + Vec2::X);
+        assert_eq!(traffic.loop_back(home, first, end, 2, &map), None);
+        traffic.reset(home + Vec2::Y);
+        assert_eq!(traffic.loop_back(home, first, end, 2, &map), None);
+    }
+
     #[test]
     fn one_wave_per_approach() {
         let mut r = FloorRoutine::new(Vec2::ZERO, 0);

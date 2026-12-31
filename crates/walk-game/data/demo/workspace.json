@@ -1,0 +1,14 @@
+{
+  "project":{"id":"meridian","key":"MER","name":"Meridian access","status":"active","meta":{"phase":"Pilot","evidence":"3 of 4 scenarios passed"},"boards":[{"id":"access","name":"Access delivery"}]},
+  "board":{"board":{"id":"access","project_id":"meridian","name":"Access delivery"},"lists":[
+    {"list":{"id":"ready","name":"Ready","wip_limit":3},"card_count":1},
+    {"list":{"id":"building","name":"In progress","wip_limit":1},"card_count":1},
+    {"list":{"id":"done","name":"Verified","wip_limit":4},"card_count":1}
+  ]},
+  "cards":[
+    {"id":"813","name":"User authentication","list_id":"building","card_type_code":"story","status":"active","version":3,"task_lists":[{"tasks":[{"name":"Locked account","done":true},{"name":"Verify sign-in","done":false,"status":"blocked","blocker":"Awaiting pilot review"}]}]},
+    {"id":"814","name":"Recovery guide","list_id":"ready","card_type_code":"task","status":"planned","version":1},
+    {"id":"812","name":"Access policy","list_id":"done","card_type_code":"task","status":"done","version":2}
+  ],
+  "issues":[{"number":813,"title":"Verify member sign-in","state":"open"},{"number":812,"title":"Approve access policy","state":"closed"}]
+}

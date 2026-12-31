@@ -272,6 +272,12 @@ fn render_cases(
                 return;
             }
             for (index, case) in cases.iter().enumerate() {
+                let parent = super::screen::overview::card(
+                    commands,
+                    parent,
+                    tokens,
+                    tokens.accent_secondary,
+                );
                 line(
                     commands,
                     parent,
@@ -358,6 +364,7 @@ fn render_ledger(
                 return;
             }
             for (index, row) in rows.iter().enumerate() {
+                let parent = super::screen::overview::card(commands, parent, tokens, tokens.sunset);
                 line(
                     commands,
                     parent,
@@ -703,7 +710,16 @@ fn line(
     key: &str,
     text: impl Into<String>,
 ) -> Entity {
-    let entity = style::spawn_line(commands, parent, tokens, TextRole::Body, text);
+    let role = if key.ends_with(".heading") {
+        TextRole::Eyebrow
+    } else {
+        TextRole::Body
+    };
+    let entity = style::spawn_line(commands, parent, tokens, role, text);
+    commands.entity(entity).insert(TextLayout {
+        linebreak: LineBreak::WordOrCharacter,
+        ..default()
+    });
     commands.entity(entity).insert(UiKey::new(key));
     entity
 }

@@ -84,11 +84,13 @@ pub const DYNAMIC_SLOTS: &[(f32, f32)] = &[
     (2.30, 3.60),
     (13.50, 3.60),
     (-8.90, 5.40),
-    (-3.30, 5.40),
+    // Offset the desk behind spawn so a player can pass the standing
+    // colleague at slot 1 and turn toward the chair from the cross aisle.
+    (-2.95, 5.70),
     (2.30, 5.40),
     (-8.90, 7.20),
-    (-3.30, 7.20),
-    (-0.50, 7.20),
+    (-3.30, 7.35),
+    (-0.50, 7.35),
     (2.30, 7.20),
     (-14.50, 9.00),
     (-8.90, 9.00),

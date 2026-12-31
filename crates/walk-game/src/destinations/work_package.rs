@@ -149,7 +149,26 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
         "wp.invest.heading",
         "Definition of ready · INVEST",
     );
+    let ready = invest.iter().filter(|row| row.met).count();
+    let criteria = super::screen::overview::card(
+        commands,
+        parent,
+        tokens,
+        if ready == invest.len() {
+            tokens.accent_secondary
+        } else {
+            tokens.sunset
+        },
+    );
+    line(
+        commands,
+        criteria,
+        tokens,
+        "wp.readiness",
+        format!("{ready} of {} criteria met", invest.len()),
+    );
     for row in &invest {
+        let parent = criteria;
         line(
             commands,
             parent,
@@ -176,7 +195,27 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
             "No acceptance scenarios are recorded for this package.",
         );
     }
+    if !scenarios.is_empty() {
+        let verified = scenarios.iter().filter(|s| s.verified).count();
+        line(
+            commands,
+            parent,
+            tokens,
+            "wp.verification",
+            format!("{verified} of {} scenarios verified", scenarios.len()),
+        );
+    }
     for (index, scenario) in scenarios.iter().enumerate() {
+        let parent = super::screen::overview::card(
+            commands,
+            parent,
+            tokens,
+            if scenario.verified {
+                tokens.accent_secondary
+            } else {
+                tokens.sunset
+            },
+        );
         line(
             commands,
             parent,
@@ -269,7 +308,16 @@ fn line(
     key: &str,
     text: impl Into<String>,
 ) -> Entity {
-    let entity = style::spawn_line(commands, parent, tokens, TextRole::Body, text);
+    let role = if key.ends_with(".heading") {
+        TextRole::Eyebrow
+    } else {
+        TextRole::Body
+    };
+    let entity = style::spawn_line(commands, parent, tokens, role, text);
+    commands.entity(entity).insert(TextLayout {
+        linebreak: LineBreak::WordOrCharacter,
+        ..default()
+    });
     commands.entity(entity).insert(UiKey::new(key));
     entity
 }

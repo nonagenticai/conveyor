@@ -9,6 +9,10 @@ pub struct Face {
     pub brow: f32,
     pub smile: f32,
     pub jaw: f32,
+    /// Positive values bring the corners together and forward; negative
+    /// values spread them. This is independent of smiling.
+    pub rounding: f32,
+    pub brow_tilt: f32,
 }
 
 impl Face {
@@ -86,7 +90,13 @@ impl Face {
         // as the mouth corners lift on the answering nod.
         let warmth = 0.72 + 0.28 * character;
         let smile = 0.19 + 0.61 * pulse(turn, 0., 2.) + 0.62 * acknowledge;
+        // Shape the corners slightly ahead of each syllable. Suppress the
+        // spread on a broad smile to keep the cheeks within the skin.
+        let rounded = (turn * (12. + character * 3.) + 0.65).sin();
+        let rounding = attention * phrase * rounded * (0.65 + 0.35 * syllable);
         Self {
+            rounding,
+            brow_tilt: sign * (0.035 * attention * listen + 0.018 * greeting),
             glance: glance + Vec2::Y * (0.085 * glance_down * attention),
             blink,
             jaw: phrase * syllable * attention,
@@ -170,6 +180,21 @@ mod tests {
             gaze.advance(Vec2::ZERO, 0., 1.);
             assert!(face.eye(&gaze, 1.).length() < 0.001);
         }
+    }
+
+    #[test]
+    fn mouth_changes_shape_during_speech_and_relaxes_while_listening() {
+        let host = |t| Face::sample(t, 12, 0., 1., t, false);
+        let mut range = [0_f32; 2];
+        for i in 0..150 {
+            let face = host(i as f32 / 100.);
+            range[0] = range[0].min(face.rounding);
+            range[1] = range[1].max(face.rounding);
+        }
+        assert!(range[0] < -0.3 && range[1] > 0.3);
+        let listener = host(7.);
+        assert_eq!(listener.rounding, 0.);
+        assert!(listener.brow_tilt.abs() > 0.02);
     }
 
     #[test]

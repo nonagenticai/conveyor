@@ -20,7 +20,7 @@ const writes = [
 
 type Rect = [number, number, number, number];
 type ActionInput = Record<string, unknown>;
-type Ui = { nodes: Record<string, Rect>; texts: Record<string, string> };
+type Ui = { nodes: Record<string, Rect>; texts: Record<string, string>; values: Record<string, string> };
 type Game = { ui: () => Ui };
 
 // The wasm boots and streams its models before the first published frame; clicking or reading
@@ -57,7 +57,7 @@ async function signIn(page: Page) {
 
 function ui(page: Page): Promise<Ui> {
   return page.evaluate(() => (window as unknown as {__walkGame?: Game }).__walkGame?.ui()
-    ?? { nodes: {}, texts: {} });
+    ?? { nodes: {}, texts: {}, values: {} });
 }
 
 async function click(page: Page, key: string) {
@@ -384,6 +384,7 @@ test("the seated player drives the meeting: agenda, position and minutes", async
   await page.keyboard.type("c9");
   await click(page, "dest.meeting.agenda.submit");
   await text(page, "dest.meeting.outcome", "Agenda item added.");
+  await page.screenshot({ path: test.info().outputPath("meeting.png") });
   await click(page, "dest.meeting.item.item1.position");
   await click(page, "dest.meeting.position.stance.option.0"); // approve
   await click(page, "dest.meeting.position.rationale");

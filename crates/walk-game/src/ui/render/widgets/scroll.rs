@@ -95,12 +95,21 @@ pub(crate) fn keyboard_scroll(
     position.0.y = (position.0.y + delta).clamp(0.0, max);
 }
 
-/// Paints the scroll surface and the focus ring.
+/// The owner supplies its own surface, including when the theme changes.
+#[derive(Component)]
+pub(crate) struct CustomSurface;
+
+/// Paint default scroll fields without replacing full-screen workstation backgrounds.
+#[allow(clippy::type_complexity)]
 pub(crate) fn paint(
     theme: Res<Theme>,
     mut areas: Query<
         &mut BackgroundColor,
-        (With<ScrollArea>, Without<bevy::ui_widgets::ModalDialog>),
+        (
+            With<ScrollArea>,
+            Without<bevy::ui_widgets::ModalDialog>,
+            Without<CustomSurface>,
+        ),
     >,
 ) {
     for mut background in &mut areas {

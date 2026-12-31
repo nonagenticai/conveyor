@@ -18,9 +18,11 @@ pub(crate) mod lift_panel;
 pub(crate) mod map;
 pub(crate) mod messages;
 pub mod palette;
+pub(crate) mod portfolio;
 mod radar;
 pub(crate) mod role;
 mod settings;
+pub(crate) mod showcase;
 pub(crate) mod walls;
 
 use bevy::input::ButtonState;
@@ -58,9 +60,13 @@ pub struct ShellPlugin;
 impl Plugin for ShellPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<PendingRoom>()
+            .init_resource::<showcase::Showcase>()
+            .add_systems(Update, showcase::sync)
             .init_resource::<palette::PaletteState>()
             .init_resource::<palette::PaletteEntries>()
             .init_resource::<directory::DirectoryState>()
+            .init_resource::<portfolio::PortfolioPanelState>()
+            .add_systems(Update, portfolio::sync)
             .init_resource::<Round>()
             .add_systems(Startup, restore_round)
             .add_systems(Last, save_round)
@@ -136,7 +142,11 @@ fn apply_pending_room(
 #[allow(clippy::too_many_arguments)]
 fn shortcuts(
     mut input: MessageReader<KeyboardInput>,
-    (mut held, mut clean): (ResMut<ShellKeys>, ResMut<crate::world::CleanView>),
+    (mut held, mut clean, mut lighting): (
+        ResMut<ShellKeys>,
+        ResMut<crate::world::CleanView>,
+        ResMut<crate::world::lighting::Lighting>,
+    ),
     capture: Res<KeyboardCapture>,
     mut commands: Commands,
     theme: Res<Theme>,
@@ -193,7 +203,13 @@ fn shortcuts(
                 KeyCode::KeyI => {
                     inbox::toggle(&mut commands, &theme.tokens, &mut stack, &mut inbox_panel)
                 }
+                KeyCode::KeyL => lighting.night.toggle(),
+                KeyCode::KeyY => lighting.rain.toggle(),
                 KeyCode::KeyC => clean.active = !clean.active,
+                KeyCode::KeyB => {
+                    clean.active = true;
+                    clean.orbit = !clean.orbit;
+                }
                 KeyCode::KeyF => lift_panel.requested = true,
                 KeyCode::KeyM => map_state.requested = true,
                 _ => {}

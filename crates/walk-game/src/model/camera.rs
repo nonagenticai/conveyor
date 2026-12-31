@@ -9,10 +9,87 @@ use super::{
 use crate::building::{StationKind, station_collider_size};
 use bevy_math::Vec3;
 
+/// Lead a runner into the open side of the frame. Only measured motion
+/// contributes, so pushing against a wall returns to the standing shot.
+#[derive(Default)]
+pub struct RunShot {
+    pub width: f32,
+    pub lead: f32,
+}
+
+impl RunShot {
+    pub fn advance(&mut self, speed: f32, lateral: f32, dt: f32) {
+        use super::locomotion::{JOG_SPEED, WALK_SPEED};
+        let run = ((speed - WALK_SPEED) / (JOG_SPEED - WALK_SPEED)).clamp(0., 1.);
+        let ease = 1. - (-6. * dt).exp();
+        self.width += (run - self.width) * ease;
+        self.lead += (run * lateral.clamp(-1., 1.) - self.lead) * ease;
+    }
+}
+
+/// A continuous orbit composed relative to the actor, so the portrait is
+/// always on the face even when a guided walk turns a corner. Filter the
+/// two projections separately to avoid a discontinuity at ±π.
+#[derive(Default)]
+pub struct FilmShot {
+    pub weight: f32,
+    front: f32,
+    profile: f32,
+}
+
+impl FilmShot {
+    pub fn advance(&mut self, active: bool, facing: f32, lateral: f32, dt: f32) {
+        let target = f32::from(active);
+        let rate = if active { 3.2 } else { 6.5 };
+        self.weight += (target - self.weight) * (1. - (-rate * dt).exp());
+        if (target - self.weight).abs() < 0.001 {
+            self.weight = target;
+        }
+        let ease = if self.weight == 0. {
+            1.
+        } else {
+            1. - (-3.5 * dt).exp()
+        };
+        self.front += (facing.clamp(-1., 1.) - self.front) * ease;
+        self.profile += (lateral.clamp(-1., 1.) - self.profile) * ease;
+    }
+
+    /// Start above the shoulders for the room reveal, pass at eye level,
+    /// then push in just below the eyeline as the face turns into view.
+    pub fn distance(&self, user_distance: f32) -> f32 {
+        3.15 - 0.75 * self.front + (user_distance - 3.4).clamp(-0.45, 0.85)
+    }
+
+    pub fn pitch(&self) -> f32 {
+        0.10 - 0.16 * self.front
+    }
+
+    /// The aim point moves up while tightening. Keep the nose room in
+    /// proportion to the projected frame, not a fixed world-space offset.
+    pub fn composition(&self, reach: f32, aspect: f32, zoom: f32) -> (f32, f32, f32) {
+        let portrait = (1.1 - aspect).clamp(0., 0.65);
+        let face = self.front.max(0.);
+        let height = 1.03 + 0.22 * face;
+        let height = height + (1.47 - height) * zoom;
+        // Tight clearances need the widest available lens. Use the actual
+        // collision-limited distance to avoid cropping through a shoulder.
+        let half_height = 1.33 - 0.48 * self.front + 0.19 * portrait;
+        let degrees = (2. * (half_height / reach.max(0.1)).atan())
+            .to_degrees()
+            .clamp(32., 55.);
+        let half_width = reach * (degrees.to_radians() * 0.5).tan() * aspect.min(1.85);
+        let lead = self.profile * half_width * 0.28 * (1. - 0.68 * zoom);
+        (height, lead, degrees)
+    }
+}
+
 /// Optical magnification and shoulder travel are independent of boom length.
 /// Scale angular input by the same ratio as the perspective projection.
 pub struct Framing {
+    /// Remains composed while the user pauses the film pan.
+    pub film: bool,
     magnification: f32,
+    clean_zoom: f32,
     side: f32,
     left: bool,
 }
@@ -22,7 +99,9 @@ const MAGNIFICATION: f32 = 2.4;
 impl Default for Framing {
     fn default() -> Self {
         Self {
+            film: false,
             magnification: 1.,
+            clean_zoom: 1.,
             side: 1.,
             left: false,
         }
@@ -30,6 +109,16 @@ impl Default for Framing {
 }
 
 impl Framing {
+    /// Optical zoom in HUD-free view. Logarithmic steps compose across
+    /// frames, so two small spreads have the same effect as one large one.
+    pub fn adjust_lens(&mut self, clean: bool, log_ratio: f32) {
+        self.clean_zoom = if clean {
+            (self.clean_zoom * log_ratio.exp()).clamp(1., MAGNIFICATION)
+        } else {
+            1.
+        };
+    }
+
     pub fn swap(&mut self) {
         self.left = !self.left;
     }
@@ -43,7 +132,7 @@ impl Framing {
         };
         approach(
             &mut self.magnification,
-            if held { MAGNIFICATION } else { 1. },
+            if held { MAGNIFICATION } else { self.clean_zoom },
             13.,
         );
         approach(&mut self.side, if self.left { -1. } else { 1. }, 10.);
@@ -323,6 +412,22 @@ pub fn clear_reach_lifts(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn run_shot_tracks_both_directions_and_settles_at_walk_speed() {
+        use super::super::locomotion::{JOG_SPEED, WALK_SPEED};
+        let mut shot = RunShot::default();
+        for direction in [-1., 1.] {
+            for _ in 0..60 {
+                shot.advance(JOG_SPEED, direction, 1. / 60.);
+            }
+            assert!(shot.width > 0.99 && shot.lead * direction > 0.99);
+        }
+        for _ in 0..30 {
+            shot.advance(WALK_SPEED, 1., 1. / 30.);
+        }
+        assert!(shot.width < 0.01 && shot.lead.abs() < 0.01);
+    }
     use crate::model::traversal::{LIFT_DOOR, LIFT_X};
     #[test]
     fn lens_preserves_screen_speed_and_returns_to_the_original_view() {
@@ -336,6 +441,33 @@ mod tests {
         assert_eq!(frame.fov(17.), 17_f32.to_radians());
         frame.advance(false, 1.);
         assert_eq!(frame.sensitivity(), 1.);
+    }
+
+    #[test]
+    fn film_lens_holds_after_release_and_resets_on_exit() {
+        let mut frame = Framing::default();
+        for _ in 0..2 {
+            frame.adjust_lens(true, 2_f32.ln() / 2.);
+        }
+        frame.advance(false, 1.);
+        assert!((frame.sensitivity() - 0.5).abs() < 1e-5);
+        frame.advance(true, 1.);
+        assert_eq!(frame.zoom_weight(), 1.);
+        frame.advance(false, 1.);
+        assert!((frame.sensitivity() - 0.5).abs() < 1e-5);
+        frame.adjust_lens(false, 0.);
+        frame.advance(false, 1.);
+        assert_eq!(frame.zoom_weight(), 0.);
+    }
+
+    #[test]
+    fn film_lens_clamps_and_reverses_immediately() {
+        let mut frame = Framing::default();
+        for (step, weight) in [(10., 1.), (-10., 0.), (10., 1.)] {
+            frame.adjust_lens(true, step);
+            frame.advance(false, 1.);
+            assert_eq!(frame.zoom_weight(), weight);
+        }
     }
 
     #[test]

@@ -2,48 +2,72 @@
   "output": {
     "items": [
       {
+        "name": "baselines.take",
+        "kind": "dual",
+        "status": "active",
         "action": "baselines.take",
         "approval": "dual",
         "self_approval": false,
         "required_decisions": ["programme_manager_approve", "quality_manager_accept"]
       },
       {
+        "name": "runs.cancel",
+        "kind": "single",
+        "status": "active",
         "action": "runs.cancel",
         "approval": "single",
         "self_approval": false,
         "required_decisions": ["kanban_coach_approve"]
       },
       {
+        "name": "cards.retire",
+        "kind": "single",
+        "status": "active",
         "action": "cards.retire",
         "approval": "single",
         "self_approval": false,
         "required_decisions": ["programme_manager_approve"]
       },
       {
+        "name": "documents.publish",
+        "kind": "single",
+        "status": "active",
         "action": "documents.publish",
         "approval": "single",
         "self_approval": true,
         "required_decisions": ["author_publish"]
       },
       {
+        "name": "programmes.create",
+        "kind": "single",
+        "status": "active",
         "action": "programmes.create",
         "approval": "single",
         "self_approval": false,
         "required_decisions": ["portfolio_manager_approve"]
       },
       {
+        "name": "tranches.close",
+        "kind": "dual",
+        "status": "active",
         "action": "tranches.close",
         "approval": "dual",
         "self_approval": false,
         "required_decisions": ["board_approve", "sponsor_approve"]
       },
       {
+        "name": "andon.release",
+        "kind": "single",
+        "status": "active",
         "action": "andon.release",
         "approval": "single",
         "self_approval": false,
         "required_decisions": ["person_release_andon"]
       },
       {
+        "name": "change_requests.merge",
+        "kind": "dual",
+        "status": "active",
         "action": "change_requests.merge",
         "approval": "dual",
         "self_approval": false,

@@ -37,6 +37,8 @@ pub(super) struct ConversationShot {
     partner: Option<Entity>,
     weight: f32,
     moving: f32,
+    run: crate::model::camera::RunShot,
+    film: crate::model::camera::FilmShot,
     manual: bool,
     shoulder: f32,
     yaw: Option<f32>,
@@ -51,7 +53,11 @@ pub(super) fn follow_camera(
     time: Res<Time>,
     boom: Res<Boom>,
     motion: Res<super::input::Motion>,
-    (active, travel): (Res<ActiveFloor>, Res<Travel>),
+    (active, travel, lighting): (
+        Res<ActiveFloor>,
+        Res<Travel>,
+        Res<super::lighting::Lighting>,
+    ),
     colliders: Res<CollisionMap>,
     prompt: Res<super::WorldPrompt>,
     selection: Res<super::Selection>,
@@ -78,13 +84,13 @@ pub(super) fn follow_camera(
     let Ok((mut camera, mut projection)) = camera.single_mut() else {
         return;
     };
-    let mut lens = |degrees: f32| {
+    let mut lens = |degrees: f32, extra: f32| {
         if let Projection::Perspective(lens) = &mut *projection {
-            lens.fov = boom.framing.fov(degrees);
+            lens.fov = boom.framing.fov(degrees) + extra.to_radians();
         }
     };
     if boom.first_person {
-        lens(55.);
+        lens(55., 0.);
         if let Ok((_, mut light)) = fill.single_mut() {
             light.intensity = 0.;
         }
@@ -99,7 +105,10 @@ pub(super) fn follow_camera(
     let ease = |rate: f32| 1. - (-rate * dt).exp();
     let shaft = travel.stairs.is_some();
     let p = avatar.translation;
-    let portrait = windows.single().is_ok_and(|w| w.width() < w.height());
+    let aspect = windows
+        .single()
+        .map_or(16. / 9., |window| window.width() / window.height().max(1.));
+    let portrait = aspect < 1.;
     // Ease the shoulder onto the door centreline before the jamb passes the lens.
     let cabin = Shaft::ALL
         .into_iter()
@@ -217,9 +226,6 @@ pub(super) fn follow_camera(
     shot.weight += (lock - shot.weight) * ease(if shot.manual { 12. } else { 7. });
     let w = shot.weight;
     let right = Quat::from_rotation_y(yaw) * Vec3::X;
-    let pitch = boom.pitch + 0.13 * shot.stairs;
-    let rotation = Quat::from_euler(EulerRot::YXZ, yaw, -pitch, 0.);
-    let length = boom.distance + 0.32 * shot.moving;
     // When stepping off the bottom tread the camera is still above the
     // flight. Keep it close until the line of sight clears the rising steps.
     let landing = ((STAIR_RIGHT + 0.6 - p.x).min(p.x - STAIR_LEFT + 0.6) / 0.6).clamp(0., 1.)
@@ -227,6 +233,16 @@ pub(super) fn follow_camera(
         * ((STAIR_BOTTOM + 1. - p.z) / 0.8).clamp(0., 1.)
         * (yaw.cos() * 1.5).clamp(0., 1.);
     let tight = shot.stairs.max(shot.cabin).max(landing);
+    let back = Quat::from_rotation_y(yaw) * Vec3::Z;
+    let facing = avatar.rotation * Vec3::Z;
+    shot.film
+        .advance(boom.framing.film, facing.dot(back), facing.dot(right), dt);
+    let film = shot.film.weight * (1. - tight) * (1. - w);
+    let pitch = boom.pitch + 0.13 * shot.stairs;
+    let pitch = pitch + (shot.film.pitch() - pitch) * film;
+    let rotation = Quat::from_euler(EulerRot::YXZ, yaw, -pitch, 0.);
+    let length = boom.distance + 0.32 * shot.moving;
+    let length = length + (shot.film.distance(boom.distance) - length) * film;
     let walk_length = length + (length.min(2.15) - length) * tight;
     let depth = if shot.depth > 0. {
         shot.depth
@@ -242,7 +258,11 @@ pub(super) fn follow_camera(
     } else {
         SHOULDER + 0.24 * zoom
     };
-    let shoulder = offset * boom.framing.shoulder() * (1. - tight);
+    let lateral = motion.ground.direction.normalize_or_zero().dot(right.xz());
+    shot.run.advance(motion.ground.speed, lateral, dt);
+    let room = (1. - tight) * (1. - zoom) * (1. - w);
+    let lead = shot.run.lead * room * if portrait { 0.17 } else { 0.36 };
+    let shoulder = (offset * boom.framing.shoulder() * (1. - tight) + lead) * (1. - film);
     let walk = rotation * Vec3::Z * shot.depth + right * shoulder;
     let close = Quat::from_rotation_y(yaw) * Vec3::Z * if portrait { 2.15 } else { 1.52 }
         + right * shot.shoulder * if portrait { 0.58 } else { 0.91 }
@@ -278,10 +298,19 @@ pub(super) fn follow_camera(
             pose.translation =
                 focus + shot.offset + reverse * 0.78 + side * shot.shoulder * 0.54 + Vec3::Y * 0.52;
             8800. * w * w
-        } else if zoom > 0. && !hidden {
-            pose.translation =
-                focus + right * shoulder + rotation * Vec3::Z * 0.48 + Vec3::Y * 0.64;
-            2900. * zoom * (1. - w * 100.) * (1. - tight)
+        } else if !hidden && (zoom > 0. || lighting.night.blend() > 0.) {
+            // A broad, slightly warm key follows the camera at night.
+            // Offset it across the cheek so the face still has modelling
+            // against the bright exterior. Never stack two portrait lights.
+            let night = lighting.night.blend();
+            let key = night * (1. - 0.35 * zoom);
+            pose.translation = focus
+                + right * (shoulder + 0.35 * key)
+                + rotation * Vec3::Z * 0.48
+                + back * (0.29 * key)
+                + Vec3::Y * (0.64 - 0.16 * key);
+            let power = 2900. * zoom + (4500. + 2700. * film) * key;
+            power * (1. - w * 100.) * (1. - tight)
         } else {
             0.
         };
@@ -307,8 +336,20 @@ pub(super) fn follow_camera(
     let degrees = (2. * (half_height / distance).atan())
         .to_degrees()
         .clamp(17. - 6. * detail, 55.);
-    lens(55. + (degrees - 55.) * w * w);
+    // Compose only after collision resolution. If the eye is forced into
+    // first person by an obstruction, do not turn it back toward the body.
+    let framing = film * ((reach - WALK_CLEARANCE) / 0.6).clamp(0., 1.);
+    let (height, nose_room, film_fov) = shot.film.composition(reach, aspect, zoom);
+    lens(
+        55. + (degrees - 55.) * w * w + (film_fov - 55.) * framing,
+        5. * room * shot.run.width * (1. - film),
+    );
     let forward = rotation * Vec3::NEG_Z;
+    let actor = p + Vec3::Y * height + right * nose_room;
+    let forward = forward
+        .lerp((actor - eye).normalize_or_zero(), framing)
+        .try_normalize()
+        .unwrap_or(forward);
     let talking = (target - eye).normalize_or_zero();
     let look = forward.lerp(talking, w).try_normalize().unwrap_or(forward);
     *camera = Transform::from_translation(eye).looking_to(look, Vec3::Y);

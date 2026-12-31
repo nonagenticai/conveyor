@@ -8,7 +8,7 @@ use std::rc::Rc;
 use bevy::ecs::system::SystemParam;
 use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
-use bevy::ui_widgets::Activate;
+use bevy::ui_widgets::{Activate, ScrollArea};
 use bevy::window::WindowEvent;
 use serde_json::{Value, json};
 use wasm_bindgen_futures::spawn_local;
@@ -38,7 +38,7 @@ use super::travel::{LiftPhase, Travel};
 use super::{ActiveFloor, Avatar, Boom, BuildingData, PendingFloor, PhysicalArrival, Selection};
 
 thread_local! {
-    /// The `positions.list` read the seat map comes from, refreshed by [`refresh_seats`].
+    /// The `positions.list` read the seat map comes from, refreshed by [`install_positions`].
     ///
     /// A thread-local mirror of the inbox's poll pattern: the world systems below read it, and
     /// the async fetch has no Bevy resource to write into until it answers.
@@ -54,7 +54,6 @@ struct SeatCache {
     session: Option<(String, String)>,
     /// `None` while the read is in flight or not started, then the answer.
     result: Read<BTreeMap<String, Position>>,
-    loading: bool,
 }
 
 struct ThreadState {
@@ -72,56 +71,24 @@ struct ThreadState {
 
 type Read<T> = Option<Result<T, String>>;
 
-/// Refreshes the room→seat map from `positions.list`, once per session. Fire-and-forget: while
-/// the fetch is in flight the card reads "still loading", a failure reads "could not be read" —
-/// neither ever claims a seat the record does not name.
-pub(super) fn refresh_seats() {
-    let session = runtime::session_key();
-    let proceed = SEATS.with(|seats| {
-        let mut cache = seats.borrow_mut();
-        if cache.session != session {
-            *cache = SeatCache {
-                session: session.clone(),
-                ..default()
-            };
+/// Use the same positions read as the portfolio so a removed assignment
+/// cannot survive in the workstation cache. Missing grant and failed read
+/// have separate states from a successfully loaded empty roster.
+pub(crate) fn install_positions(value: Option<&Value>, pending: bool) {
+    let result = if pending {
+        None
+    } else {
+        Some(
+            value
+                .ok_or_else(|| "Positions unavailable".to_string())
+                .and_then(crate::model::inbox::station_map),
+        )
+    };
+    SEATS.with(|cache| {
+        *cache.borrow_mut() = SeatCache {
+            session: runtime::session_key(),
+            result,
         }
-        session.is_some()
-            && runtime::granted("positions.list")
-            && cache.result.is_none()
-            && !cache.loading
-    });
-    if !proceed {
-        return;
-    }
-    let session = session.unwrap();
-    SEATS.with(|seats| seats.borrow_mut().loading = true);
-    spawn_local(async move {
-        let fetched: Result<Vec<Position>, String> = async {
-            if runtime::session_key().as_ref() != Some(&session) {
-                return Err("The active session changed.".into());
-            }
-            let body = runtime::invoke_action("positions.list", json!({}), None, None)
-                .await
-                .map_err(|problem| problem.line())?;
-            serde_json::from_value(body)
-                .map_err(|error| format!("Unreadable positions.list response: {error}"))
-        }
-        .await;
-        if runtime::session_key().as_ref() != Some(&session) {
-            return;
-        }
-        let map = fetched.map(|positions| {
-            positions
-                .into_iter()
-                .filter(|position| position.status != "closed")
-                .filter_map(|position| Some((position.station()?.to_owned(), position)))
-                .collect()
-        });
-        SEATS.with(|seats| {
-            let mut cache = seats.borrow_mut();
-            cache.loading = false;
-            cache.result = Some(map);
-        });
     });
 }
 
@@ -157,11 +124,47 @@ fn seat_view(room: &str) -> SeatView {
     })
 }
 
+pub(super) fn position_label(id: &str) -> Option<String> {
+    position_for(id).map(|p| p.title)
+}
+
+pub(super) fn position_room(id: &str) -> Option<String> {
+    let seat = position_for(id)?;
+    if let Some(alias) = seat
+        .station()
+        .filter(|room| station_seat(room).is_ok_and(|p| p.id == id))
+    {
+        return Some(alias.to_owned());
+    }
+    (seat.status == "active").then(|| format!("position:{id}"))
+}
+
+fn position_for(id: &str) -> Option<Position> {
+    let session = runtime::session_key()?;
+    if !runtime::granted("positions.list") {
+        return None;
+    }
+    SEATS.with(|cache| {
+        let cache = cache.borrow();
+        if cache.session.as_ref() != Some(&session) {
+            return None;
+        }
+        cache
+            .result
+            .as_ref()?
+            .as_ref()
+            .ok()?
+            .values()
+            .find(|p| p.id == id)
+            .cloned()
+    })
+}
+
 pub(super) fn has_bound_seats() -> bool {
     SEATS.with(|cache| matches!(&cache.borrow().result, Some(Ok(seats)) if seats.values().any(|s| s.binding_id.as_ref().is_some_and(|id| !id.is_empty()))))
 }
 
-pub(super) fn station_seat(room: &str) -> Result<Position, &'static str> {
+pub(crate) fn station_seat(room: &str) -> Result<Position, &'static str> {
     match seat_view(room) {
         SeatView::Found(seat) => Ok(seat),
         SeatView::Missing => Err("No seat on record for this room"),
@@ -472,6 +475,7 @@ impl OrbitState {
 pub(super) fn orbit(
     seat: Res<crate::building::scene::PlayerSeatDrop>,
     mut state: Local<OrbitState>,
+    mut clean: ResMut<super::CleanView>,
     walk: Res<ClickWalk>,
     active: Res<ActiveFloor>,
     avatar: Query<&Transform, With<Avatar>>,
@@ -505,7 +509,22 @@ pub(super) fn orbit(
         boom.framing.swap();
     }
     let zoom = !capture.blocked && (keys.pressed(KeyCode::KeyZ) || fingers.lens());
+    // Trackpads and browser wheels often report pixels, not lines.
+    let lines = match scroll.unit {
+        MouseScrollUnit::Pixel => scroll.delta.y / 40.,
+        MouseScrollUnit::Line => scroll.delta.y,
+    };
+    let step = if capture.blocked {
+        0.
+    } else {
+        fingers.pinch + lines.clamp(-4., 4.) * 0.14
+    };
+    boom.framing
+        .adjust_lens(clean.active && !capture.blocked, step);
     boom.framing.advance(zoom, dt);
+    if !clean.active {
+        boom.framing.film = false;
+    }
     if capture.blocked {
         state.dragging = false;
         state.turn_speed = 0.;
@@ -513,6 +532,39 @@ pub(super) fn orbit(
     }
     if !walk.guiding() && walk.target(active.level).is_none() {
         state.free_look = false;
+    }
+    // Take over at the current angle. Guided paths move in world space,
+    // but manual movement is camera-relative and must never spiral.
+    let steering = keys.any_pressed([
+        KeyCode::KeyW,
+        KeyCode::KeyA,
+        KeyCode::KeyS,
+        KeyCode::KeyD,
+        KeyCode::ArrowLeft,
+        KeyCode::ArrowRight,
+        KeyCode::ArrowUp,
+        KeyCode::ArrowDown,
+    ]);
+    // A quick tap can be pressed and released in a single frame.
+    let change_view = keys.any_just_pressed([KeyCode::KeyV, KeyCode::KeyR, KeyCode::Escape]);
+    if (clean.orbit || boom.framing.film)
+        && (delta != Vec2::ZERO
+            || (!clean.active && scroll.delta.y != 0.)
+            || fingers.stick().length() > crate::model::locomotion::STICK_DEAD_ZONE
+            || steering
+            || change_view
+            || boom.reset_requested)
+    {
+        clean.orbit = false;
+        boom.framing.film = false;
+    }
+    if clean.active && clean.orbit {
+        boom.framing.film = true;
+        boom.first_person = false;
+        boom.manual_orbit = true;
+        boom.arrival_yaw = None;
+        state.free_look = true;
+        boom.yaw += dt * 0.34 * boom.framing.sensitivity();
     }
     if keys.just_pressed(KeyCode::KeyV) {
         boom.first_person = !boom.first_person;
@@ -528,7 +580,11 @@ pub(super) fn orbit(
     }
     let viewing_desk = seat.occupied && boom.first_person;
     if viewing_desk && !state.at_desk {
-        boom.yaw = 0.;
+        boom.yaw = if seat.reverse {
+            std::f32::consts::PI
+        } else {
+            0.
+        };
         boom.pitch = 0.30;
         boom.arrival_yaw = None;
     }
@@ -552,12 +608,7 @@ pub(super) fn orbit(
     }
     if !boom.first_person {
         boom.pitch = boom.pitch.clamp(-0.20, 0.85);
-        if scroll.delta.y != 0. {
-            // Trackpads and browser wheels often report pixels, not lines.
-            let lines = match scroll.unit {
-                MouseScrollUnit::Pixel => scroll.delta.y / 40.,
-                MouseScrollUnit::Line => scroll.delta.y,
-            };
+        if !clean.active && scroll.delta.y != 0. {
             boom.zoom_target = (boom.zoom_target - lines.clamp(-4., 4.) * 0.25).clamp(2.6, 7.5);
             boom.manual_orbit = true;
         }
@@ -693,7 +744,6 @@ pub(super) fn interact(
     mut walk: ResMut<ClickWalk>,
     mut boom: ResMut<Boom>,
 ) {
-    refresh_seats();
     sync_thread(
         thread.time.delta_secs(),
         &thread.stack,
@@ -1036,7 +1086,7 @@ pub(super) fn interact(
 }
 
 /// The colleague's card: name · role, the task, and the seat the record holds for the room.
-/// `positions.list` (keyed by `meta.station`) is the only source — when it names no seat the
+/// `positions.list` (keyed by position ID or authored `meta.station`) is the only source — when it names no seat the
 /// card says so; a join is never invented.
 fn colleague_card(person: &FigureMarker) -> String {
     let seat_line = match seat_view(&person.room) {
@@ -1438,6 +1488,40 @@ pub(super) struct SeatStand;
 #[derive(Component)]
 pub(super) struct SeatRole;
 
+#[derive(Component)]
+pub(super) struct SeatIdentity;
+
+/// Identify the actual caller independently of the chair's authored role.
+pub(super) fn seat_identity(
+    offer: Res<crate::building::scene::SeatOffer>,
+    mut labels: Query<&mut Text, With<SeatIdentity>>,
+) {
+    let Ok(mut label) = labels.single_mut() else {
+        return;
+    };
+    let text = match runtime::session_key() {
+        None => "Local seat · Sign in for shared work".to_owned(),
+        Some(_) => {
+            let account = runtime::principal_label().unwrap_or_else(|| "Signed in".into());
+            let mode = match station_seat(&offer.room) {
+                Ok(p)
+                    if p.holder_user_id.is_some()
+                        && runtime::with(|rt| rt.principal_id() == p.holder_user_id.as_deref()) =>
+                {
+                    "Position holder"
+                }
+                Ok(p) if p.binding_id.is_some() => "Shared job",
+                Ok(_) => "Visiting",
+                Err(reason) => reason,
+            };
+            format!("{account} · {mode}")
+        }
+    };
+    if label.0 != text {
+        label.0 = text;
+    }
+}
+
 /// The root the zone chips hang from.
 #[derive(Component)]
 pub(super) struct ZoneChips;
@@ -1586,31 +1670,120 @@ pub(super) fn sync_seat_controls(
         .id();
     match family {
         SeatFamily::Seated => {
-            let stand = button::spawn_button(
-                &mut commands,
-                parent,
-                tokens,
-                &ButtonSpec {
-                    key: SEAT_STAND_KEY.to_owned(),
-                    label: "Stand".to_owned(),
-                    kind: ButtonKind::Default,
-                },
-            );
-            commands.entity(stand).insert(SeatStand).observe(
-                |_: On<Activate>, mut seat: ResMut<crate::model::seating::PlayerSeat>| {
-                    seat.release();
-                },
-            );
+            commands.entity(parent).entry::<Node>().and_modify(|mut n| {
+                n.width = px(292.);
+                n.max_width = percent(86.);
+                n.max_height = Val::Vh(48.);
+                n.overflow = Overflow::scroll_y();
+                n.padding = UiRect::all(px(10.));
+            });
+            commands.entity(parent).insert(ScrollArea);
+            style::spawn_accent_rule(&mut commands, parent, tokens);
             let line = style::spawn_line(
                 &mut commands,
                 parent,
                 tokens,
-                TextRole::Body,
+                TextRole::Subtitle,
                 format!("You are seated as {}", seat.role),
             );
             commands
                 .entity(line)
                 .insert((UiKey::new(SEAT_ROLE_KEY), SeatRole));
+            let identity = style::spawn_line(&mut commands, parent, tokens, TextRole::Hint, "");
+            commands
+                .entity(identity)
+                .insert((UiKey::new("world.seat.identity"), SeatIdentity));
+            for pair in [
+                [("queue", "Work queue"), ("collaborate", "Messages")],
+                [("requests", "Requests"), ("tools", "Tools")],
+                [("view", "Monitor view"), ("stand", "Stand")],
+            ] {
+                let row = commands
+                    .spawn(Node {
+                        flex_shrink: 0.,
+                        flex_wrap: FlexWrap::Wrap,
+                        row_gap: px(4.),
+                        ..style::row_node(tokens)
+                    })
+                    .id();
+                commands.entity(parent).add_child(row);
+                for (key, label) in pair {
+                    let action = button::spawn_button(
+                        &mut commands,
+                        row,
+                        tokens,
+                        &ButtonSpec {
+                            key: if key == "stand" {
+                                SEAT_STAND_KEY.to_owned()
+                            } else {
+                                format!("world.seat.{key}")
+                            },
+                            label: label.into(),
+                            kind: if key == "queue" {
+                                ButtonKind::Primary
+                            } else {
+                                ButtonKind::Default
+                            },
+                        },
+                    );
+                    commands.entity(action).entry::<Node>().and_modify(|mut n| {
+                        n.flex_basis = percent(44.);
+                        n.flex_grow = 1.;
+                        n.min_height = px(44.);
+                    });
+                    if key == "stand" {
+                        commands.entity(action).insert(SeatStand);
+                    }
+                    commands.entity(action).observe(
+                        move |_: On<Activate>,
+                              mut commands: Commands,
+                              theme: Res<Theme>,
+                              mut stack: ResMut<ModalStack>,
+                              mut seat: ResMut<crate::model::seating::PlayerSeat>,
+                              offer: Res<crate::building::scene::SeatOffer>,
+                              mut boom: ResMut<Boom>| {
+                            if !seat.seated() || stack.top().is_some() || offer.room.is_empty() {
+                                return;
+                            }
+                            match key {
+                                "queue" => super::seat_queue::open(
+                                    &mut commands,
+                                    &theme,
+                                    &mut stack,
+                                    &offer.room,
+                                    &seat.role,
+                                ),
+                                "collaborate" => super::seat_collab::open(
+                                    &mut commands,
+                                    &theme,
+                                    &mut stack,
+                                    &offer.room,
+                                    &seat.role,
+                                ),
+                                "tools" => super::toolbox::open(
+                                    &mut commands,
+                                    &theme,
+                                    &mut stack,
+                                    &offer.room,
+                                    &seat.role,
+                                ),
+                                "requests" => super::handoff::inbox(
+                                    &mut commands,
+                                    &theme,
+                                    &mut stack,
+                                    &offer.room,
+                                ),
+                                "view" => {
+                                    boom.first_person = !boom.first_person;
+                                }
+                                _ => {
+                                    seat.release();
+                                }
+                            }
+                        },
+                    );
+                }
+            }
         }
         SeatFamily::Take => {
             let role_name = offer.role.clone();

@@ -38,10 +38,13 @@ impl Cuts {
             else {
                 return;
             };
+            let mut colors = Vec::with_capacity(vertices.len());
             for vertex in vertices {
                 let p = Vec3::from_array(*vertex);
+                colors.push(highlight(p, maya, cut).extend(1.).to_array());
                 *vertex = if maya { ponytail(p, cut) } else { crop(p, cut) }.to_array();
             }
+            mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors);
             if maya && cut == 1 {
                 // A knot turns with the head. Copy a crown vertex's rig index
                 // instead of letting the old tail follow the spine and arms.
@@ -56,6 +59,30 @@ impl Cuts {
 fn ramp(t: f32) -> f32 {
     let x = t.clamp(0., 1.);
     x * x * (3. - 2. * x)
+}
+
+// Shade the original cards before styling. The texture still supplies
+// individual strands and alpha. Keep the roots dark and graduate towards
+// the tips, with silver at the temples of the swept cut.
+fn highlight(p: Vec3, maya: bool, cut: usize) -> Vec3 {
+    let eye = if maya { 1.553 } else { 1.656 };
+    let crown = ramp((p.y - eye - 0.012) / 0.102);
+    let tail = if maya { ramp((eye - p.y) / 0.24) } else { 0. };
+    let lock = (p.x * 240. + p.z * 44.).cos();
+    let tips = crown.max(tail);
+    let shade = Vec3::splat(0.82 + tips * (0.50 + 0.17 * lock));
+    match cut {
+        2 | 3 => {
+            let side = if cut == 2 { 1. } else { -1. };
+            let streak = ramp(1. - (side * p.x - 0.027).abs() / 0.019);
+            shade + Vec3::new(1.35, 0.94, 0.58) * streak * crown
+        }
+        5 => {
+            let temple = ramp((p.x.abs() - 0.046) / 0.021) * ramp((p.z + 0.018) / 0.069);
+            shade + Vec3::new(1.65, 2.26, 3.14) * temple * (1. - crown)
+        }
+        _ => shade,
+    }
 }
 
 fn crop(p: Vec3, cut: usize) -> Vec3 {
