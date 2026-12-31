@@ -1,0 +1,640 @@
+#!/usr/bin/env bash
+# #4737 — a new public pack is compared with the last one before it is published.
+#
+# Usage: bash scripts/ci/tests/pack_publication.sh [PACKGUARD.<n>]   (without a number: all)
+#
+# Hermetic: a sandbox clone with a bare local origin, made-up data, no network and no database.
+# PACKGUARD.11 and .19 are Rust tests: apps/server/src/publish.rs and
+# crates/api/tests/publish_action.rs.
+#
+# TEXT and TRIAL test the shared search (scripts/ci/public_text.py) for every scenario that scans.
+#
+# @verify=PACKGUARD.1  @verify=PACKGUARD.2  @verify=PACKGUARD.3  @verify=PACKGUARD.4
+# @verify=PACKGUARD.5  @verify=PACKGUARD.6  @verify=PACKGUARD.7  @verify=PACKGUARD.8
+# @verify=PACKGUARD.9  @verify=PACKGUARD.10 @verify=PACKGUARD.12 @verify=PACKGUARD.13
+# @verify=PACKGUARD.14 @verify=PACKGUARD.15 @verify=PACKGUARD.16 @verify=PACKGUARD.17
+# @verify=PACKGUARD.18 @verify=PACKGUARD.20 @verify=PACKGUARD.21
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/pack-publication.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+# A caller's git and pack environment must not reach the sandbox.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE PUBLIC_PACK_PRIVATE_NAMES PACK_DATA_REF
+python3 -I - "$root" "$tmp" "${1:-}" <<'PY'
+import copy
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT, TMP, ONLY = Path(sys.argv[1]), Path(sys.argv[2]).resolve(), sys.argv[3]
+CHECK = "scripts/ci/check-pack-publication.py"
+TEXT, PATTERNS = "scripts/ci/public_text.py", "scripts/ci/public-text-patterns.json"
+PUSH = "docs/design/scripts/push-pack-data.sh"
+EXPECTED = "scripts/ci/pack-publication-expected.txt"
+HARMLESS = "scripts/ci/pack-publication-harmless.txt"
+VERDICTS = "docs/evidence/pack-publication-verdicts.json"
+REFERENCE = "docs/evidence/pack-publication-reference.json"
+LIVE, STAGED = "refs/heads/design-pack-live", "refs/heads/design-pack-data"
+RULE = {"id": "card-origin", "version": 1}
+NAME = "Quillon Verbeke"
+SALT = "# salt: " + "5a" * 32
+ENV = {
+    **{k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+    "GIT_CONFIG_GLOBAL": "/dev/null",
+    "GIT_CONFIG_SYSTEM": "/dev/null",
+    **{f"GIT_{who}_{what}": value for who in ("AUTHOR", "COMMITTER")
+       for what, value in (("NAME", "fixture"), ("EMAIL", "fixture@example.invalid"))},
+}
+
+
+def sh(*args, cwd=None, stdin=None, ok=True, env=None):
+    done = subprocess.run(args, cwd=cwd, input=stdin, capture_output=True, env={**ENV, **(env or {})})
+    out = (done.stdout + done.stderr).decode()
+    if ok:
+        assert done.returncode == 0, f"{args[:4]} failed: {out}"
+    return done.returncode, out
+
+
+def pack(rows=40, rule=RULE):
+    """A made-up pack: data files by name, and pages."""
+    cards = [{"id": f"card-{n}", "name": f"Work item {n}", "note": f"Note {n}"} for n in range(rows)]
+    files = {
+        "work.json": {"cards": cards, "runs": [{"id": f"run-{n}", "state": f"done {n}"} for n in range(rows)]},
+        "artefacts.json": {"documents": [{"id": "doc-1", "title": "A plan"}],
+                           "governed_assets": [{"id": "asset-1", "status": "draft"}]},
+    }
+    manifest = {"schema": "design-snapshot/v1", "generated_at": "2026-01-01T00:00:00Z", "files": []}
+    if rule:
+        manifest["publication_rule"] = rule
+    files["manifest.json"] = manifest
+    return {"data": files, "docs": {"output-one.html": "<p>Page one</p>\n", "output-two.html": "<p>Page two</p>\n"}}
+
+
+class Box:
+    """A clone of a repository that has the scripts, and its local origin."""
+
+    def __init__(self, name):
+        self.home, self.dir, self.origin = TMP / name, TMP / name / "clone", TMP / name / "origin.git"
+        self.home.mkdir()
+        sh("git", "init", "-q", "--bare", "-b", "main", str(self.origin))
+        sh("git", "clone", "-q", str(self.origin), str(self.dir))
+        self.git("config", "core.hooksPath", str(self.home / "no-hooks"))
+        for path in (CHECK, TEXT, PATTERNS, PUSH, "docs/design/scripts/publish-data.sh", ".githooks/pre-push"):
+            (self.dir / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / path, self.dir / path)
+        self.names = self.home / "names.txt"
+        self.name_list(NAME)
+        self.report = self.home / "report.txt"
+        self.published = self.publish(pack())
+        self.main({EXPECTED: "# none\n", HARMLESS: "# none\n", VERDICTS: '{"verdicts": []}\n'},
+                  reference=self.published)
+
+    def git(self, *args, ok=True, **more):
+        return sh("git", "-C", str(self.dir), *args, ok=ok, **more)[1].strip()
+
+    def name_list(self, *names):
+        self.names.write_text("\n".join((SALT, *names)) + "\n")
+
+    def commit(self, content, message="bundle", parent=None):
+        """A commit with exactly this pack; text and bytes are written as they are."""
+        index = {"GIT_INDEX_FILE": str(self.home / "index")}
+        Path(index["GIT_INDEX_FILE"]).unlink(missing_ok=True)
+        lines = ""
+        for half, files in content.items():
+            for name, value in files.items():
+                raw = value if isinstance(value, bytes) else (
+                    value if isinstance(value, str) else json.dumps(value, indent=1)).encode()
+                blob = self.git("hash-object", "-w", "--stdin", stdin=raw)
+                lines += f"100644 {blob}\tdocs/design/{half}/{name}\n"
+        self.git("update-index", "--add", "--index-info", stdin=lines.encode(), env=index)
+        tree = self.git("write-tree", env=index)
+        return self.git("commit-tree", tree, *(("-p", parent) if parent else ()), "-m", message)
+
+    def publish(self, content):
+        commit = content if isinstance(content, str) else self.commit(content, "live")
+        tag = f"refs/tags/design-pack-data-at/{commit}"
+        self.git("push", "-q", "-f", "origin", f"{commit}:{LIVE}", f"{commit}:{tag}")
+        return commit
+
+    def main(self, files, reference=None):
+        if reference:
+            raw = subprocess.run(
+                ["git", "-C", str(self.dir), "show", f"{reference}:docs/design/data/manifest.json"],
+                capture_output=True, check=True, env=ENV).stdout
+            tag = f"refs/tags/design-pack-data-at/{reference}"
+            files = {**files, REFERENCE: json.dumps({
+                "commit": reference, "manifest_sha256": hashlib.sha256(raw).hexdigest(), "ref": tag})}
+        self.write(files)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "main")
+        self.git("push", "-q", "origin", "HEAD:refs/heads/main")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def write(self, files):
+        for path, text in files.items():
+            (self.dir / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.dir / path).write_text(text)
+
+    def check(self, content, *args, names=True, env=None):
+        new = content if isinstance(content, str) else self.commit(content)
+        extra = ("--names", str(self.names)) if names else ()
+        return sh("python3", "-I", CHECK, "--new", new, *extra, "--private-report", str(self.report),
+                  *args, cwd=self.dir, ok=False, env=env)
+
+    def push(self, content):
+        new = content if isinstance(content, str) else self.commit(content)
+        return sh("bash", PUSH, new, cwd=self.dir, ok=False,
+                  env={"PUBLIC_PACK_NAMES_FILE": str(self.names)})
+
+    def staged(self):
+        return sh("git", "-C", str(self.origin), "rev-parse", "--verify", "--quiet", STAGED, ok=False)[1].strip()
+
+
+def passed(result, *parts):
+    assert result[0] == 0, result[1]
+    for part in parts:
+        assert part in result[1], f"{part!r} is not in: {result[1]}"
+
+
+def stopped(result, *parts):
+    assert result[0] == 1, f"it did not stop: {result[1]}"
+    assert "Traceback" not in result[1], result[1]
+    for part in parts:
+        assert part in result[1], f"{part!r} is not in: {result[1]}"
+
+
+def without(number, field="name", mark=None, base=None):
+    """The pack with this field of the first cards gone or marked."""
+    new = copy.deepcopy(base or pack())
+    for card in new["data"]["work.json"]["cards"][:number]:
+        card.pop(field) if mark is None else card.update({field: mark})
+    return new
+
+
+def lose(base, name, number):
+    new = copy.deepcopy(base)
+    for card in new["data"]["work.json"]["cards"][:number]:
+        card.pop(name, None)
+    return new
+
+
+def with_text(text, page=False):
+    new = pack()
+    if page:
+        new["docs"]["output-one.html"] += f"<p>{text}</p>\n"
+    else:
+        new["data"]["work.json"]["cards"][3]["remark"] = text
+    return new
+
+
+def manifest_sum(content):
+    return hashlib.sha256(json.dumps(content["data"]["manifest.json"], indent=1).encode()).hexdigest()
+
+
+def ids_sum(*ids):
+    return hashlib.sha256("".join(f"{i}\n" for i in sorted(ids)).encode()).hexdigest()
+
+
+def loss_limits(box):
+    passed(box.check(without(4)), "lost 4 value(s) in 1 kind(s)", "4 work.json.cards[].name")
+    for mark in (None, "withheld", "", "placeholder"):
+        result = box.check(without(5, mark=mark))
+        stopped(result, "5 work.json.cards[].name", "STOP the loss reaches")
+        assert "Work item" not in result[1] and "card-" not in result[1], result[1]
+    spread = pack()
+    for file in ("a", "b", "c", "d", "e"):
+        spread["data"][f"{file}.json"] = {"rows": [{"id": f"{file}{n}", "text": f"{file} {n}"} for n in range(4)]}
+    box.publish(spread)
+    fewer = copy.deepcopy(spread)
+    for file in ("a", "b", "c", "d"):
+        for row in fewer["data"][f"{file}.json"]["rows"]:
+            row.pop("text")
+    passed(box.check(fewer), "lost 16 value(s) in 4 kind(s)")
+    for row in fewer["data"]["e.json"]["rows"]:
+        row.pop("text")
+    stopped(box.check(fewer), "lost 20 value(s) in 5 kind(s)")
+    page = pack()
+    del page["docs"]["output-two.html"]
+    box.publish(pack())
+    passed(box.check(page), "1 page")
+
+
+def expected_withdrawals(box):
+    gone = [f"card-{n}" for n in range(6)]
+    line = f"{ids_sum(*gone)} | work.json.cards[].name | 6 | test data\n"
+    new = without(6)
+    box.write({EXPECTED: line})
+    stopped(box.check(new), "STOP the loss reaches")
+    box.main({EXPECTED: line})
+    passed(box.check(new), "6 more expected")
+    other = pack()
+    for card in other["data"]["work.json"]["cards"][1:7]:
+        card.pop("name")
+    stopped(box.check(other), "STOP the loss reaches")
+    stopped(box.check(without(7)), "7 work.json.cards[].name")
+    box.main({EXPECTED: line.replace("test data", "card-1 and others")})
+    stopped(box.check(new), "STOP not compared")
+
+
+def cannot_compare(box):
+    good, empty = pack(), {"data": {"manifest.json": {}}, "docs": {}}
+    broken = pack()
+    broken["data"]["work.json"] = '{"cards": ['
+    for new in (broken, empty):
+        stopped(box.check(new), "STOP not compared")
+    stopped(box.check(good, "--published", "refs/heads/none"), "STOP not compared")
+    box.publish(empty)
+    stopped(box.check(good), "STOP not compared")
+    box.publish(box.published)
+    passed(box.check(good))
+    entry = json.loads((box.dir / REFERENCE).read_text())
+    for change in ({"manifest_sha256": "0" * 64}, {"commit": "0" * 40}, {"ref": LIVE}, {"ref": None}):
+        box.main({REFERENCE: json.dumps({**entry, **change})})
+        stopped(box.check(good), "STOP not compared")
+    box.git("rm", "-q", REFERENCE)
+    box.main({})
+    stopped(box.check(good), "STOP not compared")
+
+
+HITS = {
+    "e-mail address": "write to someone@company.nl",
+    "telephone number": "call +31 6 12 34 56 78 today",
+    "token": "use ghp_" + "a1B2" * 9,
+    "connection address": "postgres://reader:x@db/main",
+    "private name": f"asked by {NAME}",
+}
+
+
+def hits_stop(box):
+    for kind, text in HITS.items():
+        for page in (False, True):
+            result = box.push(with_text(text, page))
+            stopped(result, f"hit(s): {kind}", "nothing was pushed")
+            for secret in (text.split()[-1], "card-3", "output-one"):
+                assert secret not in result[1], f"{kind}: the output repeats {secret!r}"
+            assert box.staged() == "", f"{kind}: something was pushed"
+            private = Path(re.search(r"not for sharing: (\S+)", result[1])[1])
+            assert box.dir not in private.parents and private.stat().st_mode & 0o077 == 0
+            assert ("output-one.html" if page else "| card-3 |") in private.read_text()
+            shutil.rmtree(private.parent)
+    result = box.check(pack(), "--private-report", str(box.dir / "report.txt"))
+    stopped(result, "outside the work tree")
+
+
+def spelling(box):
+    for text in (NAME.upper(), NAME.replace(" ", "   "), NAME.replace(" ", "\n")):
+        stopped(box.check(with_text(f"for {text}.")), "hit(s): private name")
+    passed(box.check(with_text(f"the {NAME}nburg street")))
+
+
+def no_name_list(box):
+    for names in (None, "", "# only a comment\n", f"{NAME}\n", b"\xff\xfe"):
+        box.names.unlink(missing_ok=True)
+        if names is not None:
+            box.names.write_bytes(names if isinstance(names, bytes) else names.encode())
+        stopped(box.check(with_text("a new text")), "STOP names not checked")
+        stopped(box.push(with_text("a new text")), "nothing was pushed")
+        assert box.staged() == ""
+
+
+def harmless(box):
+    new = with_text(HITS["connection address"])
+    line = f"{manifest_sum(new)} | connection address | 1 | sample value\n"
+    box.write({HARMLESS: line})
+    stopped(box.check(new), "1 hit(s): connection address")
+    box.main({HARMLESS: line})
+    passed(box.check(new), "reviewed as no private data")
+    more = copy.deepcopy(new)
+    more["data"]["work.json"]["cards"][4]["remark"] = "postgres://other:x@db/main"
+    stopped(box.check(more), "2 hit(s): connection address")
+    other = copy.deepcopy(new)
+    other["data"]["manifest.json"]["generated_at"] = "2026-01-02T00:00:00Z"
+    stopped(box.check(other), "1 hit(s): connection address")
+    box.main({HARMLESS: line.replace("sample value", HITS["connection address"])})
+    stopped(box.check(new), "STOP not compared")
+
+
+def not_covered(box):
+    passed(box.check(with_text("a new text")),
+           "covers one stored pack and no other part of the public projection")
+
+
+def only_checked_content(box):
+    good = box.commit(with_text("a new text"))
+    passed(box.push(good), "push-pack-data: pushed")
+    first = box.staged()
+    tree = box.git("rev-parse", first + "^{tree}")
+    assert re.search(rf"^Pack-Check: v1 tree={tree} manifest=[0-9a-f]{{64}} .* names=checked$",
+                     box.git("show", "-s", "--format=%B", first), re.M)
+    assert box.git("show", f"{first}:docs/design/data/work.json") == box.git(
+        "show", f"{good}:docs/design/data/work.json")
+    changed = with_text(HITS["e-mail address"])
+    message = box.git("show", "-s", "--format=%B", first)
+    stopped(box.push(box.commit(changed, message)), "hit(s): e-mail address")
+    stopped(box.check(box.commit(changed, message), "--second-look", names=False), "names not checked")
+    assert box.staged() == first
+    passed(box.push(with_text("another text")))
+    assert box.git("rev-parse", box.staged() + "^") == first, "the push is no fast-forward"
+
+
+def direct_push(box):
+    marker = box.home / "shared-hook-stdin"
+    shared = box.dir / ".git/hooks/pre-push"
+    shared.parent.mkdir(exist_ok=True)
+    shared.write_text(f'#!/bin/sh\ncat >"{marker}"\n')
+    shared.chmod(0o755)
+    box.git("config", "core.hooksPath", str(box.dir / ".githooks"))
+    bare = box.commit(pack())
+    forged = box.commit(pack(), f"x\n\nPack-Check: v1 tree={'0' * 40} manifest=0 names=checked")
+    for commit in (bare, forged):
+        for branch in (STAGED, "refs/heads/some-lane"):
+            code, out = sh("git", "push", "origin", f"{commit}:{branch}", cwd=box.dir, ok=False)
+            assert code != 0 and PUSH in out, out
+    assert box.staged() == "" and not marker.exists()
+    box.write({"README.md": "text\n", "docs/design/data/actions.json": "[]\n"})
+    box.git("add", "-A")
+    box.git("commit", "-q", "-m", "no pack data")
+    box.git("push", "-q", "origin", "HEAD:refs/heads/lane")
+    assert "refs/heads/lane" in marker.read_text(), "the shared hook did not get the pushed refs"
+    box.git("push", "-q", "origin", ":refs/heads/lane")
+    passed(box.push(with_text("a new text")))
+
+
+def rule_required(box):
+    for rule in (None, {"id": "card-origin"}, {"id": "other", "version": 1}, {"id": "card-origin", "version": True}):
+        new = with_text("a new text")
+        new["data"]["manifest.json"].pop("publication_rule")
+        if rule:
+            new["data"]["manifest.json"]["publication_rule"] = rule
+        commit = box.commit(new)
+        stopped(box.push(commit), "does not name the publication rule", "nothing was pushed")
+        stopped(box.check(commit, "--second-look"), "does not name the publication rule")
+    assert box.staged() == ""
+    passed(box.push(with_text("a new text")))
+    old = pack(rule=None)
+    box.publish(old)
+    passed(box.check(old, "--second-look", names=False), "already published")
+
+
+CONVEYOR = '''#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+args = sys.argv[1:]
+value = lambda name: Path(args[args.index(name) + 1])
+if "--manifest-only" not in args:
+    pack = json.loads(Path(os.environ["FIXTURE_PACK"]).read_text())
+    for half, target in (("data", value("--out")), ("docs", value("--outputs-dir"))):
+        for name, content in pack[half].items():
+            (target / name).write_text(content if isinstance(content, str) else json.dumps(content, indent=1))
+'''
+
+
+def every_mode(box):
+    stub = box.home / "conveyor"
+    stub.write_text(CONVEYOR)
+    stub.chmod(0o755)
+    home = box.home / "homepage"
+    (home / "design").mkdir(parents=True)
+    source = box.home / "pack.json"
+    source.write_text(json.dumps(with_text(HITS["e-mail address"])))
+    bundle, before = box.home / "bundle", box.git("status", "--porcelain", "--ignored")
+    env = {"CONVEYOR_BIN": str(stub), "FIXTURE_PACK": str(source), "HOMEPAGE": str(home),
+           "BUNDLE_DIR": str(bundle), "PUBLIC_PACK_NAMES_FILE": str(box.names),
+           "CONVEYOR_LIVE_SSH_HOST": "", "CONVEYOR_LIVE_SSH_KEY": ""}
+    for mode in ((), ("--data-only",)):
+        result = sh("bash", "docs/design/scripts/publish-data.sh", *mode, cwd=box.dir, ok=False, env=env)
+        stopped(result, "hit(s): e-mail address", "nothing was written")
+        assert not bundle.exists() and not list((home / "design").iterdir()), mode
+        assert box.git("status", "--porcelain", "--ignored") == before, mode
+    text = (box.dir / "docs/design/scripts/publish-data.sh").read_text()
+    assert not re.search(r"git [^\n]*push", text), "the bundle script has a push command"
+    assert PUSH in text
+
+
+def step_blocks(path):
+    """The steps of a workflow: (name, text)."""
+    parts = re.split(r"(?m)^      - ", (ROOT / path).read_text().split("    steps:\n", 1)[1])
+    return ["      - " + part for part in parts[1:]]
+
+
+def second_look_order(steps):
+    """The index of the check step, which must stand before every write."""
+    looks = [n for n, step in enumerate(steps) if CHECK + " --second-look" in step]
+    writes = [n for n, step in enumerate(steps) if re.search(r"git push|install-design-pack-data", step)]
+    assert writes, "the workflow has no write step"
+    assert len(looks) == 1 and looks[0] < min(writes), "no check step before the write"
+    for n in writes:
+        if "PACK_DATA_REF" in steps[n] or "install-design-pack-data" in steps[n]:
+            assert "steps.bundle.outputs.commit" in steps[n], "the write does not use the checked commit"
+    return looks[0]
+
+
+def second_look(box):
+    unrecorded = with_text("a new text")
+    box.git("push", "-q", "origin", f"{box.commit(unrecorded)}:{STAGED}")
+    output = box.home / "output"
+    env = {"PACK_CHECK_REF": STAGED, "GITHUB_OUTPUT": str(output), "PUBLIC_PACK_PRIVATE_NAMES": ""}
+    scripts = []
+    for path in (".github/workflows/publish-pack.yml", ".github/workflows/publish-record.yml"):
+        steps = step_blocks(path)
+        at = second_look_order(steps)
+        for bad in (steps[:at] + steps[at + 1 :], steps[:at] + steps[at + 1 :] + [steps[at]]):
+            try:
+                second_look_order(bad)
+            except AssertionError:
+                continue
+            raise AssertionError(f"{path}: a missing or late check step is not noticed")
+        script = re.sub(r"(?m)^ {10}", "", steps[at].split("        run: |\n", 1)[1])
+        scripts.append(script)
+        result = sh("bash", "-c", script, cwd=box.dir, ok=False, env=env)
+        stopped(result, "STOP names not checked")
+        assert not output.exists(), "a stopped check names a commit"
+    box.git("push", "-q", "origin", f":{STAGED}")
+    passed(box.push(unrecorded))
+    for script in scripts:
+        output.unlink(missing_ok=True)
+        passed(sh("bash", "-c", script, cwd=box.dir, ok=False, env=env), "recorded its check of the names")
+        assert output.read_text() == f"commit={box.staged()}\n"
+
+
+def nothing_new(box):
+    bundle = pack(rule=None)
+    script = {"schema": 1, "artefacts": bundle["data"]["artefacts.json"]}
+    bundle["data"]["snapshot.js"] = "window.PACK = " + json.dumps(script) + ";\n"
+    live = copy.deepcopy(bundle)
+    live["data"]["coverage.json"] = {"made": "from source, with a new text"}
+    live["data"]["artefacts.json"]["governed_assets"][0]["status"] = "approved"
+    script = {"schema": 1, "artefacts": live["data"]["artefacts.json"], "rework": {"rows": []}}
+    live["data"]["snapshot.js"] = "window.PACK = " + json.dumps(script) + ";\n"
+    live["docs"]["standards.html"] = "<p>rendered from source</p>\n"
+    box.publish(live)
+    passed(box.check(bundle, "--second-look", names=False), "nothing new to scan")
+    for change in ("artefacts.json", "work.json"):
+        new = copy.deepcopy(bundle)
+        key = "documents" if change == "artefacts.json" else "cards"
+        new["data"][change][key][0]["title"] = "another text"
+        stopped(box.check(new, "--second-look", names=False), "names not checked")
+
+
+def verdict(new, **change):
+    return {"manifest_sha256": manifest_sum(new), "reader_role": "independent reader",
+            "date": "2026-01-03", "independence": "The reader did not make the bundle.",
+            "lost": {"published": {"work.json.cards[].name": 6},
+                     "reference": {"work.json.cards[].name": 6}}, **change}
+
+
+def verdict_lifts(box):
+    new = without(6)
+    text = json.dumps({"verdicts": [verdict(new)]})
+    box.write({VERDICTS: text})
+    stopped(box.check(new), "STOP the loss reaches")
+    box.main({VERDICTS: text})
+    passed(box.check(new), "a verdict on main accepts this loss")
+    stopped(box.check(without(7)), "STOP the loss reaches")
+    other = copy.deepcopy(new)
+    other["data"]["manifest.json"]["generated_at"] = "2026-01-02T00:00:00Z"
+    stopped(box.check(other), "STOP the loss reaches")
+
+
+def verdict_limits(box):
+    new = without(6)
+    new["data"]["work.json"]["cards"][9]["remark"] = HITS["e-mail address"]
+    box.main({VERDICTS: json.dumps({"verdicts": [verdict(new)]})})
+    stopped(box.check(new), "a verdict on main accepts this loss", "hit(s): e-mail address")
+    for field in ("reader_role", "independence"):
+        for value in ("", None):
+            row = verdict(new, **{field: value})
+            if value is None:
+                del row[field]
+            box.main({VERDICTS: json.dumps({"verdicts": [row]})})
+            stopped(box.check(new), "is not complete")
+
+
+def small_losses_add_up(box):
+    first = without(4)
+    passed(box.check(first))
+    box.publish(first)
+    second = without(8)
+    stopped(box.check(second), "against published: lost 4 value(s)", "against reference: lost 8 value(s)")
+    box.write({REFERENCE: json.dumps({"commit": box.git("rev-parse", "HEAD"), "manifest_sha256": "0" * 64})})
+    stopped(box.check(second), "against reference: lost 8 value(s)", "STOP the loss reaches")
+    box.main({}, reference=box.commit(first))
+    stopped(box.check(second), "STOP not compared")  # a commit that nobody pushed
+    live = sh("git", "-C", str(box.origin), "rev-parse", LIVE)[1].strip()
+    box.main({}, reference=live)
+    passed(box.check(second), "against reference: lost 4 value(s)")
+
+
+def full_scan_once(box):
+    old = with_text(HITS["telephone number"])
+    old["data"]["manifest.json"].pop("publication_rule")
+    box.publish(old)
+    repeated = with_text(HITS["telephone number"])
+    repeated["data"]["work.json"]["cards"][5]["remark"] = "a new text"
+    stopped(box.push(repeated), "scan of the whole pack", "hit(s): telephone number")
+    old["data"]["manifest.json"]["publication_rule"] = RULE
+    box.publish(stamped(box, old))
+    passed(box.push(repeated), "scan of the new text")
+
+
+def stamped(box, content):
+    """The commit of this pack with the present list and patterns in its manifest."""
+    path = box.home / "manifest.json"
+    path.write_text(json.dumps(content["data"]["manifest.json"], indent=1))
+    sh("python3", "-I", CHECK, "--stamp", str(path), "--names", str(box.names), cwd=box.dir)
+    new = copy.deepcopy(content)
+    new["data"]["manifest.json"] = path.read_text()
+    return box.commit(new)
+
+
+def shared_cases(_):
+    """The made-up lists and texts that every reader of the patterns and the list must agree on."""
+    sys.path.insert(0, str(ROOT / "scripts/ci"))
+    import public_text
+
+    cases = json.loads((ROOT / "scripts/fixtures/public-text.json").read_text(encoding="utf-8"))
+    for case in cases["lists"]:
+        listed = public_text.read_names("\n".join(case["lines"]))
+        if "entries" in case:
+            assert not listed.problem, f"{case['name']}: {listed.problem}"
+            assert [list(entry) for entry in listed.entries] == case["entries"], case["name"]
+            assert listed.checksum() == case["checksum"], case["name"]
+        else:
+            assert listed.problem and list(listed.refused) == case["refused"], (case["name"], listed)
+            assert not re.search("quillon|verbeke|1234", listed.problem, re.I), listed.problem
+    names = public_text.Names(public_text.read_names("\n".join(cases["search_list"])))
+    patterns = public_text.read_patterns()
+    for case in cases["texts"]:
+        found = {(p.kind, hit) for p in patterns for hit in p.find(case["text"])}
+        found |= {(public_text.NAME, match.group()) for _, match in names.find(case["text"])}
+        want = [(hit["kind"], hit["match"]) for hit in case["found"]]
+        assert sorted(found) == want, f"{case['text']!r}: {sorted(found)}"
+
+
+def trial_counts(box):
+    """The trial of a marked word: totals in the output, numbers per line in the private report."""
+    box.name_list(NAME, "name: Tamsin")
+    new = with_text("Tamsin, Tamsin's, tamsin-plan")
+    new["data"]["work.json"]["tamsin_note"] = "x"
+    stopped(box.check(new), "STOP names not checked", "line 3")
+    code, out = sh("python3", "-I", CHECK, "--trial", box.commit(new), "--names", str(box.names),
+                   "--private-report", str(box.report), cwd=box.dir)
+    assert "plain 1, possessive 1, hyphenated 1, joined 1" in out and "tamsin" not in out.lower(), out
+    assert "line 3: plain 1, possessive 1, hyphenated 1, joined 1" in box.report.read_text()
+
+
+def list_changed(box):
+    late = "Tamsin Okoro"
+    old = with_text(f"asked by {late}")
+    new = copy.deepcopy(old)
+    new["data"]["work.json"]["cards"][5]["remark"] = "a new text"
+    box.name_list(NAME, "Another Person")
+    box.publish(stamped(box, old))
+    passed(box.push(new), "scan of the new text")
+    pushed = box.git("show", f"{box.staged()}:docs/design/data/manifest.json")
+    used = json.loads(pushed)["publication_check"]
+    assert set(used) == {"names", "patterns"}
+    names = (NAME, "Another Person")
+    for name in names:
+        assert name not in pushed
+    for text in ("\n".join(names), "\n".join(sorted(n.casefold() for n in names))):
+        assert hashlib.sha256(text.encode()).hexdigest() != used["names"], "a plain checksum"
+    box.name_list("Another Person", NAME)
+    passed(box.push(new), "scan of the new text")
+    before = box.staged()
+    box.name_list(NAME, "Another Person", late)
+    stopped(box.push(new), "scan of the whole pack", "hit(s): private name")
+    stopped(box.push(old), "scan of the whole pack", "hit(s): private name")
+    box.name_list(NAME, "Another Person")
+    patterns = json.loads((box.dir / PATTERNS).read_text())
+    patterns["patterns"].append({"kind": "extra", "regex": "Tamsin"})
+    (box.dir / PATTERNS).write_text(json.dumps(patterns))
+    stopped(box.push(new), "scan of the whole pack", "hit(s): extra")
+    assert box.staged() == before
+
+
+SCENARIOS = {
+    1: loss_limits, 2: expected_withdrawals, 3: cannot_compare, 4: hits_stop, 5: spelling,
+    6: no_name_list, 7: harmless, 8: not_covered, 9: only_checked_content, 10: direct_push,
+    12: every_mode, 13: second_look, 14: nothing_new, 15: verdict_lifts, 16: verdict_limits,
+    17: small_losses_add_up, 18: full_scan_once, 20: rule_required, 21: list_changed,
+    "TEXT": shared_cases, "TRIAL": trial_counts,
+}
+chosen = [n for n in SCENARIOS if ONLY in ("", f"PACKGUARD.{n}")]
+if not chosen:
+    sys.exit(f"pack_publication: unknown scenario {ONLY!r}")
+failed = 0
+for number in chosen:
+    try:
+        SCENARIOS[number](Box(f"s{number}"))
+        print(f"pack_publication: PACKGUARD.{number} passed", flush=True)
+    except AssertionError as error:
+        failed += 1
+        print(f"FAIL: PACKGUARD.{number}: {error}", file=sys.stderr, flush=True)
+sys.exit(1 if failed else 0)
+PY

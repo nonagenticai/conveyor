@@ -50,6 +50,8 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Holds the list of private names; an empty list is reported as "not checked".
+    environment: design-pack-publish
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -73,8 +75,20 @@ jobs:
       # The snapshot's database-derived half is the owner-published design-pack-data bundle;
       # install it, hash-verified, into the checked-out docs/design/data (and its docs pages).
       # No pandoc — the record needs the standards data, not the rendered pages.
+      # Before that, the same second look as publish-pack.yml (#4737); the checked commit is installed.
+      - name: the bundle is compared with the published pack before anything is written
+        id: bundle
+        env:
+          PUBLIC_PACK_PRIVATE_NAMES: ${{ secrets.PUBLIC_PACK_PRIVATE_NAMES }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/ci/check-pack-publication.py --second-look \
+            --new refs/heads/design-pack-data \
+            --names-env PUBLIC_PACK_PRIVATE_NAMES --output "$GITHUB_OUTPUT"
       - name: install the published snapshot bundle into the checked-out docs/design/data
-        run: bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
+        env:
+          PACK_CHECKED_COMMIT: ${{ steps.bundle.outputs.commit }}
+        run: bash scripts/ci/install-design-pack-data.sh "${PACK_CHECKED_COMMIT:?the bundle was not checked}"
       # The conformance audit that derived the gap register was cut in #4369, so its last published
       # bytes are a tracked input. The bundle does not carry it: without it the generator reports
       # covered gaps as new findings (measured 2026-12-30: 614 findings against 597, and 103
