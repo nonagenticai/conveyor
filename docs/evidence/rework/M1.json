@@ -86,7 +86,7 @@
     "gate (P0): the gate check 'M1-review' did not pass; the gate check 'M1-inventory' did not pass"
   ],
   "gate": "the inventory, dispositions, drops and baselines are published and adopted at the tranche-14 review. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check.",
-  "generated_at": "2026-12-30T22:31:57.443281+00:00",
+  "generated_at": "2026-12-31T07:36:59.253988+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M1.toml",
   "name": "As-is audit of the merqi applications",

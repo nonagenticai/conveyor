@@ -178,7 +178,7 @@
     "gate (P0): the gate check 'M5V.1' did not pass; the gate check 'M5V.2' did not pass; the gate check 'M5V.3' did not pass; the gate check 'M5V.4' did not pass; the gate check 'M5V.5' did not pass; the gate check 'M5V.6' did not pass; the gate check 'M5V.7' did not pass; the gate check 'M5V.8' did not pass; the gate check 'M5V.9' did not pass; the gate check 'M5V.10' did not pass"
   ],
   "gate": "M5V is accepted when a video project opens with a timeline and a media bin, a multi-track edit persists with exact undo/redo, the preview composes at a requested time, narration/music/captions mix to the loudness contract, an AI proposal is an ordinary human-accepted revision, a one-clip change re-renders only the affected segments, a stale save is refused and rebased, generated media uses the tenant's service and sealed token, a named version restores exactly, and a 60-second multi-track deliverable is produced. The checks below are exactly the brief's ten Verify lines (docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md, Acceptance).",
-  "generated_at": "2026-12-30T22:32:17.222549+00:00",
+  "generated_at": "2026-12-31T07:37:09.370368+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M5V.toml",
   "name": "Video editing studio \u2014 the multi-track NLE",

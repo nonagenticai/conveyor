@@ -179,7 +179,7 @@
         "source_files": {},
         "test_files": {
           "crates/actions/tests/development_closure_receipt.rs": "sha256:eece75de379b2150913d68201ffce9428d27275beade21ae0d37ad49a837bfe9",
-          "crates/actions/tests/development_project.rs": "sha256:55bd67dc0762d04d8e4113f820f0444a12a492fef8cc641f080745b3c553ec57"
+          "crates/actions/tests/development_project.rs": "sha256:fe7e9cc71c9d5ed32a94c95e56c42e51c6015c1a4ef9a4637336153aec069e32"
         },
         "tests_passed": [
           "crates/actions/tests/development_project.rs::a_development_project_records_every_step_from_lane_to_live_verify",
@@ -328,7 +328,7 @@
     "gate (P0): the gate check 'T6-wsjf' did not pass; the gate check 'T6-artefact-standard' did not pass; the gate check 'T6-rework' did not pass"
   ],
   "gate": "T6 is accepted when `SPEC_V2` \u00a712's T6 acceptance is met: a real feature lands: lane \u2192 PR \u2192 CI \u2192 review \u2192 merge \u2192 deploy \u2192 live verify; the project cannot change its own gates; rollback tested.",
-  "generated_at": "2026-12-30T22:34:04.793544+00:00",
+  "generated_at": "2026-12-31T07:41:24.330040+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T6.toml",
   "name": "Development project",

@@ -197,7 +197,7 @@
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run"
   ],
   "gate": "the old applications are retired and the drop register is signed with live probes passing",
-  "generated_at": "2026-12-30T22:32:18.709245+00:00",
+  "generated_at": "2026-12-31T07:37:10.208436+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M7.toml",
   "name": "w2v cutover and decommission",

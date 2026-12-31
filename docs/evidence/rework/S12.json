@@ -346,7 +346,7 @@
     "gate (P0): the gate check 'S12-wsjf' did not pass; the gate check 'S12-artefact-standard' did not pass; the gate check 'S12-rework' did not pass"
   ],
   "gate": "S12 is accepted when every spec asserts empty state, error state and happy path \u2014 a spec that only asserts the happy path fails review \u2014 and the coverage table has no orphan.",
-  "generated_at": "2026-12-30T22:32:52.296382+00:00",
+  "generated_at": "2026-12-31T07:38:03.593167+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S12.toml",
   "name": "UI build-out",

@@ -151,7 +151,7 @@
     "gate (P0): the gate check 'PLATFORM-wsjf' did not pass; the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass"
   ],
   "gate": "The standing platform row carries an approved charter and a baseline; it does not close.",
-  "generated_at": "2026-12-30T22:32:30.818797+00:00",
+  "generated_at": "2026-12-31T07:37:19.506149+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/PLATFORM.toml",
   "name": "CI, runners and platform",

@@ -61,7 +61,7 @@
     "gate (P0): the gate check 'M0-scope-coverage' did not pass"
   ],
   "gate": "the definition set is published and adopted at the tranche-14 review; no M1\u2013M7 unit is claimed before it",
-  "generated_at": "2026-12-30T22:31:56.767330+00:00",
+  "generated_at": "2026-12-31T07:36:58.932332+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M0.toml",
   "name": "Programme registration \u2014 merqi consolidation increment",

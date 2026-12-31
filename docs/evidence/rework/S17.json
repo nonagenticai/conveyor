@@ -279,7 +279,7 @@
     "gate (P0): the gate check 'S17-wsjf' did not pass; the gate check 'S17-artefact-standard' did not pass; the gate check 'S17-rework' did not pass; the gate check 'S17-benchmark-gate' did not pass"
   ],
   "gate": "`conveyor-bench` is absorbed: the conveyor becomes the whole measurement loop \u2014 seed the SWE-bench subset, produce a patch per instance for an arm, run the graded test in a sandbox, parse the log with a ported swebench parser, resolve it, store the verdict, and compare runs.",
-  "generated_at": "2026-12-30T22:32:58.726650+00:00",
+  "generated_at": "2026-12-31T07:38:15.233405+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S17.toml",
   "name": "Native benchmark harness",

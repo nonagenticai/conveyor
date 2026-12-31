@@ -170,7 +170,7 @@
     "gate (P0): the gate check 'S01-decision-record' did not pass; the gate check 'S01-wsjf' did not pass; the gate check 'S01-artefact-standard' did not pass; the gate check 'S01-rework' did not pass"
   ],
   "gate": "The decision record states what is observable and marks the rest not recoverable; the project re-closes through the one gate.",
-  "generated_at": "2026-12-30T22:32:33.789904+00:00",
+  "generated_at": "2026-12-31T07:37:25.106352+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S01.toml",
   "name": "UI spike \u2014 Leptos CSR vs Leptos SSR",

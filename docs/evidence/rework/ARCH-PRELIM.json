@@ -136,7 +136,7 @@
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "typed ADM artefacts are model-backed, the ADM phase gate requires the mandatory approved artefacts before a phase advances, a stale model-bound artefact is reported not-evidenced, and the governance baseline (charter, procedures, waiver calendar) is prepared",
-  "generated_at": "2026-12-30T22:30:38.635920+00:00",
+  "generated_at": "2026-12-31T07:36:01.358456+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-PRELIM.toml",
   "name": "ARCH-PRELIM \u2014 Preliminary foundations, governance & harness",

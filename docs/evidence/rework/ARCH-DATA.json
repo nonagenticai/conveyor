@@ -135,7 +135,7 @@
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "the data architecture review and governance cover every governed table, tenant provisioning creates the tenant, first user and licence token once, and a new tenant table carries RLS ENABLE+FORCE with a tenant_isolation policy",
-  "generated_at": "2026-12-30T22:30:37.683691+00:00",
+  "generated_at": "2026-12-31T07:36:00.593996+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-DATA.toml",
   "name": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio",

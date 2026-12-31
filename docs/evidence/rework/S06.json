@@ -226,7 +226,7 @@
     "gate (P0): the gate check 'S06-wsjf' did not pass; the gate check 'S06-artefact-standard' did not pass; the gate check 'S06-rework' did not pass"
   ],
   "gate": "S06's gate is the golden card-type\u00d7list path, dual-control approval and retry.",
-  "generated_at": "2026-12-30T22:32:39.641063+00:00",
+  "generated_at": "2026-12-31T07:37:37.966781+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06.toml",
   "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",

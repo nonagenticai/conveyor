@@ -181,7 +181,7 @@
         "source_files": {},
         "test_files": {
           "crates/api/tests/pm_baseline_change.rs": "sha256:c91cf5f03dd99f757cc204eead8e929b8ce711f8b9e971b04e23f03b3029d842",
-          "crates/api/tests/pm_close_gate.rs": "sha256:503c91e77b42b98c1271c716616dacab6d4e4ae25dcb86531930cd6e711c9b1c",
+          "crates/api/tests/pm_close_gate.rs": "sha256:d85529c8a6d31fdd423022f8c6d135ce6c912196872b96e1a6922a6a251e1de9",
           "crates/api/tests/pm_lifecycle.rs": "sha256:ab63f7e209c35d5115b4c2acf7cf74ad773b717d98e5105caab0ea482a0d1cb9",
           "crates/api/tests/pm_self_approval.rs": "sha256:fafe582f18f923f8748202d75f54c35044f016df028b12dc3c6e1d6995ccd16a"
         },
@@ -252,7 +252,7 @@
     "gate (P0): the gate check 'T3-wsjf' did not pass; the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass"
   ],
   "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
-  "generated_at": "2026-12-30T22:33:59.002417+00:00",
+  "generated_at": "2026-12-31T07:41:13.847532+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T3.toml",
   "name": "PM job",

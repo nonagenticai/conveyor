@@ -250,6 +250,8 @@ mod close_gate;
 mod close_gate_duplicate;
 #[path = "closure_evidence.rs"]
 mod closure_evidence;
+#[path = "closure_facts.rs"]
+mod closure_facts;
 #[path = "closure_gate.rs"]
 mod closure_gate;
 #[path = "coach.rs"]
@@ -597,6 +599,8 @@ mod knowledge_read_models;
 mod ladder_human_gate;
 #[path = "ladder_laya.rs"]
 mod ladder_laya;
+#[path = "large_solution_exclusion.rs"]
+mod large_solution_exclusion;
 #[path = "lead_capture.rs"]
 mod lead_capture;
 #[path = "lead_qualification_handover.rs"]
@@ -653,6 +657,8 @@ mod metrics;
 mod model_artefacts_verify;
 #[path = "model_bpmn.rs"]
 mod model_bpmn;
+#[path = "model_ledger_reconcile.rs"]
+mod model_ledger_reconcile;
 #[path = "music_library.rs"]
 mod music_library;
 #[path = "named_verbs.rs"]
@@ -1107,6 +1113,8 @@ mod upstream_retry_after;
 mod usage_ledger;
 #[path = "usage_quota.rs"]
 mod usage_quota;
+#[path = "usage_tenant_scope.rs"]
+mod usage_tenant_scope;
 #[path = "verify_recording.rs"]
 mod verify_recording;
 #[path = "video_contract.rs"]

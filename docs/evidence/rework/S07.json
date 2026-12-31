@@ -221,7 +221,7 @@
     "gate (P0): the gate check 'S07-wsjf' did not pass; the gate check 'S07-artefact-standard' did not pass; the gate check 'S07-rework' did not pass; the gate check 'S07-requirements-gate' did not pass"
   ],
   "gate": "the relevance eval set beats the agreed baseline \u2014 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan",
-  "generated_at": "2026-12-30T22:32:45.840242+00:00",
+  "generated_at": "2026-12-31T07:37:50.585432+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S07.toml",
   "name": "Requirements, catalogues, revisions, quality scoring, search",

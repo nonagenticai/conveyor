@@ -141,7 +141,7 @@
     "gate (P0): the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage' did not pass"
   ],
   "gate": "the BLOG-B-023 snapshot row is registered as a traced C-10 project in tranche 0 with its declared outputs and its two work packages accepted on the A3 plan",
-  "generated_at": "2026-12-30T22:30:40.579871+00:00",
+  "generated_at": "2026-12-31T07:36:02.462927+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml",
   "name": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Blog article \u2014 visual-management-visible-without-asking",

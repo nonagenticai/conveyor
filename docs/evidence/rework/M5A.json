@@ -238,7 +238,7 @@
     "gate (P0): the gate check 'M5A-brief' did not pass; the gate check 'M5A.1' did not pass; the gate check 'M5A.2' did not pass; the gate check 'M5A.3' did not pass; the gate check 'M5A.4' did not pass; the gate check 'M5A.5' did not pass; the gate check 'M5A-contract' did not pass; the gate check 'M5A-review' did not pass; the gate check 'M5A-wsjf' did not pass; the gate check 'M5A-demo-credits' did not pass; the gate check 'M5A-product' did not pass; the gate check 'M5A-artefact-standard' did not pass; the gate check 'M5A-rework' did not pass"
   ],
   "gate": "text, stills and audio content is authored through governed produce actions with review gates",
-  "generated_at": "2026-12-30T22:32:10.009223+00:00",
+  "generated_at": "2026-12-31T07:37:05.849827+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M5A.toml",
   "name": "Content creation",

@@ -341,7 +341,7 @@
     "gate (P0): the gate check 'CONTENT.1' did not pass; the gate check 'CONTENT.2' did not pass; the gate check 'CONTENT.3' did not pass; the gate check 'CONTENT-contract' did not pass; the gate check 'CONTENT-review' did not pass; the gate check 'CONTENT-wsjf' did not pass; the gate check 'CONTENT-demo-credits' did not pass; the gate check 'CONTENT-product' did not pass; the gate check 'CONTENT-artefact-standard' did not pass; the gate check 'CONTENT-rework' did not pass; the gate check 'CONTENT-scope-coverage' did not pass"
   ],
   "gate": "a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter",
-  "generated_at": "2026-12-30T22:31:08.897040+00:00",
+  "generated_at": "2026-12-31T07:36:26.955720+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/CONTENT.toml",
   "name": "Content production",

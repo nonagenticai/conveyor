@@ -214,7 +214,7 @@
     "gate (P0): the gate check 'T0-artefact-standard' did not pass; the gate check 'T0-rework' did not pass"
   ],
   "gate": "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path",
-  "generated_at": "2026-12-30T22:33:11.702769+00:00",
+  "generated_at": "2026-12-31T07:38:31.691012+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T0.toml",
   "name": "Model and contracts",

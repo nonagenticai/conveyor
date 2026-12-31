@@ -135,7 +135,7 @@
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "the Phase B business layer is catalogued and bound to the Phase B model, the capability catalogue is served from the database, the companion architecture artefacts bind their published models, and the ADM phase coverage carries the Phase D technology baseline, target and standards",
-  "generated_at": "2026-12-30T22:30:37.123630+00:00",
+  "generated_at": "2026-12-31T07:36:00.322807+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-BIZ.toml",
   "name": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate",

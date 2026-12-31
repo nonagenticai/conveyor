@@ -266,7 +266,7 @@
     "gate (P0): the gate check 'T5-wsjf' did not pass; the gate check 'T5-artefact-standard' did not pass; the gate check 'T5-rework' did not pass"
   ],
   "gate": "T5 is accepted when `SPEC_V2` \u00a712's T5 acceptance is met: a procedure change is measured on a held-out instrument; a regression is reverted; self-approval is refused; an unmeasurable kata is not opened.",
-  "generated_at": "2026-12-30T22:34:02.623999+00:00",
+  "generated_at": "2026-12-31T07:41:21.017951+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T5.toml",
   "name": "Kata",

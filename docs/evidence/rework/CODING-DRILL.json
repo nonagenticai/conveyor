@@ -76,7 +76,7 @@
     "gate (P0): the gate check 'CODING-DRILL-scope-coverage' did not pass"
   ],
   "gate": "An agent provisions a repository through the coding tool: the coding job and workspace actions dispatch to the coding service with the caller's tenant; the project row stays active in tranche 14 for the live ladder probe; its decision record is accepted",
-  "generated_at": "2026-12-30T22:30:48.461164+00:00",
+  "generated_at": "2026-12-31T07:36:10.537782+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/CODING-DRILL.toml",
   "name": "coding-drill \u2014 the live ladder proof",

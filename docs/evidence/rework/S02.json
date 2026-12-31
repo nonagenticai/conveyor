@@ -178,7 +178,7 @@
           "crates/api/tests/architecture_artifacts.rs": "sha256:33f3d4f9b25154b2cb525c017d3f1556f74f16eba36b92a61393e1256843e7e0",
           "crates/api/tests/document_outputs.rs": "sha256:553bf879aadd5dde8d79999eba73dc9466d3d94e18c8eb1e406e5f63b476c313",
           "crates/api/tests/document_workflow.rs": "sha256:50fb64c4925f9caa7317e1048471121a2f9fbc1566d8c984f088e6963acbad80",
-          "crates/api/tests/pm_close_gate.rs": "sha256:503c91e77b42b98c1271c716616dacab6d4e4ae25dcb86531930cd6e711c9b1c",
+          "crates/api/tests/pm_close_gate.rs": "sha256:d85529c8a6d31fdd423022f8c6d135ce6c912196872b96e1a6922a6a251e1de9",
           "crates/api/tests/pm_lifecycle.rs": "sha256:ab63f7e209c35d5115b4c2acf7cf74ad773b717d98e5105caab0ea482a0d1cb9",
           "crates/api/tests/programme_outputs.rs": "sha256:927a24616b6b4d0f55b2dadf4bca89fb8b61b4f1c8ce00943a1a1a7259759913",
           "crates/api/tests/togaf_architecture_phases.rs": "sha256:0b6a6842b3a0a0ef0e57d34dcf15fb4bf243a98949077aba579dfe8ec3832aac",
@@ -242,7 +242,7 @@
     "gate (P0): the gate check 'S02-wsjf' did not pass; the gate check 'S02-artefact-standard' did not pass; the gate check 'S02-rework' did not pass"
   ],
   "gate": "The A\u2013D artefacts and the delivery contract exist, the brief and the evidence are published, the P2 long-job proof is landed, and the project closes through the one gate.",
-  "generated_at": "2026-12-30T22:32:34.993678+00:00",
+  "generated_at": "2026-12-31T07:37:27.624797+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S02.toml",
   "name": "Skeleton \u2014 workspace, tenancy, auth, jobs, SSE",

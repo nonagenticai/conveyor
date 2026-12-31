@@ -197,7 +197,7 @@
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run"
   ],
   "gate": "reopened only on a measured M1 case; no default port of Twenty or growth (D4)",
-  "generated_at": "2026-12-30T22:32:17.932392+00:00",
+  "generated_at": "2026-12-31T07:37:09.773066+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M6.toml",
   "name": "Growth and Twenty",

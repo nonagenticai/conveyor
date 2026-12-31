@@ -1,0 +1,157 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "the project's live row is recorded; it is closed only when the measured acceptance is green",
+      "detail": "project PROCESS-FLOW-PROBE-2026-12-24 is active",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "no project baseline",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-baseline",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "no live board-approved delivery contract",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-contract",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "PROCESS-FLOW-PROBE-2026-12-24: the project names no tranche; the SAFe cadence cannot be resolved",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-pi-cadence",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "no WBS deliverable carries the plan",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-wsjf",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "no accepted deliverable to demo",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-demo-credits",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "5 mandatory artefact package(s) open: std-safe-epic-process-flow-probe-2026-12-24:PROCESS-FLOW-PROBE-2026-12-24, mandatory_artefacts:PROCESS-FLOW-PROBE-2026-12-24, project_in_unauthorised_tranche:PROCESS-FLOW-PROBE-2026-12-24, project_class_outputs:PROCESS-FLOW-PROBE-2026-12-24, project_decision_record:PROCESS-FLOW-PROBE-2026-12-24",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "3 unresolved P0/P1 package(s): std-safe-epic-process-flow-probe-2026-12-24:PROCESS-FLOW-PROBE-2026-12-24 (P1), work_package_missing:PROCESS-FLOW-PROBE-2026-12-24 (P1), mandatory_artefacts:PROCESS-FLOW-PROBE-2026-12-24 (P1)",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "benefit_measurement",
+      "description": "the project's own benefit profile carries a baseline, an enacted transition and a different measured post value",
+      "detail": "project PROCESS-FLOW-PROBE-2026-12-24 (01a2a547-a99a-763f-a2d9-bb6c7374b275) has no benefit profile bound to it; G9 cannot measure the project's benefit",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-benefit-measurement",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every node of the approved scope baseline maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "no approved, frozen scope baseline exists for project PROCESS-FLOW-PROBE-2026-12-24 (an approved baseline is required to measure scope coverage); docs/evidence/rework/PROCESS-FLOW-PROBE-2026-12-24/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
+      "id": "PROCESS-FLOW-PROBE-2026-12-24-scope-coverage",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'PROCESS-FLOW-PROBE-2026-12-24-baseline' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-contract' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-review' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-pi-cadence' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-wsjf' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-demo-credits' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-artefact-standard' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-rework' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-benefit-measurement' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-scope-coverage' did not pass",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "PROCESS-FLOW-PROBE-2026-12-24-baseline (P0): no project baseline",
+    "PROCESS-FLOW-PROBE-2026-12-24-contract (P0): no live board-approved delivery contract",
+    "PROCESS-FLOW-PROBE-2026-12-24-review (P0): no Phase-G compliance review for the project's live contract",
+    "PROCESS-FLOW-PROBE-2026-12-24-pi-cadence (P0): PROCESS-FLOW-PROBE-2026-12-24: the project names no tranche; the SAFe cadence cannot be resolved",
+    "PROCESS-FLOW-PROBE-2026-12-24-wsjf (P0): no WBS deliverable carries the plan",
+    "PROCESS-FLOW-PROBE-2026-12-24-demo-credits (P0): no accepted deliverable to demo",
+    "PROCESS-FLOW-PROBE-2026-12-24-artefact-standard (P1): 5 mandatory artefact package(s) open: std-safe-epic-process-flow-probe-2026-12-24:PROCESS-FLOW-PROBE-2026-12-24, mandatory_artefacts:PROCESS-FLOW-PROBE-2026-12-24, project_in_unauthorised_tranche:PROCESS-FLOW-PROBE-2026-12-24, project_class_outputs:PROCESS-FLOW-PROBE-2026-12-24, project_decision_record:PROCESS-FLOW-PROBE-2026-12-24",
+    "PROCESS-FLOW-PROBE-2026-12-24-rework (P0): 3 unresolved P0/P1 package(s): std-safe-epic-process-flow-probe-2026-12-24:PROCESS-FLOW-PROBE-2026-12-24 (P1), work_package_missing:PROCESS-FLOW-PROBE-2026-12-24 (P1), mandatory_artefacts:PROCESS-FLOW-PROBE-2026-12-24 (P1)",
+    "PROCESS-FLOW-PROBE-2026-12-24-benefit-measurement (P0): project PROCESS-FLOW-PROBE-2026-12-24 (01a2a547-a99a-763f-a2d9-bb6c7374b275) has no benefit profile bound to it; G9 cannot measure the project's benefit",
+    "PROCESS-FLOW-PROBE-2026-12-24-scope-coverage (P0): no approved, frozen scope baseline exists for project PROCESS-FLOW-PROBE-2026-12-24 (an approved baseline is required to measure scope coverage); docs/evidence/rework/PROCESS-FLOW-PROBE-2026-12-24/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
+    "gate (P0): the gate check 'PROCESS-FLOW-PROBE-2026-12-24-baseline' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-contract' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-review' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-pi-cadence' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-wsjf' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-demo-credits' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-artefact-standard' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-rework' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-benefit-measurement' did not pass; the gate check 'PROCESS-FLOW-PROBE-2026-12-24-scope-coverage' did not pass"
+  ],
+  "gate": "the evidence record of the 2026-12-24 probe is committed, complete and internally consistent, and it states both failed runs and their open findings",
+  "generated_at": "2026-12-31T07:37:19.765125+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/PROCESS-FLOW-PROBE-2026-12-24.toml",
+  "name": "Process flow probe 2026-12-24",
+  "project": "PROCESS-FLOW-PROBE-2026-12-24",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-29T11:45:22.347708+00:00",
+    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}

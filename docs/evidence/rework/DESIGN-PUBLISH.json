@@ -117,7 +117,7 @@
       "command": "python3 -I scripts/check-design-publish-gate.py",
       "content": {
         "check_id": "DESIGN-PUBLISH-capability-gate",
-        "exit": 1,
+        "exit": 0,
         "filters": [
           "scripts/verify-project.py::check_closure_outputs",
           "docs/design/scripts/check-outputs.cjs::evaluate",
@@ -127,7 +127,7 @@
           "scripts/verify-project.py::gate_problem",
           "scripts/check-design-publish-gate.py::check_closure_gate"
         ],
-        "output_digest": "sha256:32cf95af6888698844bd4ab2605487a89772f20d5b995aab66d3a0f25ec0c696",
+        "output_digest": "sha256:1fb1ba2b6eb0a58a89431a96be43d6c1515de5a76284c6c8c3fae248dcdc74ce",
         "schema": "gate-content/v1",
         "script": "scripts/check-design-publish-gate.py",
         "snapshot": {
@@ -140,30 +140,38 @@
           "scripts/check-design-publish-gate.py": "sha256:8f2a3f7b522da3ed061139c92e25e9b927db4c6e68142c376c84eaee1e1c95ef",
           "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63"
         },
-        "tests_passed": []
+        "tests_passed": [
+          "scripts/verify-project.py::check_closure_outputs",
+          "docs/design/scripts/check-outputs.cjs::evaluate",
+          "scripts/check-design-publish-gate.py::check_closure_review",
+          "scripts/check-design-publish-gate.py::check_declared_outputs",
+          "scripts/verify-project.py::check_closure_gate",
+          "scripts/verify-project.py::gate_problem",
+          "scripts/check-design-publish-gate.py::check_closure_gate"
+        ]
       },
       "description": "the declared DESIGN-PUBLISH gate is discharged by the published closure review and declared closure outputs, the design pack's executed output-index and data-snapshot checks (both exit 0), and the distinct-approver closure gate bound through the one acceptance gate",
-      "detail": "exit 1: check-design-publish-gate: docs/design/scripts/check-data.cjs failed: check-data: 2 failure(s)",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "DESIGN-PUBLISH-capability-gate",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "check-design-publish-gate: docs/design/scripts/check-data.cjs failed: check-data: 2 failure(s)\n",
-      "stdout": ""
+      "stderr": "",
+      "stdout": "check-design-publish-gate: PASS project=DESIGN-PUBLISH status=active closure_reviews=01a2c14a-7496-74a3-ac22-5d87133405ae closure_outputs=closure-review outputs=48 gate=01a1ff3f-cc40-7000-bce5-85f41c4c0b13\n"
     },
     {
       "check": null,
       "command": "bash scripts/ci/tests/design_publish_proof.sh",
       "description": "the DESIGN-PUBLISH behavioural scenarios execute at HEAD through the offline proof harness (DESIGN-PUBLISH.1-DESIGN-PUBLISH.3)",
-      "detail": "exit 1: design_publish_proof: FAILED",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "DESIGN-PUBLISH-scenario-proof",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "design_publish_proof: FAILED\n",
-      "stdout": "FAIL: DESIGN-PUBLISH.1 \u2014 scripts/ci/tests/test_audit_design_publish.py CapabilityManifestTests exited non-zero: FAILED (failures=1)\nok DESIGN-PUBLISH.2 every closure output names its real gate and commit (OPEN: recorded, not claimed) \u2014 scripts/ci/tests/test_audit_design_publish.py ProvenanceGapTests passed\nok: DESIGN-PUBLISH.2\nok DESIGN-PUBLISH.3 the live status is corrected to the measured state (OPEN: held open, gaps recorded) \u2014 scripts/ci/tests/test_audit_design_publish.py StatusTruthTests passed\nok: DESIGN-PUBLISH.3\n"
+      "stderr": "",
+      "stdout": "ok DESIGN-PUBLISH.1 the declared gate is discharged by an executable capability check \u2014 scripts/ci/tests/test_audit_design_publish.py CapabilityManifestTests passed\nok: DESIGN-PUBLISH.1\nok DESIGN-PUBLISH.2 every closure output names its real gate and commit (OPEN: recorded, not claimed) \u2014 scripts/ci/tests/test_audit_design_publish.py ProvenanceGapTests passed\nok: DESIGN-PUBLISH.2\nok DESIGN-PUBLISH.3 the live status is corrected to the measured state (OPEN: held open, gaps recorded) \u2014 scripts/ci/tests/test_audit_design_publish.py StatusTruthTests passed\nok: DESIGN-PUBLISH.3\ndesign_publish_proof: all 3 scenarios ok\n"
     },
     {
       "check": "scope_coverage",
@@ -177,7 +185,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'DESIGN-PUBLISH-rework' did not pass; the gate check 'DESIGN-PUBLISH-scenario-proof' did not pass; the gate check 'DESIGN-PUBLISH-capability-gate' did not pass",
+      "detail": "the gate check 'DESIGN-PUBLISH-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -186,12 +194,10 @@
   ],
   "failures": [
     "DESIGN-PUBLISH-rework (P0): 3 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c136-8ecd-7acc-a916-30c7611f0976:DESIGN-PUBLISH (P1), std-delivery-work-package-spec-01a2c136-a0d2-7125-b5c7-9f278ad36ecc:DESIGN-PUBLISH (P1), work_package_dor_unmet:DESIGN-PUBLISH (P1)",
-    "DESIGN-PUBLISH-capability-gate (P0): exit 1: check-design-publish-gate: docs/design/scripts/check-data.cjs failed: check-data: 2 failure(s)",
-    "DESIGN-PUBLISH-scenario-proof (P0): exit 1: design_publish_proof: FAILED",
-    "gate (P0): the gate check 'DESIGN-PUBLISH-rework' did not pass; the gate check 'DESIGN-PUBLISH-scenario-proof' did not pass; the gate check 'DESIGN-PUBLISH-capability-gate' did not pass"
+    "gate (P0): the gate check 'DESIGN-PUBLISH-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-30T22:31:25.255271+00:00",
+  "generated_at": "2026-12-31T07:42:58.125205+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",

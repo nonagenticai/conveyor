@@ -135,7 +135,7 @@
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "the programme Motivation/Strategy model core validates structurally, its published mirror binds by content hash, strategy sets and campaigns join the programme by tenant-composite keys, and benefits.trace reads the motivation-to-benefit path",
-  "generated_at": "2026-12-30T22:30:38.123178+00:00",
+  "generated_at": "2026-12-31T07:36:00.819059+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-MODEL.toml",
   "name": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace",

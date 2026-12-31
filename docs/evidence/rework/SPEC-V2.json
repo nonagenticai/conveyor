@@ -141,11 +141,11 @@
         },
         "source_files": {},
         "test_files": {
-          "crates/actions/tests/close_gate.rs": "sha256:a6f55f8fb62ec8cb36e42f1c217390ace09217a932fc6bbdd7ab8fac3766f30a",
+          "crates/actions/tests/close_gate.rs": "sha256:e9aef618fca67e86a86d3b6c1533ce1b2b38f1072b20c0fbfffbf5c774e368e8",
           "crates/actions/tests/closure_evidence.rs": "sha256:4d8de520a612c11d88d5b9ec41304e594f7dded1f9648c96f5ca2588cd4477e2",
           "crates/actions/tests/closure_gate.rs": "sha256:b5a938ab7a41753e87487d2e95da163a0fa20197c87699215786126aff1eebb4",
           "crates/actions/tests/programme_close.rs": "sha256:6e05a666415912fbe0ece29d1eede39f62fa0f1f4db3a737ed46e84620de2c1b",
-          "crates/api/tests/pm_close_gate.rs": "sha256:503c91e77b42b98c1271c716616dacab6d4e4ae25dcb86531930cd6e711c9b1c"
+          "crates/api/tests/pm_close_gate.rs": "sha256:d85529c8a6d31fdd423022f8c6d135ce6c912196872b96e1a6922a6a251e1de9"
         },
         "tests_passed": [
           "crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close",
@@ -210,7 +210,7 @@
     "gate (P0): the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-30T22:33:10.169504+00:00",
+  "generated_at": "2026-12-31T07:38:29.397291+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/SPEC-V2.toml",
   "name": "SPEC V2 \u2014 the organisational operating model",

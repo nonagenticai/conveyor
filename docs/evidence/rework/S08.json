@@ -246,7 +246,7 @@
     "gate (P0): the gate check 'S08-wsjf' did not pass; the gate check 'S08-artefact-standard' did not pass; the gate check 'S08-rework' did not pass"
   ],
   "gate": "S08's gate is golden SVG/PNG/PDF/XMI fixtures, and Part A's round-trip is the governance floor.",
-  "generated_at": "2026-12-30T22:32:47.093634+00:00",
+  "generated_at": "2026-12-31T07:37:52.948913+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S08.toml",
   "name": "Governance, modelling, render and export",

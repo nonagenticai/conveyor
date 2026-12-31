@@ -89,7 +89,7 @@
     "gate (P0): the gate check 'A1-review' did not pass; the gate check 'A1-plan' did not pass"
   ],
   "gate": "role prompts, the first tool grant and the wiring report are delivered and measured. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check.",
-  "generated_at": "2026-12-30T22:30:36.529171+00:00",
+  "generated_at": "2026-12-31T07:35:59.986149+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/A1.toml",
   "name": "Agent layer capability record",

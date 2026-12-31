@@ -129,7 +129,7 @@
     "gate (P0): the gate check 'REMED-contract' did not pass; the gate check 'REMED-review' did not pass; the gate check 'REMED-wsjf' did not pass; the gate check 'REMED-demo-credits' did not pass; the gate check 'REMED-artefact-standard' did not pass; the gate check 'REMED-rework' did not pass; the gate check 'REMED-scope-coverage' did not pass"
   ],
   "gate": "the programme-remediation work packages are delivered and proved by their offline harnesses: the branch and merge hierarchy, the work-package PR lineage, the programme board and truth surface, readable work-package titles, the merge-queue ruleset, the studio programme plan, the owner decisions record, the Claude Code setup, the seed and issue registry, wave-2 acceptance truth and the re-audit of claimed and closed units",
-  "generated_at": "2026-12-30T22:32:31.271179+00:00",
+  "generated_at": "2026-12-31T07:37:20.242355+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/REMED.toml",
   "name": "Programme remediation",

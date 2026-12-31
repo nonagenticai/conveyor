@@ -562,7 +562,7 @@
     "gate (P0): the gate check 'M4-brief' did not pass; the gate check 'M4.1' did not pass; the gate check 'M4.2' did not pass; the gate check 'M4.3' did not pass; the gate check 'M4.4' did not pass; the gate check 'M4-contract' did not pass; the gate check 'M4-review' did not pass; the gate check 'M4-wsjf' did not pass; the gate check 'M4-demo-credits' did not pass; the gate check 'M4-product' did not pass; the gate check 'M4-artefact-standard' did not pass; the gate check 'M4-rework' did not pass"
   ],
   "gate": "a campaign runs as an MSP programme with SAFe projects and measured pull-based content",
-  "generated_at": "2026-12-30T22:32:08.741805+00:00",
+  "generated_at": "2026-12-31T07:37:05.144688+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M4.toml",
   "name": "Marketing capability",

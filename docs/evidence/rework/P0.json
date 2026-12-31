@@ -180,7 +180,7 @@
           "crates/actions/tests/closure_gate.rs": "sha256:b5a938ab7a41753e87487d2e95da163a0fa20197c87699215786126aff1eebb4",
           "crates/actions/tests/spine_gates.rs": "sha256:205be1ca6b8f9e903017412c4e392fd85b92ad3a3cc06670d7ea52067b0d3f24",
           "crates/store/tests/seed_programme_definition.rs": "sha256:81fcc2e9bb10c0226c9a69ed2607d567f002950aade41abb064c4b0613778840",
-          "scripts/check-output-standard.py": "sha256:9f0868f0ad802a997de18d03e18daa80f3f6c07a5dcc3b57cdee6d786707cfc2",
+          "scripts/check-output-standard.py": "sha256:fd304b9ce5a1465170c3785b49f1a5eb077050fc939bdf4ac102fb983e22c10b",
           "scripts/ci/tests/check-p0-live-evidence.sh": "sha256:75abe57bd097fff2afdfb83face75c9331544cf8537db2ca4e9e5853cfd783cd",
           "scripts/ci/tests/msp_definition_set.sh": "sha256:64fec54d1eaf640a44cc93d48b6287356c59041e21ab74d3893ef1234cf2f50f",
           "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63"
@@ -248,7 +248,7 @@
     "gate (P0): the gate check 'P0-demo-credits' did not pass; the gate check 'P0-rework' did not pass"
   ],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-30T22:32:29.447939+00:00",
+  "generated_at": "2026-12-31T07:37:16.751923+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
