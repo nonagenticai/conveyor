@@ -555,6 +555,11 @@ class ATMAIN_5(Case):
         self.write("scripts/ci/tests/feature.sh", 'echo "ok: $1"\n')
         self.assertRefused(self.build(Stub(case("x")))["H.1"], "unreviewed", "has no valid entry")
 
+    def test_a_script_never_proves_a_scenario(self) -> None:
+        """What a script prints can come from the code it tests, so a clean `ok: <id>` is no proof."""
+        self.manifest({"H.1": "scripts/ci/tests/feature.sh::H.1"})
+        self.assertRefused(self.build(Stub(case("x")))["H.1"], "not-run", "prints its own result")
+
     def test_an_incomplete_entry_never_counts(self) -> None:
         self.manifest({"R.1": MOVES})
         api = Stub(case("board::moves_a_card"))

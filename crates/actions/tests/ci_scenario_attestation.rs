@@ -18,6 +18,7 @@ use axum::Router;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
+use base64::Engine as _;
 use conveyor_actions::ci_evidence::SCENARIO_ATTESTATION;
 use conveyor_actions::sources::IntegrationSources;
 use conveyor_actions::{
@@ -47,6 +48,12 @@ const FILE: &str = "scenario-attestation.json";
 const QUEUE_BRANCH: &str = "gh-readonly-queue/main/pr-12-0123456789abcdef0123456789abcdef01234567";
 const KEY: &str = "the-first-part";
 const TEST: &str = "crates/actions/tests/some_module.rs::some_test";
+/// The commit that merged the package's pull request.
+const MERGE: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+/// A later commit of the default branch, and the producer's run for it.
+const NEWER: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+const NEWER_RUN: u64 = 950;
+const NEWER_ARTIFACT: u64 = 750;
 
 /// The spec, with the test of [`KEY`] named in it.
 fn named(feature: &str) -> String {
@@ -73,6 +80,12 @@ struct Ci {
     artifacts: Vec<Value>,
     test_runs: Vec<Value>,
     record: Value,
+    /// What the merge of the package's pull request is to the tested commit.
+    merged: &'static str,
+    /// The test files on the tested commit.
+    source: String,
+    /// The scenario rows of the record of [`NEWER`], when it has one.
+    newer: Option<Value>,
     /// The archive's bytes, when they are not the record in a plain ZIP.
     archive: Option<Vec<u8>>,
     /// The digest GitHub states, when it is not that of the bytes.
@@ -144,6 +157,11 @@ impl Ci {
                     "review": {"reviewed_by": "a reviewer"},
                 }],
             }),
+            merged: "ahead",
+            source: "async fn some_test() {}\nfn part_1() {} fn part_2() {}\nfn part_3() {} \
+                     fn part_4() {}\ntest(\"a card moves @verify=V1\", async () => {});\n"
+                .to_owned(),
+            newer: None,
             archive: None,
             digest: None,
             down: None,
@@ -163,6 +181,16 @@ impl Ci {
 
     fn row(&mut self) -> &mut Value {
         &mut self.record["scenarios"][0]
+    }
+
+    /// The archive of the record of [`NEWER`].
+    fn newer_bytes(&self) -> Vec<u8> {
+        let mut record = self.record.clone();
+        record["commit"] = json!(NEWER);
+        record["producer"]["run_id"] = json!(NEWER_RUN);
+        record["scenarios"] = self.newer.clone().unwrap_or_default();
+        let record = serde_json::to_vec(&record).expect("the record");
+        zip(FILE, &record, true)
     }
 
     fn bytes(&self) -> Vec<u8> {
@@ -251,6 +279,9 @@ async fn answer(State(hub): State<Shared>, uri: Uri, headers: HeaderMap) -> Resp
     if path == "/storage" {
         return ci.bytes().into_response();
     }
+    if path == "/storage-newer" {
+        return ci.newer_bytes().into_response();
+    }
     if let Some((status, body)) = ci.down {
         let status = StatusCode::from_u16(status).expect("a status");
         return (status, body).into_response();
@@ -269,10 +300,38 @@ async fn answer(State(hub): State<Shared>, uri: Uri, headers: HeaderMap) -> Resp
         let storage = format!("{}/storage", hub.base);
         return (StatusCode::FOUND, [(header::LOCATION, storage)]).into_response();
     }
+    if rest == format!("/actions/artifacts/{NEWER_ARTIFACT}/zip") {
+        let storage = format!("{}/storage-newer", hub.base);
+        return (StatusCode::FOUND, [(header::LOCATION, storage)]).into_response();
+    }
+    let every_commit = !uri.query().unwrap_or_default().contains("head_sha=");
     let body = if rest.is_empty() {
         ci.repository.clone()
     } else if rest.starts_with("/commits/") {
         json!({"sha": ci.resolved})
+    } else if rest == format!("/compare/{MERGE}...{COMMIT}") {
+        json!({"status": ci.merged})
+    } else if let Some(file) = rest.strip_prefix("/contents/") {
+        let content = base64::engine::general_purpose::STANDARD.encode(&ci.source);
+        json!({"type": "file", "path": file, "sha": MERGE, "encoding": "base64",
+               "content": content})
+    } else if rest == format!("/actions/runs/{NEWER_RUN}/artifacts") {
+        json!({"total_count": 1, "artifacts": [{
+            "id": NEWER_ARTIFACT,
+            "name": format!("scenario-attestation-{NEWER}"),
+            "expired": false,
+            "size_in_bytes": 1000,
+            "digest": digest(&ci.newer_bytes()),
+            "workflow_run": {"id": NEWER_RUN, "head_sha": NEWER},
+        }]})
+    } else if every_commit && rest.ends_with("/scenario-attest-main.yml/runs") {
+        let mut runs = ci.runs.clone();
+        if ci.newer.is_some() {
+            let mut newer = run(NEWER_RUN, PRODUCER, "push", "main");
+            newer["head_sha"] = json!(NEWER);
+            runs.insert(0, newer);
+        }
+        json!({"total_count": runs.len(), "workflow_runs": runs})
     } else if rest.starts_with("/compare/") {
         json!({"status": ci.compare, "ahead_by": ci.ahead_by})
     } else if rest == "/actions/workflows/scenario-attest-main.yml/runs" {
@@ -380,7 +439,7 @@ impl World {
         tokio::spawn(async move {
             let _ = axum::serve(listener, app).await;
         });
-        Self {
+        let world = Self {
             pg,
             seeded,
             board,
@@ -392,7 +451,58 @@ impl World {
             package,
             run,
             hub,
+        };
+        world.trust(&[REPO_ID, REPO_ID + 1]).await;
+        if linked {
+            world.merged(package).await;
         }
+        world
+    }
+
+    /// The repositories whose CI the tenant believes, as an admin's setting stores them.
+    async fn trust(&self, repositories: &[u64]) {
+        sqlx::query("UPDATE tenant SET settings = $2 WHERE id = $1")
+            .bind(self.seeded.tenant_id)
+            .bind(json!({"ci_evidence": {"github_repository_ids": repositories}}))
+            .execute(&self.pg.super_pool)
+            .await
+            .expect("the tenant's setting");
+    }
+
+    /// The merged pull request that names `package`, as the GitHub sync stores it.
+    async fn merged(&self, package: Uuid) {
+        self.pull_request(12, &format!("Work package `wp:{package}`"), Some(MERGE))
+            .await;
+    }
+
+    async fn pull_request(&self, number: i64, body: &str, merge: Option<&str>) {
+        sqlx::query(
+            "INSERT INTO github_pull_request_fact
+                 (tenant_id, repository_id, github_id, number, title, body, state, head_ref,
+                  head_sha, base_ref, merged, merged_at, merge_commit_sha, html_url)
+             SELECT $1, id, $2, $2, 'The work', $3, 'closed', 'issue/12-work', $4, 'main',
+                    $5::text IS NOT NULL, CASE WHEN $5::text IS NOT NULL THEN now() END, $5, ''
+               FROM repository WHERE tenant_id = $1 AND url = $6
+             ON CONFLICT (tenant_id, repository_id, number) DO UPDATE
+                SET body = github_pull_request_fact.body || ' ' || EXCLUDED.body",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(number)
+        .bind(body)
+        .bind(OTHER_COMMIT)
+        .bind(merge)
+        .bind(format!("https://github.com/{REPO}"))
+        .execute(&self.pg.super_pool)
+        .await
+        .expect("the pull request");
+    }
+
+    async fn forget_pull_requests(&self) {
+        sqlx::query("DELETE FROM github_pull_request_fact WHERE tenant_id = $1")
+            .bind(self.seeded.tenant_id)
+            .execute(&self.pg.super_pool)
+            .await
+            .expect("forget the pull requests");
     }
 
     fn change(&self, change: impl FnOnce(&mut Ci)) {
@@ -1073,6 +1183,330 @@ async fn an_unrelated_action_step_is_shown_as_a_statement() {
         .await;
 }
 
+// ── where the proof comes from ──────────────────────────────────────────────────────────
+
+/// Any project may link any repository, so the link alone makes nobody's CI a source of proof. The
+/// tenant's list does, and it is empty until an admin fills it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_repository_the_tenant_does_not_trust_is_refused() {
+    let world = World::new().await;
+    let (step, proof) = world.proves().await;
+    assert_eq!(proof["github_repository"], REPO);
+    for trusted in [&[][..], &[REPO_ID + 7][..]] {
+        world.trust(trusted).await;
+        world
+            .refuses(
+                "ci_evidence_repository_not_trusted",
+                "a copied repository",
+                |_| {},
+            )
+            .await;
+        // A proof that was recorded while the repository was on the list does not outlive it.
+        world.not_evidence(step, "not on the tenant's list").await;
+    }
+    sqlx::query("UPDATE tenant SET settings = '{}' WHERE id = $1")
+        .bind(world.seeded.tenant_id)
+        .execute(&world.pg.super_pool)
+        .await
+        .expect("a tenant without the setting");
+    world
+        .refuses("ci_evidence_repository_not_trusted", "no list", |_| {})
+        .await;
+    world.trust(&[REPO_ID]).await;
+    let (step, _) = world.proves().await;
+
+    // The approver reads the repository's name.
+    let gate = world.cite(step).await.expect("the gate");
+    let (evidence, _) = approval_meta(&world.pg, &world.seeded, &gate).await;
+    let result = evidence.expect("the evidence")[0]["ci_results"][0].clone();
+    assert_eq!(result["github_repository"], REPO);
+    assert_eq!(result["github_repository_id"], json!(REPO_ID));
+}
+
+/// The engine's own roles may write settings, and only a person who is an admin may say whose CI
+/// counts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn only_an_admin_changes_the_trusted_repositories() {
+    let world = World::new().await;
+    let (pg, seeded) = (&world.pg, &world.seeded);
+    let update = async |role: Role, kind: &str, settings: Value| {
+        let version: i64 = sqlx::query_scalar("SELECT version FROM tenant WHERE id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the tenant");
+        let mut asked = request(
+            seeded.user_id,
+            "tenants.update_settings",
+            json!({"settings": settings}),
+        );
+        asked.role = role;
+        asked.actor_kind = kind.to_owned();
+        asked.precondition = Some(Precondition::Version(version));
+        call(pg, seeded, asked).await
+    };
+    let list = |id: u64| json!({"ci_evidence": {"github_repository_ids": [id]}});
+    for (role, kind) in [
+        (Role::KataExecutor, "service"),
+        (Role::KataExecutor, "user"),
+        (Role::Admin, "agent"),
+    ] {
+        for settings in [list(7), json!({})] {
+            let refused = update(role, kind, settings)
+                .await
+                .expect_err("not a person who is an admin");
+            assert_eq!(
+                refused.code, "ci_evidence_admin_required",
+                "{role:?} {kind}"
+            );
+            assert_eq!(refused.status, 403);
+        }
+    }
+    // The rest of the settings stays theirs to write.
+    let mut kept = list(REPO_ID);
+    kept["ci_evidence"]["github_repository_ids"] = json!([REPO_ID, REPO_ID + 1]);
+    kept["theme"] = json!("dark");
+    update(Role::KataExecutor, "service", kept)
+        .await
+        .expect("another setting");
+    for wrong in [
+        json!("acme/widgets"),
+        json!({"github_repository_ids": ["acme/widgets"]}),
+        json!({"github_repository_ids": [0]}),
+        json!({"repositories": [7]}),
+    ] {
+        let refused = update(Role::Admin, "user", json!({"ci_evidence": wrong}))
+            .await
+            .expect_err("a list that would be read as empty");
+        assert_eq!(refused.status, 422, "{}", refused.detail);
+    }
+    update(Role::Admin, "user", list(REPO_ID))
+        .await
+        .expect("an admin sets the list");
+}
+
+/// Two approvals that run at the same time judge the same test one after the other. The trigger
+/// keeps both decisions open at once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn two_approvals_at_the_same_time_cannot_share_a_test() {
+    let world = World::new().await;
+    let (pg, seeded) = (&world.pg, &world.seeded);
+    let (first, _) = world.proves().await;
+    let first = world.cite(first).await.expect("the first card's gate");
+    let (card, _) = create_card_of_type(pg, seeded, &world.board, &world.active, "delivery").await;
+    let package = work_package(pg, seeded, world.project, &card).await;
+    world.merged(package).await;
+    put_spec(pg, seeded, &card, &named(TWO_SCENARIOS), None).await;
+    let run = run_to_success(pg, seeded, &card, &[KEY]).await;
+    world.change(|ci| ci.row()["work_packages"] = json!([package]));
+    let (second, _) = world
+        .attest(&run, COMMIT)
+        .await
+        .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+    let cited = json!([{"scenario": KEY, "step_id": second}]);
+    let second = request_scenario_gate(pg, seeded, &card, cited)
+        .await
+        .expect("no other card is closed by the test yet");
+    let second = text(output(&second.body), "id");
+    for gate in [&first, &second] {
+        seed_laya_decision(pg, seeded, gate, "accepted").await;
+        approve_as_reviewer_agent(pg, seeded, gate).await;
+    }
+    sqlx::raw_sql(
+        "CREATE FUNCTION slow_approval() RETURNS trigger LANGUAGE plpgsql AS
+             $$ BEGIN PERFORM pg_sleep(2); RETURN NEW; END $$;
+         CREATE TRIGGER slow_approval AFTER UPDATE ON approval FOR EACH ROW
+             WHEN (NEW.status = 'approved') EXECUTE FUNCTION slow_approval();",
+    )
+    .execute(&pg.super_pool)
+    .await
+    .expect("slow approvals");
+
+    let reviewer = support::reviewer_id(pg).await;
+    let decide = |gate: &str| {
+        let input = json!({"approval_id": gate, "decision": "approve", "note": "done"});
+        call(pg, seeded, request(reviewer, "approvals.decide", input))
+    };
+    let (one, two) = tokio::join!(decide(&first), decide(&second));
+    let approved: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval WHERE tenant_id = $1 AND status = 'approved'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the approved gates");
+    assert_eq!(approved, 1, "one test closed {approved} cards");
+    let refused = match (one, two) {
+        (Ok(_), Err(refused)) | (Err(refused), Ok(_)) => refused,
+        (one, two) => panic!("not exactly one approval: {one:?} {two:?}"),
+    };
+    assert!(
+        refused.detail.contains("already closed another card"),
+        "{}: {}",
+        refused.code,
+        refused.detail
+    );
+}
+
+/// A test can pass on a commit that never had the package's work. The merged pull request that
+/// names the package must be in the commit, and so must the test.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_commit_without_the_packages_work_is_refused() {
+    let world = World::new().await;
+    let (_, proof) = world.proves().await;
+    assert_eq!(
+        proof["merged_work"],
+        json!([{"pull_request": 12, "merge_commit": MERGE}])
+    );
+    for merged in ["behind", "diverged"] {
+        world
+            .refuses("ci_evidence_commit_without_work", merged, |ci| {
+                ci.merged = merged
+            })
+            .await;
+    }
+    for source in ["", "// some_test was here", "fn some_test_too() {}"] {
+        world
+            .refuses("ci_evidence_test_not_in_commit", source, |ci| {
+                ci.source = source.to_owned();
+            })
+            .await;
+    }
+    // Every merged pull request of the package counts, not only one of them.
+    let body = format!("The rest of wp:{}", world.package);
+    world.pull_request(13, &body, Some(OTHER_COMMIT)).await;
+    world.proves().await;
+    world.forget_pull_requests().await;
+    for (what, number, body, merge) in [
+        (
+            "no pull request",
+            14,
+            "Another package".to_owned(),
+            Some(MERGE),
+        ),
+        ("one that is not merged", 15, body.clone(), None),
+        (
+            "one that names only the start of the id",
+            16,
+            format!("wp:{}", &world.package.to_string()[..8]),
+            Some(MERGE),
+        ),
+    ] {
+        world.pull_request(number, &body, merge).await;
+        world.change(|_| {});
+        let refused = world
+            .attest(&world.run, COMMIT)
+            .await
+            .expect_err("the card records no merged work");
+        assert_eq!(refused.code, "ci_evidence_work_not_recorded", "{what}");
+        for told in [&world.package.to_string()[..], REPO, "merged pull request"] {
+            assert!(refused.detail.contains(told), "{}", refused.detail);
+        }
+    }
+}
+
+/// The result stays valid when the test fails later, and the approver sees that it did.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_approver_sees_that_the_test_failed_on_a_newer_commit() {
+    let world = World::new().await;
+    for (passed, seen) in [(false, true), (true, false)] {
+        world.change(|ci| {
+            let mut row = ci.row().clone();
+            row["passed"] = json!(passed);
+            row["detail"] = json!("the newer result");
+            ci.newer = Some(json!([row]));
+        });
+        let (step, _) = world
+            .attest(&world.run, COMMIT)
+            .await
+            .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+        let gate = world
+            .cite(step)
+            .await
+            .expect("the older result still counts");
+        let (evidence, _) = approval_meta(&world.pg, &world.seeded, &gate).await;
+        let result = evidence.expect("the evidence")[0]["ci_results"][0].clone();
+        let expected = json!({
+            "commit": NEWER, "ci_run_id": NEWER_RUN, "detail": "the newer result",
+        });
+        assert_eq!(
+            result.get("failed_on_newer_commit"),
+            seen.then_some(&expected),
+            "{result}"
+        );
+    }
+}
+
+/// A shell test prints its own verdict, and so can the code it tests.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_shell_test_is_refused() {
+    let world = World::new().await;
+    let shell = "scripts/ci/tests/some_harness.sh::V1";
+    let feature = TWO_SCENARIOS.replace("@verify=V1", &format!("@verify=V1 @test={shell}"));
+    let version = Some(Precondition::Version(1));
+    put_spec(&world.pg, &world.seeded, &world.card, &feature, version).await;
+    let run = new_run(&world).await;
+    world.change(|ci| {
+        ci.row()["test"] = json!(shell);
+        ci.source = "some_harness V1".to_owned();
+    });
+    let refused = world
+        .attest(&run, COMMIT)
+        .await
+        .expect_err("a printed verdict is no proof");
+    assert_eq!(refused.code, "ci_evidence_shell_test");
+}
+
+/// The review entry is its author's word, and the approver is told so. Whoever asked for the gate
+/// or is recorded as the card's maker cannot approve it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_review_is_shown_as_unchecked_and_no_maker_approves() {
+    let world = World::new().await;
+    let (pg, seeded) = (&world.pg, &world.seeded);
+    let maker = support::reviewer_id(pg).await;
+    let made_by = async |maker: Option<Uuid>| {
+        sqlx::query("UPDATE card SET assignee_id = $2, created_by = NULL WHERE id = $1::uuid")
+            .bind(&world.card)
+            .bind(maker)
+            .execute(&pg.super_pool)
+            .await
+            .expect("the card's maker");
+    };
+    made_by(None).await;
+    let (step, _) = world.proves().await;
+    let gate = world.cite(step).await.expect("the gate");
+    let (evidence, _) = approval_meta(pg, seeded, &gate).await;
+    let item = evidence.expect("the evidence")[0].clone();
+    assert_eq!(
+        item["maker"],
+        "not recorded: conveyor cannot say that the approver is independent of the maker"
+    );
+    assert_eq!(item["ci_results"][0]["review"], "not checked");
+
+    made_by(Some(maker)).await;
+    let gate = world.cite(step).await.expect("the gate");
+    let (evidence, _) = approval_meta(pg, seeded, &gate).await;
+    let item = evidence.expect("the evidence")[0].clone();
+    assert_eq!(
+        item["maker"],
+        "recorded: the maker cannot approve this card"
+    );
+    seed_laya_decision(pg, seeded, &gate, "accepted").await;
+    approve_as_reviewer_agent(pg, seeded, &gate).await;
+    for person in [maker, seeded.user_id] {
+        let input = json!({"approval_id": gate, "decision": "approve", "note": "done"});
+        let refused = call(pg, seeded, request(person, "approvals.decide", input))
+            .await
+            .expect_err("the maker and the requester cannot approve");
+        assert!(
+            ["card_done_builder_cannot_decide", "requester_cannot_decide"].contains(&refused.code),
+            "{}: {}",
+            refused.code,
+            refused.detail
+        );
+    }
+}
+
 // ── the repository ──────────────────────────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1096,6 +1530,7 @@ async fn a_spec_older_than_its_repository_link_must_be_written_again() {
     let world = World::build(false).await;
     let (pg, seeded) = (&world.pg, &world.seeded);
     let repository = link(pg, seeded, world.project, REPO, "primary").await;
+    world.merged(world.package).await;
     // The operator can read the link back, with the time of the link itself.
     let shown = call(
         pg,
@@ -1802,7 +2237,8 @@ async fn a_shared_id_on_another_card_is_refused() {
     let (_, proof) = world.proves().await;
     let (pg, seeded) = (&world.pg, &world.seeded);
     let (card, _) = create_card_of_type(pg, seeded, &world.board, &world.active, "delivery").await;
-    work_package(pg, seeded, world.project, &card).await;
+    let package = work_package(pg, seeded, world.project, &card).await;
+    world.merged(package).await;
     put_spec(pg, seeded, &card, &named(TWO_SCENARIOS), None).await;
     let run = run_to_success(pg, seeded, &card, &[KEY]).await;
     let refused = world
@@ -1887,6 +2323,7 @@ async fn a_test_that_closed_one_card_does_not_close_another() {
     let (first, _) = world.proves().await;
     let (card, _) = create_card_of_type(pg, seeded, &world.board, &world.active, "delivery").await;
     let package = work_package(pg, seeded, world.project, &card).await;
+    world.merged(package).await;
     put_spec(pg, seeded, &card, &named(TWO_SCENARIOS), None).await;
     let run = run_to_success(pg, seeded, &card, &[KEY]).await;
     world.change(|ci| ci.row()["work_packages"] = json!([package]));
