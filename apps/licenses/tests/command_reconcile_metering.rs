@@ -21,7 +21,7 @@ use axum::http::HeaderMap;
 use axum::routing::{get, post as route_post};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
-use conveyor_licenses::billing::metering::MeteringProvisioner;
+use conveyor_licenses::billing::metering::{MeteringProvisioner, UNLIMITED_TOKEN_BUDGET_CAP};
 use conveyor_licenses::commands::reconcile_metering::{Settings, run_from, run_with};
 use conveyor_licenses::db;
 use serde_json::{Value, json};
@@ -169,7 +169,7 @@ fn provisioner(base: &str) -> MeteringProvisioner {
 // ---------------------------------------------------------------------------------------------
 
 /// One tenant, one app and one plan. `plan_budget` / `plan_quota` are the plan's effective
-/// metering values; `None` means that leg is unlimited and owes billing nothing.
+/// metering values; `None` means that leg is unlimited.
 async fn seeded(plan_budget: Option<i32>, plan_quota: Option<i32>) -> common::TestDb {
     let db = common::fresh().await;
     db::migrate(&db.pool).await.expect("migrate");
@@ -479,8 +479,13 @@ async fn force_plan_quota_overwrites_a_differing_quota() {
 }
 
 #[tokio::test]
-async fn a_null_effective_budget_skips_the_budget_leg_entirely() {
+async fn a_tenant_pooled_plan_skips_the_budget_leg_entirely() {
     let db = seeded(None, Some(500)).await;
+    sqlx::query("UPDATE plan SET code = 'tenant-pooled' WHERE id = $1")
+        .bind(PLAN)
+        .execute(&db.pool)
+        .await
+        .expect("make the plan pooled");
     add_license(&db, LICENSE_A, None, None, None).await;
     let stub = Stub::new(Vec::new(), Value::Null);
 
@@ -497,11 +502,102 @@ async fn a_null_effective_budget_skips_the_budget_leg_entirely() {
     assert_eq!(payload["budgets_skipped_money_tenant"], json!(0));
     assert!(
         calls_at(&stub, "GET", &format!("/api/budget/list/{TENANT}")).is_empty(),
-        "an unlimited budget owes nothing, so billing is not even read"
+        "a pooled licence owes no budget of its own, so billing is not even read"
     );
     assert!(calls_at(&stub, "POST", "/api/budget").is_empty());
     assert_eq!(calls_at(&stub, "POST", "/api/quota/config").len(), 1);
     assert!(verified_at(&db.pool, LICENSE_A).await.is_some());
+}
+
+/// @verify=UNLIM.4 — a licence moved to an unlimited plan stops being held to its old limits.
+#[tokio::test]
+async fn an_unlimited_licence_is_raised_and_its_quota_cleared() {
+    let db = seeded(None, None).await;
+    add_license(&db, LICENSE_A, None, None, None).await;
+    let licence = LICENSE_A.to_string();
+    let stub = Stub::new(
+        vec![covered_budget(LICENSE_A, 50_000_000)],
+        json!(1_000_000),
+    );
+
+    let outcome = run_with_stub(&db, settings(), &stub).await;
+    let payload = &outcome.payload;
+
+    assert_eq!(outcome.code, 0, "{payload}");
+    assert_eq!(payload["live_budget_owing_licenses"], json!(1));
+    assert_eq!(payload["scanned"], json!(1));
+    assert_eq!(payload["repaired"], json!(1));
+    assert_eq!(payload["budget_drift_license_ids"], json!([licence]));
+    assert_eq!(payload["budgets_updated"], json!(1));
+    assert_eq!(payload["quota_drift_license_ids"], json!([licence]));
+    assert_eq!(payload["quotas_overwritten"], json!(1));
+
+    let pushes = calls_at(&stub, "POST", "/api/budget");
+    assert_eq!(pushes.len(), 1);
+    assert_eq!(
+        pushes[0].body.as_ref().expect("body")["budget_tokens"],
+        json!(UNLIMITED_TOKEN_BUDGET_CAP)
+    );
+    let cleared = calls_at(&stub, "POST", "/api/quota/config");
+    assert_eq!(cleared.len(), 1);
+    assert_eq!(cleared[0].tenant, Some(TENANT.to_string()));
+    let body = cleared[0].body.as_ref().expect("quota body");
+    assert_eq!(body["license_id"], json!(licence));
+    assert_eq!(body["quota_monthly"], Value::Null);
+    assert_eq!(body["app_id"], json!(APP.to_string()));
+    assert!(verified_at(&db.pool, LICENSE_A).await.is_some());
+}
+
+/// @verify=UNLIM.4 — an unlimited licence billing holds nothing for gets its row created.
+#[tokio::test]
+async fn an_unlimited_licence_with_no_budget_row_gets_one() {
+    let db = seeded(None, None).await;
+    add_license(&db, LICENSE_A, None, None, None).await;
+    let stub = Stub::new(Vec::new(), Value::Null);
+
+    let outcome = run_with_stub(&db, settings(), &stub).await;
+
+    assert_eq!(outcome.code, 0, "{}", outcome.payload);
+    assert_eq!(outcome.payload["budgets_created"], json!(1));
+    assert_eq!(
+        calls_at(&stub, "POST", "/api/budget")[0]
+            .body
+            .as_ref()
+            .expect("body")["budget_tokens"],
+        json!(UNLIMITED_TOKEN_BUDGET_CAP)
+    );
+    assert!(
+        calls_at(&stub, "POST", "/api/quota/config").is_empty(),
+        "billing already reports no limit, so there is nothing to clear"
+    );
+}
+
+/// @verify=UNLIM.5 — a dry run reports both differences and writes neither.
+#[tokio::test]
+async fn a_dry_run_reports_an_unlimited_licence_and_writes_nothing() {
+    let db = seeded(None, None).await;
+    add_license(&db, LICENSE_A, None, None, None).await;
+    let licence = LICENSE_A.to_string();
+    let stub = Stub::new(
+        vec![covered_budget(LICENSE_A, 50_000_000)],
+        json!(1_000_000),
+    );
+    let mut knobs = settings();
+    knobs.dry_run = true;
+
+    let outcome = run_with_stub(&db, knobs, &stub).await;
+    let payload = &outcome.payload;
+
+    assert_eq!(payload["budget_drift_license_ids"], json!([licence]));
+    assert_eq!(payload["quota_drift_license_ids"], json!([licence]));
+    assert_eq!(payload["budgets_updated"], json!(0));
+    assert_eq!(payload["quotas_overwritten"], json!(0));
+    assert!(
+        stub.calls().iter().all(|call| call.method == "GET"),
+        "{:?}",
+        stub.calls()
+    );
+    assert!(verified_at(&db.pool, LICENSE_A).await.is_none());
 }
 
 #[tokio::test]

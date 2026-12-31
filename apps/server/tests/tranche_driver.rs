@@ -683,3 +683,82 @@ async fn the_driver_requests_the_tranche_review_and_never_approves_it() {
     assert_eq!(status, 403, "tranches.review with the pending gate: {body}");
     assert_eq!(body["type"], "approval_not_approved", "{body}");
 }
+
+/// @verify=TRREV.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_driver_requests_a_new_review_after_a_reopening() {
+    let fixture = Fixture::new().await;
+    let (programme_id, tranche_id) = fixture.programme_with_tranche("T0", "authorised").await;
+    let project = fixture
+        .create_project(programme_id, tranche_id, "ALPHA")
+        .await;
+    fixture.close_project(project).await;
+    let review_pass = async || {
+        let reports = tranche_driver::advance(
+            &fixture.db.runtime,
+            "conveyor",
+            fixture.tenant,
+            Some(programme_id),
+        )
+        .await
+        .expect("the review pass");
+        match &reports[0].outcome {
+            ProgrammeOutcome::Advanced(advance) => advance.review.clone(),
+            other => panic!("expected an advanced tranche: {other:?}"),
+        }
+    };
+    let ReviewOutcome::Requested { approval_id: first } = review_pass().await else {
+        panic!("the first round requests its review");
+    };
+
+    let reopen_gate: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, meta)
+         VALUES ($1, 'tranche.reopen', 'gate', 'approved', jsonb_build_object('target', $2::text))
+         RETURNING id",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(tranche_id.to_string())
+    .fetch_one(&fixture.db.super_pool)
+    .await
+    .expect("insert the reopen gate");
+    sqlx::query(
+        "INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, decided_by_kind)
+         VALUES ($1, $2, $3, 'approve', 'human')",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(reopen_gate)
+    .bind(fixture.user_id)
+    .execute(&fixture.db.super_pool)
+    .await
+    .expect("approve the reopen gate");
+    let (status, body) = fixture
+        .call(
+            "tranches.reopen",
+            json!({
+                "tranche_id": tranche_id,
+                "approval_id": reopen_gate,
+                "to_state": "authorised",
+                "reason": "the tranche starts again",
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "tranches.reopen: {body}");
+
+    // The first round's request does not stand in for this round's.
+    let ReviewOutcome::Requested {
+        approval_id: second,
+    } = review_pass().await
+    else {
+        panic!("the second round requests its own review");
+    };
+    assert_ne!(first, second);
+    // Within the round the request is still made once.
+    assert_eq!(
+        review_pass().await,
+        ReviewOutcome::AlreadyRequested {
+            approval_id: second,
+            status: "pending".to_owned(),
+        }
+    );
+}

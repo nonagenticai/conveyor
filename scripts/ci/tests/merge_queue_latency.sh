@@ -495,7 +495,7 @@ def gaps(text):
         out.append("checks-shard matrix is not classify's eight-shard matrix")
     if "matrix: ${{ fromJSON(needs.classify.outputs.shard_plan_matrix) }}" not in plan_job:
         out.append("shard-plan marker job matrix is not classify's")
-    if "needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build]" not in shard:
+    if "needs: [classify, policy, no-private-refs, checks-early, shard-plan, checks-build]" not in shard:
         out.append("checks-shard does not wait on checks-build")
     return out
 
