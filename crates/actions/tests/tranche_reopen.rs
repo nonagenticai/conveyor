@@ -1504,6 +1504,54 @@ async fn reopen(pg: &support::Pg, seeded: &support::Seeded, tranche: Uuid, to_st
     .expect("the tranche is reopened");
 }
 
+/// Move a review row a day into the past, so a later reopening or authorisation is unambiguously
+/// newer than it.
+async fn age_review(pg: &support::Pg, tenant_id: Uuid, review: &Value) {
+    let id = review["id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .expect("the review id");
+    sqlx::query(
+        "UPDATE programme_tranche_review
+            SET reviewed_at = now() - interval '1 day'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant_id)
+    .bind(id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("age the review");
+}
+
+/// Record a complete `continue` review (the four evidence classes and a published document)
+/// directly, a day in the past, so a later reopening or authorisation is newer than it.
+async fn complete_continue_review(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    programme: Uuid,
+    tranche: Uuid,
+) -> Uuid {
+    let evidence = support::tranche_review_evidence(pg, seeded, tranche).await;
+    let document =
+        support::tranche_review_document(running, "dev:alice", &programme.to_string()).await;
+    let document = Uuid::parse_str(&document).expect("the review document id");
+    sqlx::query_scalar(
+        "INSERT INTO programme_tranche_review
+             (tenant_id, tranche_id, decision, evidence, document_id, reviewed_by, reviewed_at)
+         VALUES ($1, $2, 'continue', $3, $4, $5, now() - interval '1 day')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche)
+    .bind(&evidence)
+    .bind(document)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the complete review")
+}
+
 /// @verify=TRREV.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_tranche_authorised_again_is_closed_by_a_new_review() {
@@ -1590,6 +1638,8 @@ async fn a_tranche_returned_to_the_plan_is_reviewed_once_it_is_authorised() {
             review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
         assert_eq!(status, 200, "{body}");
     }
+    let recorded = reviews(&pg, tenant, second).await;
+    age_review(&pg, tenant, &recorded[0]).await;
     let first_round = reviews(&pg, tenant, second).await;
 
     reopen(&pg, &seeded, third, "planned").await;
@@ -1597,23 +1647,27 @@ async fn a_tranche_returned_to_the_plan_is_reviewed_once_it_is_authorised() {
     let planned = tranche_row(&pg, tenant, second).await;
     assert!(planned["authorised_at"].is_null(), "{planned}");
 
-    // Planned, not authorised: the earlier review still counts, so nothing closes it yet.
+    // Returned to the plan: the reopening starts a new round, so the earlier review stays as
+    // history and does not block the tranche's new review.
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, second, &delegation).await;
+    assert_eq!(status, 200, "the new round closes the tranche: {body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
+    let after = reviews(&pg, tenant, second).await;
+    assert_eq!(after.len(), 2, "one review per round: {after:?}");
+    assert_eq!(after[0], first_round[0], "the earlier review is unchanged");
+    let authorised = tranche_row(&pg, tenant, third).await;
+    assert_eq!(authorised["state"], "authorised", "{authorised}");
+    assert_eq!(
+        authorised["authorisation_review_id"], after[1]["id"],
+        "the new review authorises the third tranche: {authorised}"
+    );
+
+    // One review per round: the new round's review is as final as the first one was.
     let (status, body) =
         review_continue(&pg, &running, &seeded, programme, second, &delegation).await;
     assert_already_reviewed(status, &body);
-    assert_eq!(tranche_row(&pg, tenant, second).await, planned);
-
-    // The first tranche's own new review authorises it, and then it takes a new review.
-    reopen(&pg, &seeded, genesis, "authorised").await;
-    for reviewed in [genesis, second] {
-        let (status, body) =
-            review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
-        assert_eq!(status, 200, "{body}");
-        assert_eq!(output(&body)["state"], "closed", "{body}");
-    }
-    let after = reviews(&pg, tenant, second).await;
-    assert_eq!(after.len(), 2, "{after:?}");
-    assert_eq!(after[0], first_round[0], "the earlier review is unchanged");
+    assert_eq!(reviews(&pg, tenant, second).await, after);
     running.shutdown().await;
 }
 
@@ -2199,4 +2253,217 @@ async fn terminal_close_ignores_retired_successor_tranches() {
         refused.to_string().contains("tranche_close_not_terminal"),
         "{refused}"
     );
+}
+
+// ── the 2026-12-25 record reset: a tranche returned to planned is reviewed in its new round ──
+
+/// @verify=TRESET.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_tranche_after_reset_authorises_the_successor() {
+    let (pg, running, seeded, programme, delegation) = review_fixture().await;
+    let tenant = seeded.tenant_id;
+    let reviewed = tranche(&pg, tenant, programme, 0, "planned").await;
+    let successor = tranche(&pg, tenant, programme, 1, "planned").await;
+
+    // The first round: a complete continue review closes the tranche and authorises its
+    // successor.
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+    assert_eq!(status, 200, "the first round closes: {body}");
+    let recorded = reviews(&pg, tenant, reviewed).await;
+    assert_eq!(recorded.len(), 1, "{recorded:?}");
+    age_review(&pg, tenant, &recorded[0]).await;
+
+    // The record reset: the successor returns to the plan and the reviewed tranche returns to
+    // `planned` with `authorised_at` NULL, its earlier review kept as history.
+    reopen(&pg, &seeded, successor, "planned").await;
+    reopen(&pg, &seeded, reviewed, "planned").await;
+    let planned = tranche_row(&pg, tenant, reviewed).await;
+    assert_eq!(planned["state"], "planned", "{planned}");
+    assert!(planned["authorised_at"].is_null(), "{planned}");
+    let earlier = reviews(&pg, tenant, reviewed).await;
+
+    // A continue review with the four evidence classes under a fresh gate and its published
+    // document closes the tranche and authorises the successor.
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+    assert_eq!(status, 200, "the new round closes the tranche: {body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
+
+    let after = reviews(&pg, tenant, reviewed).await;
+    assert_eq!(
+        after.len(),
+        2,
+        "the earlier review stays as history: {after:?}"
+    );
+    assert_eq!(after[0], earlier[0], "the earlier review is unchanged");
+    let authorised = tranche_row(&pg, tenant, successor).await;
+    assert_eq!(authorised["state"], "authorised", "{authorised}");
+    assert_eq!(
+        authorised["authorisation_review_id"], after[1]["id"],
+        "the new review authorises the successor: {authorised}"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=TRESET.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_old_continue_review_does_not_block_a_new_review_of_a_planned_tranche() {
+    let (pg, running, seeded, programme, delegation) = review_fixture().await;
+    let tenant = seeded.tenant_id;
+    let reviewed = tranche(&pg, tenant, programme, 0, "closed").await;
+    let _successor = tranche(&pg, tenant, programme, 1, "planned").await;
+
+    // A complete continue review — the four evidence classes and a document — recorded before
+    // the last return to the plan.
+    let _earlier = complete_continue_review(&pg, &running, &seeded, programme, reviewed).await;
+    reopen(&pg, &seeded, reviewed, "planned").await;
+    let planned = tranche_row(&pg, tenant, reviewed).await;
+    assert_eq!(planned["state"], "planned", "{planned}");
+    assert!(planned["authorised_at"].is_null(), "{planned}");
+    let before = reviews(&pg, tenant, reviewed).await;
+
+    // A new continue review under a fresh approved gate is accepted, not refused
+    // `tranche_already_reviewed`; the tranche carries two reviews, the earlier one unchanged.
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+    assert_eq!(status, 200, "no tranche_already_reviewed refusal: {body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
+    let after = reviews(&pg, tenant, reviewed).await;
+    assert_eq!(after.len(), 2, "the tranche carries two reviews: {after:?}");
+    assert_eq!(after[0], before[0], "the earlier review is unchanged");
+    running.shutdown().await;
+}
+
+/// @verify=TRESET.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_planned_tranche_is_not_closed_without_its_review() {
+    let (pg, running, seeded, programme, _delegation) = review_fixture().await;
+    let tenant = seeded.tenant_id;
+    let reviewed = tranche(&pg, tenant, programme, 0, "closed").await;
+    let successor = tranche(&pg, tenant, programme, 1, "planned").await;
+    let earlier = continue_review(&pg, tenant, reviewed, seeded.user_id).await;
+    reopen(&pg, &seeded, reviewed, "planned").await;
+    let planned = tranche_row(&pg, tenant, reviewed).await;
+    assert_eq!(planned["state"], "planned", "{planned}");
+    assert!(planned["authorised_at"].is_null(), "{planned}");
+    let successor_planned = tranche_row(&pg, tenant, successor).await;
+    let before = reviews(&pg, tenant, reviewed).await;
+
+    // `tranches.authorise` linking the earlier review is still refused: the planned tranche was
+    // not closed by it.
+    let (status, body) = running
+        .invoke(
+            "tranches.authorise",
+            "dev:alice",
+            json!({"review_id": earlier}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert!(
+        body.to_string().contains("not closed by this review"),
+        "{body}"
+    );
+    assert_eq!(tranche_row(&pg, tenant, reviewed).await, planned);
+    assert_eq!(tranche_row(&pg, tenant, successor).await, successor_planned);
+    assert_eq!(reviews(&pg, tenant, reviewed).await, before);
+    assert_eq!(
+        before.last().expect("the earlier review")["id"],
+        json!(earlier.to_string()),
+        "the earlier review remains in its review list: {before:?}"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=TRESET.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tranche_already_reviewed_still_refuses_a_second_review_of_the_same_round() {
+    let (pg, running, seeded, programme, delegation) = review_fixture().await;
+    let tenant = seeded.tenant_id;
+    let reviewed = tranche(&pg, tenant, programme, 0, "planned").await;
+    let next = tranche(&pg, tenant, programme, 1, "planned").await;
+    let _last = tranche(&pg, tenant, programme, 2, "planned").await;
+
+    // A round that already holds one continue review keeps its one review.
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+    assert_eq!(status, 200, "{body}");
+    let recorded = reviews(&pg, tenant, reviewed).await;
+    let closed = tranche_row(&pg, tenant, reviewed).await;
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+    assert_already_reviewed(status, &body);
+    assert_eq!(tranche_row(&pg, tenant, reviewed).await, closed);
+    assert_eq!(reviews(&pg, tenant, reviewed).await, recorded);
+
+    // The same for a reset tranche closed by its new review: the new round's review is final.
+    age_review(&pg, tenant, &recorded[0]).await;
+    reopen(&pg, &seeded, next, "planned").await;
+    reopen(&pg, &seeded, reviewed, "planned").await;
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+    assert_eq!(
+        status, 200,
+        "the reset tranche takes its new review: {body}"
+    );
+    let closed = tranche_row(&pg, tenant, reviewed).await;
+    let rounds = reviews(&pg, tenant, reviewed).await;
+    assert_eq!(rounds.len(), 2, "{rounds:?}");
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, reviewed, &delegation).await;
+    assert_already_reviewed(status, &body);
+    assert_eq!(tranche_row(&pg, tenant, reviewed).await, closed);
+    assert_eq!(reviews(&pg, tenant, reviewed).await, rounds);
+    running.shutdown().await;
+}
+
+/// @verify=TRESET.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_authorised_round_still_refuses_a_second_review() {
+    let (pg, running, seeded, programme, delegation) = review_fixture().await;
+    let tenant = seeded.tenant_id;
+    let authorised = tranche(&pg, tenant, programme, 0, "authorised").await;
+    let _next = tranche(&pg, tenant, programme, 1, "planned").await;
+    sqlx::query(
+        "UPDATE programme_tranche SET authorised_at = now() - interval '2 days'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant)
+    .bind(authorised)
+    .execute(&pg.super_pool)
+    .await
+    .expect("authorise the tranche");
+    let _review = complete_continue_review(&pg, &running, &seeded, programme, authorised).await;
+    let row = tranche_row(&pg, tenant, authorised).await;
+    let before = reviews(&pg, tenant, authorised).await;
+
+    // A continue review recorded since the current authorisation still refuses a second one.
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, authorised, &delegation).await;
+    assert_already_reviewed(status, &body);
+    assert_eq!(tranche_row(&pg, tenant, authorised).await, row);
+    assert_eq!(reviews(&pg, tenant, authorised).await, before);
+
+    // A tranche that was never returned to the plan keeps every earlier review counted.
+    let never_returned = tranche(&pg, tenant, programme, 2, "closed").await;
+    let _earlier =
+        complete_continue_review(&pg, &running, &seeded, programme, never_returned).await;
+    let row = tranche_row(&pg, tenant, never_returned).await;
+    let before = reviews(&pg, tenant, never_returned).await;
+    let (status, body) = review_continue(
+        &pg,
+        &running,
+        &seeded,
+        programme,
+        never_returned,
+        &delegation,
+    )
+    .await;
+    assert_already_reviewed(status, &body);
+    assert_eq!(tranche_row(&pg, tenant, never_returned).await, row);
+    assert_eq!(reviews(&pg, tenant, never_returned).await, before);
+    running.shutdown().await;
 }
