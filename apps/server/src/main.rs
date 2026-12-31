@@ -17,8 +17,8 @@ use tokio::net::TcpListener;
 use uuid::Uuid;
 
 use conveyor_server::{
-    admin, bus_relay, export, programme_export, record_worker, seed, session, shutdown,
-    slot_sync_relay, snapshot, telemetry, worker,
+    admin, andon_refresh, bus_relay, export, programme_export, record_worker, seed, session,
+    shutdown, slot_sync_relay, snapshot, telemetry, worker,
 };
 
 #[derive(Debug, Parser)]
@@ -172,9 +172,9 @@ enum Command {
         /// A fixed RFC 3339 timestamp (byte-identical re-runs). Defaults to now.
         #[arg(long)]
         generated_at: Option<String>,
-        /// The committed `gh issue list` registry.
-        #[arg(long, default_value = "docs/design/data/issues.json")]
-        issues: PathBuf,
+        /// Optional issue registry input; absent publishes an empty registry.
+        #[arg(long)]
+        issues: Option<PathBuf>,
         /// The committed rework register (`schema: "conveyor-rework/v1"`).
         ///
         /// When given, the pack carries a `rework` section and writes `rework.json`; without it
@@ -845,7 +845,7 @@ async fn run(command: Command) -> Result<(), RunError> {
                 out: out.unwrap_or_else(|| PathBuf::from("docs/design/data")),
                 outputs_dir,
                 generated_at,
-                issues,
+                issues: issues.unwrap_or_default(),
                 conformance,
                 feedback_url,
                 database_url,
@@ -915,6 +915,8 @@ async fn serve() -> Result<(), RunError> {
     // `slot_sync_outbox` row in their own transaction, and this task pushes pending rows to
     // strata on a short cadence (DB row claims + owner advisory locks make it replica-safe).
     slot_sync_relay::spawn(state.pool.clone());
+    // The per-tenant gauges are refreshed beside the listener, so a scrape never waits for them.
+    andon_refresh::spawn(state.metrics.clone(), state.pool.clone());
     let listener = TcpListener::bind(bind_addr).await?;
     tracing::info!(addr = %listener.local_addr()?, dev_auth, "listening");
     axum::serve(listener, app(state))

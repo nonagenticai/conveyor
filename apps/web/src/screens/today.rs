@@ -14,8 +14,9 @@ use leptos_router::components::A;
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
-use crate::components::{Empty, ErrorPanel, StatusPill, age};
+use crate::components::{Empty, ErrorPanel, StatusPill, age, error_text};
 use crate::models::{ApprovalOut, RunOut};
+use crate::screens::platform::Platform;
 use crate::screens::v2_data::{read_all_items, read_all_rows};
 use crate::screens::walk_reads::WalkReads;
 use crate::sse;
@@ -26,9 +27,10 @@ struct TodayData {
     approvals: Vec<ApprovalOut>,
     runs: Vec<RunOut>,
     /// `documents.list { publish_requested: true }` — drafts their author asked to publish.
-    requests: Vec<Value>,
+    /// A failed read is kept as an error so the section names it instead of rendering empty.
+    requests: Result<Vec<Value>, ApiError>,
     /// `review.inbox` — runs a reviewer queued for review.
-    reviews: Vec<Value>,
+    reviews: Result<Vec<Value>, ApiError>,
 }
 
 fn action_items(value: &Value) -> Vec<Value> {
@@ -83,18 +85,16 @@ fn load(ctx: AppCtx) -> LocalResource<Result<TodayData, ApiError>> {
                 json!({ "publish_requested": true, "limit": 50 }),
             )
             .await
-            .unwrap_or_default()
         } else {
-            Vec::new()
+            Ok(Vec::new())
         };
         let reviews = if ctx.has_action("review.inbox") {
             client
                 .invoke("review.inbox", json!({}), InvokeOptions::default())
                 .await
                 .map(|invocation| action_items(&invocation.output))
-                .unwrap_or_default()
         } else {
-            Vec::new()
+            Ok(Vec::new())
         };
 
         let mut runs = failed;
@@ -108,19 +108,37 @@ fn load(ctx: AppCtx) -> LocalResource<Result<TodayData, ApiError>> {
     })
 }
 
+/// `/` renders Today for a member; a workspace-less platform admin has no tenant to read.
 #[component]
 pub fn Today() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let no_workspace = ctx.me.get().is_some_and(|me| me.memberships.is_empty());
+    if no_workspace {
+        view! { <Platform/> }.into_any()
+    } else {
+        view! { <TodayScreen/> }.into_any()
+    }
+}
+
+/// The member's Today page; `TodayBody` below is its loaded-data view.
+#[component]
+fn TodayScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let data = load(ctx);
     let subscription = RwSignal::new(None::<sse::Subscription>);
 
     Effect::new(move |_| {
-        let _tenant = ctx.tenant.get();
+        let tenant = ctx.tenant.get();
         subscription.update(|slot| {
             if let Some(old) = slot.take() {
                 old.abort();
             }
         });
+        // Sign-out clears the tenant before navigation; do not open a credential-less stream
+        // whose 401 would start a recovery away from the sign-out redirect.
+        if tenant.is_none() {
+            return;
+        }
         let target = data;
         match sse::subscribe(
             ctx.client(),
@@ -184,14 +202,14 @@ pub fn Today() -> impl IntoView {
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                Some(Ok(data)) => view! { <TodayBody data=data/> }.into_any(),
+                Some(Ok(data)) => view! { <TodayBody data=data retry=retry/> }.into_any(),
             }}
         </div>
     }
 }
 
 #[component]
-fn TodayBody(data: TodayData) -> impl IntoView {
+fn TodayBody(data: TodayData, retry: Callback<()>) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     // The tenant line is Advanced-only, as it was before the studio port: `.adv` is hidden
     // unless the root carries `data-adv="on"`.
@@ -209,8 +227,14 @@ fn TodayBody(data: TodayData) -> impl IntoView {
     let reviews = data.reviews;
     let approvals_count = approvals.len();
     let runs_count = runs.len();
-    let requests_count = requests.len();
-    let reviews_count = reviews.len();
+    let requests_count = match &requests {
+        Ok(items) => items.len().to_string(),
+        Err(_) => "—".to_owned(),
+    };
+    let reviews_count = match &reviews {
+        Ok(items) => items.len().to_string(),
+        Err(_) => "—".to_owned(),
+    };
     let stopped_count = runs.iter().filter(|run| run.status == "failed").count();
 
     view! {
@@ -223,12 +247,12 @@ fn TodayBody(data: TodayData) -> impl IntoView {
             </div>
             <div class="metric">
                 <div class="label"><i class="dot green"></i>"Awaiting publication"</div>
-                <div class="metric-number">{requests_count}</div>
+                <div class="metric-number">{requests_count.clone()}</div>
                 <small>"Drafts their author asked to publish"</small>
             </div>
             <div class="metric">
                 <div class="label"><i class="dot orange"></i>"Needs review"</div>
-                <div class="metric-number">{reviews_count}</div>
+                <div class="metric-number">{reviews_count.clone()}</div>
                 <small>"Runs a reviewer queued"</small>
             </div>
             <div class="metric">
@@ -279,13 +303,20 @@ fn TodayBody(data: TodayData) -> impl IntoView {
             <section class="panel" aria-labelledby="publication-title">
                 <div class="panel-head">
                     <h2 id="publication-title">"Awaiting publication"</h2>
-                    <span class="badge green">{requests_count}</span>
+                    <span class="badge green">{requests_count.clone()}</span>
                 </div>
                 <div class="panel-body">
-                    {if requests.is_empty() {
-                        view! { <Empty message="No draft is waiting for publication.".to_owned()/> }.into_any()
-                    } else {
-                        view! {
+                    {match requests {
+                        Err(error) => view! {
+                            <div class="callout warn" role="alert" data-testid="today-requests-error">
+                                <p>{error_text(&error)}</p>
+                                <button class="btn small" on:click=move |_| retry.run(())>"Try again"</button>
+                            </div>
+                        }.into_any(),
+                        Ok(requests) if requests.is_empty() => {
+                            view! { <Empty message="No draft is waiting for publication.".to_owned()/> }.into_any()
+                        }
+                        Ok(requests) => view! {
                             <div class="rows">
                                 {requests.into_iter().map(|request| {
                                     let id = text(&request, "id");
@@ -308,7 +339,7 @@ fn TodayBody(data: TodayData) -> impl IntoView {
                                     }
                                 }).collect_view()}
                             </div>
-                        }.into_any()
+                        }.into_any(),
                     }}
                 </div>
             </section>
@@ -316,13 +347,20 @@ fn TodayBody(data: TodayData) -> impl IntoView {
             <section class="panel" aria-labelledby="review-title">
                 <div class="panel-head">
                     <h2 id="review-title">"Needs review"</h2>
-                    <span class="badge orange">{reviews_count}</span>
+                    <span class="badge orange">{reviews_count.clone()}</span>
                 </div>
                 <div class="panel-body">
-                    {if reviews.is_empty() {
-                        view! { <Empty message="No run is waiting for review.".to_owned()/> }.into_any()
-                    } else {
-                        view! {
+                    {match reviews {
+                        Err(error) => view! {
+                            <div class="callout warn" role="alert" data-testid="today-reviews-error">
+                                <p>{error_text(&error)}</p>
+                                <button class="btn small" on:click=move |_| retry.run(())>"Try again"</button>
+                            </div>
+                        }.into_any(),
+                        Ok(reviews) if reviews.is_empty() => {
+                            view! { <Empty message="No run is waiting for review.".to_owned()/> }.into_any()
+                        }
+                        Ok(reviews) => view! {
                             <div class="rows">
                                 {reviews.into_iter().map(|item| {
                                     let run = text(&item, "run_id");
@@ -343,7 +381,7 @@ fn TodayBody(data: TodayData) -> impl IntoView {
                                     }
                                 }).collect_view()}
                             </div>
-                        }.into_any()
+                        }.into_any(),
                     }}
                 </div>
             </section>

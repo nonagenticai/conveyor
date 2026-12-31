@@ -39,6 +39,13 @@ THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract"; SPEC_V2 §5.8)
 - FORWARD-ONLY: a linked issue created before `CONTRACT_SINCE` (2026-12-02) is skipped with a
   statement, never reddened retroactively. A PR naming no issue (a small fix) is not applicable.
 - Every missing artefact or key is named in the report, so one edit fixes the body.
+- ADR 0044 HIERARCHY TARGET (`--head-ref`/`--base-ref`, `--record`): a work-package head
+  `wp/<project-key>-<wp8>-<slug>` must target `project/<KEY>` (`wp/` -> `main` is refused
+  `wrong_base`); a `project/<KEY>` or `tranche/<n>-<slug>` head is a roll-up PR (no `Closes #N`)
+  and is delegated to `branch_model.rollup_verdict` — its base, the project/tranche completeness
+  and the `Rolls-up: project <KEY>` / `Rolls-up: tranche <n>` marker; a legacy
+  `issue/<n>-<slug>` head still targets `main`. Without `--head-ref`/`--base-ref` (an older
+  caller) the target check is not applied.
 
 The issue-side definitions are `issue_contract.py`'s. This module adds only the PR-side rules and
 never forks the story, scenario or INVEST definitions.
@@ -47,7 +54,10 @@ CLI (offline; the workflow fetches the bodies and passes the checked-out tree):
     pr_contract.py --pr-body PATH --issue-body PATH --issue-created YYYY-MM-DD [--issue-number N]
                    [--issue-labels PATH] [--sequencing-table PATH]
                    [--tree PATH] [--changed-files PATH] [--head-sha SHA] [--repo OWNER/NAME]
-                   [--runs PATH]
+                   [--runs PATH] [--head-ref REF] [--base-ref REF] [--record PATH]
+    pr_contract.py --bundle FILE [--tree PATH] [--tranche-table PATH] [--sequencing-table PATH]
+                   [--record PATH]    every issue/PR fact from one JSON file, no `gh`
+                                      (contract_bundle.py, #4588)
 Exit 0 pass or not applicable, 1 contract gaps (each named), 2 unreadable input.
 """
 
@@ -60,6 +70,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable
@@ -69,8 +80,11 @@ from typing import Any, Callable, Iterable
 # same pattern as `board.py`, so the contract runs under either invocation.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import branch_model  # noqa: E402  (ADR 0044 hierarchy: PR target and roll-up verdicts)
+import contract_bundle  # `--bundle`: the issue and PR facts from one file (#4588)
 import issue_contract as contract
 import sequencing as sequencing_rules
+import work_package_lineage as lineage
 
 # Owner direction 2026-12-02 (#1233): the PR carries the issue's four artefacts. Forward-only —
 # an issue created before this date is checked by nothing retroactively.
@@ -88,6 +102,12 @@ DEFAULT_SEQUENCING_SOURCE = sequencing_rules.DEFAULT_SOURCE
 # is refused. Forward-only from the day after the rule's merge, so no lane already in flight is
 # reddened retroactively (the same convention as DOR_GATE_SINCE).
 SEQUENCING_SINCE = dt.date(2026, 12, 27)
+
+# The work-package PR lineage contract (ADR 0043, accepted 2026-12-26): one PR per work
+# package (`duplicate_work_package_pr`) and a task issue never owns a PR (`task_pr_forbidden`).
+# Forward-only by the PR creation instant `2026-12-27T00:00:00Z` (same boundary as
+# `work_package_lineage.EFFECTIVE_SINCE_TS`): an in-flight PR created before it is grandfathered.
+LINEAGE_SINCE = dt.date(2026, 12, 27)
 
 
 def load_issue_labels(path: Path) -> list[str]:
@@ -172,6 +192,61 @@ def linked_issue(pr_body: str) -> int | None:
     """The issue number named by the PR body's closing reference, or None."""
     match = CLOSES_RE.search(pr_body)
     return int(match.group(1)) if match else None
+
+
+# ── ADR 0044: the hierarchical PR target and the roll-up verdict ────────────────────────────
+
+# The programme record `branch_model` reads for the target/roll-up check: the same rendered
+# snapshot the sequencing check reads (`docs/design/data`), overridable with `--record`.
+DEFAULT_RECORD_SOURCE = DEFAULT_SEQUENCING_SOURCE
+
+
+def load_branch_record(source: str | None) -> tuple[dict | None, str | None]:
+    """Load the programme record for `branch_model` (snapshot directory or combined JSON).
+
+    Returns `(record, None)` or `(None, reason)`. An unreadable record fails closed naming the
+    source on a roll-up PR; it never silently skips the hierarchy check.
+    """
+    label = source or DEFAULT_RECORD_SOURCE
+    path = Path(label)
+    if not path.is_absolute():
+        path = ROOT / label
+    try:
+        return branch_model.load_record(path), None
+    except (OSError, ValueError) as error:
+        return None, str(error)
+
+
+def branch_target_gaps(
+    pr_body: str,
+    head_ref: str,
+    base_ref: str,
+    record: dict | None = None,
+    record_source: str | None = None,
+    record_error: str | None = None,
+) -> list[str]:
+    """The ADR 0044 PR-target and roll-up gaps for one head/base pair (empty = valid).
+
+    A `wp/<project-key>-<wp8>-<slug>` head must target `project/<KEY>` (`wp/` -> `main` is
+    refused `wrong_base`); a `project/<KEY>` or `tranche/<n>-<slug>` head is a roll-up and is
+    delegated to `branch_model.rollup_verdict` (target, completeness, `Rolls-up:` marker); a
+    legacy `issue/<n>-<slug>` head targets `main` (grandfathered). `record=None` keeps the
+    shape-only target check and fails closed on a roll-up.
+    """
+    if not head_ref or not base_ref:
+        return []
+    head = branch_model.parse_branch(head_ref)
+    if head is not None and head["kind"] in ("project", "tranche"):
+        if record is None:
+            detail = f" ({record_error})" if record_error else ""
+            source = record_source or DEFAULT_RECORD_SOURCE
+            return [
+                f"`branch_record_unreadable`: programme record {source} is unreadable{detail}"
+            ]
+        payload = branch_model.rollup_verdict(record, head_ref, base_ref, body=pr_body)
+    else:
+        payload = branch_model.target_verdict(head_ref, base_ref, record)
+    return [f"`{gap['code']}`: {gap['message']}" for gap in payload.get("gaps") or []]
 
 
 def _normalise_text(text: str) -> str:
@@ -346,7 +421,7 @@ TEST_FILE_RE = re.compile(
 # The design-pack's browser and console proofs are `check-*.cjs` scripts under
 # docs/design/scripts, executed by scripts/ci/design-pack.sh and the console workflow. They are
 # test scripts, not prose, so a tag in one is a binding (#1916 could not satisfy the contract
-# without this: its only proof is check-game-surfaces.cjs, and a `Recorded run:` needs an
+# without this: its only proof was the removed mock surface checker, and a `Recorded run:` needs an
 # overall-success run that cannot exist before `pr-contract` passes).
 DESIGN_PROOF_RE = re.compile(r"^docs/design/scripts/check-[^/]+\.cjs$", re.I)
 TEST_DIRS = frozenset({"tests", "test", "__tests__", "e2e"})
@@ -421,7 +496,7 @@ def test_files(tree: Path) -> dict[str, str]:
 
 def _design_proof_tags(text: str) -> list[str]:
     """The ids a design proof *declares*: a tag on a comment line, never one inside a fixture
-    string. `check-console.cjs` carries `@verify=SPEC.1` in its own fixture data; counting that
+    string. Fixture data embedded in a checker can carry a `@verify` tag; counting that
     as a tag would make SPEC.1 ambiguous with `crates/store/tests/snapshot_scope.rs` (#1930).
     """
     tags: list[str] = []
@@ -818,6 +893,460 @@ def contract_gaps(
     return gaps
 
 
+def pr_scenario_ids(pr_body: str) -> list[str]:
+    """The `@verify` ids of a work-package PR's own Gherkin scenarios, in body order."""
+    section = _section_text(pr_body, *SCENARIO_SECTIONS)
+    if section is None:
+        return []
+    ids: list[str] = []
+    tags = list(contract.VERIFY_TAG_RE.finditer(section))
+    for match in contract.SCENARIO_RE.finditer(section):
+        key = ""
+        for tag in tags:
+            if tag.start() > match.start():
+                break
+            key = tag.group(1)
+        if key and key not in ids:
+            ids.append(key)
+    return ids
+
+
+def work_package_pr_gaps(
+    pr_body: str,
+    tree: Path | None = None,
+    head_sha: str | None = None,
+    commit_shas: Iterable[str] = (),
+    repo: str = "nonagenticai/conveyor",
+    runs: Path | None = None,
+    changed_files: frozenset[str] | None = None,
+    require_evidence: bool = False,
+) -> list[str]:
+    """The four delivery artefacts a work-package PR carries in its own body (design G2).
+
+    A work-package anchor issue is not a `unit` issue: its body carries the hierarchy binding,
+    and the story, Gherkin `@verify` scenarios, INVEST Definition of Ready and per-scenario
+    Definition of done live on the work-package PR body. The PR's own `@verify` ids are the
+    keys the DoD rows and the changed-test binding resolve against.
+    """
+    gaps: list[str] = []
+    if require_evidence:
+        gaps.extend(f"`unit_dod_unfilled`: {gap}" for gap in contract.dod_evidence_gaps(pr_body))
+    gaps.extend(story_gaps(pr_body, ""))
+    section = _section_text(pr_body, *SCENARIO_SECTIONS)
+    pr_ids = pr_scenario_ids(pr_body)
+    if section is None:
+        gaps.append("`Acceptance criteria` section with the work package's Gherkin scenarios")
+    else:
+        shape_gaps, _keys = _scenario_section_gaps(section)
+        gaps.extend(shape_gaps)
+        if not pr_ids:
+            gaps.append(
+                "a Gherkin scenario with a `@verify` tag in the work package's acceptance "
+                "criteria"
+            )
+    gaps.extend(invest_gaps(pr_body))
+    refs = tuple(dict.fromkeys(([head_sha] if head_sha else []) + list(commit_shas)))
+    gaps.extend(dod_gaps(pr_body, pr_ids, refs))
+    gaps.extend(
+        verify_resolution_gaps(
+            pr_ids, tree or Path("."), pr_body, repo, runs, changed_files
+        )
+    )
+    return gaps
+
+
+def _parse_utc(value: Any) -> dt.datetime | None:
+    """Parse an ISO-8601 instant (Z or offset) to UTC; None when absent or malformed."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = dt.datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    return parsed.astimezone(dt.timezone.utc)
+
+
+def load_pr_file(path: Path) -> dict:
+    """Read one PR fixture JSON object (number, head_ref, created_at, labels, body, state)."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ValueError(str(error)) from error
+    if not isinstance(data, dict):
+        raise ValueError("PR file must be a JSON object")
+    return data
+
+
+def load_prs_file(path: Path) -> list[dict]:
+    """Read a JSON array of PR objects (the open PR list) for duplicate-WP detection."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ValueError(str(error)) from error
+    if not isinstance(data, list):
+        raise ValueError("PRs file must be a JSON array")
+    return [row for row in data if isinstance(row, dict)]
+
+
+def _pr_from_event() -> dict | None:
+    """The pull_request object of the Actions event payload, when running in CI."""
+    event_path = os.environ.get("GITHUB_EVENT_PATH", "").strip()
+    if not event_path:
+        return None
+    try:
+        payload = json.loads(Path(event_path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    pr = payload.get("pull_request") if isinstance(payload, dict) else None
+    if not isinstance(pr, dict):
+        return None
+    head = pr.get("head")
+    labels = [
+        label.get("name") if isinstance(label, dict) else label
+        for label in (pr.get("labels") or [])
+    ]
+    return {
+        "number": pr.get("number"),
+        "head_ref": head.get("ref") if isinstance(head, dict) else pr.get("head_ref"),
+        "created_at": pr.get("created_at"),
+        "labels": [label for label in labels if isinstance(label, str)],
+        "body": pr.get("body") or "",
+        "state": pr.get("state"),
+        "merged_at": pr.get("merged_at"),
+    }
+
+
+def _resolve_pr(args: argparse.Namespace, pr_body: str) -> tuple[dict, bool]:
+    """The PR metadata dict and whether it came from the Actions event payload."""
+    from_event = False
+    if args.pr_file:
+        row = load_pr_file(Path(args.pr_file))
+    else:
+        event_pr = _pr_from_event()
+        from_event = event_pr is not None
+        row = event_pr if event_pr is not None else {}
+    row = dict(row)
+    if args.pr_number is not None:
+        row["number"] = args.pr_number
+    if args.pr_ref:
+        row["head_ref"] = args.pr_ref
+    if args.pr_created:
+        row["created_at"] = args.pr_created
+    row.setdefault("labels", [])
+    row["body"] = pr_body
+    return row, from_event
+
+
+def _fetch_open_prs(repo: str) -> list[dict] | None:
+    """The repository's open PRs (number, head_ref, body, labels, state) via gh, or None."""
+    command = [
+        "gh",
+        "api",
+        "--paginate",
+        f"repos/{repo}/pulls?state=open&per_page=100",
+        "--jq",
+        ".[] | {number, head_ref: .head.ref, body, labels: [.labels[].name], "
+        "state: .state, created_at: .created_at, merged_at: .merged_at}",
+    ]
+    try:
+        result = subprocess.run(
+            command, capture_output=True, text=True, timeout=60, check=False
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if result.returncode != 0:
+        return None
+    rows: list[dict] = []
+    decoder = json.JSONDecoder()
+    text = result.stdout.strip()
+    position = 0
+    while position < len(text):
+        while position < len(text) and text[position].isspace():
+            position += 1
+        if position >= len(text):
+            break
+        try:
+            obj, position = decoder.raw_decode(text, position)
+        except json.JSONDecodeError:
+            return None
+        if isinstance(obj, list):
+            rows.extend(row for row in obj if isinstance(row, dict))
+        elif isinstance(obj, dict):
+            rows.append(obj)
+    return rows
+
+
+def _bundle_inputs(args: argparse.Namespace, work: Path) -> contract_bundle.Bundle:
+    """Point every file argument at the bundle's facts, so no later step needs `gh` (#4588)."""
+    bundle = contract_bundle.Bundle.load(args.bundle, args.repo)
+    pull = bundle.need("pull_request", kind=dict)
+    body = pull.get("body") or ""
+
+    def write(name: str, text: str) -> str:
+        path = work / name
+        path.write_text(text, encoding="utf-8")
+        return str(path)
+
+    args.pr_body = write("pr.md", body)
+    args.pr_file = write("pr.json", json.dumps(bundle.pr_row(pull, "pull_request")))
+    args.changed_files = write("changed.txt", "\n".join(bundle.counted("changed_files")))
+    args.commit_shas = write("commits.txt", "\n".join(bundle.counted("commits")))
+    args.head_sha = bundle.need("pull_request", "head", "sha")
+    args.head_ref = bundle.need("pull_request", "head", "ref")
+    args.base_ref = bundle.need("pull_request", "base", "ref")
+    linked = linked_issue(body)
+    if linked is None:
+        args.issue_body = args.pr_body
+        return bundle
+    issue = bundle.issue(linked)
+    args.issue_number = linked
+    args.issue_created = issue["createdAt"][:10]
+    args.issue_body = write("issue.md", issue["body"])
+    args.issue_labels = write("labels.json", json.dumps(contract_bundle.label_names(issue["labels"])))
+    runs = {}
+    for citation in RECORDED_RUN_RE.findall(body):
+        match = RUN_ID_RE.search(citation)
+        if match:
+            runs[match.group(1)] = bundle.need("runs", match.group(1))
+    args.runs = write("runs.json", json.dumps(runs))
+    others = [bundle.pr_row(row, "open_pull_requests") for row in bundle.objects("open_pull_requests")]
+    args.prs = write(
+        "prs.json", json.dumps(_enrich_pr_wp_labels(args.repo, others, bundle.issue_labels))
+    )
+    return bundle
+
+
+def _enrich_pr_wp_labels(repo: str, prs: list[dict], labels_of=None) -> list[dict]:
+    """Attach each open PR's linked-issue `wp:` labels so duplicate detection sees its WP.
+
+    A legacy `issue/<anchor>-<slug>` PR carries its work-package identity on the anchor issue
+    (ADR 0043), so the open-PR list is enriched from each PR's first `Closes #N` issue labels.
+    `labels_of` answers from a bundle instead of `gh` and raises on an issue it does not carry.
+    """
+    cache: dict[int, list[str]] = {}
+    enriched: list[dict] = []
+    for pr in prs:
+        row = dict(pr)
+        if not lineage._wp_ids_of_pr(row):  # noqa: SLF001 — shared pure matcher
+            linked = linked_issue(str(row.get("body") or ""))
+            if linked is not None:
+                if linked not in cache and labels_of is not None:
+                    cache[linked] = labels_of(linked)
+                if linked not in cache:
+                    labels: list[str] = []
+                    try:
+                        result = subprocess.run(
+                            [
+                                "gh", "api", f"repos/{repo}/issues/{linked}",
+                                "--jq", "[.labels[].name]",
+                            ],
+                            capture_output=True, text=True, timeout=30, check=False,
+                        )
+                        parsed = json.loads(result.stdout) if result.returncode == 0 else []
+                        if isinstance(parsed, list):
+                            labels = [str(name) for name in parsed if isinstance(name, str)]
+                    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+                        labels = []
+                    cache[linked] = labels
+                existing = contract.normalize_labels(row.get("labels"))
+                for name in cache[linked]:
+                    if name.startswith(contract.WP_LABEL_PREFIX) and name not in existing:
+                        existing.append(name)
+                row["labels"] = existing
+        enriched.append(row)
+    return enriched
+
+
+def lineage_pr_gaps(
+    issue_labels: list[str],
+    issue_number: int | None,
+    pr: dict,
+    sequencing_table: dict | None,
+    other_prs: list[dict] | None,
+) -> list[str]:
+    """ADR 0043 work-package identity and task-PR refusal at the PR gate, and the owner
+    direction 2026-12-28 rule one project = one PR.
+
+    The work-package identity is fed consistently from the anchor issue's `wp:<uuid>` labels,
+    the PR body/labels and the `wp/<project-key>-<wp8>-<slug>` head branch slug. A `task` issue
+    owning a PR is refused `task_pr_forbidden`; an open sibling PR naming the same work package
+    or the same project is refused `duplicate_work_package_pr` through
+    `work_package_lineage.multiplicity_gaps` (one project = one PR). The project key is read
+    from the head branch (`project/<KEY>`, `wp/<KEY>-…`), the linked issue and PR labels, the
+    Programme `Project` row and each `wp:<uuid>` work package through the sequencing table.
+    """
+    gaps: list[str] = []
+    labels = contract.normalize_labels(issue_labels)
+    wp_ids = contract.wp_label_ids(labels)
+    for wp_id in lineage._wp_ids_of_pr(pr):  # noqa: SLF001 — shared pure extractor
+        if wp_id not in wp_ids:
+            wp_ids.append(wp_id)
+    for wp_id in sequencing_rules.wp_ids_from_branch(
+        str(pr.get("head_ref") or ""), sequencing_table
+    ):
+        if wp_id not in wp_ids:
+            wp_ids.append(wp_id)
+    if contract.TASK_LABEL in labels:
+        target = f"wp:{wp_ids[0]}" if wp_ids else "its work package"
+        gaps.append(
+            f"`task_pr_forbidden`: issue #{issue_number} is a task; it may not own a PR/branch "
+            f"— commit it on the work-package PR for {target}"
+        )
+    project_keys: list[str] = []
+    for key in lineage.project_keys_of_labels(labels, sequencing_table):
+        if key not in project_keys:
+            project_keys.append(key)
+    for wp_id in wp_ids:
+        key = lineage.project_key_of_wp(wp_id, sequencing_table)
+        if key and key not in project_keys:
+            project_keys.append(key)
+    for key in lineage.pr_project_keys(pr, sequencing_table):
+        if key not in project_keys:
+            project_keys.append(key)
+    if other_prs is not None and (wp_ids or project_keys):
+        pr_ident = dict(pr)
+        ident_labels = list(contract.normalize_labels(pr.get("labels")))
+        for wp_id in wp_ids:
+            name = f"wp:{wp_id}"
+            if name not in ident_labels:
+                ident_labels.append(name)
+        pr_ident["labels"] = ident_labels
+        if wp_ids:
+            for wp_id in wp_ids:
+                for gap in lineage.multiplicity_gaps(
+                    {"wp_id": wp_id, "project_keys": project_keys},
+                    pr_ident,
+                    (),
+                    other_prs,
+                    record=sequencing_table,
+                ):
+                    gaps.append(f"`{gap.code}`: {gap.message}")
+        else:
+            for gap in lineage.multiplicity_gaps(
+                {"project_keys": project_keys},
+                pr_ident,
+                (),
+                other_prs,
+                record=sequencing_table,
+            ):
+                gaps.append(f"`{gap.code}`: {gap.message}")
+    return list(dict.fromkeys(gaps))
+
+
+# Owner directive 2026-12-28: a docs-only PR is refused early (the PreToolUse hook
+# `.claude/hooks/block-docs-only-pr.py` refuses it before CI runner time is spent) and its docs
+# fold into the PR of the project's code change or an open batch PR. This is the CI-side
+# backstop: a docs-only PR that slips past the hook is refused `docs_only_pr` here. The
+# predicate is the hook's — documentation-only is `docs/**`, any `*.md`/`*.txt`, or a `README`
+# file, and never a path under a code prefix or a `Cargo.*`/`Dockerfile` file.
+DOCS_ONLY_CODE_PREFIXES = (
+    "crates/",
+    "apps/",
+    "scripts/",
+    ".github/",
+    ".claude/",
+    "seed/",
+    "migrations/",
+)
+
+
+def is_docs_only_path(path: str) -> bool:
+    """True when one changed path is documentation-only."""
+    clean = path.strip()
+    while clean.startswith("./"):
+        clean = clean[2:]
+    if not clean:
+        return False
+    if clean.startswith(DOCS_ONLY_CODE_PREFIXES):
+        return False
+    base = clean.rsplit("/", 1)[-1]
+    if base.startswith("Cargo.") or base == "Dockerfile" or base.startswith("Dockerfile."):
+        return False
+    return (
+        clean.startswith("docs/")
+        or base.endswith(".md")
+        or base.endswith(".txt")
+        or base == "README"
+        or base.startswith("README.")
+    )
+
+
+def is_batch_branch(ref: str | None) -> bool:
+    """A batch or roll-up head branch: `batch` in the name, or a `project/`/`tranche/` head."""
+    if not ref:
+        return False
+    name = ref.strip()
+    if name.startswith("refs/heads/"):
+        name = name[len("refs/heads/") :]
+    if ":" in name:  # `--head owner:branch`
+        name = name.split(":", 1)[1]
+    if "/" in name and name.split("/", 1)[0] in ("origin", "upstream"):
+        name = name.split("/", 1)[1]
+    low = name.lower()
+    return "batch" in low or low.startswith("project/") or low.startswith("tranche/")
+
+
+def docs_only_pr_gaps(
+    changed_files: frozenset[str] | None, head_ref: str | None
+) -> list[str]:
+    """`docs_only_pr`: every changed path is documentation and the head is no batch/roll-up.
+
+    No changed-file list (or an empty one) says nothing: no gap. A head branch containing
+    `batch` or starting `project/` / `tranche/` is exempt, and a diff touching any code path
+    is not docs-only. Mirrors `.claude/hooks/block-docs-only-pr.py`.
+    """
+    if not changed_files or is_batch_branch(head_ref):
+        return []
+    if not all(is_docs_only_path(path) for path in changed_files):
+        return []
+    sample = ", ".join(sorted(changed_files)[:5])
+    return [
+        "`docs_only_pr`: every changed path is documentation"
+        f" ({sample}); docs-only PRs are refused — fold the docs into the PR of the project's"
+        " code change or into an open batch PR. The ci-manager will close docs-only PRs on"
+        " sight"
+    ]
+
+
+def _pr_head_ref(args: argparse.Namespace) -> str | None:
+    """The PR's head branch ref for the docs-only exemption (`--head-ref`/`--pr-ref`/pr-file).
+
+    Falls back to the tree's checked-out branch when the caller supplied no ref (the local
+    `pr_body_check.sh` wrapper checks out the PR head); a detached HEAD names no branch.
+    """
+    if args.head_ref:
+        return args.head_ref
+    if args.pr_ref:
+        return args.pr_ref
+    if args.pr_file:
+        try:
+            row = load_pr_file(Path(args.pr_file))
+        except ValueError:
+            return None
+        value = row.get("head_ref")
+        if isinstance(value, str):
+            return value
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(args.tree), "rev-parse", "--abbrev-ref", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    name = out.stdout.strip()
+    return name if name and name != "HEAD" else None
+
+
 def changed_files_from_git(tree: Path) -> frozenset[str] | None:
     """The files this branch changes against `origin/main`, or None when git cannot say.
 
@@ -850,13 +1379,27 @@ def changed_files_from_git(tree: Path) -> frozenset[str] | None:
     return frozenset(line.strip() for line in diff.stdout.splitlines() if line.strip())
 
 
+# The arguments a bundle replaces: passing one beside it would make the source ambiguous.
+BUNDLE_FACTS = (
+    "pr-body", "issue-body", "issue-number", "issue-created", "issue-labels", "changed-files",
+    "head-sha", "commit-shas", "runs", "head-ref", "base-ref", "pr-file", "pr-created",
+    "pr-number", "pr-ref", "prs",
+)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
-        "--pr-body", required=True, metavar="PATH", help="file holding the pull request body"
+        "--pr-body", metavar="PATH", help="file holding the pull request body"
     )
     parser.add_argument(
-        "--issue-body", required=True, metavar="PATH", help="file holding the linked issue body"
+        "--issue-body", metavar="PATH", help="file holding the linked issue body"
+    )
+    parser.add_argument(
+        "--bundle",
+        metavar="FILE",
+        help="one contract-bundle/v1 JSON file with every issue and PR fact; replaces the "
+        "per-fact arguments and calls no `gh` (contract_bundle.py)",
     )
     parser.add_argument("--issue-number", type=int, help="the linked issue number, for the report")
     parser.add_argument(
@@ -922,8 +1465,66 @@ def main(argv: list[str] | None = None) -> int:
         help="sequencing record (snapshot dir or combined JSON) for the active-tranche check "
         f"(default {DEFAULT_SEQUENCING_SOURCE})",
     )
+    parser.add_argument(
+        "--head-ref",
+        metavar="REF",
+        help="the PR's head branch (ADR 0044 hierarchy target: wp/ -> project/<KEY>, "
+        "project/<KEY> or tranche/<n>-<slug> -> roll-up, issue/<n>-<slug> -> main)",
+    )
+    parser.add_argument(
+        "--base-ref",
+        metavar="REF",
+        help="the PR's base branch (baseRefName); with --head-ref enables the hierarchy target "
+        "and roll-up check",
+    )
+    parser.add_argument(
+        "--record",
+        metavar="PATH",
+        help="programme record for the hierarchy check (snapshot dir or combined JSON; "
+        f"default {DEFAULT_RECORD_SOURCE})",
+    )
+    parser.add_argument(
+        "--pr-file",
+        metavar="PATH",
+        help="PR fixture JSON (number, head_ref, created_at, labels, body, state) for the "
+        "work-package lineage gate; in CI the pull_request webhook payload is read instead",
+    )
+    parser.add_argument(
+        "--pr-created",
+        metavar="ISO",
+        help="the PR creation timestamp (defaults to the PR file / Actions event payload); "
+        "a PR created before 2026-12-27T00:00:00Z is grandfathered",
+    )
+    parser.add_argument("--pr-number", type=int, help="the pull request number")
+    parser.add_argument("--pr-ref", metavar="REF", help="the pull request head branch ref")
+    parser.add_argument(
+        "--prs",
+        metavar="PATH",
+        help="JSON array of the repository's open PRs (number, head_ref, labels, body, state) "
+        "for duplicate work-package PR detection; in CI the live open PR list is read instead",
+    )
     args = parser.parse_args(argv)
+    if args.bundle is None:
+        if args.pr_body is None or args.issue_body is None:
+            parser.error("--pr-body and --issue-body are required without --bundle")
+        return _check(args, None)
+    supplied = [
+        name
+        for name in BUNDLE_FACTS
+        if getattr(args, name.replace("-", "_")) is not None
+    ]
+    if supplied:
+        parser.error(f"--bundle carries --{', --'.join(supplied)}; do not pass both")
+    try:
+        with tempfile.TemporaryDirectory(prefix="pr-contract-bundle.") as work:
+            return _check(args, _bundle_inputs(args, Path(work)))
+    except contract_bundle.MissingFact as error:
+        print(f"pr-contract: bundle refused: {error}", file=sys.stderr)
+        return 2
 
+
+def _check(args: argparse.Namespace, bundle: contract_bundle.Bundle | None) -> int:
+    """The verdict over resolved inputs; `bundle` answers what would otherwise be a `gh` call."""
     try:
         pr_body = Path(args.pr_body).read_text(encoding="utf-8")
         issue_body = Path(args.issue_body).read_text(encoding="utf-8")
@@ -967,6 +1568,25 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
 
+    # ADR 0044 hierarchy target: with the PR's head and base refs supplied, a work-package PR
+    # must target project/<KEY> and a project/tranche roll-up PR is judged by
+    # branch_model.rollup_verdict (a roll-up PR carries no `Closes #N`).
+    branch_gaps: list[str] = []
+    if args.head_ref and args.base_ref:
+        record, record_error = load_branch_record(args.record)
+        branch_gaps = branch_target_gaps(
+            pr_body,
+            args.head_ref,
+            args.base_ref,
+            record=record,
+            record_source=args.record or DEFAULT_RECORD_SOURCE,
+            record_error=record_error,
+        )
+
+    # Owner directive 2026-12-28: a docs-only PR is refused before any issue check, whether or
+    # not it carries a `Closes #N` (a docs-only PR often names none).
+    docs_only_gaps = docs_only_pr_gaps(changed_files, _pr_head_ref(args))
+
     linked = linked_issue(pr_body)
     if args.issue_number is not None and linked is not None and linked != args.issue_number:
         print(
@@ -976,6 +1596,15 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     number = args.issue_number if args.issue_number is not None else linked
     if number is None:
+        early_gaps = docs_only_gaps + branch_gaps
+        if early_gaps:
+            print(f"not carried — missing: {'; '.join(early_gaps)}")
+            return 1
+        if args.head_ref and args.base_ref:
+            print(
+                "the PR carries no `Closes #N`; the hierarchy target and roll-up contract pass"
+            )
+            return 0
         print("the PR names no `Closes #N`: the PR contract covers unit work; not applicable")
         return 0
     if created is None:
@@ -983,6 +1612,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     issue = f"issue #{number}"
     if created < since:
+        early_gaps = docs_only_gaps + branch_gaps
+        if early_gaps:
+            print(f"not carried — missing: {'; '.join(early_gaps)}")
+            return 1
         print(
             f"{issue} was created {created.isoformat()}, before the PR contract "
             f"({since.isoformat()}); skipped"
@@ -1000,9 +1633,38 @@ def main(argv: list[str] | None = None) -> int:
     # work-package PR body), so the issue-body DoR gate does not apply to it. The PR-side
     # contract below (story, the PR body's Gherkin ids, INVEST, per-scenario DoD evidence and
     # the verify bindings) and the work-package lineage verdict do.
-    is_anchor = "work-package" in issue_labels
+    issue_label_names = contract.normalize_labels(issue_labels)
+    is_anchor = contract.WORK_PACKAGE_LABEL in issue_label_names
+    try:
+        pr_meta, pr_from_event = _resolve_pr(args, pr_body)
+        other_prs: list[dict] | None = (
+            load_prs_file(Path(args.prs)) if args.prs else None
+        )
+    except ValueError as error:
+        print(f"pr-contract: {error}", file=sys.stderr)
+        return 2
+    pr_created = _parse_utc(pr_meta.get("created_at"))
+    if pr_created is not None:
+        lineage_enforced = pr_created >= lineage.EFFECTIVE_SINCE_DT
+    else:
+        # The 289 anchors were created 2026-12-26 (before LINEAGE_SINCE) but are the ADR 0043
+        # structure, not legacy units: a PR closing an anchor is a work-package PR.
+        lineage_enforced = created >= LINEAGE_SINCE or is_anchor
+    open_prs_error = ""
+    if other_prs is None and pr_from_event:
+        fetched = _fetch_open_prs(args.repo)
+        if fetched is None:
+            open_prs_error = (
+                "the open PR list is unreadable; cannot check for a second PR for the "
+                "work package"
+            )
+        else:
+            other_prs = _enrich_pr_wp_labels(args.repo, fetched)
+    sequencing_table: dict | None = None
+    sequencing_error: str | None = None
+    sequencing_source: str | None = None
     sequencing_gaps: list[str] = []
-    if created >= SEQUENCING_SINCE:
+    if created >= SEQUENCING_SINCE or lineage_enforced or is_anchor:
         sequencing_source = args.sequencing_table or DEFAULT_SEQUENCING_SOURCE
         sequencing_path = Path(sequencing_source)
         if not sequencing_path.is_absolute() and not args.sequencing_table:
@@ -1010,6 +1672,7 @@ def main(argv: list[str] | None = None) -> int:
         sequencing_table, sequencing_error = sequencing_rules.load_sequencing_table(
             sequencing_path
         )
+    if created >= SEQUENCING_SINCE or is_anchor:
         sequencing_gaps = [
             f"`unit_unsequenced`: {gap}"
             for gap in contract.sequencing_gaps(
@@ -1021,13 +1684,22 @@ def main(argv: list[str] | None = None) -> int:
                 sequencing_error=sequencing_error if sequencing_table is None else None,
             )
         ]
+    lineage_gaps_list: list[str] = []
+    if lineage_enforced:
+        if open_prs_error:
+            lineage_gaps_list.append(f"`work_package_pr_list_unreadable`: {open_prs_error}")
+        lineage_gaps_list.extend(
+            lineage_pr_gaps(
+                issue_labels, number, pr_meta, sequencing_table, other_prs
+            )
+        )
     # The Definition of Ready is read at the PR, not only at the claim (#2472): a unit edited into
     # shape for the PR is ready; one claimed while unready cannot land. Forward-only on its own
     # date, so a lane in flight when the rule lands is never reddened by it.
     dor_gaps: list[str] = []
     if created >= DOR_GATE_SINCE and not is_anchor:
         produced_state = (
-            _issue_state_lookup(args.repo)
+            (bundle.issue_state if bundle else _issue_state_lookup(args.repo))
             if created >= contract.PRODUCED_GATE_SINCE
             else None
         )
@@ -1050,19 +1722,42 @@ def main(argv: list[str] | None = None) -> int:
                 tranche_error=tranche_error,
             )
         ]
-    gaps = dor_gaps + sequencing_gaps + contract_gaps(
-        pr_body,
-        issue_body,
-        tree=Path(args.tree),
-        head_sha=args.head_sha,
-        commit_shas=commit_shas,
-        repo=args.repo,
-        runs=Path(args.runs) if args.runs else None,
-        changed_files=changed_files,
-        require_evidence=created >= DOR_GATE_SINCE,
-        # The issue's `Verify:` is the accepted command (#2512); forward-only on its own date.
-        require_routes=created >= contract.ROUTE_SINCE,
-        anchor=is_anchor,
+    if is_anchor:
+        # A work-package anchor is not a unit issue: the four delivery artefacts live on the
+        # work-package PR body (design G2), so the PR is checked against its own story, Gherkin
+        # `@verify` scenarios, INVEST DoR and per-scenario DoD — never against the anchor body.
+        artefact_gaps = work_package_pr_gaps(
+            pr_body,
+            tree=Path(args.tree),
+            head_sha=args.head_sha,
+            commit_shas=commit_shas,
+            repo=args.repo,
+            runs=Path(args.runs) if args.runs else None,
+            changed_files=changed_files,
+            require_evidence=created >= DOR_GATE_SINCE,
+        )
+    else:
+        artefact_gaps = contract_gaps(
+            pr_body,
+            issue_body,
+            tree=Path(args.tree),
+            head_sha=args.head_sha,
+            commit_shas=commit_shas,
+            repo=args.repo,
+            runs=Path(args.runs) if args.runs else None,
+            changed_files=changed_files,
+            require_evidence=created >= DOR_GATE_SINCE,
+            # The issue's `Verify:` is the accepted command (#2512); forward-only on its own date.
+            require_routes=created >= contract.ROUTE_SINCE,
+            anchor=is_anchor,
+        )
+    gaps = (
+        docs_only_gaps
+        + branch_gaps
+        + dor_gaps
+        + sequencing_gaps
+        + lineage_gaps_list
+        + artefact_gaps
     )
     if gaps:
         print(f"not carried — missing: {'; '.join(gaps)}")

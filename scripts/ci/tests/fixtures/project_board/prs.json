@@ -32,5 +32,31 @@
       "login": "carol"
     },
     "html_url": "https://github.com/nonagenticai/conveyor/pull/4002"
+  },
+  {
+    "number": 4003,
+    "head_ref": "wp/T1-99999999-branch-only",
+    "head_sha": "b3b3b3b",
+    "state": "OPEN",
+    "body": "Branch-only delivery PR.\n",
+    "labels": [],
+    "created_at": "2026-12-27T09:20:00Z",
+    "user": {
+      "login": "dave"
+    },
+    "html_url": "https://github.com/nonagenticai/conveyor/pull/4003"
+  },
+  {
+    "number": 4004,
+    "head_ref": "issue/5003-transitional-anchor",
+    "head_sha": "c4c4c4c",
+    "state": "OPEN",
+    "body": "Closes #5003\n\nTransitional anchor lane.\n",
+    "labels": [],
+    "created_at": "2026-12-27T09:30:00Z",
+    "user": {
+      "login": "erin"
+    },
+    "html_url": "https://github.com/nonagenticai/conveyor/pull/4004"
   }
 ]

@@ -19,11 +19,12 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, Client, InvokeOptions};
+use crate::components::error_text;
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, fmt_int, short_id};
 use crate::screens::v2_data::{int, read_all_rows, rows, text};
 use crate::state::AppCtx;
 
-/// The studio's eight tools tabs, in the order the design shows (`docs/design/v2.js` toolkits).
+/// The eight tools tabs.
 const TOOLS_TABS: [(&str, &str); 8] = [
     ("toolkits", "Toolkits"),
     ("bindings", "Bindings & grants"),
@@ -239,19 +240,6 @@ fn select_value(event: &web_sys::Event) -> String {
         .unwrap_or_default()
 }
 
-fn error_text(error: &ApiError) -> String {
-    match error {
-        ApiError::Invalid { detail, errors } if !errors.is_empty() => {
-            let fields: Vec<String> = errors
-                .iter()
-                .map(|error| format!("{}: {} [{}]", error.field, error.detail, error.code))
-                .collect();
-            format!("{detail} · {}", fields.join(" · "))
-        }
-        other => other.to_string(),
-    }
-}
-
 /// The engine's typed refusal, with the status it answered and its own sentence unchanged.
 ///
 /// The call panel invokes through `Client::invoke_refusal`, which keeps the problem document's
@@ -280,6 +268,7 @@ fn refusal_text(error: &ApiError) -> String {
             Some(id) => format!("{status}: {detail} · request {id}"),
             None => format!("{status}: {detail}"),
         },
+        ApiError::Schema { .. } => error.to_string(),
         ApiError::Network(detail) => detail.clone(),
     }
 }

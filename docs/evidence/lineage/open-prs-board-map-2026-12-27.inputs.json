@@ -1,0 +1,775 @@
+{
+ "schema": "open-pr-board-snapshot/v1",
+ "collected_at": "2026-12-27T12:30:00Z",
+ "repo": "nonagenticai/conveyor",
+ "main_sha": "c0dc56e384ea5ad955c55e4909ee36e6268a2951",
+ "plan": {
+  "path": "docs/plans/architecture/a3-remediation-plan.json",
+  "sha256": "dfecb7d496b4f7e3cc3192ad372530f1ab73a691fa81e92cc519e8a99cadd141",
+  "blob": "03dd800da7e4389e0a5a88224afe63891118a55d",
+  "projects": 86,
+  "tranches": 14,
+  "work_packages": 321
+ },
+ "board": {
+  "name": "conveyor programme",
+  "number": 2,
+  "id": "PVT_kwDODoRPGs4BxQSR",
+  "items_total": 297,
+  "status_counts": {
+   "Todo": 294,
+   "In Progress": 2,
+   "Done": 1
+  },
+  "state_counts": {
+   "Ready": 56,
+   "Blocked": 238,
+   "none": 3
+  },
+  "anchor_items": 289,
+  "draft_items": 5,
+  "non_anchor_issue_items": [
+   {
+    "number": 2042,
+    "title": "T9 - Kata and evaluation - S18 - Kata continuous improvement - WP2 - Measured configuration change (RQ-09) - IS0 - capability: the turn ceiling is 32 \u2014 the estate cap, the loop and the served schema move together - 02aa2910",
+    "labels": [
+     "unit",
+     "status:ready",
+     "S18",
+     "T9",
+     "status:not-ready",
+     "wp:02aa2910-d2a2-540c-aeeb-1e8f20346ebb"
+    ],
+    "work_package": "02aa2910-d2a2-540c-aeeb-1e8f20346ebb",
+    "anchor_issue": 4024,
+    "project_key": "S18",
+    "tranche": 9
+   },
+   {
+    "number": 3023,
+    "title": "T7 - MCP tasks, knowledge and inference - S16 - Inference ledger and prompt audit - WP1 - Every model call ledgered and budgeted (RQ-08) - IS0 - feat(inference-router): preserve four model identifiers and tenant/app/licence attribution on usage records - 9ad92de0",
+    "labels": [
+     "unit",
+     "status:needs-human",
+     "S16",
+     "wp:9ad92de0-d2db-5dc9-94bd-b964b8ab6893"
+    ],
+    "work_package": "9ad92de0-d2db-5dc9-94bd-b964b8ab6893",
+    "anchor_issue": 4015,
+    "project_key": "S16",
+    "tranche": 7
+   },
+   {
+    "number": 4146,
+    "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - IS9 - programme: land the five lineage-migration branches in one batch PR (work-package PR lineage, ADR 0043) - 9c5ba6b7",
+    "labels": [
+     "unit",
+     "status:claimed",
+     "T0",
+     "status:not-ready",
+     "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+    ],
+    "work_package": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "anchor_issue": 4045,
+    "project_key": "T0",
+    "tranche": 0,
+    "state": "CLOSED"
+   }
+  ]
+ },
+ "open_prs": [
+  {
+   "number": 3824,
+   "title": "wave-2: acceptance truth for T1/T2/T10/T20 with behavioural proof, tranche-exit and claims-proof",
+   "head_ref": "issue/3723-wave2-acceptance-truth",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-26T20:34:32Z",
+   "closing_issues": [
+    3654,
+    3721,
+    3723,
+    3724,
+    3725,
+    3731,
+    3733,
+    3734,
+    3737,
+    3831
+   ],
+   "labels": []
+  },
+  {
+   "number": 3837,
+   "title": "#3832 ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards",
+   "head_ref": "issue/3832-work-package-ci-budget",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-26T22:42:15Z",
+   "closing_issues": [
+    3832
+   ],
+   "labels": [
+    "T0"
+   ]
+  },
+  {
+   "number": 3841,
+   "title": "#3835 record-side work-package lineage actions: WBS needs edges, typed acceptance, definition jobs",
+   "head_ref": "issue/3835-work-package-lineage-record",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-26T23:03:02Z",
+   "closing_issues": [
+    3835
+   ],
+   "labels": [
+    "T0",
+    "queue-red"
+   ]
+  },
+  {
+   "number": 3845,
+   "title": "#3840 record: land the post-reset U2 ledgers, receipts, study record and seed",
+   "head_ref": "issue/3840-u2-post-reset-ledgers",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-26T23:25:36Z",
+   "closing_issues": [
+    3840
+   ],
+   "labels": [
+    "T0"
+   ]
+  },
+  {
+   "number": 3847,
+   "title": "#3834 adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit",
+   "head_ref": "issue/3834-work-package-lineage",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-26T23:30:43Z",
+   "closing_issues": [
+    3834
+   ],
+   "labels": [
+    "T0"
+   ]
+  },
+  {
+   "number": 4152,
+   "title": "#4149 ci: fetch-issues.sh truncates the registry at 2,000 issues (repo has 2,239)",
+   "head_ref": "issue/4149-fetch-issues-cap",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T06:36:29Z",
+   "closing_issues": [
+    4149
+   ],
+   "labels": []
+  },
+  {
+   "number": 4159,
+   "title": "#4155 project-board workflow mints the ci-bot App token and defaults to one board per project",
+   "head_ref": "issue/4155-project-board-token",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T07:11:13Z",
+   "closing_issues": [
+    4155
+   ],
+   "labels": []
+  },
+  {
+   "number": 4163,
+   "title": "#4157 programme: record the 27 owner decisions (2026-12-27) and apply their structural consequences",
+   "head_ref": "issue/4157-owner-decisions-record",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T07:23:24Z",
+   "closing_issues": [
+    4157
+   ],
+   "labels": []
+  },
+  {
+   "number": 4167,
+   "title": "#4158 T20: approve the frozen scope baseline and wire baseline and scope-coverage acceptance",
+   "head_ref": "issue/4158-t20-scope-baseline",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T07:46:32Z",
+   "closing_issues": [
+    4158
+   ],
+   "labels": []
+  },
+  {
+   "number": 4172,
+   "title": "#4166 ci: accept wp/ branches in the repo hooks and state the work-package claim protocol",
+   "head_ref": "issue/4166-wp-hook-gate-wiring",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T08:19:29Z",
+   "closing_issues": [
+    4166
+   ],
+   "labels": []
+  },
+  {
+   "number": 4174,
+   "title": "#4168 docs: link the programme board from the entry points and record the truth-surface refresh path",
+   "head_ref": "issue/4168-programme-surface-truth",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T08:45:35Z",
+   "closing_issues": [
+    4168
+   ],
+   "labels": []
+  },
+  {
+   "number": 4175,
+   "title": "#4170 studio: render the A3 programme plan \u2014 Ready/Blocked work packages, tranches, decisions and board link",
+   "head_ref": "issue/4170-studio-programme-plan",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T08:47:30Z",
+   "closing_issues": [
+    4170
+   ],
+   "labels": []
+  },
+  {
+   "number": 4178,
+   "title": "#2917 ci: validate a merge-queue group once \u2014 ruleset reconcile and superseded-generation sweep",
+   "head_ref": "issue/2917-ruleset-headgreen",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T08:54:55Z",
+   "closing_issues": [
+    2917
+   ],
+   "labels": []
+  },
+  {
+   "number": 4180,
+   "title": "#4176 fix: A4 re-baseline recorder \u2014 gate freshness, typed depends_on, retire read-back, benefits.unlink gate and unrecorded WBS node",
+   "head_ref": "issue/4176-a4-rebaseline-recorder-live-fixes",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T08:58:55Z",
+   "closing_issues": [
+    4176
+   ],
+   "labels": []
+  },
+  {
+   "number": 4181,
+   "title": "#4164 readable work-package and task issue titles \u2014 tranche, project, WP, IS, uuid last",
+   "head_ref": "issue/4164-readable-wp-task-titles",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T09:02:24Z",
+   "closing_issues": [
+    4164
+   ],
+   "labels": []
+  },
+  {
+   "number": 4189,
+   "title": "#4186 docs: record the Claude Code setup in the programme outline and its status",
+   "head_ref": "issue/4186-claude-code-setup-outline",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T09:59:50Z",
+   "closing_issues": [
+    4186
+   ],
+   "labels": []
+  },
+  {
+   "number": 4191,
+   "title": "#4184 ci: hierarchical branch/merge model \u2014 tranche and project long-living branches, work-package PR into project branch",
+   "head_ref": "issue/4184-hierarchical-branch-merge-ci",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T10:26:17Z",
+   "closing_issues": [
+    4184
+   ],
+   "labels": []
+  },
+  {
+   "number": 4199,
+   "title": "#4197 ci: wire the hierarchical branch/merge model into ci-public, merge-flow, pr_contract, claim-check and sequencing",
+   "head_ref": "issue/4197-hierarchical-branch-ci-wiring",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T11:07:50Z",
+   "closing_issues": [
+    4197
+   ],
+   "labels": []
+  },
+  {
+   "number": 4200,
+   "title": "#4194 hooks: enforce the ADR 0044 branch hierarchy in the PR/merge/claim/cap hooks and state it in the docs",
+   "head_ref": "issue/4194-hierarchical-branch-hooks",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T11:11:24Z",
+   "closing_issues": [
+    4194
+   ],
+   "labels": []
+  },
+  {
+   "number": 4204,
+   "title": "registry: refresh the published issue registry (20261227T120654Z)",
+   "head_ref": "automation/issue-registry-20261227T120654Z",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T12:07:01Z",
+   "closing_issues": [],
+   "labels": []
+  },
+  {
+   "number": 4205,
+   "title": "#2379 re-audit the codet-4-5 keys: literal @verify tags and executed receipts",
+   "head_ref": "issue/2379-codet-4-5-reaudit",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T12:15:09Z",
+   "closing_issues": [
+    2379
+   ],
+   "labels": []
+  },
+  {
+   "number": 4206,
+   "title": "#2410 re-audit the codet-8 keys: literal @verify tags and executed receipts",
+   "head_ref": "issue/2410-codet-8-reaudit",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T12:15:12Z",
+   "closing_issues": [
+    2410
+   ],
+   "labels": []
+  },
+  {
+   "number": 4207,
+   "title": "#2440 re-audit the provisioning-lsr keys: literal @verify tags and executed receipts",
+   "head_ref": "issue/2440-provisioning-lsr-reaudit",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T12:15:14Z",
+   "closing_issues": [
+    2440
+   ],
+   "labels": []
+  },
+  {
+   "number": 4208,
+   "title": "#2453 re-audit the m3-sales keys: literal @verify tags and executed receipts",
+   "head_ref": "issue/2453-m3-sales-reaudit",
+   "base_ref": "main",
+   "draft": false,
+   "created_at": "2026-12-27T12:15:16Z",
+   "closing_issues": [
+    2453
+   ],
+   "labels": []
+  }
+ ],
+ "issues": [
+  {
+   "number": 2379,
+   "title": "coding: the coding toolkit republishes above v2 and a fresh agent provisions a repository (deployment-gated)",
+   "state": "OPEN",
+   "labels": [
+    "T13",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 2410,
+   "title": "coding: the create tool's input carries the repo_read contract (R6)",
+   "state": "OPEN",
+   "labels": [
+    "T13",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 2440,
+   "title": "provisioning: conveyor tenant provisioning and the Telegram approval flow",
+   "state": "OPEN",
+   "labels": [
+    "T15",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 2453,
+   "title": "M3 \u2014 first governed unit: M3 capability has a first governed unit in the queue with its scope, its two acceptance blocks and its evidence path.",
+   "state": "OPEN",
+   "labels": [
+    "M3",
+    "T15",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 2917,
+   "title": "ci: validate a merge-queue group once \u2014 ruleset reconcile and superseded-generation sweep",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3654,
+   "title": "T10: complete the SAFe record for tranches 15\u201317, supersede the T10 closure review and refresh the snapshot",
+   "state": "CLOSED",
+   "labels": [
+    "T10",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3721,
+   "title": "programme: record the 2026-12-25 remediation decision \u2014 nine-gate done standard, record reset, tranche-0-first sequence",
+   "state": "CLOSED",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3723,
+   "title": "T1: publish the superseding closure review and record the wave-2 acceptance truth",
+   "state": "CLOSED",
+   "labels": [
+    "T1",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3724,
+   "title": "T2: publish the superseding closure review and record the wave-2 acceptance truth",
+   "state": "CLOSED",
+   "labels": [
+    "T2",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3725,
+   "title": "T20: execute the closure gate and record the wave-2 acceptance truth",
+   "state": "CLOSED",
+   "labels": [
+    "T20",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3731,
+   "title": "programme: accept the conformance baseline for the measured snapshot and withdraw the #3002 blocker (owner act, 2026-12-25 remediation)",
+   "state": "CLOSED",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3733,
+   "title": "verify-project: behavioural acceptance requires keyed scenarios, scope coverage and fresh receipts (2026-12-25 remediation U3.1)",
+   "state": "CLOSED",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3734,
+   "title": "tranche exit enforced: review/authorisation refused unless check-tranche-exit.py exits 0 (2026-12-25 remediation U3.5)",
+   "state": "CLOSED",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3737,
+   "title": "claims: a claim is PROVEN only by a behavioural probe that proves it; page existence proves a page (2026-12-25 remediation U3.3)",
+   "state": "CLOSED",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3831,
+   "title": "wave-2: record the behavioural acceptance truth for T1/T2/T10 on the installed 2026-12-26 bundle (T20 honest residual)",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3832,
+   "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - IS1 - ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards - 9c5ba6b7",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ]
+  },
+  {
+   "number": 3834,
+   "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - IS2 - programme: adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit - 9c5ba6b7",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ]
+  },
+  {
+   "number": 3835,
+   "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - IS3 - programme: record-side work-package lineage actions \u2014 WBS needs edges, typed acceptance, programme-definition jobs - 9c5ba6b7",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ]
+  },
+  {
+   "number": 3840,
+   "title": "record: land the post-reset U2 ledgers, receipts, snapshot records and seed on main (2026-12-25 remediation U2)",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 4149,
+   "title": "ci: fetch-issues.sh truncates the registry at 2,000 issues (repo has 2,239)",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 4155,
+   "title": "ci: project-board workflow uses the ci-bot App token and defaults to one board per project",
+   "state": "OPEN",
+   "labels": [
+    "PLATFORM",
+    "status:claimed",
+    "status:not-ready",
+    "unit",
+    "wp:01a1fdd8-cf24-737d-a364-b0bdc88eac00"
+   ]
+  },
+  {
+   "number": 4157,
+   "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - IS10 - programme: record the 27 owner decisions (2026-12-27) and apply their structural consequences to the A3 plan, trace matrix and capability model - 9c5ba6b7",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ]
+  },
+  {
+   "number": 4158,
+   "title": "T20: approve the frozen scope baseline and wire scope-coverage acceptance",
+   "state": "OPEN",
+   "labels": [
+    "T20",
+    "status:claimed",
+    "unit",
+    "wp:01a26f28-ed8e-7c0e-a1d3-5f958eeecd58"
+   ]
+  },
+  {
+   "number": 4164,
+   "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - IS11 - programme: readable work-package and task issue titles \u2014 tranche, project, WP, IS, uuid last - 9c5ba6b7",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ]
+  },
+  {
+   "number": 4166,
+   "title": "ci: accept wp/ branches in the repo hooks and state the work-package claim protocol",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 4168,
+   "title": "docs: link the conveyor programme board from the entry points and record the truth-surface refresh path",
+   "state": "OPEN",
+   "labels": [
+    "status:blocked",
+    "unit"
+   ]
+  },
+  {
+   "number": 4170,
+   "title": "studio: render the A3 programme plan \u2014 work packages with Ready/Blocked state, tranches, decisions and the board link",
+   "state": "OPEN",
+   "labels": [
+    "DESIGN-PUBLISH",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 4176,
+   "title": "fix: A4 re-baseline recorder \u2014 gate freshness, typed depends_on, retire read-back, benefits.unlink gate and unrecorded WBS node",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 4184,
+   "title": "ci: hierarchical branch/merge model \u2014 tranche and project long-living branches, work-package PRs into the project branch",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 4186,
+   "title": "docs: record the Claude Code setup in the programme outline and its status",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ]
+  },
+  {
+   "number": 4194,
+   "title": "ci: hierarchical branch model \u2014 repo hooks enforce the branch hierarchy and roll-ups; docs state it",
+   "state": "OPEN",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 4197,
+   "title": "ci: wire the hierarchical branch/merge model into ci-public, merge-flow, pr_contract, claim-check and sequencing (ADR 0044)",
+   "state": "OPEN",
+   "labels": [
+    "PLATFORM",
+    "status:claimed",
+    "status:not-ready",
+    "unit",
+    "wp:01a1fdd8-cf24-737d-a364-b0bdc88eac00"
+   ]
+  }
+ ],
+ "applied_live": {
+  "labels_added": [
+   {
+    "pr": 4167,
+    "label": "wp:2d93498a-df03-5d13-8354-480c1f8bec6f",
+    "at": "2026-12-27T12:35:00Z",
+    "why": "PR #4167 delivers the existing A3 work package T20 \u2014 architecture contract and scope baseline (anchor #4104); the label makes work_package_lineage._wp_id_of_pr link the PR and the board show its Delivery PR (State Blocked while its 35 needs prerequisites are open)."
+   }
+  ],
+  "labels_not_added": [
+   {
+    "prs": [
+     3837,
+     3841,
+     3847,
+     4163,
+     4181,
+     4189
+    ],
+    "label": "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "why": "the six closing issues carry wp:9c5ba6b7 as task-level associations under anchor #4045 (T0 \u2014 Delivery-item standard (D69) (RQ-01), IS1\u2013IS11); adding the same label to the PRs would make six PRs claim one work package (duplicate_work_package_pr under ADR 0043) and the board shows one Delivery PR per work package, so it would not show them. The remediation stream is mapped to REMED work packages instead."
+   },
+   {
+    "prs": [
+     4159,
+     4199
+    ],
+    "label": "wp:01a1fdd8-cf24-737d-a364-b0bdc88eac00",
+    "why": "pre-A3 node (PLATFORM \u2014 Shared workflows and archetypes), not an A3 work package; a stale label, never re-pointed."
+   },
+   {
+    "prs": [
+     4167
+    ],
+    "label": "wp:01a26f28-ed8e-7c0e-a1d3-5f958eeecd58",
+    "why": "the closing issue #4158 carries the pre-A3 stale node label (T20 \u2014 Deliver T20's org charts, chain of command and RACI); the A3 re-baseline replaced it with the five T20 work packages, and the PR carries the A3 label wp:2d93498a instead."
+   }
+  ],
+  "note": "no PR body was rewritten; no label was deleted; no project or work-package row was written to the live record or the A3 plan (structural change, owner decision / next A3-A4 re-baseline)."
+ }
+}

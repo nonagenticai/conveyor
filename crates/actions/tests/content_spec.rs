@@ -12,6 +12,10 @@
 
 use crate::support;
 
+use conveyor_actions::registry::registry;
+use conveyor_actions::site::page_spec::{
+    CONTENT_DELIVERY_ACTIONS, CONTENT_SPEC_DELIVERY_LANE, PAGE_SPEC_SCHEMA, PAGE_SPEC_SCHEMA_V2,
+};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -198,6 +202,43 @@ async fn create_active_document(running: &support::Running, title: &str) -> Stri
         .as_str()
         .expect("the composed document id")
         .to_owned()
+}
+
+/// Request the `site.publish_page` review as `dev:alice` and decide it as the distinct
+/// `dev:reviewer`.
+async fn approve_publish_review(running: &support::Running, spec_id: &str) -> String {
+    let (status, gate) = running
+        .invoke(
+            "approvals.request",
+            TOKEN,
+            json!({
+                "gate": "site.publish_page",
+                "kind": "gate",
+                "description": "Review the content spec before publication",
+                "target": format!("page_spec/{spec_id}"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approvals.request: {gate}");
+    let approval_id = output(&gate)["id"]
+        .as_str()
+        .expect("the review gate id")
+        .to_owned();
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({"approval_id": approval_id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approvals.decide: {decided}");
+    approval_id
 }
 
 // @verify=contentwp1.2
@@ -702,4 +743,215 @@ async fn content_brief_document() {
     assert_field_error(&error, "meta.content_brief.channel", "invalid_value");
 
     running.shutdown().await;
+}
+
+// @verify=SCHEMADRIFT.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn legacy_publish_refuses_v2_with_delivery_path() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let brief = compose_document(
+        &running,
+        TOKEN,
+        "Schema brief",
+        Some(json!({"content_brief": content_brief_draft()})),
+    )
+    .await;
+    let brief_id = brief["id"].as_str().expect("brief id").to_owned();
+    let evidence_id = create_active_document(&running, "Evidence ledger").await;
+    let figure_plan_id = create_active_document(&running, "Figure plan").await;
+    let asset_id = create_active_document(&running, "Hero asset").await;
+
+    let draft = content_spec_draft(&brief_id, &evidence_id, &figure_plan_id, &asset_id);
+    let spec = compose_document(
+        &running,
+        TOKEN,
+        "V2 content spec",
+        Some(json!({"page_spec": draft})),
+    )
+    .await;
+    let spec_id = spec["id"].as_str().expect("spec id").to_owned();
+    assert_eq!(
+        spec["meta"]["page_spec"]["schema"],
+        json!(PAGE_SPEC_SCHEMA_V2),
+        "{spec}"
+    );
+
+    // Even with an approved review the legacy seam refuses a /2 content spec, naming the v2
+    // delivery lane instead of reporting a schema mismatch.
+    let approval_id = approve_publish_review(&running, &spec_id).await;
+    assert!(!approval_id.is_empty());
+    let (status, refused) = running
+        .invoke(
+            "site.publish_page",
+            TOKEN,
+            json!({"document_id": spec_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    let error = output(&refused);
+    assert_eq!(
+        error["errors"][0]["field"],
+        json!("document_id"),
+        "{refused}"
+    );
+    assert_eq!(
+        error["errors"][0]["code"],
+        json!(CONTENT_SPEC_DELIVERY_LANE),
+        "{refused}"
+    );
+    let detail = error["errors"][0]["detail"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    assert!(detail.contains(PAGE_SPEC_SCHEMA_V2), "{refused}");
+    for action in CONTENT_DELIVERY_ACTIONS {
+        assert!(detail.contains(action), "refusal names {action}: {refused}");
+    }
+
+    // A legacy /1 page spec still passes the schema gate and reaches the next seam check.
+    let legacy = compose_document(
+        &running,
+        TOKEN,
+        "Legacy page spec",
+        Some(legacy_page_spec_draft(&brief_id, &asset_id)),
+    )
+    .await;
+    let legacy_id = legacy["id"].as_str().expect("legacy id").to_owned();
+    assert_eq!(
+        legacy["meta"]["page_spec"]["schema"],
+        json!(PAGE_SPEC_SCHEMA),
+        "{legacy}"
+    );
+    let (status, refused) = running
+        .invoke(
+            "site.publish_page",
+            TOKEN,
+            json!({"document_id": legacy_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], json!("domain_not_mapped"), "{refused}");
+
+    running.shutdown().await;
+}
+
+// @verify=SCHEMADRIFT.2
+#[test]
+fn authored_schema_matches_publish_path() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+
+    let manifest: Value = serde_json::from_str(
+        &std::fs::read_to_string(root.join("seed/prompts/content-production/manifest.json"))
+            .expect("read content-production manifest"),
+    )
+    .expect("parse content-production manifest");
+    let writer = manifest["roles"]
+        .as_array()
+        .expect("manifest roles")
+        .iter()
+        .find(|role| role["key"] == json!("writer"))
+        .expect("the writer role");
+    assert_eq!(
+        writer["output_schema"],
+        json!(PAGE_SPEC_SCHEMA_V2),
+        "the writer authors the v2 content spec"
+    );
+
+    let writer_md = std::fs::read_to_string(root.join("seed/prompts/content-production/writer.md"))
+        .expect("read writer.md");
+    assert!(
+        writer_md.contains(&format!("Output schema: `{PAGE_SPEC_SCHEMA_V2}`")),
+        "writer.md declares the v2 output schema"
+    );
+    assert!(
+        !writer_md.contains(PAGE_SPEC_SCHEMA),
+        "writer.md never names the legacy v1 schema"
+    );
+
+    let role_agents =
+        std::fs::read_to_string(root.join("seed/role-agents.json")).expect("read role-agents.json");
+    assert!(
+        role_agents.contains(PAGE_SPEC_SCHEMA_V2),
+        "the writer role agent names the v2 content spec"
+    );
+    assert!(
+        !role_agents.contains(PAGE_SPEC_SCHEMA),
+        "the role agents never name the legacy v1 schema"
+    );
+
+    let catalogue = std::fs::read_to_string(root.join("seed/processes/workflows/catalogue.yaml"))
+        .expect("read workflow catalogue");
+    assert!(
+        catalogue.contains("action: content.page_render"),
+        "the content.publication workflow renders through content.page_render"
+    );
+    assert!(
+        catalogue.contains("action: content.page_open_pr"),
+        "the content.publication workflow opens its PR through content.page_open_pr"
+    );
+    assert!(
+        !catalogue.contains("site.publish_page"),
+        "the content.publication workflow never routes a /2 spec through the legacy seam"
+    );
+
+    let actions = registry();
+    for action in CONTENT_DELIVERY_ACTIONS {
+        assert!(
+            actions.get(action).is_some(),
+            "the v2 delivery action {action} is registered"
+        );
+    }
+    assert!(
+        actions.get("site.publish_page").is_some(),
+        "the legacy seam stays registered for /1 page specs"
+    );
+
+    let v2_fixtures = [
+        "content_website_adapter.rs",
+        "content_e2e.rs",
+        "content_newsletter.rs",
+        "content_delivery.rs",
+        "content_workbench.rs",
+    ];
+    for file in v2_fixtures {
+        let text = std::fs::read_to_string(root.join("crates/actions/tests").join(file))
+            .unwrap_or_else(|error| panic!("read {file}: {error}"));
+        assert!(
+            text.contains(&format!("\"schema\": \"{PAGE_SPEC_SCHEMA_V2}\"")),
+            "{file} authors a site.page_spec/2 fixture"
+        );
+        assert!(
+            !text.contains(&format!("\"schema\": \"{PAGE_SPEC_SCHEMA}\"")),
+            "{file} authors no legacy site.page_spec/1 fixture"
+        );
+    }
+    let w1 = std::fs::read_to_string(root.join("crates/actions/tests/w1.rs")).expect("read w1.rs");
+    assert!(
+        w1.contains(PAGE_SPEC_SCHEMA) && !w1.contains(PAGE_SPEC_SCHEMA_V2),
+        "the W1 publish tests author the legacy /1 page spec only"
+    );
+    let web_e2e = std::fs::read_to_string(root.join("apps/web/e2e/content-workbench.spec.ts"))
+        .expect("read content-workbench.spec.ts");
+    assert!(
+        web_e2e.contains(PAGE_SPEC_SCHEMA_V2),
+        "the content workbench e2e fixture authors a /2 content spec"
+    );
+
+    let source = std::fs::read_to_string(root.join("crates/actions/src/site/page_spec.rs"))
+        .expect("read page_spec.rs");
+    for action in CONTENT_DELIVERY_ACTIONS {
+        assert!(
+            source.contains(action),
+            "the legacy seam refusal names {action}"
+        );
+    }
 }

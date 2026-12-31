@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b635-0a76-7f6e-a69e-a134e4c0ad25: every value input is zero, 01a2b635-0a90-7a15-8625-fd413e7853da: every value input is zero, 01a2b635-0aa9-7b91-962d-f0bd0affab9a: every value input is zero, 01a2b635-0ac2-7c74-8d88-0515b9e4c600: every value input is zero, 01a2b635-0adc-7013-8577-7e9c6b038082: every value input is zero, 01a2b635-0af5-72b4-b7c4-312c68b720c6: every value input is zero, 01a2b635-0b0e-72ac-88c3-8074c46f5e83: every value input is zero, 01a2b635-0b27-7b1f-b0a3-830d82bb87e6: every value input is zero, 01a2b635-0b42-723d-8315-15fbed336936: every value input is zero",
       "id": "S06-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,24 +124,71 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06",
       "id": "S06-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06 (P1)",
       "id": "S06-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-s06-control-gate.py --self-test",
+      "content": {
+        "check_id": "S06-control-gate",
+        "exit": 0,
+        "filters": [
+          "crates/api/tests/golden_path.rs::the_golden_path_claim_run_gate_approve_finish_and_move_to_done",
+          "crates/api/tests/claim_race.rs::twenty_concurrent_claims_with_one_if_match_produce_one_winner_and_one_fence",
+          "crates/actions/tests/board_satellites.rs::cards_move_obeys_the_matrix_emits_one_event_and_races_on_one_if_match",
+          "crates/api/tests/approval_dual.rs::dual_control_needs_two_distinct_approvers_and_announces_only_the_terminal_decision",
+          "crates/api/tests/approval_dual.rs::the_requester_cannot_decide_their_own_gate",
+          "crates/api/tests/approval_dual.rs::decided_by_kind_is_derived_from_the_actor_never_from_the_input",
+          "crates/api/tests/channel_inbound.rs::a_mapped_senders_reply_is_that_principals_decision_with_its_transport",
+          "apps/server/tests/run_retry.rs::a_dead_driving_job_is_reaped_as_crashed_and_the_next_attempt_is_two",
+          "apps/server/tests/run_retry.rs::duplicate_retry_dispatches_once",
+          "apps/server/tests/delivery_retry.rs::a_failing_telegram_transport_exhausts_the_budget_and_the_backoff_grows",
+          "apps/server/tests/delivery_retry.rs::messages_send_writes_one_delivery_and_one_deduped_job_per_recipient"
+        ],
+        "output_digest": "sha256:78c1d50c019ce0db2b250ae51af903fd99f7d33b3df2c3b8b51eb0e04e250752",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s06-control-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "apps/server/tests/delivery_retry.rs": "sha256:0314c488a8390bdf616b285afee27f5c5d04f6172af575625a0dda586e6b41f3",
+          "apps/server/tests/run_retry.rs": "sha256:2224a64725484c6db1ebe65593c42befd79cc9b1c9b97a838fe4a91fe121786d",
+          "crates/actions/tests/board_satellites.rs": "sha256:a7070c0e9eb26d72c81c30abd909e72c100c496e2936ef74521d7acffc87f344",
+          "crates/api/tests/approval_dual.rs": "sha256:5d6f3f540ac737882b43653c9f1799077cbaf3fd1553de1b5d3666bbd524527d",
+          "crates/api/tests/channel_inbound.rs": "sha256:4fba3bc7209d7f6eab181e43ffe10eaeca9a6c61c418a65006c2bf123e197616",
+          "crates/api/tests/claim_race.rs": "sha256:ce9a8ab0e94f19e02a5b3c93f0ed029bc0de1a62203ce34c360c236910a3afa2",
+          "crates/api/tests/golden_path.rs": "sha256:a066f9f240ac2ed6150d6af5572ec169655970ece3e67adbeca0fd6967781c01"
+        },
+        "tests_passed": [
+          "crates/api/tests/golden_path.rs::the_golden_path_claim_run_gate_approve_finish_and_move_to_done",
+          "crates/api/tests/claim_race.rs::twenty_concurrent_claims_with_one_if_match_produce_one_winner_and_one_fence",
+          "crates/actions/tests/board_satellites.rs::cards_move_obeys_the_matrix_emits_one_event_and_races_on_one_if_match",
+          "crates/api/tests/approval_dual.rs::dual_control_needs_two_distinct_approvers_and_announces_only_the_terminal_decision",
+          "crates/api/tests/approval_dual.rs::the_requester_cannot_decide_their_own_gate",
+          "crates/api/tests/approval_dual.rs::decided_by_kind_is_derived_from_the_actor_never_from_the_input",
+          "crates/api/tests/channel_inbound.rs::a_mapped_senders_reply_is_that_principals_decision_with_its_transport",
+          "apps/server/tests/run_retry.rs::a_dead_driving_job_is_reaped_as_crashed_and_the_next_attempt_is_two",
+          "apps/server/tests/run_retry.rs::duplicate_retry_dispatches_once",
+          "apps/server/tests/delivery_retry.rs::a_failing_telegram_transport_exhausts_the_budget_and_the_backoff_grows",
+          "apps/server/tests/delivery_retry.rs::messages_send_writes_one_delivery_and_one_deduped_job_per_recipient"
+        ]
+      },
       "description": "the named tests exercise the declared gate clause by clause: the golden card-type\u00d7list path, dual-control approval and retry",
       "detail": "exit 0",
       "exit": 0,
@@ -154,27 +201,42 @@
     },
     {
       "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S06-project, S06-baseline, S06-charter, S06-contract, S06-review, S06-waivers, S06-pi-cadence, S06-pi-plan, S06-pi-objectives, S06-wsjf, S06-demo-credits, S06-lessons, S06-product, S06-artefact-standard, S06-rework, S06-control-gate",
+      "detail": "the gate check 'S06-wsjf' did not pass; the gate check 'S06-artefact-standard' did not pass; the gate check 'S06-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S06-wsjf (P0): WBS nodes without WSJF inputs: 01a2b635-0a76-7f6e-a69e-a134e4c0ad25: every value input is zero, 01a2b635-0a90-7a15-8625-fd413e7853da: every value input is zero, 01a2b635-0aa9-7b91-962d-f0bd0affab9a: every value input is zero, 01a2b635-0ac2-7c74-8d88-0515b9e4c600: every value input is zero, 01a2b635-0adc-7013-8577-7e9c6b038082: every value input is zero, 01a2b635-0af5-72b4-b7c4-312c68b720c6: every value input is zero, 01a2b635-0b0e-72ac-88c3-8074c46f5e83: every value input is zero, 01a2b635-0b27-7b1f-b0a3-830d82bb87e6: every value input is zero, 01a2b635-0b42-723d-8315-15fbed336936: every value input is zero",
+    "S06-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06",
+    "S06-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'S06-wsjf' did not pass; the gate check 'S06-artefact-standard' did not pass; the gate check 'S06-rework' did not pass"
+  ],
   "gate": "S06's gate is the golden card-type\u00d7list path, dual-control approval and retry.",
-  "generated_at": "2026-12-16T22:31:34.956152+00:00",
+  "generated_at": "2026-12-28T18:52:58.615838+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06.toml",
   "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",
   "project": "S06",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

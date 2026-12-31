@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::response::IntoResponse;
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
@@ -38,6 +38,7 @@ pub struct Stub {
     secrets: Arc<Mutex<HashMap<String, String>>>,
     status: Arc<Mutex<HashMap<String, Value>>>,
     deleted: Arc<Mutex<Vec<String>>>,
+    pods: Arc<Mutex<Vec<Value>>>,
     hold_jobs: Arc<AtomicBool>,
     job_posted: Arc<Semaphore>,
     job_release: Arc<Semaphore>,
@@ -50,6 +51,7 @@ impl Default for Stub {
             secrets: Arc::default(),
             status: Arc::default(),
             deleted: Arc::default(),
+            pods: Arc::default(),
             hold_jobs: Arc::new(AtomicBool::new(false)),
             job_posted: Arc::new(Semaphore::new(0)),
             job_release: Arc::new(Semaphore::new(0)),
@@ -99,6 +101,17 @@ impl Stub {
         );
     }
 
+    /// Kill a Job's pod the way the kubelet reports a container over its memory limit.
+    pub fn oom_kill(&self, name: &str) {
+        self.fail(name, "BackoffLimitExceeded");
+        self.pods.lock().expect("pods").push(json!({
+            "metadata": { "name": format!("{name}-pod"), "labels": { "job-name": name } },
+            "status": { "containerStatuses": [
+                { "state": { "terminated": { "reason": "OOMKilled", "exitCode": 137 } } }
+            ] },
+        }));
+    }
+
     /// The Job names the dispatch deleted, newest last.
     pub fn deleted_names(&self) -> Vec<String> {
         self.deleted.lock().expect("deleted").clone()
@@ -136,6 +149,12 @@ async fn job_state(
     State(stub): State<Stub>,
     Path((_ns, name)): Path<(String, String)>,
 ) -> impl IntoResponse {
+    if stub.deleted.lock().expect("deleted").contains(&name) {
+        return (
+            axum::http::StatusCode::NOT_FOUND,
+            Json(json!({ "reason": "NotFound" })),
+        );
+    }
     let status = stub
         .status
         .lock()
@@ -149,10 +168,36 @@ async fn job_state(
     )
 }
 
+/// The pods of one Job, by the `job-name` selector. Deleting the Job deletes them, as background
+/// propagation does.
+async fn pods(
+    State(stub): State<Stub>,
+    Query(query): Query<HashMap<String, String>>,
+) -> impl IntoResponse {
+    let selector = query.get("labelSelector").cloned().unwrap_or_default();
+    let items: Vec<Value> = stub
+        .pods
+        .lock()
+        .expect("pods")
+        .iter()
+        .filter(|pod| {
+            pod["metadata"]["labels"]["job-name"]
+                .as_str()
+                .is_some_and(|name| selector == format!("job-name={name}"))
+        })
+        .cloned()
+        .collect();
+    Json(json!({ "items": items }))
+}
+
 async fn removed(
     State(stub): State<Stub>,
     Path((_ns, name)): Path<(String, String)>,
 ) -> impl IntoResponse {
+    stub.pods
+        .lock()
+        .expect("pods")
+        .retain(|pod| pod["metadata"]["labels"]["job-name"] != name.as_str());
     stub.deleted.lock().expect("deleted").push(name);
     axum::http::StatusCode::OK
 }
@@ -160,7 +205,7 @@ async fn removed(
 pub async fn start_stub() -> (Stub, String) {
     let stub = Stub::default();
     let app = Router::new()
-        .route("/api/v1/namespaces/{ns}/{kind}", post(created))
+        .route("/api/v1/namespaces/{ns}/{kind}", post(created).get(pods))
         .route("/api/v1/namespaces/{ns}/{kind}/{name}", delete(removed))
         .route("/apis/batch/v1/namespaces/{ns}/jobs", post(created))
         .route(

@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "2 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b638-7abf-734c-90e6-97b7a5b56368: every value input is zero, 01a2b638-7ae2-79f7-8291-78ccb0c32e83: every value input is zero, 01a2b638-7b00-7ea5-877c-46d87fa94766: every value input is zero, 01a2b638-7b1f-7219-9408-c47afefc7d27: every value input is zero, 01a2b638-7b3d-7eac-b3d9-dced2300527a: every value input is zero, 01a2b638-7b57-7c20-a01e-6ab405a5d512: every value input is zero, 01a2b638-7b73-71c3-8987-9c3d591610bd: every value input is zero, 01a2b638-7b8d-70fb-bf01-e81ac8edade9: every value input is zero, 01a2b638-7ba8-7822-8046-3d84b0069d2f: every value input is zero",
       "id": "T13-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13",
       "id": "T13-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1)",
       "id": "T13-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -167,14 +167,14 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t13-tool-platform-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T18:25:06.822182+00:00",
-          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {
           "crates/actions/src/broker.rs": "sha256:427b47eeb75af19ddf1f6a886d77fbd5ffb1a9c393820df29f0fa8fcb6ccf757",
-          "crates/actions/src/integrations/external.rs": "sha256:3b96f30f360f8d72347f25075a08af2d59c9a779b9f4ba7c8bd2f6beed1a4905",
+          "crates/actions/src/integrations/external.rs": "sha256:036df7f668b02e4d172f0e0894b9349b014d82009c14d42e84f47f66ce4f46be",
           "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
-          "crates/actions/src/invoke.rs": "sha256:5a1932f0ad099ed3977c772b583553c325b5a56a6041cd2ff04333afe20d4d65",
+          "crates/actions/src/invoke.rs": "sha256:8daeec06b8060308181b1af0249a7464533feade283c2999ec200e1987fa7035",
           "crates/actions/src/storage.rs": "sha256:97c290d0104f504e10b7226433ed4d0bcbf15b321e5ac3b7007eeef929096758",
           "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
           "crates/actions/src/toolkits/usage.rs": "sha256:95628edce768cfd1dade963347649e5356387f2a2ffc16eded3d97877d78f915",
@@ -191,7 +191,7 @@
           "crates/actions/tests/tool_job_storage.rs": "sha256:e7fd68c902cf9fdc727caf3bb8e6a3650be277346771fe99f3d7d9e1bf8c0455",
           "crates/actions/tests/tool_ledger.rs": "sha256:262198549bbbe3a4ae04b4a4c3addfb2198e568594b5a7dfa08fa09e54182951",
           "crates/actions/tests/tool_platform.rs": "sha256:ff335f2ee59566a0492d0839c2c7b3b13db064965638a5fe72fca3d4ee8a8c36",
-          "crates/api/tests/externals_declared.rs": "sha256:1bb233720e367383dbe0aebf5d783a09d5f24343a7d65871f3334db90fa2b2fb"
+          "crates/api/tests/externals_declared.rs": "sha256:d1f85c2d1db3663b11e1200cec1b6ea264177e85b463df98d58a313222017306"
         },
         "tests_passed": [
           "crates/actions/tests/tool_platform.rs::a_bound_job_calls_coding_through_the_broker",
@@ -225,7 +225,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "2 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 248362324602edcf16a47b1460b1f6904f7cfbfb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for T13P1.1, T13P1.2, T13P2.1, T13P2.2, T13P3.1, T13P3.2, T13P4.1, T13P4.2",
+      "detail": "2 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source d42651b96bd2342223e32f47a276990c491e25c4 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T13P1.1, T13P1.2, T13P2.1, T13P2.2, T13P3.1, T13P3.2, T13P4.1, T13P4.2",
       "id": "T13-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -233,27 +233,136 @@
     },
     {
       "check": null,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.1",
+      "description": "the T13P1.1 scenario harness passes: the wire tests run un-ignored against a real S3 endpoint, not memory",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T13-scenario-T13P1.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: s3_wire::the_s3_wire_round_trips_over_http_with_sigv4 is un-ignored\nok: s3_wire::the_job_storage_adapter_round_trips_under_the_tenant_prefix is un-ignored\nok: tool_job_storage::a_job_storage_round_trip_survives_a_new_process is un-ignored\nok: the child half exists\nok: the child half stays reachable only through the parent re-exec\nok: the parent re-execs the child by its merged-binary exact name\nok: the parent re-exec uses --exact\nok: prove-s3 runs the s3_wire target\nok: prove-s3 runs the tool_job_storage target\nok: prove-s3 prints S3_WIRE_PROVEN\nok: prove-s3 configures the proof server to accept SSE-S3\nok: prove-s3 checks the memory backend\nok: prove-s3 refuses a memory-backend run\nok: prove-s3 runs the wire tests un-ignored\nok: ci-public starts a real RustFS endpoint\nok: ci-public configures SSE-S3 for the proof server\nok: ci-public exports the real S3 endpoint for the wire tests\nok: ci-public selects the RustFS shards from the shard plan helper\nok: ci-public gates the RustFS step on the shard's wire selection\nok: ci-public does not hard-code the wrong RustFS shard numbers\nok: T13P1.1\nt13_tool_platform_proof: T13P1.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.2",
+      "description": "the T13P1.2 scenario harness passes: the T13 gate refuses an ignored mapped test and binds the wire proof receipt",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T13-scenario-T13P1.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: the T13 gate uses the shared ignored-test refusal\nok: the gate maps the S3 wire round trip\nok: the gate binds the executed wire proof receipt\nok: the gate binds the reconciled 2026-12-23 open items\nok: the v1-p116-1 tool-request test exists\nok: the v1-w4a-5 timeout/pending/resume test exists\nok: the v1-p111-3 redaction test exists\nok: the v1-p118-2 output_schema test exists\nok: the v1-w4a-6 bound-subset test exists\nok: the v1-w4a-6 call-time URL refusal test exists\nok: the v1-w4a-6 effect-ceiling test exists\nok: the authorised destructive-execution test exists\nok: the kag-era live-probe proof exists\nok: the V1 migration live-call proof exists\nok: the dated retrieval live-probe receipt exists\nok: the dated retrieval live-call receipt carries its answer\nt13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; 6 reconciled clauses and 14 tests are bound; wire proof S3_WIRE_PROVEN AES256 sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca\nt13-tool-platform-gate: the receipt records T13-tool-platform-gate passing over all 16 tests; 14 reconciled open-item tests are bound\nok: the T13 gate --self-test and --check exit 0 at the head\nok: test_audit_t13.py (gate mapping, ignored-test negative fixture and wire proof binding) is green\nok: T13P1.2\nt13_tool_platform_proof: T13P1.2 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.1",
+      "description": "the T13P2.1 scenario harness passes: all 28 coding External actions refuse a direct call 403 internal_action",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T13-scenario-T13P2.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: the 28 coding External destinations are named by one predicate\nok: coding_jobs.* are broker-only\nok: coding_workspaces.* are broker-only\nok: coding_github.call is broker-only\nok: precheck enforces the coding broker-only rule\nok: the refusal names the broker path\nok: the refusal carries the typed internal_action code\nok: the all-28 direct-call refusal test exists\nok: the refusal test asserts no invocation ledger row\nok: the refusal test asserts no tool_call ledger row\nok: the no-direct-service-handler guard exists\nok: the registry declares all 28 coding External actions\nok: T13P2.1\nt13_tool_platform_proof: T13P2.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.2",
+      "description": "the T13P2.2 scenario harness passes: a bound call reaches coding only through tools.call and records one row",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T13-scenario-T13P2.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: tool_platform::a_bound_job_calls_coding_through_the_broker exists\nok: coding_jobs::a_granted_agent_reaches_coding_through_the_broker exists\nok: tool_platform::one_call_is_one_ledger_row exists\nok: tool_platform::a_registered_binding_writer_creates_the_grant exists\nok: tool_bindings::the_production_path_writes_a_binding exists\nok: the registered binding writer action exists\nok: the coding_jobs tests route through tools.call\nok: the coding_jobs tests assert the tool_call ledger\nok: the coding_workspaces tests route through tools.call\nok: the coding_round3 tests route through tools.call\nok: no coding test invokes a coding_* External action directly\nok: T13P2.2\nt13_tool_platform_proof: T13P2.2 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.1",
+      "description": "the T13P3.1 scenario harness passes: the storage adapter opens MinIO from a sealed tenant credential profile",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T13-scenario-T13P3.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: the sealed profile secret name is defined\nok: the sealed MinIO profile type exists\nok: Objects builds the sealed adapter from the profile\nok: the env-backed sealed constructor is removed\nok: JobStorage opens the tenant's sealed profile\nok: the secret store is the one credential path\nok: storage.put/get open the tenant profile\nok: an absent/unreadable profile maps to 503 storage_unavailable\nok: storage.rs has no process-env endpoint fallback\nok: storage.rs has no process-env credential fallback\nok: storage_actions.rs reads no S3 process environment\nok: tool_platform::a_call_uses_the_bindings_sealed_credential exists\nok: tool_platform::a_binding_without_a_credential_cannot_call_a_credentialed_toolkit exists\nok: tool_platform::a_job_round_trips_a_tenant_prefixed_object exists\nok: tool_platform::the_compiled_prompt_carries_no_s3_key exists\nok: the sealed-profile round-trip test exists\nok: the absent/unreadable profile 503 test exists\nok: tool_store::no_endpoint_refuses_instead_of_falling_back_to_memory exists\nok: tool_store::no_endpoint_refuses_instead_of_falling_back_to_memory is un-ignored\nok: the storage_actions tenant round-trip test exists\nok: T13P3.1\nt13_tool_platform_proof: T13P3.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.2",
+      "description": "the T13P3.2 scenario harness passes: the SSE-S3 escape is removed; every sealed write requests AES256",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T13-scenario-T13P3.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: no code path reads CONVEYOR_S3_SSE\nok: prove-s3.sh no longer sets CONVEYOR_S3_SSE\nok: prove-s3.sh no longer disables encryption\nok: every sealed adapter build requests SSE-S3 AES256\nok: the SSE disable branch is gone\nok: the SSE-S3 header proof test exists\nok: the proof asserts the SSE header on the wire\nok: the proof requires AES256\nok: T13P3.2\nt13_tool_platform_proof: T13P3.2 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.1",
+      "description": "the T13P4.1 scenario harness passes: tools.usage reports success rate, p95, error classes and cost from the ledger",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T13-scenario-T13P4.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: ToolUsage reports success_rate\nok: ToolUsage reports p95_latency_ms\nok: ToolUsage reports error_classes with counts\nok: ToolUsage reports total_cost\nok: the ledger query computes p95 latency\nok: the ledger query counts ok calls\nok: the ledger query sums cost\nok: the ledger query counts error classes\nok: the per-tool metrics test exists\nok: the zero-use report test exists\nok: T13P4.1\nt13_tool_platform_proof: T13P4.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.2",
+      "description": "the T13P4.2 scenario harness passes: window boundaries, refused calls and zero-use tools stay truthful",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T13-scenario-T13P4.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: the ledger query excludes refused calls\nok: tools.usage flags zero-use tools\nok: zero-use tools report empty error_classes\nok: zero-use tools report empty success_rate/latency\nok: the window/refused/zero-use truth test exists\nok: the retirement check for a zero-use toolkit exists\nok: T13P4.2\nt13_tool_platform_proof: T13P4.2 ok\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T13-project, T13-baseline, T13-charter, T13-contract, T13-review, T13-waivers, T13-pi-cadence, T13-pi-plan, T13-pi-objectives, T13-wsjf, T13-demo-credits, T13-lessons, T13-product, T13-artefact-standard, T13-rework, T13-scope-coverage, T13-tool-platform-gate",
+      "detail": "the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T13-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-7abf-734c-90e6-97b7a5b56368: every value input is zero, 01a2b638-7ae2-79f7-8291-78ccb0c32e83: every value input is zero, 01a2b638-7b00-7ea5-877c-46d87fa94766: every value input is zero, 01a2b638-7b1f-7219-9408-c47afefc7d27: every value input is zero, 01a2b638-7b3d-7eac-b3d9-dced2300527a: every value input is zero, 01a2b638-7b57-7c20-a01e-6ab405a5d512: every value input is zero, 01a2b638-7b73-71c3-8987-9c3d591610bd: every value input is zero, 01a2b638-7b8d-70fb-bf01-e81ac8edade9: every value input is zero, 01a2b638-7ba8-7822-8046-3d84b0069d2f: every value input is zero",
+    "T13-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13",
+    "T13-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1)",
+    "gate (P0): the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass"
+  ],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-26T18:12:40.822519+00:00",
+  "generated_at": "2026-12-29T02:39:43.811551+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
   "project": "T13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

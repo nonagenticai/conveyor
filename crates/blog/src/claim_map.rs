@@ -98,7 +98,8 @@ pub struct SentenceMapping {
     /// The candidate rows an unresolved (or failed) sentence carries to the verifier.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub candidates: Vec<Candidate>,
-    /// Why the sentence is failed (`answered_from_open_question`), when it is.
+    /// Why the sentence is failed (`answered_from_open_question`), when it is; on an unresolved
+    /// sentence, what the deterministic check wants the verifier to look at.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
 }
@@ -114,6 +115,13 @@ pub struct ClaimMapResult {
     /// claim ids (`c…`) enter here; an open question has no id, so a `failed` verdict never
     /// contributes one.
     pub slice_claim_ids: Vec<String>,
+    /// The resolved sentences that reproduce a design/requirement dossier claim word for word under
+    /// an explicit design attribution and that claim's own marker, one per line, or `none`.
+    ///
+    /// This is prompt text for the editor: the join has already proved these sentences faithful,
+    /// so `status_fidelity` must not reject the dossier's own wording. It never changes a verdict.
+    #[serde(default)]
+    pub verbatim_claims: String,
 }
 
 /// The `blog.claim_map` input.
@@ -193,6 +201,7 @@ pub fn claim_map_dossier_with_sections(
     let items = sentence_items(body, sections);
     let mut sentences = Vec::new();
     let mut slice_ids: BTreeSet<String> = BTreeSet::new();
+    let mut verbatim: Vec<String> = Vec::new();
     for (sentence, beat) in items {
         let markers = claim_marker_ids(&sentence);
         let visible = strip_markers(&sentence);
@@ -234,8 +243,15 @@ pub fn claim_map_dossier_with_sections(
             .next()
         {
             let mapped = artefact_mapping(&sentence, &visible, artefact);
-            if mapped.state == ClaimState::Resolved {
+            if mapped.state != ClaimState::Failed {
                 slice_ids.insert(artefact.id.clone());
+            }
+            if mapped.state == ClaimState::Resolved
+                && markers.iter().all(|id| *id == artefact.id)
+                && reproduces_attributed_claim(&visible, artefact)
+                && !verbatim.contains(&sentence)
+            {
+                verbatim.push(sentence.clone());
             }
             sentences.push(mapped);
             continue;
@@ -246,7 +262,7 @@ pub fn claim_map_dossier_with_sections(
             .find(|row| claim_supports(&norm, &row.claim_norm))
         {
             let mapped = artefact_mapping(&sentence, &visible, artefact);
-            if mapped.state == ClaimState::Resolved {
+            if mapped.state != ClaimState::Failed {
                 slice_ids.insert(artefact.id.clone());
             }
             sentences.push(mapped);
@@ -325,7 +341,7 @@ pub fn claim_map_dossier_with_sections(
             claim_id: None,
             artefact: None,
             candidates,
-            reason: None,
+            reason: planning_clause_note(&visible),
         });
     }
 
@@ -333,6 +349,11 @@ pub fn claim_map_dossier_with_sections(
         slug: slug.to_string(),
         sentences,
         slice_claim_ids: slice_ids.into_iter().collect(),
+        verbatim_claims: if verbatim.is_empty() {
+            "none".to_owned()
+        } else {
+            verbatim.join("\n")
+        },
     }
 }
 
@@ -565,10 +586,242 @@ fn is_generic_vocabulary_term(term: &str) -> bool {
             | "requires"
             | "include"
             | "includes"
+            // Ordinary business, engineering and transfer vocabulary: sharing one of these
+            // words with an external definition does not make a sentence an external assertion.
+            | "production"
+            | "productions"
+            | "manufacturing"
+            | "manufacture"
+            | "manufactured"
+            | "factory"
+            | "factories"
+            | "lean"
+            | "management"
+            | "manage"
+            | "managed"
+            | "managing"
+            | "visual"
+            | "performance"
+            | "perform"
+            | "performs"
+            | "performed"
+            | "indicator"
+            | "indicators"
+            | "activity"
+            | "activities"
+            | "operation"
+            | "operations"
+            | "operational"
+            | "improve"
+            | "improves"
+            | "improved"
+            | "improvement"
+            | "improvements"
+            | "practice"
+            | "practices"
+            | "physical"
+            | "daily"
+            | "whether"
+            | "ahead"
+            | "late"
+            | "schedule"
+            | "purpose"
+            | "attention"
+            | "control"
+            | "controls"
+            | "controlled"
+            | "behaviour"
+            | "behaviours"
+            | "behavior"
+            | "behaviors"
+            | "quality"
+            | "efficiency"
+            | "effective"
+            | "delivery"
+            | "product"
+            | "products"
+            | "service"
+            | "services"
+            | "business"
+            | "engineering"
+            | "industry"
+            | "industrial"
+            | "organisation"
+            | "organizations"
+            | "organisations"
+            | "organization"
+            | "measure"
+            | "measures"
+            | "measured"
+            | "measurement"
+            | "measurements"
+            | "metric"
+            | "metrics"
+            | "outcome"
+            | "outcomes"
+            | "feedback"
+            | "rework"
+            | "latency"
+            | "architecture"
+            | "design"
+            | "designs"
+            | "designed"
+            | "proposal"
+            | "proposals"
+            | "proposed"
+            | "hypothesis"
+            | "evidence"
+            | "analysis"
+            | "https"
+            | "http"
+            | "www"
+            | "org"
+            | "archive"
+            | "terms"
+            | "easy"
+            | "spot"
+            | "cards"
+            | "cord"
+            | "identification"
+            | "standards"
+            | "distinguishing"
+            | "abnormalities"
+            | "artifacts"
+            | "artefacts"
+            | "com"
     )
 }
 
-/// Whether a sentence makes an external/classical assertion requiring a citation.
+/// Phrases marking a sentence as conveyor design, requirement, recommendation or transfer
+/// analysis rather than a substantive external assertion. Such a sentence is not flagged merely
+/// for sharing ordinary domain vocabulary (`production`, `manufacturing`, `factory`, `lean`,
+/// `board`, `status`, `theoretical`, `practitioner`) and is not forced to cite an external source
+/// in the classical beat.
+fn is_design_or_analysis_framing(visible: &str) -> bool {
+    let lower = visible.to_ascii_lowercase();
+    const PHRASES: &[&str] = &[
+        // Recommendation / action framing.
+        "for a leader",
+        "leaders should",
+        "the actionable step",
+        "the first step is",
+        "the second step is",
+        "the next step is",
+        "before committing",
+        "should treat",
+        "instrument the system",
+        "these measurements",
+        "empirical validation",
+        "practical payoff",
+        "theoretical advantage",
+        "architectural proposal",
+        "hypothesis to be tested",
+        // Conveyor design / requirement attribution.
+        "the design record",
+        "a design record",
+        "the design document",
+        "a design document",
+        "the specification",
+        "the design proposes",
+        "the design specifies",
+        "the design identifies",
+        "the design addresses",
+        "the design ensures",
+        "the design must ",
+        "the design remains",
+        "the design's",
+        "a design that",
+        "this design",
+        "the design constraint",
+        // Conveyor mechanism / engineering vocabulary.
+        "computed read",
+        "computed presence",
+        "computed queues",
+        "computed queue",
+        "presence is a computed",
+        "stored heartbeat",
+        "stored-heartbeat",
+        "stored signal",
+        "heartbeat",
+        "presence table",
+        "presence entry",
+        "event stream",
+        "the stream adds",
+        "tenant-wide topic",
+        "sse surface",
+        "run transition",
+        "run state",
+        "lease state",
+        "crashed writer",
+        "writer crashes",
+        "writer has crashed",
+        "crashes mid-operation",
+        "distributed orchestration system",
+        "distributed across processes",
+        "separate surface",
+        "ghost state",
+        "ghost presence",
+        "ghost row",
+        "state of ai runs",
+        "ai runs",
+        "display layer",
+        "feedback loop",
+        "feedback loops",
+        "feedback cycle",
+        "feedback cycles",
+        "rework",
+        "latency",
+        "projection lag",
+        "event ordering",
+        "second truth",
+        // Transfer / analysis framing.
+        "what does not transfer",
+        "what transfers",
+        "does not transfer",
+        "transferable principle",
+        "generalisable lesson",
+        "generalizable lesson",
+        "practitioner lesson",
+        "this constraint",
+        "no analogue",
+        "no analog",
+        "governing boundary",
+        "does not automatically hold",
+        "the same logic applies",
+        "the claim would be proven wrong",
+        "falsifier",
+        "settle the question",
+        "operating model design",
+        "conveyor operating model",
+    ];
+    PHRASES.iter().any(|phrase| lower.contains(*phrase))
+}
+
+/// Whether `phrase` occurs in `text` on alphanumeric word boundaries.
+fn contains_phrase(text: &str, phrase: &str) -> bool {
+    let mut start = 0;
+    while let Some(offset) = text[start..].find(phrase) {
+        let index = start + offset;
+        let end = index + phrase.len();
+        let before = index == 0
+            || !text[..index]
+                .chars()
+                .next_back()
+                .is_some_and(|ch| ch.is_alphanumeric());
+        let after = end >= text.len()
+            || !text[end..]
+                .chars()
+                .next()
+                .is_some_and(|ch| ch.is_alphanumeric());
+        if before && after {
+            return true;
+        }
+        start = index + phrase.chars().next().map_or(1, |ch| ch.len_utf8());
+    }
+    false
+}
+
+/// Whether a sentence makes a substantive external/classical assertion requiring a citation.
 pub(crate) fn requires_citation(
     visible: &str,
     beat: Option<&str>,
@@ -581,51 +834,100 @@ pub(crate) fn requires_citation(
     if beat == Some("claim") {
         return false;
     }
+    // A question is not an assertion.
+    if visible.trim_end().ends_with('?') {
+        return false;
+    }
+    // Conveyor design, requirement, recommendation and transfer-analysis framing is not an
+    // external assertion, even when it carries ordinary domain words or the classical beat.
+    if is_design_or_analysis_framing(visible) {
+        return false;
+    }
     if beat == Some("classical") {
-        // A question is not an assertion; every other classical sentence must be cited.
-        return !visible.trim_end().ends_with('?');
+        // Every remaining classical assertion must be cited.
+        return true;
     }
     if has_external_cue(&norm) {
         return true;
     }
-    crate::evidence::distinctive_terms(visible)
-        .iter()
-        .filter(|term| term.chars().count() >= 4)
-        .any(|term| {
-            external_vocab
-                .iter()
-                .any(|vocab| crate::evidence::terms_match(term, vocab))
-        })
+    // Shared distinctive external vocabulary needs at least two distinct non-generic matches:
+    // one incidental overlap with an external definition is not a substantive assertion, while
+    // a faithful paraphrase of several distinctive terms is. Generic words (`production`,
+    // `manufacturing`, `factory`, `lean`, `board`, `status`, ...) are excluded from
+    // `external_vocabulary` by `is_generic_vocabulary_term`.
+    let mut matched: BTreeSet<String> = BTreeSet::new();
+    for term in crate::evidence::distinctive_terms(visible) {
+        if term.chars().count() < 4 {
+            continue;
+        }
+        if external_vocab
+            .iter()
+            .any(|vocab| crate::evidence::terms_match(&term, vocab))
+        {
+            matched.insert(term);
+        }
+    }
+    matched.len() >= 2
 }
 
-/// External-domain cue words that mark a sentence as an external/literature assertion.
+/// External-domain cue words and phrases that mark a sentence as a substantive external or
+/// literature assertion. Ordinary business/engineering words (`lean`, `manufacturing`, `factory`,
+/// `standardized`, `theoretical`, `framework`, `practitioner`) are not cues on their own; they
+/// need their domain phrase or an explicit external attribution, and design/recommendation or
+/// transfer-analysis framing is never an external cue.
 pub fn has_external_cue(normalized: &str) -> bool {
-    const CUES: &[&str] = &[
+    if is_design_or_analysis_framing(normalized) {
+        return false;
+    }
+    let lower = normalized.to_lowercase();
+    const WORDS: &[&str] = &[
         "classical",
-        "lean",
         "kaizen",
         "gemba",
         "kanban",
         "andon",
         "toyota",
-        "manufacturing",
-        "factory",
         "literature",
-        "framework",
         "tradition",
         "theorist",
-        "theoretical",
+        "theorists",
         "scholar",
+        "scholars",
         "scholarly",
-        "practitioner",
-        "standardized",
-        "standardised",
+        "practitioners",
     ];
-    normalized
-        .split_whitespace()
-        .map(|word| word.trim_matches(|ch: char| !ch.is_alphanumeric()))
-        .filter(|word| !word.is_empty())
-        .any(|word| CUES.contains(&word))
+    if WORDS.iter().any(|word| contains_phrase(&lower, word)) {
+        return true;
+    }
+    const PHRASES: &[&str] = &[
+        "lean enterprise institute",
+        "lean post",
+        "lean tradition",
+        "lean literature",
+        "lean manufacturing",
+        "lean practice",
+        "lean production",
+        "lean visual management",
+        "lean thinking",
+        "classical tradition",
+        "classical account",
+        "classical assumption",
+        "classical gemba",
+        "traditional manufacturing",
+        "traditional visual",
+        "visual management",
+        "standardized work",
+        "standardised work",
+        "factory floor",
+        "factory board",
+        "factory boards",
+        "manufacturing studies",
+        "manufacturing cell",
+        "theoretical framework",
+        "theoretical account",
+        "theoretical literature",
+    ];
+    PHRASES.iter().any(|phrase| contains_phrase(&lower, phrase))
 }
 
 struct ArtefactRow<'a> {
@@ -732,14 +1034,19 @@ fn rank_candidates(sentence_norm: &str, artefacts: &[ArtefactRow<'_>]) -> Vec<Ca
     scored
         .into_iter()
         .take(MAX_CANDIDATES)
-        .map(|(_, row)| Candidate {
-            kind: "artefact".to_string(),
-            id: Some(row.id.clone()),
-            text: row.claim_text.clone(),
-            date: Some(row.artefact.date.clone()),
-            note: row.artefact.note.clone(),
-        })
+        .map(|(_, row)| artefact_candidate(row))
         .collect()
+}
+
+/// One dossier artefact row as a verifier candidate.
+fn artefact_candidate(row: &ArtefactRow<'_>) -> Candidate {
+    Candidate {
+        kind: "artefact".to_string(),
+        id: Some(row.id.clone()),
+        text: row.claim_text.clone(),
+        date: Some(row.artefact.date.clone()),
+        note: row.artefact.note.clone(),
+    }
 }
 
 /// The sentence mapping for a sentence supported by a dossier artefact, refusing an unbuilt
@@ -756,10 +1063,10 @@ fn artefact_mapping(sentence: &str, visible: &str, artefact: &ArtefactRow<'_>) -
             reason: Some(reason),
         };
     }
-    let implementation = implementation_attributed(visible);
+    let built_phrase = built_as_fact(visible);
     if metadata.status_is_unbuilt()
-        && ((built_as_fact(visible) && !implementation)
-            || (!design_attributed(visible) && !implementation))
+        && !implementation_attributed(visible)
+        && (built_phrase.is_some() || !design_attributed(visible))
     {
         return SentenceMapping {
             text: sentence.to_owned(),
@@ -767,7 +1074,21 @@ fn artefact_mapping(sentence: &str, visible: &str, artefact: &ArtefactRow<'_>) -
             claim_id: Some(artefact.id.clone()),
             artefact: None,
             candidates: Vec::new(),
-            reason: Some(unbuilt_as_built_reason(&metadata)),
+            reason: Some(unbuilt_as_built_reason(&metadata, built_phrase)),
+        };
+    }
+    // A built-state phrase in a planning clause is never resolved here: the verifier decides.
+    if metadata.status_is_unbuilt()
+        && !implementation_attributed(visible)
+        && let Some(note) = planning_clause_note(visible)
+    {
+        return SentenceMapping {
+            text: sentence.to_owned(),
+            state: ClaimState::Unresolved,
+            claim_id: None,
+            artefact: None,
+            candidates: vec![artefact_candidate(artefact)],
+            reason: Some(note),
         };
     }
     SentenceMapping {
@@ -782,6 +1103,51 @@ fn artefact_mapping(sentence: &str, visible: &str, artefact: &ArtefactRow<'_>) -
         candidates: Vec::new(),
         reason: None,
     }
+}
+
+/// Whether a sentence restates an unbuilt artefact's claim word for word under an explicit design
+/// attribution.
+///
+/// Only the attribution head may differ (`The design record specifies that …` against `The design
+/// document dated <capture date> specifies that …`), and a date it states must be the capture's
+/// own. Any other changed, added or missing word is not a reproduction.
+fn reproduces_attributed_claim(visible: &str, artefact: &ArtefactRow<'_>) -> bool {
+    let metadata = CaptureMetadata::from_note(artefact.artefact.note.as_deref().unwrap_or(""));
+    if !metadata.status_is_unbuilt() {
+        return false;
+    }
+    let Some((date, content)) = design_attribution(visible) else {
+        return false;
+    };
+    let Some((_, claim_content)) = design_attribution(&artefact.claim_text) else {
+        return false;
+    };
+    let date_matches = match date {
+        Some(date) => metadata.document_date.as_deref() == Some(date.as_str()),
+        None => true,
+    };
+    date_matches && content == claim_content
+}
+
+/// Split `The design record|document [dated D] specifies|states|proposes that <content>` into its
+/// date and normalised content, ignoring the final full stop.
+fn design_attribution(text: &str) -> Option<(Option<String>, String)> {
+    use std::sync::OnceLock;
+    static RE: OnceLock<regex::Regex> = OnceLock::new();
+    let normalized = normalize(text);
+    let body = normalized.trim_end_matches(['.', ' ']);
+    let captures = RE
+        .get_or_init(|| {
+            regex::Regex::new(
+                r"^(?:the|a) design (?:record|document)(?: dated (\d{4}-\d{2}-\d{2}))? (?:specifies|states|proposes) that (.+)$",
+            )
+            .expect("design-attribution regex")
+        })
+        .captures(body)?;
+    Some((
+        captures.get(1).map(|date| date.as_str().to_owned()),
+        captures.get(2)?.as_str().to_owned(),
+    ))
 }
 
 /// Whether a sentence presents a source's observation date as the source document's own date.
@@ -894,7 +1260,9 @@ fn implementation_attributed(text: &str) -> bool {
 /// requirement or backed by implementation evidence; they cannot stand as unqualified present
 /// fact. Used by `candidate_guard` for unresolved sentences, while `artefact_mapping` rejects any
 /// unattributed sentence against an unbuilt artefact.
-fn design_overclaim(text: &str) -> bool {
+///
+/// Returns the matched phrase so the refusal can name it.
+fn design_overclaim(text: &str) -> Option<&str> {
     use std::sync::OnceLock;
     static PATTERNS: OnceLock<Vec<regex::Regex>> = OnceLock::new();
     let patterns = PATTERNS.get_or_init(|| {
@@ -909,13 +1277,17 @@ fn design_overclaim(text: &str) -> bool {
         .map(|pattern| regex::Regex::new(pattern).expect("design-overclaim regex"))
         .collect()
     });
-    patterns.iter().any(|pattern| pattern.is_match(text))
+    patterns
+        .iter()
+        .find_map(|pattern| pattern.find(text))
+        .map(|matched| matched.as_str())
 }
 
-/// The deterministic failure reason for an unbuilt/requirement artefact presented as built fact.
-fn unbuilt_as_built_reason(metadata: &CaptureMetadata) -> String {
+/// The deterministic failure reason for an unbuilt/requirement artefact presented as built fact,
+/// naming the phrase that triggered it when there is one.
+fn unbuilt_as_built_reason(metadata: &CaptureMetadata, phrase: Option<&str>) -> String {
     let status = metadata.status.as_deref().unwrap_or("design");
-    if metadata.status_is_requirement() {
+    let reason = if metadata.status_is_requirement() {
         format!(
             "unbuilt_as_built: the supporting source has capture_status={status}; it records a \
              requirement or specification, not a built state; attribute it as requirement/design \
@@ -927,11 +1299,15 @@ fn unbuilt_as_built_reason(metadata: &CaptureMetadata) -> String {
             "unbuilt_as_built: the supporting source has capture_status={status}; describe it as \
              design/proposed and attribute it, never as built or working"
         )
+    };
+    match phrase {
+        Some(phrase) => format!("{reason}; matched phrase: \"{phrase}\""),
+        None => reason,
     }
 }
 
-/// Whether a sentence asserts built/working behaviour as present fact.
-fn built_as_fact(text: &str) -> bool {
+/// Every phrase in a sentence that asserts built/working behaviour as present fact.
+fn built_phrases(text: &str) -> impl Iterator<Item = regex::Match<'_>> {
     use std::sync::OnceLock;
     static RE: OnceLock<regex::Regex> = OnceLock::new();
     RE.get_or_init(|| {
@@ -940,7 +1316,90 @@ fn built_as_fact(text: &str) -> bool {
         )
         .expect("built-as-fact regex")
     })
-    .is_match(text)
+    .find_iter(text)
+}
+
+/// The first built-state phrase that fails a sentence: any one outside a recognised planning
+/// clause (see [`in_planning_clause`]).
+fn built_as_fact(text: &str) -> Option<&str> {
+    built_phrases(text)
+        .find(|matched| !in_planning_clause(text, matched.start(), matched.end()))
+        .map(|matched| matched.as_str())
+}
+
+/// The note a sentence carries to the fact verifier when its built-state phrases all sit in
+/// planning clauses. The deterministic step neither passes nor fails such a sentence.
+fn planning_clause_note(text: &str) -> Option<String> {
+    if built_as_fact(text).is_some() {
+        return None;
+    }
+    let phrases: Vec<String> = built_phrases(text)
+        .map(|matched| format!("\"{}\"", matched.as_str()))
+        .collect();
+    (!phrases.is_empty()).then(|| {
+        format!(
+            "built_phrase_in_plan: matched phrase {} in what looks like a time condition of a \
+             recommendation; fail with reason unbuilt_as_built if the sentence states or implies \
+             that design material is already built",
+            phrases.join(", ")
+        )
+    })
+}
+
+/// Whether the built-state phrase at `start..end` is the time condition of an instruction, as in
+/// `define a measurement plan before the design is deployed`.
+///
+/// This recognises one form and nothing else. The sentence opens as a recommendation or
+/// instruction, and the phrase's own clause is, in full: an instruction with its complete object
+/// (or `… how … will be measured`), a subordinator, a determiner, a lower-case subject ending in a
+/// known mechanism noun, and `is <state>`. Relative clauses, past tense, coordination, fronted
+/// clauses and proper names all fall outside it and keep failing.
+fn in_planning_clause(text: &str, start: usize, end: usize) -> bool {
+    use std::sync::OnceLock;
+    static SENTENCE: OnceLock<regex::Regex> = OnceLock::new();
+    static CLAUSE: OnceLock<regex::Regex> = OnceLock::new();
+    static STATE: OnceLock<regex::Regex> = OnceLock::new();
+    const NOT_IN_A_SIMPLE_CLAUSE: &[&str] = &[
+        "is", "are", "was", "were", "be", "been", "has", "have", "had", "does", "do", "did",
+        "that", "which", "who", "whom", "whose", "what", "where", "why", "and", "or", "but", "so",
+        "yet", "then", "because", "since", "while", "though", "although", "as", "before", "after",
+        "once", "until", "when", "if", "now", "already",
+    ];
+    let sentence = SENTENCE.get_or_init(|| {
+        regex::Regex::new(
+            r"^\s*(?:The (?:recommended|next|first) (?:action|step) is to (?:define|measure|record|agree|identify|collect|establish|write|compare|capture)\b|(?:Define|Measure|Record|Agree|Identify|Collect|Establish|Write|Compare|Capture) (?:the|a|an|this|these|each|how|what)\b|(?:Teams|(?:The|A|Each|Every) [a-z-]+) (?:should|must) )",
+        )
+        .expect("planning-sentence regex")
+    });
+    let clause = CLAUSE.get_or_init(|| {
+        regex::Regex::new(
+            r"^\s*(?:and )?(?:(?:[Tt]he (?:recommended|next|first) (?:action|step) is to )?(?:[Dd]efine|[Mm]easure|[Rr]ecord|[Aa]gree|[Ii]dentify|[Cc]ollect|[Ee]stablish|[Ww]rite|[Cc]ompare|[Cc]apture) (?:(?:the|a|an|this|these|each) (?P<object>[a-z-]+(?: [a-z-]+){0,3})|how (?P<how>[\w'’-]+(?: [\w'’-]+){0,11}) will be (?:measured|recorded|compared|collected))|(?:Teams|(?:The|A|Each|Every) [a-z-]+) (?:should|must) (?:be (?:taken|measured|recorded|agreed|defined|collected)|(?:define|measure|record|agree|collect|compare|capture) (?:the|a|an|this|these|each) (?P<modal_object>[a-z-]+(?: [a-z-]+){0,3}))) (?:before|after|once|until|when) (?:the|a|an|this|each|its|their|our) (?P<modifiers>(?:[a-z-]+ ){0,2})(?:design|mechanism|stream|board|system|feature|layer|service|model|queue) $",
+        )
+        .expect("planning-clause regex")
+    });
+    let state = STATE.get_or_init(|| {
+        regex::Regex::new(r"^is (?:built|implemented|live|deployed|running|wired|complete)$")
+            .expect("planning-state regex")
+    });
+
+    let after = text[end..].trim_start();
+    let clause_ends =
+        after.is_empty() || after.starts_with([',', ':', ';']) || after.trim_end() == ".";
+    if !clause_ends || !state.is_match(&text[start..end]) || !sentence.is_match(text) {
+        return false;
+    }
+    let clause_start = text[..start]
+        .rfind([',', ':', ';'])
+        .map_or(0, |index| index + 1);
+    clause
+        .captures(&text[clause_start..start])
+        .is_some_and(|captures| {
+            ["object", "how", "modal_object", "modifiers"]
+                .iter()
+                .filter_map(|name| captures.name(name))
+                .flat_map(|words| words.as_str().split_whitespace())
+                .all(|word| !NOT_IN_A_SIMPLE_CLAUSE.contains(&word))
+        })
 }
 
 /// Whether a sentence mentions a document/source date at all, so the observation-date guard does
@@ -1014,10 +1473,14 @@ fn candidate_guard(
             return Some(reason);
         }
     }
-    let overclaims_without_attribution = !design_attributed(visible)
-        && !implementation_attributed(visible)
-        && design_overclaim(visible);
-    if built_as_fact(visible) || overclaims_without_attribution {
+    let phrase = built_as_fact(visible).or_else(|| {
+        if design_attributed(visible) || implementation_attributed(visible) {
+            None
+        } else {
+            design_overclaim(visible)
+        }
+    });
+    if phrase.is_some() {
         let all_unbuilt = artefacts
             .iter()
             .all(|row| note_metadata(row).status_is_unbuilt());
@@ -1027,7 +1490,7 @@ fn candidate_guard(
                 .map(note_metadata)
                 .find(|metadata| metadata.status.is_some())
                 .unwrap_or_default();
-            return Some(unbuilt_as_built_reason(&metadata));
+            return Some(unbuilt_as_built_reason(&metadata, phrase));
         }
         let related: Vec<&ArtefactRow<'_>> = artefacts
             .iter()
@@ -1044,7 +1507,7 @@ fn candidate_guard(
                 .map(note_metadata)
                 .find(|metadata| metadata.status.is_some())
                 .unwrap_or_default();
-            return Some(unbuilt_as_built_reason(&metadata));
+            return Some(unbuilt_as_built_reason(&metadata, phrase));
         }
     }
     None
@@ -1173,7 +1636,7 @@ fn closed_marker_end(body: &str) -> Option<usize> {
 }
 
 /// The ids of every closed `{{claim:<stable-id>}}` marker in `text`, in order.
-fn claim_marker_ids(text: &str) -> Vec<&str> {
+pub(crate) fn claim_marker_ids(text: &str) -> Vec<&str> {
     const OPEN: &str = "{{claim:";
 
     let mut ids = Vec::new();

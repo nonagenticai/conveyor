@@ -248,3 +248,124 @@ async fn an_agent_node_runs_the_capped_loop_and_traces_every_call() {
         "every invocation carries the run trace id: {invocations:?}"
     );
 }
+
+/// @verify=TOOLSCHEMA.3 — the executor itself refuses a tool outside the research surface. The
+/// node carries the researcher's own `tools` array; the model names `workflows.list`, a real
+/// action that succeeds with an empty input when it is allowed (the test above), so a gate that is
+/// removed, negated or bypassed dispatches it and fails every assertion below.
+#[tokio::test]
+async fn the_executor_refuses_a_tool_outside_the_research_surface() {
+    let (pg, seeded, running) = fixture().await;
+    let (base, calls) = stub_router().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
+
+    let (status, created) = running
+        .invoke(
+            "workflows.create",
+            "dev:alice",
+            json!({
+                "key": "research.surface",
+                "title": "Research surface",
+                "definition": {
+                    "schema": 1,
+                    "nodes": [{
+                        "id": "think",
+                        "kind": "action",
+                        "action": "agent.run",
+                        "input_template": {
+                            "model": "test-model",
+                            "messages": [{"role": "user", "content": "go"}],
+                            "tools": conveyor_workflow::blog_research::researcher_tools(),
+                            "max_turns": 4
+                        }
+                    }],
+                    "edges": []
+                }
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let workflow_id = id_of(output(&created), "workflow_id");
+    let (status, published) = running
+        .invoke(
+            "workflows.publish",
+            "dev:alice",
+            json!({"workflow_id": workflow_id}),
+            Some("1"),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "Research surface test"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+    let (status, body) = running
+        .invoke(
+            "workflow_runs.start",
+            "dev:alice",
+            json!({
+                "workflow_id": workflow_id,
+                "project_id": project_id,
+                "inputs": {"limits": {"cost_budget_usd": 5.0}}
+            }),
+            None,
+            None,
+            Some("rid-surface"),
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let run_id = uuid::Uuid::parse_str(&id_of(output(&body), "id")).expect("uuid");
+    for tick in 1..=2 {
+        conveyor_actions::workflow::node::execute_node(&pg.runtime, seeded.tenant, "dev", run_id)
+            .await
+            .unwrap_or_else(|failure| panic!("tick {tick}: {}", failure.message));
+    }
+    assert_eq!(
+        calls.load(Ordering::SeqCst),
+        2,
+        "the refusal goes back to the model, which answers in a second turn"
+    );
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let step: Value = sqlx::query_scalar("SELECT output FROM run_step WHERE run_id = $1")
+        .bind(run_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("read the agent step");
+    let dispatched: Vec<String> = sqlx::query_scalar(
+        "SELECT action FROM action_invocation
+          WHERE tenant_id = $1 AND trace_id = $2 AND action <> 'inference.chat'",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(format!("run:{run_id}"))
+    .fetch_all(&mut *tx)
+    .await
+    .expect("read invocations");
+    tx.commit().await.expect("commit");
+
+    assert_eq!(step["tool_calls"][0]["name"], "workflows.list", "{step}");
+    assert_eq!(step["tool_calls"][0]["is_error"], true, "{step}");
+    assert!(
+        step["tool_calls"][0]["invocation_id"].is_null(),
+        "a refused call has no invocation: {step}"
+    );
+    assert!(
+        dispatched.is_empty(),
+        "the refused tool never reaches the action layer: {dispatched:?}"
+    );
+}

@@ -72,6 +72,7 @@ BOARD_FIELDS = (
     "Tranche",
     "Work package",
     "State",
+    "Status",
     "Delivery PR",
     "Merge SHA",
     "Scenarios",
@@ -81,6 +82,10 @@ BOARD_FIELDS = (
 WP_BRANCH_RE = re.compile(
     r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
 )
+# ADR 0044 hierarchy heads (mirrors scripts/ci/branch_model.py): the project's one PR branch
+# and its tranche roll-up branch.
+PROJECT_BRANCH_RE = re.compile(r"^project/(?P<key>[A-Za-z0-9][A-Za-z0-9._-]*)$")
+TRANCHE_BRANCH_RE = re.compile(r"^tranche/(?P<number>\d+)-(?P<slug>[a-z0-9][a-z0-9-]*)$")
 LEGACY_BRANCH_RE = re.compile(r"^issue/(?P<issue>\d+)-(?P<slug>.+)$")
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 UUID_IN_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
@@ -169,7 +174,7 @@ def _uuid_in(raw: str | None) -> str | None:
 
 
 def parse_branch(ref: str) -> dict[str, Any] | None:
-    """Parse a work-package or legacy unit branch ref; None for any other shape."""
+    """Parse a work-package, project/tranche roll-up or legacy unit branch ref; None otherwise."""
     text = (ref or "").strip()
     match = WP_BRANCH_RE.match(text)
     if match:
@@ -177,6 +182,16 @@ def parse_branch(ref: str) -> dict[str, Any] | None:
             "kind": "wp",
             "project_key": match.group("project"),
             "wp8": match.group("wp8"),
+            "slug": match.group("slug"),
+        }
+    match = PROJECT_BRANCH_RE.match(text)
+    if match:
+        return {"kind": "project", "project_key": match.group("key")}
+    match = TRANCHE_BRANCH_RE.match(text)
+    if match:
+        return {
+            "kind": "tranche",
+            "number": int(match.group("number")),
             "slug": match.group("slug"),
         }
     match = LEGACY_BRANCH_RE.match(text)
@@ -517,6 +532,13 @@ def resolve_work_package(
 
     branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
     anchor_issue: dict[str, Any] | None = None
+    rollup_head = branch is not None and branch["kind"] in ("project", "tranche")
+    if rollup_head:
+        # A project/<KEY> PR is the project's one PR (owner direction 2026-12-28) and a
+        # tranche/<n>-<slug> PR its parent roll-up: both carry their identity through the
+        # branch, not through a wp:<uuid> work package.
+        wp_id = None
+        gaps = [gap for gap in gaps if gap.code != "no_work_package_identity"]
     if branch is None:
         gaps.append(
             Gap(
@@ -525,6 +547,8 @@ def resolve_work_package(
                 "nor issue/<n>-<slug>",
             )
         )
+    elif branch["kind"] == "tranche":
+        pass  # a tranche roll-up PR carries no work-package identity; its base rule lives in branch_model
     elif branch["kind"] == "wp" and wp_id and not wp_id.lower().startswith(branch["wp8"].lower()):
         gaps.append(
             Gap(
@@ -599,6 +623,20 @@ def resolve_work_package(
             else:
                 project_key = _string(project.get("key") or project.get("id"))
                 tranche_number = project_tranche_number(record, project)
+    elif branch is not None and branch["kind"] == "project":
+        project = projects_by_key.get(branch["project_key"])
+        project_key = branch["project_key"]
+        if project is None:
+            gaps.append(
+                Gap(
+                    "unknown_project",
+                    f"project branch {pr.get('head_ref')} names project {branch['project_key']} "
+                    "which is not in the programme record",
+                )
+            )
+        else:
+            project_key = _string(project.get("key") or project.get("id"))
+            tranche_number = project_tranche_number(record, project)
 
     label_projects: list[str] = []
     for label in labels:
@@ -961,8 +999,36 @@ def sequencing_gaps(record: dict[str, Any], resolved: dict[str, Any]) -> list[Ga
     return gaps
 
 
-def _wp_ids_of_pr(pr: dict[str, Any]) -> list[str]:
-    """Every work-package UUID a PR declares through wp: labels or its Programme row."""
+def _issue_wp_index(issues: Any) -> dict[int, list[str]]:
+    """Index issues by number to their `wp:<uuid>` label ids, once per projection."""
+    index: dict[int, list[str]] = {}
+    for issue in issues or []:
+        if not isinstance(issue, dict):
+            continue
+        number = _int_value(issue.get("number"))
+        if number is None:
+            continue
+        ids: list[str] = []
+        for raw in _wp_ids_from_labels(_labels(issue)):
+            value = _uuid_in(raw) or raw.strip()
+            if value and value not in ids:
+                ids.append(value)
+        if ids:
+            index[number] = ids
+    return index
+
+
+def _wp_ids_of_pr(
+    pr: dict[str, Any], issue_index: dict[int, list[str]] | None = None
+) -> list[str]:
+    """Every work-package UUID a PR names.
+
+    Sources, in order: `wp:<uuid>` labels on the PR, the Programme `Work package` row of the
+    PR body, and — when an issue index is supplied — the anchor issue each `Closes #<n>` line
+    names that carries a `wp:<uuid>` label (the transitional `issue/<anchor>-<slug>` lane).
+    The lineage identity contract (`_extract_wp_identity`) still requires the PR's own label
+    or Programme row; this best-effort set is for multiplicity and board projection only.
+    """
     ids: list[str] = []
     for raw in _wp_ids_from_labels(_labels(pr)):
         value = _uuid_in(raw) or raw.strip()
@@ -975,6 +1041,11 @@ def _wp_ids_of_pr(pr: dict[str, Any]) -> list[str]:
         for match in UUID_IN_RE.findall(raw_row):
             if match not in ids:
                 ids.append(match)
+    if issue_index:
+        for number in CLOSES_RE.findall(_string(pr.get("body"))):
+            for value in issue_index.get(int(number), ()):
+                if value not in ids:
+                    ids.append(value)
     return ids
 
 
@@ -985,44 +1056,197 @@ def _branch_wp8(pr: dict[str, Any]) -> str | None:
     return None
 
 
-def _pr_matches_wp(pr: dict[str, Any], wp_id: str) -> bool:
-    """Whether any identity on the PR (every wp: label, body UUID, branch wp8) names wp_id."""
+def _pr_matches_wp(
+    pr: dict[str, Any], wp_id: str, issue_index: dict[int, list[str]] | None = None
+) -> bool:
+    """Whether any identity on the PR (wp: label, body UUID, closing anchor, branch wp8) names wp_id."""
     target = str(wp_id).strip().lower()
-    if any(identity.strip().lower() == target for identity in _wp_ids_of_pr(pr)):
+    if any(identity.strip().lower() == target for identity in _wp_ids_of_pr(pr, issue_index)):
         return True
     wp8 = _branch_wp8(pr)
     return bool(wp8 and target.startswith(wp8))
 
 
-def _wp_id_of_pr(pr: dict[str, Any], candidates: Any = ()) -> str | None:
-    """Best-effort work-package identity of a PR for multiplicity and board projection."""
+def _wp_id_of_pr(
+    pr: dict[str, Any],
+    candidates: Any = (),
+    issue_index: dict[int, list[str]] | None = None,
+) -> str | None:
+    """Best-effort work-package identity of a PR for multiplicity and board projection.
+
+    When candidate work-package ids are supplied (the board projection passes every WBS
+    `work_package` id of the project) a branch `wp/<project-key>-<wp8>-<slug>` resolves by
+    its wp8 prefix even without a label, Programme row or closing anchor. The PR's own
+    identities are computed once, not per candidate.
+    """
+    ids = _wp_ids_of_pr(pr, issue_index)
+    lowered = {identity.strip().lower() for identity in ids}
+    wp8 = _branch_wp8(pr)
     for candidate in sorted(str(value) for value in (candidates or ())):
-        if _pr_matches_wp(pr, candidate):
+        target = candidate.strip().lower()
+        if target in lowered or (wp8 and target.startswith(wp8)):
             return candidate
-    ids = _wp_ids_of_pr(pr)
     if ids:
         return ids[0]
     return None
 
 
+def project_key_of_wp(wp_id: Any, record: Any) -> str | None:
+    """The project key a WBS work-package id belongs to, from the programme record/table."""
+    if not isinstance(record, dict) or not wp_id:
+        return None
+    nodes = record.get("wbs_nodes") if isinstance(record.get("wbs_nodes"), list) else []
+    projects = record.get("projects") if isinstance(record.get("projects"), list) else []
+    target = _string(wp_id).strip().lower()
+    project_id: Any = None
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        if _string(node.get("id")).strip().lower() == target:
+            project_id = node.get("project_id")
+            break
+    if project_id is None:
+        return None
+    for project in projects:
+        if not isinstance(project, dict):
+            continue
+        if _string(project.get("id")) == _string(project_id):
+            return _string(project.get("key") or project.get("id")) or None
+    return None
+
+
+def _is_tranche_label(name: str) -> bool:
+    """Whether a label looks like a tranche label `T<n>` (also a possible project key)."""
+    return bool(re.fullmatch(r"T\d+", name, re.IGNORECASE))
+
+
+def project_keys_of_labels(labels: Any, record: Any = None) -> list[str]:
+    """Project keys a label list names (`project:<KEY>` or a bare key of the record).
+
+    A work-package anchor carries its project-key label (`<KEY>`, possibly `T0`); a unit issue
+    may carry a tranche label `T<n>` that is also the name of a project key, so a bare `T<n>`
+    counts as a project key only on an anchor or when the same label set carries no other
+    project label (`T0` on a unit issue is the tranche-0 label, never the project key).
+    """
+    names = [name for name in (labels or []) if isinstance(name, str)]
+    known: list[str] = []
+    if isinstance(record, dict):
+        for project in record.get("projects") or []:
+            if isinstance(project, dict):
+                key = _string(project.get("key") or project.get("id"))
+                if key and key not in known:
+                    known.append(key)
+    anchor = "work-package" in names
+    keys: list[str] = []
+    for name in names:
+        if name.startswith(PROJECT_LABEL_PREFIX):
+            value = name[len(PROJECT_LABEL_PREFIX) :].strip()
+            if value and value not in keys:
+                keys.append(value)
+        elif name in known and name not in keys:
+            if not anchor and _is_tranche_label(name):
+                continue  # T<n> on a unit issue is the tranche label, not the project key
+            keys.append(name)
+    return keys
+
+
+def _project_key_from_row(value: str | None, record: Any) -> str | None:
+    """The project key named by a Programme `Project` row value (`T1`, `REMED — …`)."""
+    if not value:
+        return None
+    text = str(value).strip()
+    known: list[str] = []
+    if isinstance(record, dict):
+        for project in record.get("projects") or []:
+            if isinstance(project, dict):
+                key = _string(project.get("key") or project.get("id"))
+                if key and key not in known:
+                    known.append(key)
+    for key in known:
+        if re.search(rf"(?<![A-Za-z0-9._-]){re.escape(key)}(?![A-Za-z0-9._-])", text):
+            return key
+    token = re.split(r"[\s—–]+", text.strip("`* "))[0].strip("`* ").strip()
+    return token or None
+
+
+def pr_project_keys(
+    pr: Any,
+    record: Any = None,
+    issues: Any = (),
+    issue_index: dict[int, list[str]] | None = None,
+) -> list[str]:
+    """Every project key a PR names: branch (`project/<KEY>`, `wp/<KEY>-…`), labels, the
+    Programme `Project` row, its `wp:<uuid>` work packages and its closing anchor issues."""
+    if not isinstance(pr, dict):
+        return []
+    keys: list[str] = []
+
+    def add(value: str | None) -> None:
+        key = _string(value).strip()
+        if key and key not in keys:
+            keys.append(key)
+
+    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
+    if branch and branch["kind"] in ("project", "wp"):
+        add(branch["project_key"])
+    for key in project_keys_of_labels(_labels(pr), record):
+        add(key)
+    add(_project_key_from_row(_row_value(programme_rows(_string(pr.get("body"))), "project"), record))
+    index = issue_index if issue_index is not None else _issue_wp_index(issues)
+    for wp_id in _wp_ids_of_pr(pr, index):
+        add(project_key_of_wp(wp_id, record))
+    return keys
+
+
+def is_transitional_anchor_lane(pr: Any, issues: Any = ()) -> bool:
+    """Whether a PR is a transitional work-package anchor lane (`issue/<anchor>-<slug>`).
+
+    The documented transitional branch form (03-DELIVERY § hierarchy; CLAUDE.md): while the
+    project-PR path and the `wp/**` enforcement are not wired, a work-package anchor opens its
+    one PR from `issue/<anchor>-<slug>`. Two such anchor lanes of the same project are both
+    accepted during the transition; the one-PR-per-project refusal binds every other pair (a
+    `project/<KEY>` head, a `wp/<KEY>-…` head, or a PR carrying a wp of the project).
+    """
+    if not isinstance(pr, dict):
+        return False
+    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
+    if not branch or branch["kind"] != "legacy_issue":
+        return False
+    issue = _find_issue(issues, branch["issue"])
+    if issue is not None:
+        labels = _labels(issue)
+        return "work-package" in labels and bool(_wp_ids_from_labels(labels))
+    # In the PR contract the open-PR list is enriched with the linked anchor's wp:<uuid> label.
+    return bool(_wp_ids_of_pr(pr))
+
+
 def multiplicity_gaps(
-    resolved: dict[str, Any], pr: dict[str, Any], issues: Any = (), pull_requests: Any = ()
+    resolved: dict[str, Any],
+    pr: dict[str, Any],
+    issues: Any = (),
+    pull_requests: Any = (),
+    record: Any = None,
+    project_keys: Any = None,
 ) -> list[Gap]:
-    """A second PR for the same work package, or a task issue owning a branch/PR."""
+    """A second PR for the same work package or the same project, or a task owning a PR."""
     gaps: list[Gap] = []
     wp_id = resolved.get("wp_id")
     current = _int_value(pr.get("number"))
+    reported: set[int] = set()
     if wp_id:
         for other in pull_requests or []:
             if not isinstance(other, dict):
                 continue
-            if current is not None and _int_value(other.get("number")) == current:
+            number = _int_value(other.get("number"))
+            if current is not None and number == current:
                 continue
             state = _string(other.get("state")).upper()
             merged = bool(other.get("merged_at")) or other.get("merged") is True
             if state == "CLOSED" and not merged:
                 continue
             if _pr_matches_wp(other, wp_id):
+                if number is not None:
+                    reported.add(number)
                 gaps.append(
                     Gap(
                         "duplicate_work_package_pr",
@@ -1030,6 +1254,51 @@ def multiplicity_gaps(
                         f"work package {wp_id}",
                     )
                 )
+    # Owner direction 2026-12-28: one project = one PR. The delivery unit is the project; its
+    # work packages are commits (or nested issues) inside that one PR, so a second PR naming the
+    # same project — another project/<KEY> head, a wp/<KEY>-… head, or any PR carrying a wp of
+    # the project — is refused duplicate_work_package_pr. The transitional anchor lanes
+    # (`issue/<anchor>-<slug>`) are accepted side by side until the project PR path is wired.
+    keys: list[str] = []
+    raw_keys = list(project_keys or [])
+    if resolved.get("project_key"):
+        raw_keys.append(resolved["project_key"])
+    raw_keys.extend(pr_project_keys(pr, record, issues))
+    for key in raw_keys:
+        value = _string(key).strip()
+        if value and value not in keys:
+            keys.append(value)
+    if keys:
+        issue_index = _issue_wp_index(issues)
+        current_anchor_lane = is_transitional_anchor_lane(pr, issues)
+        for other in pull_requests or []:
+            if not isinstance(other, dict):
+                continue
+            number = _int_value(other.get("number"))
+            if current is not None and number == current:
+                continue
+            if number is not None and number in reported:
+                continue
+            state = _string(other.get("state")).upper()
+            merged = bool(other.get("merged_at")) or other.get("merged") is True
+            if state == "CLOSED" and not merged:
+                continue
+            if current_anchor_lane and is_transitional_anchor_lane(other, issues):
+                continue
+            other_keys = pr_project_keys(other, record, issues, issue_index)
+            shared = [key for key in keys if key in other_keys]
+            if not shared:
+                continue
+            if number is not None:
+                reported.add(number)
+            gaps.append(
+                Gap(
+                    "duplicate_work_package_pr",
+                    f"PR #{other.get('number')} "
+                    f"({other.get('head_ref') or other.get('head')}) already delivers project "
+                    f"{shared[0]} — one project = one PR (owner direction 2026-12-28)",
+                )
+            )
     branch = parse_branch(_string(pr.get("head_ref")))
     if branch and branch["kind"] == "legacy_issue":
         issue = _find_issue(issues, branch["issue"])
@@ -1239,8 +1508,12 @@ def lineage_verdict(
     wp_id = resolved.get("wp_id")
     if wp_id and resolved.get("node") and resolved.get("project"):
         gaps.extend(sequencing_gaps(record, resolved))
-        gaps.extend(multiplicity_gaps(resolved, pr, issues, pull_requests))
+        gaps.extend(multiplicity_gaps(resolved, pr, issues, pull_requests, record=record))
         gaps.extend(task_gaps(resolved, pr, issues, require_anchor))
+    elif resolved.get("project") is not None:
+        # A project/<KEY> PR is the project's one PR (owner direction 2026-12-28): its identity
+        # is the branch, not a wp:<uuid>, so sequencing and anchor-task rules do not apply.
+        gaps.extend(multiplicity_gaps(resolved, pr, issues, pull_requests, record=record))
     body = _string(pr.get("body"))
     gaps.extend(bdd_gaps(body))
     specs = scenario_specs(body)
@@ -1487,10 +1760,53 @@ def _board_state(
     return "In delivery"
 
 
+def _project_board_name(key: str, name: Any) -> str:
+    """The board title `<project key> — <project name>` without repeating the key.
+
+    Some project names already carry the key prefix (for example `ARCH-BIZ — Phase B …`); the
+    convention names the board `<key> — <name>`, so a name that already starts with the key
+    (case-insensitively, followed by a separator) keeps the key once.
+    """
+    clean = _string(name).strip()
+    if not clean:
+        return key
+    for separator in (" — ", " - ", ": "):
+        prefix = f"{key}{separator}"
+        if clean[: len(prefix)].lower() == prefix.lower():
+            clean = clean[len(prefix) :].strip()
+            break
+    return f"{key} — {clean}".strip() if clean else key
+
+
+def _board_status(state: str, merged: bool) -> str:
+    """The native GitHub Projects `Status` lane derived from the lineage `State`.
+
+    One derivation, no second source: Ready -> Ready (ready to start); In delivery ->
+    In Progress (an open delivery PR); Blocked with a merged delivery PR (delivered, WBS row
+    not yet accepted) -> QA; Accepted -> Done; Blocked by an unaccepted prerequisite and
+    Cancelled -> Todo. `State` keeps its vocabulary so existing consumers do not change.
+    """
+    if state == "Accepted":
+        return "Done"
+    if state == "Ready":
+        return "Ready"
+    if state == "In delivery":
+        return "In Progress"
+    if state == "Blocked" and merged:
+        return "QA"
+    return "Todo"
+
+
 def project_board(
     record: dict[str, Any], project_key: str, issues: Any = (), pull_requests: Any = ()
 ) -> dict[str, Any]:
-    """Project one conveyor project to its GitHub Project board (items, fields, scenario counts)."""
+    """Project one conveyor project to its GitHub Project board (items, fields, scenario counts).
+
+    Scenario counts follow the WBS node's declared `scenarios` list when the node declares one:
+    the total is that list's length and only evidence for those ids counts (a delivery PR that
+    also carries another unit's scenarios cannot inflate the work package's evidence). When the
+    node declares no scenario list the PR's own Gherkin `@verify` ids are the scenario set.
+    """
     record = normalize_record(record)
     projects = _projects_by_id(record)
     project = next(
@@ -1532,6 +1848,7 @@ def project_board(
         issue for issue in issues or [] if isinstance(issue, dict) and issue_is_project(issue)
     ]
     best_pr: dict[str, dict[str, Any]] = {}
+    issue_wp_index = _issue_wp_index(issues)
 
     def rank(pr: dict[str, Any]) -> tuple[int, int]:
         merged = (
@@ -1544,21 +1861,33 @@ def project_board(
     for pr in pull_requests or []:
         if not isinstance(pr, dict):
             continue
-        wp_id = _wp_id_of_pr(pr, wp_ids)
-        if wp_id is None or wp_id not in wp_ids:
-            continue
-        current = best_pr.get(wp_id)
-        if current is None or rank(pr) > rank(current):
-            best_pr[wp_id] = pr
+        # A PR names its work package(s) through its `wp:` labels, its Programme `Work package`
+        # row, its branch wp8 and — through the issue index — its closing anchor. One PR may
+        # name more than one work package (the owner's one-PR direction for a whole project):
+        # every work package it names takes it as its delivery PR, so the board never shows a
+        # delivered work package as having no PR.
+        for wp_id in sorted(wp_ids):
+            if not _pr_matches_wp(pr, wp_id, issue_index=issue_wp_index):
+                continue
+            current = best_pr.get(wp_id)
+            if current is None or rank(pr) > rank(current):
+                best_pr[wp_id] = pr
 
     items: list[dict[str, Any]] = []
     for node in node_list:
         wp_id = str(node.get("id"))
         pr = best_pr.get(wp_id)
         pr_body = _string((pr or {}).get("body"))
+        node_scenario_ids = [
+            str(scenario).strip() for scenario in node.get("scenarios") or [] if str(scenario).strip()
+        ]
         specs = scenario_specs(pr_body) if pr else []
-        scenario_ids = [spec["id"] for spec in specs if spec["id"]]
-        evidenced = 0
+        pr_scenario_ids = [spec["id"] for spec in specs if spec["id"]]
+        # A WBS node that declares its scenario list fixes both the total and the ids evidence
+        # is counted over; a PR body carrying extra scenarios (another unit's folded ids) must
+        # not inflate the work package's count. Without a declared list, the PR's ids are used.
+        scenario_ids = node_scenario_ids or pr_scenario_ids
+        evidenced_ids: list[str] = []
         if pr and scenario_ids:
             table = dod_table(pr_body)
             if table is not None:
@@ -1569,7 +1898,8 @@ def project_board(
                         and any(contract._cell_names(cell, verify_id) for cell in row["cells"][:1])
                         for row in rows
                     ):
-                        evidenced += 1
+                        evidenced_ids.append(verify_id)
+        evidenced = len(evidenced_ids)
         merged = bool(
             pr
             and (
@@ -1605,6 +1935,7 @@ def project_board(
             "Tranche": tranche,
             "Work package": wp_id,
             "State": state,
+            "Status": _board_status(state, merged),
             "Delivery PR": _int_value((pr or {}).get("number")),
             "Merge SHA": merge_sha or None,
             "Scenarios": f"{evidenced}/{len(scenario_ids)}",
@@ -1639,12 +1970,13 @@ def project_board(
                     "total": len(scenario_ids),
                     "evidenced": evidenced,
                     "ids": scenario_ids,
+                    "evidenced_ids": evidenced_ids,
                 },
             }
         )
     return {
         "schema": BOARD_SCHEMA,
-        "name": f"{key} — {_string(project.get('name'))}".strip(),
+        "name": _project_board_name(key, project.get("name")),
         "project_key": key,
         "project_id": project.get("id"),
         "tranche": tranche,

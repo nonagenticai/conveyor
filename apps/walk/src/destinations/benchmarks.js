@@ -4,6 +4,10 @@
 // comparison it cannot make (CONTRACT §19) and that refusal is shown verbatim.
 
 import { el, clear } from "../dom.js";
+import { detailUnavailable } from "./unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/evals/benchmarks", text: "← All benchmarks" };
 
 /** @param {any} value @returns {any[]} */
 function rows(value) {
@@ -323,8 +327,7 @@ async function detail(ctx, runId) {
       }
       section.append(actions);
     } catch (error) {
-      clear(section);
-      section.append(ctx.shell.problemPanel(error));
+      detailUnavailable(section, { back: BACK, title, reason: ctx.shell.problemPanel(error) });
     }
   }
 

@@ -37,7 +37,7 @@ use conveyor_blog::merge::merge;
 use conveyor_blog::model::{
     Artefact, ConveyorClaim, Dossier, Meta, OpenQuestion, Source, SourceClaim,
 };
-use conveyor_blog::slice::slice;
+use conveyor_blog::slice::{derived_claim_ids, slice, with_marker_claims};
 use conveyor_blog::validate::{ArticleCitations, ValidateInput, validate};
 use conveyor_store::blog_evidence::{
     self, BlogEvidenceError, DossierIdentity, NewArtefact, NewClaim, NewOpenQuestion, NewReview,
@@ -102,16 +102,27 @@ pub(crate) fn github_failure(
 ///
 /// A repository with a sealed credential uses it (a raw PAT or the JSON App credential) and
 /// validates `repository.installation_ref` against it. A repository without one keeps the
-/// deployment's `GITHUB_READ_TOKEN`. The token never appears in the error detail.
+/// deployment's `GITHUB_READ_TOKEN`, in either shape. The token never appears in the error detail.
 pub(crate) async fn repository_read_client(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     repository: &conveyor_store::repository::RepositoryRecord,
     action: &'static str,
 ) -> Result<crate::integrations::github::GitHub, ActionError> {
+    repository_client(tx, ctx.tenant, &ctx.sources, repository, action).await
+}
+
+/// [`repository_read_client`] for a caller that is not an action handler (a run executor).
+pub(crate) async fn repository_client(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    sources: &crate::sources::IntegrationSources,
+    repository: &conveyor_store::repository::RepositoryRecord,
+    action: &'static str,
+) -> Result<crate::integrations::github::GitHub, ActionError> {
     use crate::integrations::github::GitHub;
     if let Some(secret_id) = repository.credential_secret_id {
-        let bytes = conveyor_store::secret::open_tx(&mut *tx, ctx.tenant, secret_id)
+        let bytes = conveyor_store::secret::open_tx(&mut *tx, tenant, secret_id)
             .await
             .map_err(|error| {
                 tracing::error!(%error, action, "open the repository credential");
@@ -130,13 +141,12 @@ pub(crate) async fn repository_read_client(
         })?;
         return GitHub::with_credential(
             credential.trim(),
-            &ctx.sources.github_api_base,
+            &sources.github_api_base,
             repository.installation_ref.as_deref(),
         )
         .map_err(|error| github_failure(action, error));
     }
-    let token = ctx
-        .sources
+    let token = sources
         .github_read_token
         .as_deref()
         .filter(|token| !token.trim().is_empty())
@@ -147,7 +157,7 @@ pub(crate) async fn repository_read_client(
                 "GITHUB_READ_TOKEN is not configured for this deployment",
             )
         })?;
-    GitHub::with_api(token, &ctx.sources.github_api_base)
+    GitHub::with_credential(token, &sources.github_api_base, None)
         .map_err(|error| github_failure(action, error))
 }
 
@@ -3391,7 +3401,8 @@ pub struct BeatSlicesOut {
     pub manifest: Option<ManifestSeed>,
 }
 
-/// Normalize model-produced `beat_claims` to the four mandatory core beats.
+/// Normalize model-produced `beat_claims` to the four mandatory core beats and every remaining
+/// article beat.
 ///
 /// The outline planner is a local model: it may omit a mandatory core key or leave it empty even
 /// though its outline prose and the dossier's stable claim ids are usable. Unknown beat keys and
@@ -3400,10 +3411,17 @@ pub struct BeatSlicesOut {
 /// dossier claim id when every id is already used, in [`conveyor_workflow::blog::CORE_BEATS`]
 /// order. A missing core beat with blank outline prose, or a dossier with no claims, refuses
 /// `missing_core_beat` because there is no usable outline or evidence to derive from.
+///
+/// Every other `DRAFT_BEATS` beat the outline omitted or left empty (`evidence`, `action`, and
+/// `classical` when absent) is derived deterministically from the dossier so every article beat
+/// receives a minimal slice: `evidence` prefers the conveyor artefact claims, `action` and
+/// `classical` prefer the external source claims, and the selection never covers the whole
+/// dossier.
 fn normalize_beat_claims(
     outline: &mut OutlineResult,
-    dossier_claim_ids: &[String],
+    dossier: &Dossier,
 ) -> Result<(), ActionError> {
+    let dossier_claim_ids = conveyor_blog::slice::claim_ids(dossier);
     if let Some(unknown) = outline
         .beat_claims
         .values()
@@ -3417,22 +3435,23 @@ fn normalize_beat_claims(
         .copied()
         .filter(|beat| outline.beat_claims.get(*beat).is_none_or(Vec::is_empty))
         .collect();
-    if missing.is_empty() {
-        return Ok(());
-    }
-    if outline.outline.trim().is_empty() {
-        return Err(bad(
-            "missing_core_beat",
-            format!("core beats {missing:?} need at least one claim id and the outline is empty"),
-        ));
-    }
-    if dossier_claim_ids.is_empty() {
-        return Err(bad(
-            "missing_core_beat",
-            format!(
-                "core beats {missing:?} need at least one claim id but the dossier carries none"
-            ),
-        ));
+    if !missing.is_empty() {
+        if outline.outline.trim().is_empty() {
+            return Err(bad(
+                "missing_core_beat",
+                format!(
+                    "core beats {missing:?} need at least one claim id and the outline is empty"
+                ),
+            ));
+        }
+        if dossier_claim_ids.is_empty() {
+            return Err(bad(
+                "missing_core_beat",
+                format!(
+                    "core beats {missing:?} need at least one claim id but the dossier carries none"
+                ),
+            ));
+        }
     }
     let mut used: Vec<String> = outline
         .beat_claims
@@ -3455,21 +3474,39 @@ fn normalize_beat_claims(
             .insert(beat.to_owned(), vec![chosen.clone()]);
         used.push(chosen);
     }
+    for beat in conveyor_workflow::blog::DRAFT_BEATS {
+        if outline
+            .beat_claims
+            .get(beat)
+            .is_some_and(|ids| !ids.is_empty())
+        {
+            continue;
+        }
+        let derived = derived_claim_ids(dossier, beat, &used);
+        if derived.is_empty() {
+            continue;
+        }
+        used.extend(derived.iter().cloned());
+        outline.beat_claims.insert(beat.to_owned(), derived);
+    }
     Ok(())
 }
 
 /// Slice a merged dossier once per beat from an explicit beat→claim-id map.
 ///
 /// The core beats (`claim`, `transfer`, `mechanism`, `frontier`) are mandatory and must each name
-/// at least one claim id; an optional beat present with ids is sliced, and an optional beat with an
-/// empty list is skipped. Every beat must be one of [`conveyor_workflow::blog::DRAFT_BEATS`].
-/// Because the outline planner is a model, a usable outline whose `beat_claims` omits or empties a
-/// core beat is repaired deterministically from unused dossier claim ids before slicing, and when
-/// the pinned vocabulary is supplied the model-produced manifest topics/evidence/roles are
-/// normalized against it; an unusable outline is refused `missing_core_beat`.
+/// at least one claim id; every other article beat (`classical`, `evidence`, `action`) is derived
+/// deterministically from the dossier when the outline omitted it or left its list empty, so every
+/// `DRAFT_BEATS` beat gets a minimal slice. Every beat must be one of
+/// [`conveyor_workflow::blog::DRAFT_BEATS`]. Because the outline planner is a model, a usable
+/// outline whose `beat_claims` omits or empties a core beat is repaired deterministically from
+/// unused dossier claim ids before slicing, and when the pinned vocabulary is supplied the
+/// model-produced manifest topics/evidence/roles are normalized against it; an unusable outline is
+/// refused `missing_core_beat`.
 ///
 /// A beat slice is a strict subset of the dossier: [`conveyor_blog::slice::slice`] refuses a
 /// selection that covers every claim, so no writer is ever handed the whole dossier as its beat.
+/// Every slice is validated before any slice document is stored.
 ///
 /// Refusals: `outline_unreadable` (the outline result is neither the object nor JSON text for it),
 /// `unknown_beat`, `missing_core_beat`, `slice_unknown_claim` and `slice_covers_whole_dossier`.
@@ -3526,8 +3563,7 @@ async fn blog_beat_slices(
         manifest.evidence =
             conveyor_blog::evidence::effective_evidence_level(&manifest.evidence, &dossier);
     }
-    let dossier_claim_ids = conveyor_blog::slice::claim_ids(&dossier);
-    normalize_beat_claims(&mut outline, &dossier_claim_ids)?;
+    normalize_beat_claims(&mut outline, &dossier)?;
     let captures = capture_summaries(&mut *tx, &ctx, &dossier).await?;
     let mut latest_evidence: Option<NaiveDate> = None;
     for artefact in &dossier.artefact {
@@ -3542,8 +3578,9 @@ async fn blog_beat_slices(
     }
     let latest_evidence_date = latest_evidence.map(|date| date.format("%Y-%m-%d").to_string());
 
-    let mut beat_slices = BTreeMap::new();
-    let mut claim_ids = BTreeMap::new();
+    // Validate and build every slice before storing any document: a refusal (for example a beat
+    // covering the whole dossier) must leave the tenant with no new slice document.
+    let mut sliced_beats: Vec<(String, conveyor_blog::slice::SliceOutput)> = Vec::new();
     for (beat, ids) in &outline.beat_claims {
         if ids.is_empty() {
             // An optional beat with no claim ids is skipped; a core beat was repaired or refused.
@@ -3555,10 +3592,15 @@ async fn blog_beat_slices(
             }
             conveyor_blog::slice::SliceError::Unknown(id) => bad("slice_unknown_claim", id),
         })?;
+        sliced_beats.push((beat.clone(), sliced));
+    }
+    let mut beat_slices = BTreeMap::new();
+    let mut claim_ids = BTreeMap::new();
+    for (beat, sliced) in sliced_beats {
         let title = format!("dossier slice {} {beat}", sliced.dossier.meta.slug);
         let stored = store_slice(&mut *tx, &ctx, &sliced.dossier, title).await?;
         beat_slices.insert(beat.clone(), stored.document_id);
-        claim_ids.insert(beat.clone(), sliced.claim_ids);
+        claim_ids.insert(beat, sliced.claim_ids);
     }
 
     Ok(HandlerOutput::created(BeatSlicesOut {
@@ -4839,7 +4881,9 @@ fn fixer_request_value(value: &serde_json::Value) -> &serde_json::Value {
 /// The bounded review round targets every failing beat: `requests` carries one fixer output per
 /// beat, each changing only its own beat. A round where every replacement equals the current beat
 /// text makes no progress and is refused (`review_fix_no_progress`) instead of rendering the
-/// identical article and retrying the same target.
+/// identical article and retrying the same target. A partial batch applies its changed beats but
+/// reports `progressed: false` and names each unchanged requested beat in `unchanged_beats`, so
+/// progress is judged per requested beat and the next review round re-targets the unchanged beat.
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ReviewFixIn {
@@ -4854,6 +4898,56 @@ pub struct ReviewFixIn {
     /// Mutually exclusive with `request`.
     #[serde(default)]
     pub requests: Vec<serde_json::Value>,
+    /// The render contract (its `series` selects the taxonomy word band). Optional: a legacy
+    /// direct caller without it keeps the scope-only application behaviour.
+    #[serde(default)]
+    pub contract: Option<conveyor_blog::RenderContract>,
+    /// The pinned vocabulary whose taxonomy carries the series word bands. Optional with
+    /// `contract` and `questions`.
+    #[serde(default)]
+    pub vocabulary: Option<conveyor_blog::Vocabulary>,
+    /// The closing questions the article renders with, needed to compute the exact visible word
+    /// count the checker judges. Optional with `contract` and `vocabulary`.
+    #[serde(default)]
+    pub questions: Option<Vec<ReviewFixQuestion>>,
+}
+
+/// One closing question-answer pair carried by the review-fix word-band guard.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewFixQuestion {
+    /// The question text.
+    pub question: String,
+    /// The answer text.
+    pub answer: String,
+}
+
+/// The closing questions in the renderer's own type.
+fn render_questions(questions: &[ReviewFixQuestion]) -> Vec<conveyor_blog::Question> {
+    questions
+        .iter()
+        .map(|question| conveyor_blog::Question {
+            question: question.question.clone(),
+            answer: question.answer.clone(),
+        })
+        .collect()
+}
+
+/// The article's word budget, when the caller supplied everything the guard needs to measure it.
+///
+/// `blog.review_target` shows it to the fixer and `blog.review_fix` enforces it.
+fn review_word_budget(
+    sections: &conveyor_blog::ArticleSections,
+    contract: Option<&conveyor_blog::RenderContract>,
+    vocabulary: Option<&conveyor_blog::Vocabulary>,
+    questions: Option<&[ReviewFixQuestion]>,
+) -> Option<conveyor_blog::WordBudget> {
+    conveyor_blog::WordBudget::measure(
+        sections,
+        contract?,
+        vocabulary?,
+        &render_questions(questions?),
+    )
 }
 
 /// The fixed article and the beats that changed.
@@ -4869,7 +4963,8 @@ pub struct ReviewFixOut {
     /// Every targeted beat named by the fixer patch(es), in request order, deduplicated.
     #[serde(default)]
     pub requested_beats: Vec<String>,
-    /// `true` when at least one beat changed (a no-progress batch is refused instead).
+    /// `true` only when every requested beat changed; a partial batch reports `false` and names
+    /// the unchanged beat(s) in `unchanged_beats` so the next round re-targets them.
     #[serde(default)]
     pub progressed: bool,
 }
@@ -4878,8 +4973,10 @@ pub struct ReviewFixOut {
 ///
 /// Refusal codes (`422`): `frozen_claim_immutable` / `unknown_beat` (a patch names the frozen
 /// claim or an absent beat), `request_conflict` (both `request` and `requests` supplied),
-/// `requests_required` (neither supplied), and `review_fix_no_progress` (every targeted beat's
-/// replacement is unchanged, naming the unchanged beats and replaying nothing).
+/// `requests_required` (neither supplied), `review_fix_no_progress` (every targeted beat's
+/// replacement is unchanged, naming the unchanged beats and replaying nothing), and
+/// `review_fix_word_shrink` (the replacement set reduces the rendered article below the contract
+/// series minimum from the vocabulary word band).
 #[crate::action(
     name = "blog.review_fix",
     version = 1,
@@ -4900,6 +4997,9 @@ async fn blog_review_fix(
         sections,
         request,
         requests,
+        contract,
+        vocabulary,
+        questions,
     } = input;
     let (raw_requests, batch) = match (request, requests.is_empty()) {
         (Some(request), true) => (vec![request], false),
@@ -4963,12 +5063,43 @@ async fn blog_review_fix(
         .filter(|beat| sections.beats.get(*beat) == next.beats.get(*beat))
         .cloned()
         .collect();
+    let progressed = unchanged_beats.is_empty();
+    if let (Some(contract), Some(questions)) = (contract.as_ref(), questions.as_deref())
+        && let Some(budget) = review_word_budget(
+            &sections,
+            Some(contract),
+            vocabulary.as_ref(),
+            Some(questions),
+        )
+        && let Some(after) =
+            conveyor_blog::rendered_word_count(&next, contract, &render_questions(questions))
+        && budget.refuses(after)
+    {
+        let conveyor_blog::WordBudget {
+            article_words: before,
+            min_words,
+            max_words,
+        } = budget;
+        let series = contract.series.trim();
+        let beats = requested_beats.join(", ");
+        return Err(bad(
+            "review_fix_word_shrink",
+            format!(
+                "review_fix_word_shrink: the replacement set for {beats} reduces the article from \
+                 {before} to {after} visible words, below the {series} series minimum of \
+                 {min_words} words (band {min_words}–{max_words}). The fixer must preserve or \
+                 expand the beat with supported prose from the Dossier slice and must never repair \
+                 a failing words.range by deleting more; expand the beat with supported prose or \
+                 leave the article inside the series word band."
+            ),
+        ));
+    }
     Ok(ReviewFixOut {
         sections: next,
         changed_beats,
         unchanged_beats,
         requested_beats,
-        progressed: true,
+        progressed,
     })
 }
 
@@ -4983,8 +5114,8 @@ async fn blog_review_fix(
 ///   requires the check to be clean (`ok` — errors block, warnings do not), the editor's verdict
 ///   to clear, **and** the fact-verification convergence to be `ok`. Otherwise the attempt is
 ///   `StillFailing`, carrying the failing verdict and the first error finding's message (or the
-///   editor's reason when the mechanical check passed, or the failed fact-verification
-///   sentence(s) and reason when the re-run convergence failed).
+///   editor's reason with its quoted sentence when the mechanical check passed, or the failed
+///   fact-verification sentence(s) and reason when the re-run convergence failed).
 ///
 /// Refusal codes (`422`): `action-invalid-input` (unreadable `attempt`), `attempt_required` (neither
 /// source supplied), `attempt_conflict` (both supplied), `verdict_required` (a `check` result with
@@ -5031,7 +5162,8 @@ pub struct ReviewRecheckOut {
 /// verdict and the re-run fact-verification convergence. B06 re-runs the checks on the whole fixed
 /// article: `Passed` needs a clean check (errors block, warnings do not), an editor verdict that
 /// clears AND an `ok` convergence; a failed convergence is `StillFailing` naming the failed
-/// sentence(s) and reason even when the check and editor pass.
+/// sentence(s) and reason even when the check and editor pass, and also the editor's finding when
+/// the editor failed too.
 fn attempt_from_check(
     report: &conveyor_blog::CheckReport,
     verdict: Option<&serde_json::Value>,
@@ -5073,12 +5205,21 @@ fn attempt_from_check(
                 .collect::<Vec<_>>()
                 .join("; ")
         };
+        let mut finding = format!(
+            "the fact-verification gate failed {} sentence(s): {detail}",
+            convergence.failing.len()
+        );
+        if !editor.verdict.clears() {
+            finding.push_str(&format!(
+                "; the editor also returned {} on checklist row {}: {}",
+                editor.verdict.publication_state(),
+                editor.row.checklist_row(),
+                editor_finding(&editor)
+            ));
+        }
         return Ok(conveyor_blog::Attempt::StillFailing {
             verdict: conveyor_blog::Verdict::Fail,
-            finding: format!(
-                "the fact-verification gate failed {} sentence(s): {detail}",
-                convergence.failing.len()
-            ),
+            finding,
         });
     }
     if report.ok && first_error.is_none() && editor.verdict.clears() {
@@ -5087,11 +5228,7 @@ fn attempt_from_check(
     let finding = if let Some(finding) = first_error {
         finding.message.clone()
     } else if !editor.verdict.clears() {
-        if editor.reason.trim().is_empty() {
-            format!("the editor returned {}", editor.verdict.publication_state())
-        } else {
-            editor.reason.clone()
-        }
+        editor_finding(&editor)
     } else {
         "the check failed without an error finding".to_owned()
     };
@@ -5099,6 +5236,21 @@ fn attempt_from_check(
         verdict: editor.verdict,
         finding,
     })
+}
+
+/// The editor's reason with its quoted sentence.
+fn editor_finding(editor: &conveyor_blog::EditorVerdict) -> String {
+    let reason = if editor.reason.trim().is_empty() {
+        format!("the editor returned {}", editor.verdict.publication_state())
+    } else {
+        editor.reason.clone()
+    };
+    let quote = editor.quote.trim();
+    if quote.is_empty() || reason.contains(quote) {
+        reason
+    } else {
+        format!("{reason} (quote: {quote})")
+    }
 }
 
 /// Record one re-check attempt; refuse a fourth (the bound is three).
@@ -5169,13 +5321,28 @@ pub struct ReviewTargetIn {
     /// The merged dossier bytes, only to refuse a slice that equals the whole dossier.
     #[serde(default)]
     pub dossier_toml: Option<String>,
+    /// Beats the previous fixer round returned unchanged (`blog.review_fix.unchanged_beats`);
+    /// each targeted beat here receives a no-progress re-target instruction in its failure list.
+    #[serde(default)]
+    pub previous_unchanged: Vec<String>,
+    /// The render contract, to measure the word budget `blog.review_fix` enforces. Optional with
+    /// `vocabulary` and `questions`; without them no budget is reported.
+    #[serde(default)]
+    pub contract: Option<conveyor_blog::RenderContract>,
+    /// The pinned vocabulary whose taxonomy carries the series word bands.
+    #[serde(default)]
+    pub vocabulary: Option<conveyor_blog::Vocabulary>,
+    /// The closing questions the article renders with.
+    #[serde(default)]
+    pub questions: Option<Vec<ReviewFixQuestion>>,
 }
 
 /// One failure recorded on a target beat (a failed convergence sentence, the editor quote or a
 /// deterministic check finding).
 #[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
 pub struct ReviewTargetFailure {
-    /// How the failure was derived (`convergence`, `editor_row` or `check_finding`).
+    /// How the failure was derived (`convergence`, `editor_row`, `check_finding` or
+    /// `no_progress`).
     pub source: String,
     /// The failing sentence, quote or finding.
     pub evidence: String,
@@ -5197,8 +5364,8 @@ pub struct ReviewBeatTarget {
     pub dossier_slice: String,
     /// The stored slice document id; empty when an optional beat's slice was absent.
     pub slice_document_id: String,
-    /// How the first failure for this beat was derived (`convergence`, `editor_row` or
-    /// `check_finding`).
+    /// How the first failure for this beat was derived (`convergence`, `editor_row`,
+    /// `check_finding` or `no_progress`).
     pub source: String,
     /// The first failing evidence for this beat (every failure is also in `failures` and
     /// `failures_text`).
@@ -5212,6 +5379,13 @@ pub struct ReviewBeatTarget {
     /// The failures rendered as a readable list for the fixer prompt.
     #[serde(default)]
     pub failures_text: String,
+    /// The most visible words this beat's replacement may lose: its share of what the whole
+    /// article can lose in this round. Absent when the article could not be measured.
+    #[serde(default)]
+    pub removable_words: Option<u64>,
+    /// The word budget rendered for the fixer prompt.
+    #[serde(default)]
+    pub word_budget_text: String,
 }
 
 /// The derived fixer targets and their minimal dossier slices.
@@ -5591,6 +5765,7 @@ fn derive_review_targets(
     check: Option<&conveyor_blog::CheckReport>,
     sections: &conveyor_blog::ArticleSections,
     dossier_toml: Option<&str>,
+    previous_unchanged: &[String],
 ) -> Result<Vec<DerivedTarget>, ActionError> {
     let convergence_process_leak = convergence.is_some_and(|result| {
         !result.ok
@@ -5617,8 +5792,9 @@ fn derive_review_targets(
         // A failing sentence in the frozen claim beat is never a fixer target: fail fast with
         // the contract/claim-evidence error even when another failing sentence comes first.
         if let Some(failing) = convergence.failing.iter().find(|failing| {
-            conveyor_blog::beat_for_text(sections, &failing.sentence).as_deref()
-                == Some(conveyor_blog::FROZEN_CLAIM_BEAT)
+            conveyor_blog::beats_for_text(sections, &failing.sentence)
+                .iter()
+                .any(|beat| beat == conveyor_blog::FROZEN_CLAIM_BEAT)
         }) {
             let frozen_claim = sections
                 .beats
@@ -5638,26 +5814,14 @@ fn derive_review_targets(
             ));
         }
         for failing in &convergence.failing {
-            let beat =
-                conveyor_blog::beat_for_text(sections, &failing.sentence).ok_or_else(|| {
-                    bad(
-                        "review_target_underivable",
-                        format!(
-                            "the failing sentence {:?} does not occur in any article beat",
-                            failing.sentence
-                        ),
-                    )
-                })?;
-            if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
-                let frozen_claim = sections
-                    .beats
-                    .get(&beat)
-                    .cloned()
-                    .unwrap_or_else(|| failing.sentence.clone());
-                return Err(frozen_claim_target_error(
-                    &frozen_claim,
-                    &failing.reason,
-                    dossier_toml,
+            let beats = conveyor_blog::beats_for_text(sections, &failing.sentence);
+            if beats.is_empty() {
+                return Err(bad(
+                    "review_target_underivable",
+                    format!(
+                        "the failing sentence {:?} does not occur in any article beat",
+                        failing.sentence
+                    ),
                 ));
             }
             let mut reason = failing.reason.clone();
@@ -5666,15 +5830,29 @@ fn derive_review_targets(
             {
                 reason = format!("process_leak: {reason}");
             }
-            push_derived_failure(
-                &mut targets,
-                beat,
-                DerivedFailure {
-                    source: "convergence",
-                    evidence: failing.sentence.clone(),
-                    reason,
-                },
-            );
+            for beat in beats {
+                if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
+                    let frozen_claim = sections
+                        .beats
+                        .get(&beat)
+                        .cloned()
+                        .unwrap_or_else(|| failing.sentence.clone());
+                    return Err(frozen_claim_target_error(
+                        &frozen_claim,
+                        &failing.reason,
+                        dossier_toml,
+                    ));
+                }
+                push_derived_failure(
+                    &mut targets,
+                    beat,
+                    DerivedFailure {
+                        source: "convergence",
+                        evidence: failing.sentence.clone(),
+                        reason: reason.clone(),
+                    },
+                );
+            }
         }
     }
 
@@ -5692,33 +5870,42 @@ fn derive_review_targets(
             if let Some(detail) = manifest_evidence_incoherence(verdict, check) {
                 return Err(bad("contract_evidence_incoherence", detail));
             }
-            // The editor quotes the exact sentence it judged; locate that quote in the authored
-            // beats first (a leak or status failure can sit in any beat), then fall back to the
-            // row's fixed structural beat.
-            let beat = conveyor_blog::beat_for_text(sections, &verdict.quote)
+            // The editor quotes the exact sentence it judged; locate that quote in EVERY authored
+            // beat that carries it (a duplicate design-only sentence can sit in evidence and
+            // frontier, and both must be targeted), then fall back to the row's fixed structural
+            // beat only when the quote is not locatable.
+            let located: Vec<String> = conveyor_blog::beats_for_text(sections, &verdict.quote)
+                .into_iter()
                 .filter(|beat| sections.beats.contains_key(beat))
-                .unwrap_or_else(|| verdict.row.structural_beat().to_owned());
-            if !sections.beats.contains_key(&beat) {
-                return Err(bad(
-                    "review_target_underivable",
-                    format!(
-                        "editor row {} maps to beat {beat:?}, which the article does not carry",
-                        verdict.row.checklist_row()
-                    ),
-                ));
-            }
-            if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
-                let frozen_claim = sections
-                    .beats
-                    .get(&beat)
-                    .cloned()
-                    .unwrap_or_else(|| verdict.quote.clone());
-                let failure_reason = format!("{} {}", verdict.quote, verdict.reason);
-                return Err(frozen_claim_target_error(
-                    &frozen_claim,
-                    &failure_reason,
-                    dossier_toml,
-                ));
+                .collect();
+            let target_beats: Vec<String> = if located.is_empty() {
+                vec![verdict.row.structural_beat().to_owned()]
+            } else {
+                located
+            };
+            for beat in &target_beats {
+                if !sections.beats.contains_key(beat) {
+                    return Err(bad(
+                        "review_target_underivable",
+                        format!(
+                            "editor row {} maps to beat {beat:?}, which the article does not carry",
+                            verdict.row.checklist_row()
+                        ),
+                    ));
+                }
+                if beat == conveyor_blog::FROZEN_CLAIM_BEAT {
+                    let frozen_claim = sections
+                        .beats
+                        .get(beat)
+                        .cloned()
+                        .unwrap_or_else(|| verdict.quote.clone());
+                    let failure_reason = format!("{} {}", verdict.quote, verdict.reason);
+                    return Err(frozen_claim_target_error(
+                        &frozen_claim,
+                        &failure_reason,
+                        dossier_toml,
+                    ));
+                }
             }
             let mut reason = if verdict.reason.trim().is_empty() {
                 format!(
@@ -5751,15 +5938,17 @@ fn derive_review_targets(
                     reason = format!("{reason} {guidance}");
                 }
             }
-            push_derived_failure(
-                &mut targets,
-                beat,
-                DerivedFailure {
-                    source: "editor_row",
-                    evidence: verdict.quote.clone(),
-                    reason,
-                },
-            );
+            for beat in target_beats {
+                push_derived_failure(
+                    &mut targets,
+                    beat,
+                    DerivedFailure {
+                        source: "editor_row",
+                        evidence: verdict.quote.clone(),
+                        reason: reason.clone(),
+                    },
+                );
+            }
         }
         conveyor_blog::Verdict::Pass => {}
     }
@@ -5781,7 +5970,11 @@ fn derive_review_targets(
                         .to_owned(),
                 )
             })?;
-        let Some(beat) = conveyor_blog::beat_for_check_finding(&first.rule, &first.message) else {
+        let Some(beat) = conveyor_blog::beat_for_check_finding_with_sections(
+            &first.rule,
+            &first.message,
+            sections,
+        ) else {
             return Err(bad(
                 "review_target_underivable",
                 format!(
@@ -5819,8 +6012,11 @@ fn derive_review_targets(
             .iter()
             .filter(|finding| finding.level == conveyor_blog::Severity::Error)
         {
-            let Some(beat) = conveyor_blog::beat_for_check_finding(&finding.rule, &finding.message)
-            else {
+            let Some(beat) = conveyor_blog::beat_for_check_finding_with_sections(
+                &finding.rule,
+                &finding.message,
+                sections,
+            ) else {
                 // A pass-only check finding already failed closed above; when a convergence or
                 // editor failure drives the round, an unrelated unmappable rule does not block
                 // the fixable beats.
@@ -5887,20 +6083,88 @@ fn derive_review_targets(
             ),
         });
     }
+    for target in &mut targets {
+        if previous_unchanged.contains(&target.beat) {
+            target.failures.push(DerivedFailure {
+                source: "no_progress",
+                evidence: format!(
+                    "the previous fixer round returned the {} beat unchanged",
+                    target.beat
+                ),
+                reason: "the previous round left this requested beat unchanged; rewrite it with \
+                         supported prose from the Dossier slice and do not return the current \
+                         beat text unchanged"
+                    .to_owned(),
+            });
+        }
+    }
     Ok(targets)
+}
+
+/// Derive a minimal per-beat slice from the merged dossier when the research hand-off carried no
+/// stored slice for an optional beat.
+///
+/// The slice is never empty: an absent optional slice with a usable `dossier_toml` gets the same
+/// deterministic claim selection `blog.beat_slices` uses (external source claims for
+/// `classical`/`action`, conveyor artefact claims for `evidence`, never the whole dossier) plus the
+/// claims the beat's own `{{claim:…}}` markers name; when no
+/// dossier is available or it carries no claim, the refusal is the typed `review_slice_missing`
+/// rather than an empty slice handed to the fixer.
+fn derive_review_slice(
+    beat: &str,
+    beat_text: &str,
+    dossier_toml: Option<&str>,
+) -> Result<(String, String), ActionError> {
+    let Some(toml) = dossier_toml.map(str::trim).filter(|text| !text.is_empty()) else {
+        return Err(bad(
+            "review_slice_missing",
+            format!(
+                "no per-beat slice was handed over for beat {beat:?} and no dossier_toml is \
+                 available to derive a minimal slice"
+            ),
+        ));
+    };
+    let dossier = conveyor_blog::Dossier::parse_toml(toml).map_err(|error| {
+        bad(
+            "review_slice_missing",
+            format!("the dossier_toml for beat {beat:?} is not a dossier: {error}"),
+        )
+    })?;
+    let ids = with_marker_claims(&dossier, &derived_claim_ids(&dossier, beat, &[]), beat_text);
+    if ids.is_empty() {
+        return Err(bad(
+            "review_slice_missing",
+            format!("the dossier_toml carries no claims to derive a slice for beat {beat:?}"),
+        ));
+    }
+    let sliced = slice(&dossier, &ids, Some(beat)).map_err(|error| {
+        bad(
+            "review_slice_missing",
+            format!("cannot derive a minimal slice for beat {beat:?}: {error}"),
+        )
+    })?;
+    let text = sliced.dossier.to_toml().map_err(|error| {
+        bad(
+            "review_slice_missing",
+            format!("cannot render the derived slice for beat {beat:?}: {error}"),
+        )
+    })?;
+    Ok((text, String::new()))
 }
 
 /// Read the minimal per-beat slice document and refuse a slice equal to the whole dossier.
 ///
 /// The four core beats are mandatory: a missing core slice is the typed `review_slice_missing`
-/// refusal. The optional beats (`classical`, `evidence`, `action`) may be absent from the research
-/// hand-off when the outline carried no claim ids for them; that is a typed empty slice
-/// (`dossier_slice` and `slice_document_id` empty), not a refusal. A present optional slice is
-/// loaded and whole-dossier-checked exactly like a core slice.
+/// refusal. The optional beats (`classical`, `evidence`, `action`) may be absent from an older
+/// research hand-off; the slice lookup then derives a non-empty minimal slice from `dossier_toml`
+/// (never an empty slice handed to the fixer), refusing `review_slice_missing` when no usable
+/// dossier is available. A present optional slice is loaded and whole-dossier-checked exactly like
+/// a core slice.
 async fn load_review_slice(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     beat: &str,
+    beat_text: &str,
     beat_slices: &std::collections::BTreeMap<String, String>,
     dossier_toml: Option<&str>,
 ) -> Result<(String, String), ActionError> {
@@ -5908,7 +6172,7 @@ async fn load_review_slice(
         && !conveyor_workflow::blog::CORE_BEATS.contains(&beat);
     let Some(slice_id) = beat_slices.get(beat).filter(|id| !id.trim().is_empty()) else {
         if optional {
-            return Ok((String::new(), String::new()));
+            return derive_review_slice(beat, beat_text, dossier_toml);
         }
         return Err(bad(
             "review_slice_missing",
@@ -5984,23 +6248,32 @@ async fn blog_review_target(
         input.check.as_ref(),
         &input.sections,
         input.dossier_toml.as_deref(),
+        &input.previous_unchanged,
     )?;
-    let mut targets = Vec::with_capacity(derived.len());
-    for target in derived {
-        let (dossier_slice, slice_document_id) = load_review_slice(
-            tx,
-            &ctx,
-            &target.beat,
-            &input.beat_slices,
-            input.dossier_toml.as_deref(),
-        )
-        .await?;
+    let budget = review_word_budget(
+        &input.sections,
+        input.contract.as_ref(),
+        input.vocabulary.as_ref(),
+        input.questions.as_deref(),
+    );
+    let target_count = derived.len();
+    let mut targets = Vec::with_capacity(target_count);
+    for (index, target) in derived.into_iter().enumerate() {
         let beat_text = input
             .sections
             .beats
             .get(&target.beat)
             .cloned()
             .unwrap_or_default();
+        let (dossier_slice, slice_document_id) = load_review_slice(
+            tx,
+            &ctx,
+            &target.beat,
+            &beat_text,
+            &input.beat_slices,
+            input.dossier_toml.as_deref(),
+        )
+        .await?;
         let failures: Vec<ReviewTargetFailure> = target
             .failures
             .iter()
@@ -6031,6 +6304,11 @@ async fn blog_review_target(
             reason,
             failures,
             failures_text,
+            removable_words: budget.map(|budget| budget.share(index, target_count)),
+            word_budget_text: budget.map_or_else(
+                || "not measured; remove no more than the failing sentences".to_owned(),
+                |budget| budget.instruction(index, target_count),
+            ),
         });
     }
     let first = targets.first().cloned().ok_or_else(|| {
@@ -7586,7 +7864,9 @@ async fn blog_contract_build(
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_object_or_text, unwrap_core, unwrap_cores};
+    use super::{
+        attempt_from_check, derive_review_slice, parse_object_or_text, unwrap_core, unwrap_cores,
+    };
     use serde::Deserialize;
     use serde_json::json;
 
@@ -7822,5 +8102,83 @@ mod tests {
         ];
         let refused = unwrap_cores(&conflict, Some(&seeds[..2])).expect_err("conflict refuses");
         assert_eq!(refused.errors[0].code, "core_identity_conflict");
+    }
+
+    fn recorded_review_run() -> serde_json::Value {
+        serde_json::from_str(include_str!(
+            "../../../blog/tests/fixtures/b023_review_run_01a2bb27.json"
+        ))
+        .expect("the recorded run fixture parses")
+    }
+
+    fn clean_check() -> conveyor_blog::CheckReport {
+        serde_json::from_value(json!({
+            "slug": "visual-management-visible-without-asking",
+            "ok": true,
+            "findings": [],
+            "evidence": {
+                "words": 1000, "sections": [], "first_40_words": "first",
+                "beats_present": [], "claim": "a claim", "generated": false
+            }
+        }))
+        .expect("a check report")
+    }
+
+    /// @verify=B023RUN3.10 — when the fact gate and the editor both fail, the recorded finding
+    /// carries both; a passing editor adds nothing and never clears the fact gate.
+    #[test]
+    fn a_failed_fact_gate_still_reports_the_editor_finding() {
+        let run = recorded_review_run();
+        let convergence = serde_json::from_value(run["round_3_convergence"].clone())
+            .expect("the recorded convergence");
+        for round in ["round_1", "round_3"] {
+            let verdict = &run["editor_verdicts"][round];
+            let attempt = attempt_from_check(&clean_check(), Some(verdict), Some(&convergence))
+                .expect("a recorded attempt");
+            let conveyor_blog::Attempt::StillFailing { finding, .. } = attempt else {
+                panic!("{round}: a failed fact gate never passes");
+            };
+            assert!(
+                finding.starts_with("the fact-verification gate failed 5 sentence(s)")
+                    && finding.contains("the editor also returned")
+                    && finding.contains("checklist row C5")
+                    && finding.contains(verdict["reason"].as_str().expect("a reason"))
+                    && finding.contains(verdict["quote"].as_str().expect("a quote")),
+                "{round}: {finding}"
+            );
+        }
+
+        let passing = json!({
+            "row": "transfer", "verdict": "pass", "quote": "A quote.", "reason": "named"
+        });
+        let attempt = attempt_from_check(&clean_check(), Some(&passing), Some(&convergence))
+            .expect("a recorded attempt");
+        let conveyor_blog::Attempt::StillFailing { finding, .. } = attempt else {
+            panic!("a passing editor never clears the fact gate");
+        };
+        assert!(!finding.contains("the editor also returned"), "{finding}");
+    }
+
+    /// @verify=B023RUN3.11 — the slice derived for the recorded `action` beat hands the fixer the
+    /// two conveyor claims the beat cites.
+    #[test]
+    fn the_derived_action_slice_includes_the_beats_marked_claims() {
+        let run = recorded_review_run();
+        let dossier = run["dossier_toml"].as_str().expect("the dossier");
+        let beat = run["action_beat"].as_str().expect("the action beat");
+        let (with_markers, _) =
+            derive_review_slice("action", beat, Some(dossier)).expect("the slice derives");
+        for id in [
+            "c85027da84a82",
+            "c280435d2d990",
+            "c7b72b7c1724e",
+            "c0900461daece",
+        ] {
+            assert!(with_markers.contains(id), "{id}: {with_markers}");
+        }
+        assert!(!with_markers.contains("c2757b08cdd33"), "{with_markers}");
+        let (without, _) =
+            derive_review_slice("action", "No marker.", Some(dossier)).expect("the slice derives");
+        assert!(!without.contains("c7b72b7c1724e"), "{without}");
     }
 }

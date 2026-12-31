@@ -804,7 +804,7 @@ async fn dispatch(
             dispatch_group_5(pool, config, tenant, kind, payload).await?
         }
         "publish.design" | "webhook.deliver" | "wip.pull" | "eval.run.tick" | "card.claim"
-        | "quality.score" | "benchmark.reap" | "youtube.upload" => {
+        | "quality.score" | "benchmark.reap" | "youtube.upload" | "tranche.advance" => {
             dispatch_group_6(pool, config, tenant, job_id, kind, payload).await?
         }
         "action_invocation.prune"
@@ -823,8 +823,8 @@ async fn dispatch(
                  quality.score, model.validate, copilot.turn.reap, copilot.proposal.sweep, \
                  copilot.proposal.execute, benchmark.run.poll, benchmark.reap, \
                  eval.case.run, eval.regrade, eval.grade, eval.run.tick, eval.reap, \
-                 document.purge, publish.design, procedure.ingest, youtube.upload and \
-                 memory.consolidate"
+                 document.purge, publish.design, procedure.ingest, youtube.upload, \
+                 tranche.advance and memory.consolidate"
             )));
         }
     }
@@ -1341,6 +1341,11 @@ async fn dispatch_group_6(
 ) -> Result<(), JobFailure> {
     let db = |error: sqlx::Error| JobFailure::retryable(format!("database: {error}"));
     match kind {
+        // C7 — the tranche/programme driver: start ready projects in the unique active tranche
+        // and request (never approve) its end-of-tranche review.
+        "tranche.advance" => {
+            crate::tranche_driver::run(pool, &config.app_key, tenant, payload).await?;
+        }
         // The console's Publish button: build the public pack and open the pack PR. The job
         // has one attempt (the action enqueues `max_attempts = 1`), so a failure after the PR is
         // opened is dead with the URL in `last_error`, never a second PR.
@@ -1549,7 +1554,11 @@ async fn run_execute(
     conveyor_actions::executor::execute_run(pool, tenant, app_key, run_id)
         .await
         .map_err(|failure| {
-            if failure.retryable {
+            if failure.deferred {
+                // A still-moving poll (a coding job, GitHub checks, a pull request or merge not
+                // listed yet): come back on the SAME attempt, spending none of the job's retries.
+                JobFailure::deferred(failure.detail, RETRY_AFTER)
+            } else if failure.retryable {
                 JobFailure::retryable(failure.detail)
             } else {
                 JobFailure::permanent(failure.detail)
@@ -3901,6 +3910,17 @@ fn step_target(envelope: &Envelope) -> Option<(Uuid, i32, i32)> {
     Some((run_id, position, attempt))
 }
 
+// The tick-level proof for #536. The unit tests above prove the budget arithmetic; only a real
+// tick proves the store call, the permit hand-off and the spawned task are wired together. The
+// module borrows the integration harness by `#[path]` — the same harness, from the same file,
+// that `crates/store/tests/jobs.rs` includes — so there is still one copy of it.
+#[cfg(test)]
+#[path = "../tests/common/mod.rs"]
+pub(crate) mod tick_test_db;
+
+// S7.2 / CD-5.3: the reap sweeps and the approval-expiry worker are terminal failure paths too;
+// an ask-bound run closed by either must answer the asking conversation in the same transaction.
+
 #[cfg(test)]
 mod bus_consumer_tests {
     use super::*;
@@ -3979,7 +3999,6 @@ mod bus_consumer_tests {
         assert!(!name.starts_with('-'), "{name}");
     }
 }
-
 #[cfg(test)]
 mod claim_batch_tests {
     use super::*;
@@ -4020,15 +4039,6 @@ mod claim_batch_tests {
         assert_eq!(semaphore.available_permits(), MAX_IN_FLIGHT_JOBS);
     }
 }
-
-// The tick-level proof for #536. The unit tests above prove the budget arithmetic; only a real
-// tick proves the store call, the permit hand-off and the spawned task are wired together. The
-// module borrows the integration harness by `#[path]` — the same harness, from the same file,
-// that `crates/store/tests/jobs.rs` includes — so there is still one copy of it.
-#[cfg(test)]
-#[path = "../tests/common/mod.rs"]
-pub(crate) mod tick_test_db;
-
 #[cfg(test)]
 mod tick_claim_tests {
     use super::tick_test_db as common;
@@ -4214,9 +4224,6 @@ mod tick_claim_tests {
         );
     }
 }
-
-// S7.2 / CD-5.3: the reap sweeps and the approval-expiry worker are terminal failure paths too;
-// an ask-bound run closed by either must answer the asking conversation in the same transaction.
 #[cfg(test)]
 mod ask_terminal_tests {
     use super::tick_test_db as common;

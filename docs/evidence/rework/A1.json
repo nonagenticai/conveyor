@@ -2,20 +2,11 @@
   "checks": [
     {
       "check": "project",
-      "description": "A1's live project row records the measured snapshot status (closed)",
-      "detail": "no published closure review for the project; no approved closure gate for the project",
+      "description": "A1's live project row records the measured snapshot status (active; reopened by the 2026-12-27 record reset)",
+      "detail": "project A1 is active",
       "id": "A1-project",
       "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_outputs",
-      "description": "the project's declared closure outputs are published",
-      "detail": "declared closure outputs are not published: closure-review",
-      "id": "A1-closure-outputs",
-      "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -23,15 +14,6 @@
       "description": "the Phase-G review cites a published standing delegation",
       "detail": "no Phase-G compliance review for the project's live contract",
       "id": "A1-review",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "no approved closure gate for the project",
-      "id": "A1-closure-gate",
       "kind": "snapshot",
       "result": "fail",
       "severity": "P0"
@@ -49,11 +31,11 @@
       "check": null,
       "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 40, \"acceptance target empty: docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md\"\nfor needle in (\"## 1. The live counts\", \"## 3. Role dispositions\", \"## 4. The first agent\u2192toolkit grant decision\",):\n    assert needle in t, \"acceptance target lacks \" + repr(needle) + \": \" + \"docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md\"\nprint(\"acceptance target present: docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md\")\n'",
       "description": "docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md records the live counts, the role dispositions and the first tool grant decision",
-      "detail": "exit 0",
+      "detail": "file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
       "exit": 0,
       "id": "A1-plan",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
       "stderr": "",
       "stdout": "acceptance target present: docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md\n"
@@ -69,45 +51,53 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "OK: self-test \u2014 16 forbidden fixtures red, the tree green\nOK: the agent wiring is decided, granted and prompted\nok: CG-1.1 every repository-touching process agent declares tools.call and carries the coding grant\nok: CNB-P2.2 process prose names implemented coding checks only\nok: SEEDCLEAN.2.1 fixtures and tests name only served model aliases\nok: R7 every conversational role agent declares surfaces.show under a seeded read grant\n"
+      "stdout": "OK: self-test \u2014 16 forbidden fixtures red, the tree green\nOK: the agent wiring is decided, granted and prompted\nok: CG-1.1 every repository-touching process agent declares tools.call and carries the coding grant\nok: CNB-P2.2 process prose names implemented coding checks only\nok: SEEDCLEAN.2.1 fixtures and tests name only served model aliases\nok: R7 every conversational role agent declares surfaces.show under a seeded read grant\nok: DFLIVE-1.2 a pending_live grant is allowed only while its published internal toolkit carries a dated serve-route receipt\n"
     },
     {
       "check": null,
-      "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'A1-project' did not pass; the gate check 'A1-closure-outputs' did not pass; the gate check 'A1-review' did not pass; the gate check 'A1-closure-gate' did not pass",
-      "id": "gate",
+      "description": "no file-shape or file-existence check discharges a behavioural gate",
+      "detail": "gate check(s) A1-plan are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
+      "id": "paperwork",
       "kind": "manifest",
       "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
-      "description": "a closed project must not carry a red acceptance manifest",
-      "detail": "the project is closed while its manifest is red",
-      "id": "closed-on-red",
-      "kind": "snapshot",
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'A1-review' did not pass; the gate check 'A1-plan' did not pass",
+      "id": "gate",
+      "kind": "manifest",
       "result": "fail",
       "severity": "P0"
     }
   ],
   "failures": [
-    "A1-project (P0): no published closure review for the project; no approved closure gate for the project",
-    "A1-closure-outputs (P0): declared closure outputs are not published: closure-review",
     "A1-review (P0): no Phase-G compliance review for the project's live contract",
-    "A1-closure-gate (P0): no approved closure gate for the project",
-    "gate (P0): the gate check 'A1-project' did not pass; the gate check 'A1-closure-outputs' did not pass; the gate check 'A1-review' did not pass; the gate check 'A1-closure-gate' did not pass",
-    "closed-on-red (P0): the project is closed on a red manifest"
+    "paperwork (P0): gate check(s) A1-plan are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
+    "A1-plan (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'A1-review' did not pass; the gate check 'A1-plan' did not pass"
   ],
   "gate": "role prompts, the first tool grant and the wiring report are delivered and measured. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check.",
-  "generated_at": "2026-12-20T17:33:24.051422+00:00",
+  "generated_at": "2026-12-28T18:51:45.725635+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/A1.toml",
   "name": "Agent layer capability record",
   "project": "A1",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-20T12:31:54.326933+00:00",
-    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

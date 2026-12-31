@@ -1,0 +1,230 @@
+{
+ "acceptance": [
+  {
+   "criterion": "Migration `0226` gives `model`, `strategy_set` and `campaign` tenant-composite scope anchors, `campaign.create` refuses any campaign not anchored to a tenant strategy set and a published course-of-action element while writing its trace link atomically, and `campaign.get|list` return the joins with derived lead counts.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3159 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU4.1, CU4.2, CU4.3, CU4.4, CU4.5, CU4.6, CU4.7, CU4.8) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3159.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3159\nGoal: Migration `0226` gives `model`, `strategy_set` and `campaign` tenant-composite scope anchors, `campaign.create` refuses any campaign not anchored to a tenant strategy set and a published course-of-action element while writing its trace link atomically, and `campaign.get|list` return the joins with derived lead counts.\nUnit: C-U4 \u00b7 Wave: 2 \u00b7 Project: ARCH-DATA \u00b7 Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU4.1 \u2014 bash scripts/ci/tests/arch_strategy_join.sh CU4.1\n- @verify=CU4.2 \u2014 bash scripts/ci/tests/arch_strategy_join.sh CU4.2\n- @verify=CU4.3 \u2014 bash scripts/ci/tests/arch_strategy_join.sh CU4.3\n- @verify=CU4.4 \u2014 bash scripts/ci/tests/arch_strategy_join.sh CU4.4\n- @verify=CU4.5 \u2014 bash scripts/ci/tests/arch_strategy_join.sh CU4.5\n- @verify=CU4.6 \u2014 bash scripts/ci/tests/arch_strategy_join.sh CU4.6\n- @verify=CU4.7 \u2014 bash scripts/ci/tests/arch_strategy_join.sh CU4.7\n- @verify=CU4.8 \u2014 bash scripts/ci/tests/arch_strategy_join.sh CU4.8\nDependencies (from issue contract):\n- blocked-by #3148: C-U2 \u2014 `trace_link` admits the `campaign` and `model_element` ends the atomic campaign \u2192 COA link writes through (`02 \u00a76` C-U4 depends C-U2; `03 \u00a74.4`)\n- blocked-by #3147: C-U1 \u2014 shares `crates/store/src/migrate.rs`, `data-entities.json` and `data-architecture.md`; file-sequenced (`UNITS.md` \u00a73; `06 \u00a76` shared files)\n- blocked-by #3151: C-U9 \u2014 the published programme Motivation/Strategy model core supplies the published COA element strict `campaign.create` validates (`02 \u00a76` C-U4; `04 \u00a79 MF-4`)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: carries R-17 (trace meta column) and the database-is-the-truth refactor; no ordering, this unit writes the `realises` edge without relying on the meta column",
+ "business_value": 8,
+ "card_id": "01a29284-8255-7147-b997-09ab4fea2587",
+ "created_at": "2026-12-20T08:16:16.664097Z",
+ "evidence": {
+  "evidence": {
+   "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+   "pr_number": 4338,
+   "scenarios": {
+    "ARCHBIZ.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.6": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "WALK-BROWSER.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    }
+   }
+  },
+  "schema": "work_package_acceptance/v1",
+  "status": "accepted",
+  "work_package_id": "01a29285-e0cc-769d-b293-afe50696f170"
+ },
+ "id": "01a29285-e0cc-769d-b293-afe50696f170",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3148",
+    "relation": "blocked-by",
+    "why": "C-U2 \u2014 `trace_link` admits the `campaign` and `model_element` ends the atomic campaign \u2192 COA link writes through (`02 \u00a76` C-U4 depends C-U2; `03 \u00a74.4`)"
+   },
+   {
+    "issue": "#3147",
+    "relation": "blocked-by",
+    "why": "C-U1 \u2014 shares `crates/store/src/migrate.rs`, `data-entities.json` and `data-architecture.md`; file-sequenced (`UNITS.md` \u00a73; `06 \u00a76` shared files)"
+   },
+   {
+    "issue": "#3151",
+    "relation": "blocked-by",
+    "why": "C-U9 \u2014 the published programme Motivation/Strategy model core supplies the published COA element strict `campaign.create` validates (`02 \u00a76` C-U4; `04 \u00a79 MF-4`)"
+   },
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3117",
+    "relation": "related",
+    "why": "carries R-17 (trace meta column) and the database-is-the-truth refactor; no ordering, this unit writes the `realises` edge without relying on the meta column"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3159",
+  "issues": [
+   "#3159"
+  ],
+  "milestone": "M2",
+  "primary_issue": "#3159",
+  "project_key": "ARCH-DATA",
+  "unit": "C-U4",
+  "verify_scenarios": [
+   "CU4.1",
+   "CU4.2",
+   "CU4.3",
+   "CU4.4",
+   "CU4.5",
+   "CU4.6",
+   "CU4.7",
+   "CU4.8"
+  ],
+  "wave": 2,
+  "wp_code": "P3.M2.1"
+ },
+ "parent_id": "01a29284-78d2-73d6-b727-2a622a92045f",
+ "position": 1.0,
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "risk_reduction": 5,
+ "status": "accepted",
+ "time_criticality": 6,
+ "title": "P3.M2.1 \u2014 C-U4 0226 join anchors, strict campaign.create and campaign.get|list (#3159)",
+ "updated_at": "2026-12-29T07:02:15.007100Z",
+ "version": 3,
+ "wsjf": 3.8
+}
+---ERR---

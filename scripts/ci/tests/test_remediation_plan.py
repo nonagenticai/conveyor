@@ -31,6 +31,7 @@ REQUIRED_DECISIONS = [
     *(f"OD-{n}" for n in range(33, 45)),
     "DEC-M3-DEFERRAL", "DEC-M7", "DEC-W1", "DEC-ASSET", "DEC-ORPHAN-WBS", "DEC-PROBES",
     *(f"ADR-0043-{n}" for n in range(1, 6)),
+    "OD-49",
 ]
 
 
@@ -63,9 +64,9 @@ def scenario_1() -> list[str]:
     gaps: list[str] = []
     gaps.extend(gaps_of(PLAN))
     projects = PLAN.get("projects") or []
-    ok(len(projects) == 85, f"projects count is {len(projects)}, expected 85", gaps)
+    ok(len(projects) == 86, f"projects count is {len(projects)}, expected 86", gaps)
     ok(sorted(e.get("key") for e in projects) == A2_TRACED,
-       "project keys are not exactly the 85 traced A2 projects", gaps)
+       "project keys are not exactly the 86 traced A2 projects", gaps)
     for entry in projects:
         key = entry.get("key")
         for field in ("outcome", "boundary", "capability", "architecture_contract",
@@ -201,15 +202,32 @@ def scenario_4() -> list[str]:
     wps = [n for n in nodes if n.get("kind") == "work_package"]
     phases = [n for n in nodes if n.get("kind") == "phase"]
     deliverables = [n for n in nodes if n.get("kind") == "deliverable"]
-    ok(len(phases) == 170, f"phases: {len(phases)}, expected 170", gaps)
-    ok(len(wps) == 310, f"work packages: {len(wps)}, expected 310", gaps)
-    ok(len(deliverables) == 85, f"deliverables: {len(deliverables)}, expected 85", gaps)
+    ok(len(phases) == 172, f"phases: {len(phases)}, expected 172", gaps)
+    ok(len(wps) == 321, f"work packages: {len(wps)}, expected 321", gaps)
+    ok(len(deliverables) == 86, f"deliverables: {len(deliverables)}, expected 86", gaps)
+    remed = [p for p in PLAN.get("projects") or [] if p.get("key") == "REMED"]
+    ok(len(remed) == 1 and remed[0].get("capability") == "C-04" and remed[0].get("tranche") == 0,
+       "REMED is not one tranche 0 project under C-04", gaps)
+    remed_wps = [n for n in wps if n.get("project_key") == "REMED"]
+    ok(len(remed_wps) == 11, f"REMED work packages: {len(remed_wps)}, expected 11", gaps)
     by_project_wp = collections.Counter(n.get("project_key") for n in wps)
     for key in A2_TRACED:
         ok(by_project_wp.get(key, 0) >= 1, f"{key}: no work_package", gaps)
+    unproven = {
+        p.get("key")
+        for p in PLAN.get("projects") or []
+        if p.get("scenario_status") == "no behavioural scenario yet"
+    }
+    declared_gaps = (PLAN.get("dispositions") or {}).get("behavioural_scenario_gaps") or {}
+    ok(declared_gaps.get("count") == len(unproven),
+       f"behavioural_scenario_gaps.count {declared_gaps.get('count')!r} != {len(unproven)} unproven projects", gaps)
     for node in wps:
         ok(len(node.get("requirements") or []) >= 1, f"{node.get('id')}: no requirement trace", gaps)
-        ok(len(node.get("scenarios") or []) >= 1, f"{node.get('id')}: no scenario trace", gaps)
+        if node.get("project_key") in unproven:
+            ok(not (node.get("scenarios") or []),
+               f"{node.get('id')}: project without a behavioural scenario carries a scenario trace", gaps)
+        else:
+            ok(len(node.get("scenarios") or []) >= 1, f"{node.get('id')}: no scenario trace", gaps)
     for key in EXPECTED_BENEFIT_PROJECTS:
         ok(any(d.get("project_key") == key for d in deliverables),
            f"benefit project {key} has no deliverable", gaps)
@@ -275,11 +293,11 @@ def scenario_5() -> list[str]:
 
 
 def scenario_6() -> list[str]:
-    """The 27 owner decisions are recorded decided 2026-12-27 with answer and date."""
+    """The 28 owner decisions are recorded decided 2026-12-27 with answer and date."""
     gaps: list[str] = []
     gaps.extend(gaps_of(PLAN))
     decisions = PLAN.get("owner_decisions") or []
-    ok(len(decisions) == 27, f"owner decisions: {len(decisions)}, expected 27", gaps)
+    ok(len(decisions) == 28, f"owner decisions: {len(decisions)}, expected 28", gaps)
     by_id = {d.get("id"): d for d in decisions}
     for did in REQUIRED_DECISIONS:
         ok(did in by_id, f"owner decision {did} missing", gaps)
@@ -296,6 +314,8 @@ def scenario_6() -> list[str]:
            f"OD-27 does not name {key}", gaps)
     ok(len(((by_id.get("DEC-ORPHAN-WBS") or {}).get("blocks") or {}).get("skeleton", [])) == 9,
        "DEC-ORPHAN-WBS does not name the 9 orphan phase nodes", gaps)
+    ok((by_id.get("OD-49") or {}).get("answer") == "Record the REMED project as an owner decision — REMED — Programme remediation, tranche 0, C-04, 11 work packages",
+       "OD-49 does not carry the recorded REMED owner answer", gaps)
     # negative fixture: an unknown owner-decision status and a decided decision with no answer
     bad = copy.deepcopy(PLAN)
     bad["owner_decisions"][0]["status"] = "done"
@@ -341,7 +361,7 @@ def scenario_7() -> list[str]:
             "| Untyped edges | 28 | 0 |",
             "| Tranche inversions | 0 | 0 |",
             "| Same-tranche edges | 6 | 0 |",
-            "| Projects with ≥1 work package | 12 | 85 |",
+            "| Projects with ≥1 work package | 12 | 86 |",
             "| Orphan WBS phases | 9 | 0 |",
             "| Claimed-status violation clusters | 3 | 0 |",
             "| Benefit projects without a deliverable | 6 | 0 |",

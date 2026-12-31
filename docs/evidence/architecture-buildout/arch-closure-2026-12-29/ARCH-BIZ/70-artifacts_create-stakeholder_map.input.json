@@ -1,0 +1,98 @@
+{
+ "artifact_kind": "matrix",
+ "artifact_type_id": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdd2-ff8d-7d06-859c-d35fb3459b3f",
+ "entries": [
+  {
+   "axis_a": "Architecture Board",
+   "axis_b": "C-02 capability and the ADM gate",
+   "position": 0,
+   "value": {
+    "engagement": "approve",
+    "influence": "high",
+    "interest": "high"
+   }
+  },
+  {
+   "axis_a": "programme architect",
+   "axis_b": "C-02 capability and the ADM gate",
+   "position": 1,
+   "value": {
+    "engagement": "consult",
+    "influence": "high",
+    "interest": "high"
+   }
+  },
+  {
+   "axis_a": "programme manager",
+   "axis_b": "WBS, baseline, registers and change control",
+   "position": 2,
+   "value": {
+    "engagement": "consult",
+    "influence": "high",
+    "interest": "high"
+   }
+  },
+  {
+   "axis_a": "PMO lead",
+   "axis_b": "WBS, baseline, registers and change control",
+   "position": 3,
+   "value": {
+    "engagement": "consult",
+    "influence": "medium",
+    "interest": "high"
+   }
+  },
+  {
+   "axis_a": "business analyst",
+   "axis_b": "brief, stories and acceptance criteria",
+   "position": 4,
+   "value": {
+    "engagement": "consult",
+    "influence": "medium",
+    "interest": "high"
+   }
+  },
+  {
+   "axis_a": "delivery sessions",
+   "axis_b": "the seven work packages",
+   "position": 5,
+   "value": {
+    "engagement": "inform",
+    "influence": "medium",
+    "interest": "medium"
+   }
+  },
+  {
+   "axis_a": "SRO",
+   "axis_b": "closure",
+   "position": 6,
+   "value": {
+    "engagement": "decide",
+    "influence": "high",
+    "interest": "high"
+   }
+  }
+ ],
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "purpose": "The stakeholders of ARCH-BIZ, their engagement and influence (project brief \u00a7Stakeholders).",
+ "scope": "ARCH-BIZ: 7 stakeholders",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "title": "ARCH-BIZ \u2014 Stakeholder Map"
+}

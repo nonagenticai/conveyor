@@ -1,0 +1,157 @@
+{
+  "items": [
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a2ab43-0582-73e5-b0be-5ca198b09169",
+      "artifact_version": 1,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "change_initiative": "T17 — Architecture buildout (conveyor#3151); ADM phase content live act",
+      "contract_id": null,
+      "document_id": "01a2ac6b-b482-7099-a338-dcd720dbaef7",
+      "id": "01a2ac6b-cb23-70cb-af8d-105dd2f4e7d1",
+      "meta": {
+        "viewpoint": "Value Stream"
+      },
+      "model_binding": "unbacked",
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "purpose": "Phase B value stream stages view binding: the DRAFT CONVEYOR-STRATEGY view view-value-stream-process, bound to the seeded value_stream_stages artifact_type_key by artefacts/value_stream_stages.json; prepared package content, not a live architecture_artifact.",
+      "reviewed_at": "2026-12-25T08:57:58.676001Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Phase B (Business Architecture), plateau HLD; seeded optional type value_stream_stages (diagram/b/hld); one view binding citing docs/architecture/conveyor-strategy/ and BUSINESS-VIEWPOINTS.md; ST-14 Sales stays deferred; no live row or publish claimed",
+      "stakeholders": [
+        "Architecture Board",
+        "Programme governance seats",
+        "Delivery teams and agent sessions"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Conveyor — Value Stream Stages (Phase B, HLD)",
+      "version": 2
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a2ab43-0581-7b17-9470-8438c985e01a",
+      "artifact_version": 1,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "change_initiative": "T17 — Architecture buildout (conveyor#3151); ADM phase content live act",
+      "contract_id": null,
+      "document_id": "01a2ac6b-70de-7594-b37b-68e91d979be1",
+      "id": "01a2ac6b-822e-7e03-bdd1-5b394368086c",
+      "meta": {
+        "viewpoint": "Functional Decomposition"
+      },
+      "model_binding": "unbacked",
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "purpose": "Phase B functional decomposition view binding: the DRAFT CONVEYOR-STRATEGY view view-functional-decomposition, bound to the seeded functional_decomposition artifact_type_key by artefacts/functional_decomposition.json; prepared package content, not a live architecture_artifact.",
+      "reviewed_at": "2026-12-25T08:57:39.628939Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Phase B (Business Architecture), plateau HLD; seeded optional type functional_decomposition (diagram/b/hld); one view binding citing docs/architecture/conveyor-strategy/ and BUSINESS-VIEWPOINTS.md; no live row or publish claimed",
+      "stakeholders": [
+        "Architecture Board",
+        "Programme governance seats",
+        "Delivery teams and agent sessions"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Conveyor — Functional Decomposition (Phase B, HLD)",
+      "version": 2
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a2ab43-0581-740c-b8b5-c675fff41128",
+      "artifact_version": 1,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "change_initiative": "T17 — Architecture buildout (conveyor#3151); ADM phase content live act",
+      "contract_id": null,
+      "document_id": "01a2ac6b-2af1-70cb-9972-53a96005f4f2",
+      "id": "01a2ac6b-3c66-7bcf-b920-7f5e6453b8a9",
+      "meta": {
+        "viewpoint": "Business Footprint"
+      },
+      "model_binding": "unbacked",
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "purpose": "Phase B business footprint view bindings: the DRAFT CONVEYOR-STRATEGY views view-business-footprint and view-actor-role-process, both bound to the seeded business_footprint artifact_type_key by artefacts/business_footprint.json and artefacts/actor_role_process.json; prepared package content, not a live architecture_artifact.",
+      "reviewed_at": "2026-12-25T08:57:22.029320Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Phase B (Business Architecture), plateau HLD; seeded optional type business_footprint (diagram/b/hld); two view bindings citing docs/architecture/conveyor-strategy/ and BUSINESS-VIEWPOINTS.md; no live row or publish claimed",
+      "stakeholders": [
+        "Architecture Board",
+        "Programme governance seats",
+        "Delivery teams and agent sessions"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Conveyor — Business Footprint (Phase B, HLD)",
+      "version": 2
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a1f2c1-1456-7505-bb5b-5b8656aa8a1b",
+      "artifact_version": 1,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "change_initiative": "T17 — Architecture buildout (conveyor#3151); ADM phase content live act",
+      "contract_id": null,
+      "document_id": "01a2ac6a-e5a9-7107-b2e8-b129fd09abca",
+      "id": "01a2ac6a-f663-793b-9315-e2577f130dbf",
+      "meta": {
+        "viewpoint": "Capability Map"
+      },
+      "model_binding": "unbacked",
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "purpose": "Phase B business capability map: the 21 active canonical capabilities C-01…C-10 and C-12…C-22 (C-11 Sales DEFERRED and excluded) over the 7 canonical domains with their realizing business functions and business services, sourced from BUSINESS-ARCHITECTURE.md §4, §6, §7 and BUSINESS-VIEWPOINTS.md (a); the DRAFT CONVEYOR-STRATEGY model view view-business-capability-map is the authored companion; prepared package content, not a live architecture_artifact.",
+      "reviewed_at": "2026-12-25T08:57:04.967640Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Phase B (Business Architecture), plateau HLD; seeded mandatory type business_capability_map (diagram/b/hld); 21 active capability entries; the Phase B model docs/architecture/conveyor-strategy/ stays an offline DRAFT (164 elements / 318 relationships / 5 views); no live row, approval or publish claimed",
+      "stakeholders": [
+        "Architecture Board",
+        "Programme governance seats",
+        "Delivery teams and agent sessions"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Conveyor — Business Capability Map (Phase B, HLD)",
+      "version": 2
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a2219e-133b-779d-8676-764b385c8085",
+      "artifact_version": 1,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "change_initiative": "T17 — Architecture buildout (conveyor#3151); ADM phase content live act",
+      "contract_id": null,
+      "document_id": "01a2ab4e-18eb-76cf-bbf0-e6274cdce779",
+      "id": "01a2ab4e-2e80-7f56-b458-6ebe592b8ca8",
+      "meta": {},
+      "model_binding": "unbacked",
+      "phase_code": "f",
+      "plateau": "hld",
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "purpose": "The Phase F implementation and migration plan for conveyor's own architecture practice: the as-is to to-be evolution phases 0–4 and the 14 canonical delivery units in waves 1–4, the measured migration files that realise them, and the programme, tranche and project plateau roadmap.",
+      "reviewed_at": "2026-12-25T03:46:01.449002Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Phase F (Migration Planning), plateau HLD; the conveyor repository and package as at 2026-12-22; prepared package content, not a live architecture_artifact; every unsourced cell is GAP",
+      "stakeholders": [
+        "Architecture Board",
+        "Programme governance seats",
+        "Delivery teams and agent sessions"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Conveyor — Implementation and Migration Plan (Phase F, HLD)",
+      "version": 2
+    }
+  ]
+}

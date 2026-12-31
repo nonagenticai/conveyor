@@ -1,0 +1,51 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "ARCH-PRINCIPLES",
+  "snapshot": {
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+  },
+  "runs": [
+    {
+      "id": "ARCHPRINCIPLES.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.1",
+      "scenario_keys": [
+        "ARCHPRINCIPLES.1"
+      ]
+    },
+    {
+      "id": "ARCHPRINCIPLES.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.2",
+      "scenario_keys": [
+        "ARCHPRINCIPLES.2"
+      ]
+    },
+    {
+      "id": "ARCHPRINCIPLES.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.3",
+      "scenario_keys": [
+        "ARCHPRINCIPLES.3"
+      ]
+    },
+    {
+      "id": "ARCHPRINCIPLES.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.4",
+      "scenario_keys": [
+        "ARCHPRINCIPLES.4"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-29T07:29:43Z",
+  "source_sha": "1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11",
+  "scenario_files": {
+    "acceptance/programme/ARCH-PRINCIPLES.toml": "sha256:b5029b5958b9bb88cc7d2ecb2c6f33027f657c28bb8e9b7239a3b6733c783243",
+    "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:216db7949aa58d9f31bad802a4e76b87775db4357ce17c3658b0e4b49437e5e9"
+  }
+}

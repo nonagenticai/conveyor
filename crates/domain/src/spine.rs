@@ -192,6 +192,31 @@ pub enum PlanError {
     /// A project cannot depend on itself.
     #[error("a project cannot depend on itself")]
     SelfDependency,
+    /// A WBS node cannot depend on itself.
+    #[error("a WBS node cannot depend on itself")]
+    WbsSelfDependency,
+    /// A WBS dependency edge would close a cycle.
+    #[error("the WBS dependency {from} -> {to} would close a cycle")]
+    WbsDependencyCycle {
+        /// The edge's source node.
+        from: Uuid,
+        /// The edge's target node.
+        to: Uuid,
+    },
+    /// A WBS dependency edge names a node that is not in this tenant's WBS.
+    #[error("WBS node {node} is not in this tenant's WBS")]
+    WbsDependencyUnresolved {
+        /// The missing node.
+        node: Uuid,
+    },
+    /// A WBS dependency edge was named twice in the same set.
+    #[error("the WBS dependency {to} ({kind}) is named more than once")]
+    WbsDependencyDuplicate {
+        /// The repeated prerequisite.
+        to: Uuid,
+        /// The repeated edge kind.
+        kind: String,
+    },
     /// A benefit dependency would close a cycle.
     #[error("the benefit dependency {from} -> {to} would close a cycle")]
     BenefitDependencyCycle {
@@ -255,8 +280,11 @@ pub enum PlanError {
         /// The approval the caller cited.
         approval_id: Uuid,
     },
-    /// Only a closed or authorised tranche can be reopened.
-    #[error("the tranche is {state}; only a closed or authorised tranche can be reopened")]
+    /// Only a closed or authorised tranche, or a planned genesis tranche being authorised, can
+    /// be reopened.
+    #[error(
+        "the tranche is {state}; only a closed or authorised tranche (or a planned genesis tranche being authorised) can be reopened"
+    )]
     TrancheNotReopenable {
         /// The state the row carries.
         state: String,

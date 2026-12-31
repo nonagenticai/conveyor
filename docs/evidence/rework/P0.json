@@ -32,15 +32,6 @@
       "stdout": ""
     },
     {
-      "check": "closure_outputs",
-      "description": "the declared closure outputs are declared and published",
-      "detail": "2 closure outputs published",
-      "id": "P0-closure-outputs",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
       "detail": "contract 01a2800d-66b0-7f9d-9681-d975ced7f458 approved by board decision 01a2800d-ab90-7a41-ae13-e7b2c9d1d0b0 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
@@ -54,15 +45,6 @@
       "description": "the Phase-G review cites a published standing delegation",
       "detail": "review 01a2800d-f954-7b26-bc84-89bf4f56b96b (compliant) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa",
       "id": "P0-review",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda decided by a distinct approver",
-      "id": "P0-closure-gate",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -97,19 +79,19 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b634-1293-7987-a586-eca21a9ac925: every value input is zero, 01a2b634-12ad-7ad6-b8d7-f4ee0ae44436: every value input is zero, 01a2b634-12c7-799d-b6ca-c7d194c195a9: every value input is zero, 01a2b634-12e1-7058-9966-37c1944168bb: every value input is zero, 01a2b634-12fc-7a81-be4a-5c884609854e: every value input is zero, 01a2b634-1317-7606-b013-b3e99810e06b: every value input is zero, 01a2b634-1339-7b66-869d-8611e920cc1d: every value input is zero, 01a2b634-1356-79bf-96ba-2c8a8fb787f6: every value input is zero, 01a2b634-1370-750b-bc9a-8a611fad780f: every value input is zero",
       "id": "P0-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "detail": "no accepted deliverable to demo",
       "id": "P0-demo-credits",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -151,7 +133,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-safe-epic-p0:P0",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0",
       "id": "P0-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -160,7 +142,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): std-safe-epic-p0:P0 (P1), seed_live_drift:P0 (P1)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:P0 (P1)",
       "id": "P0-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -169,6 +151,55 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-p0-definition-set-gate.py --self-test",
+      "content": {
+        "check_id": "P0-definition-set-gate",
+        "exit": 0,
+        "filters": [
+          "scripts/check-output-standard.py::validate",
+          "scripts/ci/tests/msp_definition_set.sh::@verify=U3.1",
+          "scripts/ci/tests/check-p0-live-evidence.sh::@verify=p0-principle-apply",
+          "crates/store/tests/seed_programme_definition.rs::a_fresh_tenant_seeds_its_msp_definition",
+          "scripts/verify-project.py::check_project_baseline",
+          "crates/actions/tests/spine_gates.rs::a_gate_with_evidence_opens",
+          "crates/actions/tests/spine_gates.rs::an_evidence_less_gate_is_refused",
+          "scripts/verify-project.py::check_closure_gate",
+          "scripts/verify-project.py::check_closure_outputs",
+          "crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds",
+          "crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close",
+          "crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused"
+        ],
+        "output_digest": "sha256:5048e4044433c20771a078992c0d53f8fcd29c8854d46fdb1a871b3fd825b5fd",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-p0-definition-set-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/closure_gate.rs": "sha256:b5a938ab7a41753e87487d2e95da163a0fa20197c87699215786126aff1eebb4",
+          "crates/actions/tests/spine_gates.rs": "sha256:205be1ca6b8f9e903017412c4e392fd85b92ad3a3cc06670d7ea52067b0d3f24",
+          "crates/store/tests/seed_programme_definition.rs": "sha256:81fcc2e9bb10c0226c9a69ed2607d567f002950aade41abb064c4b0613778840",
+          "scripts/check-output-standard.py": "sha256:9f0868f0ad802a997de18d03e18daa80f3f6c07a5dcc3b57cdee6d786707cfc2",
+          "scripts/ci/tests/check-p0-live-evidence.sh": "sha256:75abe57bd097fff2afdfb83face75c9331544cf8537db2ca4e9e5853cfd783cd",
+          "scripts/ci/tests/msp_definition_set.sh": "sha256:64fec54d1eaf640a44cc93d48b6287356c59041e21ab74d3893ef1234cf2f50f",
+          "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63"
+        },
+        "tests_passed": [
+          "scripts/check-output-standard.py::validate",
+          "scripts/ci/tests/msp_definition_set.sh::@verify=U3.1",
+          "scripts/ci/tests/check-p0-live-evidence.sh::@verify=p0-principle-apply",
+          "crates/store/tests/seed_programme_definition.rs::a_fresh_tenant_seeds_its_msp_definition",
+          "scripts/verify-project.py::check_project_baseline",
+          "crates/actions/tests/spine_gates.rs::a_gate_with_evidence_opens",
+          "crates/actions/tests/spine_gates.rs::an_evidence_less_gate_is_refused",
+          "scripts/verify-project.py::check_closure_gate",
+          "scripts/verify-project.py::check_closure_outputs",
+          "crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds",
+          "crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close",
+          "crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused"
+        ]
+      },
       "description": "the declared P0 gate is discharged clause by clause: the definition set is published (every p0-class category published with a page, the output standard and pinned MSP definition-set and P0 live-evidence scenarios exit 0, the named seed test pinned), the charter and scope baseline are approved (approved charter gate with an approved charter asset, frozen scope baseline approved by a distinct approver, named approval-gate tests pinned), and the closure review and close gate are recorded (approved closure gate decided by a distinct approver, closure asset present, closure outputs published substantively, named closure tests pinned)",
       "detail": "exit 0",
       "exit": 0,
@@ -177,12 +208,34 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "p0-definition-set-gate: 3 clauses and 12 named checks are mapped and bound; 38 definition-set categories, 201 published P0 outputs; charter asset 01a1fbb1-430f-78ff-a9ae-956f7759a67d approved gate, scope baseline 01a1fbb1-b05c-76b6-a5ac-7186fb859dcc approved by distinct approver; closure gate 01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda recorded with closure outputs published\n"
+      "stdout": "p0-definition-set-gate: 3 clauses and 12 named checks are mapped and bound; 38 definition-set categories, 211 published P0 outputs; charter asset 01a1fbb1-430f-78ff-a9ae-956f7759a67d approved gate, scope baseline 01a1fbb1-b05c-76b6-a5ac-7186fb859dcc approved by distinct approver; closure gate 01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda recorded with closure outputs published\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/p0_programme_definition_proof.sh",
+      "description": "the P0 behavioural scenarios execute at HEAD through the offline proof harness (P0.1-P0.3)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "P0-scenario-proof",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok P0.1 the declared gate is discharged by an executable capability check \u2014 scripts/ci/tests/test_audit_p0.py DeclaredGateTests passed\nok: P0.1\nok P0.2 every closure output names its real gate and commit \u2014 scripts/ci/tests/test_audit_p0.py OutputProvenanceTests passed\nok: P0.2\nok P0.3 the live status is corrected to the measured state \u2014 scripts/ci/tests/test_audit_p0.py StatusTruthTests passed\nok: P0.3\np0_programme_definition_proof: all 3 scenarios ok\n"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every P0 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 58c3504e49bac0a2c2c319685af42099c5f0515c for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for P0.1, P0.2, P0.3",
+      "id": "P0-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass",
+      "detail": "the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -190,21 +243,23 @@
     }
   ],
   "failures": [
-    "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-p0:P0",
-    "P0-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-p0:P0 (P1), seed_live_drift:P0 (P1)",
-    "gate (P0): the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass"
+    "P0-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-1293-7987-a586-eca21a9ac925: every value input is zero, 01a2b634-12ad-7ad6-b8d7-f4ee0ae44436: every value input is zero, 01a2b634-12c7-799d-b6ca-c7d194c195a9: every value input is zero, 01a2b634-12e1-7058-9966-37c1944168bb: every value input is zero, 01a2b634-12fc-7a81-be4a-5c884609854e: every value input is zero, 01a2b634-1317-7606-b013-b3e99810e06b: every value input is zero, 01a2b634-1339-7b66-869d-8611e920cc1d: every value input is zero, 01a2b634-1356-79bf-96ba-2c8a8fb787f6: every value input is zero, 01a2b634-1370-750b-bc9a-8a611fad780f: every value input is zero",
+    "P0-demo-credits (P0): no accepted deliverable to demo",
+    "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0",
+    "P0-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:P0 (P1)",
+    "gate (P0): the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass"
   ],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-16T18:48:21.325220+00:00",
+  "generated_at": "2026-12-29T07:49:06.623508+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
   "project": "P0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
-    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

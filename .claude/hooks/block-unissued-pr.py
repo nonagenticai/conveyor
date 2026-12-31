@@ -1,17 +1,27 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: deny `gh pr create` in conveyor unless it is an issue PR.
+"""PreToolUse hook: deny `gh pr create` in conveyor unless it is an issue or work-package PR.
 
 The delivery protocol (docs/plans/03-DELIVERY.md § The PR — exactly one) says: the PR head is
 `issue/<n>-<slug>` and the body carries `Closes #<n>`. Measured 2026-11-11: PR #35/#36 were opened
 from `lane/*` with no issue and no closing reference — two PRs and two CI runs for one commit, and
 the queue could not see the work.
 
+ADR 0043 (`docs/decisions/0043-work-package-pr-lineage.md`) adds the work-package path from
+2026-12-27: a work-package PR has head `wp/<project-key>-<wp8>-<slug>` (`wp8` = the first 8 hex
+characters of the WBS work_package node UUID) and closes its work-package anchor issue — the
+issue carrying `work-package` + `wp:<uuid>` labels — with `Closes #<anchor>`, plus one
+`Closes #<task>` per task issue. A task issue (`task` label) never owns a PR. The legacy
+`issue/<n>-<slug>` head keeps its rules for grandfathered in-flight work.
+
 DENIED in this repo:
-  * a head branch that does not match `issue/<n>-<slug>`,
+  * a head branch that matches neither `issue/<n>-<slug>` nor
+    `wp/<project-key>-<wp8>-<slug>`,
   * a body with no `Closes`/`Fixes`/`Resolves #<n>`,
   * a body that does not carry the four delivery-contract headings `scripts/ci/pr_contract.py`
     reads — `User story`, `Acceptance criteria` (or `Parts and acceptance criteria`),
-    `Definition of ready`, `Definition of done`.
+    `Definition of ready`, `Definition of done`,
+  * a task issue owning a PR (`task_pr_forbidden`), and a `wp/` head closing no work-package
+    anchor issue (or an anchor that does not match the branch's project key / wp8).
 
 ADR 0044 (`docs/decisions/0044-hierarchical-branch-merge-ci.md`) layers the branch hierarchy on
 top from 2026-12-27: `main` <- `tranche/<n>-<slug>` <- `project/<KEY>` <- `wp/<project-key>-<wp8>-<slug>`
@@ -20,6 +30,13 @@ top from 2026-12-27: `main` <- `tranche/<n>-<slug>` <- `project/<KEY>` <- `wp/<p
 targets `main` and carries `Rolls-up: tranche <n>`; a `task/...` branch and any wrong base are
 refused (`wrong_base`, `task_branch_forbidden`, `rollup_marker_missing`). The legacy
 `issue/<n>-<slug>` head still targets `main`.
+
+Owner direction 2026-12-28 (`project = one PR`): a second open PR for the same project is
+refused `duplicate_work_package_pr` before the PR is opened. A `project/<KEY>` or
+`wp/<KEY>-...` head names its project through the branch; a transitional `issue/<anchor>-<slug>`
+head names it through the anchor issue's project-key label (`<KEY>` or `project:<KEY>`). The
+open-PR list is `gh pr list --state open` (10 s timeout, fail open) or the `CONVEYOR_PR_OPEN_PRS_JSON`
+test pin; `CONVEYOR_PR_ISSUES_JSON` alone runs the hook offline with an empty open-PR list.
 
 The heading rule is measured 2026-12-12: seven PRs (#2332, #2349, #2350, #2351, #2355, #2366,
 #2370) red on `pr-contract` for a body missing those sections while the advisory PR template
@@ -59,10 +76,13 @@ from typing import NoReturn
 
 REPO = "nonagenticai/conveyor"
 HEAD_RE = re.compile(r"^issue/[0-9]+-.+")
-# The ADR 0044 hierarchy shapes (mirrors scripts/ci/branch_model.py:parse_branch).
+# The work-package head shape of ADR 0043: `wp/<project-key>-<wp8>-<slug>` where wp8 is the
+# first 8 hex characters of the WBS work_package node UUID. Mirrors
+# `scripts/ci/work_package_lineage.py:WP_BRANCH_RE` (the canonical parser).
 WP_HEAD_RE = re.compile(
     r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
 )
+# The ADR 0044 hierarchy shapes (mirrors scripts/ci/branch_model.py:parse_branch).
 PROJECT_HEAD_RE = re.compile(r"^project/(?P<key>[A-Za-z0-9][A-Za-z0-9._-]*)$")
 TRANCHE_HEAD_RE = re.compile(r"^tranche/(?P<number>\d+)-(?P<slug>[a-z0-9][a-z0-9-]*)$")
 TASK_HEAD_RE = re.compile(r"^tasks?/")
@@ -70,6 +90,14 @@ ROLLUP_RE = re.compile(
     r"(?im)^\s*rolls-up:\s*(?P<kind>project|tranche)\s+(?P<value>[A-Za-z0-9._-]+)\s*$"
 )
 DEFAULT_BASE = "main"
+# The documented test/emergency pin for the issue-label lookup: a JSON object mapping the issue
+# number (string) to `{"labels": [...], "state": "OPEN"}`. Set, the hook never calls `gh`.
+ISSUES_PIN_ENV = "CONVEYOR_PR_ISSUES_JSON"
+# The documented test pin for the open-PR lookup (owner direction 2026-12-28, one project = one
+# PR): a JSON array of open PRs `[{"number": N, "head_ref": "project/<KEY>", ...}]` (or objects
+# in `gh pr list` shape with `headRefName`). When only `CONVEYOR_PR_ISSUES_JSON` is set (the
+# offline hook-test pin) the open-PR list is read as empty so the suite never calls `gh`.
+OPEN_PRS_PIN_ENV = "CONVEYOR_PR_OPEN_PRS_JSON"
 CLOSES_RE = re.compile(r"(?i)\b(?:closes|fixes|resolves)\s*:?\s*#\d+\b")
 # Every issue the body CLOSES, captured. A consolidation lane closes several issues legitimately
 # (measured: PR #3266 closes six), so the declared unit is a SET, not the first match.
@@ -492,6 +520,353 @@ def declared_issues(body: str) -> set[str]:
     return {match.group(1) for match in CLOSES_NUM_RE.finditer(body or "")}
 
 
+def _issue_labels(number: int) -> dict | None:
+    """`{"labels": [...], "state": ...}` for issue `number`, or None when unreadable.
+
+    `CONVEYOR_PR_ISSUES_JSON` is the documented test/emergency pin: a JSON object mapping the
+    issue number (string) to `{"labels": [...], "state": "OPEN"}`. Otherwise `gh issue view` is
+    read with a 10 s timeout. Any failure returns None and the caller fails open: the hook must
+    never block every PR on a network hiccup, and the required `checks` context owns the
+    server-side verdict.
+    """
+    pinned = os.environ.get(ISSUES_PIN_ENV, "").strip()
+    if pinned:
+        try:
+            data = json.loads(pinned)
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(data, dict):
+            return None
+        raw = data.get(str(number))
+        if not isinstance(raw, dict):
+            return None
+        labels = raw.get("labels") or []
+        state = str(raw.get("state") or "OPEN").upper()
+    else:
+        try:
+            out = subprocess.run(
+                [
+                    "gh", "issue", "view", str(number), "--repo", REPO,
+                    "--json", "number,labels,state",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if out.returncode != 0:
+            return None
+        try:
+            raw = json.loads(out.stdout or "")
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(raw, dict):
+            return None
+        labels = raw.get("labels") or []
+        state = str(raw.get("state") or "OPEN").upper()
+    names: list[str] = []
+    for label in labels:
+        name = label.get("name") if isinstance(label, dict) else label
+        if isinstance(name, str) and name.strip():
+            names.append(name.strip())
+    return {"labels": names, "state": state}
+
+
+def _open_prs() -> list[dict] | None:
+    """Other open PRs in this repository (`number`, `head_ref`), or None when unreadable.
+
+    `CONVEYOR_PR_OPEN_PRS_JSON` is the documented test pin. When it is unset but
+    `CONVEYOR_PR_ISSUES_JSON` is set, the hook is running offline and returns an empty list.
+    Otherwise `gh pr list --state open` is read with a 10 s timeout; any failure returns None
+    and the caller fails open, exactly like `_issue_labels`.
+    """
+    pinned = os.environ.get(OPEN_PRS_PIN_ENV, "").strip()
+    if pinned:
+        try:
+            data = json.loads(pinned)
+        except json.JSONDecodeError:
+            return None
+        if isinstance(data, dict):
+            data = data.get("pull_requests")
+        if not isinstance(data, list):
+            return None
+        return [row for row in data if isinstance(row, dict)]
+    if os.environ.get(ISSUES_PIN_ENV, "").strip():
+        return []  # the issue pin runs the hook offline; no live gh lookup
+    try:
+        out = subprocess.run(
+            [
+                "gh", "pr", "list", "--repo", REPO, "--state", "open",
+                "--limit", "200", "--json", "number,headRefName,baseRefName,labels",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    try:
+        data = json.loads(out.stdout or "[]")
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, list):
+        return None
+    rows: list[dict] = []
+    for row in data:
+        if not isinstance(row, dict):
+            continue
+        rows.append(
+            {
+                "number": row.get("number"),
+                "head_ref": row.get("headRefName") or row.get("head_ref") or row.get("head"),
+                "labels": row.get("labels") or [],
+            }
+        )
+    return rows
+
+
+def _head_project_key(head: str) -> str | None:
+    """The project key a head branch names (`project/<KEY>` or `wp/<KEY>-…`), else None."""
+    wp_head = WP_HEAD_RE.match(head or "")
+    if wp_head is not None:
+        return wp_head.group("project")
+    project_head = PROJECT_HEAD_RE.match(head or "")
+    if project_head is not None:
+        return project_head.group("key")
+    return None
+
+
+def _row_labels(row: dict) -> set[str]:
+    names: set[str] = set()
+    for label in row.get("labels") or []:
+        name = label.get("name") if isinstance(label, dict) else label
+        if isinstance(name, str) and name.strip():
+            names.add(name.strip().lower())
+    return names
+
+
+def _is_tranche_label(name: str) -> bool:
+    """Whether a label looks like a tranche label `T<n>` (also a possible project key)."""
+    return bool(re.fullmatch(r"T\d+", name, re.IGNORECASE))
+
+
+def _row_matches_project(row: dict, key: str) -> bool:
+    """Whether an open PR row belongs to project `key` (head shape, labels or anchor issue).
+
+    A bare `T<n>` label is the tranche label on a unit issue (not a project key); it matches a
+    project key only on a work-package anchor (`work-package` + `wp:` labels) or explicit
+    `project:<KEY>` label.
+    """
+    other_head = str(row.get("head_ref") or row.get("headRefName") or row.get("head") or "")
+    other_key = _head_project_key(other_head)
+    if other_key is not None:
+        return other_key.lower() == key.lower()
+    names = _row_labels(row)
+    if f"project:{key}".lower() in names:
+        return True
+    if key.lower() in names and not (_is_tranche_label(key) and "work-package" not in names):
+        return True
+    legacy = re.match(r"^issue/([0-9]+)-", other_head)
+    if legacy is not None:
+        info = _issue_labels(int(legacy.group(1)))
+        if info is not None:
+            issue_names = {name.lower() for name in info["labels"]}
+            if f"project:{key}".lower() in issue_names:
+                return True
+            if key.lower() in issue_names:
+                if _is_tranche_label(key) and not _is_anchor_labels(issue_names):
+                    return False
+                return True
+    return False
+
+
+GENERIC_ISSUE_LABELS = frozenset(
+    {
+        "work-package",
+        "task",
+        "unit",
+        "bug",
+        "enhancement",
+        "documentation",
+        "question",
+        "blocked",
+        "ready",
+        "not-ready",
+    }
+)
+
+
+def _is_anchor_labels(names: set[str]) -> bool:
+    """Whether a lowercased issue label set is a work-package anchor (`work-package` + `wp:…`)."""
+    return "work-package" in names and any(name.startswith("wp:") for name in names)
+
+
+def _shared_project_labels(own: set[str], other: set[str]) -> list[str]:
+    """Project keys two issue label sets share: `project:<KEY>` pairs or a bare shared key."""
+    keys: list[str] = []
+    own_prefixed = {name.split(":", 1)[1] for name in own if name.startswith("project:")}
+    other_prefixed = {name.split(":", 1)[1] for name in other if name.startswith("project:")}
+    for key in sorted(own_prefixed & other_prefixed):
+        if key and key not in keys:
+            keys.append(key)
+    for name in sorted(own & other):
+        if ":" in name or name in GENERIC_ISSUE_LABELS or _is_tranche_label(name):
+            continue
+        if name not in keys:
+            keys.append(name)
+    return keys
+
+
+def _duplicate_project_denial(head: str, key: str, row: dict, other_head: str) -> str:
+    return (
+        f"PR denied: project `{key}` already has an open PR (#{row.get('number')}, head "
+        f"`{other_head}`) — one project = one PR (owner direction 2026-12-28) "
+        "(`duplicate_work_package_pr`).\n"
+        "The delivery unit is the project: add the commits to the project's one PR "
+        "(`project/<KEY>` -> `tranche/<n>-<slug>`) and resume it; a work package is a commit "
+        "or nested `task` issue inside that PR, never its own PR.\n"
+        "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+        "Full catalog: the `conveyor-refusals` skill."
+    )
+
+
+def _project_multiplicity_denial(head: str) -> str | None:
+    """Refuse a second open PR for the same project (`duplicate_work_package_pr`), or None.
+
+    Owner direction 2026-12-28: one project = one PR. A `project/<KEY>` or `wp/<KEY>-…` head
+    names its project through the branch; a transitional `issue/<anchor>-<slug>` head names it
+    through the anchor issue's project-key label (`<KEY>` or `project:<KEY>`). The open-PR list
+    is read once; an unreadable list fails open (the required `checks` context owns the verdict).
+    """
+    key = _head_project_key(head)
+    legacy = re.match(r"^issue/([0-9]+)-", head or "")
+    if key is None and legacy is None:
+        return None
+    rows = _open_prs()
+    if not rows:
+        return None
+    if key is not None:
+        for row in rows:
+            if _row_matches_project(row, key):
+                other_head = str(
+                    row.get("head_ref") or row.get("headRefName") or row.get("head") or ""
+                )
+                return _duplicate_project_denial(head, key, row, other_head)
+        return None
+    info = _issue_labels(int(legacy.group(1)))
+    if info is None:
+        return None
+    names = {name.lower() for name in info["labels"]}
+    own_anchor = _is_anchor_labels(names)
+    for row in rows:
+        other_head = str(row.get("head_ref") or row.get("headRefName") or row.get("head") or "")
+        other_key = _head_project_key(other_head)
+        if other_key:
+            match = other_key.lower() in names or f"project:{other_key}".lower() in names
+            if match and _is_tranche_label(other_key) and not own_anchor:
+                match = False  # T<n> on a non-anchor issue is the tranche label
+            if match:
+                return _duplicate_project_denial(head, other_key, row, other_head)
+        other_legacy = re.match(r"^issue/([0-9]+)-", other_head)
+        if other_legacy is not None:
+            other_info = _issue_labels(int(other_legacy.group(1)))
+            if other_info is not None:
+                other_names = {name.lower() for name in other_info["labels"]}
+                # Transitional anchor lanes are accepted side by side until the project PR
+                # path is wired (03-DELIVERY § hierarchy).
+                if own_anchor and _is_anchor_labels(other_names):
+                    continue
+                shared = _shared_project_labels(names, other_names)
+                if shared:
+                    return _duplicate_project_denial(head, shared[0], row, other_head)
+        prefixed = {
+            name.split(":", 1)[1] for name in _row_labels(row) if name.startswith("project:")
+        }
+        for key in sorted(prefixed):
+            if key and (key in names or f"project:{key}" in names):
+                return _duplicate_project_denial(head, key, row, other_head)
+    return None
+
+
+def _task_pr_denial(number: int) -> str:
+    return (
+        f"PR denied: issue #{number} is a task; a task never owns a PR "
+        "(`task_pr_forbidden`).\n"
+        "Commit the task on its work-package PR (`wp/<project-key>-<wp8>-<slug>`), or nest it "
+        "under the anchor as a sub-issue and close it with `Closes #<task>` in the work-package "
+        "PR body.\n"
+        "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+        "Full catalog: the `conveyor-refusals` skill."
+    )
+
+
+def _issue_identity_denial(head: str, body: str, wp: re.Match | None) -> str | None:
+    """The task/anchor refusal for a PR, or None (also None when the lookup is unreadable).
+
+    A `wp/` head (ADR 0043) must close its work-package anchor issue — the closed issue carrying
+    the `work-package` label and a `wp:<uuid>` label whose UUID starts with the branch `wp8`,
+    and carrying the branch's project-key label. Task issues closed by the same body are the
+    work package's tasks and are allowed. A legacy `issue/<n>-*` head is refused when the issue
+    it names is a `task` issue.
+    """
+    if wp is not None:
+        numbers = sorted({int(number) for number in CLOSES_NUM_RE.findall(body or "")})
+        if not numbers:
+            return None
+        info: dict[int, dict] = {}
+        for number in numbers:
+            labels = _issue_labels(number)
+            if labels is None:
+                return None  # unreadable lookup: fail open
+            info[number] = labels
+        project = wp.group("project")
+        wp8 = wp.group("wp8").lower()
+
+        def is_anchor(number: int) -> bool:
+            names = info[number]["labels"]
+            return "work-package" in names and any(
+                name.lower().startswith("wp:")
+                and name[3:].lower().startswith(wp8)
+                for name in names
+            )
+
+        anchors = [number for number in numbers if is_anchor(number)]
+        if not anchors:
+            closed = ", ".join(f"#{number}" for number in numbers)
+            return (
+                "PR denied: a `wp/` head must close its work-package anchor issue "
+                f"(`work-package` + `wp:<uuid>` labels, UUID starting `{wp8}`); the body "
+                f"closes {closed}, none of which is that anchor.\n"
+                "A work-package PR closes the anchor with `Closes #<anchor>` and one "
+                "`Closes #<task>` per task.\n"
+                "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+                "Full catalog: the `conveyor-refusals` skill."
+            )
+        anchor = anchors[0]
+        names = info[anchor]["labels"]
+        if not any(name.lower() == project.lower() for name in names):
+            return (
+                f"PR denied: work-package anchor #{anchor} does not carry the project-key label "
+                f"`{project}` named by head `{head}`.\n"
+                "The branch is `wp/<project-key>-<wp8>-<slug>`; the anchor carries the same "
+                "project-key label.\n"
+                "Full catalog: the `conveyor-refusals` skill."
+            )
+        return None
+    legacy = re.match(r"^issue/([0-9]+)-", head or "")
+    if legacy is not None:
+        number = int(legacy.group(1))
+        labels = _issue_labels(number)
+        if labels is not None and "task" in labels["labels"]:
+            return _task_pr_denial(number)
+    return None
+
+
 def own_commit_subjects(cwd: str | None, head: str) -> list[str] | None:
     """Subjects of the commits `head` adds to `origin/main`, or None when the range is unbounded.
 
@@ -644,6 +1019,14 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         if hierarchy is not None:
             return False, hierarchy
 
+        # Owner direction 2026-12-28: one project = one PR. A second open PR for a project
+        # (another project/<KEY>, a wp/<KEY>-… sibling, or a transitional issue/<anchor> lane
+        # of the same project) is refused before the roll-up early return so a project PR is
+        # covered too.
+        duplicate_project = _project_multiplicity_denial(head)
+        if duplicate_project is not None:
+            return False, duplicate_project
+
         if PROJECT_HEAD_RE.match(head) or TRANCHE_HEAD_RE.match(head):
             # A roll-up PR is not a unit PR: it carries its Rolls-up marker and no Closes.
             return True, "roll-up PR with its Rolls-up marker and its parent base"
@@ -661,10 +1044,12 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         if denial is not None:
             return False, denial
 
-        if WP_HEAD_RE.match(head):
-            # A work-package PR (ADR 0043/0044) targets its project branch; its own commits
-            # carry task work, not a legacy claim commit.
-            return True, "work-package PR targeting its project branch with the four sections"
+        # Work-package identity and the task-issue rule (ADR 0043): a task issue never owns a
+        # PR, and a wp/ head closes its work-package anchor (`work-package` + `wp:<uuid>`).
+        wp = WP_HEAD_RE.match(head)
+        denial = _issue_identity_denial(head, body or "", wp)
+        if denial is not None:
+            return False, denial
 
         # The commits, not the declaration: a branch may name the right issue and still carry
         # another unit's work. Measured 2026-12-22 on PR #3357.
@@ -672,6 +1057,8 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         if foreign:
             return False, _foreign_claim_denial(foreign, head, declared_issues(body or ""))
 
+        if wp is not None:
+            return True, "work-package PR closing its anchor with the four delivery sections"
         return True, "issue PR with a closing reference and the four delivery sections"
     return True, "no gh pr create found"
 

@@ -1,0 +1,21 @@
+SET
+revisions
+01a2b446-d9ff-7bfc-9eeb-dd134c967eab|model|01a2ab48-538a-7352-9853-81191838d917|1|published|349968|02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5|01a1cf1e-09dd-7580-99cc-de395f3e86cc|published|2026-12-26 22:34:31.142355+01
+elements
+164
+rels
+318
+views
+5
+by-kind
+business_actor|11
+business_function|14
+business_object|21
+business_process|19
+business_role|40
+business_service|21
+capability|21
+value_stream|17
+br-count
+0
+keys

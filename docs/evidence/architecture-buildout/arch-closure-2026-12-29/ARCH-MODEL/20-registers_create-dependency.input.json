@@ -1,0 +1,11 @@
+{
+ "body": "ARCH-MODEL is a tranche-0 project; its closure gate needs tranche 0 authorised by the programme's tranche.reopen act under the standing delegation.",
+ "code": "ARCH-MODEL-D1",
+ "kind": "dependency",
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "status": "open",
+ "title": "ARCH-MODEL delivery dependency: the programme tranche 0 authorisation (U2 reset)"
+}

@@ -3,25 +3,40 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-m2-design-gate.py --self-test",
+      "content": {
+        "check_id": "M2-design-gate",
+        "exit": 1,
+        "filters": [],
+        "output_digest": "sha256:e3bf3bbc0e2d8c7fbb09beffe689f3145ebf99a613e02651a5fd1cf2e8bbea2a",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-m2-design-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {},
+        "tests_passed": []
+      },
       "description": "the declared M2 gate is discharged by the brief's five Verify checks, the M1 coverage check, and the snapshot's live delivery contract and approved typed artefacts published as M2 outputs",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: m2-design-gate: the snapshot carries 2 M2 contract(s)",
+      "exit": 1,
       "id": "M2-design-gate",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "ok: M2-design-gate \u2014 4 clauses mapped to 8 bound checks/records (M2-design-gate, M2.1, M2.2, M2.3, M2.4, M2.5); live delivery contract, approved typed artefacts and published renders verified\n"
+      "stderr": "m2-design-gate: the snapshot carries 2 M2 contract(s)\n",
+      "stdout": ""
     },
     {
       "check": null,
       "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M2/architecture-design.md\")\nt = p.read_text(encoding=\"utf-8\")\nassert len(t.splitlines()) > 20, \"the architecture design is empty\"\nfor needle in (\n    \"## 2. The flows\",\n    \"## 3. Aggregates and modules\",\n    \"## 4. The tool catalogue\",\n    \"## 5. Orchestration, connections, licences and budget\",\n    \"## 7. Typed artefacts and the contract\",\n    \"| Version\",\n    \"| Board approval\",\n    \"| Approved by\",\n):\n    assert needle in t, \"the architecture design lacks \" + repr(needle)\nprint(\"M2.1: the architecture design carries the contract version and approval and the named sections\")\n'\n",
       "description": "docs/plans/merqi/M2/architecture-design.md is non-empty and carries the contract version and approval and the flows, aggregates/modules, tools, and licence/budget sections the brief names",
-      "detail": "exit 0",
+      "detail": "file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
       "exit": 0,
       "id": "M2.1",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
       "stderr": "",
       "stdout": "M2.1: the architecture design carries the contract version and approval and the named sections\n"
@@ -43,11 +58,11 @@
       "check": null,
       "command": "python3 -c '\nimport pathlib\nt = pathlib.Path(\"docs/plans/merqi/M2/client-surface-map.md\").read_text(encoding=\"utf-8\")\nassert len(t.splitlines()) > 10, \"the client-surface map is empty\"\nassert \"| Capability screen | Destination\" in t, \"the capability-to-destination table is absent\"\nassert \"apps/web\" in t or \"walk\" in t, \"no existing apps/web or walk destination is named\"\nassert \"No new walk room\" in t, \"the no-new-walk-room rule is absent\"\nrows = [line for line in t.splitlines() if line.startswith(\"| \") and \"---\" not in line]\nassert len(rows) >= 6, \"the map carries no capability rows\"\nprint(\"M2.3: every capability screen names an existing apps/web or walk destination; no new walk room is proposed\")\n'\n",
       "description": "docs/plans/merqi/M2/client-surface-map.md maps every capability screen to an existing apps/web or walk destination and proposes no new walk room",
-      "detail": "exit 0",
+      "detail": "file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
       "exit": 0,
       "id": "M2.3",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
       "stderr": "",
       "stdout": "M2.3: every capability screen names an existing apps/web or walk destination; no new walk room is proposed\n"
@@ -56,11 +71,11 @@
       "check": null,
       "command": "python3 -c '\nimport pathlib\nt = pathlib.Path(\"docs/plans/merqi/M2/dependency-decisions.md\").read_text(encoding=\"utf-8\")\nassert len(t.splitlines()) > 10, \"the dependency decisions are empty\"\nlow = t.lower()\nfor repo in (\"sales\", \"marketing\", \"growth\", \"twenty\"):\n    assert repo in low, \"the input-only posture names no \" + repo + \" decision\"\nassert \"read-only input\" in low, \"the input-only confirmation is absent\"\nassert \"reopen\" in low, \"no reopen condition is recorded\"\nprint(\"M2.4: the four inputs are read-only and a reopen needs a measured M1 case and a recorded decision\")\n'\n",
       "description": "docs/plans/merqi/M2/dependency-decisions.md confirms the input-only posture for sales, marketing, growth and Twenty and records the reopen condition",
-      "detail": "exit 0",
+      "detail": "file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
       "exit": 0,
       "id": "M2.4",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
       "stderr": "",
       "stdout": "M2.4: the four inputs are read-only and a reopen needs a measured M1 case and a recorded decision\n"
@@ -69,29 +84,65 @@
       "check": null,
       "command": "python3 -c '\nimport pathlib\nt = pathlib.Path(\"docs/plans/merqi/M2/design-validation.md\").read_text(encoding=\"utf-8\")\nassert len(t.splitlines()) > 10, \"the design validation is empty\"\nassert \"PASS\" in t, \"the independent verdict is absent\"\nassert \"validator\" in t.lower(), \"the independent verifier is not named\"\nassert \"owner\" in t.lower() and \"decision\" in t.lower(), \"the owner implementation decision is not named\"\nprint(\"M2.5: the independent verdict, its evidence and the owner decision are recorded\")\n'\n",
       "description": "docs/plans/merqi/M2/design-validation.md records the independent verifier's verdict and evidence and names the owner's implementation decision",
-      "detail": "exit 0",
+      "detail": "file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
       "exit": 0,
       "id": "M2.5",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
       "stderr": "",
       "stdout": "M2.5: the independent verdict, its evidence and the owner decision are recorded\n"
+    },
+    {
+      "check": null,
+      "description": "no file-shape or file-existence check discharges a behavioural gate",
+      "detail": "gate check(s) M2.1, M2.3, M2.4, M2.5 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
+      "id": "paperwork",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the gate is discharged by behavioural evidence",
+      "detail": "the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = \"document\" for a document-only deliverable",
+      "id": "not-behavioural",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "M2-design-gate (P0): exit 1: m2-design-gate: the snapshot carries 2 M2 contract(s)",
+    "paperwork (P0): gate check(s) M2.1, M2.3, M2.4, M2.5 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
+    "M2.1 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
+    "M2.3 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
+    "M2.4 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
+    "M2.5 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
+    "not-behavioural (P0): the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = \"document\" for a document-only deliverable",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run"
+  ],
   "gate": "M2 is accepted when one live architecture contract and its typed artefacts exist for the whole merqi capability; every capability screen reuses an existing destination; the four input repositories stay read-only; a fresh agent has validated the design before the owner's implementation decision",
-  "generated_at": "2026-12-16T18:47:47.613142+00:00",
+  "generated_at": "2026-12-28T18:52:26.223824+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M2.toml",
   "name": "Full capability design \u2014 content workspace and fabric orchestration",
   "project": "M2",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-15T18:43:25.930425+00:00",
-    "git_sha": "393c8063bc9f2a1847b4eb5491250be94b6c1f92",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

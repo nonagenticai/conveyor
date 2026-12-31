@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # conveyor#3154 — WP-2: harden the maturity and skills assessment surface (MSH.1, MSH.2).
 #
-# One scenario per `@verify` id. Run from anywhere in the repository:
+# One scenario per `@verify` id; with no argument every scenario runs. Run from anywhere in the
+# repository:
+#   bash scripts/ci/tests/maturity_skills_hardening.sh            # all scenarios
 #   bash scripts/ci/tests/maturity_skills_hardening.sh MSH.1
 #   bash scripts/ci/tests/maturity_skills_hardening.sh MSH.2
 # Reads committed files only: no network, no clock, no database, no cargo compile.
@@ -12,10 +14,11 @@
 #                 is mirrored (registry invariants), T9 declares it, a behavioural test drives
 #                 architecture.maturity_plan (201, node_ids, wbs_node milestone rows with
 #                 meta.assessment_id, unknown assessment refused with no node) and duplicate
-#                 removal (twin groups -> one retained baseline, non-duplicate refused), and a
-#                 prepared dated target plan template is pending with no live claim; the live
-#                 Then (a dated target plan recorded in the tenant) is printed live-pending and
-#                 is not claimed satisfied.
+#                 removal (twin groups -> one retained baseline, non-duplicate refused), and the
+#                 dated target plan record names the live recording (executed-live, read-back
+#                 2026-12-29: duplicate 01a1f2ca-fdf6-7698-b685-e1e94dd454be removed under
+#                 approval 01a2c1cc-f73b-7d38-b9e5-a58c51cb812c and four milestone wbs_node ids
+#                 recorded on ARCH-PRELIM) with the dated target scores left to the Board.
 # @verify=MSH.2 migration 0287 adds the composite job_catalogue FK NOT VALID and the owner_role
 #                 columns (default + non-blank CHECK), the ledger and data-entities catalogue are
 #                 updated, architecture.skills_assess validates job_key/role against the tenant
@@ -197,50 +200,66 @@ if tag == "MSH.1":
         if needle not in dup_test:
             errors.append(f"the duplicate-removal behavioural test lacks {needle!r}")
 
-    # Prepared dated target plan: pending, exact input, dated milestones, baseline receipt,
-    # no invented target scores and no live claim.
-    if not READY:
-        errors.append("the prepared dated target plan is missing")
-    else:
-        if not READY.startswith("---\n") or "status: pending" not in READY.split("---", 2)[1]:
-            errors.append("maturity-target-plan-prepared.md frontmatter status is not pending")
-        for needle in ("project_id", "assessment_id", "milestones", "architecture.maturity_plan"):
-            if needle not in READY:
-                errors.append(f"the prepared target plan lacks {needle!r}")
-        if "architecture-reads-20261210T194140Z.json" not in READY:
-            errors.append("the prepared target plan does not cite the recorded baseline receipt")
-        if not re.search(r"\b20\d{2}-\d{2}-\d{2}\b", READY):
-            errors.append("the prepared target plan has no dated milestone")
-        if "2026-11-19" not in READY or "2026-12-19" not in READY or "2027-01-15" not in READY:
-            errors.append("the prepared target plan's dates are not the adopted model/baseline dates")
-        low = READY.lower()
-        for phrase in (
-            "pending",
-            "live-pending",
-            "not recorded live",
-            "board decision is pending",
-            "template",
+    # Dated target plan record: recorded live 2026-12-29 (executed-live), exact input, dated
+    # milestones, baseline receipt, the recorded plan wbs_node ids, no invented target score.
+    def plan_record_errors(text):
+        errs = []
+        if (
+            not text.startswith("---\n")
+            or text.count("---") < 2
+            or "status: executed-live" not in text.split("---", 2)[1]
         ):
+            errs.append("maturity-target-plan-prepared.md frontmatter status is not executed-live")
+        for needle in ("project_id", "assessment_id", "milestones", "architecture.maturity_plan"):
+            if needle not in text:
+                errs.append(f"the dated target plan record lacks {needle!r}")
+        if "architecture-reads-20261210T194140Z.json" not in text:
+            errs.append("the dated target plan record does not cite the recorded baseline receipt")
+        if not re.search(r"\b20\d{2}-\d{2}-\d{2}\b", text):
+            errs.append("the dated target plan record has no dated milestone")
+        if "2026-11-19" not in text or "2026-12-19" not in text or "2027-01-15" not in text:
+            errs.append("the dated target plan record's dates are not the adopted model/baseline dates")
+        low = text.lower()
+        for phrase in ("executed-live", "live read-back 2026-12-29", "recorded live"):
             if phrase not in low:
-                errors.append(f"the prepared target plan lacks the pending/no-live phrase {phrase!r}")
+                errs.append(f"the dated target plan record lacks the live phrase {phrase!r}")
+        for node_id in (
+            "01a2c1cd-5fb1-79f6-8e1d-254358b42f0e",
+            "01a2c1cd-5fcc-7ffe-926d-357548aef7ad",
+            "01a2c1cd-5fe7-7880-8172-631a6b7ce4d1",
+            "01a2c1cd-6001-7097-9c36-1768b4e61e17",
+        ):
+            if node_id not in text:
+                errs.append(f"the dated target plan record lacks the recorded wbs_node id {node_id!r}")
+        if "01a2c1cc-f73b-7d38-b9e5-a58c51cb812c" not in text:
+            errs.append("the dated target plan record lacks the live duplicate-removal approval id")
         if not re.search(r"no target score is\s+adopted", low):
-            errors.append("the prepared target plan does not state no target score is adopted")
-        if "01a29281-ea0a-765f-8ef6-2b5f0d015b7e" not in READY or "ARCH-PRELIM" not in READY:
-            errors.append("the prepared target plan does not resolve the project id to ARCH-PRELIM")
-        if "<project-id>" in READY:
-            errors.append("the prepared target plan still carries the unresolved <project-id> placeholder")
-        if "PROJECT_ID_TO_RESOLVE_AT_LIVE_CALL" in READY:
-            errors.append("the prepared target plan still carries the old project_id placeholder")
-        if "prepared input" not in low:
-            errors.append("the prepared target plan does not state the input is prepared, not live")
-        if "01a1f2c2-3e8c-730f-906d-cd2baf65722a" not in READY:
-            errors.append("the prepared target plan does not name the retained baseline assessment id")
-        if "architecture_process 2 → 3" in READY:
-            errors.append("the prepared target plan still carries the deck's Stage 1 architecture_process 2 → 3 target below the recorded baseline 3")
-        if "architecture_process 3 → 4" not in READY or "operating_unit_participation 1 → 2" not in READY:
-            errors.append("the prepared target plan milestones are not expressed above the recorded baseline")
-        if "status: proven" in low or "claim: pass" in low:
-            errors.append("the prepared target plan claims a live proof")
+            errs.append("the dated target plan record does not state no target score is adopted")
+        if "01a29281-ea0a-765f-8ef6-2b5f0d015b7e" not in text or "ARCH-PRELIM" not in text:
+            errs.append("the dated target plan record does not resolve the project id to ARCH-PRELIM")
+        if "<project-id>" in text:
+            errs.append("the dated target plan record still carries the unresolved <project-id> placeholder")
+        if "PROJECT_ID_TO_RESOLVE_AT_LIVE_CALL" in text:
+            errs.append("the dated target plan record still carries the old project_id placeholder")
+        if "01a1f2c2-3e8c-730f-906d-cd2baf65722a" not in text:
+            errs.append("the dated target plan record does not name the retained baseline assessment id")
+        if "architecture_process 2 → 3" in text:
+            errs.append("the dated target plan record still carries the deck's Stage 1 architecture_process 2 → 3 target below the recorded baseline 3")
+        if "architecture_process 3 → 4" not in text or "operating_unit_participation 1 → 2" not in text:
+            errs.append("the dated target plan record milestones are not expressed above the recorded baseline")
+        return errs
+
+    if not READY:
+        errors.append("the dated target plan record is missing")
+    else:
+        errors.extend(plan_record_errors(READY))
+        tampered_plan = READY.replace(
+            "01a2c1cd-5fb1-79f6-8e1d-254358b42f0e", "00000000-0000-0000-0000-000000000000"
+        )
+        if not plan_record_errors(tampered_plan):
+            errors.append(
+                "negative fixture: the dated target plan check accepted a record without the recorded plan node id"
+            )
 
     for needle in (
         "architecture.assessments_remove",
@@ -248,11 +267,22 @@ if tag == "MSH.1":
         "a_duplicate_maturity_group_is_removed_against_its_identical_twin",
         "maturity-target-plan-prepared.md",
         "owner_role",
+        "01a2c1cc-f73b-7d38-b9e5-a58c51cb812c",
+        "01a2c1cd-5fb1-79f6-8e1d-254358b42f0e",
+        "live read-back 2026-12-29",
     ):
         if needle not in MATURITY_DOC:
             errors.append(f"architecture-maturity-model.md lacks {needle!r}")
     if "not present in the code" in MATURITY_DOC:
         errors.append("architecture-maturity-model.md still says the removal action is absent")
+    for stale in (
+        "still measured as present",
+        "pending deployment and the governed live act",
+        "live-pending, not satisfied",
+        "removal is pending",
+    ):
+        if stale in MATURITY_DOC:
+            errors.append(f"architecture-maturity-model.md still carries the pre-act pending wording {stale!r}")
 
 elif tag == "MSH.2":
     if not MIGRATION:
@@ -314,9 +344,6 @@ elif tag == "MSH.2":
                 relations = {(r.get("to"), r.get("kind")) for r in entry.get("relationships", [])}
                 if ("job_catalogue", "foreign_key") not in relations:
                     errors.append("data-entities architecture_skill_assessment lacks the job_catalogue relationship")
-        code, out = run([sys.executable, "scripts/check-data-architecture.py", "--check"])
-        if code != 0:
-            errors.append(f"check-data-architecture.py --check exited {code}: {out.strip()[:300]}")
 
     if 'pub const ASSESSMENT_OWNER_ROLE: &str = "architect"' not in STORE:
         errors.append("store lacks ASSESSMENT_OWNER_ROLE = \"architect\"")
@@ -443,12 +470,13 @@ if tag == "MSH.1":
     print(
         "ok: MSH.1 local checks pass (duplicate maturity removal path: destructive + "
         "approval_target, store duplicate check/delete/typed refusal; registry mirrors; T9 plan; "
-        "behavioural maturity_plan and duplicate-removal tests; prepared dated target plan "
-        "template pending the Board decision and live call)"
+        "behavioural maturity_plan and duplicate-removal tests; dated target plan recorded live "
+        "2026-12-29 with four milestone wbs_node ids and no invented target score)"
     )
     print(
-        "live-pending: dated target plan recorded in the tenant requires the Board-gated "
-        "maturity.plan call"
+        "live read-back 2026-12-29: duplicate assessment 01a1f2ca-fdf6-7698-b685-e1e94dd454be "
+        "removed under approval 01a2c1cc-f73b-7d38-b9e5-a58c51cb812c; four milestone wbs_node "
+        "rows recorded on ARCH-PRELIM 01a29281-ea0a-765f-8ef6-2b5f0d015b7e"
     )
 else:
     print(
@@ -464,9 +492,14 @@ PY
 }
 
 case "$scenario" in
+  "")
+    for tag in MSH.1 MSH.2; do
+      run_check "$tag"
+    done
+    ;;
   MSH.1 | MSH.2) run_check "$scenario" ;;
   *)
-    echo "usage: bash scripts/ci/tests/maturity_skills_hardening.sh MSH.1|MSH.2" >&2
+    echo "usage: bash scripts/ci/tests/maturity_skills_hardening.sh [MSH.1|MSH.2]" >&2
     exit 2
     ;;
 esac

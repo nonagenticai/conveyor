@@ -107,7 +107,7 @@ def build_register(data: dict[str, Any]) -> dict[str, Any]:
                 "id": key, "kind": "code", "severity": str(gap.get("severity") or "P2"),
                 "subject": subject, "detail": str(gap.get("detail") or ""),
                 "disposition": {"kind": "issue", "issue": owner,
-                                "test": "python3 -I scripts/audit-programme-conformance.py --self-test"},
+                                "test": "python3 -I scripts/ci/check-principles.py --root ."},
             })
         else:
             raise SeedError(f"{key}: the analysis has no disposition rule for {rule!r}")
@@ -286,10 +286,8 @@ def analysis_body(register: dict[str, Any]) -> str:
         "",
         "- `python3 -I scripts/build-choice-analysis.py --check --snapshot docs/design/data` — the "
         "register builds and every finding has one disposition.",
-        "- `python3 -I scripts/audit-programme-conformance.py --snapshot docs/design/data --report` "
-        "— the audit's gap register the analysis reads.",
-        "- `python3 scripts/check-registers.py --snapshot docs/design/data` — the register "
-        "checker's findings the analysis reads.",
+        "- `python3 -I scripts/ci/check-principles.py --root .` — the retained principles gate "
+        "and evidence citations.",
         "- `bash scripts/ci/tests/choice_analysis.sh` — the unit's bound test.",
         "",
         "## Links",

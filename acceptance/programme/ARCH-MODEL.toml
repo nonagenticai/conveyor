@@ -1,0 +1,341 @@
+# ARCH-MODEL — acceptance manifest (close plan P1.3 / B2 backfill, 2026-12-28).
+#
+# ARCH-MODEL — Motivation & Strategy model core and trace — delivers the C-18 capability; requirements RQ-04, RQ-12.
+#
+# Before this file the project had no manifest: verify-project.py and the nine-gate
+# evaluator reported G1/G2/G7 "manifest unavailable: no manifest at acceptance/programme/ARCH-MODEL.toml".
+#
+# Scenarios: the A3 plan's scenario inventory records 31 prior ids for this project
+# (ARCH-CU, ARCH-CU1.1 … ARCH-CU7.4) from the 2026-12-19 prior input
+# docs/conveyor-strategy-architecture-2026-12-19/01-prior/03-app-capability-analysis.md.
+# That document is marked PRIOR INPUT — its ids are prior ids, not the issue contract,
+# and no test in the repository binds them. The canonical scenarios re-authored from it
+# (CU1.x…CU9.x, PU1.x/PU3.x, ADMP*, PGST*, BA1*, ADMC*, DATA-*, RUP-TENANT.4, C1BL.1)
+# are proved by the committed offline harnesses. By the same recorded decision as the T0
+# meta ids (conveyor#4299, P2.1) the 31 prior ARCH-CU ids are dropped from this manifest:
+# ARCH-CU, ARCH-CU1.1, ARCH-CU1.2, ARCH-CU1.3, ARCH-CU1.4, ARCH-CU1.5, ARCH-CU2.1, ARCH-CU2.2, ARCH-CU2.3, ARCH-CU2.4, ARCH-CU2.5, ARCH-CU3.1, ARCH-CU3.2, ARCH-CU3.3, ARCH-CU3.4, ARCH-CU3.5, ARCH-CU4.1, ARCH-CU4.2, ARCH-CU4.3, ARCH-CU4.4, ARCH-CU5.1, ARCH-CU5.2, ARCH-CU5.3, ARCH-CU5.4, ARCH-CU6.1, ARCH-CU6.2, ARCH-CU6.3, ARCH-CU7.1, ARCH-CU7.2, ARCH-CU7.3, ARCH-CU7.4.
+# The scenarios below are the behavioural proofs that discharge this project's gate; each
+# command runs scripts/ci/tests/arch_projects_acceptance_proof.sh <id>, which runs the
+# canonical harness (or asserts the named Rust test is defined and not #[ignore]d).
+
+[project]
+key = "ARCH-MODEL"
+name = "ARCH-MODEL — Motivation & Strategy model core and trace"
+evidence_class = "behavioural"
+gate = "the programme Motivation/Strategy model core validates structurally, its published mirror binds by content hash, strategy sets and campaigns join the programme by tenant-composite keys, and benefits.trace reads the motivation-to-benefit path"
+gate_checks = ["ARCH-MODEL-project", "ARCH-MODEL-baseline", "ARCH-MODEL-contract", "ARCH-MODEL-review", "ARCH-MODEL-waivers", "ARCH-MODEL-pi-cadence", "ARCH-MODEL-wsjf", "ARCH-MODEL-demo-credits", "ARCH-MODEL-product", "ARCH-MODEL-artefact-standard", "ARCH-MODEL-rework", "ARCH-MODEL-scope-coverage"]
+
+[[check]]
+id = "ARCH-MODEL-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded; it is closed only when the measured acceptance is green"
+
+[[check]]
+id = "ARCH-MODEL-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "ARCH-MODEL-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "ARCH-MODEL-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "ARCH-MODEL-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "ARCH-MODEL-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "ARCH-MODEL-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "ARCH-MODEL-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "ARCH-MODEL-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "ARCH-MODEL-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "ARCH-MODEL-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "ARCH-MODEL-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[scenario]]
+id = "ARCHMODEL.1"
+surface = "code"
+description = "the programme Motivation/Strategy model core validates structurally"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.1"
+
+[[scenario]]
+id = "ARCHMODEL.2"
+surface = "code"
+description = "the published mirror binds the model revision by content hash"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.2"
+
+[[scenario]]
+id = "ARCHMODEL.3"
+surface = "code"
+description = "strategy sets and campaigns join the programme and project by tenant-composite keys"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.3"
+
+[[scenario]]
+id = "ARCHMODEL.4"
+surface = "code"
+description = "benefits.trace reads the motivation-to-benefit path as a tenant read"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.4"
+
+[[scenario]]
+id = "ARCHMODEL.5"
+surface = "code"
+description = "the strategy-architect allowlist holds the machine-grantable actions incl. strategy.claim.approve"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.5"
+
+[[scenario]]
+id = "ARCHMODEL.6"
+surface = "code"
+description = "a model element traces to the operational record it governs (requirements catalog trace links)"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.6"
+
+# ── the scope map: the project's requirements, declared outputs and deliverable ──
+
+[[scope]]
+kind = "requirement"
+id = "RQ-04"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-12"
+scenarios = ["ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5"]
+
+[[scope]]
+kind = "output"
+id = "79198578-f2af-5831-a039-df8ef37feeb4"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:project-brief"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:inception-analysis"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:architecture-analysis"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:architecture-design"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:architecture-artifact"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:statement-of-architecture-work"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:delivery-contract"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:compliance-review"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:project-wbs"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:project-baseline"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:project-registers"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:change-control"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:user-stories"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:acceptance-criteria"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:definition-of-ready"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:definition-of-done"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:evidence"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-MODEL:closure-review"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+# ── the approved scope baseline's WBS nodes (the frozen baseline snapshot) ──
+# scope_coverage reads every requirement, output and benefit the approved frozen baseline
+# carries: its `wbs` nodes are outputs and must map to the declared scenarios.
+
+[[scope]]
+kind = "output"
+id = "01a2b631-035c-7946-abfa-a6c99611268b"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-93c6-735c-b5cb-c2459e1dd554"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-f697-74db-8ee7-ab502082c3df"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-0896-7bee-9824-e7213c6365d2"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-19b2-78a6-a668-8caa5d7ac047"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-0376-7d30-bb2a-0bbe8243c8f4"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-aefa-78ec-bf45-0937b4422a88"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-ffca-78c9-b9b5-2f20145c8c58"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-111d-79d1-ac9c-b85a11a7746c"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-225f-7b5a-8844-acd37b120b75"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-0390-7d64-a272-96ee1c0e36c7"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-cac9-70b7-a2ee-aef6ec089127"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-2ad6-7b9b-9a90-900a405105ac"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-03aa-79c0-8c53-cfe99779a819"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-03c3-7790-9351-cf67b5897b43"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-03dd-7472-8869-95e245f4aef1"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-03f6-7ea0-b117-b035d2abf664"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-0411-7094-a57d-f5174065b6f5"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-042a-7d65-a6e3-981f0aa1be5d"
+scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]

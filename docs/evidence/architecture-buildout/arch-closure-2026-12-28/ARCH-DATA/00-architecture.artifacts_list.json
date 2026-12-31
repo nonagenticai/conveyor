@@ -1,0 +1,126 @@
+{
+  "items": [
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1470-71d6-a5a8-2e7d0d615178",
+      "artifact_version": 1,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "change_initiative": "T17 — Architecture buildout (conveyor#3151); ADM phase content live act",
+      "contract_id": null,
+      "document_id": "01a2ab4b-7187-77c2-a444-8e461dcd7461",
+      "id": "01a2ab4b-8eed-7063-910e-c3a939ed7148",
+      "meta": {},
+      "model_binding": "unbacked",
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "purpose": "Phase C data entity/data component catalogue: the 13 bounded contexts of the record database with their pinned table counts and core entities from the committed catalogue docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §4.4, §10 (370 tables in 13 bounded contexts at committed HEAD 3ac1bab42d); §1.1 names the data-entities.json catalogue as the data family's one owner; prepared package content, not a live architecture_artifact.",
+      "reviewed_at": "2026-12-25T03:43:09.127153Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Phase C (Data Architecture), plateau HLD; seeded mandatory type data_entity_catalog (catalog/c/hld); 13 bounded-context entries with pinned table counts and core entities; prepared package content only, no live artefact row claimed",
+      "stakeholders": [
+        "Architecture Board",
+        "Programme governance seats",
+        "Data owners and stewards"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Conveyor — Data Entity/Data Component Catalog (Phase C, HLD)",
+      "version": 2
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a22d94-a766-7891-a3a3-3b5c6ccd9882",
+      "artifact_version": 1,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "change_initiative": "T17 — Architecture buildout (conveyor#3151); ADM phase content live act",
+      "contract_id": null,
+      "document_id": "01a2ab4b-0cca-74ec-99d7-da36931c558f",
+      "id": "01a2ab4b-27c4-7afa-960a-12ba0952b854",
+      "meta": {
+        "viewpoint": "Data"
+      },
+      "model_binding": "unbacked",
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 3ac1bab42d.",
+      "reviewed_at": "2026-12-25T03:42:45.035637Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 3ac1bab42d, committed migrations 0251–0287 included, with 0262 never committed",
+      "stakeholders": [
+        "Architecture Board",
+        "Programme governance seats",
+        "Data owners and stewards"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Conveyor — Logical Data Diagram (Phase C, HLD)",
+      "version": 2
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a22d94-a766-7905-8342-3785967e058b",
+      "artifact_version": 1,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "change_initiative": "T17 — Architecture buildout (conveyor#3151); ADM phase content live act",
+      "contract_id": null,
+      "document_id": "01a2ab4a-a363-7792-958b-3510d352e47d",
+      "id": "01a2ab4a-be73-7b34-a93d-b22f40e467ea",
+      "meta": {
+        "viewpoint": "Data"
+      },
+      "model_binding": "unbacked",
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "purpose": "A Phase C data dissemination view: the seven external stores outside the record DB and the integration, dissemination, storage-lifecycle and ownership rules that govern exchange and provenance.",
+      "reviewed_at": "2026-12-25T03:42:16.727453Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type data_dissemination (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; every store field comes from data-entities.json external_stores",
+      "stakeholders": [
+        "Architecture Board",
+        "Programme governance seats",
+        "Data owners and stewards"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Conveyor — Data Dissemination Diagram (Phase C, HLD)",
+      "version": 2
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a22d94-a766-7835-97dd-ffe51e85cb22",
+      "artifact_version": 1,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "change_initiative": "T17 — Architecture buildout (conveyor#3151); ADM phase content live act",
+      "contract_id": null,
+      "document_id": "01a2ab4a-340c-7783-b2ba-ff4b7314a328",
+      "id": "01a2ab4a-5699-7fa4-8dfc-f8917ac20810",
+      "meta": {
+        "viewpoint": "Data"
+      },
+      "model_binding": "unbacked",
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD 3ac1bab42d (282 committed migration files ending 0287_produce_qc_result.sql; migrations 0251–0287 committed and included, with 0262 never committed).",
+      "reviewed_at": "2026-12-25T03:41:49.960522Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type conceptual_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; no count or concept is invented",
+      "stakeholders": [
+        "Architecture Board",
+        "Programme governance seats",
+        "Data owners and stewards"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Conveyor — Conceptual Data Diagram (Phase C, HLD)",
+      "version": 2
+    }
+  ]
+}

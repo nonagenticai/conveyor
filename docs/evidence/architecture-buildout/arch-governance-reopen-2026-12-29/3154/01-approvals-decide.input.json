@@ -1,0 +1,6 @@
+{
+  "approval_id": "01a2c1cc-f73b-7d38-b9e5-a58c51cb812c",
+  "decision": "approve",
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+  "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545) under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: remove the duplicate maturity assessment group 01a1f2ca-fdf6-7698-b685-e1e94dd454be (identical twin of the retained baseline 01a1f2c2-3e8c-730f-906d-cd2baf65722a, ART.16, conveyor#3154)."
+}

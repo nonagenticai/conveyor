@@ -397,6 +397,22 @@ impl Cluster {
         self.delete(&path, "secret", name).await
     }
 
+    /// How the kernel killed this Job's pod for memory, or `None` when it did not.
+    ///
+    /// Read before the Job is deleted: the pod's container status goes with it.
+    pub async fn memory_kill(
+        &self,
+        job: &str,
+        job_reason: &str,
+    ) -> Result<Option<String>, RunnerError> {
+        let path = format!(
+            "/api/v1/namespaces/{}/pods?labelSelector=job-name={job}",
+            self.config.namespace
+        );
+        let body = self.get(&path, "pod list", job).await?;
+        Ok(interpret_memory_kill(&body, job_reason))
+    }
+
     /// The pod logs of a Job, when the name is unambiguous (one pod per Job, `backoffLimit: 0`).
     pub async fn pod_logs(&self, job: &str) -> Result<String, RunnerError> {
         let selector = format!("job-name={job}");
@@ -451,6 +467,36 @@ pub fn interpret_state(job: &Value) -> JobState {
         return JobState::Failed { reason };
     }
     JobState::Running
+}
+
+/// The pod list → memory-kill projection, split out so it is unit-tested without a cluster.
+///
+/// `OOMKilled` is the kubelet's own verdict. A bare exit 137 is only probably one: a
+/// deadline (`job_reason`) or an eviction (the pod's own `status.reason`) also ends in 137 and is
+/// not reported as memory.
+pub fn interpret_memory_kill(pods: &Value, job_reason: &str) -> Option<String> {
+    for pod in pods["items"].as_array()? {
+        let status = &pod["status"];
+        let Some(containers) = status["containerStatuses"].as_array() else {
+            continue;
+        };
+        for container in containers {
+            let terminated = &container["state"]["terminated"];
+            let exit = terminated["exitCode"].as_i64();
+            if terminated["reason"] == "OOMKilled" {
+                return Some(match exit {
+                    Some(exit) => format!("was killed for memory (OOMKilled, exit {exit})"),
+                    None => "was killed for memory (OOMKilled)".to_owned(),
+                });
+            }
+            if exit == Some(137) && job_reason != "DeadlineExceeded" && status["reason"].is_null() {
+                return Some(
+                    "was probably killed for memory (exit 137, not marked OOMKilled)".to_owned(),
+                );
+            }
+        }
+    }
+    None
 }
 
 /// A minimal in-process object used by the unit tests to prove the fail-closed configuration.
@@ -533,6 +579,36 @@ mod tests {
                 reason: "DeadlineExceeded".to_owned()
             }
         );
+    }
+
+    /// @verify=WALK-BROWSER.2
+    #[test]
+    fn only_a_memory_kill_is_read_as_one() {
+        let pods = |reason: &str, exit: i64, pod_reason: Value| {
+            json!({"items": [{"status": {
+                "reason": pod_reason,
+                "containerStatuses": [
+                    {"state": {"terminated": {"reason": reason, "exitCode": exit}}}
+                ],
+            }}]})
+        };
+        let failed = "BackoffLimitExceeded";
+        assert_eq!(
+            interpret_memory_kill(&pods("OOMKilled", 137, Value::Null), failed).as_deref(),
+            Some("was killed for memory (OOMKilled, exit 137)")
+        );
+        assert_eq!(
+            interpret_memory_kill(&pods("Error", 137, Value::Null), failed).as_deref(),
+            Some("was probably killed for memory (exit 137, not marked OOMKilled)")
+        );
+        for (pods, job_reason) in [
+            (pods("Error", 1, Value::Null), failed),
+            (pods("Error", 137, Value::Null), "DeadlineExceeded"),
+            (pods("Error", 137, json!("Evicted")), failed),
+            (json!({"items": []}), failed),
+        ] {
+            assert_eq!(interpret_memory_kill(&pods, job_reason), None, "{pods}");
+        }
     }
 
     #[test]

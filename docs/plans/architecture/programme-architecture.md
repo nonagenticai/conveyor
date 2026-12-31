@@ -104,21 +104,24 @@ The actors, the product applications and the external systems are drawn together
 
 ## 4. Business layer — capability map
 
-The authoritative capability catalogue is the `capability` aggregate: **22 defined**
-(`C-01…C-22`), of which **21 are the active catalogue** (`C-01…C-10`, `C-12…C-22`) once C-U1
-(#3147) lands, with **`C-11` DEFERRED** until M3 opens
-(`docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md`
-§3; the migrations seed no C-01…C-22 rows at this head). It is grouped into seven **L1 capability
-domains**, seeded as per-tenant platform defaults that tenants may relabel and extend:
+The authoritative capability catalogue is the `capability` aggregate: **24 defined**
+(`C-01…C-24`), of which **24 are the active catalogue** (`C-01…C-24`) once C-U1
+(#3147) lands — `C-11` Sales opened with M3 on 2026-12-27, and `C-23` Research and `C-24` HR
+staffing are the owner's 2026-12-27 additions (OD-34, OD-36)
+(`docs/plans/architecture/owner-decisions-2026-12-27.md` §2; the dated 2026-12-19 decision record
+`docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md`
+§3 carries the original 22; the migrations seed no C-01…C-24 rows at this head). It is grouped
+into seven **L1 capability domains**, seeded as per-tenant platform defaults that tenants may
+relabel and extend:
 
 | L1 default capability domain | Capabilities (L2) |
 |---|---|
 | `strategy_architecture` | C-18, C-02, C-19, C-20 |
 | `programme_benefits` | C-01, C-21 |
-| `organisation_governance` | C-05, C-06 |
+| `organisation_governance` | C-05, C-06, C-24 |
 | `delivery_operations` | C-03, C-04, C-09 |
 | `market_content` | C-10…C-15 |
-| `measurement_data` | C-07, C-16, C-22 |
+| `measurement_data` | C-07, C-16, C-22, C-23 |
 | `platform_tools` | C-08, C-17 |
 
 The five `docs/SPEC_V2.md` §0.2 items below are **programme delivery areas** (project groupings),

@@ -39,10 +39,10 @@ CLI:
 
 Ruleset gate: before selecting or cancelling anything the CLI reads the live ruleset
 (`--ruleset-id`, default 27178695) and refuses to sweep unless its `merge_queue` rule is the
-#2917 target tuple `grouping_strategy: HEADGREEN` with `max_entries_to_build: 1`. Under the
-current live ALLGREEN/build 3 rollback ruleset the sweep is therefore gated inert; an unreadable
-ruleset or malformed payload fails closed (no cancel, exit 2). The live HEADGREEN ruleset change
-is deferred to #2917 P3 and is never performed by this script.
+#2917 target tuple `grouping_strategy: HEADGREEN` with `max_entries_to_build: 1`. The live
+ruleset 27178695 was moved to HEADGREEN/build 1 on 2026-12-27 (owner decision ADR-0043-5), so
+the gate opens the sweep; rolling back to ALLGREEN/build 3 gates it inert; an unreadable ruleset
+or malformed payload fails closed (no cancel, exit 2). This script never changes the ruleset.
 
 Dry-run prints the plan and calls no cancel endpoint. `--apply` cancels only the selected
 merge_group run ids with `gh api -X POST repos/<repo>/actions/runs/<id>/cancel`, reports each

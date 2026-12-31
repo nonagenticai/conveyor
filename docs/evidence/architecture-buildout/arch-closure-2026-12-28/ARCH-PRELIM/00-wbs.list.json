@@ -1,0 +1,671 @@
+{
+  "items": [
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:03.525131Z",
+      "evidence": [],
+      "id": "01a2b631-28b9-740b-b687-d12bc7e30ae5",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "preliminary"
+      },
+      "parent_id": null,
+      "position": 0.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase preliminary",
+      "updated_at": "2026-12-27T06:30:03.525131Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Work package P1.M1.1 (#3153) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Work package P1.M1.2 (#3154) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Work package P1.M1.3 (#3155) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Work package P1.M1.4 (#3156) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        }
+      ],
+      "body": "The architecture capability's Preliminary governance and capability baseline is established: a chartered Design Board, published governance procedures, enforced contract chain and waiver/PDCA calendar; a hardened maturity and skills surface; the RCDA procedure drafts published with an architecture runway backlog; and Claude Code harness skills with runtime agent-layer wiring for the Preliminary foundations. Delivers #3153, #3154, #3155 and #3156.",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-20T08:13:59.962444Z",
+      "evidence": [],
+      "id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+      "job_size": 1,
+      "kind": "milestone",
+      "meta": {
+        "issues": [
+          "#3153",
+          "#3154",
+          "#3155",
+          "#3156"
+        ],
+        "milestone": "M1",
+        "project_key": "ARCH-PRELIM"
+      },
+      "parent_id": null,
+      "position": 1.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "M1 — Preliminary governance and capability baseline complete",
+      "updated_at": "2026-12-20T08:13:59.962444Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The architecture governance baseline is complete in the tenant: a chartered Design Board exists, the governance procedures are published, the four-kind contract chain is enforced including the Statement of Intent, and the waiver/PDCA review calendar is stored and exercised.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3153 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (GOVP.1, GOVP.2, GOVP.3) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3153.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3153\nGoal: The architecture governance baseline is complete in the tenant: a chartered Design Board exists, the governance procedures are published, the four-kind contract chain is enforced including the Statement of Intent, and the waiver/PDCA review calendar is stored and exercised.\nUnit: PRELIM-GOV · Wave: 1 · Project: ARCH-PRELIM · Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=GOVP.1 — bash scripts/ci/tests/governance_followup.sh GOVP.1\n- @verify=GOVP.2 — bash scripts/ci/tests/governance_followup.sh GOVP.2\n- @verify=GOVP.3 — bash scripts/ci/tests/governance_followup.sh GOVP.3\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3118: delivered `governance-baseline.md` §2, §4, §5, §7 (PR #3135, head `d5a2a66fa6`) records these gaps; no ordering",
+      "business_value": 0,
+      "card_id": "01a29283-de7e-76fe-ab99-7a32943599f1",
+      "created_at": "2026-12-20T08:15:44.677882Z",
+      "evidence": [],
+      "id": "01a29285-63db-7537-923e-1a3f220f19c7",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3118",
+            "relation": "related",
+            "why": "delivered `governance-baseline.md` §2, §4, §5, §7 (PR #3135, head `d5a2a66fa6`) records these gaps; no ordering"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3153",
+        "issues": [
+          "#3153"
+        ],
+        "milestone": "M1",
+        "primary_issue": "#3153",
+        "project_key": "ARCH-PRELIM",
+        "unit": "PRELIM-GOV",
+        "verify_scenarios": [
+          "GOVP.1",
+          "GOVP.2",
+          "GOVP.3"
+        ],
+        "wave": 1,
+        "wp_code": "P1.M1.1"
+      },
+      "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+      "position": 1.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P1.M1.1 — complete the architecture governance baseline — Design Board, procedures, contract chain and waiver PDCA (#3153)",
+      "updated_at": "2026-12-20T08:15:44.677882Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Approval of an architecture artefact refuses one that omits its mandatory metadata — `change_initiative`, `purpose`, `stakeholders`, `scope`, and a published document or contract for non-diagram kinds — so the C-02/C-U3 artefact unit enforces the adopted standard on every approval.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3152 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (METAENF.1, METAENF.2) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3152.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3152\nGoal: Approval of an architecture artefact refuses one that omits its mandatory metadata — `change_initiative`, `purpose`, `stakeholders`, `scope`, and a published document or contract for non-diagram kinds — so the C-02/C-U3 artefact unit enforces the adopted standard on every approval.\nUnit: PRELIM-META · Wave: 1 · Project: ARCH-PRELIM · Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=METAENF.1 — bash scripts/ci/tests/artefact_metadata_enforcement.sh METAENF.1\n- @verify=METAENF.2 — bash scripts/ci/tests/artefact_metadata_enforcement.sh METAENF.2\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3114: delivered `artifact-taxonomy-and-metadata.md` §4 (PR #3129, head `3c3635066d`) records these gaps as the adopted standard's remaining work; no ordering",
+      "business_value": 0,
+      "card_id": "01a29284-126f-7ec8-9805-7b237638ee20",
+      "created_at": "2026-12-20T08:15:55.832306Z",
+      "evidence": [],
+      "id": "01a29285-8f6b-718a-ba93-fc8d3fb874a7",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3114",
+            "relation": "related",
+            "why": "delivered `artifact-taxonomy-and-metadata.md` §4 (PR #3129, head `3c3635066d`) records these gaps as the adopted standard's remaining work; no ordering"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3152",
+        "issues": [
+          "#3152"
+        ],
+        "milestone": "M2",
+        "primary_issue": "#3152",
+        "project_key": "ARCH-PRELIM",
+        "unit": "PRELIM-META",
+        "verify_scenarios": [
+          "METAENF.1",
+          "METAENF.2"
+        ],
+        "wave": 1,
+        "wp_code": "P1.M2.1"
+      },
+      "parent_id": "01a29284-08ce-772c-b69a-9d024a4f4f1b",
+      "position": 1.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P1.M2.1 — enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit (#3152)",
+      "updated_at": "2026-12-20T08:15:55.832306Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:03.525131Z",
+      "evidence": [],
+      "id": "01a2b631-28d2-7cd7-88cf-a19b090b50ba",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "a"
+      },
+      "parent_id": null,
+      "position": 1.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase a",
+      "updated_at": "2026-12-27T06:30:03.525131Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Work package P1.M2.1 (#3152) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Work package P1.M2.2 (#3157) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        }
+      ],
+      "body": "Mandatory artefact metadata is enforced in the C-02/C-U3 artefact unit, and the ADM phase coverage gaps (Phase D technology baseline/target and standards catalogue, Phase E schemes/gap analysis/candidate solutions, Phase H change trigger and Request for Architecture Work, Phase A SoAW approval, stakeholder-map edges and Requirements Catalog) are closed. Delivers #3152 and #3157.",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-20T08:14:16.038348Z",
+      "evidence": [],
+      "id": "01a29284-08ce-772c-b69a-9d024a4f4f1b",
+      "job_size": 1,
+      "kind": "milestone",
+      "meta": {
+        "issues": [
+          "#3152",
+          "#3157"
+        ],
+        "milestone": "M2",
+        "project_key": "ARCH-PRELIM"
+      },
+      "parent_id": null,
+      "position": 2.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "M2 — Artefact metadata and ADM phase coverage enforced",
+      "updated_at": "2026-12-20T08:14:16.038348Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The maturity and skills assessment surface is hardened: the duplicate `architecture_maturity` group is removed, `architecture.maturity_plan` has a behavioural test and a dated target plan, `architecture_skill_assessment.role` and `job_key` link to `job_catalogue`, and a runtime owner is named for the assessments.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3154 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (MSH.1, MSH.2) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3154.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3154\nGoal: The maturity and skills assessment surface is hardened: the duplicate `architecture_maturity` group is removed, `architecture.maturity_plan` has a behavioural test and a dated target plan, `architecture_skill_assessment.role` and `job_key` link to `job_catalogue`, and a runtime owner is named for the assessments.\nUnit: PRELIM-MAT · Wave: 1 · Project: ARCH-PRELIM · Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=MSH.1 — bash scripts/ci/tests/maturity_skills_hardening.sh MSH.1\n- @verify=MSH.2 — bash scripts/ci/tests/maturity_skills_hardening.sh MSH.2\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3113: delivered `architecture-maturity-model.md` §3/§6 and `architecture-skills-framework.md` §5/§6 (PR #3144, head `60baced132`) record these gaps; no ordering",
+      "business_value": 0,
+      "card_id": "01a29283-e8e7-750b-b416-908c45f0045f",
+      "created_at": "2026-12-20T08:15:47.789585Z",
+      "evidence": [],
+      "id": "01a29285-7014-71e5-989b-67a38bea59b3",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3113",
+            "relation": "related",
+            "why": "delivered `architecture-maturity-model.md` §3/§6 and `architecture-skills-framework.md` §5/§6 (PR #3144, head `60baced132`) record these gaps; no ordering"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3154",
+        "issues": [
+          "#3154"
+        ],
+        "milestone": "M1",
+        "primary_issue": "#3154",
+        "project_key": "ARCH-PRELIM",
+        "unit": "PRELIM-MAT",
+        "verify_scenarios": [
+          "MSH.1",
+          "MSH.2"
+        ],
+        "wave": 1,
+        "wp_code": "P1.M1.2"
+      },
+      "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+      "position": 2.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P1.M1.2 — harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner (#3154)",
+      "updated_at": "2026-12-20T08:15:47.789585Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The ADM phase coverage gaps are closed: Phase D carries a technology baseline/target and standards catalogue, Phase E reconciles the two course-of-action schemes and adds `gap_analysis` and `candidate_solutions` artefact content, Phase H carries a change trigger/unit and Request for Architecture Work, and Phase A carries SoAW approval, stakeholder-map edges and Requirements Catalog content.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3157 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (ADMC.1, ADMC.2, ADMC.3) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3157.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3157\nGoal: The ADM phase coverage gaps are closed: Phase D carries a technology baseline/target and standards catalogue, Phase E reconciles the two course-of-action schemes and adds `gap_analysis` and `candidate_solutions` artefact content, Phase H carries a change trigger/unit and Request for Architecture Work, and Phase A carries SoAW approval, stakeholder-map edges and Requirements Catalog content.\nUnit: ADM-COVERAGE · Wave: 1 · Project: ARCH-PRELIM · Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=ADMC.1 — bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1\n- @verify=ADMC.2 — bash scripts/ci/tests/adm_phase_coverage.sh ADMC.2\n- @verify=ADMC.3 — bash scripts/ci/tests/adm_phase_coverage.sh ADMC.3\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3119: the source-grounded edge pass and OUT catalogue; this unit's stakeholder-map and requirement edges must not duplicate its disconnected-family edges",
+      "business_value": 0,
+      "card_id": "01a29284-1bab-70a2-ae83-9fd61b5957a5",
+      "created_at": "2026-12-20T08:15:58.286148Z",
+      "evidence": [],
+      "id": "01a29285-990e-7914-82a4-ec9b28887f7d",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3119",
+            "relation": "related",
+            "why": "the source-grounded edge pass and OUT catalogue; this unit's stakeholder-map and requirement edges must not duplicate its disconnected-family edges"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3157",
+        "issues": [
+          "#3157"
+        ],
+        "milestone": "M2",
+        "primary_issue": "#3157",
+        "project_key": "ARCH-PRELIM",
+        "unit": "ADM-COVERAGE",
+        "verify_scenarios": [
+          "ADMC.1",
+          "ADMC.2",
+          "ADMC.3"
+        ],
+        "wave": 1,
+        "wp_code": "P1.M2.2"
+      },
+      "parent_id": "01a29284-08ce-772c-b69a-9d024a4f4f1b",
+      "position": 2.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P1.M2.2 — close the ADM phase coverage gaps — Phase D, Phase E, Phase H and Phase A content (#3157)",
+      "updated_at": "2026-12-20T08:15:58.286148Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:03.525131Z",
+      "evidence": [],
+      "id": "01a2b631-29d1-71b8-9aae-2433a595d8ed",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "b"
+      },
+      "parent_id": null,
+      "position": 2.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase b",
+      "updated_at": "2026-12-27T06:30:03.525131Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The RCDA procedure drafts PR-ARCH-09 and PR-ARCH-10 are published in the tenant through the governed procedures route with BDD acceptance, and a live architecture-runway enabler backlog uses `nonfunctional_requirement`, `enabler_kind` and `trace_link`.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3155 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (RCDAP.1, RCDAP.2) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3155.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3155\nGoal: The RCDA procedure drafts PR-ARCH-09 and PR-ARCH-10 are published in the tenant through the governed procedures route with BDD acceptance, and a live architecture-runway enabler backlog uses `nonfunctional_requirement`, `enabler_kind` and `trace_link`.\nUnit: PRELIM-RCDA · Wave: 1 · Project: ARCH-PRELIM · Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=RCDAP.1 — bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.1\n- @verify=RCDAP.2 — bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.2\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3112: delivered `rcda-practice.md` §2/§4 (PR #3128, head `062c9e1b78`) records these gaps; no ordering",
+      "business_value": 0,
+      "card_id": "01a29283-f345-7862-b687-136370406435",
+      "created_at": "2026-12-20T08:15:50.747464Z",
+      "evidence": [],
+      "id": "01a29285-7ba5-7230-9190-10280b0161d1",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3112",
+            "relation": "related",
+            "why": "delivered `rcda-practice.md` §2/§4 (PR #3128, head `062c9e1b78`) records these gaps; no ordering"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3155",
+        "issues": [
+          "#3155"
+        ],
+        "milestone": "M1",
+        "primary_issue": "#3155",
+        "project_key": "ARCH-PRELIM",
+        "unit": "PRELIM-RCDA",
+        "verify_scenarios": [
+          "RCDAP.1",
+          "RCDAP.2"
+        ],
+        "wave": 1,
+        "wp_code": "P1.M1.3"
+      },
+      "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+      "position": 3.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P1.M1.3 — publish the RCDA procedure drafts and exercise the architecture runway backlog (#3155)",
+      "updated_at": "2026-12-20T08:15:50.747464Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:03.525131Z",
+      "evidence": [],
+      "id": "01a2b631-29ea-795a-8ae7-817e440a25a2",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "c"
+      },
+      "parent_id": null,
+      "position": 3.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase c",
+      "updated_at": "2026-12-27T06:30:03.525131Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The Preliminary foundations have their Claude Code harness skills and consistent runtime agent-layer wiring: repo skills exist for maturity/Skills Framework assessment, RCDA, architecture Board operation, taxonomy/metadata and principles authoring, seeded grants name the Preliminary actions, and the role text and grants agree with a runtime escalation target.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3156 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (PREAG.1, PREAG.2) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3156.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3156\nGoal: The Preliminary foundations have their Claude Code harness skills and consistent runtime agent-layer wiring: repo skills exist for maturity/Skills Framework assessment, RCDA, architecture Board operation, taxonomy/metadata and principles authoring, seeded grants name the Preliminary actions, and the role text and grants agree with a runtime escalation target.\nUnit: PRELIM-HARNESS · Wave: 1 · Project: ARCH-PRELIM · Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=PREAG.1 — bash scripts/ci/tests/preliminary_agent_roles.sh PREAG.1\n- @verify=PREAG.2 — bash scripts/ci/tests/preliminary_agent_roles.sh PREAG.2\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3112: delivered `rcda-practice.md` (PR #3128, head `062c9e1b78`) defines the RCDA practice the skill covers; no ordering\n- related #3113: delivered `preliminary-phase-assessment.md` §2 and `architecture-skills-framework.md` §5 (PR #3144, head `60baced132`) record these gaps; no ordering\n- related #3114: delivered `artifact-taxonomy-and-metadata.md` (PR #3129, head `3c3635066d`) defines the taxonomy/metadata skill scope; no ordering\n- related #3118: delivered `governance-baseline.md` (PR #3135, head `d5a2a66fa6`) defines the Board operation the skill covers; no ordering",
+      "business_value": 0,
+      "card_id": "01a29283-fd30-77fd-94bc-2d4234fdeab1",
+      "created_at": "2026-12-20T08:15:53.310755Z",
+      "evidence": [],
+      "id": "01a29285-859b-7762-948c-750832b070b1",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3112",
+            "relation": "related",
+            "why": "delivered `rcda-practice.md` (PR #3128, head `062c9e1b78`) defines the RCDA practice the skill covers; no ordering"
+          },
+          {
+            "issue": "#3113",
+            "relation": "related",
+            "why": "delivered `preliminary-phase-assessment.md` §2 and `architecture-skills-framework.md` §5 (PR #3144, head `60baced132`) record these gaps; no ordering"
+          },
+          {
+            "issue": "#3114",
+            "relation": "related",
+            "why": "delivered `artifact-taxonomy-and-metadata.md` (PR #3129, head `3c3635066d`) defines the taxonomy/metadata skill scope; no ordering"
+          },
+          {
+            "issue": "#3118",
+            "relation": "related",
+            "why": "delivered `governance-baseline.md` (PR #3135, head `d5a2a66fa6`) defines the Board operation the skill covers; no ordering"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3156",
+        "issues": [
+          "#3156"
+        ],
+        "milestone": "M1",
+        "primary_issue": "#3156",
+        "project_key": "ARCH-PRELIM",
+        "unit": "PRELIM-HARNESS",
+        "verify_scenarios": [
+          "PREAG.1",
+          "PREAG.2"
+        ],
+        "wave": 1,
+        "wp_code": "P1.M1.4"
+      },
+      "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+      "position": 4.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P1.M1.4 — give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring (#3156)",
+      "updated_at": "2026-12-20T08:15:53.310755Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:03.525131Z",
+      "evidence": [],
+      "id": "01a2b631-2a03-7844-8508-0792265f5e88",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "d"
+      },
+      "parent_id": null,
+      "position": 4.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase d",
+      "updated_at": "2026-12-27T06:30:03.525131Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:03.525131Z",
+      "evidence": [],
+      "id": "01a2b631-2a1c-7ffe-95bf-a967f9d76b0d",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "e"
+      },
+      "parent_id": null,
+      "position": 5.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase e",
+      "updated_at": "2026-12-27T06:30:03.525131Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:03.525131Z",
+      "evidence": [],
+      "id": "01a2b631-2a36-7b77-908c-5a6a616086ae",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "f"
+      },
+      "parent_id": null,
+      "position": 6.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase f",
+      "updated_at": "2026-12-27T06:30:03.525131Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:03.525131Z",
+      "evidence": [],
+      "id": "01a2b631-2a50-750d-83a3-ec522eb6b853",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "g"
+      },
+      "parent_id": null,
+      "position": 7.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase g",
+      "updated_at": "2026-12-27T06:30:03.525131Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:03.525131Z",
+      "evidence": [],
+      "id": "01a2b631-2a69-7b3d-88fa-c741f3c853b1",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "h"
+      },
+      "parent_id": null,
+      "position": 8.0,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase h",
+      "updated_at": "2026-12-27T06:30:03.525131Z",
+      "version": 1,
+      "wsjf": 0.0
+    }
+  ]
+}

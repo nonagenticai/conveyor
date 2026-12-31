@@ -1,0 +1,60 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "ARCH-DATA",
+  "snapshot": {
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+  },
+  "runs": [
+    {
+      "id": "ARCHDATA.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.1",
+      "scenario_keys": [
+        "ARCHDATA.1"
+      ]
+    },
+    {
+      "id": "ARCHDATA.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.2",
+      "scenario_keys": [
+        "ARCHDATA.2"
+      ]
+    },
+    {
+      "id": "ARCHDATA.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.3",
+      "scenario_keys": [
+        "ARCHDATA.3"
+      ]
+    },
+    {
+      "id": "ARCHDATA.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.4",
+      "scenario_keys": [
+        "ARCHDATA.4"
+      ]
+    },
+    {
+      "id": "ARCHDATA.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.5",
+      "scenario_keys": [
+        "ARCHDATA.5"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-29T07:29:24Z",
+  "source_sha": "1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11",
+  "scenario_files": {
+    "acceptance/programme/ARCH-DATA.toml": "sha256:2b3b3d495418da408928c5cb94c4031718069a16fdaeaca837c69d4ba4f6b88e",
+    "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:216db7949aa58d9f31bad802a4e76b87775db4357ce17c3658b0e4b49437e5e9"
+  }
+}

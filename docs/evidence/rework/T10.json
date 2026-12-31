@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b638-10b5-7599-bc35-179fe1113905: every value input is zero, 01a2b638-10d0-7a65-bfbc-b2738c867629: every value input is zero, 01a2b638-11d0-7e10-9644-54d99e6505dc: every value input is zero, 01a2b638-11e9-7d5f-a583-d322168de40b: every value input is zero, 01a2b638-1203-7140-82d4-ab60c161c5ef: every value input is zero, 01a2b638-121b-7c78-81d2-ac6aa94de3eb: every value input is zero, 01a2b638-1234-7b26-85f3-aba1224a0307: every value input is zero, 01a2b638-124d-7ba1-8a43-615b9336626e: every value input is zero, 01a2b638-1267-772d-8424-2079eaadf499: every value input is zero",
       "id": "T10-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T10",
       "id": "T10-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T10 (P1)",
       "id": "T10-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -169,8 +169,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t10-cadence-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T18:25:06.822182+00:00",
-          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -184,7 +184,7 @@
           "crates/store/tests/benefit_transition.rs": "sha256:1ffdc3e606f1b0441bb68cfe8ed81e3b56f20d90b169ef9b7fb57f54d707b68e",
           "crates/store/tests/demo_gate.rs": "sha256:2cd34320bbc3351d17b7bf4c9c83765e586694e739af1407cf9b569386660f08",
           "crates/store/tests/programme_cadence.rs": "sha256:1bbc15a1010dde68e0a9b4ba0a69bc521fa668638f16b2fcc9d419597d6e4498",
-          "crates/store/tests/tranche_review.rs": "sha256:2ccf38778be3d4fe41d9e9a018fad26d67be1820a367774eb45d8c2057c2fb98"
+          "crates/store/tests/tranche_review.rs": "sha256:7afd31726abec9a8609301dd4ad29dbe370a628256112b5a0d722a670cbfcf1f"
         },
         "tests_passed": [
           "crates/store/tests/programme_cadence.rs::materialisation_respects_wip_slots",
@@ -231,28 +231,42 @@
       "stdout": "ok: T10P1.1 \u2014 19 PI cadences materialised with timebox/tranche/board metadata and 19 human approvals\nok: T10P1.2 \u2014 all ten SAFe concepts populated and linked on the live snapshot/read-backs\nok: T10P1.3 \u2014 592 demo credits reconcile snapshot and cadences.credit_list on cadences.demo approvals\nok: T10P1.4 \u2014 16 retros closed; 37 retro lessons all belong to closed retros\nok: T10P1.5 \u2014 18 refinement cadences materialised; shared implementation proved by the Rust test\nok: T10P2.1 \u2014 18 tranche reviews carry 4-class UUID evidence, pinned sha, published document and approved gates\nok: T10P2.2 \u2014 13 benefit profiles are six-group complete, register-linked and approval-gated\nok: T10P2.3 \u2014 13 transitions measured; approved realization plan names a post-closure job\nok: T10P2.4 \u2014 13 benefit profiles agree with their realisation rows and metrics/snapshot report zero disagreements\nok: T10P2.5 \u2014 governance memo marks 24 never-refused gate(s) broken and clears on refusals/rejections\n"
     },
     {
+      "check": "scope_coverage",
+      "description": "the approved scope baseline output maps to declared @verify scenarios, and every declared scenario has a passing keyed run in docs/evidence/rework/T10/scenario-runs.json at the snapshot git_sha",
+      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source a0abe2bb5ae518e5949d1616b1f5c7465346f720 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T10P1.1, T10P1.2, T10P1.3, T10P1.4, T10P1.5, T10P2.1, T10P2.2, T10P2.3, T10P2.4, T10P2.5, T10SAFE.1, T10SAFE.2, T10SAFE.3, T10SAFE.4, T10SAFE.5",
+      "id": "T10-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T10-project, T10-baseline, T10-charter, T10-contract, T10-review, T10-waivers, T10-pi-cadence, T10-pi-plan, T10-pi-objectives, T10-wsjf, T10-demo-credits, T10-lessons, T10-product, T10-artefact-standard, T10-rework, T10-cadence-gate, T10-live-governance",
+      "detail": "the gate check 'T10-wsjf' did not pass; the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T10-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-10b5-7599-bc35-179fe1113905: every value input is zero, 01a2b638-10d0-7a65-bfbc-b2738c867629: every value input is zero, 01a2b638-11d0-7e10-9644-54d99e6505dc: every value input is zero, 01a2b638-11e9-7d5f-a583-d322168de40b: every value input is zero, 01a2b638-1203-7140-82d4-ab60c161c5ef: every value input is zero, 01a2b638-121b-7c78-81d2-ac6aa94de3eb: every value input is zero, 01a2b638-1234-7b26-85f3-aba1224a0307: every value input is zero, 01a2b638-124d-7ba1-8a43-615b9336626e: every value input is zero, 01a2b638-1267-772d-8424-2079eaadf499: every value input is zero",
+    "T10-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T10",
+    "T10-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T10 (P1)",
+    "gate (P0): the gate check 'T10-wsjf' did not pass; the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass"
+  ],
   "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
-  "generated_at": "2026-12-25T18:34:13.314651+00:00",
+  "generated_at": "2026-12-29T04:03:09.112465+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T10.toml",
   "name": "SAFe cadence and MSP tranches",
   "project": "T10",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

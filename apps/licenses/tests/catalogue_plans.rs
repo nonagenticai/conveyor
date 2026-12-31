@@ -534,6 +534,7 @@ async fn wait_for_verified_null(db: &common::TestDb, license: Uuid) {
 // Plans — create
 // ---------------------------------------------------------------------------------------------
 
+/// @verify=UNLIM.7 — a plan that states no token budget gets the 1B default.
 #[tokio::test]
 async fn create_plan_returns_the_exact_shape_with_the_metered_defaults() {
     let db = seeded().await;
@@ -557,7 +558,7 @@ async fn create_plan_returns_the_exact_shape_with_the_metered_defaults() {
             "rate_limit_rpm": 60,
             "rate_limit_burst": 10,
             "quota_monthly": 1_000_000,
-            "token_budget_monthly": 50_000_000,
+            "token_budget_monthly": 1_000_000_000,
             "revoked": false,
             "entitlements": [],
             "created_at": body["created_at"].clone()

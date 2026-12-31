@@ -9,16 +9,64 @@
 use crate::common;
 
 use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::net::{Shutdown, TcpListener, TcpStream};
 use std::time::Duration;
 
 use serde_json::json;
 use uuid::Uuid;
 
+/// Read one HTTP request completely: headers to the blank line, then the `content-length`
+/// body, bounded so a malformed request cannot hang the stub.
+///
+/// The stub answers one request and closes. Reading only the first chunk leaves the rest of a
+/// larger body — the copilot sends the caller's whole action surface as `tools` — unread in the
+/// socket, and closing a socket that still holds unread bytes sends RST, which can reach the
+/// worker before it has read the reply and fail the turn. Measured 2026-12-27 on the gate host:
+/// the drain test failed intermittently with the turn `failed` for that race.
+fn read_request(stream: &mut TcpStream) -> Vec<u8> {
+    const MAX_REQUEST_BYTES: usize = 4 * 1024 * 1024;
+    let mut request: Vec<u8> = Vec::new();
+    let mut chunk = [0u8; 16 * 1024];
+    let mut header_end: Option<usize> = None;
+    let mut content_length: usize = 0;
+    loop {
+        if let Some(end) = header_end
+            && request.len() >= end + content_length
+        {
+            break;
+        }
+        match stream.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(read) => {
+                request.extend_from_slice(&chunk[..read]);
+                if header_end.is_none()
+                    && let Some(position) = request.windows(4).position(|w| w == b"\r\n\r\n")
+                {
+                    let end = position + 4;
+                    header_end = Some(end);
+                    let head = String::from_utf8_lossy(&request[..end]).to_ascii_lowercase();
+                    for line in head.lines() {
+                        if let Some(value) = line.strip_prefix("content-length:") {
+                            content_length = value.trim().parse().unwrap_or(0);
+                        }
+                    }
+                }
+                if request.len() > MAX_REQUEST_BYTES {
+                    break;
+                }
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        }
+    }
+    request
+}
+
 /// A one-shot `completions.create` stub: accept one request, answer one completion document.
 ///
 /// The accept is bounded: a turn that fails before its model call must not leave this thread —
-/// and therefore `join` — waiting for a connection that never comes.
+/// and therefore `join` — waiting for a connection that never comes. The bound exceeds the
+/// test's own 30 s wait so the stub is still listening when a slowly started worker calls it.
 fn completion_stub() -> (String, std::thread::JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind the completion stub");
     listener
@@ -26,7 +74,7 @@ fn completion_stub() -> (String, std::thread::JoinHandle<()>) {
         .expect("the stub's listener is non-blocking");
     let port = listener.local_addr().expect("stub address").port();
     let handle = std::thread::spawn(move || {
-        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
         loop {
             match listener.accept() {
                 Ok((mut stream, _)) => {
@@ -34,13 +82,14 @@ fn completion_stub() -> (String, std::thread::JoinHandle<()>) {
                     // Go blocking with a bound so the read waits for the request bytes instead of
                     // returning WouldBlock and answering/closing before the client has sent.
                     let _ = stream.set_nonblocking(false);
-                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-                    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
-                    let mut buffer = [0u8; 16 * 1024];
-                    let _ = stream.read(&mut buffer);
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
+                    let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
+                    let _request = read_request(&mut stream);
+                    // #3767 refuses an empty reply as `assistant_empty`; the stub answers a
+                    // visible reply so the drained turn completes.
                     let body = json!({
                         "model": "stub-model",
-                        "choices": [{"message": {"role": "assistant", "content": ""}}],
+                        "choices": [{"message": {"role": "assistant", "content": "stub answer"}}],
                     })
                     .to_string();
                     let response = format!(
@@ -49,6 +98,17 @@ fn completion_stub() -> (String, std::thread::JoinHandle<()>) {
                         body
                     );
                     let _ = stream.write_all(response.as_bytes());
+                    let _ = stream.flush();
+                    // Half-close the write side and drain to EOF so the close is a FIN, never an
+                    // RST from unread request bytes.
+                    let _ = stream.shutdown(Shutdown::Write);
+                    let _ = stream.set_read_timeout(Some(Duration::from_millis(200)));
+                    let mut drain = [0u8; 4096];
+                    while let Ok(read) = stream.read(&mut drain) {
+                        if read == 0 {
+                            break;
+                        }
+                    }
                     return;
                 }
                 Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
@@ -72,6 +132,8 @@ async fn turn_status(db: &common::TestDb, turn: Uuid) -> String {
         .expect("read the turn status")
 }
 
+/// @verify=WREADY.6 — the stub reads the whole request and closes cleanly, and the test waits
+/// for the worker's heartbeat before its functional wait.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_worker_drains_an_accepted_turn_to_terminal() {
     let db = common::TestDb::fresh().await;
@@ -141,7 +203,8 @@ async fn the_worker_drains_an_accepted_turn_to_terminal() {
         env!("CARGO_BIN_EXE_conveyor"),
         &db,
         &[("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1")],
-    );
+    )
+    .await;
 
     common::wait_for(
         "the worker to drain the accepted turn",
@@ -151,10 +214,16 @@ async fn the_worker_drains_an_accepted_turn_to_terminal() {
     .await;
     let _ = stub.join();
 
+    let status = turn_status(&db, turn).await;
+    let meta: serde_json::Value =
+        sqlx::query_scalar("SELECT meta FROM conversation_turn WHERE id = $1")
+            .bind(turn)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the turn meta");
     assert_eq!(
-        turn_status(&db, turn).await,
-        "completed",
-        "the worker ran the copilot.turn.drain arm"
+        status, "completed",
+        "the worker ran the copilot.turn.drain arm; turn meta: {meta}"
     );
     let events: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM event

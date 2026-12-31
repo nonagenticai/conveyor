@@ -282,7 +282,7 @@ async fn site_publish(
             "the publish target must be a GitHub repository URL",
         )
     })?;
-    let token = store::secret::open_tx(&mut *tx, ctx.tenant, secret_id)
+    let credential = store::secret::open_tx(&mut *tx, ctx.tenant, secret_id)
         .await
         .map_err(|error| {
             tracing::error!(%error, action, "site.publish: open the credential");
@@ -292,7 +292,7 @@ async fn site_publish(
                 "the publish credential cannot be opened",
             )
         })?;
-    let token = String::from_utf8(token)
+    let credential = String::from_utf8(credential)
         .map_err(|_| {
             ActionError::new(
                 422,
@@ -302,8 +302,12 @@ async fn site_publish(
         })?
         .trim()
         .to_owned();
-    let github = GitHub::with_api(token, &ctx.sources.github_api_base)
-        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let github = GitHub::with_credential(
+        &credential,
+        &ctx.sources.github_api_base,
+        repository.installation_ref.as_deref(),
+    )
+    .map_err(|error| crate::blog::github_failure(action, error))?;
 
     let plan_sha = planned.plan_sha.clone();
     let files: Vec<String> = rendered.iter().map(|file| file.repo_path.clone()).collect();

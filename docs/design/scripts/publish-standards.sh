@@ -54,11 +54,13 @@ mkdir -p "$tmp/audit" "$tmp/data" "$tmp/standards"
 
 # 0. The ADR carry: the pinned base snapshot cannot carry the governed_asset(kind='adr') row of
 #    an ADR source this branch adds (the row is seeded from docs/decisions; a publish tags the
-#    base's rows and ignores the staging branch since #3463). `PACK_CARRY_REGISTER=1` is the
-#    builder's carry mode (#2000), so in that mode derive the missing row from the source with
-#    the ADR register's own parser and write it into the snapshot's artefacts half and the
-#    embedded copy in snapshot.js before the audit reads them. A fixture without the parser or
-#    the decisions directory skips the carry.
+#    base's rows and ignores the staging branch since #3463), nor the current content of an ADR
+#    source this branch edits (the pinned row keeps the base file's hash). `PACK_CARRY_REGISTER=1`
+#    is the builder's carry mode (#2000), so in that mode derive the missing row — and refresh an
+#    existing row whose source content_sha256 changed — from the source with the ADR register's
+#    own parser and write it into the snapshot's artefacts half and the embedded copy in
+#    snapshot.js before the standards generator reads them. A fixture without the parser or the decisions
+#    directory skips the carry.
 if [ "$mode" = "" ] && [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
   python3 - "$root" "$snapshot" <<'PY'
 import importlib.util
@@ -86,47 +88,57 @@ artefacts = json.loads(artefacts_path.read_text(encoding="utf-8"))
 assets = artefacts.get("governed_assets")
 if not isinstance(assets, list):
     raise SystemExit(0)
-present = {
-    str(row.get("key"))
+by_key = {
+    str(row.get("key")): row
     for row in assets
     if row.get("kind") == "adr" and row.get("status") != "archived"
 }
 stamp = str(artefacts.get("generated_at") or "")
 added = []
+refreshed = []
 for path in sorted(decisions.glob("*.md")):
     match = re.fullmatch(r"(\d{4})-.*\.md", path.name)
     if not match:
         continue
     key = f"adr-{int(match.group(1)):04d}"
-    if key in present:
-        continue
     row = module.parse_adr(path, root)
     if row.status == "archived":
         continue
-    added.append(
-        {
-            "confidence": None,
-            "created_at": stamp,
-            "effort": None,
-            "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"conveyor:carry:{key}")),
-            "impact": None,
-            "key": key,
-            "kind": "adr",
-            "links": {},
-            "meta": row.meta,
-            "owner_user_id": None,
-            "phase_code": None,
-            "project_id": None,
-            "reach": None,
-            "status": row.status,
-            "superseded_by_id": None,
-            "supersedes_id": None,
-            "title": row.title,
-            "updated_at": stamp,
-            "version": 1,
-        }
-    )
-if not added:
+    existing = by_key.get(key)
+    if existing is None:
+        added.append(
+            {
+                "confidence": None,
+                "created_at": stamp,
+                "effort": None,
+                "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"conveyor:carry:{key}")),
+                "impact": None,
+                "key": key,
+                "kind": "adr",
+                "links": {},
+                "meta": row.meta,
+                "owner_user_id": None,
+                "phase_code": None,
+                "project_id": None,
+                "reach": None,
+                "status": row.status,
+                "superseded_by_id": None,
+                "supersedes_id": None,
+                "title": row.title,
+                "updated_at": stamp,
+                "version": 1,
+            }
+        )
+        continue
+    meta = existing.get("meta")
+    if isinstance(meta, dict) and meta.get("content_sha256") == row.meta.get("content_sha256"):
+        continue
+    existing["meta"] = row.meta
+    existing["status"] = row.status
+    existing["title"] = row.title
+    existing["updated_at"] = stamp
+    refreshed.append(key)
+if not added and not refreshed:
     raise SystemExit(0)
 assets.extend(added)
 artefacts_path.write_text(
@@ -140,32 +152,45 @@ if text.startswith(prefix) and text.rstrip().endswith(";"):
     embedded = payload.get("artefacts")
     if isinstance(embedded, dict) and isinstance(embedded.get("governed_assets"), list):
         have = {
-            str(row.get("key"))
+            str(row.get("key")): row
             for row in embedded["governed_assets"]
             if row.get("kind") == "adr" and row.get("status") != "archived"
         }
         embedded["governed_assets"].extend(row for row in added if row["key"] not in have)
+        for key in refreshed:
+            target = have.get(key)
+            source = by_key.get(key)
+            if isinstance(target, dict) and isinstance(source, dict):
+                for field in ("meta", "status", "title", "updated_at"):
+                    target[field] = source.get(field)
         snapshot_js.write_text(
             prefix + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n",
             encoding="utf-8",
         )
-print(f"publish-standards: carried {len(added)} ADR row(s) from docs/decisions into the pinned snapshot")
+print(
+    f"publish-standards: carried {len(added)} ADR row(s) and refreshed {len(refreshed)} "
+    "changed ADR row(s) from docs/decisions into the pinned snapshot"
+)
 PY
 fi
 
-# 1. The conformance gap register on the committed snapshot.
-python3 scripts/audit-programme-conformance.py \
-  --snapshot "$snapshot" --out "$tmp/audit" --report >/dev/null
-test -f "$tmp/audit/conformance-gap-register.json" || {
-  echo "publish-standards: the audit produced no gap register" >&2
-  exit 1
-}
+# 1. The installed pack's published gap register, when it carries one. The conformance audit
+#    that derived it from the snapshot was cut in conveyor#4369, so the published register
+#    stands in: fetch-design-pack.sh carries docs/evidence/conformance-gap-register.json from
+#    the pack ref and its rule:subject keys are what generate-standards suppresses covered
+#    findings against. conformance.json is only a fixture fallback (it carries the live gap
+#    summary, not the per-subject register the artefact coverage needs).
+gaps_args=()
+if [ -f "docs/evidence/conformance-gap-register.json" ]; then
+  gaps_args=(--gaps "docs/evidence/conformance-gap-register.json")
+elif [ -f "$pack/data/conformance.json" ]; then
+  gaps_args=(--gaps "$pack/data/conformance.json")
+fi
 
-# 2. Pass 1: every unresolved mandatory artefact becomes one finding. The file is an input to the
-#    register below, so the record and the register agree about every package.
+# 2. Pass 1: every unresolved mandatory artefact becomes one finding.
 python3 scripts/generate-standards.py \
   --snapshot "$snapshot" --outputs-dir "$outputs" \
-  --gaps "$tmp/audit/conformance-gap-register.json" \
+  "${gaps_args[@]}" \
   --findings-out "$tmp/standards-findings.json" >/dev/null
 
 # 3. The register is the LIVE publish's object. `publish-data.sh` writes
@@ -179,31 +204,12 @@ test -f "$register" || {
   exit 1
 }
 
-# 3b. The register the pack carries. The audit derives it from the snapshot. The pack builder
-#     (`build-design-pack.sh`, which sets PACK_CARRY_REGISTER=1) installs that derivation as the
-#     pack's register and as the evidence ledger (#2000): the fetched ref can only carry the
-#     PREVIOUS publish's register, so refusing here deadlocked the publisher on its own write
-#     guard and no pack could advance. A direct write-mode invocation without the builder keeps
-#     the guard: the record must not outrun the published register it is compared against.
-#     `--check` derives nothing and writes nothing.
-if [ "$mode" = "" ]; then
-  python3 scripts/audit-programme-conformance.py \
-    --snapshot "$snapshot" --out "$tmp/audit" \
-    --findings docs/evidence/v1-conformance-findings.json \
-    --findings "$tmp/standards-findings.json" \
-    --deep-review docs/evidence/record-w3/deep-review-findings.json \
-    --deep-review docs/evidence/record-w4/deep-review-findings.json \
-    --deep-review docs/evidence/record-w5/deep-review-findings.json \
-    --rework-out "$tmp/derived-rework.json" >/dev/null
-  if [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
-    # The carry: the record, the register and its evidence ledger are one derivation, so the pack
-    # cannot ship a record that names a package its register lacks.
-    cp "$tmp/derived-rework.json" "$register"
-    cp "$tmp/derived-rework.json" "$root/docs/evidence/rework-register.json"
-    # The snapshot embeds the register it was published with, and check-data refuses a pack whose
-    # two copies disagree. The live publish rewrites snapshot.js through `snapshot --conformance`;
-    # the build path has no compiled binary, so it rewrites the one field deterministically.
-    python3 - "$snapshot/snapshot.js" "$tmp/derived-rework.json" <<'PY'
+# 3b. The snapshot embeds the published register, and check-data refuses a pack whose two copies
+#     disagree. The live publish writes snapshot.js through `snapshot --conformance`; the build
+#     path has no compiled binary, so its carry mode rewrites the one field deterministically from
+#     the pack's published rework.json.
+if [ "$mode" = "" ] && [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
+  python3 - "$snapshot/snapshot.js" "$register" <<'PY'
 import json
 import sys
 
@@ -217,37 +223,13 @@ open(path, "w", encoding="utf-8").write(
     prefix + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
 )
 PY
-  else
-    # The guard's contract is the one the message names: the record must not name a package the
-    # published register lacks. Exact equality cannot hold — the live register embeds the temp
-    # snapshot it was derived from and is taken before this publish's own seed/coverage fixpoint —
-    # so the check is the subset that actually protects the record. Extra published packages are
-    # the live object's, not this build's business.
-    python3 - "$tmp/derived-rework.json" "$register" <<'PY'
-import json
-import sys
-
-derived = json.load(open(sys.argv[1], encoding="utf-8"))
-published = json.load(open(sys.argv[2], encoding="utf-8"))
-derived_keys = {p.get("key") for p in derived.get("packages") or []}
-published_keys = {p.get("key") for p in published.get("packages") or []}
-missing = sorted(derived_keys - published_keys)
-if missing:
-    print(
-        "publish-standards: the snapshot derives packages the published register lacks: "
-        + ", ".join(missing),
-        file=sys.stderr,
-    )
-    sys.exit(1)
-PY
-  fi
 fi
 
 # 4. Pass 2: the record, one page per artefact and the register global. The generator writes
 #    `standards.json`, `standards.js` and `rework.js`; the canonical register stays JSON.
 python3 scripts/generate-standards.py \
   --snapshot "$snapshot" --outputs-dir "$outputs" \
-  --gaps "$tmp/audit/conformance-gap-register.json" \
+  "${gaps_args[@]}" \
   --register "$register" \
   --data-out "$tmp/data" --html-out "$tmp/standards" \
   --findings-out "$tmp/standards-findings.json" >/dev/null

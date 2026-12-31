@@ -12,6 +12,8 @@ mod actions_available;
 mod agent_budget;
 #[path = "agent_decides_gate.rs"]
 mod agent_decides_gate;
+#[path = "agent_evidence_bridge.rs"]
+mod agent_evidence_bridge;
 #[path = "agent_judge_reject.rs"]
 mod agent_judge_reject;
 #[path = "agent_run.rs"]
@@ -50,6 +52,8 @@ mod approval_evidence;
 mod approval_policies;
 #[path = "approval_policy_truth.rs"]
 mod approval_policy_truth;
+#[path = "approval_run_starter.rs"]
+mod approval_run_starter;
 #[path = "approval_standalone.rs"]
 mod approval_standalone;
 #[path = "approval_window_decide.rs"]
@@ -58,8 +62,18 @@ mod approval_window_decide;
 mod approvals;
 #[path = "approvals_null_approver_email.rs"]
 mod approvals_null_approver_email;
+#[path = "arch_adm_content.rs"]
+mod arch_adm_content;
+#[path = "arch_delivered_models.rs"]
+mod arch_delivered_models;
 #[path = "arch_model_artefacts.rs"]
 mod arch_model_artefacts;
+#[path = "arch_package_content.rs"]
+mod arch_package_content;
+#[path = "arch_role_grants.rs"]
+mod arch_role_grants;
+#[path = "arch_strategy_session.rs"]
+mod arch_strategy_session;
 #[path = "architecture_artifact_approval.rs"]
 mod architecture_artifact_approval;
 #[path = "architecture_artifact_type.rs"]
@@ -100,6 +114,8 @@ mod audit_variants;
 mod authoring;
 #[path = "authoring_assistant.rs"]
 mod authoring_assistant;
+#[path = "authoring_promote_registry.rs"]
+mod authoring_promote_registry;
 #[path = "authoring_standard.rs"]
 mod authoring_standard;
 #[path = "authority_deny.rs"]
@@ -224,6 +240,8 @@ mod card_done_gate;
 mod card_handoff;
 #[path = "card_meta.rs"]
 mod card_meta;
+#[path = "card_process_start.rs"]
+mod card_process_start;
 #[path = "claim_release.rs"]
 mod claim_release;
 #[path = "close_gate.rs"]
@@ -232,6 +250,8 @@ mod close_gate;
 mod close_gate_duplicate;
 #[path = "closure_evidence.rs"]
 mod closure_evidence;
+#[path = "closure_facts.rs"]
+mod closure_facts;
 #[path = "closure_gate.rs"]
 mod closure_gate;
 #[path = "coach.rs"]
@@ -332,6 +352,11 @@ mod deck_theme;
 mod decks_templates_preview;
 #[path = "definition_meeting.rs"]
 mod definition_meeting;
+
+#[path = "delivery_executor.rs"]
+mod delivery_executor;
+#[path = "delivery_tool_grants.rs"]
+mod delivery_tool_grants;
 #[path = "demo_credit.rs"]
 mod demo_credit;
 #[path = "demo_film.rs"]
@@ -354,6 +379,10 @@ mod dev_family;
 mod dev_gate_set;
 #[path = "development_closure_receipt.rs"]
 mod development_closure_receipt;
+#[path = "development_merge_gate_run_scoped.rs"]
+mod development_merge_gate_run_scoped;
+#[path = "development_pr_actions.rs"]
+mod development_pr_actions;
 #[path = "development_project.rs"]
 mod development_project;
 #[path = "discovery_tools.rs"]
@@ -510,6 +539,8 @@ mod job_catalogue_list;
 mod jobs_get;
 #[path = "judge.rs"]
 mod judge;
+#[path = "judge_router.rs"]
+mod judge_router;
 #[path = "kata_adopt.rs"]
 mod kata_adopt;
 #[path = "kata_benchmark.rs"]
@@ -592,8 +623,12 @@ mod m7;
 mod machine_channel_refusal;
 #[path = "mcp_meta.rs"]
 mod mcp_meta;
+#[path = "mcp_output_schema.rs"]
+mod mcp_output_schema;
 #[path = "mcp_tasks_contract.rs"]
 mod mcp_tasks_contract;
+#[path = "mcp_tool_filter.rs"]
+mod mcp_tool_filter;
 #[path = "media_captions.rs"]
 mod media_captions;
 #[path = "media_compile_family.rs"]
@@ -726,6 +761,8 @@ mod programme_close;
 mod programme_refresh;
 #[path = "programme_streams.rs"]
 mod programme_streams;
+#[path = "project_archive.rs"]
+mod project_archive;
 #[path = "project_lifecycle.rs"]
 mod project_lifecycle;
 #[path = "project_promote.rs"]
@@ -894,6 +931,8 @@ mod scientific_tools;
 mod seed_process_publish;
 #[path = "service_endpoint_admin.rs"]
 mod service_endpoint_admin;
+#[path = "service_endpoint_attribution.rs"]
+mod service_endpoint_attribution;
 #[path = "service_endpoint_engine.rs"]
 mod service_endpoint_engine;
 #[path = "service_endpoint_probe.rs"]
@@ -914,6 +953,8 @@ mod site_actions;
 mod site_inventory;
 #[path = "skill_allowlists.rs"]
 mod skill_allowlists;
+#[path = "slot_sync_replay.rs"]
+mod slot_sync_replay;
 #[path = "sop_ingestion.rs"]
 mod sop_ingestion;
 #[path = "speech_transcribe.rs"]
@@ -970,6 +1011,8 @@ mod studio_proposals;
 mod studio_render;
 #[path = "studio_timeline.rs"]
 mod studio_timeline;
+#[path = "surface_hardening.rs"]
+mod surface_hardening;
 #[path = "t10_live_governance.rs"]
 mod t10_live_governance;
 #[path = "t14_live_receipts.rs"]
@@ -986,6 +1029,8 @@ mod tenant_services_gaps;
 mod test_decision_kinds;
 #[path = "timeout.rs"]
 mod timeout;
+#[path = "timeout_budget.rs"]
+mod timeout_budget;
 #[path = "togaf_artifact_requirements.rs"]
 mod togaf_artifact_requirements;
 #[path = "togaf_close_gate.rs"]
@@ -1094,6 +1139,8 @@ mod work_package_e2e;
 mod work_package_gate_chain;
 #[path = "work_package_lean.rs"]
 mod work_package_lean;
+#[path = "work_package_lineage_record.rs"]
+mod work_package_lineage_record;
 #[path = "work_package_read.rs"]
 mod work_package_read;
 #[path = "work_package_roles.rs"]
@@ -1110,6 +1157,8 @@ mod workflow_runs;
 mod workflow_trace_export;
 #[path = "workflows.rs"]
 mod workflows;
+#[path = "wp_cards_backfill.rs"]
+mod wp_cards_backfill;
 #[path = "write_path.rs"]
 mod write_path;
 #[path = "youtube.rs"]
@@ -1206,3 +1255,6 @@ mod blog_claim;
 mod meetings;
 #[path = "support/mod.rs"]
 mod support;
+
+#[path = "web_schema_fixture.rs"]
+mod web_schema_fixture;

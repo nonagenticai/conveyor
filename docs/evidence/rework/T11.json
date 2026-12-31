@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b638-3097-764d-b589-8416863f5e99: every value input is zero, 01a2b638-30b3-7d4f-b7ad-125baaac08e0: every value input is zero, 01a2b638-30cf-77e7-b2c1-8fcc5173e6d3: every value input is zero, 01a2b638-30e8-7c89-a2a1-3512b4c16315: every value input is zero, 01a2b638-3101-75b7-bf55-266b4ca7dd98: every value input is zero, 01a2b638-311a-7b7c-a661-d833be6cf4e0: every value input is zero, 01a2b638-3134-7946-bd20-ee73fe5300d7: every value input is zero, 01a2b638-3150-7853-8dba-76d784498af6: every value input is zero, 01a2b638-316b-71c9-953b-4b92de49a21a: every value input is zero",
       "id": "T11-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,25 +124,66 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T11, std-pmp-project-registers-t11:T11",
       "id": "T11-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1)",
       "id": "T11-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-t11-metrics-gate.py --self-test",
-      "description": "the named tests exercise the declared gate clause by clause: the A\u2013D artefacts, the delivery contract, the closure review and the declared outputs exist; and the project re-closes through the one gate.",
+      "content": {
+        "check_id": "T11-metrics-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/metrics.rs::every_metering_level_sums_to_its_children",
+          "crates/actions/tests/metrics.rs::the_run_drilldown_sums_to_the_call_rows",
+          "crates/actions/tests/metrics.rs::flow_recomputes_and_knowledge_rates_are_null_without_rows",
+          "crates/actions/tests/metrics.rs::rework_rate_is_a_read_time_ratio_over_runs_and_approvals",
+          "crates/actions/tests/metrics.rs::realised_versus_planned_recomputes_and_an_unmeasured_baseline_is_not_zero",
+          "crates/actions/tests/metrics.rs::reconciliation_is_exact_or_opens_an_incident",
+          "crates/actions/tests/metrics.rs::an_unpriced_period_refuses_an_exact_reconciliation",
+          "crates/actions/tests/metrics.rs::a_malformed_billing_rollup_is_refused_not_read_as_zero",
+          "crates/actions/tests/metrics.rs::a_level_moves_only_when_the_evidence_crosses_the_recorded_threshold",
+          "crates/actions/tests/metrics.rs::a_threshold_update_without_measured_evidence_is_refused",
+          "crates/actions/tests/metrics.rs::a_gate_with_no_refusal_is_flagged_and_one_refusal_clears_it"
+        ],
+        "output_digest": "sha256:fadb9da2177fcee8b149683b88f4ceffd92f0c45120f015950bde1604c3b3589",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t11-metrics-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/metrics.rs": "sha256:5efb603c2b5210544ba532587434d814b93bb728772d179a17dba504703128a8"
+        },
+        "tests_passed": [
+          "crates/actions/tests/metrics.rs::every_metering_level_sums_to_its_children",
+          "crates/actions/tests/metrics.rs::the_run_drilldown_sums_to_the_call_rows",
+          "crates/actions/tests/metrics.rs::flow_recomputes_and_knowledge_rates_are_null_without_rows",
+          "crates/actions/tests/metrics.rs::rework_rate_is_a_read_time_ratio_over_runs_and_approvals",
+          "crates/actions/tests/metrics.rs::realised_versus_planned_recomputes_and_an_unmeasured_baseline_is_not_zero",
+          "crates/actions/tests/metrics.rs::reconciliation_is_exact_or_opens_an_incident",
+          "crates/actions/tests/metrics.rs::an_unpriced_period_refuses_an_exact_reconciliation",
+          "crates/actions/tests/metrics.rs::a_malformed_billing_rollup_is_refused_not_read_as_zero",
+          "crates/actions/tests/metrics.rs::a_level_moves_only_when_the_evidence_crosses_the_recorded_threshold",
+          "crates/actions/tests/metrics.rs::a_threshold_update_without_measured_evidence_is_refused",
+          "crates/actions/tests/metrics.rs::a_gate_with_no_refusal_is_flagged_and_one_refusal_clears_it"
+        ]
+      },
+      "description": "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0\u2013C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged",
       "detail": "exit 0",
       "exit": 0,
       "id": "T11-metrics-gate",
@@ -150,31 +191,97 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t11-metrics-gate: 5 clauses and 15 tests are mapped and bound\n"
+      "stdout": "t11-metrics-gate: 4 clauses and 11 tests are mapped and bound\n"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every T11 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-20.1, svc-20.2, svc-20.3, svc-20.4",
+      "id": "T11-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t11_svc_proof.sh svc-20.1",
+      "description": "the svc-20.1 scenario harness passes: a flow metric recomputes from rows (crates/actions/tests/metrics.rs::flow_recomputes_and_knowledge_rates_are_null_without_rows)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T11-scenario-svc-20.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-20.1 a flow metric recomputes from rows \u2014 crates/actions/tests/metrics.rs::flow_recomputes_and_knowledge_rates_are_null_without_rows is defined and un-ignored\nok: svc-20.1\nt11_svc_proof: svc-20.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t11_svc_proof.sh svc-20.2",
+      "description": "the svc-20.2 scenario harness passes: a threshold change without measured evidence is refused (crates/actions/tests/metrics.rs::a_threshold_update_without_measured_evidence_is_refused)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T11-scenario-svc-20.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-20.2 a threshold change without measured evidence is refused \u2014 crates/actions/tests/metrics.rs::a_threshold_update_without_measured_evidence_is_refused is defined and un-ignored\nok: svc-20.2\nt11_svc_proof: svc-20.2 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t11_svc_proof.sh svc-20.3",
+      "description": "the svc-20.3 scenario harness passes: a billing mismatch opens an incident (crates/actions/tests/metrics.rs::reconciliation_is_exact_or_opens_an_incident)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T11-scenario-svc-20.3",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-20.3 a billing mismatch opens an incident \u2014 crates/actions/tests/metrics.rs::reconciliation_is_exact_or_opens_an_incident is defined and un-ignored\nok: svc-20.3\nt11_svc_proof: svc-20.3 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t11_svc_proof.sh svc-20.4",
+      "description": "the svc-20.4 scenario harness passes: a usage read is tenant-scoped (crates/store/tests/metrics_.rs)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T11-scenario-svc-20.4",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-20.4 a usage read is tenant-scoped \u2014 crates/store/tests/metrics_.rs defines un-ignored tests\nok: svc-20.4\nt11_svc_proof: svc-20.4 ok\n"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T11-project, T11-baseline, T11-charter, T11-contract, T11-review, T11-waivers, T11-pi-cadence, T11-pi-plan, T11-pi-objectives, T11-wsjf, T11-demo-credits, T11-lessons, T11-product, T11-artefact-standard, T11-rework, T11-metrics-gate",
+      "detail": "the gate check 'T11-wsjf' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
-  "gate": "The A\u2013D artefacts, the delivery contract, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-16T22:32:17.994501+00:00",
+  "failures": [
+    "T11-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-3097-764d-b589-8416863f5e99: every value input is zero, 01a2b638-30b3-7d4f-b7ad-125baaac08e0: every value input is zero, 01a2b638-30cf-77e7-b2c1-8fcc5173e6d3: every value input is zero, 01a2b638-30e8-7c89-a2a1-3512b4c16315: every value input is zero, 01a2b638-3101-75b7-bf55-266b4ca7dd98: every value input is zero, 01a2b638-311a-7b7c-a661-d833be6cf4e0: every value input is zero, 01a2b638-3134-7946-bd20-ee73fe5300d7: every value input is zero, 01a2b638-3150-7853-8dba-76d784498af6: every value input is zero, 01a2b638-316b-71c9-953b-4b92de49a21a: every value input is zero",
+    "T11-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T11, std-pmp-project-registers-t11:T11",
+    "T11-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1)",
+    "gate (P0): the gate check 'T11-wsjf' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass"
+  ],
+  "gate": "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0\u2013C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged",
+  "generated_at": "2026-12-28T18:53:50.444334+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T11.toml",
   "name": "Metrics, metering and maturity",
   "project": "T11",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

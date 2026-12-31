@@ -155,3 +155,18 @@ work-package scenario run) are honestly UNPROVEN, and `project:T12` stays honest
 UNPROVEN on `acceptance-open`. The refresh evidence
 pack is `docs/evidence/rework/3802/snapshot-refresh/`. The ARCH coverage rows added by the same
 bundle remain with the architecture-buildout lane (peer PR #3780).
+
+## Resolved — 2026-12-28 snapshot refresh (issue #4325, live-record bundle ecc8e60520)
+
+Resolved by issue #4325 on 2026-12-28: the design-pack-data bundle
+`ecc8e6052034d362e815164f99bd0fcddf58b6c0` (manifest sha256
+`cf9b3b7a3e7b997a3ca8fa41a418d3994616dba7cdc869ba110ac7f86cb38262`, generated_at
+2026-12-27T08:55:44.640130+00:00, git_sha `0233ef455da561b144e34d4ec137709d4d5d0cf8`, migration
+331 `tranche reopen`, 2,261 published outputs, 84 projects, 318 governed assets) was built
+read-only from the live primary (`publish-data.sh --data-only` on `main@0233ef455d`), pinned in
+`docs/evidence/design-pack-snapshot-pin.json` (issue `#4325`) and installed from the pin. Its
+figures equal the served live record's (0 gaps). The derived records were regenerated from it —
+claims ledger, project receipts at snapshot `0233ef455d`, the 2026-12-28 study snapshot, page
+§5/§7/§8, shortcut register, `PROGRAMME-PROGRESS.md`, the conformance baseline and the count/date
+pins. The evidence pack is `docs/evidence/rework/4325/snapshot-refresh/`. The earlier resolutions
+above stay recorded (bundles `d0281e071a0f`, `17b17c4c6d`, `4a205e3633`, `d63966eb6c`).

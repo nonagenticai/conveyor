@@ -1,0 +1,1145 @@
+{
+ "schema": "p-series-live-acts/v1",
+ "batch": "T17 P-series compliance-review refactor — live-pending six (#3301 #3308 #3311 #3312 #3313 #3315)",
+ "generated_at": "2026-12-28T11:19:41.764037+00:00",
+ "waiver": "none granted (owner decision R-03); architecture.waivers_list returns 0 rows",
+ "crosswalk": {
+  "snapshot": "docs/architecture/principles/catalogue.v5.json",
+  "doc": "docs/SPEC_V2.md §15.1 D100",
+  "group": "spec_v2_s3",
+  "map": {
+   "P1": "AP-11",
+   "P2": "AP-01",
+   "P3": "AP-02",
+   "P4": "AP-03",
+   "P5": "AP-04",
+   "P6": "AP-05",
+   "P7": "AP-06",
+   "P8": "AP-07",
+   "P9": "AP-08",
+   "P10": "AP-09",
+   "P11": "AP-10"
+  }
+ },
+ "units": [
+  {
+   "issue": 3301,
+   "project": "S06c",
+   "review_id": "01a27ffe-a561-74a5-a1aa-c6ee9882661c",
+   "review_readback": {
+    "id": "01a27ffe-a561-74a5-a1aa-c6ee9882661c",
+    "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+    "contract_id": "01a27ffe-021f-78eb-8481-de1a7ad21f07",
+    "level": "compliant",
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T17:55:24.288873Z",
+    "version": 1,
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "evidence_keys": [
+     "delegation_ref",
+     "manifest",
+     "re_record",
+     "receipt",
+     "repoint",
+     "resolver_suite",
+     "sha",
+     "start_suite",
+     "suite"
+    ]
+   },
+   "deliverable": "No live S06c record (contracts, artefacts, documents) carries a retired principle citation. The stale citation in the issue source is the committed rework-batch Statement of Architecture Work snapshot, which embeds the T0 SoAW row 01a1ff45; that row was re-versioned live under #3312 (T0 SoAW 01a2b156-f3a0-7006-8613-cb590e8b17db, body.scope PF-1 v5 AP-01–AP-11). No live act was fabricated and no waiver is recorded.",
+   "live_acts_2026_12_28": [],
+   "contracts": {
+    "delivery_contract": {
+     "id": "01a27ffe-021f-78eb-8481-de1a7ad21f07",
+     "kind": "delivery_contract",
+     "status": "live",
+     "version": 2,
+     "approval_id": "01a27ffe-300f-7ed5-9b82-f818810cd208",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-16T17:55:11.863291Z",
+     "supersedes_id": "01a23cfa-b9d0-753c-9d99-8ae8559b2a0d",
+     "superseded_by_id": null,
+     "title": "Delivery Contract — S06c MCP Tasks (Phase F, retrospective) (reissued under the published standing delegation, 2026-12-16)"
+    }
+   },
+   "artifacts_changed": [],
+   "documents_updated": [],
+   "live_scan": {
+    "contract_body": [],
+    "contract_meta": [],
+    "artifacts": [],
+    "docs": []
+   },
+   "notes": [
+    "architecture.waivers_list returns 0 rows for the tenant/review."
+   ]
+  },
+  {
+   "issue": 3308,
+   "project": "S16",
+   "review_id": "01a28011-bb3c-7dd5-8065-00aa0ea47dc9",
+   "review_readback": {
+    "id": "01a28011-bb3c-7dd5-8065-00aa0ea47dc9",
+    "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
+    "contract_id": "01a28011-8331-7778-a686-494f3a1a965d",
+    "level": "compliant",
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T18:16:15.101439Z",
+    "version": 1,
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "evidence_keys": [
+     "delegation_ref",
+     "manifest",
+     "re_record",
+     "receipt",
+     "repoint",
+     "resolver_suite",
+     "sha",
+     "start_suite",
+     "suite"
+    ]
+   },
+   "deliverable": "No live S16 record (contracts, artefacts, documents) carries a retired principle citation. The stale citation in the issue source is the committed rework-batch Statement of Architecture Work snapshot, which embeds the T0 SoAW row 01a1ff45; that row was re-versioned live under #3312 (T0 SoAW 01a2b156-f3a0-7006-8613-cb590e8b17db, body.scope PF-1 v5 AP-01–AP-11). No live act was fabricated and no waiver is recorded.",
+   "live_acts_2026_12_28": [],
+   "contracts": {
+    "delivery_contract": {
+     "id": "01a28011-8331-7778-a686-494f3a1a965d",
+     "kind": "delivery_contract",
+     "status": "live",
+     "version": 2,
+     "approval_id": "01a28011-9257-7615-b676-f35415cb899c",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-16T18:16:10.915545Z",
+     "supersedes_id": "01a23d01-f3cf-7000-a761-5bd967c4914e",
+     "superseded_by_id": null,
+     "title": "Delivery Contract — S16 Inference Ledger and Prompt Audit (Phase F, retrospective) (reissued under the published standing delegation, 2026-12-16)"
+    }
+   },
+   "artifacts_changed": [],
+   "documents_updated": [],
+   "live_scan": {
+    "contract_body": [],
+    "contract_meta": [],
+    "artifacts": [],
+    "docs": []
+   },
+   "notes": [
+    "architecture.waivers_list returns 0 rows for the tenant/review."
+   ]
+  },
+  {
+   "issue": 3311,
+   "project": "SPEC-V2",
+   "review_id": "01a2800e-a419-704e-9ba9-1425db10df30",
+   "review_readback": {
+    "id": "01a2800e-a419-704e-9ba9-1425db10df30",
+    "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+    "contract_id": "01a2800e-332c-75a1-8e14-aa98d1f89e8c",
+    "level": "compliant",
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T18:12:52.569404Z",
+    "version": 1,
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "evidence_keys": [
+     "acceptance_manifest",
+     "delegation_ref",
+     "delivery_contract",
+     "live_review",
+     "manifest",
+     "re_record",
+     "repoint",
+     "rework_note",
+     "scope_baseline",
+     "sha"
+    ]
+   },
+   "deliverable": "Statement of Intent contract re-issued with AP-01–AP-11; Requirements catalog, Architecture Requirement catalogue, Driver/goal/objective catalog and Stakeholder map re-issued approved with AP-##; stale documents re-versioned to AP-##; review read back unchanged and live; no waiver.",
+   "live_acts_2026_12_26": {
+    "contract_supersede": {
+     "old_id": "01a23f95-1228-777f-a3c7-34a29fe1aae6",
+     "new_id": "01a2b156-1ff0-777c-8246-76de6109fe29",
+     "board_decision_approval_id": "01a2b156-27ba-7e15-8bb4-079e01d9f2fb",
+     "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+     "approved_at": "2026-12-26T07:52:25.461966Z"
+    },
+    "artifacts_superseded_approved": [
+     "01a2b156-57d7-7266-8f53-237a60758422",
+     "01a2b156-b6e2-751f-b143-653787829d6c",
+     "01a2b161-860b-7103-91a4-bcf88a4a1dca",
+     "01a2b161-db2a-7f5f-9246-0c2c12feb39d"
+    ],
+    "documents_updated": [
+     "01a275b4-3091-7467-b213-ef7c98ee40b2",
+     "01a27589-e8fc-705d-aef4-ece9be73f090",
+     "01a27589-e8ed-756c-8cb8-76e6ec724d5b",
+     "01a27589-ee40-709e-8c57-9d3461993eed",
+     "01a27594-338f-70ea-a265-a238c7cfa51b",
+     "01a27594-6735-732f-911d-263304086939",
+     "01a27594-2cbb-734a-9029-f0266bc0acde"
+    ]
+   },
+   "live_acts_2026_12_28": {
+    "documents_updated": [
+     {
+      "id": "01a20211-4501-7552-8cc5-4a1020f328f2",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a27594-6bb0-7734-98dc-ea1563775105",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a227a5-9ef8-7239-9cbe-ce445b8dbce2",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a227a3-9091-7391-9958-322985c9a0cc",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a223c3-ce5a-72a6-834e-8d08378a8f76",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a20235-5c65-7056-a17b-89f36847d925",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a227a2-d26b-77e8-9aec-bffc5eddfb4d",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a20232-827a-7098-a159-7cb23a396238",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a2020a-dfc4-7320-8f4e-27fd93e323d4",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a26900-e3c9-771e-819f-7f540e1446f3",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a2759a-66ea-743f-a923-dd1452601f9c",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a23f90-5b9c-768f-a456-23f8f3c0dc97",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a2759a-279f-7216-86ef-97ae5adcdc04",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a23f8e-28db-73f0-a7a5-2122e05bd9d4",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a27599-f657-7453-950d-1071e9dd7ae8",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a23f8c-32da-77b6-b138-bfe78676a29e",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a227a4-a66b-7635-aad1-b0edfdfcfa61",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a227a3-20e8-76e5-aa04-c1d016157c7f",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a223c4-6eac-73be-9b46-f07872c6794b",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a223c4-0457-7239-b3c3-4fb896124134",
+      "from_version": 1,
+      "to_version": 2
+     }
+    ]
+   },
+   "contracts": {
+    "delivery_contract": {
+     "id": "01a2800e-332c-75a1-8e14-aa98d1f89e8c",
+     "kind": "delivery_contract",
+     "status": "live",
+     "version": 2,
+     "approval_id": "01a2800e-526d-72a2-9069-3f8e3d4f87bd",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-16T18:12:41.936044Z",
+     "supersedes_id": "01a23d05-95e0-7ddc-8a7d-ee113a8f850e",
+     "superseded_by_id": null,
+     "title": "Delivery contract — SPEC-V2 (reissued under the published standing delegation, 2026-12-16)"
+    },
+    "statement_of_intent_old": {
+     "id": "01a23f95-1228-777f-a3c7-34a29fe1aae6",
+     "kind": "statement_of_intent",
+     "status": "superseded",
+     "version": 3,
+     "approval_id": null,
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-04T05:44:27.816719Z",
+     "supersedes_id": null,
+     "superseded_by_id": "01a2b156-1ff0-777c-8246-76de6109fe29",
+     "title": "Statement of Intent — SPEC-V2"
+    },
+    "statement_of_intent_live": {
+     "id": "01a2b156-1ff0-777c-8246-76de6109fe29",
+     "kind": "statement_of_intent",
+     "status": "live",
+     "version": 2,
+     "approval_id": "01a2b156-27ba-7e15-8bb4-079e01d9f2fb",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-26T07:52:25.461966Z",
+     "supersedes_id": "01a23f95-1228-777f-a3c7-34a29fe1aae6",
+     "superseded_by_id": null,
+     "title": "Statement of Intent — SPEC-V2"
+    }
+   },
+   "artifacts_changed": {
+    "01a2b156-57d7-7266-8f53-237a60758422": {
+     "id": "01a2b156-57d7-7266-8f53-237a60758422",
+     "status": "approved",
+     "version": 3,
+     "artifact_version": 5,
+     "supersedes_id": "01a227a3-2eda-7ae0-9d24-4a09c829c02a",
+     "superseded_by_id": null,
+     "change_initiative": "The SPEC V2 operating-model adoption (tranche 0, retrospective rework #526)",
+     "stakeholders_present": true,
+     "title": "Requirements catalog — SPEC-V2 (retrospective, 2026-11-21)"
+    },
+    "01a2b156-b6e2-751f-b143-653787829d6c": {
+     "id": "01a2b156-b6e2-751f-b143-653787829d6c",
+     "status": "approved",
+     "version": 4,
+     "artifact_version": 2,
+     "supersedes_id": "01a227a4-b357-765b-8a74-d47086c3b2e9",
+     "superseded_by_id": null,
+     "change_initiative": "The SPEC V2 operating-model adoption (tranche 0, retrospective rework #526)",
+     "stakeholders_present": true,
+     "title": "Architecture Requirement Catalogue — SPEC-V2 (retrospective, 2026-11-26)"
+    },
+    "01a2b161-860b-7103-91a4-bcf88a4a1dca": {
+     "id": "01a2b161-860b-7103-91a4-bcf88a4a1dca",
+     "status": "approved",
+     "version": 3,
+     "artifact_version": 5,
+     "supersedes_id": "01a227a3-0797-7046-a459-73cb7eafd2e8",
+     "superseded_by_id": null,
+     "change_initiative": "The SPEC V2 operating-model adoption (tranche 0, retrospective rework #526)",
+     "stakeholders_present": true,
+     "title": "Driver, goal and objective catalog — SPEC-V2 (retrospective, 2026-11-21)"
+    },
+    "01a2b161-db2a-7f5f-9246-0c2c12feb39d": {
+     "id": "01a2b161-db2a-7f5f-9246-0c2c12feb39d",
+     "status": "approved",
+     "version": 3,
+     "artifact_version": 5,
+     "supersedes_id": "01a227a2-e275-7b7c-9f93-5fc5f9cd61ea",
+     "superseded_by_id": null,
+     "change_initiative": "The SPEC V2 operating-model adoption (tranche 0, retrospective rework #526)",
+     "stakeholders_present": true,
+     "title": "Stakeholder map — SPEC-V2 (retrospective, 2026-11-21)"
+    },
+    "01a227a3-2eda-7ae0-9d24-4a09c829c02a": {
+     "id": "01a227a3-2eda-7ae0-9d24-4a09c829c02a",
+     "status": "superseded",
+     "version": 5,
+     "artifact_version": 4,
+     "supersedes_id": "01a20211-3837-7213-8708-fa520f67e134",
+     "superseded_by_id": "01a2b156-57d7-7266-8f53-237a60758422",
+     "change_initiative": "The SPEC V2 operating-model adoption (tranche 0, retrospective rework #526)",
+     "stakeholders_present": true,
+     "title": "Requirements catalog — SPEC-V2 (retrospective, 2026-11-21)"
+    },
+    "01a227a4-b357-765b-8a74-d47086c3b2e9": {
+     "id": "01a227a4-b357-765b-8a74-d47086c3b2e9",
+     "status": "superseded",
+     "version": 4,
+     "artifact_version": 1,
+     "supersedes_id": null,
+     "superseded_by_id": "01a2b156-b6e2-751f-b143-653787829d6c",
+     "change_initiative": "",
+     "stakeholders_present": true,
+     "title": "Architecture Requirement Catalogue — SPEC-V2 (retrospective, 2026-11-26)"
+    },
+    "01a227a3-0797-7046-a459-73cb7eafd2e8": {
+     "id": "01a227a3-0797-7046-a459-73cb7eafd2e8",
+     "status": "superseded",
+     "version": 5,
+     "artifact_version": 4,
+     "supersedes_id": "01a2020a-d420-7324-8275-20598acd2584",
+     "superseded_by_id": "01a2b161-860b-7103-91a4-bcf88a4a1dca",
+     "change_initiative": "The SPEC V2 operating-model adoption (tranche 0, retrospective rework #526)",
+     "stakeholders_present": true,
+     "title": "Driver, goal and objective catalog — SPEC-V2 (retrospective, 2026-11-21)"
+    },
+    "01a227a2-e275-7b7c-9f93-5fc5f9cd61ea": {
+     "id": "01a227a2-e275-7b7c-9f93-5fc5f9cd61ea",
+     "status": "superseded",
+     "version": 5,
+     "artifact_version": 4,
+     "supersedes_id": "01a20235-511f-7c70-b32b-782dd506a5d5",
+     "superseded_by_id": "01a2b161-db2a-7f5f-9246-0c2c12feb39d",
+     "change_initiative": "The SPEC V2 operating-model adoption (tranche 0, retrospective rework #526)",
+     "stakeholders_present": true,
+     "title": "Stakeholder map — SPEC-V2 (retrospective, 2026-11-21)"
+    }
+   },
+   "live_scan": {
+    "contract_body": [
+     {
+      "id": "01a23f95-1228-777f-a3c7-34a29fe1aae6",
+      "kind": "statement_of_intent",
+      "status": "superseded",
+      "hits": 1,
+      "ex": [
+       [
+        "wordrange",
+        "attributable to the operational area. The §3 principles P1–P11 state their enforcement, and §14's risks R1–"
+       ]
+      ]
+     }
+    ],
+    "contract_meta": [
+     {
+      "id": "01a2b156-1ff0-777c-8246-76de6109fe29",
+      "status": "live",
+      "hits": 2,
+      "ex": [
+       [
+        "wordrange",
+        "ectiveness, re-versioned from the retired §3 principles P1–P11 citation to PF-1 v5 AP-01–AP-11; review date"
+       ]
+      ]
+     }
+    ],
+    "artifacts": [],
+    "docs": []
+   },
+   "notes": [
+    "Superseded SoI body 01a23f95 keeps its historical citation (approved history immutable); the live SoI 01a2b156-1ff0 body carries AP-01–AP-11. The new SoI purpose/scope describe the refactor and name the retired citation in prose; not a citation in the body.",
+    "7 documents were re-versioned on 2026-12-26 and 20 more on 2026-12-28."
+   ]
+  },
+  {
+   "issue": 3312,
+   "project": "T0",
+   "review_id": "01a28012-6ec9-7b35-afcf-2e0b177a0ae8",
+   "review_readback": {
+    "id": "01a28012-6ec9-7b35-afcf-2e0b177a0ae8",
+    "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+    "contract_id": "01a28012-3ef3-7d95-a663-588323e082ce",
+    "level": "compliant",
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T18:17:01.041651Z",
+    "version": 1,
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "evidence_keys": [
+     "delegation_ref",
+     "manifest",
+     "re_record",
+     "repoint",
+     "result",
+     "sha",
+     "snapshot_sha"
+    ]
+   },
+   "deliverable": "Statement of Architecture Work contract re-issued with PF-1 v5 AP-01–AP-11; Requirements Catalog, Driver/Goal/Objective Catalog and Technology Standards Catalog re-issued approved with AP-##; stale documents re-versioned; review read back unchanged and live; no waiver.",
+   "live_acts_2026_12_26": {
+    "contract_supersede": {
+     "old_id": "01a23d06-7e49-7ee0-9b10-e2283af0f106",
+     "new_id": "01a2b156-f3a0-7006-8613-cb590e8b17db",
+     "board_decision_approval_id": "01a2b156-fb34-7a94-a012-1c29b2db2088",
+     "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+     "approved_at": "2026-12-26T07:53:19.811676Z"
+    }
+   },
+   "live_acts_2026_12_28": {
+    "documents_updated": [
+     {
+      "id": "01a2020d-0326-71a1-a2f5-1de597187dc4",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a23f8c-57b9-76b0-84c9-2350d206f86e",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a27599-f74e-7348-b4b8-06d58ffa02b7",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a2759a-6441-7526-ae39-9f9054e00372",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a23f90-8155-7716-ad63-1e011d432294",
+      "from_version": 1,
+      "to_version": 2
+     }
+    ]
+   },
+   "contracts": {
+    "delivery_contract": {
+     "id": "01a28012-3ef3-7d95-a663-588323e082ce",
+     "kind": "delivery_contract",
+     "status": "live",
+     "version": 2,
+     "approval_id": "01a28012-4e83-77fe-846e-ab4b2a8c8fc4",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-16T18:16:56.902167Z",
+     "supersedes_id": "01a23d06-3046-70df-8be3-371709edc644",
+     "superseded_by_id": null,
+     "title": "Delivery contract — T0 Model and contracts (reissued under the published standing delegation, 2026-12-16)"
+    },
+    "statement_of_architecture_work_old": {
+     "id": "01a23d06-7e49-7ee0-9b10-e2283af0f106",
+     "kind": "statement_of_architecture_work",
+     "status": "superseded",
+     "version": 3,
+     "approval_id": "01a23d06-875e-7b51-a60f-4ec60c72a487",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-03T17:49:34.076886Z",
+     "supersedes_id": null,
+     "superseded_by_id": "01a2b156-f3a0-7006-8613-cb590e8b17db",
+     "title": "Statement of Architecture Work — T0 Model and contracts (retrospective, U5a)"
+    },
+    "statement_of_architecture_work_live": {
+     "id": "01a2b156-f3a0-7006-8613-cb590e8b17db",
+     "kind": "statement_of_architecture_work",
+     "status": "live",
+     "version": 2,
+     "approval_id": "01a2b156-fb34-7a94-a012-1c29b2db2088",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-26T07:53:19.811676Z",
+     "supersedes_id": "01a23d06-7e49-7ee0-9b10-e2283af0f106",
+     "superseded_by_id": null,
+     "title": "Statement of Architecture Work — T0 Model and contracts (retrospective, U5a)"
+    }
+   },
+   "artifacts_changed": {
+    "01a2b157-2b7f-7a0c-9854-8e48bff3e94d": {
+     "id": "01a2b157-2b7f-7a0c-9854-8e48bff3e94d",
+     "status": "approved",
+     "version": 4,
+     "artifact_version": 5,
+     "supersedes_id": "01a22787-9c5c-7955-81b8-7a4f5f7e3200",
+     "superseded_by_id": null,
+     "change_initiative": "the retrospective rework of tranche 0 (#526)",
+     "stakeholders_present": true,
+     "title": "Requirements Catalog — T0 Model and contracts (Phase A)"
+    },
+    "01a2bc57-38c0-7a9c-826e-43124e45ba79": {
+     "id": "01a2bc57-38c0-7a9c-826e-43124e45ba79",
+     "status": "approved",
+     "version": 3,
+     "artifact_version": 5,
+     "supersedes_id": "01a22787-772b-748f-a3dd-398587c23912",
+     "superseded_by_id": null,
+     "change_initiative": "the retrospective rework of tranche 0 (#526)",
+     "stakeholders_present": true,
+     "title": "Driver/Goal/Objective Catalog — T0 Model and contracts (Phase A)"
+    },
+    "01a2bc57-76f1-753d-90a5-712675d120a2": {
+     "id": "01a2bc57-76f1-753d-90a5-712675d120a2",
+     "status": "approved",
+     "version": 3,
+     "artifact_version": 5,
+     "supersedes_id": "01a22788-3693-75f5-b604-cdf61f404af0",
+     "superseded_by_id": null,
+     "change_initiative": "the retrospective rework of tranche 0 (#526)",
+     "stakeholders_present": true,
+     "title": "Technology Standards Catalog — T0 Model and contracts (Phase D)"
+    },
+    "01a22787-9c5c-7955-81b8-7a4f5f7e3200": {
+     "id": "01a22787-9c5c-7955-81b8-7a4f5f7e3200",
+     "status": "superseded",
+     "version": 5,
+     "artifact_version": 4,
+     "supersedes_id": "01a20211-c0b6-7ec0-8104-90a52f26d58d",
+     "superseded_by_id": "01a2b157-2b7f-7a0c-9854-8e48bff3e94d",
+     "change_initiative": "",
+     "stakeholders_present": false,
+     "title": "Requirements Catalog — T0 Model and contracts (Phase A)"
+    },
+    "01a22787-772b-748f-a3dd-398587c23912": {
+     "id": "01a22787-772b-748f-a3dd-398587c23912",
+     "status": "superseded",
+     "version": 5,
+     "artifact_version": 4,
+     "supersedes_id": "01a2020c-f6bc-7f62-917e-9d43f1873309",
+     "superseded_by_id": "01a2bc57-38c0-7a9c-826e-43124e45ba79",
+     "change_initiative": "",
+     "stakeholders_present": false,
+     "title": "Driver/Goal/Objective Catalog — T0 Model and contracts (Phase A)"
+    },
+    "01a22788-3693-75f5-b604-cdf61f404af0": {
+     "id": "01a22788-3693-75f5-b604-cdf61f404af0",
+     "status": "superseded",
+     "version": 5,
+     "artifact_version": 4,
+     "supersedes_id": "01a20247-822f-74be-b5a6-0e0e160eb317",
+     "superseded_by_id": "01a2bc57-76f1-753d-90a5-712675d120a2",
+     "change_initiative": "",
+     "stakeholders_present": false,
+     "title": "Technology Standards Catalog — T0 Model and contracts (Phase D)"
+    }
+   },
+   "live_scan": {
+    "contract_body": [
+     {
+      "id": "01a23d06-7e49-7ee0-9b10-e2283af0f106",
+      "kind": "statement_of_architecture_work",
+      "status": "superseded",
+      "hits": 2,
+      "ex": [
+       [
+        "scope",
+        "rue, \"scope\": \"the model and its invariants (SPEC_V2 §3 P1–P11, §4.1–§4.6, §10.1, §10.3): the organisation "
+       ],
+       [
+        "section3",
+        "ope\": \"the model and its invariants (SPEC_V2 §3 P1–P11, §4.1–§4.6, §10.1, §10.3): the organisat"
+       ]
+      ]
+     },
+     {
+      "id": "01a1ff45-b2ce-7276-8a88-cf3d744e7976",
+      "kind": "statement_of_architecture_work",
+      "status": "superseded",
+      "hits": 2,
+      "ex": [
+       [
+        "scope",
+        "rue, \"scope\": \"the model and its invariants (SPEC_V2 §3 P1–P11, §4.1–§4.6, §10.1, §10.3): the organisation "
+       ],
+       [
+        "section3",
+        "ope\": \"the model and its invariants (SPEC_V2 §3 P1–P11, §4.1–§4.6, §10.1, §10.3): the organisat"
+       ]
+      ]
+     }
+    ],
+    "contract_meta": [
+     {
+      "id": "01a2b156-f3a0-7006-8613-cb590e8b17db",
+      "status": "live",
+      "hits": 4,
+      "ex": [
+       [
+        "scope",
+        "ies, acceptance criteria), re-versioned from SPEC_V2 §3 P1–P11 to PF-1 v5 AP-01–AP-11; review date the prog"
+       ]
+      ]
+     }
+    ],
+    "artifacts": [],
+    "docs": []
+   },
+   "notes": [
+    "Superseded SoAW contracts keep their historical citation; the live SoAW 01a2b156-f3a0 body scope carries PF-1 v5 AP-01–AP-11. Its purpose/scope describe the refactor in prose.",
+    "The delivery contract 01a28012-3ef3 remains live and carries the review; no review re-record was needed."
+   ]
+  },
+  {
+   "issue": 3313,
+   "project": "T12",
+   "review_id": "01a27ffa-71b2-7d90-9a99-d340e596b89c",
+   "review_readback": {
+    "id": "01a27ffa-71b2-7d90-9a99-d340e596b89c",
+    "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+    "contract_id": "01a27ff9-e2d4-77bd-bdff-ff1443a34b77",
+    "level": "consistent",
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T17:50:48.940847Z",
+    "version": 1,
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "evidence_keys": [
+     "acceptance_manifest",
+     "artefacts",
+     "delegation_ref",
+     "delivery_contract",
+     "documents",
+     "manifest",
+     "open_acceptance_items",
+     "packages_left_standing",
+     "packages_resolved",
+     "record",
+     "registers",
+     "repoint",
+     "rework_note",
+     "sha",
+     "snapshot"
+    ]
+   },
+   "deliverable": "Requirements Catalog artefact re-issued approved with entry 5 axis_b SPEC_V2 §10.1 and AP-11; metadata completed from live sources; old artefact superseded; review read back unchanged and live; no waiver.",
+   "live_acts_2026_12_28": {
+    "artifacts": {
+     "01a2b154-9a5d-7358-8d88-273994db6f64": {
+      "id": "01a2b154-9a5d-7358-8d88-273994db6f64",
+      "status": "approved",
+      "version": 4,
+      "artifact_version": 2,
+      "supersedes_id": "01a22d27-9005-71f4-9797-9f71d10e4a81",
+      "superseded_by_id": null,
+      "change_initiative": "the retrospective rework of tranche 13 (#526)",
+      "stakeholders_present": true,
+      "title": "Requirements Catalog — T12 One organisation loop (Phase A)"
+     },
+     "01a22d27-9005-71f4-9797-9f71d10e4a81": {
+      "id": "01a22d27-9005-71f4-9797-9f71d10e4a81",
+      "status": "superseded",
+      "version": 4,
+      "artifact_version": 1,
+      "supersedes_id": null,
+      "superseded_by_id": "01a2b154-9a5d-7358-8d88-273994db6f64",
+      "change_initiative": "",
+      "stakeholders_present": false,
+      "title": "Requirements Catalog — T12 One organisation loop (Phase A)"
+     }
+    }
+   },
+   "contracts": {
+    "delivery_contract": {
+     "id": "01a27ff9-e2d4-77bd-bdff-ff1443a34b77",
+     "kind": "delivery_contract",
+     "status": "live",
+     "version": 2,
+     "approval_id": "01a27ffa-135b-762a-9502-0ae94c3df719",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-16T17:50:35.283945Z",
+     "supersedes_id": "01a23ac7-81d9-7bd8-9272-0471ef489c68",
+     "superseded_by_id": null,
+     "title": "Delivery Contract — T12 One organisation loop (reissued under the published standing delegation, 2026-12-16)"
+    }
+   },
+   "documents_updated": [],
+   "live_scan": {
+    "contract_body": [],
+    "contract_meta": [],
+    "artifacts": [],
+    "docs": [
+     {
+      "id": "01a1ee5f-c33a-70bd-8cb2-a8ca3b379634",
+      "cat": "architecture-design",
+      "title": "T12 One organisation loop — architecture design",
+      "v": 3,
+      "hits": 12,
+      "ex": [
+       [
+        "paren",
+        "ario | Verify | |---|---|---| | request → PM (P1) | governed project with charter, WBS, baseli"
+       ],
+       [
+        "paren",
+        "request_to_pm` (to create) | | PM → delivery (P2) | each card names binding, inputs, acceptanc"
+       ]
+      ]
+     },
+     {
+      "id": "01a1ee5f-b75b-76ee-93f3-62903c1661ba",
+      "cat": "inception-analysis",
+      "title": "T12 One organisation loop — inception analysis",
+      "v": 3,
+      "hits": 1,
+      "ex": [
+       [
+        "paren",
+        "clarations; thresholds come from policy rows (P11).  ## Risks  - A blocker is unmerged, so the "
+       ]
+      ]
+     },
+     {
+      "id": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "cat": "architecture-design",
+      "title": "T12 One organisation loop — architecture design",
+      "v": 1,
+      "hits": 12,
+      "ex": [
+       [
+        "paren",
+        "ario | Verify | |---|---|---| | request → PM (P1) | governed project with charter, WBS, baseli"
+       ],
+       [
+        "paren",
+        "request_to_pm` (to create) | | PM → delivery (P2) | each card names binding, inputs, acceptanc"
+       ]
+      ]
+     },
+     {
+      "id": "01a2757d-40eb-77b7-80ac-754aeb456091",
+      "cat": "inception-analysis",
+      "title": "T12 One organisation loop — inception analysis",
+      "v": 1,
+      "hits": 1,
+      "ex": [
+       [
+        "paren",
+        "clarations; thresholds come from policy rows (P11).  ## Risks  - A blocker is unmerged, so the "
+       ]
+      ]
+     }
+    ]
+   },
+   "notes": [
+    "The remaining P-number tokens in T12 documents are delivery-slice part labels (P1–P12 scenarios, §12 P11/P12), not retired principle citations, as report-t12.md excludes.",
+    "Metadata sources: change_initiative from live project meta.close_reason; stakeholders from live Stakeholder Map artefact entries; purpose/scope from the committed T12 design/artefact record."
+   ]
+  },
+  {
+   "issue": 3315,
+   "project": "T19",
+   "review_id": "01a2bc58-78bd-7afd-a203-a7e5da570327",
+   "review_readback": {
+    "id": "01a2bc58-78bd-7afd-a203-a7e5da570327",
+    "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+    "contract_id": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+    "level": "consistent",
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-28T11:10:44.055363Z",
+    "version": 1,
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "evidence_keys": [
+     "artefacts",
+     "board_decision",
+     "contracts",
+     "delegation_ref",
+     "manifest",
+     "refactor_issue",
+     "repoint",
+     "rework_note",
+     "superseded_contract",
+     "superseded_review"
+    ]
+   },
+   "prior_review_readback": {
+    "id": "01a27ff0-0626-75c1-8f65-ff0e4f7f2e81",
+    "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+    "contract_id": "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+    "level": "consistent",
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T17:39:25.998086Z",
+    "version": 1,
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "evidence_keys": [
+     "artefacts",
+     "body_bytes",
+     "body_md5",
+     "contracts",
+     "delegation_ref",
+     "manifest",
+     "reapproval_delegation",
+     "repoint",
+     "rework_note",
+     "superseded_contract",
+     "superseded_review"
+    ]
+   },
+   "deliverable": "Delivery contract re-issued with AP-03; Technology standards and Requirements catalog artefacts re-issued approved with AP-03; 24 stale documents re-versioned to AP-03; compliance review re-recorded on the new live delivery contract (consistent, same verdict); no waiver.",
+   "live_acts_2026_12_26": {
+    "contract_supersede": {
+     "old_id": "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+     "new_id": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+     "board_decision_approval_id": "01a2b155-b455-7521-a20d-74c784641072",
+     "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+     "approved_at": "2026-12-26T07:51:56.195698Z"
+    }
+   },
+   "live_acts_2026_12_28": {
+    "documents_updated": [
+     {
+      "id": "01a2805f-9e91-776d-933d-fc58a9edc61d",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a28057-0392-7732-9505-771359804605",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a2240c-24d9-7320-93a1-cf13dbfc509d",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a275ad-2271-70fd-9a1e-f36d6fc419ea",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a2240c-018a-73ba-8f17-74d800c5bd61",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a275ad-1e35-7517-b4c4-2c63ca2711ba",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a22409-8ae3-71c5-be18-b041a4bea6e5",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a2758b-4d67-754d-89bb-2135889585a5",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a22408-a428-73b7-adbd-48f2677e2e87",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a22408-b6a2-73f4-80b6-e5d6946a457d",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a27585-a45e-75a0-accd-548066463393",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a27585-a3bc-767f-ac78-67e2c1dead85",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a22408-64a5-7728-aa0e-d865577622a7",
+      "from_version": 2,
+      "to_version": 3
+     },
+     {
+      "id": "01a2758d-61ac-72d7-a9f5-2272d590acc8",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a22407-edec-7156-b8aa-75bf77349882",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a2758d-56f7-7537-a469-460a101b7b33",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a20ca7-d162-7674-a022-cf2dff7b6cbd",
+      "from_version": 2,
+      "to_version": 3
+     },
+     {
+      "id": "01a2757e-9590-7114-933d-45ab181a9d9e",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a2661a-b830-7113-8145-73f43f62af4c",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a2661a-8b3a-7146-a3d1-82792e11de3f",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a26584-6546-7098-a982-446e691d186c",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a26584-3c7f-775b-b244-8848d5134871",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a2757e-a1ed-768e-ae9d-3fcc36fcf282",
+      "from_version": 1,
+      "to_version": 2
+     },
+     {
+      "id": "01a20ca7-fee3-7296-82dd-142d538fcc35",
+      "from_version": 1,
+      "to_version": 2
+     }
+    ],
+    "artifacts": {
+     "01a2b155-e591-7739-afc0-5f45dcf01ce0": {
+      "id": "01a2b155-e591-7739-afc0-5f45dcf01ce0",
+      "status": "approved",
+      "version": 4,
+      "artifact_version": 3,
+      "supersedes_id": "01a22408-17a2-7a4e-855b-211237d4f836",
+      "superseded_by_id": null,
+      "change_initiative": "the retrospective rework of tranche 4 (#526)",
+      "stakeholders_present": true,
+      "title": "T19 — Technology standards"
+     },
+     "01a2bc58-0ffe-73a4-b27e-58c63d3c1f7a": {
+      "id": "01a2bc58-0ffe-73a4-b27e-58c63d3c1f7a",
+      "status": "approved",
+      "version": 3,
+      "artifact_version": 3,
+      "supersedes_id": "01a22407-a652-72df-b425-6e28be1061d6",
+      "superseded_by_id": null,
+      "change_initiative": "the retrospective rework of tranche 4 (#526)",
+      "stakeholders_present": true,
+      "title": "T19 — Requirements catalog"
+     },
+     "01a22408-17a2-7a4e-855b-211237d4f836": {
+      "id": "01a22408-17a2-7a4e-855b-211237d4f836",
+      "status": "superseded",
+      "version": 5,
+      "artifact_version": 2,
+      "supersedes_id": "01a20cde-d6bd-7cfe-88ad-42a1e6db30a7",
+      "superseded_by_id": "01a2b155-e591-7739-afc0-5f45dcf01ce0",
+      "change_initiative": "",
+      "stakeholders_present": false,
+      "title": "T19 — Technology standards"
+     },
+     "01a22407-a652-72df-b425-6e28be1061d6": {
+      "id": "01a22407-a652-72df-b425-6e28be1061d6",
+      "status": "superseded",
+      "version": 5,
+      "artifact_version": 2,
+      "supersedes_id": "01a20cde-371c-7d85-ae2d-780453958bef",
+      "superseded_by_id": "01a2bc58-0ffe-73a4-b27e-58c63d3c1f7a",
+      "change_initiative": "",
+      "stakeholders_present": false,
+      "title": "T19 — Requirements catalog"
+     }
+    },
+    "review_re_record": {
+     "id": "01a2bc58-78bd-7afd-a203-a7e5da570327",
+     "contract_id": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+     "level": "consistent",
+     "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "reviewed_at": "2026-12-28T11:10:44.055363Z",
+     "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+     "reviewed_record": "live delivery contract 01a2b155-ac91-7fe8-9fa3-d12ce15fa26f"
+    }
+   },
+   "contracts": {
+    "delivery_contract_old": {
+     "id": "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+     "kind": "delivery_contract",
+     "status": "superseded",
+     "version": 3,
+     "approval_id": "01a27fee-8eab-7009-8e96-6e8d5cecdf43",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-16T17:38:33.694668Z",
+     "supersedes_id": "01a23d07-6903-7d51-846e-7b573ae776e4",
+     "superseded_by_id": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+     "title": "Delivery contract — T19 Decision forums (meetings) (reissued under the published standing delegation, 2026-12-16)"
+    },
+    "delivery_contract_live": {
+     "id": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+     "kind": "delivery_contract",
+     "status": "live",
+     "version": 2,
+     "approval_id": "01a2b155-b455-7521-a20d-74c784641072",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-26T07:51:56.195698Z",
+     "supersedes_id": "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+     "superseded_by_id": null,
+     "title": "Delivery contract — T19 Decision forums (meetings) (reissued under the published standing delegation, 2026-12-16)"
+    }
+   },
+   "live_scan": {
+    "contract_body": [
+     {
+      "id": "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+      "kind": "delivery_contract",
+      "status": "superseded",
+      "hits": 1,
+      "ex": [
+       [
+        "conflict",
+        "equired departments, dual control, evidence, P4 conflict exclusion); an observer never counts; a missing requir"
+       ]
+      ]
+     },
+     {
+      "id": "01a23d07-6903-7d51-846e-7b573ae776e4",
+      "kind": "delivery_contract",
+      "status": "superseded",
+      "hits": 1,
+      "ex": [
+       [
+        "conflict",
+        "equired departments, dual control, evidence, P4 conflict exclusion); an observer never counts; a missing requir"
+       ]
+      ]
+     },
+     {
+      "id": "01a22409-123f-754d-bb53-ba49188449b5",
+      "kind": "delivery_contract",
+      "status": "superseded",
+      "hits": 1,
+      "ex": [
+       [
+        "conflict",
+        "equired departments, dual control, evidence, P4 conflict exclusion); an observer never counts; a missing requir"
+       ]
+      ]
+     }
+    ],
+    "contract_meta": [
+     {
+      "id": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+      "status": "live",
+      "hits": 1,
+      "ex": [
+       [
+        "conflict",
+        " the PF-1 v5 principle citation: the retired P4 conflict exclusion is replaced by AP-03 (P-series refactor #331"
+       ]
+      ]
+     }
+    ],
+    "artifacts": [],
+    "docs": []
+   },
+   "notes": [
+    "Superseded contracts keep their historical P4 citation; the live delivery contract 01a2b155-ac91 body compliance carries AP-03. Its purpose/scope describe the refactor in prose.",
+    "Two architecture-design documents carry the project-local principle series P1–P7; only the retired-series phrase P4 exclusions was rewritten to AP-03.",
+    "24 documents updated: 22 documents carrying the retired P4 conflict-exclusion citation plus the two architecture-design documents with P4 exclusions."
+   ]
+  }
+ ]
+}

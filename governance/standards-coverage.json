@@ -1152,6 +1152,21 @@
         "name": "tranche_closed_with_open_projects"
       }
     },
+    "tranche_authorised_without_review": {
+      "categories": [
+        "tranche-review"
+      ],
+      "source": {
+        "file": "msp.json",
+        "pointer": "/tranches"
+      },
+      "spec": "§8.3",
+      "standard": "MSP",
+      "verifier": {
+        "kind": "registry",
+        "name": "tranche_authorised_without_review"
+      }
+    },
     "task_before_prerequisite_done": {
       "categories": [
         "project-wbs"
@@ -1165,6 +1180,21 @@
       "verifier": {
         "kind": "registry",
         "name": "task_before_prerequisite_done"
+      }
+    },
+    "project_started_before_prerequisite_done": {
+      "categories": [
+        "project-wbs"
+      ],
+      "source": {
+        "file": "programme.json",
+        "pointer": "/projects"
+      },
+      "spec": "§8.3",
+      "standard": "MSP",
+      "verifier": {
+        "kind": "registry",
+        "name": "project_started_before_prerequisite_done"
       }
     },
     "wbs_accepted_without_verified_dod": {
@@ -1184,6 +1214,56 @@
         "name": "wbs_accepted_without_verified_dod"
       }
     },
+    "work_package_missing": {
+      "categories": [
+        "project-wbs"
+      ],
+      "source": {
+        "file": "msp.json",
+        "pointer": "/wbs_nodes"
+      },
+      "spec": "§5.1",
+      "standard": "SPEC",
+      "verifier": {
+        "kind": "registry",
+        "name": "work_package_missing"
+      }
+    },
+    "work_package_dor_unmet": {
+      "categories": [
+        "work-package-spec",
+        "definition-of-ready",
+        "user-stories",
+        "acceptance-criteria"
+      ],
+      "source": {
+        "file": "work.json",
+        "pointer": "/cards"
+      },
+      "spec": "§5.8",
+      "standard": "SPEC",
+      "verifier": {
+        "kind": "registry",
+        "name": "work_package_dor_unmet"
+      }
+    },
+    "scenario_unverified": {
+      "categories": [
+        "acceptance-criteria",
+        "definition-of-done",
+        "work-package-spec"
+      ],
+      "source": {
+        "file": "work.json",
+        "pointer": "/runs"
+      },
+      "spec": "§5.8",
+      "standard": "SPEC",
+      "verifier": {
+        "kind": "registry",
+        "name": "scenario_unverified"
+      }
+    },
     "unsequenced_pr": {
       "categories": [
         "projects-dossier"
@@ -1197,6 +1277,52 @@
       "verifier": {
         "kind": "registry",
         "name": "unsequenced_pr"
+      }
+    },
+    "duplicate_work_package_pr": {
+      "categories": [
+        "work-package-spec"
+      ],
+      "source": {
+        "file": "issues.json",
+        "pointer": "/issues"
+      },
+      "spec": "§5.8",
+      "standard": "SPEC",
+      "verifier": {
+        "kind": "registry",
+        "name": "duplicate_work_package_pr"
+      }
+    },
+    "task_pr_forbidden": {
+      "categories": [
+        "definition-of-done",
+        "work-package-spec"
+      ],
+      "source": {
+        "file": "issues.json",
+        "pointer": "/issues"
+      },
+      "spec": "§5.8",
+      "standard": "SPEC",
+      "verifier": {
+        "kind": "registry",
+        "name": "task_pr_forbidden"
+      }
+    },
+    "work_package_pr_missing": {
+      "categories": [
+        "work-package-spec"
+      ],
+      "source": {
+        "file": "issues.json",
+        "pointer": "/issues"
+      },
+      "spec": "§5.8",
+      "standard": "SPEC",
+      "verifier": {
+        "kind": "registry",
+        "name": "work_package_pr_missing"
       }
     }
   },

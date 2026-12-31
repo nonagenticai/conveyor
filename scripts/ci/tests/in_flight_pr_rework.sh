@@ -79,6 +79,11 @@ plan = {
         {"id": w3, "kind": "work_package", "project_id": "proj-t2", "project_key": "T2",
          "title": "T2 — gamma seam contract", "outputs": ["T2:gamma"], "status": "open"},
     ],
+    "tranches": [
+        {"number": 0, "name": "Genesis"},
+        {"number": 2, "name": "Foundations"},
+        {"number": 3, "name": "Delivery"},
+    ],
     "wbs_dependencies": [],
 }
 json.dump(plan, open(path, "w"))
@@ -320,7 +325,8 @@ assert s["open_prs"] == len(rows)
 for disp in ("single_wp_pr", "duplicate_work_package_pr", "duplicate_closing_issue",
              "legacy_in_flight", "automation_exempt"):
     assert s["dispositions"][disp] == [r["number"] for r in rows if r["disposition"] == disp]
-assert d["plan"]["work_packages"] == 294
+assert d["plan"]["projects"] == 86
+assert d["plan"]["work_packages"] == 321
 assert d["inputs"]["snapshot"]["open_prs"], "snapshot must embed the enumerated open PRs"
 PY
   # Tampered dispositions and tampered counts must be refused.
@@ -395,7 +401,7 @@ assert len(calls) == 6, f"expected 6 calls, got {len(calls)}: {calls}"
 assert len(edits) == 2, f"expected 2 edit calls, got {edits}"
 assert len(comments) == 4, f"expected 4 comment calls, got {comments}"
 edit30 = next(c for c in edits if c[2] == "30")
-assert "--title" in edit30 and "WP 11111111 T1 — alpha contract" in edit30, edit30
+assert "--title" in edit30 and "T2 - Foundations - T1 - First project - WP0 - alpha architecture contract - alpha contract - 11111111" in edit30, edit30
 assert f"T1,wp:{w1}" in edit30, edit30
 edit31 = next(c for c in edits if c[2] == "31")
 assert "--title" not in edit31, edit31
@@ -420,7 +426,7 @@ prs = json.load(open(sys.argv[1]))
 w1 = sys.argv[3]
 for pr in prs:
     if pr["number"] == 30:
-        pr["title"] = "WP 11111111 T1 — alpha contract"
+        pr["title"] = "T2 - Foundations - T1 - First project - WP0 - alpha architecture contract - alpha contract - 11111111"
         pr["labels"] = ["T1", f"wp:{w1}"]
         pr["has_rework_comment"] = True
     elif pr["number"] == 31:

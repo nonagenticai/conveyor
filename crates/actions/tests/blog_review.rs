@@ -903,12 +903,13 @@ async fn recheck_fails_on_non_ok_convergence() {
     assert_eq!(passed.body["output"]["state"]["passed"], json!(true));
 }
 
-/// `@verify=BRC.5` — a sparse research hand-off omitting optional `evidence`/`action` slices does
-/// not make `blog.review_target` refuse an optional beat; the optional beat gets a typed empty
-/// slice, a present optional slice is still loaded normally, and a missing core beat still
-/// refuses so factual review of mandatory beats is preserved.
+/// `@verify=B023RL.2` — a sparse research hand-off omitting optional `evidence`/`action` slices
+/// never hands the fixer an empty slice: `blog.review_target` derives a non-empty minimal slice
+/// from the run's `dossier_toml`, refuses `review_slice_missing` when no dossier is available, a
+/// present optional slice is still loaded normally, and a missing core beat still refuses so
+/// factual review of mandatory beats is preserved.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn review_target_handles_sparse_optional_slices() {
+async fn review_target_derives_non_empty_slice_for_sparse_optional_beats() {
     let fixture = fixture().await;
 
     async fn slice_doc(fixture: &Fixture, beat: &str, body: &str) -> String {
@@ -993,8 +994,9 @@ async fn review_target_handles_sparse_optional_slices() {
         "evidence": {"words": 10, "sections": [], "first_40_words": "The claim sentence.", "beats_present": [], "claim": "a claim", "generated": false}
     });
 
-    // Row 6 (evidence) fails on the sparse hand-off: the absent optional slice is a typed empty
-    // slice, not review_slice_missing.
+    // Row 6 (evidence) fails on the sparse hand-off: the absent optional slice is derived from
+    // the run's dossier_toml and is never empty.
+    let dossier = "[meta]\nslug = \"sparse\"\ntitle = \"sparse dossier\"\n\n[[source]]\nid = \"s\"\n\n[[source.claim]]\ntext = \"The measurement holds for the queue.\"\nchapters = \"ch. 1\"\nstable_id = \"c000000000001\"\n\n[[source.claim]]\ntext = \"A second claim supports the queue.\"\nchapters = \"ch. 2\"\nstable_id = \"c000000000002\"\n";
     let evidence_target = call(
         &fixture,
         "blog.review_target",
@@ -1008,22 +1010,28 @@ async fn review_target_handles_sparse_optional_slices() {
             "convergence": {"ok": true, "failing": [], "resolved": 1},
             "check": check,
             "sections": sections.clone(),
-            "beat_slices": sparse.clone()
+            "beat_slices": sparse.clone(),
+            "dossier_toml": dossier
         }),
     )
     .await
-    .expect("an absent optional evidence slice is not a refusal");
+    .expect("an absent optional evidence slice derives from the dossier");
     assert_eq!(evidence_target.status, 200, "{}", evidence_target.body);
     let output = &evidence_target.body["output"];
     assert_eq!(output["beat"], json!("evidence"));
-    assert_eq!(output["dossier_slice"], json!(""));
+    assert!(
+        output["dossier_slice"]
+            .as_str()
+            .is_some_and(|slice| slice.contains("The measurement holds for the queue.")),
+        "the derived evidence slice is non-empty and carries a claim: {output}"
+    );
     assert_eq!(output["slice_document_id"], json!(""));
     assert_eq!(
         output["beat_text"],
         json!("The measurement holds for the queue.")
     );
 
-    // A convergence failure in the optional action beat also gets the typed empty slice.
+    // A convergence failure in the optional action beat also gets a non-empty derived slice.
     let action_target = call(
         &fixture,
         "blog.review_target",
@@ -1044,14 +1052,21 @@ async fn review_target_handles_sparse_optional_slices() {
             },
             "check": check,
             "sections": sections.clone(),
-            "beat_slices": sparse.clone()
+            "beat_slices": sparse.clone(),
+            "dossier_toml": dossier
         }),
     )
     .await
-    .expect("an absent optional action slice is not a refusal");
+    .expect("an absent optional action slice derives from the dossier");
     assert_eq!(action_target.status, 200, "{}", action_target.body);
     assert_eq!(action_target.body["output"]["beat"], json!("action"));
-    assert_eq!(action_target.body["output"]["dossier_slice"], json!(""));
+    assert!(
+        action_target.body["output"]["dossier_slice"]
+            .as_str()
+            .is_some_and(|slice| slice.contains("The measurement holds for the queue.")),
+        "the derived action slice is non-empty and carries a claim: {}",
+        action_target.body
+    );
     assert_eq!(action_target.body["output"]["slice_document_id"], json!(""));
     assert_eq!(
         action_target.body["output"]["beat_text"],
@@ -1061,6 +1076,29 @@ async fn review_target_handles_sparse_optional_slices() {
         action_target.body["output"]["evidence"],
         json!("Measure the queue, not the station.")
     );
+
+    // Without a dossier_toml there is no slice to derive: the target refuses rather than handing
+    // the fixer an empty slice.
+    let no_dossier = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The measurement holds for the queue.",
+                "reason": "row 6 is unmet"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": check,
+            "sections": sections.clone(),
+            "beat_slices": sparse.clone()
+        }),
+    )
+    .await
+    .expect_err("an absent optional slice with no dossier is refused");
+    assert_eq!(no_dossier.status, 422, "{no_dossier:?}");
+    assert_eq!(no_dossier.code, "review_slice_missing", "{no_dossier:?}");
 
     // A present optional slice (classical) is still loaded and whole-dossier-checked.
     let classical_target = call(
@@ -1083,7 +1121,8 @@ async fn review_target_handles_sparse_optional_slices() {
             },
             "check": check,
             "sections": sections.clone(),
-            "beat_slices": sparse.clone()
+            "beat_slices": sparse.clone(),
+            "dossier_toml": dossier
         }),
     )
     .await
@@ -1557,7 +1596,8 @@ async fn manifest_frozen_evidence_failure_fails_fast() {
             "convergence": {"ok": true, "failing": [], "resolved": 1},
             "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
             "sections": sections.clone(),
-            "beat_slices": {}
+            "beat_slices": {},
+            "dossier_toml": "[meta]\nslug = \"target\"\ntitle = \"dossier\"\n\n[[source]]\nid = \"s\"\n\n[[source.claim]]\ntext = \"The evidence available today is a design record, not a measurement.\"\nchapters = \"ch. 1\"\nstable_id = \"c000000000001\"\n\n[[source.claim]]\ntext = \"A second claim backs the design record.\"\nchapters = \"ch. 2\"\nstable_id = \"c000000000002\"\n"
         }),
     )
     .await
@@ -1578,7 +1618,8 @@ async fn manifest_frozen_evidence_failure_fails_fast() {
             "convergence": {"ok": true, "failing": [], "resolved": 1},
             "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
             "sections": sections,
-            "beat_slices": {}
+            "beat_slices": {},
+            "dossier_toml": "[meta]\nslug = \"target\"\ntitle = \"dossier\"\n\n[[source]]\nid = \"s\"\n\n[[source.claim]]\ntext = \"The evidence available today is a design record.\"\nchapters = \"ch. 1\"\nstable_id = \"c000000000001\"\n\n[[source.claim]]\ntext = \"A second claim backs the design record.\"\nchapters = \"ch. 2\"\nstable_id = \"c000000000002\"\n"
         }),
     )
     .await
@@ -2094,5 +2135,65 @@ async fn review_fix_refuses_frozen_claim_beat() {
         json!(["mechanism"]),
         "{}",
         fixed.body
+    );
+}
+
+/// `@verify=B023RL.6` — the final round's editor findings fail fast cleanly: the terminal recheck
+/// finding names the editor's quoted sentence as well as the reason.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn recheck_terminal_finding_names_editor_quote() {
+    let fixture = fixture().await;
+    let check = json!({
+        "slug": "target",
+        "ok": true,
+        "findings": [],
+        "evidence": {
+            "words": 10,
+            "sections": [],
+            "first_40_words": "The claim sentence.",
+            "beats_present": [],
+            "claim": "a claim",
+            "generated": false
+        }
+    });
+    let quote = "The duplicated design-only sentence survives in two beats.";
+    let editor_fail = json!({
+        "row": "status_fidelity",
+        "verdict": "fail",
+        "quote": quote,
+        "reason": "present-tense design-only sentence"
+    });
+    let convergence_ok = json!({"ok": true, "failing": [], "resolved": 27});
+
+    let mut state = json!({});
+    let mut terminal = Value::Null;
+    for attempt in 1..=3 {
+        let response = call(
+            &fixture,
+            "blog.review_recheck",
+            json!({
+                "state": state,
+                "check": check,
+                "verdict": editor_fail,
+                "convergence": convergence_ok
+            }),
+        )
+        .await
+        .expect("the attempt records");
+        assert_eq!(response.status, 200, "{}", response.body);
+        assert_eq!(response.body["output"]["state"]["attempts"], json!(attempt));
+        state = response.body["output"]["state"].clone();
+        if attempt < 3 {
+            assert_eq!(response.body["output"]["decision"], json!("Recheck"));
+        } else {
+            terminal = response.body["output"]["decision"]["Terminal"].clone();
+        }
+    }
+    assert_eq!(terminal["attempts"], json!(3), "{terminal}");
+    assert_eq!(terminal["last_verdict"], json!("fail"), "{terminal}");
+    let finding = terminal["finding"].as_str().expect("terminal finding");
+    assert!(
+        finding.contains(quote) && finding.contains("present-tense design-only sentence"),
+        "the terminal finding names the editor quote and reason: {finding}"
     );
 }

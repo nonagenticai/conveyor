@@ -23,7 +23,7 @@ exclude = ["apps/walk"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.100.0"
+rust-version = "1.101.0"
 license = "Apache-2.0"
 publish = false
 
@@ -202,13 +202,14 @@ bytes = "1.10.1"
 # a refused render, never tofu.
 ttf-parser = "0.25.1"
 # ── S12: the web UI (Leptos CSR/WASM, ADR 0001) ───────────────────────────────────────────
-# Exact pins from the S01 spike's resolved graph (measured on m1, 2026-11-09). The three
-# wasm-bindgen-family versions are the ones `leptos 0.9.0-rc1` already resolves, so declaring
-# them here cannot put a second copy in the graph. `cargo check -p conveyor-web` on the HOST
-# target compiles in 41 s with these deps — that measurement is what keeps `apps/web` a normal
-# member of `cargo test --workspace` (S12 risk #2, closed).
-leptos = { version = "0.9.0-rc1", features = ["csr"] }
-leptos_router = "0.9.0-rc1"
+# Exact pins aligned to one `0.9.0-rc2` graph (2026-12-28): leptos and leptos_router are exact
+# so the lock cannot mix rc1 and rc2. The three wasm-bindgen-family versions are the ones
+# `leptos 0.9.0-rc2` already resolves, so declaring them here cannot put a second copy in the
+# graph. `cargo check -p conveyor-web` on the HOST target compiles in 41 s with these deps —
+# that measurement is what keeps `apps/web` a normal member of `cargo test --workspace` (S12
+# risk #2, closed).
+leptos = { version = "=0.9.0-rc2", features = ["csr"] }
+leptos_router = "=0.9.0-rc2"
 wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4.80"
 web-sys = "0.3.107"

@@ -18,6 +18,7 @@
 //! The GitHub API and the public digest route are stubs (`support::{GitHubStub, ProbeStub}`).
 //! The close action reads the GitHub token and base from the transport (`config_with_github`).
 
+use crate::blog_support;
 use crate::support;
 
 use serde_json::{Value, json};
@@ -113,11 +114,25 @@ async fn prepared_with(compare: &str, probe_status: u16, probe_digest: &str) -> 
 /// [`prepared_with`] with an already-started probe, for scenarios whose response body is
 /// deliberately not the stub's JSON digest.
 async fn prepared_with_probe(compare: &str, probe: support::ProbeStub) -> Prepared {
+    prepared_with_credential(compare, probe, "test-github-read-token").await
+}
+
+/// [`prepared_with_probe`] with a chosen `GITHUB_READ_TOKEN` value.
+async fn prepared_with_credential(
+    compare: &str,
+    probe: support::ProbeStub,
+    credential: &str,
+) -> Prepared {
     let pg = support::Pg::fresh().await;
     let github = support::GitHubStub::start(compare).await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    let running =
-        support::Running::start_with_config(support::config_with_github(&pg, &github.base)).await;
+    support::seed_board_template(&pg, seeded.tenant).await;
+    let running = support::Running::start_with_config(support::config_with_github_credential(
+        &pg,
+        &github.base,
+        credential,
+    ))
+    .await;
 
     let created = ok(
         &running,
@@ -419,6 +434,36 @@ async fn a_merge_sha_that_is_not_the_pr_merge_commit_is_refused() {
         !requested.is_empty() && requested.iter().all(|number| *number == PR_NUMBER),
         "the close looks up the recorded PR number {PR_NUMBER}: {requested:?}"
     );
+}
+
+/// #4335 — a `GITHUB_READ_TOKEN` that holds the App credential closes with a minted installation
+/// token, and the credential itself is never sent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_app_credential_read_token_closes_with_a_minted_token() {
+    let probe = support::ProbeStub::start(200, DIGEST).await;
+    let credential = blog_support::app_credential_json();
+    let p = prepared_with_credential("ahead", probe, &credential).await;
+    p.github.add_run(RUN_ID, "success", HEAD);
+    ok(
+        &p.running,
+        ALICE,
+        "development_projects.close",
+        json!({"development_project_id": p.dev}),
+    )
+    .await;
+
+    let sent = p.github.authorizations();
+    let (mints, reads): (Vec<_>, Vec<_>) = sent
+        .iter()
+        .partition(|(path, _)| path.ends_with("/access_tokens"));
+    assert!(!mints.is_empty(), "an installation token was minted");
+    assert!(!reads.is_empty(), "the receipt was read from GitHub");
+    for (path, value) in reads {
+        assert_eq!(value, "Bearer ghs_installation_token", "{path}");
+    }
+    for (path, value) in &sent {
+        assert!(!value.contains("private_key"), "{path} carried the key");
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

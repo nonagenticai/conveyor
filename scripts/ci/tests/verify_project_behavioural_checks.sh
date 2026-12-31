@@ -10,6 +10,7 @@
 # @verify=VPB.6 a receipt listing README.md while the T16 scenario script is mutated is refused
 # @verify=VPB.7 omitting a required command script or manifest checker script is refused
 # @verify=VPB.8 a correct receipt passes at HEAD with no ancestry requirement
+# @verify=B6A.4 the G9 per-project benefit_measurement gate passes only on a measured post-transition benefit bound to the project (#4290)
 #
 # Offline: builds temporary snapshots, manifests and receipts; runs the real verifier functions.
 # Usage: bash scripts/ci/tests/verify_project_behavioural_checks.sh [VPB.1|...|VPB.8]
@@ -18,7 +19,7 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 
 only="${1:-}"
 case "$only" in
-  ""|VPB.1|VPB.2|VPB.3|VPB.4|VPB.5|VPB.6|VPB.7|VPB.8) ;;
+  ""|VPB.1|VPB.2|VPB.3|VPB.4|VPB.5|VPB.6|VPB.7|VPB.8|B6A.4) ;;
   *) echo "verify_project_behavioural_checks: unknown scenario $only" >&2; exit 2 ;;
 esac
 
@@ -189,6 +190,16 @@ def build_fixture(base: pathlib.Path, *, manifest: str, runs=None, probe=None, e
     (design_docs / "outputs.js").write_text(
         'window.CONVEYOR_OUTPUTS = {"outputs": []};\n', encoding="utf-8"
     )
+    # The design pack carries its own docs/evidence HTML pages; the evidence root must still
+    # resolve to the repository tree that holds docs/evidence/rework (regression: #3780).
+    design_evidence = design_docs / "evidence"
+    design_evidence.mkdir(parents=True, exist_ok=True)
+    (design_evidence / "design-page.html").write_text("<p>design</p>\n", encoding="utf-8")
+    # The built design pack renders its own evidence tree, including rework/ pages; the
+    # repo evidence root must still be the tree with acceptance/programme manifests.
+    design_rework = design_evidence / "rework"
+    design_rework.mkdir(parents=True, exist_ok=True)
+    (design_rework / "design-page.html").write_text("<p>design</p>\n", encoding="utf-8")
     evidence = base / "docs" / "evidence" / "rework" / KEY
     evidence.mkdir(parents=True, exist_ok=True)
     manifest_path = base / "acceptance" / "programme" / f"{KEY}.toml"
@@ -763,7 +774,9 @@ scenarios = ["FIX.1"]
             fail(f"VPB.5 the merge-SHA mismatch was not named: {text}")
 
     # The T15 reference: its manifest classifies its tool gate as behavioural, has no
-    # paperwork gate check, and its committed receipt is green and content-bound.
+    # paperwork gate check, and its committed receipt — honestly red after the 2026-12-26
+    # record reset (tranche 12 is planned, so project_in_unauthorised_tranche:T15) — still
+    # carries the passing content-bound T15-tool-gate row.
     t15_manifest = tomllib.loads(
         (ROOT / "acceptance" / "programme" / "T15.toml").read_text(encoding="utf-8")
     )
@@ -780,8 +793,13 @@ scenarios = ["FIX.1"]
     t15_receipt = json.loads(
         (ROOT / "docs" / "evidence" / "rework" / "T15.json").read_text(encoding="utf-8")
     )
-    if t15_receipt.get("verdict") != "green":
-        fail(f"VPB.5 T15 receipt is {t15_receipt.get('verdict')!r}, expected green")
+    if t15_receipt.get("verdict") != "red":
+        fail(f"VPB.5 T15 receipt is {t15_receipt.get('verdict')!r}, expected the post-reset red")
+    t15_failures = " ".join(str(item) for item in t15_receipt.get("failures") or [])
+    if "project_in_unauthorised_tranche:T15" not in t15_failures:
+        fail("VPB.5 T15 receipt does not name the post-reset tranche gap")
+    if t15_receipt.get("snapshot", {}).get("git_sha") != "0233ef455da561b144e34d4ec137709d4d5d0cf8":
+        fail("VPB.5 T15 receipt does not carry the post-reset snapshot sha")
     tool_gate = next(c for c in t15_receipt["checks"] if c.get("id") == "T15-tool-gate")
     content = tool_gate.get("content") or {}
     if content.get("schema") != "gate-content/v1" or not content.get("filters") or tool_gate.get("result") != "pass":
@@ -848,28 +866,17 @@ scenarios = ["FIX.1"]
         if result["verdict"] != "green":
             fail(f"VPB.5 a T15-shaped content-bound gate fixture was refused: {result.get('failures')}")
 
-    # The behavioural harness is wired into the repository's one gate source; a synthetic
-    # file missing VPB.5 is the red fixture for the wiring check itself.
-    expected_commands = [
-        f"bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.{index}"
-        for index in range(1, 9)
-    ]
+    # The behavioural harness runs in checks-fast (#4578 removed the design data list that ran it).
+    command = "bash scripts/ci/tests/verify_project_behavioural_checks.sh"
 
-    def wiring_problems(path: pathlib.Path) -> list[str]:
-        text = path.read_text(encoding="utf-8")
-        return [command for command in expected_commands if f'"{command}"' not in text]
+    def wired(text: str) -> bool:
+        return any(line.strip().removeprefix("run: ") == command for line in text.splitlines())
 
-    design_pack = ROOT / "scripts" / "ci" / "design-pack.sh"
-    if wiring_problems(design_pack):
-        fail(f"VPB.5 the harness is not wired into scripts/ci/design-pack.sh DATA: {wiring_problems(design_pack)}")
-    with tempfile.TemporaryDirectory(prefix="vpb5-wiring-") as tmp:
-        red_wiring = pathlib.Path(tmp) / "design-pack.sh"
-        red_wiring.write_text(
-            "\n".join(f'  "{command}"' for command in expected_commands[:-1]) + "\n",
-            encoding="utf-8",
-        )
-        if wiring_problems(red_wiring) != [expected_commands[-1]]:
-            fail("VPB.5 the design-pack wiring red fixture did not name the missing VPB.8 entry")
+    workflow = (ROOT / ".github" / "workflows" / "ci-public.yml").read_text(encoding="utf-8")
+    if not wired(workflow):
+        fail("VPB.5 the harness is not run by ci-public.yml")
+    if wired(workflow.replace(command, "true")):
+        fail("VPB.5 the wiring check accepted a workflow without the harness")
 
     self_test = subprocess.run(
         [sys.executable, "-I", str(ROOT / "scripts" / "verify-project.py"), "--self-test"],
@@ -1040,7 +1047,103 @@ def scenario_vpb8() -> None:
     )
 
 
+# ── B6A.4 — G9 per-project benefit measurement (#4290) ──────────────────────────────────
+
+
+def scenario_b6a4() -> None:
+    def snapshot(tag: str, msp: dict) -> object:
+        base = pathlib.Path(tempfile.mkdtemp(prefix=f"vpb-b6a4-{tag}-"))
+        (base / "data").mkdir(parents=True)
+        (base / "docs").mkdir()
+        (base / "data" / "programme.json").write_text(
+            json.dumps(
+                {"projects": [{"key": "FIXTURE", "id": "pid-FIXTURE", "status": "active", "meta": {}}]}
+            )
+        )
+        (base / "data" / "architecture.json").write_text(
+            json.dumps({"contracts": [], "compliance_reviews": [], "waivers": []})
+        )
+        (base / "data" / "work.json").write_text(json.dumps({"approvals": [], "approval_decisions": []}))
+        (base / "data" / "msp.json").write_text(json.dumps(msp))
+        (base / "data" / "artefacts.json").write_text(json.dumps({"documents": []}))
+        (base / "data" / "manifest.json").write_text(json.dumps({"git_sha": "a" * 40}))
+        (base / "docs" / "outputs.js").write_text(
+            "window.CONVEYOR_OUTPUTS = " + json.dumps({"schema": "v1", "outputs": []}) + ";\n"
+        )
+        return VP.Snapshot(base / "data")
+
+    if "benefit_measurement" not in VP.CHECKS:
+        fail("B6A.4 the per-project benefit_measurement check is not registered in CHECKS")
+    profile = {
+        "id": "bp-g9",
+        "project_id": "pid-FIXTURE",
+        "baseline": {
+            "value": 5,
+            "unit": "decisions/week",
+            "measured_at": "2026-11-01",
+            "method": "action ledger count",
+            "evidence": "o1",
+        },
+    }
+    transition = {
+        "id": "bt-g9",
+        "benefit_id": "bp-g9",
+        "baseline_measured_at": "2026-11-01",
+        "baseline_value": 5,
+        "enacted_at": "2026-11-10",
+        "post_measured_at": "2026-12-01",
+        "post_value": 9,
+        "evidence": {"post_reading": "9 decisions/week"},
+    }
+    cases = (
+        ("pass", {"benefit_profiles": [profile], "benefit_transitions": [transition]}, True),
+        ("no-profile", {"benefit_profiles": [], "benefit_transitions": []}, False),
+        (
+            "other-project",
+            {
+                "benefit_profiles": [dict(profile, project_id="pid-OTHER")],
+                "benefit_transitions": [transition],
+            },
+            False,
+        ),
+        ("no-transition", {"benefit_profiles": [profile], "benefit_transitions": []}, False),
+        (
+            "no-evidence",
+            {
+                "benefit_profiles": [profile],
+                "benefit_transitions": [dict(transition, evidence={})],
+            },
+            False,
+        ),
+        (
+            "post-equals-baseline",
+            {
+                "benefit_profiles": [profile],
+                "benefit_transitions": [dict(transition, post_value=5)],
+            },
+            False,
+        ),
+        (
+            "string-baseline",
+            {
+                "benefit_profiles": [dict(profile, baseline="5 decisions/week")],
+                "benefit_transitions": [transition],
+            },
+            False,
+        ),
+    )
+    for tag, msp, expect_ok in cases:
+        ok_result, detail = VP.check_benefit_measurement(snapshot(tag, msp), "FIXTURE", {})
+        if ok_result is not expect_ok:
+            fail(f"B6A.4 case {tag}: ok={ok_result} detail={detail}")
+    ok(
+        "B6A.4",
+        "the G9 per-project benefit gate passes only on a measured post-transition benefit bound to the project",
+    )
+
+
 SCENARIOS = {
+    "B6A.4": scenario_b6a4,
     "VPB.1": scenario_vpb1,
     "VPB.2": scenario_vpb2,
     "VPB.3": scenario_vpb3,

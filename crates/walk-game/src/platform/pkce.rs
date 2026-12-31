@@ -9,6 +9,8 @@
 pub const TOKEN_PATH: &str = "/protocol/openid-connect/token";
 /// The authorize endpoint's path under the issuer.
 pub const AUTHORIZE_PATH: &str = "/protocol/openid-connect/auth";
+/// The end-session endpoint's path under the issuer (sign-out, #4430).
+pub const LOGOUT_PATH: &str = "/protocol/openid-connect/logout";
 /// The requested scopes (the JS client's set, `apps/walk/src/auth/pkce.js`).
 pub const SCOPE: &str = "openid email profile";
 
@@ -51,6 +53,26 @@ pub fn token_body(client_id: &str, redirect_uri: &str, code: &str, verifier: &st
         encode(redirect_uri),
         encode(code),
         encode(verifier),
+    )
+}
+
+/// The `application/x-www-form-urlencoded` body of the refresh grant (#4430).
+pub fn refresh_body(client_id: &str, refresh_token: &str) -> String {
+    format!(
+        "grant_type=refresh_token&client_id={}&refresh_token={}",
+        encode(client_id),
+        encode(refresh_token),
+    )
+}
+
+/// The issuer's end-session URL: `client_id` names the public client and
+/// `post_logout_redirect_uri` is the origin root the browser returns to after sign-out.
+pub fn logout_url(issuer: &str, client_id: &str, redirect_uri: &str) -> String {
+    format!(
+        "{}{LOGOUT_PATH}?client_id={}&post_logout_redirect_uri={}",
+        issuer.trim_end_matches('/'),
+        encode(client_id),
+        encode(redirect_uri),
     )
 }
 
@@ -118,6 +140,24 @@ mod tests {
         assert_eq!(
             token_url(ISSUER),
             "https://auth.nonagentic.ai/realms/portal/protocol/openid-connect/token"
+        );
+    }
+
+    #[test]
+    fn the_refresh_body_carries_the_grant_and_the_encoded_token() {
+        assert_eq!(
+            refresh_body("conveyor-game", "r-1+2/3"),
+            "grant_type=refresh_token&client_id=conveyor-game&refresh_token=r-1%2B2%2F3"
+        );
+    }
+
+    #[test]
+    fn the_logout_url_names_the_client_and_the_origin_redirect() {
+        assert_eq!(
+            logout_url(ISSUER, "conveyor-game", "https://game.nonagentic.ai/"),
+            "https://auth.nonagentic.ai/realms/portal/protocol/openid-connect/logout\
+             ?client_id=conveyor-game\
+             &post_logout_redirect_uri=https%3A%2F%2Fgame.nonagentic.ai%2F"
         );
     }
 }

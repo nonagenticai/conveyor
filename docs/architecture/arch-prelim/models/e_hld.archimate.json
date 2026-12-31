@@ -157,7 +157,7 @@
       "key": "pc-cu8",
       "kind": "work_package",
       "name": "C-U8 — Console Motivation & Strategy tab + benefit rail + Playwright: or…",
-      "documentation": "C-U8 — Console Motivation & Strategy tab + benefit rail + Playwright: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Web presence (C-15); services apps/web /design/adm Motivation & Strategy tab; applications apps/web (Leptos WASM bundle); data benefit rail and strategy views; technology Leptos 0.9.0-rc1 csr/WASM bundle served by the single binary image (port 8930)"
+      "documentation": "C-U8 — Console Motivation & Strategy tab + benefit rail + Playwright: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Web presence (C-15); services apps/web /design/adm Motivation & Strategy tab; applications apps/web (Leptos WASM bundle); data benefit rail and strategy views; technology Leptos 0.9.0-rc2 csr/WASM bundle served by the single binary image (port 8930)"
     },
     {
       "key": "pc-pu3",

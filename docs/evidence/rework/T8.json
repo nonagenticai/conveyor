@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "T8's live project row is recorded; it is closed only when the measured acceptance is green",
-      "detail": "project T8 is closed",
+      "detail": "project T8 is active",
       "id": "T8-project",
       "kind": "snapshot",
       "result": "pass",
@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b63a-6ec5-74e6-b067-deb0ce81b506: every value input is zero, 01a2b63a-6ede-7915-b00f-61a6875bf07b: every value input is zero, 01a2b63a-6ef7-749f-a178-69b40c2d1dd4: every value input is zero, 01a2b63a-6f10-77dc-8106-1b5a67afa709: every value input is zero, 01a2b63a-6f29-7705-88ce-e1890c9cef6c: every value input is zero, 01a2b63a-6f42-703b-8f20-0ecb63778727: every value input is zero, 01a2b63a-6f5a-7f48-8a7d-706a488e242a: every value input is zero, 01a2b63a-6f73-7a90-9f52-ab2e6e6cf3aa: every value input is zero, 01a2b63a-6f8c-7b3c-ad4e-b175066fb2cc: every value input is zero",
       "id": "T8-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,17 +124,26 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T8",
       "id": "T8-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1)",
       "id": "T8-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every T8 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "2 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-24.1, svc-24.2, svc-24.3, svc-24.4, svc-41.1, svc-41.2, svc-41.3, svc-41.4, svc-42.1, svc-42.2, svc-42.3, svc-42.4",
+      "id": "T8-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -142,6 +151,44 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-t8-memory-gate.py --self-test",
+      "content": {
+        "check_id": "T8-memory-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/lessons.rs::one_evidence_ref_is_refused",
+          "crates/actions/tests/lessons.rs::two_refs_from_one_run_are_one_independent_ref",
+          "crates/store/tests/lesson.rs::the_database_refuses_a_lesson_with_one_independent_ref",
+          "crates/actions/tests/lessons.rs::two_independent_refs_and_a_human_review_promote_a_source_draft",
+          "crates/actions/tests/lessons.rs::the_proposing_job_cannot_review_its_own_lesson",
+          "crates/actions/tests/lessons.rs::promotion_calls_no_model",
+          "crates/actions/tests/lessons.rs::a_failed_run_records_a_lesson_that_is_not_doctrine",
+          "crates/actions/tests/lessons.rs::a_rejected_lesson_needs_new_independent_evidence",
+          "crates/actions/tests/lessons.rs::a_lesson_without_evidence_opens_a_kata_candidate"
+        ],
+        "output_digest": "sha256:6fcd1f6802e60481c60cc4c1d620624bda73314906031aa126fd90e58bcef854",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t8-memory-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/lessons.rs": "sha256:e379efb2f1701c64719add7bd7b4d3be3f5bc92a7c599a6270e95ce8b3739df0",
+          "crates/store/tests/lesson.rs": "sha256:be3bca3c8e41a87ded852fd3e939af313fd1cb8c62854e4b39ff11a6c7967d28"
+        },
+        "tests_passed": [
+          "crates/actions/tests/lessons.rs::one_evidence_ref_is_refused",
+          "crates/actions/tests/lessons.rs::two_refs_from_one_run_are_one_independent_ref",
+          "crates/store/tests/lesson.rs::the_database_refuses_a_lesson_with_one_independent_ref",
+          "crates/actions/tests/lessons.rs::two_independent_refs_and_a_human_review_promote_a_source_draft",
+          "crates/actions/tests/lessons.rs::the_proposing_job_cannot_review_its_own_lesson",
+          "crates/actions/tests/lessons.rs::promotion_calls_no_model",
+          "crates/actions/tests/lessons.rs::a_failed_run_records_a_lesson_that_is_not_doctrine",
+          "crates/actions/tests/lessons.rs::a_rejected_lesson_needs_new_independent_evidence",
+          "crates/actions/tests/lessons.rs::a_lesson_without_evidence_opens_a_kata_candidate"
+        ]
+      },
       "description": "the named tests exercise the declared gate clause by clause: a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine",
       "detail": "exit 0",
       "exit": 0,
@@ -154,27 +201,188 @@
     },
     {
       "check": null,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-24.1",
+      "description": "the svc-24.1 scenario harness passes: a lesson needs two independent evidence references (crates/actions/tests/lessons.rs::one_evidence_ref_is_refused)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T8-scenario-svc-24.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-24.1 a lesson needs two independent evidence references \u2014 crates/actions/tests/lessons.rs::one_evidence_ref_is_refused is defined and un-ignored\nok: svc-24.1\nt8_svc_proof: svc-24.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-24.2",
+      "description": "the svc-24.2 scenario harness passes: two independent references and a human review promote a source draft (crates/actions/tests/lessons.rs::two_independent_refs_and_a_human_review_promote_a_source_draft)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T8-scenario-svc-24.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-24.2 two independent references and a human review promote a source draft \u2014 crates/actions/tests/lessons.rs::two_independent_refs_and_a_human_review_promote_a_source_draft is defined and un-ignored\nok: svc-24.2\nt8_svc_proof: svc-24.2 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-24.3",
+      "description": "the svc-24.3 scenario harness passes: the proposing job cannot review its own lesson (crates/actions/tests/lessons.rs::the_proposing_job_cannot_review_its_own_lesson)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T8-scenario-svc-24.3",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-24.3 the proposing job cannot review its own lesson \u2014 crates/actions/tests/lessons.rs::the_proposing_job_cannot_review_its_own_lesson is defined and un-ignored\nok: svc-24.3\nt8_svc_proof: svc-24.3 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-24.4",
+      "description": "the svc-24.4 scenario harness passes: a rejected lesson needs new independent evidence to reopen (crates/actions/tests/lessons.rs::a_rejected_lesson_needs_new_independent_evidence)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T8-scenario-svc-24.4",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-24.4 a rejected lesson needs new independent evidence to reopen \u2014 crates/actions/tests/lessons.rs::a_rejected_lesson_needs_new_independent_evidence is defined and un-ignored\nok: svc-24.4\nt8_svc_proof: svc-24.4 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-41.1",
+      "description": "the svc-41.1 scenario harness passes: a bound capability returns a hit carrying its pack and layer (crates/actions/tests/knowledge_binding.rs::a_pack_bound_capability_returns_a_hit_carrying_pack_and_layer)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T8-scenario-svc-41.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-41.1 a bound capability returns a hit carrying its pack and layer \u2014 crates/actions/tests/knowledge_binding.rs::a_pack_bound_capability_returns_a_hit_carrying_pack_and_layer is defined and un-ignored\nok: svc-41.1\nt8_svc_proof: svc-41.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-41.2",
+      "description": "the svc-41.2 scenario harness passes: an unbound capability is refused (crates/actions/tests/knowledge_binding.rs::an_unbound_capability_query_is_refused)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T8-scenario-svc-41.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-41.2 an unbound capability is refused \u2014 crates/actions/tests/knowledge_binding.rs::an_unbound_capability_query_is_refused is defined and un-ignored\nok: svc-41.2\nt8_svc_proof: svc-41.2 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-41.3",
+      "description": "the svc-41.3 scenario harness passes: an unavailable knowledge service fails closed (crates/actions/tests/strata_live_action.rs::an_unreachable_strata_fails_closed_naming_endpoint_or_credential)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T8-scenario-svc-41.3",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-41.3 an unavailable knowledge service fails closed \u2014 crates/actions/tests/strata_live_action.rs::an_unreachable_strata_fails_closed_naming_endpoint_or_credential is defined and un-ignored\nok: svc-41.3\nt8_svc_proof: svc-41.3 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-41.4",
+      "description": "the svc-41.4 scenario harness passes: another tenant's pack is not reachable (crates/store/tests/capability.rs::the_five_capability_tables_isolate_runtime_owner_and_superuser)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T8-scenario-svc-41.4",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-41.4 another tenant's pack is not reachable \u2014 crates/store/tests/capability.rs::the_five_capability_tables_isolate_runtime_owner_and_superuser is defined and un-ignored\nok: svc-41.4\nt8_svc_proof: svc-41.4 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-42.1",
+      "description": "the svc-42.1 scenario harness passes: a superseded memory keeps history and recall honours the exclusion (crates/actions/tests/knowledge_read_models.rs::memory_record_lifecycle_keeps_history_and_exclusion_reason)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T8-scenario-svc-42.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-42.1 a superseded memory keeps history and recall honours the exclusion \u2014 crates/actions/tests/knowledge_read_models.rs::memory_record_lifecycle_keeps_history_and_exclusion_reason is defined and un-ignored\nok: svc-42.1\nt8_svc_proof: svc-42.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-42.2",
+      "description": "the svc-42.2 scenario harness passes: an expired memory is hidden from recall while history keeps it (crates/actions/tests/knowledge_read_models.rs::record_expire_hides_the_record_with_expired_status)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T8-scenario-svc-42.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-42.2 an expired memory is hidden from recall while history keeps it \u2014 crates/actions/tests/knowledge_read_models.rs::record_expire_hides_the_record_with_expired_status is defined and un-ignored\nok: svc-42.2\nt8_svc_proof: svc-42.2 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-42.3",
+      "description": "the svc-42.3 scenario harness passes: a digest rebuild is a dry run until confirmed and a repeat is a no-op (crates/actions/tests/knowledge_read_models.rs::digest_rebuild_dry_run_then_confirmed_write_and_no_op)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T8-scenario-svc-42.3",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-42.3 a digest rebuild is a dry run until confirmed and a repeat is a no-op \u2014 crates/actions/tests/knowledge_read_models.rs::digest_rebuild_dry_run_then_confirmed_write_and_no_op is defined and un-ignored\nok: svc-42.3\nt8_svc_proof: svc-42.3 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-42.4",
+      "description": "the svc-42.4 scenario harness passes: memory rows are tenant-scoped and a supersede is same-card only (crates/store/tests/memory.rs)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T8-scenario-svc-42.4",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok svc-42.4 memory rows are tenant-scoped and a supersede is same-card only \u2014 crates/store/tests/memory.rs defines a non-ignored test\nok: svc-42.4\nt8_svc_proof: svc-42.4 ok\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T8-project, T8-baseline, T8-charter, T8-contract, T8-review, T8-waivers, T8-pi-cadence, T8-pi-plan, T8-pi-objectives, T8-wsjf, T8-demo-credits, T8-lessons, T8-product, T8-artefact-standard, T8-rework, T8-memory-gate",
+      "detail": "the gate check 'T8-wsjf' did not pass; the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T8-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-6ec5-74e6-b067-deb0ce81b506: every value input is zero, 01a2b63a-6ede-7915-b00f-61a6875bf07b: every value input is zero, 01a2b63a-6ef7-749f-a178-69b40c2d1dd4: every value input is zero, 01a2b63a-6f10-77dc-8106-1b5a67afa709: every value input is zero, 01a2b63a-6f29-7705-88ce-e1890c9cef6c: every value input is zero, 01a2b63a-6f42-703b-8f20-0ecb63778727: every value input is zero, 01a2b63a-6f5a-7f48-8a7d-706a488e242a: every value input is zero, 01a2b63a-6f73-7a90-9f52-ab2e6e6cf3aa: every value input is zero, 01a2b63a-6f8c-7b3c-ad4e-b175066fb2cc: every value input is zero",
+    "T8-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T8",
+    "T8-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1)",
+    "gate (P0): the gate check 'T8-wsjf' did not pass; the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass"
+  ],
   "gate": "a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine",
-  "generated_at": "2026-12-16T19:08:52.114525+00:00",
+  "generated_at": "2026-12-28T18:56:06.506577+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T8.toml",
   "name": "Organisational memory",
   "project": "T8",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:55:51.583856+00:00",
-    "git_sha": "5824076361585e43160c627955e0bf59f3850275",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

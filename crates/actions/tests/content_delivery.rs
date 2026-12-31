@@ -17,6 +17,7 @@
 //!
 //! Run with `conveyor-actions --test content_delivery`.
 
+use crate::blog_support;
 use crate::support;
 
 use std::collections::BTreeMap;
@@ -33,6 +34,8 @@ use uuid::Uuid;
 
 const TOKEN: &str = "dev:alice";
 const REVIEWER: &str = "dev:reviewer";
+/// The mint endpoint of the installation `blog_support::app_credential_json` names.
+const INSTALLATION_MINT: &str = "/app/installations/131797507/access_tokens";
 
 fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
@@ -53,8 +56,18 @@ struct StubPull {
     merge_commit_sha: Option<String>,
 }
 
+/// One request as it arrived: the bearer, and every header value plus the body as sent.
+#[derive(Clone, Debug)]
+struct StubCall {
+    method: String,
+    path: String,
+    authorization: Option<String>,
+    wire: String,
+}
+
 #[derive(Default)]
 struct StubState {
+    calls: Vec<StubCall>,
     base_head: String,
     commits: BTreeMap<String, String>,
     trees: BTreeMap<String, BTreeMap<String, String>>,
@@ -124,6 +137,11 @@ impl GhStub {
         }
     }
 
+    /// Take the recorded requests, leaving the record empty.
+    fn take_calls(&self) -> Vec<StubCall> {
+        std::mem::take(&mut self.state.lock().expect("stub state").calls)
+    }
+
     fn set_check_runs(&self, sha: &str, runs: Vec<Value>) {
         self.state
             .lock()
@@ -176,15 +194,33 @@ async fn stub_handler(
 ) -> Response {
     let method = request.method().as_str().to_owned();
     let path = request.uri().path().to_owned();
+    let authorization = request
+        .headers()
+        .get("authorization")
+        .map(|value| String::from_utf8_lossy(value.as_bytes()).into_owned());
+    let mut wire = request
+        .headers()
+        .values()
+        .map(|value| String::from_utf8_lossy(value.as_bytes()).into_owned())
+        .collect::<Vec<_>>()
+        .join("\n");
     let body_bytes = to_bytes(request.into_body(), usize::MAX)
         .await
         .unwrap_or_default();
+    wire.push('\n');
+    wire.push_str(&String::from_utf8_lossy(&body_bytes));
     let body: Value = if body_bytes.is_empty() {
         Value::Null
     } else {
         serde_json::from_slice(&body_bytes).unwrap_or(Value::Null)
     };
     let mut state = stub.state.lock().expect("stub state");
+    state.calls.push(StubCall {
+        method: method.clone(),
+        path: path.clone(),
+        authorization,
+        wire,
+    });
     let answer = route(&mut state, &method, &path, &body);
     match answer {
         Some((204, _)) => axum::http::StatusCode::NO_CONTENT.into_response(),
@@ -205,6 +241,16 @@ fn route(state: &mut StubState, method: &str, path: &str, body: &Value) -> Optio
     let segments: Vec<&str> = path.trim_matches('/').split('/').collect();
     if method == "GET" && segments.len() == 1 && segments[0] == "user" {
         return Some((200, json!({"login": "conveyor-bot", "id": 42})));
+    }
+    // The GitHub App endpoints: the installation-token mint, the App and its public bot user.
+    if method == "POST" && path == INSTALLATION_MINT {
+        return Some((201, json!({"token": "ghs_installation_token"})));
+    }
+    if method == "GET" && path == "/app" {
+        return Some((200, json!({"slug": "code-graph-helper-app", "id": 2333879})));
+    }
+    if method == "GET" && segments.len() == 2 && segments[0] == "users" {
+        return Some((200, json!({"id": 245520411})));
     }
     if method == "POST" && segments.len() == 1 && segments[0] == "graphql" {
         let query = body
@@ -506,6 +552,15 @@ fn route(state: &mut StubState, method: &str, path: &str, body: &Value) -> Optio
 // ── fixtures ─────────────────────────────────────────────────────────────────────────────
 
 async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    repository_with_credential(pg, seeded, b"test-delivery-token", None).await
+}
+
+async fn repository_with_credential(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    credential: &[u8],
+    installation_ref: Option<&str>,
+) -> Uuid {
     let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scoped tx");
@@ -513,7 +568,7 @@ async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
         &mut tx,
         seeded.tenant,
         "github.delivery",
-        b"test-delivery-token",
+        credential,
         "tenant",
     )
     .await
@@ -534,7 +589,7 @@ async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
             provider: "github".to_owned(),
             url: "https://github.com/acme/site".to_owned(),
             default_branch: "main".to_owned(),
-            installation_ref: None,
+            installation_ref: installation_ref.map(str::to_owned),
             credential_secret_id: Some(secret.id),
         },
     )
@@ -1443,6 +1498,225 @@ async fn build_verify_one_pr_no_merge() {
     assert_eq!(status, 422, "forged QA report compose refused: {refused}");
     assert_eq!(refused["type"], json!("server_owned_meta"));
     running.shutdown().await;
+}
+
+/// Commit the default page on `repository_id`, returning `(delivery_id, plan_sha)`.
+async fn commit_page(running: &support::Running, repository_id: Uuid) -> (String, String) {
+    let (plan_id, plan_sha, _branch) =
+        render_plan(running, "content/pages/home.md", "/", "A clear promise").await;
+    let (status, committed) = running
+        .invoke(
+            "content.page_commit",
+            TOKEN,
+            json!({
+                "repository_id": repository_id,
+                "base": "main",
+                "plan_document_id": plan_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "content.page_commit: {committed}");
+    let delivery_id = output(&committed)["delivery_document_id"]
+        .as_str()
+        .expect("delivery id")
+        .to_owned();
+    (delivery_id, plan_sha)
+}
+
+/// A line from inside the runtime-generated test key: its presence proves the key leaked.
+fn key_line() -> String {
+    blog_support::test_private_key_pem()
+        .lines()
+        .nth(1)
+        .expect("a key body line")
+        .to_owned()
+}
+
+/// A sealed GitHub App credential mints an installation token; the JSON never reaches the wire.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn open_pr_with_an_app_credential_mints_and_never_sends_the_json() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = GhStub::start().await;
+    let running =
+        support::Running::start_with_config(support::config_with_github(&pg, &stub.base)).await;
+    let credential = blog_support::app_credential_json();
+    let repository_id =
+        repository_with_credential(&pg, &seeded, credential.as_bytes(), Some("131797507")).await;
+    let key_line = key_line();
+
+    let (delivery_id, plan_sha) = commit_page(&running, repository_id).await;
+    let commit_calls = stub.take_calls();
+    open_pr_flow(&pg, &seeded, &running, &delivery_id, &plan_sha).await;
+    let open_calls = stub.take_calls();
+
+    let mints: Vec<_> = open_calls
+        .iter()
+        .filter(|call| call.path == INSTALLATION_MINT)
+        .collect();
+    assert_eq!(mints.len(), 1, "one mint for content.page_open_pr");
+    assert_eq!(mints[0].method, "POST");
+    assert!(
+        mints[0]
+            .authorization
+            .as_deref()
+            .is_some_and(|value| value.starts_with("Bearer eyJ")),
+        "the mint carries the App JWT"
+    );
+    assert!(
+        open_calls
+            .iter()
+            .any(|call| call.method == "POST" && call.path.ends_with("/pulls")),
+        "the PR was opened"
+    );
+    for call in open_calls
+        .iter()
+        .filter(|call| call.path.starts_with("/repos/"))
+    {
+        assert_eq!(
+            call.authorization.as_deref(),
+            Some("Bearer ghs_installation_token"),
+            "{} {}",
+            call.method,
+            call.path
+        );
+    }
+    for call in commit_calls.iter().chain(&open_calls) {
+        assert!(
+            !call.wire.contains("private_key_pem") && !call.wire.contains(&key_line),
+            "{} {} carried the App credential",
+            call.method,
+            call.path
+        );
+    }
+    running.shutdown().await;
+}
+
+/// A raw token is still sent as the bearer, with no App call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn open_pr_with_a_raw_token_sends_it_as_the_bearer() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = GhStub::start().await;
+    let running =
+        support::Running::start_with_config(support::config_with_github(&pg, &stub.base)).await;
+    let repository_id = repository(&pg, &seeded).await;
+    let (delivery_id, plan_sha) = commit_page(&running, repository_id).await;
+    stub.take_calls();
+    open_pr_flow(&pg, &seeded, &running, &delivery_id, &plan_sha).await;
+    let calls = stub.take_calls();
+    assert!(!calls.is_empty());
+    for call in &calls {
+        assert!(!call.path.starts_with("/app"), "{}", call.path);
+        assert_eq!(
+            call.authorization.as_deref(),
+            Some("Bearer test-delivery-token"),
+            "{} {}",
+            call.method,
+            call.path
+        );
+    }
+    running.shutdown().await;
+}
+
+/// A repository bound to another installation is refused before any GitHub call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn open_pr_refuses_a_mismatched_installation() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = GhStub::start().await;
+    let running =
+        support::Running::start_with_config(support::config_with_github(&pg, &stub.base)).await;
+    let credential = blog_support::app_credential_json();
+    let repository_id =
+        repository_with_credential(&pg, &seeded, credential.as_bytes(), Some("131797507")).await;
+    let (delivery_id, plan_sha) = commit_page(&running, repository_id).await;
+
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    sqlx::query("UPDATE repository SET installation_ref = '999' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(repository_id)
+        .execute(&mut *tx)
+        .await
+        .expect("rebind the installation");
+    tx.commit().await.expect("commit rebind");
+    let qa_id = insert_qa(&pg, &seeded, &plan_sha, "pass", true).await;
+    stub.take_calls();
+
+    let (status, refused) = running
+        .invoke(
+            "content.page_open_pr",
+            TOKEN,
+            json!({
+                "delivery_document_id": delivery_id,
+                "story": story(),
+                "dod_evidence": [{"scenario": "contentwp4.5", "evidence": "installation mismatch"}],
+                "checks": ok_checks(),
+                "qa_report_document_id": qa_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "mismatched installation refused: {refused}");
+    assert_eq!(refused["type"], json!("publish_not_configured"));
+    let rendered = refused.to_string();
+    assert!(!rendered.contains("private_key_pem"));
+    assert!(!rendered.contains(&key_line()));
+    assert!(stub.take_calls().is_empty(), "no GitHub call was made");
+    running.shutdown().await;
+}
+
+/// The tenant `github.token` client mints from an App credential too.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_tenant_read_client_accepts_an_app_credential() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = GhStub::start().await;
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "github.token",
+        blog_support::app_credential_json().as_bytes(),
+        "tenant",
+    )
+    .await
+    .expect("the tenant App credential");
+    let github = conveyor_actions::content::common::tenant_github_read_tx(
+        &mut tx,
+        seeded.tenant,
+        &stub.base,
+        "content.public_link_check",
+    )
+    .await
+    .unwrap_or_else(|error| panic!("client refused: {} — {}", error.code, error.detail));
+    let repo = conveyor_actions::integrations::github::RepoRef::parse_slug("acme/site")
+        .expect("the repository slug");
+    github
+        .repository_metadata(&repo)
+        .await
+        .expect("the metadata read");
+    let calls = stub.take_calls();
+    assert_eq!(calls.len(), 2, "one mint, one read: {}", calls.len());
+    assert_eq!(calls[0].path, INSTALLATION_MINT);
+    assert_eq!(
+        calls[1].authorization.as_deref(),
+        Some("Bearer ghs_installation_token")
+    );
+    assert!(
+        calls
+            .iter()
+            .all(|call| !call.wire.contains("private_key_pem"))
+    );
 }
 
 // @verify=contentwp4.6

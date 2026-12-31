@@ -1,0 +1,185 @@
+# REMED — acceptance manifest (close plan B2 / manifest backfill, 2026-12-28).
+#
+# REMED — Programme remediation — delivers the Work-package completion capability (C-04); requirements RQ-01, RQ-05, RQ-11.
+#
+# Before this file the project had no manifest: verify-project.py and the nine-gate evaluator
+# reported G1/G2/G7 "manifest unavailable: no manifest at acceptance/programme/REMED.toml".
+#
+# Scenarios: the A3 plan records the eleven scenarios REMED.1-REMED.11 (owner decision OD-49,
+# 2026-12-27, source docs/plans/architecture/owner-decisions-2026-12-27.md), one per work package
+# WP0-WP10. Each is bound here to the offline harness or named test that proves that work
+# package's delivered behaviour: WP0 branch model, WP1 lineage, WP2 programme board, WP3 titles,
+# WP4 merge-queue ruleset, WP5 studio programme plan, WP6 owner decisions record, WP7 Claude Code
+# setup, WP8 seed re-baseline, WP9 wave-2 acceptance truth, WP10 re-audit. Each command runs
+# scripts/ci/tests/remed_acceptance_proof.sh <id>.
+# Note: REMED is registered in the seed and the A3 plan but is not yet in the installed design-pack
+# snapshot (84 projects), so verify-project.py reports the snapshot has no REMED row until the
+# snapshot is regenerated.
+
+[project]
+key = "REMED"
+name = "Programme remediation"
+evidence_class = "behavioural"
+gate = "the programme-remediation work packages are delivered and proved by their offline harnesses: the branch and merge hierarchy, the work-package PR lineage, the programme board and truth surface, readable work-package titles, the merge-queue ruleset, the studio programme plan, the owner decisions record, the Claude Code setup, the seed and issue registry, wave-2 acceptance truth and the re-audit of claimed and closed units"
+gate_checks = ["REMED-project", "REMED-baseline", "REMED-contract", "REMED-review", "REMED-waivers", "REMED-pi-cadence", "REMED-wsjf", "REMED-demo-credits", "REMED-product", "REMED-artefact-standard", "REMED-rework", "REMED-scope-coverage"]
+
+[[check]]
+id = "REMED-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded; it is closed only when the measured acceptance is green"
+
+[[check]]
+id = "REMED-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "REMED-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "REMED-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "REMED-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "REMED-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "REMED-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "REMED-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "REMED-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "REMED-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "REMED-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "REMED-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every REMED baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[scenario]]
+id = "REMED.1"
+surface = "code"
+description = "WP0 — a branch ref resolves to its level and an unknown or task branch is refused (branch_model.sh BM.1)"
+command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.1"
+
+[[scenario]]
+id = "REMED.2"
+surface = "code"
+description = "WP1 — one PR per work package; a second PR or a task-owned PR/branch is refused (work_package_lineage.sh WPPR.3)"
+command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.2"
+
+[[scenario]]
+id = "REMED.3"
+surface = "code"
+description = "WP2 — one conveyor project projects to one board with the required fields and lineage states (project_board.sh PB.1)"
+command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.3"
+
+[[scenario]]
+id = "REMED.4"
+surface = "code"
+description = "WP3 — the anchor title carries the tranche, project, work-package name and wp8 (wp_titles.sh WPT.1)"
+command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.4"
+
+[[scenario]]
+id = "REMED.5"
+surface = "code"
+description = "WP4 — the merge-queue ruleset gate requires HEADGREEN/build-1 and fails closed (test_queue_sweep.py ruleset gate test)"
+command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.5"
+
+[[scenario]]
+id = "REMED.6"
+surface = "code"
+description = "WP5 — a work package is Ready only when it has no unaccepted needs prerequisite (scripts/ci/tests/programme_plan_ready.py over scripts/build-programme-plan.py)"
+command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.6"
+
+[[scenario]]
+id = "REMED.7"
+surface = "code"
+description = "WP6 — REMED is a traced tranche 0 project under C-04 with 11 deterministic work packages (owner_decisions_record.sh ODREC.6)"
+command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.7"
+
+[[scenario]]
+id = "REMED.8"
+surface = "code"
+description = "WP7 — the owner-direction note records the direction, the proposed project CLAUDE-SETUP and the WBS skeleton (test_claude_code_setup_docs.py P1.1)"
+command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.8"
+
+[[scenario]]
+id = "REMED.9"
+surface = "code"
+description = "WP8 — seed/programme.json carries the 86 A3 projects at the A3 tranches and the typed needs edges (seed_rebaseline.sh A3SEED.1)"
+command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.9"
+
+[[scenario]]
+id = "REMED.10"
+surface = "code"
+description = "WP9 — verify-project resolves the evidence root past the design-pack pages and refuses a scenario-run receipt missing source_sha/scenario_files or with a changed scenario file (wave2_acceptance_truth.sh W2BEH.4)"
+command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.10"
+
+[[scenario]]
+id = "REMED.11"
+surface = "code"
+description = "WP10 — the CODET-8 key is a literal @verify tag on the keybind_gap_coding_toolkit test (@verify=CODET.8)"
+command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.11"
+
+# ── the scope map: REMED's requirements and deliverable ────────────────────────────────────
+
+[[scope]]
+kind = "requirement"
+id = "RQ-01"
+scenarios = ["REMED.1", "REMED.2", "REMED.3", "REMED.4", "REMED.5", "REMED.6", "REMED.7", "REMED.8", "REMED.9", "REMED.10", "REMED.11"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-05"
+scenarios = ["REMED.1", "REMED.2", "REMED.3", "REMED.4", "REMED.5", "REMED.6", "REMED.7", "REMED.8", "REMED.9", "REMED.10", "REMED.11"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["REMED.1", "REMED.2", "REMED.3", "REMED.4", "REMED.5", "REMED.6", "REMED.7", "REMED.8", "REMED.9", "REMED.10", "REMED.11"]
+
+[[scope]]
+kind = "output"
+id = "177d03b0-6c02-5dc1-94e2-4ea686ea253c"
+scenarios = ["REMED.1", "REMED.2", "REMED.3", "REMED.4", "REMED.5", "REMED.6", "REMED.7", "REMED.8", "REMED.9", "REMED.10", "REMED.11"]

@@ -6,9 +6,9 @@ WHY THIS EXISTS
 Two measured stalls (2026-12-24):
 
   * a PR that conflicts with `main` gets NO `pull_request` workflow run at all (GitHub cannot
-    build the merge ref), so its nine required contexts are ABSENT rather than red and it looks
+    build the merge ref), so its eight required contexts are ABSENT rather than red and it looks
     pending forever (#3449, #3471, #3517 at head d4603cae9d);
-  * a PR whose nine required contexts are all green sits unarmed when no session runs
+  * a PR whose eight required contexts are all green sits unarmed when no session runs
     `gh pr merge --auto` (#3525 head f8d8b8a5b6: `pr_state.py` verdict `ready`, autoMergeRequest
     null, mergeQueueEntry null).
 
@@ -17,13 +17,16 @@ WHAT IT DOES
 For every open, non-draft, same-repo PR:
 
   P1  `git merge-tree --write-tree --name-only origin/<base> refs/remotes/pull/<n>` computes the
-      merge of the head with the base. On a conflict: post ONE comment per head naming the
-      conflicted paths (marker `<!-- merge-flow-conflict:<sha> -->`) and record the non-required
-      `merge-conflict` check run as failure naming the conflict. On a clean head: record the
-      `merge-conflict` check run as success (once per head).
-  P2  read `python3 scripts/ci/pr_state.py <n> --repo <repo> --json` (which counts only the
-      required contexts: classic protection plus the ruleset) and, when the verdict is `ready`
-      and mergeable is `MERGEABLE`, call `enqueuePullRequest` and verify a non-null
+      merge of the head with the PR's OWN base (`baseRefName`; ADR 0044 — a work-package PR
+      targets `project/<KEY>`, a project roll-up targets `tranche/<n>-<slug>`, a tranche
+      roll-up or a legacy issue PR targets `main`). On a conflict: post ONE comment per head
+      naming the conflicted paths (marker `<!-- merge-flow-conflict:<sha> -->`) and record the
+      non-required `merge-conflict` check run as failure naming the conflict. On a clean head:
+      record the `merge-conflict` check run as success (once per head).
+  P2  ONLY for a PR whose base is `main` (the one branch with a merge queue): read
+      `python3 scripts/ci/pr_state.py <n> --repo <repo> --json` (which counts only the required
+      contexts: classic protection plus the ruleset) and, when the verdict is `ready` and
+      mergeable is `MERGEABLE`, call `enqueuePullRequest` and verify a non-null
       `mergeQueueEntry`. A PR with a blocker or a conflict is never enqueued.
   P2b #3674: the workflow's GITHUB_TOKEN cannot read classic branch protection (it is
       admin-only, HTTP 403) and the ci-bot App token is refused an administration scope
@@ -31,10 +34,13 @@ For every open, non-draft, same-repo PR:
       fail-closed rule: a clean merge tree, mergeable=MERGEABLE, every ruleset-required context
       PASS, and both aggregate contexts `checks` and `checks-fast` completed success on the
       head. Any missing, pending or failed aggregate context refuses the enqueue by name.
+  P3  a PR whose base is `project/**` or `tranche/**` has NO merge queue (ADR 0044 §5): the
+      sweep still runs P1 against that base and reports `no-queue`; the PR is merged directly on
+      green (strict up-to-date + squash). It is never enqueued.
 
 INVARIANT: it never pushes, merges, approves or labels. Its only writes are the conflict
 comment, the non-required `merge-conflict` check run, and the queue enqueue of a required-green
-head.
+head whose base is `main`.
 
 Usage:
     python3 scripts/ci/merge_flow.py --repo owner/name                  # dry-run (default)
@@ -181,8 +187,24 @@ def fetch_pr_head(n: int, cwd: str) -> str:
 
 def list_open_prs(repo: str, limit: int) -> list[dict]:
     data = gh_json(["pr", "list", "--repo", repo, "--state", "open", "--limit", str(limit),
-                    "--json", "number,headRefOid,headRefName,isDraft,isCrossRepository,mergeable"])
+                    "--json",
+                    "number,headRefOid,headRefName,baseRefName,isDraft,isCrossRepository,mergeable"])
     return [p for p in data if isinstance(p, dict)] if isinstance(data, list) else []
+
+
+def queue_for_base(base: str) -> bool:
+    """Whether a PR whose base is `base` enters a merge queue (ADR 0044).
+
+    Only `main` has a merge queue (ruleset 27178695). A PR whose base is `project/**` or
+    `tranche/**` is merged directly on green: strict up-to-date + squash, no queue.
+    """
+    return (base or "").strip() == BASE_DEFAULT
+
+
+def pr_base(pr: dict, fallback: str) -> str:
+    """The PR's own base branch (`baseRefName`), falling back to the configured base."""
+    base = str(pr.get("baseRefName") or "").strip()
+    return base or fallback
 
 
 def pr_comments(repo: str, n: int) -> list[str]:
@@ -248,7 +270,7 @@ def latest_by_name(runs: list[dict]) -> dict[str, dict]:
 def fallback_readiness(state: dict, runs: list[dict]) -> tuple[bool, str]:
     """Documented fail-closed readiness when classic branch protection cannot be read (#3674).
 
-    The nine required contexts live in classic protection, which needs administration:read; the
+    The eight required contexts live in classic protection, which needs administration:read; the
     sweep's workflow token cannot read it (403). Enqueue only when the head is MERGEABLE (the
     clean merge tree is already proved by merge-tree), every ruleset-required context is PASS,
     and both aggregate contexts `checks` and `checks-fast` completed success on the head.
@@ -371,6 +393,15 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
             create_check(repo, head, "success", f"No merge conflict with {base}",
                          clean_summary(head, base))
 
+    # ADR 0044: only `main` has a merge queue. A PR whose base is project/** or tranche/** is
+    # merged directly on green (strict up-to-date + squash); the sweep never enqueues it and
+    # never reads main's protection against it.
+    if not queue_for_base(base):
+        return "no-queue", (
+            f"base {base} has no merge queue (ADR 0044): merge this PR directly once its "
+            "required contexts pass"
+        )
+
     state = read_pr_state(n, repo, cwd)
     verdict = state.get("verdict")
     mergeable = state.get("mergeable")
@@ -406,15 +437,22 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
 
 
 def sweep(repo: str, base: str, cwd: str, apply: bool, limit: int) -> int:
-    base_ref = fetch_base(base, cwd)
     prs = list_open_prs(repo, limit)
-    print(f"merge_flow: {len(prs)} open PR(s) on {repo}, base {base_ref}, "
+    print(f"merge_flow: {len(prs)} open PR(s) on {repo}, "
           f"{'apply' if apply else 'dry-run'}")
+    # ADR 0044: every PR is checked against its OWN base (project/<KEY>, tranche/<n>-<slug> or
+    # main); each base branch is fetched once per sweep and cached.
+    base_refs: dict[str, str] = {}
     failures = 0
     for pr in prs:
         n = pr.get("number")
         try:
-            decision, detail = sweep_one(pr, repo, base, base_ref, cwd, apply)
+            pr_branch = pr_base(pr, base)
+            base_ref = base_refs.get(pr_branch)
+            if base_ref is None:
+                base_ref = fetch_base(pr_branch, cwd)
+                base_refs[pr_branch] = base_ref
+            decision, detail = sweep_one(pr, repo, pr_branch, base_ref, cwd, apply)
         except FlowError as exc:
             failures += 1
             print(f"PR #{n}: ERROR {exc}", file=sys.stderr)
@@ -428,7 +466,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""),
                     help="owner/name of the repository")
     ap.add_argument("--base", default=os.environ.get("MERGE_FLOW_BASE", BASE_DEFAULT),
-                    help="base branch (default: main)")
+                    help="fallback base branch when a PR carries no baseRefName (default: main); "
+                         "each PR is checked against its own baseRefName")
     ap.add_argument("--dir", default=".", help="git checkout used for merge-tree (default: cwd)")
     ap.add_argument("--limit", type=int, default=100, help="open PRs to sweep (1..100)")
     ap.add_argument("--apply", action="store_true",

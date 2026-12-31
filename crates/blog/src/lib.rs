@@ -55,6 +55,7 @@ pub mod claim_map;
 pub mod index_check;
 pub mod render;
 pub mod review;
+pub mod word_budget;
 
 pub use capture_status::{
     CAPTURE_DATE_KEY, CAPTURE_STATUS_KEY, CaptureMetadata, annotate_note, apply_to_dossier,
@@ -72,13 +73,16 @@ pub use render::{Beat, Draft, Question, RenderContract, RenderError, render};
 pub use review::{
     ArticleSections, Attempt, CertificationError, Decision, EditorVerdict, FROZEN_CLAIM_BEAT,
     FixerError, FixerRequest, LoopError, MAX_ATTEMPTS, RecheckLoop, Row, Verdict, VerdictError,
-    apply_fixer, beat_for_check_finding, beat_for_check_rule, beat_for_text, changed_beats,
-    request_verdict, validate_verdict,
+    apply_fixer, beat_for_check_finding, beat_for_check_finding_with_sections, beat_for_check_rule,
+    beat_for_text, beats_for_text, changed_beats, request_verdict, validate_verdict,
 };
+
+pub use word_budget::{WordBudget, rendered_word_count};
 
 pub use contract::{
     ArticleEvidence, ArticleInput, ArticleReport, CorpusReport, OgVerdict, PinnedCheck,
     SlugVerdict, check_article, check_corpus, check_pinned, contrast_ratio, heading_label_problems,
+    visible_word_count,
 };
 pub use finding::{Finding, Severity};
 pub use manifest::{

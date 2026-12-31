@@ -1,8 +1,9 @@
 [project]
 key = "P0"
 name = "Programme definition — vision, blueprint, plan and project briefs"
+evidence_class = "behavioural"
 gate = "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded."
-gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-closure-outputs", "P0-contract", "P0-review", "P0-closure-gate", "P0-waivers", "P0-benefit-baseline", "P0-pi-cadence", "P0-wsjf", "P0-demo-credits", "P0-lessons", "P0-pi-plan", "P0-pi-objectives", "P0-product", "P0-artefact-standard", "P0-rework", "P0-definition-set-gate"]
+gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-contract", "P0-review", "P0-waivers", "P0-benefit-baseline", "P0-pi-cadence", "P0-wsjf", "P0-demo-credits", "P0-lessons", "P0-pi-plan", "P0-pi-objectives", "P0-product", "P0-artefact-standard", "P0-rework", "P0-scenario-proof", "P0-scope-coverage", "P0-definition-set-gate"]
 [[check]]
 id = "P0-project"
 check = "project"
@@ -34,12 +35,6 @@ assert gates.get("charter")=="approved", gates
 '''
 
 [[check]]
-id = "P0-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
-
-[[check]]
 id = "P0-contract"
 check = "contract"
 severity = "P0"
@@ -50,12 +45,6 @@ id = "P0-review"
 check = "review"
 severity = "P0"
 description = "the Phase-G review cites a published standing delegation"
-
-[[check]]
-id = "P0-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
 
 [[check]]
 id = "P0-waivers"
@@ -129,3 +118,53 @@ kind = "command"
 severity = "P0"
 description = "the declared P0 gate is discharged clause by clause: the definition set is published (every p0-class category published with a page, the output standard and pinned MSP definition-set and P0 live-evidence scenarios exit 0, the named seed test pinned), the charter and scope baseline are approved (approved charter gate with an approved charter asset, frozen scope baseline approved by a distinct approver, named approval-gate tests pinned), and the closure review and close gate are recorded (approved closure gate decided by a distinct approver, closure asset present, closure outputs published substantively, named closure tests pinned)"
 command = "python3 -I scripts/check-p0-definition-set-gate.py --self-test"
+
+
+# ── P0's behavioural scenarios ───────────────────────────────────────────────────────────
+[[scenario]]
+id = "P0.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "bash scripts/ci/tests/p0_programme_definition_proof.sh P0.1"
+
+[[scenario]]
+id = "P0.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "bash scripts/ci/tests/p0_programme_definition_proof.sh P0.2"
+
+[[scenario]]
+id = "P0.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "bash scripts/ci/tests/p0_programme_definition_proof.sh P0.3"
+
+
+# ── P0's scope map ───────────────────────────────────────────────────────────────────────
+[[scope]]
+kind = "requirement"
+id = "CON-06"
+scenarios = ["P0.1", "P0.2", "P0.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-13"
+scenarios = ["P0.1", "P0.2", "P0.3"]
+
+[[scope]]
+kind = "output"
+id = "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7"
+scenarios = ["P0.1", "P0.2", "P0.3"]
+
+[[check]]
+id = "P0-scenario-proof"
+kind = "command"
+severity = "P0"
+description = "the P0 behavioural scenarios execute at HEAD through the offline proof harness (P0.1-P0.3)"
+command = "bash scripts/ci/tests/p0_programme_definition_proof.sh"
+
+[[check]]
+id = "P0-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every P0 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"

@@ -19,7 +19,7 @@ use wasm_bindgen::JsCast;
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill};
 use crate::screens::v2_data::read_all_items;
-use crate::sheet::{ActionSheet, RecordBinding, manifest_actions};
+use crate::sheet::{ActionSheet, RecordBinding};
 use crate::state::AppCtx;
 
 /// One document as `documents.list` / `documents.get` returns it.
@@ -61,6 +61,7 @@ struct DocumentRow {
 #[derive(Clone, Debug, Default, Deserialize)]
 struct RevisionRow {
     #[serde(default)]
+    #[allow(dead_code)]
     id: String,
     #[serde(default)]
     seq: i32,
@@ -169,7 +170,7 @@ pub fn DocumentsScreen() -> impl IntoView {
                 )
                 .await?;
             let row: DocumentRow = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("document: {error}")))?;
+                .map_err(|error| ApiError::schema("document", error.to_string()))?;
             Ok(Some(row))
         }
     });
@@ -192,7 +193,7 @@ pub fn DocumentsScreen() -> impl IntoView {
                 )
                 .await?;
             let rows: Vec<RevisionRow> = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("revisions: {error}")))?;
+                .map_err(|error| ApiError::schema("revisions", error.to_string()))?;
             Ok(rows)
         }
     });
@@ -246,7 +247,6 @@ pub fn DocumentsScreen() -> impl IntoView {
     });
 
     let run_download = {
-        let ctx = ctx;
         Callback::new(move |_: ()| {
             let id = selected.get_untracked();
             if id.is_empty() {
@@ -280,7 +280,6 @@ pub fn DocumentsScreen() -> impl IntoView {
         })
     };
     let run_preview = {
-        let ctx = ctx;
         Callback::new(move |_: ()| {
             let id = selected.get_untracked();
             if id.is_empty() {
@@ -535,7 +534,6 @@ pub fn DocumentsScreen() -> impl IntoView {
                             })}
                             <div class="toolbar">
                                 {ctx.has_action("documents.update").then(|| {
-                                    let action_sheet = action_sheet;
                                     let binding = binding.clone();
                                     view! {
                                         <button class="btn" data-testid="document-update"
@@ -546,7 +544,6 @@ pub fn DocumentsScreen() -> impl IntoView {
                                     }
                                 })}
                                 {ctx.has_action("documents.request_publish").then(|| {
-                                    let action_sheet = action_sheet;
                                     let binding = binding.clone();
                                     view! {
                                         <button class="btn" data-testid="document-request-publish"
@@ -557,7 +554,6 @@ pub fn DocumentsScreen() -> impl IntoView {
                                     }
                                 })}
                                 {ctx.has_action("documents.publish").then(|| {
-                                    let action_sheet = action_sheet;
                                     let binding = binding.clone();
                                     view! {
                                         <button class="btn" data-testid="document-publish"
@@ -568,7 +564,6 @@ pub fn DocumentsScreen() -> impl IntoView {
                                     }
                                 })}
                                 {ctx.has_action("documents.return").then(|| {
-                                    let action_sheet = action_sheet;
                                     let binding = binding.clone();
                                     view! {
                                         <button class="btn" data-testid="document-return"
@@ -638,7 +633,6 @@ pub fn DocumentsScreen() -> impl IntoView {
                                             </thead>
                                             <tbody>
                                                 {rows.into_iter().map(|revision| {
-                                                    let action_sheet = action_sheet;
                                                     let id = id.clone();
                                                     let seq = revision.seq;
                                                     view! {

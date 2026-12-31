@@ -43,7 +43,6 @@ CATALOGUE = ROOT / "docs/design/architecture/data-entities.json"
 DOCUMENT = ROOT / "docs/design/architecture/data-architecture.md"
 DIAGRAMS = ROOT / "docs/design/architecture/diagrams"
 ERD = DIAGRAMS / "er-canonical.mmd"
-ARCH_PAGE = ROOT / "docs/design/architecture.js"
 WORKFLOW = ROOT / ".github/workflows/ci-public.yml"
 
 SCHEMA = "data-entities/v2"
@@ -72,8 +71,6 @@ BEGIN = "<!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architectu
 END = "<!-- END GENERATED: physical-catalogue -->"
 ERD_BEGIN = "%% BEGIN GENERATED: er-canonical (scripts/check-data-architecture.py --write)"
 ERD_END = "%% END GENERATED: er-canonical"
-JS_BEGIN = "    // BEGIN GENERATED: er-canonical (scripts/check-data-architecture.py --write)"
-JS_END = "    // END GENERATED: er-canonical"
 
 # The bounded contexts are the store's own domains. A table belongs to exactly one.
 CONTEXTS = {
@@ -111,7 +108,7 @@ CONTEXT_RULES: list[tuple[str, str]] = [
      r"^tenant_inference_endpoint$|^capability|^work_package_memory$", "inference"),
     (r"^card|^board|^list$|^label$|^comment$|^custom_field|^run$|^run_step$|^run_annotation$|"
      r"^run_nudge$|^process|^workflow$|^task|^conversation|^interaction_dispatch$", "work"),
-    (r"^portfolio$|^programme|^project$|^project_|^dev_gate_set$|^development_|^wbs_node$|"
+    (r"^portfolio$|^programme|^project$|^project_|^dev_gate_set$|^development_|^wbs_node$|^wbs_dependency$|"
      r"^work_package_spec$|"
      r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$|^record_|"
      r"^value_stream$|^team$|^tranche_team$|^epic$|^feature$|"
@@ -242,6 +239,12 @@ CONTEXT_OVERRIDES = {
     "improvement_baseline": "operations",
     "slot_sync_outbox": "inference",
     "slot_sync_state": "inference",
+    # conveyor#3772: the append-only attempt/replay history of a slot_sync_outbox row shares
+    # the outbox's inference context; no prefix rule names the `slot_sync_` family.
+    "slot_sync_outbox_history": "inference",
+    # conveyor#3766: the surface action replay nonce store belongs to the work context (the
+    # conversation surface action family).
+    "surface_action_nonce": "work",
     # Session 21 (2026-12-22 local build-out): campaign-scoped diagnostics, demand-generation
     # sequences, typed CRM lead links and the sales proposals/pricing/contracts tables are work
     # records of the sales/marketing family; the locale catalogue is authored website content
@@ -1599,22 +1602,6 @@ def generated_gaps(catalogue: dict, document: str | None, erd: str | None) -> li
     return gaps
 
 
-def render_js_source(erd_text: str) -> str:
-    """The page's SOURCES entry; check-architecture.cjs compares it byte for byte to the .mmd."""
-    return f'{JS_BEGIN}\n    "er-canonical": `{erd_text.strip()}`,\n{JS_END}'
-
-
-def page_gaps(page: str | None, erd_text: str | None) -> list[str]:
-    if page is None or erd_text is None:
-        return []
-    block = _block(page, JS_BEGIN, JS_END)
-    if block is None:
-        return ["docs/design/architecture.js has no generated er-canonical source block"]
-    if block.strip() != render_js_source(erd_text).strip():
-        return ["docs/design/architecture.js embeds a stale er-canonical source (run --write)"]
-    return []
-
-
 def diagram_gaps(diagrams: Path) -> list[str]:
     gaps: list[str] = []
     for source in sorted(diagrams.glob("*.mmd")):
@@ -1717,7 +1704,6 @@ def run_check(root: Path) -> int:
         catalogue, current, discovered_stores=discover_external_stores(root)
     )
     gaps += generated_gaps(catalogue, _read(document_path), _read(erd_path))
-    gaps += page_gaps(_read(root / ARCH_PAGE.relative_to(ROOT)), _read(erd_path))
     gaps += diagram_gaps(diagrams)
     if workflow_path.exists():
         gaps += check_wiring_text(workflow_path.read_text(encoding="utf-8"))
@@ -1771,17 +1757,6 @@ def run_write(root: Path) -> int:
         "note: render the light/dark SVGs with "
         "docs/design/scripts/build-architecture-diagrams.sh (--check verifies existence only)"
     )
-    page_path = root / ARCH_PAGE.relative_to(ROOT)
-    if page_path.exists():
-        page = page_path.read_text(encoding="utf-8")
-        try:
-            page_path.write_text(
-                _replace_block(page, JS_BEGIN, JS_END, render_js_source(erd_text)),
-                encoding="utf-8",
-            )
-            print(f"updated the embedded source in {page_path.relative_to(root)}")
-        except SystemExit:
-            print(f"note: {page_path.relative_to(root)} has no er-canonical block; add the JS markers")
     return 0
 
 
@@ -2121,11 +2096,6 @@ def run_self_test() -> int:
         "generated: a hand edit to the ERD is refused",
     )
     expect(generated_gaps(catalogue, None, erd), "generated: a missing document is refused")
-    page = f"const SOURCES = {{\n{render_js_source(erd)}\n}};\n"
-    expect(page_gaps(page, erd) == [], "generated: the page source matches its ERD")
-    expect(page_gaps(page.replace("erDiagram", "erDiagramX"), erd),
-           "generated: a stale page source is refused")
-    expect(page_gaps("const SOURCES = {};", erd), "generated: a page without the block is refused")
 
     expect(check_wiring_text(_GOOD_WORKFLOW) == [], "wiring: a correct block has no gaps")
     expect(check_wiring_text(_GOOD_WORKFLOW.replace("policy]", "]")),

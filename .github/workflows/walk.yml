@@ -38,11 +38,13 @@ permissions:
 
 jobs:
 
-  # The REQUIRED context `walk-gate` now also owns classification, census and the walk suite in
-  # one always-reporting job: the separate `classify`, `census` and `walk` jobs are folded in
-  # here, saving hosted slots while preserving the `walk`/`merge_proven` outputs, the
-  # `walk-coverage` artifact and the required context name. Census runs before the suite in this
-  # job; a census failure is still named by the gate decision script.
+  # The REQUIRED context `walk-gate` owns classification, census, the Playwright suite and the
+  # parity instrument in one always-reporting job: the separate `classify`, `census` and `walk`
+  # jobs are folded in here, saving hosted slots while preserving the `walk`/`merge_proven`
+  # outputs and the required context name. Census runs before the suite in this job; a census
+  # failure is still named by the gate decision script. It judges this commit's own build only:
+  # the executed corpus tests the deployed application, so it and the published coverage live in
+  # walk-live.yml, after each deploy (owner decision 2026-12-28).
   walk-gate:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
@@ -150,7 +152,7 @@ jobs:
           # compiled into conveyor-server and never changes the walk build or runtime, yet it
           # triggered the 50-minute Playwright suite on every actions test edit (45 long runs,
           # 11.6 h/day). Same narrowing on the push paths filter below.
-          if grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/src/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/ci/tests/walk_grounding\.sh$|scripts/ci/walk-grounding-check\.py$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)' <<< "$changed"; then
+          if grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/src/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/run-walk-gherkin\.py$|scripts/ci/require-walk-verified\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/ci/tests/walk_grounding\.sh$|scripts/ci/tests/walk_rollup\.sh$|scripts/ci/walk-grounding-check\.py$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)' <<< "$changed"; then
             echo "walk=true" >> "$GITHUB_OUTPUT"
           fi
       # #2852: on a push to main, ask whether the merge queue proved this exact SHA. Fail safe:
@@ -339,41 +341,17 @@ jobs:
               > docs/evidence/walk-coverage.json
           fi
 
-      - name: the instrument reads the suite's report at the P6 gate
+      - name: the instrument reads the suite's report
         if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
-        # A green suite is the browser proof; feeding its JSON report to the instrument is what
-        # marks the passing specs `verified`. --require-verified makes a registered route whose
-        # spec did not run and pass a failure — a spec that exists but never runs proves nothing.
-        # --gate=P6 is the strict completeness gate S4 wires here: no absent route or action, and
-        # an empty drift, or the run fails.
+        # --gate=suite refuses a registered route whose spec did not run and pass in this build,
+        # an absent route, an ungrounded action, a missing action-sheet seam and any drift from the
+        # frozen census. It marks nothing `verified`: that takes the executed corpus on the deployed
+        # application (--gate=P6 in walk-live.yml).
         run: |
           set -euo pipefail
           cd apps/walk
-          python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 \
+          python3 ../../scripts/build-walk-coverage.py --check --gate=suite \
             --report test-results/walk-report.json
-
-      - name: write the coverage record from the suite's report
-        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
-        # The report is what marks a passing route `verified`. A --write without it is the claim
-        # snapshot (verified 0), which is exactly the record the publish job used to force-push
-        # (run 47209893212). The publisher takes this record as its only input.
-        run: |
-          set -euo pipefail
-          cd apps/walk
-          python3 ../../scripts/build-walk-coverage.py --write \
-            --report test-results/walk-report.json
-
-      - name: upload the coverage record for the publisher
-        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: walk-coverage
-          # A single file is stored at the artifact root as walk-coverage.json, so the publisher
-          # extracts it straight into docs/evidence/.
-          path: docs/evidence/walk-coverage.json
-          if-no-files-found: error
-          # A job re-run must replace the previous attempt's artifact, not fail on its name.
-          overwrite: true
 
       - name: server and dev-server logs on failure
         if: ${{ failure() && (steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true')) }}
@@ -392,48 +370,3 @@ jobs:
           WALK_RESULT: ${{ steps.walk_suite.outcome == 'success' && 'success' || (steps.walk_suite.outcome == 'skipped' && 'skipped' || 'failure') }}
           PROVEN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true' }}
         run: bash scripts/ci/walk-gate-decision.sh
-
-  publish:
-    # The coverage is a build output of main, never a branch artefact: one writer, one rolling
-    # ref, no generated-data pull request (the publish-record.yml pattern, #1195). A branch that
-    # changes the census is judged by the P6 check; only main publishes.
-    if: ${{ !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.walk-gate.outputs.walk == 'true' && needs.walk-gate.outputs.merge_proven != 'true' }}
-    # walk is skipped whenever census is (classify.walk false), so this dependency is coherent:
-    # the publisher has no input on a push that cannot trigger the walk job.
-    needs: [walk-gate]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: walk-coverage
-          # By name, the artifact's contents extract directly into this path.
-          path: docs/evidence/
-      - name: the record must prove every registered route
-        # The walk job wrote this record from the suite's report. Refuse the report-less shape
-        # (verified 0) the publisher used to force-push. The guard's denominator and the
-        # `routes_registered` trap are documented in the script.
-        run: |
-          set -euo pipefail
-          python3 scripts/ci/require-walk-verified.py docs/evidence/walk-coverage.json
-      - name: one atomic ref update, never a pull request
-        env:
-          GIT_AUTHOR_NAME: walk coverage publisher
-          GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
-          GIT_COMMITTER_NAME: walk coverage publisher
-          GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          commit=$(bash scripts/build-walk-ref.sh docs/evidence/walk-coverage.json "walk-live: from ${GITHUB_SHA}")
-          # A force-update of this one ref is atomic: a reader sees the old coverage or the new
-          # one, and a failed generation above never reaches this step, so the previous ref stands.
-          git push --force \
-            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-            "$commit:refs/heads/walk-live"

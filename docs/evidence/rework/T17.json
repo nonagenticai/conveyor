@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b638-fc04-79ff-8c9b-ad48c8b3d189: every value input is zero, 01a2b638-fc1f-77e4-ade2-2bb4f265a9ea: every value input is zero, 01a2b638-fc39-7927-ac9c-ee8bc7cc3c86: every value input is zero, 01a2b638-fc53-7a1e-a0c9-c738cee51154: every value input is zero, 01a2b638-fc6d-783b-988b-d8ad0aca414a: every value input is zero, 01a2b638-fc87-7806-9338-90191d027903: every value input is zero, 01a2b638-fca0-7f39-b6db-cad96607d2e7: every value input is zero, 01a2b638-fcb9-7bdd-a971-0a36f48d6d59: every value input is zero, 01a2b638-fcd3-7850-886f-7d7e14fd553e: every value input is zero",
       "id": "T17-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,24 +124,93 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T17",
       "id": "T17-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T17 (P1)",
       "id": "T17-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-t17-authoring-gate.py --self-test",
+      "content": {
+        "check_id": "T17-authoring-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/authoring.rs::a_chat_brief_drafts_the_org_and_job_catalogue",
+          "crates/actions/tests/authoring.rs::documents_yield_linked_procedure_and_policy_drafts",
+          "crates/actions/tests/authoring.rs::the_intake_queue_reads_the_tenants_intakes",
+          "crates/actions/tests/authoring.rs::the_intake_queue_is_tenant_scoped",
+          "crates/actions/tests/authoring.rs::a_reviewed_catalogue_publishes_with_its_decisions",
+          "crates/actions/tests/authoring.rs::a_draft_that_references_an_unpublished_asset_is_refused",
+          "crates/actions/tests/authoring.rs::a_reviewed_organisation_asset_publishes_its_owning_row",
+          "crates/actions/tests/authoring.rs::job_procedure_and_policy_publish_through_their_owning_actions",
+          "crates/actions/tests/authoring.rs::a_brief_and_documents_draft_the_catalogue_through_the_authoring_procedure",
+          "crates/actions/tests/authoring.rs::the_authoring_pipeline_is_a_seeded_procedure_that_generates_payloads",
+          "crates/actions/tests/asset_review.rs::a_non_human_decision_cannot_complete_an_asset_gate",
+          "crates/actions/tests/authoring_standard.rs::an_incomplete_output_cannot_be_published",
+          "crates/actions/tests/authoring_standard.rs::a_dormancy_decision_needs_the_category_headings",
+          "crates/actions/tests/authoring_standard.rs::a_complete_output_publishes_and_unpublish_never_blocks",
+          "crates/actions/tests/authoring_standard.rs::a_publishable_but_unpublished_row_is_checked_on_transition",
+          "crates/actions/tests/authoring_standard.rs::a_return_clears_the_request_and_records_the_note",
+          "crates/actions/tests/authoring_standard.rs::a_published_draft_cannot_be_returned",
+          "crates/actions/tests/authoring_standard.rs::a_non_admin_cannot_return_a_draft",
+          "crates/actions/tests/asset_review.rs::the_authoring_job_cannot_publish_its_own_asset",
+          "crates/actions/tests/asset_review.rs::an_asset_never_widens_a_tool_grant",
+          "crates/actions/tests/authoring.rs::every_asset_kind_is_mapped_or_refused_and_no_publish_widens_authority",
+          "crates/actions/tests/authoring.rs::the_authoring_pipeline_cannot_publish_self_review_or_skip_dependencies",
+          "crates/actions/tests/authoring_standard.rs::an_output_composed_straight_to_public_is_refused",
+          "crates/actions/tests/authoring_standard.rs::a_publishable_but_unpublished_row_is_not_history_published"
+        ],
+        "output_digest": "sha256:a10c1b2821207094712b2a1890ae7ae692965078aa5f5cb1ee66e84012915f31",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t17-authoring-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/asset_review.rs": "sha256:c5cb4cc25c40a71542880866bb93c183b6620a3de5b43d82fee9d60073881a49",
+          "crates/actions/tests/authoring.rs": "sha256:6780993719bb12ba19d0a61cc34b56e5583e876a84a4bf7ed15a68322f351755",
+          "crates/actions/tests/authoring_standard.rs": "sha256:5c2a412929eaa7401003412b9a779a200f33968426ed002dcaae56e697cb5eee"
+        },
+        "tests_passed": [
+          "crates/actions/tests/authoring.rs::a_chat_brief_drafts_the_org_and_job_catalogue",
+          "crates/actions/tests/authoring.rs::documents_yield_linked_procedure_and_policy_drafts",
+          "crates/actions/tests/authoring.rs::the_intake_queue_reads_the_tenants_intakes",
+          "crates/actions/tests/authoring.rs::the_intake_queue_is_tenant_scoped",
+          "crates/actions/tests/authoring.rs::a_reviewed_catalogue_publishes_with_its_decisions",
+          "crates/actions/tests/authoring.rs::a_draft_that_references_an_unpublished_asset_is_refused",
+          "crates/actions/tests/authoring.rs::a_reviewed_organisation_asset_publishes_its_owning_row",
+          "crates/actions/tests/authoring.rs::job_procedure_and_policy_publish_through_their_owning_actions",
+          "crates/actions/tests/authoring.rs::a_brief_and_documents_draft_the_catalogue_through_the_authoring_procedure",
+          "crates/actions/tests/authoring.rs::the_authoring_pipeline_is_a_seeded_procedure_that_generates_payloads",
+          "crates/actions/tests/asset_review.rs::a_non_human_decision_cannot_complete_an_asset_gate",
+          "crates/actions/tests/authoring_standard.rs::an_incomplete_output_cannot_be_published",
+          "crates/actions/tests/authoring_standard.rs::a_dormancy_decision_needs_the_category_headings",
+          "crates/actions/tests/authoring_standard.rs::a_complete_output_publishes_and_unpublish_never_blocks",
+          "crates/actions/tests/authoring_standard.rs::a_publishable_but_unpublished_row_is_checked_on_transition",
+          "crates/actions/tests/authoring_standard.rs::a_return_clears_the_request_and_records_the_note",
+          "crates/actions/tests/authoring_standard.rs::a_published_draft_cannot_be_returned",
+          "crates/actions/tests/authoring_standard.rs::a_non_admin_cannot_return_a_draft",
+          "crates/actions/tests/asset_review.rs::the_authoring_job_cannot_publish_its_own_asset",
+          "crates/actions/tests/asset_review.rs::an_asset_never_widens_a_tool_grant",
+          "crates/actions/tests/authoring.rs::every_asset_kind_is_mapped_or_refused_and_no_publish_widens_authority",
+          "crates/actions/tests/authoring.rs::the_authoring_pipeline_cannot_publish_self_review_or_skip_dependencies",
+          "crates/actions/tests/authoring_standard.rs::an_output_composed_straight_to_public_is_refused",
+          "crates/actions/tests/authoring_standard.rs::a_publishable_but_unpublished_row_is_not_history_published"
+        ]
+      },
       "description": "the named tests exercise the declared gate clause by clause: a tenant supplies a short brief plus documents; a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant",
       "detail": "exit 0",
       "exit": 0,
@@ -150,31 +219,46 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t17-authoring-gate: 3 clauses and 18 tests are mapped and bound\n"
+      "stdout": "t17-authoring-gate: 3 clauses and 24 tests are mapped and bound\n"
+    },
+    {
+      "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T17-project, T17-baseline, T17-charter, T17-contract, T17-review, T17-waivers, T17-pi-cadence, T17-pi-plan, T17-pi-objectives, T17-wsjf, T17-demo-credits, T17-lessons, T17-product, T17-artefact-standard, T17-rework, T17-authoring-gate",
+      "detail": "the gate check 'T17-wsjf' did not pass; the gate check 'T17-artefact-standard' did not pass; the gate check 'T17-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T17-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-fc04-79ff-8c9b-ad48c8b3d189: every value input is zero, 01a2b638-fc1f-77e4-ade2-2bb4f265a9ea: every value input is zero, 01a2b638-fc39-7927-ac9c-ee8bc7cc3c86: every value input is zero, 01a2b638-fc53-7a1e-a0c9-c738cee51154: every value input is zero, 01a2b638-fc6d-783b-988b-d8ad0aca414a: every value input is zero, 01a2b638-fc87-7806-9338-90191d027903: every value input is zero, 01a2b638-fca0-7f39-b6db-cad96607d2e7: every value input is zero, 01a2b638-fcb9-7bdd-a971-0a36f48d6d59: every value input is zero, 01a2b638-fcd3-7850-886f-7d7e14fd553e: every value input is zero",
+    "T17-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T17",
+    "T17-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T17 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'T17-wsjf' did not pass; the gate check 'T17-artefact-standard' did not pass; the gate check 'T17-rework' did not pass"
+  ],
   "gate": "A tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant.",
-  "generated_at": "2026-12-16T22:32:24.496316+00:00",
+  "generated_at": "2026-12-28T18:54:06.428334+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T17.toml",
   "name": "Tenant asset authoring",
   "project": "T17",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

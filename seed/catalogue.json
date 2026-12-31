@@ -681,6 +681,32 @@
       }
     },
     {
+      "code": "delivery",
+      "label": "Delivery",
+      "definition": {
+        "rules": [
+          "repo_write"
+        ],
+        "inputs": [],
+        "outputs": [
+          "commit_sha",
+          "pr_number",
+          "pr_url",
+          "head_sha",
+          "fix_report_artifact_id",
+          "merge_sha"
+        ],
+        "acceptance": [
+          "READY: story_and_scenarios_are_ready",
+          "DOING: scenario_plan_executed",
+          "QA: fresh_verification_quoted",
+          "DONE: card_done_gate_approved"
+        ],
+        "human_task": false,
+        "definition_of_done": "pr_merged"
+      }
+    },
+    {
       "code": "dependency_refactoring",
       "label": "Dependency refactoring",
       "definition": {
@@ -4940,10 +4966,270 @@
             "code": "project_start_request_analysis",
             "phase": "design",
             "is_entry": true
+          },
+          {
+            "code": "delivery",
+            "phase": "implement",
+            "is_entry": false
+          },
+          {
+            "code": "development_bug_fix",
+            "phase": "implement",
+            "is_entry": false
+          },
+          {
+            "code": "development_chore",
+            "phase": "implement",
+            "is_entry": false
+          },
+          {
+            "code": "development_feature_new",
+            "phase": "implement",
+            "is_entry": false
+          },
+          {
+            "code": "development_feature_update",
+            "phase": "implement",
+            "is_entry": false
+          },
+          {
+            "code": "development_iac_security_patch",
+            "phase": "implement",
+            "is_entry": false
+          },
+          {
+            "code": "development_poc",
+            "phase": "implement",
+            "is_entry": false
+          },
+          {
+            "code": "development_security_patch",
+            "phase": "implement",
+            "is_entry": false
+          },
+          {
+            "code": "development_source_security_patch",
+            "phase": "implement",
+            "is_entry": false
+          },
+          {
+            "code": "architecture_task",
+            "phase": "design",
+            "is_entry": false
           }
         ],
         "matrix": {
           "project_start_request_analysis": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "delivery": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "development_bug_fix": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "development_chore": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "development_feature_new": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "development_feature_update": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "development_iac_security_patch": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "development_poc": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "development_security_patch": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "development_source_security_patch": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "architecture_task": {
             "intake": [
               "active",
               "archive"

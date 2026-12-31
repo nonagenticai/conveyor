@@ -1,3 +1,4 @@
+# syntax=mirror.gcr.io/docker/dockerfile:1.19-labs@sha256:dce1c693ef318bca08c964ba3122ae6248e45a1b96d65c4563c8dc6fe80349a2
 # Generic service image: one workspace package's binary.
 #
 #   docker build -f docker/Dockerfile.service \
@@ -13,7 +14,7 @@
 # estate build may override BASE_IMAGE without editing the file.
 # RUST_TOOLCHAIN must equal rust-toolchain.toml (the `checks` job asserts the root Dockerfile;
 # this file states the same value).
-ARG RUST_TOOLCHAIN=1.100.0
+ARG RUST_TOOLCHAIN=1.101.0
 ARG BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
 # `""` (a service), `chromium`, or `ffmpeg`. Anything else is refused by the build, so a typo can
 # never ship an image that silently lacks the tool its capability shells out to.
@@ -36,13 +37,52 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     && rustc --version
 
 WORKDIR /src
-COPY . .
+# ⛔ A CACHE MOUNT DOES NOT SURVIVE BETWEEN GITHUB-HOSTED RUNS; a LAYER does. The publish job
+# exports the registry-backed cache, so the third-party compile must be a layer taken BEFORE
+# the first real `COPY . .`: the workspace manifests plus placeholder sources satisfy
+# `cargo build -p ${PACKAGE} --bin ${BIN}` (every crates.io dependency compiles; the members
+# are placeholders), and a source change then reuses it instead of re-paying the release
+# compile. Same construction as the root Dockerfile (#915).
 # `-p`/`--bin` (never a bare workspace build): a broken sibling crate must not block this image.
-# The cache ids are explicit and distinct from the root Dockerfile's stages; BuildKit builds
+# The cache id is explicit and distinct from the root Dockerfile's stages; BuildKit builds
 # independent stages in parallel and a default id is the target path.
+# Keep `/src/target` OUT of a cache mount here: a mount is excluded from the layer, so the
+# compiled dependencies would be discarded at the end of the step.
+COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
+COPY --parents crates/*/Cargo.toml crates/walk-world/traversal/Cargo.toml apps/*/Cargo.toml ./
+# A service binary is not always `src/main.rs`: apps/media and apps/research declare
+# `[[bin]] path = "src/<name>/main.rs"`, so every declared bin path gets a placeholder too —
+# otherwise `--bin ${BIN}` fails on a missing file before a single dependency is compiled.
+RUN set -eu; \
+    for manifest in crates/*/Cargo.toml crates/walk-world/traversal/Cargo.toml apps/*/Cargo.toml; do \
+        dir="$(dirname "$manifest")"; \
+        mkdir -p "$dir/src"; \
+        printf '// dependency-layer placeholder\n' > "$dir/src/lib.rs"; \
+        printf 'fn main() {}\n' > "$dir/src/main.rs"; \
+        while IFS= read -r rel; do \
+            [ -n "$rel" ] || continue; \
+            mkdir -p "$dir/$(dirname "$rel")"; \
+            printf 'fn main() {}\n' > "$dir/$rel"; \
+        done < <(awk '/^\[\[bin\]\]/{f=1;next} /^\[/{f=0} f && $1=="path"{gsub(/"/,"",$3); print $3}' "$manifest"); \
+        if grep -qE "^name[[:space:]]*=[[:space:]]*\"${PACKAGE}\"" "$manifest" \
+            && ! grep -q '^\[\[bin\]\]' "$manifest"; then \
+            mkdir -p "$dir/src/bin"; \
+            printf 'fn main() {}\n' > "$dir/src/bin/${BIN}.rs"; \
+        fi; \
+    done
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-service \
-    --mount=type=cache,target=/src/target,id=cargo-target-service \
+    cargo build --release --locked -p "${PACKAGE}" --bin "${BIN}"
+COPY . .
+# ⛔ The dependency layer compiled PLACEHOLDERS. The real sources arrive with their checkout
+# mtimes, which cargo reads as OLDER than the placeholder artifacts, so it calls the members
+# fresh and the final binary is the empty placeholder — measured on #941 in the root Dockerfile.
+# Touch every source after the copy so the rebuild cannot be skipped, and assert the binary is
+# not the placeholder before it can reach the runtime stage.
+RUN find crates apps \( -name '*.rs' -o -name 'Cargo.toml' \) -print0 | xargs -0 -r touch \
+    && touch Cargo.toml Cargo.lock
+RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-service \
     cargo build --release --locked -p "${PACKAGE}" --bin "${BIN}" \
+    && test -s "target/release/${BIN}" \
     && install -D -m 0755 "target/release/${BIN}" /out/service
 
 FROM ${BASE_IMAGE} AS runtime

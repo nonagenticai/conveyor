@@ -113,10 +113,10 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
 - `architecture.*` actions: **45** declared in `crates/actions/src/architecture.rs` (artefacts,
   types, profile, iterations, contracts, phases advance, reviews, waivers, board, maturity,
   skills, assessments_remove, repository search).
-- Registry census: **1420 served actions** across 221 distinct family prefixes
-  (`check-registry-invariants.py --check`; measured 2026-12-25 from `docs/design/data/actions.json`),
-  **370 tables / 4613 columns** (`check-data-architecture.py --check`, 285 migration files through
-  `0291_sales_acceptance_invoice_bridge.sql`; next free 0292).
+- Registry census: **1537 served actions** across 221 distinct family prefixes
+  (`check-registry-invariants.py --check`; measured 2026-12-26 from `docs/design/data/actions.json`),
+  **419 tables / 5264 columns** (`check-data-architecture.py --check`, 326 migration files through
+  `0331_tranche_reopen.sql`; next free 0332).
 - `artifact_type` rows: **64** seeded in `crates/store/src/architecture.rs` `seed_standard_tx`
   (18 mandatory across Preliminary…H; 46 optional across Preliminary and phases A–D).
 - Contract kinds (4): `statement_of_architecture_work` (a), `delivery_contract` (f),
@@ -404,14 +404,16 @@ and the pins moved. Counts below were re-measured on 2026-12-25 at HEAD `7485a54
   `state_machine` and `deployment` (and their 15 element kinds), taking the profile from 10
   kinds / 5 families to 25 kinds / 8 families; `diagram-development-procedures.md` and
   `diagram_development_process.sh` cover the 39 seeded diagram keys and 8 families.
-- **Migrations — 286 files, highest `0291_sales_acceptance_invoice_bridge.sql`**, ledger
-  vector pin 290, next free 0292 (re-measured 2026-12-25; `ls migrations/*.sql | wc -l` = 285,
-  `git ls-files migrations/*.sql | wc -l` = 285 at HEAD `7485a542b2`).
-- **Measured record — 370 tables / 4613 columns / 1420 served actions** across 221 family
+- **Migrations — 326 files, highest `0331_tranche_reopen.sql`**, ledger vector pin 331,
+  next free 0332 (re-measured 2026-12-26 at HEAD `f9ad84ff53`; `ls migrations/*.sql | wc -l` =
+  326, `git ls-files migrations/*.sql | wc -l` = 326).
+- **Measured record — 419 tables / 5264 columns / 1537 served actions** across 221 family
   prefixes; **44 service BDD documents with 177 `@verify` scenarios** under
   `docs/plans/architecture/services/` (session 24 recorded 18 documents / 73 scenarios).
-  Re-measured 2026-12-25 from `docs/design/data/actions.json` and
-  `docs/design/architecture/data-entities.json`.
+  Re-measured 2026-12-26 from `docs/design/data/actions.json` and
+  `docs/design/architecture/data-entities.json`: 28 core entities, 13 bounded contexts, 2000
+  glossary terms, 13 `tenancy_allowlist` tables (406 force-RLS, 13 none), lifecycle 262 mutable
+  / 146 append-only / 11 configuration, 1121 foreign-key relationships on 381 entities.
 - **Gap register — 53 rows: 42 closed and 11 live-pending** after the session-30 live acts
   (2026-12-25; §10): closed ADM-A-GAP-01, ADM-A-GAP-06, ADM-C-GAP-05, ADM-D-GAP-04,
   ADM-E-GAP-09, ADM-H-GAP-04, ADM-P-GAP-04, ADM-P-GAP-05, ADM-P-GAP-07; open
@@ -440,3 +442,32 @@ and the pins moved. Counts below were re-measured on 2026-12-25 at HEAD `7485a54
   4613 columns / 28 core entities / 13 bounded contexts / 1754 glossary terms / 357 force-RLS;
   migration files 286 through `0291_sales_acceptance_invoice_bridge.sql` at HEAD `7485a542b2`,
   next free 0292; coverage 82 projects — built 16, planned 14, unproven 50, standing 1, archived 1.
+
+## 11. Session 33 update (2026-12-26) — current-record refresh and source-deck gap check
+
+- **Current record:** 326 migrations through `0331_tranche_reopen.sql` (next free `0332`),
+  1537 served actions across 221 family prefixes, 419 tables / 5264 columns, 64 seeded
+  `artifact_type` rows, 39 seeded diagram keys, 25 mapped ArchiMate viewpoints; measured at
+  HEAD `f9ad84ff53` from `check-migration-ledger.py --check`,
+  `check-registry-invariants.py --check` and `check-data-architecture.py --check`.
+- **Design-pack record (re-scoped 2026-12-27):** the live `refs/heads/design-pack-data` is
+  `d3242e46` (2,260 published outputs, snapshot git_sha `4b68fda4a15`) and the record, claims,
+  acceptance and snapshot-pin files are restored to `origin/main` on this branch (re-scope
+  `99c5413d92`). The design-pack-publish reds are owned by the batches: T10 stale receipt and
+  `choice_analysis` (12 vs 15) by the records batch `#4228`; `r04_catalogue_adoption.sh`
+  R04.1/R04.2 and `arch_capability_reconcile.sh` CU0.2 by the harness-align lane `#4235`.
+- **Source-deck gap check (owner-supplied decks and BizzDesign articles):** re-checked
+  2026-12-26; `docs/evidence/architecture-buildout/source-decks-2026-12-26/` records the deck
+  hashes (both 59 slides, byte-identical to `docs/conveyor-strategy-architecture-2026-12-19/04-originals/`),
+  eight unique article URLs (Horizzon unreadable), the 12-theme gap register and ten
+  deck-grounded absent-buildable items A1–A10. The grounded draft artefact is
+  `docs/plans/architecture/preliminary/architecture-capability-practice.md` (status draft for
+  Board review; no live row, adoption or approval claimed), checked by
+  `scripts/ci/tests/architecture_capability_practice.sh` ARCHPRAC.1–3. Design Board
+  (`ADM-H-GAP-02`), typed plateau rows (`ADM-F-GAP-03`), waiver/SoI live proof and G-07 coverage
+  remain live-pending.
+- **Acceptance truth carry-over (re-scoped):** the wave-2 acceptance truth (PR #3824) and the
+  live record refresh (PR #3822) are carried by the batch PRs `#4222` and `#4228`; this branch
+  carries only the architecture-buildout evidence and the source-deck practice. 12 P-series
+  refactors completed and SPEC-V2 completed; live-pending refactors
+  #3301/#3308/#3312/#3313/#3315 and the needs-human #3186 benefit baseline remain open.

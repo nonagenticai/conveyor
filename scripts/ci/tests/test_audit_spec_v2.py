@@ -32,15 +32,15 @@ def ensure_design_pack() -> None:
 
     The scenario-attest job checks out only the head commit; docs/design/data and
     docs/design/docs are build outputs and absent there. Install the published
-    design-pack-data bundle so the assertions read the real index and pages instead
+    pinned design-pack bundle (docs/evidence/design-pack-snapshot-pin.json) so the assertions read the real index and pages instead
     of failing on a missing build artefact.
     """
     pack = ROOT / "docs" / "design"
     if (pack / "docs" / "outputs.js").is_file() and (pack / "data" / "manifest.json").is_file():
         return
-    installer = ROOT / "scripts" / "ci" / "install-design-pack-data.sh"
+    installer = ROOT / "scripts" / "ci" / "install-design-pack-pin.sh"
     completed = subprocess.run(
-        ["bash", str(installer), "refs/heads/design-pack-data"],
+        ["bash", str(installer)],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -70,6 +70,43 @@ OUTPUTS_EVIDENCE = (
 PACK = ROOT / "docs" / "design"
 OUTPUTS_JS = PACK / "docs" / "outputs.js"
 CHECK_OUTPUTS = PACK / "scripts" / "check-outputs.cjs"
+PLAN = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
+# The three SPEC-V2 work packages the project board carries (ADR 0043): each names its
+# requirement, its declared output and the scenarios this module tags. The delivery of the
+# project is the delivery of these three work packages.
+SPEC_V2_WORK_PACKAGES = {
+    "7e08059b-2dfa-5760-99b1-3458416b4b49": {
+        "output": "SPEC-V2:architecture-design",
+        "output_kind": "architecture-design",
+        "requirement": "CON-06",
+        "anchor": 4041,
+    },
+    "dd2ac9fc-2db7-5d9d-b6b1-504f2f626f69": {
+        "output": "SPEC-V2:spec",
+        "output_kind": "spec",
+        "requirement": "CON-06",
+        "anchor": 4042,
+    },
+    "2c0fe87a-00fb-5478-8690-3afaa9b45fad": {
+        "output": "SPEC-V2:project-brief",
+        "output_kind": "project-brief",
+        "requirement": "RQ-13",
+        "anchor": 4043,
+    },
+}
+SPEC_V2_SCENARIOS = ("SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3")
+
+
+def spec_v2_work_packages() -> dict:
+    """The SPEC-V2 work_package nodes of the A3 plan, keyed by id."""
+    plan = json.loads(PLAN.read_text(encoding="utf-8"))
+    return {
+        str(node.get("id")): node
+        for node in plan.get("wbs_nodes") or []
+        if isinstance(node, dict)
+        and node.get("kind") == "work_package"
+        and str(node.get("project_id")) == SPEC_V2_ID
+    }
 FORBIDDEN_OWNERS = {"fr test", "conveyor-e2e"}
 PLACEHOLDER = re.compile(
     r"\b(TODO|TBD|FIXME|PLACEHOLDER|COMING SOON)\b", re.IGNORECASE
@@ -80,6 +117,9 @@ def load_by_path(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     sys.dont_write_bytecode = True
+    # Register before exec: dataclasses resolves the module via sys.modules while the class
+    # body runs (Python <= 3.14 raises AttributeError on a module absent from sys.modules).
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
 
@@ -101,48 +141,56 @@ def visible_text(html: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def spec_v2_entry_problems(
+    row: dict, pack_root: Path, require_commit: bool = True
+) -> list[str]:
+    """Every problem on one SPEC-V2 published output: provenance, owner and page body."""
+    identifier = str(row.get("id") or "?")
+    provenance = row.get("provenance")
+    if not isinstance(provenance, dict):
+        return [f"{identifier}: no provenance"]
+    problems: list[str] = []
+    gate = provenance.get("gate")
+    if not isinstance(gate, str) or not gate.strip():
+        problems.append(f"{identifier}: no recorded gate")
+    if require_commit:
+        commit = provenance.get("commit")
+        if not isinstance(commit, str) or not commit.strip():
+            problems.append(f"{identifier}: no recorded commit")
+    owner = provenance.get("owner")
+    if not isinstance(owner, str) or not owner.strip():
+        problems.append(f"{identifier}: no owner")
+    elif owner.strip().lower() in FORBIDDEN_OWNERS:
+        problems.append(f"{identifier}: owner {owner!r} is a test account")
+    rel = row.get("path")
+    page = pack_root / rel if isinstance(rel, str) and rel else None
+    if page is None or not page.is_file():
+        problems.append(f"{identifier}: missing page {rel}")
+        return problems
+    html = page.read_text(encoding="utf-8")
+    if "Gate unrecorded" in html:
+        problems.append(f"{identifier}: page renders Gate unrecorded")
+    if "rendered svg" not in str(row.get("title") or "").lower():
+        body = visible_text(html)
+        if PLACEHOLDER.search(body):
+            problems.append(f"{identifier}: placeholder text in body")
+        if len(body) < 120:
+            problems.append(f"{identifier}: thin body ({len(body)} chars)")
+    return problems
+
+
 def spec_v2_output_problems(
     outputs: list[dict], pack_root: Path, require_commit: bool = True
 ) -> tuple[list[str], list[dict]]:
     """Every problem on SPEC-V2's published outputs: provenance, owner and page body."""
-    problems: list[str] = []
     rows = [row for row in outputs if row.get("project_id") == SPEC_V2_ID]
     if not rows:
         return ["no SPEC-V2 outputs in the index"], rows
+    problems: list[str] = []
     if not any(row.get("category") == "closure-review" for row in rows):
         problems.append("no SPEC-V2 closure-review output")
     for row in rows:
-        identifier = str(row.get("id") or "?")
-        provenance = row.get("provenance")
-        if not isinstance(provenance, dict):
-            problems.append(f"{identifier}: no provenance")
-            continue
-        gate = provenance.get("gate")
-        if not isinstance(gate, str) or not gate.strip():
-            problems.append(f"{identifier}: no recorded gate")
-        if require_commit:
-            commit = provenance.get("commit")
-            if not isinstance(commit, str) or not commit.strip():
-                problems.append(f"{identifier}: no recorded commit")
-        owner = provenance.get("owner")
-        if not isinstance(owner, str) or not owner.strip():
-            problems.append(f"{identifier}: no owner")
-        elif owner.strip().lower() in FORBIDDEN_OWNERS:
-            problems.append(f"{identifier}: owner {owner!r} is a test account")
-        rel = row.get("path")
-        page = pack_root / rel if isinstance(rel, str) and rel else None
-        if page is None or not page.is_file():
-            problems.append(f"{identifier}: missing page {rel}")
-            continue
-        html = page.read_text(encoding="utf-8")
-        if "Gate unrecorded" in html:
-            problems.append(f"{identifier}: page renders Gate unrecorded")
-        if "rendered svg" not in str(row.get("title") or "").lower():
-            body = visible_text(html)
-            if PLACEHOLDER.search(body):
-                problems.append(f"{identifier}: placeholder text in body")
-            if len(body) < 120:
-                problems.append(f"{identifier}: thin body ({len(body)} chars)")
+        problems.extend(spec_v2_entry_problems(row, pack_root, require_commit))
     return problems, rows
 
 
@@ -317,6 +365,22 @@ class DeclaredGateTests(unittest.TestCase):
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["SPEC-V2-acceptance-gate"].get("result"), "pass")
 
+        # The three SPEC-V2 work packages are declared by the A3 plan with their requirement,
+        # their declared output and the project is declared `no behavioural scenario yet` (its scenario rows are administrative audit rows), so its work packages carry no behavioural scenario trace — the delivery identity of
+        # the project board (ADR 0043).
+        nodes = spec_v2_work_packages()
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        project = next(p for p in plan["projects"] if p["key"] == "SPEC-V2")
+        self.assertEqual(project.get("scenario_status"), "no behavioural scenario yet")
+        self.assertEqual(project.get("scenario_ids"), [])
+        self.assertEqual(set(nodes), set(SPEC_V2_WORK_PACKAGES))
+        for wp_id, expected in SPEC_V2_WORK_PACKAGES.items():
+            node = nodes[wp_id]
+            self.assertEqual(node.get("outputs"), [expected["output"]], wp_id)
+            self.assertEqual(node.get("requirements"), [expected["requirement"]], wp_id)
+            self.assertEqual(node.get("scenarios"), [], wp_id)
+            self.assertIn(node.get("status"), ("open", "accepted"), wp_id)
+
 
 class OutputProvenanceTests(unittest.TestCase):
     def test_every_closure_output_names_its_real_gate_and_commit(self) -> None:
@@ -408,6 +472,27 @@ class OutputProvenanceTests(unittest.TestCase):
             page.write_text("<html><body>Too short.</body></html>", encoding="utf-8")
             self.assertTrue(spec_v2_output_problems([entry()], root)[0])
 
+        # Every SPEC-V2 work package's declared output is published in the materialised pack
+        # with a substantive page and passes this file's own output-provenance rule: the
+        # deliverable exists and carries its real gate, commit and owner.
+        published: dict[str, list[dict]] = {}
+        for entry in outputs:
+            if entry.get("project_id") != SPEC_V2_ID:
+                continue
+            kind = (entry.get("provenance") or {}).get("kind")
+            published.setdefault(str(kind), []).append(entry)
+        for wp_id, expected in SPEC_V2_WORK_PACKAGES.items():
+            entries = published.get(expected["output_kind"]) or []
+            self.assertTrue(entries, f"{wp_id}: no published {expected['output']}")
+            good = []
+            for entry in entries:
+                if spec_v2_entry_problems(entry, PACK) == []:
+                    good.append(entry["id"])
+            self.assertTrue(
+                good,
+                f"{wp_id}: no published {expected['output']} passes the output-provenance rule",
+            )
+
 
 class StatusTruthTests(unittest.TestCase):
     def test_live_status_matches_measured_delivery(self) -> None:
@@ -470,6 +555,68 @@ class StatusTruthTests(unittest.TestCase):
                 )
         self.assertEqual(row.get("status"), "active")
         self.assertIn("provenance.commit=null", str(meta.get("reopen_reason") or ""))
+
+        # ADR 0043 acceptance: a work_package_acceptance/v1 record for each SPEC-V2 work
+        # package is admitted only with a merged PR that names it, that PR's merge SHA and a
+        # passing receipt for every SPEC-V2 scenario at that SHA; a failed or stale receipt is
+        # refused.
+        lineage = load_by_path(
+            "work_package_lineage", ROOT / "scripts" / "ci" / "work_package_lineage.py"
+        )
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        open_record = copy.deepcopy(plan)
+        for node in open_record.get("wbs_nodes") or []:
+            if isinstance(node, dict) and node.get("kind") == "work_package":
+                node["status"] = "open"
+        merge_sha = "a" * 40
+        scenarios = "\n".join(
+            f"  @verify={sid}\n  Scenario: s{sid}\n    Given a\n    When b\n    Then c"
+            for sid in SPEC_V2_SCENARIOS
+        )
+        for wp_id, expected in SPEC_V2_WORK_PACKAGES.items():
+            anchor = expected["anchor"]
+            pr_body = (
+                f"Closes #{anchor}\n\n## Acceptance criteria\n\n```gherkin\nFeature: f\n"
+                + scenarios
+                + "\n```\n"
+            )
+            pr = {
+                "number": anchor,
+                "state": "MERGED",
+                "merged_at": "2026-12-28T00:00:00Z",
+                "merge_commit_sha": merge_sha,
+                "labels": [f"wp:{wp_id}"],
+                "head_ref": f"wp/SPEC-V2-{wp_id[:8]}-spec-v2-delivery",
+                "body": pr_body,
+            }
+            acceptance = {
+                "work_package_id": wp_id,
+                "status": "accepted",
+                "evidence": {
+                    "pr_number": anchor,
+                    "merge_sha": merge_sha,
+                    "scenarios": {
+                        sid: {"result": "pass", "sha": merge_sha} for sid in SPEC_V2_SCENARIOS
+                    },
+                },
+            }
+            verdict = lineage.acceptance_verdict(open_record, acceptance, [pr], None)
+            self.assertTrue(verdict["ready"], (wp_id, verdict["gaps"]))
+            failed = copy.deepcopy(acceptance)
+            failed["evidence"]["scenarios"]["SPEC-V2.2"]["result"] = "fail"
+            self.assertFalse(
+                lineage.acceptance_verdict(open_record, failed, [pr], None)["ready"], wp_id
+            )
+            stale = copy.deepcopy(acceptance)
+            stale["evidence"]["scenarios"]["SPEC-V2.3"]["sha"] = "b" * 40
+            self.assertFalse(
+                lineage.acceptance_verdict(open_record, stale, [pr], None)["ready"], wp_id
+            )
+            unmerged = dict(pr, state="OPEN", merged_at=None)
+            self.assertFalse(
+                lineage.acceptance_verdict(open_record, acceptance, [unmerged], None)["ready"],
+                wp_id,
+            )
 
 
 if __name__ == "__main__":

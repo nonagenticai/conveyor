@@ -88,16 +88,16 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "6 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b63a-4ea8-7886-9f18-fe8062e69ecd: every value input is zero, 01a2b63a-4ec1-7689-8e34-4846327d30d1: every value input is zero, 01a2b63a-4edb-7df1-95a6-28bd6a653ce4: every value input is zero, 01a2b63a-4ef5-7637-ae15-f66d602f5d18: every value input is zero, 01a2b63a-4f0e-72a8-a801-1bafeb56f746: every value input is zero, 01a2b63a-4f2a-7dfb-b761-fe80f7baf07e: every value input is zero, 01a2b63a-4f51-76bf-b838-7a218c7175e7: every value input is zero, 01a2b63a-4f7b-765e-ae08-b71c6b7e43b9: every value input is zero, 01a2b63a-5080-78e0-8532-362e016b947e: every value input is zero",
       "id": "T7-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "6 accepted deliverable(s), each with a demo credit",
+      "detail": "3 accepted deliverable(s), each with a demo credit",
       "id": "T7-demo-credits",
       "kind": "snapshot",
       "result": "pass",
@@ -124,17 +124,26 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T7",
       "id": "T7-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T7 (P1)",
       "id": "T7-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every T7 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "6 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-30.1, svc-30.2, svc-30.3, svc-30.4",
+      "id": "T7-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -162,8 +171,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t7-ops-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T18:25:06.822182+00:00",
-          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -199,27 +208,84 @@
     },
     {
       "check": null,
+      "command": "bash scripts/ci/tests/t7_svc_proof.sh svc-30.1",
+      "description": "the svc-30.1 scenario harness passes: an incident is triaged with no cluster write (crates/actions/tests/ops.rs::an_incident_is_triaged_with_no_write)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T7-scenario-svc-30.1",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: svc-30.1 an incident is triaged with no cluster write \u2014 crates/actions/tests/ops.rs::an_incident_is_triaged_with_no_write is defined and un-ignored\nt7_svc_proof: svc-30.1 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t7_svc_proof.sh svc-30.2",
+      "description": "the svc-30.2 scenario harness passes: a destructive cluster write without its approval is refused (crates/actions/tests/ops_write.rs::a_destructive_call_without_approval_is_refused)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T7-scenario-svc-30.2",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: svc-30.2 a destructive cluster write without its approval is refused \u2014 crates/actions/tests/ops_write.rs::a_destructive_call_without_approval_is_refused is defined and un-ignored\nt7_svc_proof: svc-30.2 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t7_svc_proof.sh svc-30.3",
+      "description": "the svc-30.3 scenario harness passes: an incident resolves with one linked postmortem and a systemic finding opens one kata (crates/actions/tests/ops.rs)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T7-scenario-svc-30.3",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: svc-30.3 an incident resolves with one linked postmortem and a systemic finding opens one kata \u2014 crates/actions/tests/ops.rs defines a non-ignored test\nt7_svc_proof: svc-30.3 ok\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/t7_svc_proof.sh svc-30.4",
+      "description": "the svc-30.4 scenario harness passes: cluster reads are broker-only and unconfigured clients fail closed (crates/actions/tests/ops_read.rs)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T7-scenario-svc-30.4",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: svc-30.4 cluster reads are broker-only and unconfigured clients fail closed \u2014 crates/actions/tests/ops_read.rs defines a non-ignored test\nt7_svc_proof: svc-30.4 ok\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T7-project, T7-baseline, T7-charter, T7-contract, T7-review, T7-waivers, T7-pi-cadence, T7-pi-plan, T7-pi-objectives, T7-wsjf, T7-demo-credits, T7-lessons, T7-product, T7-artefact-standard, T7-rework, T7-ops-gate",
+      "detail": "the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T7-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-4ea8-7886-9f18-fe8062e69ecd: every value input is zero, 01a2b63a-4ec1-7689-8e34-4846327d30d1: every value input is zero, 01a2b63a-4edb-7df1-95a6-28bd6a653ce4: every value input is zero, 01a2b63a-4ef5-7637-ae15-f66d602f5d18: every value input is zero, 01a2b63a-4f0e-72a8-a801-1bafeb56f746: every value input is zero, 01a2b63a-4f2a-7dfb-b761-fe80f7baf07e: every value input is zero, 01a2b63a-4f51-76bf-b838-7a218c7175e7: every value input is zero, 01a2b63a-4f7b-765e-ae08-b71c6b7e43b9: every value input is zero, 01a2b63a-5080-78e0-8532-362e016b947e: every value input is zero",
+    "T7-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T7",
+    "T7-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T7 (P1)",
+    "gate (P0): the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass"
+  ],
   "gate": "An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.",
-  "generated_at": "2026-12-26T15:42:08.463314+00:00",
+  "generated_at": "2026-12-28T18:56:03.906740+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T7.toml",
   "name": "Operations",
   "project": "T7",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

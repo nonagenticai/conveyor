@@ -78,7 +78,7 @@ RECORD = {
         {"number": 2, "state": "planned", "depends_on_tranches": [0, 1]},
     ],
     "projects": [
-        {"id": "p0", "key": "T0", "status": "active", "tranche": 0},
+        {"id": "p0", "key": "ZZT0", "status": "active", "tranche": 0},
         {"id": "p2", "key": "T2", "status": "active", "tranche": 2},
     ],
     "wbs_nodes": [],
@@ -123,7 +123,18 @@ def env_scope(**values):
 
 def scenario_hbm1() -> bool:
     ok = True
-    with env_scope(CONVEYOR_PR_GATE=None):
+    # The work-package anchor fixture (ADR 0043): issue #39 is a `work-package` anchor for
+    # project T1 whose wp8 matches the wp/T1-11111111-smoke branch, so the wp/ head's anchor
+    # check passes without calling `gh`.
+    anchor_pin = json.dumps(
+        {
+            "39": {
+                "labels": ["work-package", "T1", "wp:11111111-0000-0000-0000-000000000000"],
+                "state": "OPEN",
+            }
+        }
+    )
+    with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_ISSUES_JSON=anchor_pin):
         allowed, why = decide_allow(
             pr_guard,
             f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
@@ -155,12 +166,29 @@ def scenario_hbm1() -> bool:
             "gh pr create --head wp/T1-11111111-smoke --base project/T1 --body 'Closes #39'",
         )
         ok &= check("HBM.1", "wp missing headings refused", (not allowed) and "Definition of done" in why, why[:80])
+    # Owner direction 2026-12-28: one project = one PR. A transitional issue/<anchor> lane of T1
+    # and a wp/<KEY>-… PR are refused when T1 already has its open PR.
+    with env_scope(
+        CONVEYOR_PR_GATE=None,
+        CONVEYOR_PR_ISSUES_JSON=anchor_pin,
+        CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([{"number": 71, "head_ref": "project/T1"}]),
+    ):
+        allowed, why = decide_allow(
+            pr_guard, f"gh pr create --head issue/39-x --base main --body '{COMPLETE_BODY}'"
+        )
+        ok &= check("HBM.1", "second project PR via anchor refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
+        allowed, why = decide_allow(
+            pr_guard,
+            f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        )
+        ok &= check("HBM.1", "wp PR when project PR open refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
     return ok
 
 
 def scenario_hbm2() -> bool:
     ok = True
-    with env_scope(CONVEYOR_PR_GATE=None):
+    # Offline: pin the open-PR list empty so the one-project-one-PR lookup never calls `gh`.
+    with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_OPEN_PRS_JSON="[]"):
         allowed, why = decide_allow(
             pr_guard,
             "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
@@ -201,12 +229,44 @@ def scenario_hbm2() -> bool:
             "gh pr create --head tranche/2-tranche-2 --base project/T1 --body 'Rolls-up: tranche 2'",
         )
         ok &= check("HBM.2", "tranche->project refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
+    # Owner direction 2026-12-28: one project = one PR. A sibling wp PR or a second project/<KEY>
+    # PR of the same project is refused; another project's open PR does not collide.
+    with env_scope(
+        CONVEYOR_PR_GATE=None,
+        CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([{"number": 72, "head_ref": "wp/T1-22222222-other"}]),
+    ):
+        allowed, why = decide_allow(
+            pr_guard,
+            "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
+        )
+        ok &= check("HBM.2", "project PR when sibling wp PR open refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
+    with env_scope(
+        CONVEYOR_PR_GATE=None,
+        CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([{"number": 73, "head_ref": "project/T1"}]),
+    ):
+        allowed, why = decide_allow(
+            pr_guard,
+            "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
+        )
+        ok &= check("HBM.2", "second project/<KEY> PR refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
+    with env_scope(
+        CONVEYOR_PR_GATE=None,
+        CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([{"number": 74, "head_ref": "project/T0"}]),
+    ):
+        allowed, why = decide_allow(
+            pr_guard,
+            "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
+        )
+        ok &= check("HBM.2", "project PR with another project open allowed", allowed, why)
     return ok
 
 
 def scenario_hbm3() -> bool:
     ok = True
-    with env_scope(CONVEYOR_PR_GATE=None):
+    # Issue #39 is a legacy unit issue (not a `task` issue), so the legacy issue/<n>-* head is
+    # judged on the hierarchy target alone and the lookup never calls `gh`.
+    legacy_pin = json.dumps({"39": {"labels": ["unit"], "state": "OPEN"}})
+    with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_ISSUES_JSON=legacy_pin):
         allowed, why = decide_allow(
             pr_guard,
             f"gh pr create --head task/do-a-thing --base project/T1 --body '{COMPLETE_BODY}'",
@@ -285,11 +345,11 @@ def scenario_hbm6() -> bool:
         DOR_VERDICT_JSON=None,
         DOR_OVERRIDE_LOG=os.path.join(ROOT, ".git", "hbm-dor-overrides.log"),
     ):
-        allowed, why = decide_allow(unready_guard, "git switch -c project/T0")
+        allowed, why = decide_allow(unready_guard, "git switch -c project/ZZT0")
         ok &= check("HBM.6", "project T0 admitted by record", allowed and "admits" in why, why)
-        allowed, why = decide_allow(unready_guard, "git switch -c tranche/0-tranche-0")
+        allowed, why = decide_allow(unready_guard, "git switch -c tranche/0-zzfixture")
         ok &= check("HBM.6", "tranche 0 admitted by record", allowed and "admits" in why, why)
-        allowed, why = decide_allow(unready_guard, "git switch -c tranche/2-tranche-2")
+        allowed, why = decide_allow(unready_guard, "git switch -c tranche/2-zzfixture")
         ok &= check("HBM.6", "tranche 2 refused by dependency gap", (not allowed) and "tranche_dependency_open" in why, why[:120])
         allowed, why = decide_allow(unready_guard, "git switch -c project/UNKNOWN")
         ok &= check("HBM.6", "unknown project refused", (not allowed) and "unknown_project" in why, why[:120])
@@ -314,7 +374,7 @@ def scenario_hbm7() -> bool:
     with env_scope(WIP_LANE_COUNT=str(cap), WIP_OVERRIDE_LOG=os.path.join(ROOT, ".git", "hbm-wip-overrides.log")):
         allowed, why = decide_allow(lane_guard, "git switch -c project/T1")
         ok &= check("HBM.7", "project branch allowed at cap", allowed, why)
-        allowed, why = decide_allow(lane_guard, "git switch -c tranche/0-tranche-0")
+        allowed, why = decide_allow(lane_guard, "git switch -c tranche/0-zzfixture")
         ok &= check("HBM.7", "tranche branch allowed at cap", allowed, why)
         allowed, why = decide_allow(lane_guard, "git switch -c issue/1927-x")
         ok &= check("HBM.7", "issue lane still refused at cap", (not allowed) and "cap" in why, why[:80])
@@ -327,8 +387,8 @@ def scenario_hbm7() -> bool:
     spec.loader.exec_module(board)
     excluded = (
         board.lane_issue("project/T1") is None
-        and board.lane_issue("tranche/0-tranche-0") is None
-        and board.active_lanes(["project/T1", "tranche/0-tranche-0"], []) == []
+        and board.lane_issue("tranche/0-zzfixture") is None
+        and board.active_lanes(["project/T1", "tranche/0-zzfixture"], []) == []
     )
     ok &= check("HBM.7", "lane count excludes roll-up refs", excluded, "")
     return ok

@@ -22,13 +22,13 @@
       {
         "path": "docs/plans/architecture/preliminary/governance-baseline.md",
         "section": "\u00a77",
-        "line": 123,
+        "line": 157,
         "quote_contains": "100 of 151 live contracts carry no review"
       },
       {
         "path": "docs/plans/architecture/preliminary/governance-baseline.md",
         "section": "\u00a77",
-        "line": 246,
+        "line": 302,
         "quote_contains": "G-07: 100 of 151 live contracts carry no compliance review"
       }
     ],
@@ -2204,19 +2204,19 @@
     "read_actions": [
       {
         "action": "architecture.reviews_list",
-        "exists_in": "crates/actions/src/architecture.rs:2457",
+        "exists_in": "crates/actions/src/architecture.rs:2471",
         "effect": "read",
         "purpose": "read-back of recorded reviews by project or contract"
       },
       {
         "action": "architecture.waivers_list",
-        "exists_in": "crates/actions/src/architecture.rs:2707",
+        "exists_in": "crates/actions/src/architecture.rs:2721",
         "effect": "read",
         "purpose": "read-back of waivers with computed status"
       },
       {
         "action": "architecture.contracts_list",
-        "exists_in": "crates/actions/src/architecture.rs:2107",
+        "exists_in": "crates/actions/src/architecture.rs:2121",
         "effect": "read",
         "purpose": "read-back of live contracts"
       }
@@ -4039,7 +4039,7 @@
       },
       {
         "action": "projects.update",
-        "exists_in": "crates/actions/src/board/projects.rs:1929",
+        "exists_in": "crates/actions/src/board/projects.rs:2000",
         "effect": "write",
         "purpose": "record the explicit reason no live contract is required in non-protected project meta key architecture_contract_disposition"
       }

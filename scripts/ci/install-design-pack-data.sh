@@ -41,8 +41,9 @@
 # evidence/t19f/gov/output-evidence.html); they live in subdirectories and are not
 # database-derived, so only the top-level pages and outputs.js count as database-derived.
 #
-# What is installed: every verified data file except the tracked inputs `actions.json` and
-# `issues.json` (the branch's own), every verified docs page the manifest names, and a manifest
+# What is installed: every verified data file except the tracked input `actions.json` (the
+# branch's own; a retired registry file from an older bundle is also skipped), every verified
+# docs page the manifest names, and a manifest
 # that keeps the carried tree's entries for every path this bundle does not replace. A
 # database-derived `docs/design/docs/output-*.html` page the bundle no longer carries is removed
 # (the full publish's #852 rule), so a retired review cannot survive on the served ref.
@@ -234,7 +235,11 @@ if ignored_docs:
 # The installed index: the bundle's header and both halves' entries, plus the carried tree's
 # entries for every path this bundle does not replace. A carried output page the bundle no longer
 # carries is stale (the database-derived review was retired); it is removed below and its index
-# entry is dropped here, so the manifest names no absent file.
+# entry is dropped here, so the manifest names no absent file. The standalone issue registry was
+# retired in conveyor#4369: an older bundle's manifest may still name it, but it is never copied
+# and its entry is dropped for the same reason. The delivery assessment was retired with its
+# generator in conveyor#4578.
+retired_paths = {"issues.json", "assessment.json"}
 carried = []
 old_path = tree / "manifest.json"
 if old_path.is_file():
@@ -263,14 +268,27 @@ files = [
     and entry["path"] not in installed
     and entry["path"] not in new_docs_paths
     and entry["path"] not in stale_paths
+    and entry["path"] not in retired_paths
 ]
-files.extend(installed.values())
+files.extend(entry for path, entry in installed.items() if path not in retired_paths)
 files.extend(docs_installed.values())
 files.sort(key=lambda entry: entry["path"])
 merged["files"] = files
 (out / "manifest.merged.json").write_text(
     json.dumps(merged, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8"
 )
+dropped_retired = sorted(
+    {
+        entry.get("path")
+        for entry in carried
+        if isinstance(entry, dict) and entry.get("path") in retired_paths
+    }
+    | (set(installed) & retired_paths)
+)
+if dropped_retired:
+    print(
+        f"install-design-pack-data: dropped retired registry manifest entry ({len(dropped_retired)})"
+    )
 (out / "install.nul").write_bytes(b"".join(path.encode() + b"\0" for path in installed))
 (out / "install-docs.nul").write_bytes(
     b"".join(path.encode() + b"\0" for path in docs_installed)
@@ -282,11 +300,12 @@ print(
 )
 PY
 
-# Install only the verified files. The tracked inputs stay the branch's own: their manifest
-# entries travel with the bundle so the index is complete, and the build repins them.
+# Install only the verified files. The tracked input actions.json stays the branch's own: its
+# manifest entry travels with the bundle so the index is complete, and the build repins it. The
+# retired files are neither copied nor listed.
 while IFS= read -r -d '' path; do
   case "$path" in
-    actions.json | issues.json) continue ;;
+    actions.json | issues.json | assessment.json) continue ;;
   esac
   mkdir -p "docs/design/data/$(dirname "$path")"
   cp "$export_dir/docs/design/data/$path" "docs/design/data/$path"

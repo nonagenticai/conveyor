@@ -13,7 +13,9 @@ use crate::support;
 
 use std::time::{Duration, Instant};
 
-use conveyor_api::routes::health::{READINESS_TTL, fingerprint_reads};
+use conveyor_api::routes::health::{
+    READINESS_TTL, SWEEP_TIMEOUT, action_surface_with_delay, fingerprint_reads,
+};
 use conveyor_store::worker_heartbeat;
 use serde_json::Value;
 
@@ -408,5 +410,66 @@ async fn worker_heartbeat_refreshes() {
         response.status(),
         200,
         "the refreshed heartbeat is ready again"
+    );
+}
+
+/// @verify=DB.LAT.3 — the readiness tenant sweep checks several tenants concurrently so a
+/// per-tenant latency that would exceed SWEEP_TIMEOUT serially finishes inside the deadline.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_tenant_sweep_finishes_inside_the_deadline_under_serial_exceeding_latency() {
+    let pg = support::Pg::fresh().await;
+    const TENANTS: usize = 6;
+    for index in 0..TENANTS {
+        sqlx::query("INSERT INTO tenant (slug, name) VALUES ($1, $2)")
+            .bind(format!("sweep-{index}"))
+            .bind(format!("Sweep {index}"))
+            .execute(&pg.super_pool)
+            .await
+            .expect("seed a sweep tenant");
+    }
+    // 6 tenants × 2 s = 12 s serially, which exceeds the 10 s SWEEP_TIMEOUT; concurrent fan-out
+    // finishes in about one delay.
+    let delay = Duration::from_secs(2);
+    let started = Instant::now();
+    tokio::time::timeout(SWEEP_TIMEOUT, action_surface_with_delay(&pg.runtime, delay))
+        .await
+        .expect("the concurrent sweep finished within SWEEP_TIMEOUT where serial would not")
+        .expect("the healthy tenant surface resolves");
+    let elapsed = started.elapsed();
+    assert!(
+        elapsed < Duration::from_secs(6),
+        "the tenant checks overlapped (took {elapsed:?}; serial floor is 12 s)"
+    );
+}
+
+/// @verify=DB.LAT.3 — a genuinely failing tenant check still fails readiness after the sweep
+/// fans out, naming the tenant and the action as the serial sweep did.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_failing_tenant_still_fails_the_concurrent_sweep() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::seed(&pg, "dev-b", "bob", "Bob").await;
+    sqlx::query(
+        "INSERT INTO action_registry \
+             (tenant_id, name, spec_version, kind, service, spec, schema_hash, timeout_ms, \
+              idempotent, approved_at) \
+         VALUES ($1, 'probe.broken', 1, 'external', 'widgets', \
+                 '{\"method\":\"GET\"}'::jsonb, 'h', 30000, true, now())",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the malformed approved row");
+
+    let error = action_surface_with_delay(&pg.runtime, Duration::from_millis(25))
+        .await
+        .expect_err("a failing tenant check must still fail the sweep");
+    assert!(
+        error.contains("dev-a"),
+        "the refusal names the failing tenant: {error}"
+    );
+    assert!(
+        error.contains("probe.broken"),
+        "the refusal names the failing action: {error}"
     );
 }

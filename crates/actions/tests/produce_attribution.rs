@@ -76,6 +76,7 @@ fn header<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn produce_brief_sends_tenant_actor_and_project_headers() {
     let _serial = SERIAL.lock().await;
+    let _router_env = support::ROUTER_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)
@@ -83,6 +84,11 @@ async fn produce_brief_sends_tenant_actor_and_project_headers() {
         .expect("the catalogue seed");
     let stub = Stub::start().await;
     support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None).await;
+    // conveyor#3769 P5: this stub is the exact configured estate router for the test.
+    support::set_env(
+        conveyor_actions::service_endpoint::attribution::INTERNAL_ROUTER_URL_ENV,
+        &stub.base,
+    );
     let running = support::Running::start(&pg).await;
 
     let (status, body) = running
@@ -114,6 +120,7 @@ async fn produce_brief_sends_tenant_actor_and_project_headers() {
         Some(project.as_str()),
         "the router records the tenant-level project id from X-Project-Id"
     );
+    support::unset_env(conveyor_actions::service_endpoint::attribution::INTERNAL_ROUTER_URL_ENV);
 }
 
 /// @verify=PROJATTR.2 — a tenant-only attribution sends tenant + project and no actor; an absent
@@ -121,8 +128,13 @@ async fn produce_brief_sends_tenant_actor_and_project_headers() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn gateway_complete_sends_tenant_project_and_omits_actor_without_a_handler() {
     let _serial = SERIAL.lock().await;
+    let _router_env = support::ROUTER_ENV.lock().await;
     support::set_env("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
     let stub = Stub::start().await;
+    support::set_env(
+        conveyor_actions::service_endpoint::attribution::INTERNAL_ROUTER_URL_ENV,
+        &stub.base,
+    );
     let registration = ModelRegistration {
         service: "llm_medium".to_owned(),
         destination_url: stub.base.clone(),
@@ -161,4 +173,5 @@ async fn gateway_complete_sends_tenant_project_and_omits_actor_without_a_handler
     assert_eq!(header(&headers[1], "x-tenant-id"), None);
     assert_eq!(header(&headers[1], "x-project-id"), None);
     assert_eq!(header(&headers[1], "x-actor-id"), None);
+    support::unset_env(conveyor_actions::service_endpoint::attribution::INTERNAL_ROUTER_URL_ENV);
 }

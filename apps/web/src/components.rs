@@ -1,9 +1,29 @@
 //! Shared, single-owner components. A screen never re-implements another's pill or age.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use chrono::{DateTime, Utc};
 use leptos::prelude::*;
+use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 
-use crate::api::ApiError;
+use crate::api::{ApiError, FieldError};
+
+/// The one canonical sentence for an [`ApiError`]. A screen must not paraphrase the server:
+/// `Invalid` carries the per-field refusals (field, detail and machine code) beside the
+/// top-level sentence, and `Schema` names the response that did not match the client model.
+pub fn error_text(error: &ApiError) -> String {
+    error.to_string()
+}
+
+/// The field-level refusals of a 422 (`errors[]`), empty for every other error class.
+pub fn field_errors(error: &ApiError) -> &[FieldError] {
+    match error {
+        ApiError::Invalid { errors, .. } => errors,
+        _ => &[],
+    }
+}
 
 #[component]
 pub fn StatusPill(status: String) -> impl IntoView {
@@ -20,12 +40,75 @@ pub fn StatusPill(status: String) -> impl IntoView {
 
 #[component]
 pub fn ErrorPanel(error: ApiError, on_retry: Callback<()>) -> impl IntoView {
+    // A response-shape mismatch is a contract state, not a network outage: the heading and
+    // `data-state` say so while the retry control stays available (the server may have been
+    // redeployed with the contract the console expects).
+    let schema = error.is_schema();
+    let heading = if schema {
+        "The server's answer did not match the contract"
+    } else {
+        "That did not load"
+    };
+    let state = match &error {
+        ApiError::Schema { .. } => "schema",
+        ApiError::Invalid { errors, .. } if !errors.is_empty() => "invalid",
+        _ => "error",
+    };
+    let text = error_text(&error);
+    let fields: Vec<FieldError> = field_errors(&error).to_vec();
     view! {
-        <div class="panel problem" role="alert">
-            <h2>"That did not load"</h2>
-            <p>{error.to_string()}</p>
+        <div class="panel problem" role="alert" data-state=state>
+            <h2>{heading}</h2>
+            <p>{text}</p>
+            {(!fields.is_empty()).then(|| view! {
+                <ul class="field-errors" data-testid="field-errors">
+                    {fields.into_iter().map(|error| view! {
+                        <li data-field=error.field.clone() data-code=error.code.clone()>
+                            <span class="mono">{error.field.clone()}</span>
+                            ": "
+                            {error.detail.clone()}
+                            {(!error.code.is_empty()).then(|| format!(" [{}]", error.code))}
+                        </li>
+                    }).collect_view()}
+                </ul>
+            })}
             <button class="btn" on:click=move |_| on_retry.run(())>"Try again"</button>
         </div>
+    }
+}
+
+type KeydownListener = (web_sys::Window, Closure<dyn FnMut(web_sys::KeyboardEvent)>);
+
+thread_local! {
+    /// Window `keydown` listeners owned by mounted components, keyed by a stable id so a
+    /// remount replaces its predecessor instead of stacking a second listener.
+    static WINDOW_KEYDOWN: RefCell<HashMap<&'static str, KeydownListener>> =
+        RefCell::new(HashMap::new());
+}
+
+/// Install a window `keydown` listener that is removed when the calling component unmounts.
+///
+/// The closure is stored thread-locally (the wasm target is single-threaded), so the
+/// `on_cleanup` callback captures only the `&'static str` key and satisfies `Send + Sync`.
+pub fn window_keydown(key: &'static str, handler: impl FnMut(web_sys::KeyboardEvent) + 'static) {
+    remove_window_keydown(key);
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let closure = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(handler);
+    let _ = window.add_event_listener_with_callback("keydown", closure.as_ref().unchecked_ref());
+    WINDOW_KEYDOWN.with(|listeners| {
+        listeners.borrow_mut().insert(key, (window, closure));
+    });
+    on_cleanup(move || remove_window_keydown(key));
+}
+
+/// Remove a previously installed window `keydown` listener (no-op when none is registered).
+pub fn remove_window_keydown(key: &'static str) {
+    let entry = WINDOW_KEYDOWN.with(|listeners| listeners.borrow_mut().remove(key));
+    if let Some((window, closure)) = entry {
+        let _ =
+            window.remove_event_listener_with_callback("keydown", closure.as_ref().unchecked_ref());
     }
 }
 
@@ -61,7 +144,7 @@ pub fn Planned(title: String, detail: String) -> impl IntoView {
 /// cacheable — a write is a first fill, not a miss, and `unknown` is its own bucket.
 pub fn hit_rate(hits: i64, misses: i64) -> Option<f64> {
     let cached = hits + misses;
-    (cached > 0).then(|| hits as f64 / cached as f64)
+    (cached > 0).then_some(hits as f64 / cached as f64)
 }
 
 pub fn fmt_pct(value: Option<f64>) -> String {

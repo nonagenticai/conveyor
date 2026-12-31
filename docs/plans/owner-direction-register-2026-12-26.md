@@ -109,12 +109,15 @@ links where they exist; `none recorded` is a measured gap, not an omission.
 | OD-46 | #3721, #3726 | The 2026-12-25 remediation decision: nine-gate done standard, record reset, closure-evidence void, tranche-0-first sequence, gate repair, no deferrals; supersedes the 2026-12-22 D1/D2 direction and the 2026-12-21 tranche review burst | supersedes | C-01 | all | all | current authority | - |
 | OD-47 | `docs/decisions/0012-no-deferrals.md` | No deferrals: every finding executes; no dated instrument or waiver | in-scope-architected | C-01 | all | all | current authority | - |
 | OD-48 | `docs/decisions/0025-two-client-uis.md` | Two permanent clients: the operator UI and the game UI; supersedes ADR 0021 decisions 2 and 7 on candidate primacy | supersedes | C-04 | T18, GEMBA-WALK | none recorded — pending A2 | 4 and 0 -> pending A3 | - |
+| OD-49 | owner decision 2026-12-27 (verbatim: "record the REMED project as an owner decision"); `docs/plans/architecture/owner-decisions-2026-12-27.md` §5 | CR-OD-49: admit the REMED — Programme remediation project (tranche 0, capability C-04, 11 work packages) into the A3 plan | new-requirement | C-04 | REMED | none recorded — enabling | 0 | decided |
 
 ## 3. Owner decisions — decided 2026-12-27
 
-The owner answered all 27 pending decisions on 2026-12-27 (interview record). Each row carries the
-owner's verbatim answer and the date; the 16 A1 rows carry `Confirm` = `decided`. The acceptance
-signature in `docs/plans/architecture/a4-owner-decision-request-2026-12-26.md` §4 remains unsigned.
+The owner answered all 27 pending decisions on 2026-12-27 (interview record); OD-49 (the REMED
+project admission) was decided by the owner the same day. Each row carries the owner's
+verbatim answer and the date; the 17 `Confirm` = `decided` rows (the 16 A1 rows plus OD-49)
+are listed here. The acceptance signature in
+`docs/plans/architecture/a4-owner-decision-request-2026-12-26.md` §4 remains unsigned.
 
 | Decision | Owner answer (2026-12-27) |
 |---|---|
@@ -145,6 +148,7 @@ signature in `docs/plans/architecture/a4-owner-decision-request-2026-12-26.md` �
 | `ADR-0043-3` | wp/<project-key>-<wp8>-<slug> branch convention |
 | `ADR-0043-4` | GitHub App org Projects permission |
 | `ADR-0043-5` | Merge queue HEADGREEN/build-1 + Claude architect agent signs ADR adoption |
+| `OD-49` | Record the REMED project as an owner decision — REMED — Programme remediation, tranche 0, C-04, 11 work packages |
 
 ### Structural consequences recorded in the plan (derived, flagged for A4 confirmation)
 

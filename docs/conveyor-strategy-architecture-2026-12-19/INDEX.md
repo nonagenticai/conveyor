@@ -5,7 +5,7 @@
 
 ## Purpose
 
-This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Strategy and business architecture evolution: the evolved principle catalogue PF-1 v5 (`AP-01…AP-20`), the capability catalogue (`C-01…C-22`, 22 defined / 21 active, in 7 L1 domains), the value streams (`VS-01…VS-03`, stages `ST-01…ST-14`) and courses of action (`COA-01…COA-07`), and the data-architecture evolution (migrations `0226`–`0228`, no new tables). It is the TOGAF Phase-A vision plus the 17 owner decisions awaiting sign-off and the 14 canonical delivery units, with the review trail and source material kept for challenge only.
+This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Strategy and business architecture evolution: the evolved principle catalogue PF-1 v5 (`AP-01…AP-20`), the capability catalogue (`C-01…C-22` in the 2026-12-19 decision record; 24 active `C-01…C-24` after the 2026-12-27 owner decisions, in 7 L1 domains), the value streams (`VS-01…VS-03`, stages `ST-01…ST-14`) and courses of action (`COA-01…COA-07`), and the data-architecture evolution (migrations `0226`–`0228`, no new tables). It is the TOGAF Phase-A vision plus the 17 owner decisions awaiting sign-off and the 14 canonical delivery units, with the review trail and source material kept for challenge only.
 
 ## Reading paths
 
@@ -60,12 +60,12 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 <!-- BEGIN GENERATED MANIFEST -->
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `ARCHITECTURE-VISION.md` | 51474 | `890eb346aaff9d5b…` |
-| `BUSINESS-ARCHITECTURE.md` | 95510 | `5463eef458e3e1ff…` |
+| `ARCHITECTURE-VISION.md` | 51474 | `e2884824f039437c…` |
+| `BUSINESS-ARCHITECTURE.md` | 104391 | `3263a0486f338d47…` |
 | `DECISION-REGISTER.md` | 21927 | `7433b96112bb58ab…` |
 | `UNITS.md` | 12546 | `3edc7f1ec5f6bdf5…` |
-| `TRACEABILITY.md` | 55313 | `b1176a343b263325…` |
-| `GLOSSARY.md` | 50213 | `d112e6ed8b5a0ffa…` |
+| `TRACEABILITY.md` | 55313 | `276333a32c59db38…` |
+| `GLOSSARY.md` | 50213 | `401ce2d75fa94389…` |
 | `CHANGELOG.md` | 23419 | `4ab34d4963fb117b…` |
 | `00-decisions/01-principles-authoritative.md` | 51532 | `59bfbf2379f06a82…` |
 | `00-decisions/02-capability-catalogue-decision.md` | 76138 | `476066349028a31f…` |
@@ -84,13 +84,13 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `03-sources/04-gemini-model-ideas.md` | 9976 | `3b614cb7bb1f373e…` |
 | `03-sources/05-repo-evidence.md` | 24906 | `b88fa42179ec8e83…` |
 | `03-sources/06-framework-application.md` | 13300 | `77f2c2a58a840e88…` |
-| `05-model/ADM-PHASES.md` | 213331 | `92333afdf2692d04…` |
-| `05-model/BUSINESS-VIEWPOINTS.md` | 29483 | `11f4c23a489a394a…` |
-| `05-model/KPI-HEATMAP-VIEW.md` | 30889 | `686488172fc5ff69…` |
+| `05-model/ADM-PHASES.md` | 221064 | `8c6135b2a5b12110…` |
+| `05-model/BUSINESS-VIEWPOINTS.md` | 30763 | `f7eeec194b6a2495…` |
+| `05-model/KPI-HEATMAP-VIEW.md` | 31727 | `fca602a1cc7002ca…` |
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
-| `05-model/README.md` | 41797 | `7681c698bad8254e…` |
+| `05-model/README.md` | 41776 | `e1ec08d7356b3244…` |
 | `05-model/STRATEGY-ARTEFACTS.md` | 27619 | `99bd5c24d15f8cdc…` |
 | `05-model/VIEWPOINTS.md` | 38866 | `5fd2c28db1b13a47…` |
-| `05-model/ADM-PHASE-ARTEFACTS.json` | 578002 | `4cb3ae460dec9d81…` |
+| `05-model/ADM-PHASE-ARTEFACTS.json` | 587486 | `a2562f51871bf3f3…` |
 | `05-model/conveyor-target.archimate.json` | 220199 | `a94f563b91c11174…` |
 <!-- END GENERATED MANIFEST -->

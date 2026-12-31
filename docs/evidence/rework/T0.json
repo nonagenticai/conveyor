@@ -70,10 +70,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b637-cc2f-768b-afca-5598205cf348: every value input is zero, 01a2b637-cc48-7a86-813f-407e5ab6c0ff: every value input is zero, 01a2b637-cc61-7b15-a2d5-da22aef2b2b1: every value input is zero, 01a2b637-cc7b-7085-83af-643f20778ab6: every value input is zero, 01a2b637-cc93-7d63-a44e-39f3db167069: every value input is zero, 01a2b637-ccac-7c68-9bf8-1e453b7e7f8b: every value input is zero, 01a2b637-ccc6-70c9-915a-548b34c332b2: every value input is zero, 01a2b637-cce0-7c25-9b16-448f87943014: every value input is zero, 01a2b637-cd04-794e-8bd8-8705a5005362: every value input is zero",
       "id": "T0-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -97,17 +97,35 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "3 mandatory artefact package(s) open: project_in_unauthorised_tranche:T0, std-pmp-project-registers-t0:T0, std-togaf-architecture-artifact-instance-01a2b157-2b7f-7a0c-9854-8e48bff3e94d:T0",
       "id": "T0-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T0 (P1)",
       "id": "T0-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "benefit_baseline",
+      "description": "the programme's benefit baselines are structured measured values",
+      "detail": "13 benefit baselines are measured",
+      "id": "T0-benefit-baseline",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P1"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every T0 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4",
+      "id": "T0-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -115,7 +133,62 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-t0-ad-gate.py --self-test",
-      "description": "the named tests and snapshot record prove the declared gate clause by clause: the A\u2013D set is approved; the project re-closes through the one gate.",
+      "content": {
+        "check_id": "T0-ad-gate",
+        "exit": 0,
+        "filters": [
+          "crates/store/tests/organisation.rs::release_hash_is_deterministic_and_publish_is_idempotent",
+          "crates/store/tests/organisation.rs::a_run_pins_its_binding_and_a_retired_or_mismatched_pin_is_refused",
+          "crates/actions/tests/executor_runtime.rs::a_retired_binding_refuses_before_any_model_call",
+          "apps/server/tests/organisation_gate.rs::run_on_a_retired_binding_is_refused_409_before_the_insert",
+          "crates/actions/tests/named_verbs.rs::jobs_create_creates_the_catalogue_position",
+          "crates/actions/tests/named_verbs.rs::jobs_release_publishes_an_immutable_release",
+          "crates/actions/tests/job_activation.rs::an_approved_activation_flips_draft_to_active_then_publish_succeeds",
+          "crates/actions/tests/framework_targets.rs::pinned_standards_and_claims_resolve",
+          "crates/actions/tests/lessons.rs::a_lesson_without_evidence_opens_a_kata_candidate",
+          "crates/actions/tests/step_judge_decisions.rs::ladder_list_returns_the_step_judge_decisions",
+          "crates/store/tests/organisation.rs::organisation_tables_are_forced_rls",
+          "crates/actions/tests/executor_runtime.rs::a_third_kind_registers_without_editing_the_run_loop",
+          "crates/store/tests/organisation.rs::third_executor_kind_registers_without_editing_the_run_path",
+          "crates/domain/src/executor.rs::a_third_kind_registers_without_touching_the_builtins"
+        ],
+        "output_digest": "sha256:aa88af837e6fc87dc716a7140ab80ba73b7abf5469b8a3b34e7639b0b3866443",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t0-ad-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "apps/server/tests/organisation_gate.rs": "sha256:cafbf87401c03b3a4e758df48804bd8e2a3d503d2a66eab4a25a0299c230c9d0",
+          "crates/actions/tests/executor_runtime.rs": "sha256:e0d2874448892d7ef53b43a68840c366bc1ff4a43404e0001fa0fabbd43f57c6",
+          "crates/actions/tests/framework_targets.rs": "sha256:5afbfedd910f96b5e1d301d94d8ff0d486d10bf05e368ed556f307cc7122ffb9",
+          "crates/actions/tests/job_activation.rs": "sha256:3e1dba2e5174f0b58925a1b6b232aab623570124e23aa18980a8317abfe2eddc",
+          "crates/actions/tests/lessons.rs": "sha256:e379efb2f1701c64719add7bd7b4d3be3f5bc92a7c599a6270e95ce8b3739df0",
+          "crates/actions/tests/named_verbs.rs": "sha256:a250a077ca34e84ffa3d6accdab252620fd0d174afd080ba5e9b827989131df5",
+          "crates/actions/tests/step_judge_decisions.rs": "sha256:ce8d93f20f070fcd7ea67a1ed747b53b7ec9802db669ffdfb20120efb740fd98",
+          "crates/domain/src/executor.rs": "sha256:ae2ecd5315a685550f31a0045eec6757e04f4f02a725a053a9d6077ab8c95b02",
+          "crates/store/tests/organisation.rs": "sha256:e8b6b369afdc0dc1ff3a945b19e0d876d4501086c50939cf88c35acbebae5e9e"
+        },
+        "tests_passed": [
+          "crates/store/tests/organisation.rs::release_hash_is_deterministic_and_publish_is_idempotent",
+          "crates/store/tests/organisation.rs::a_run_pins_its_binding_and_a_retired_or_mismatched_pin_is_refused",
+          "crates/actions/tests/executor_runtime.rs::a_retired_binding_refuses_before_any_model_call",
+          "apps/server/tests/organisation_gate.rs::run_on_a_retired_binding_is_refused_409_before_the_insert",
+          "crates/actions/tests/named_verbs.rs::jobs_create_creates_the_catalogue_position",
+          "crates/actions/tests/named_verbs.rs::jobs_release_publishes_an_immutable_release",
+          "crates/actions/tests/job_activation.rs::an_approved_activation_flips_draft_to_active_then_publish_succeeds",
+          "crates/actions/tests/framework_targets.rs::pinned_standards_and_claims_resolve",
+          "crates/actions/tests/lessons.rs::a_lesson_without_evidence_opens_a_kata_candidate",
+          "crates/actions/tests/step_judge_decisions.rs::ladder_list_returns_the_step_judge_decisions",
+          "crates/store/tests/organisation.rs::organisation_tables_are_forced_rls",
+          "crates/actions/tests/executor_runtime.rs::a_third_kind_registers_without_editing_the_run_loop",
+          "crates/store/tests/organisation.rs::third_executor_kind_registers_without_editing_the_run_path",
+          "crates/domain/src/executor.rs::a_third_kind_registers_without_touching_the_builtins"
+        ]
+      },
+      "description": "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path",
       "detail": "exit 0",
       "exit": 0,
       "id": "T0-ad-gate",
@@ -123,31 +196,36 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t0-ad-gate: 2 clauses and 9 tests are mapped and bound; the snapshot carries the approved Phase A\u2013D set and the distinct-approver closure gate\n"
+      "stdout": "t0-ad-gate: 3 clauses and 14 tests are mapped and bound; the snapshot carries the approved Phase A\u2013D set and the distinct-approver closure gate\n"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T0-project, T0-baseline, T0-charter, T0-contract, T0-review, T0-waivers, T0-pi-cadence, T0-wsjf, T0-demo-credits, T0-product, T0-artefact-standard, T0-rework, T0-ad-gate",
+      "detail": "the gate check 'T0-wsjf' did not pass; the gate check 'T0-artefact-standard' did not pass; the gate check 'T0-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
-  "gate": "The A\u2013D set is approved; the project re-closes through the one gate.",
-  "generated_at": "2026-12-16T22:32:12.702840+00:00",
+  "failures": [
+    "T0-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-cc2f-768b-afca-5598205cf348: every value input is zero, 01a2b637-cc48-7a86-813f-407e5ab6c0ff: every value input is zero, 01a2b637-cc61-7b15-a2d5-da22aef2b2b1: every value input is zero, 01a2b637-cc7b-7085-83af-643f20778ab6: every value input is zero, 01a2b637-cc93-7d63-a44e-39f3db167069: every value input is zero, 01a2b637-ccac-7c68-9bf8-1e453b7e7f8b: every value input is zero, 01a2b637-ccc6-70c9-915a-548b34c332b2: every value input is zero, 01a2b637-cce0-7c25-9b16-448f87943014: every value input is zero, 01a2b637-cd04-794e-8bd8-8705a5005362: every value input is zero",
+    "T0-artefact-standard (P1): 3 mandatory artefact package(s) open: project_in_unauthorised_tranche:T0, std-pmp-project-registers-t0:T0, std-togaf-architecture-artifact-instance-01a2b157-2b7f-7a0c-9854-8e48bff3e94d:T0",
+    "T0-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T0 (P1)",
+    "gate (P0): the gate check 'T0-wsjf' did not pass; the gate check 'T0-artefact-standard' did not pass; the gate check 'T0-rework' did not pass"
+  ],
+  "gate": "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path",
+  "generated_at": "2026-12-28T18:53:43.615861+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T0.toml",
   "name": "Model and contracts",
   "project": "T0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

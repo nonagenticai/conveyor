@@ -30,7 +30,7 @@ pub struct AppState {
     /// The live public design view, built from Postgres and held for a few seconds.
     pub design: std::sync::Arc<crate::design::DesignCache>,
     /// The live issue registry: GitHub, held for 30 s, serving `/api/issues` and the pack's
-    /// `design/data/issues.json`.
+    /// `design/data/issues.json` (served live from GitHub).
     pub issues: std::sync::Arc<crate::issues::IssuesCache>,
     /// The live standards record (#1022): the publisher's rolling ref, held for 30 s, serving the
     /// pack's `design/data/standards.{json,js}`.
@@ -181,9 +181,12 @@ impl Authenticator {
 
     /// The caller's identity, keeping the SELECTED tenant when one was selected.
     ///
-    /// `/api/me` needs the memberships always and the active tenant when there is one. The ONE
-    /// case with no selection is a caller holding several memberships who names none — the
-    /// bootstrap the switcher exists for. Every other request still refuses that caller.
+    /// `/api/me` needs the memberships always and the active tenant when there is one. There are
+    /// two cases with no selection: a caller holding several memberships who names none — the
+    /// bootstrap the switcher exists for — and a human holding none at all (a platform admin
+    /// before any membership, or a principal awaiting provisioning). Both are answered with the
+    /// identity alone; tenant-scoped routes use `session` / `require_session` and keep refusing
+    /// them with 401.
     pub async fn identity_or_active(
         &self,
         pool: &PgPool,
@@ -197,6 +200,18 @@ impl Authenticator {
             Err(AuthError::ActiveTenantRequired { .. }) => {
                 let identity = self.identity_session(pool, headers).await?;
                 Ok((identity, None))
+            }
+            // A human with zero memberships has no tenant to select; `/api/me` must still be
+            // able to answer `memberships: []` so a platform admin can reach `/platform` and a
+            // non-admin sees an honest "no workspace" screen instead of a failed sign-in. Only
+            // a human principal is admitted: a machine principal without a membership stays 401.
+            Err(AuthError::NotProvisioned { count: 0 }) => {
+                let identity = self.identity_session(pool, headers).await?;
+                if identity.principal.kind == conveyor_auth::PrincipalKind::Human {
+                    Ok((identity, None))
+                } else {
+                    Err(AuthError::NotProvisioned { count: 0 })
+                }
             }
             Err(error) => Err(error),
         }

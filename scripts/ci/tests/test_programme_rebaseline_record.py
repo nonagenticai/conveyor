@@ -64,13 +64,14 @@ try:
 except ValueError:
     payload = {}
 name = argv[argv.index("--name") + 1] if "--name" in argv else None
+approval_id = argv[argv.index("--approval-id") + 1] if "--approval-id" in argv else None
 if name == "approvals.request" and isinstance(payload, dict) and set(payload) == {"input"}:
     payload = payload["input"]
 state_path = os.environ["STUB_STATE"]
 log_path = os.environ["STUB_LOG"]
 state = json.loads(open(state_path, encoding="utf-8").read())
 with open(log_path, "a", encoding="utf-8") as handle:
-    handle.write(json.dumps({"action": name, "input": payload}) + "\\n")
+    handle.write(json.dumps({"action": name, "input": payload, "approval_id": approval_id}) + "\\n")
 
 def save():
     open(state_path, "w", encoding="utf-8").write(json.dumps(state))
@@ -90,7 +91,10 @@ if name == "actions.list":
 if name == "documents.get":
     emit(state.get("documents", {}).get(str(payload.get("id"))))
 if name == "tranches.list":
-    emit({"items": state.get("tranches", [])})
+    rows = state.get("tranches", [])
+    if not payload.get("include_retired"):
+        rows = [r for r in rows if r.get("state") != "retired"]
+    emit({"items": rows})
 if name == "approvals.list":
     rows = state.get("approvals", [])
     if payload.get("status"):
@@ -108,13 +112,19 @@ if name == "benefits.link_list":
 if name == "architecture.contracts_list":
     emit({"items": [c for c in state.get("contracts", []) if str(c.get("project_id")) == str(payload.get("project_id"))]})
 if name == "project_dependencies.list":
-    emit({"items": [d for d in state.get("dependencies", []) if str(d.get("from_project")) == str(payload.get("project_id"))]})
+    emit({"items": [d for d in state.get("dependencies", []) if str(d.get("from_project")) == str(payload.get("project_id")) or str(d.get("to_project")) == str(payload.get("project_id"))]})
 if name == "baselines.list":
     emit({"items": [b for b in state.get("baselines", []) if str(b.get("project_id")) == str(payload.get("project_id"))]})
 if name == "pm.get":
     emit({"project_id": payload.get("project_id"), "gates": state.get("pm", {}).get(str(payload.get("project_id")), {}).get("gates", [])})
 if name == "wbs.list":
     emit({"items": state.get("wbs", {}).get(str(payload.get("project_id")), [])})
+if name == "wbs.get":
+    node = next((n for n in state.get("wbs_nodes", []) if str(n.get("id")) == str(payload.get("id"))), None)
+    if node is None:
+        sys.stderr.write(json.dumps({"error": "not_found", "detail": "no such WBS node in this tenant"}) + "\\n")
+        sys.exit(1)
+    emit(node)
 
 if name == "benefits.update":
     r = row("benefits", "id", payload.get("id"))
@@ -153,9 +163,24 @@ if name == "projects.baseline":
     state.setdefault("baselines", []).append({"id": bid, "project_id": payload.get("project_id"), "kind": payload.get("baseline_kind") or "scope", "approved_by": None, "taken_at": "2026-12-26T00:00:00Z", "version": 1})
     save(); emit({"baseline_id": bid, "wbs_ids": [str(uuid.uuid4()) for _ in payload.get("wbs", [])], "approval_id": str(uuid.uuid4())})
 if name == "benefits.unlink":
-    state["benefit_links"] = [l for l in state.get("benefit_links", []) if str(l.get("id")) != str(payload.get("id"))]
-    save(); emit({"deleted": payload.get("id")})
+    link_id = payload.get("id")
+    target = f"benefit/{link_id}/unlink"
+    gate = None
+    for a in state.get("approvals", []):
+        if (approval_id and str(a.get("id")) == str(approval_id)
+                and a.get("gate") == "benefits.unlink" and a.get("status") == "approved"
+                and str(a.get("target")) == target):
+            gate = a
+    if gate is None:
+        sys.stderr.write(json.dumps({"error": "approval_required", "detail": f"benefits.unlink is gated: an approved approval for `{target}` must be named in `approval_id`"}) + "\\n")
+        sys.exit(1)
+    state["benefit_links"] = [l for l in state.get("benefit_links", []) if str(l.get("id")) != str(link_id)]
+    save(); emit({"deleted": link_id})
 if name == "benefits.link":
+    node_ids = {str(n.get("id")) for n in state.get("wbs_nodes", [])}
+    if str(payload.get("output_ref")) not in node_ids:
+        sys.stderr.write(json.dumps({"error": "benefit_output_unresolved", "detail": f"output_ref {payload.get('output_ref')!r} names no wbs_node of this programme"}) + "\\n")
+        sys.exit(1)
     item = {"id": str(uuid.uuid4()), "benefit_id": payload.get("benefit_id"), "output_ref": payload.get("output_ref"), "capability_ref": payload.get("capability_ref"), "operational_outcome": payload.get("operational_outcome"), "strategic_objective": payload.get("strategic_objective"), "kind": payload.get("kind"), "version": 1}
     state.setdefault("benefit_links", []).append(item)
     save(); emit(item)
@@ -168,10 +193,20 @@ if name == "approvals.request":
     if action == "tranches.reopen":
         sys.stderr.write(json.dumps({"error": "invalid_value", "detail": "tranches.reopen declares no approval target, so a gate cannot authorise it"}) + "\\n")
         sys.exit(1)
+    if action == "benefits.unlink" and not payload.get("target"):
+        ident = (payload.get("input") or {}).get("id")
+        if not ident:
+            sys.stderr.write(json.dumps({"error": "missing", "detail": "naming an action requires the input it will be invoked with"}) + "\\n")
+            sys.exit(1)
+        payload = dict(payload)
+        payload["target"] = f"benefit/{ident}/unlink"
+    if action == "benefits.unlink" and not payload.get("evidence") and not str(payload.get("evidence_waiver_reason") or "").strip():
+        sys.stderr.write(json.dumps({"error": "gate_evidence_missing", "detail": "this gate requires at least one typed evidence reference"}) + "\\n")
+        sys.exit(1)
     if not payload.get("target"):
         sys.stderr.write(json.dumps({"error": "missing", "detail": "an approval must belong to a project, a card or a run, or name a destructive action (with its input) whose computed target it authorises"}) + "\\n")
         sys.exit(1)
-    item = {"id": str(uuid.uuid4()), "gate": gate, "kind": payload.get("kind"), "status": "pending", "target": payload.get("target"), "version": 1}
+    item = {"id": str(uuid.uuid4()), "gate": gate, "kind": payload.get("kind"), "status": "pending", "target": payload.get("target"), "version": 1, "created_at": "2026-12-26T21:00:00Z"}
     state.setdefault("approvals", []).append(item)
     save(); emit(item)
 if name == "tranches.reopen":
@@ -681,7 +716,9 @@ def build_mini_fixture(tmp: Path) -> tuple[Path, Path, dict]:
 
 
 def stub_state(meta: dict, *, with_document: bool = True, with_reopen: bool = True,
-               with_programme_baseline: bool = True, with_tranche_gate: bool = False) -> dict:
+               with_programme_baseline: bool = True, with_tranche_gate: bool = False,
+               tranche_gate_created_at: str = "2026-12-26T21:00:00Z",
+               with_unlink_gates: bool = True, with_wbs_nodes: bool = True) -> dict:
     actions = [
         "tranches.update", "tranches.retire", "projects.programme_meta",
         "project_dependencies.create", "benefits.update", "benefits.link",
@@ -716,8 +753,26 @@ def stub_state(meta: dict, *, with_document: bool = True, with_reopen: bool = Tr
                 "status": "approved",
                 "target": meta["tranche_ids"]["0"],
                 "version": 1,
+                "created_at": tranche_gate_created_at,
             }
         )
+    if with_unlink_gates:
+        for link_name in ("link-b4-prose", "link-b7-misfile"):
+            approvals.append(
+                {
+                    "id": u(f"unlink-gate-{link_name}"),
+                    "gate": "benefits.unlink",
+                    "status": "approved",
+                    "target": f"benefit/{u(link_name)}/unlink",
+                    "version": 2,
+                }
+            )
+    wbs_nodes = []
+    if with_wbs_nodes:
+        wbs_nodes = [
+            {"id": u("P0-deliverable"), "kind": "deliverable", "title": "P0 deliverable"},
+            {"id": u("T1-deliverable"), "kind": "deliverable", "title": "T1 deliverable"},
+        ]
     return {
         "actions": actions,
         "programme_id": programme_id,
@@ -739,6 +794,7 @@ def stub_state(meta: dict, *, with_document: bool = True, with_reopen: bool = Tr
         ),
         "tranches": tranches,
         "approvals": approvals,
+        "wbs_nodes": wbs_nodes,
         "programme_baselines": (
             [
                 {
@@ -1055,6 +1111,7 @@ def scenario_4() -> list[str]:
     return gaps
 
 
+# @verify=A4REC.5
 def scenario_5() -> list[str]:
     gaps: list[str] = []
     with tempfile.TemporaryDirectory(prefix="a4rec-apply-") as td:
@@ -1094,6 +1151,8 @@ def scenario_5() -> list[str]:
         ok(len(by_action.get("benefits.update", [])) == 1, "B7 profile relabel written", gaps)
         ok(by_action["benefits.update"][0]["input"].get("reference") == "B7", "B7 relabel reference", gaps)
         ok(len(by_action.get("benefits.unlink", [])) == 2, "legacy and mis-filed links unlinked", gaps)
+        ok(all(c.get("approval_id") for c in by_action.get("benefits.unlink", [])),
+           "benefits.unlink calls must name the approved gate in approval_id", gaps)
         ok(len(by_action.get("benefits.link", [])) == 2, "schedule benefit links created", gaps)
         link_inputs = [c["input"] for c in by_action.get("benefits.link", [])]
         ok(any(i["output_ref"] == meta["deliverables"]["P0"] for i in link_inputs), "P0 deliverable link", gaps)
@@ -1122,6 +1181,51 @@ def scenario_5() -> list[str]:
         ok(rc2 == 0, f"second apply exited {rc2}: {(err2 or out2).strip()[:300]}", gaps)
         writes2 = [c for c in calls2 if c["action"] in WRITE_ACTIONS]
         ok(not writes2, f"rerun wrote: {[c['action'] for c in writes2]}", gaps)
+        # A plan `needs` edge over the inverse `blocks` edge (the form projects.programme_meta
+        # maintains from meta.depends_on and the start gate reads) is not written again: the
+        # engine refuses it as a cycle (surface gap surface-needs-blocks-inverse).
+        state3 = stub_state(meta)
+        state3["dependencies"] = [
+            {
+                "id": u("blocks-p0-t1"),
+                "from_project": meta["projects"][0]["id"],
+                "to_project": meta["projects"][1]["id"],
+                "kind": "blocks",
+                "version": 1,
+            }
+        ]
+        rc3, out3, err3, calls3 = run_recorder(args, state3, tmp)
+        if rc3 != 0:
+            gaps.append(f"apply with an inverse blocks edge exited {rc3}: {(err3 or out3).strip()[:300]}")
+        else:
+            creates3 = [c for c in calls3 if c["action"] == "project_dependencies.create"]
+            ok(len(creates3) == 1, f"expected one needs create over an inverse blocks edge, got {len(creates3)}", gaps)
+            ok(all(c["input"]["kind"] == "needs" for c in creates3), "needs create kind", gaps)
+            acts3 = json.loads(out3).get("acts") or []
+            skipped = [a for a in acts3 if a["action"] == "project_dependencies.create" and a["status"] == "skipped"]
+            ok(len(skipped) == 1 and "inverse blocks" in skipped[0].get("detail", ""),
+               "the inverse-blocks dependency was not reported skipped", gaps)
+        # The project meta write carries the typed depends_on entries the seed uses.
+        meta_payload = json.loads((tmp / "state.json").read_text(encoding="utf-8"))
+        ok(all(isinstance(d, dict) and d.get("kind") == "needs" and d.get("to")
+               for p in meta_payload.get("projects", [])
+               for d in ((p.get("meta") or {}).get("depends_on") or [])),
+           "meta.depends_on is not the typed {kind: needs, to: key} form", gaps)
+        # A benefit link whose output_ref is not a recorded wbs_node (the A3 skeleton is not
+        # recorded while projects.baseline is blocked) is reported blocked with no doomed write.
+        state5 = stub_state(meta)
+        state5["wbs_nodes"] = [n for n in state5["wbs_nodes"] if n["id"] != u("T1-deliverable")]
+        rc5, out5, err5, calls5 = run_recorder(args, state5, tmp)
+        if rc5 != 0:
+            gaps.append(f"apply with an unrecorded wbs node exited {rc5}: {(err5 or out5).strip()[:300]}")
+        else:
+            links5 = [c for c in calls5 if c["action"] == "benefits.link"]
+            ok(len(links5) == 1 and links5[0]["input"]["output_ref"] == u("P0-deliverable"),
+               f"expected one benefits.link for the recorded node, got {len(links5)}", gaps)
+            acts5 = json.loads(out5).get("acts") or []
+            blocked5 = [a for a in acts5 if a["action"] == "benefits.link" and a["status"] == "blocked"]
+            ok(len(blocked5) == 1 and "wbs_node" in blocked5[0].get("detail", ""),
+               "the unrecorded-wbs-node benefit link was not reported blocked", gaps)
     return gaps
 
 
@@ -1157,8 +1261,12 @@ def scenario_6() -> list[str]:
     if PLAN_LIVE.is_file():
         plan = json.loads(PLAN_LIVE.read_text(encoding="utf-8"))
         plan_ids = sorted(d.get("id") for d in plan.get("owner_decisions") or [])
-        ok(plan_ids == sorted(OWNER_DECISION_IDS), "fixture decision ids vs the live A3 plan", gaps)
+        ok(plan_ids == sorted([*OWNER_DECISION_IDS, "OD-49"]), "fixture decision ids vs the live A3 plan", gaps)
         plan_by_id = {d["id"]: d for d in plan.get("owner_decisions") or []}
+        od49 = plan_by_id.get("OD-49") or {}
+        ok(od49.get("status") == "decided", "live A3 OD-49 status is not decided", gaps)
+        ok(od49.get("answer") == "Record the REMED project as an owner decision — REMED — Programme remediation, tranche 0, C-04, 11 work packages",
+           "live A3 OD-49 answer differs", gaps)
         for decision_id, row in fixture_decisions.items():
             live = plan_by_id.get(decision_id) or {}
             ok(live.get("status") == row.get("status"), f"fixture status disagrees with the live A3 plan for {decision_id}", gaps)
@@ -1174,6 +1282,7 @@ def scenario_6() -> list[str]:
     return gaps
 
 
+# @verify=A4REC.7
 def scenario_7() -> list[str]:
     gaps: list[str] = []
     ok(RUNBOOK.is_file(), f"runbook missing: {RUNBOOK}", gaps)
@@ -1193,6 +1302,7 @@ def scenario_7() -> list[str]:
     return gaps
 
 
+# @verify=A4REC.8
 def scenario_8() -> list[str]:
     """request-gates opens a valid gate: literal target only, no action/input, and the stub
     enforces the live approvals.request validation (red-before: the old action/input payload
@@ -1257,6 +1367,72 @@ def scenario_8() -> list[str]:
             base + ["--request-gates", "--decision-ref", decision, "--evidence", str(plan_path)], bad, tmp
         )
         ok(rc_bad[0] == 0, "healthy request-gates did not pass with a fresh state", gaps)
+        # A tranche.reopen gate approved before the acceptance was published (the U2 reset's
+        # gate, approved for reopen-to-planned) is not the gate for this re-baseline: preflight
+        # reports the gate pending and request-gates opens a fresh gate instead of reusing it.
+        stale_state = stub_state(
+            meta, with_tranche_gate=True, tranche_gate_created_at="2026-12-25T22:00:00Z"
+        )
+        rc, out, err, calls = run_recorder(
+            base + ["--preflight", "--decision-ref", decision], stale_state, tmp
+        )
+        ok(rc == 0, f"preflight with a pre-acceptance gate exited {rc}: {(err or out).strip()[:300]}", gaps)
+        if rc == 0:
+            pre = json.loads(out)
+            ok(pre.get("tranche_reopen_gate") is None,
+               "preflight accepted a tranche.reopen gate opened before the acceptance", gaps)
+            ok(any("tranche-reopen-gate" in item for item in pre.get("pending") or []),
+               "preflight did not report the tranche.reopen gate pending", gaps)
+        rc, out, err, calls = run_recorder(
+            base + ["--request-gates", "--decision-ref", decision, "--evidence", str(plan_path), "--quiet"],
+            stale_state, tmp,
+        )
+        ok(rc == 0, f"request-gates with a pre-acceptance gate exited {rc}: {(err or out).strip()[:300]}", gaps)
+        if rc == 0:
+            res = json.loads(out)
+            ok(any(r.get("status") == "requested" for r in res.get("requested") or []),
+               "request-gates reported a pre-acceptance gate as already-approved", gaps)
+            ok(len([c for c in calls if c["action"] == "approvals.request"]) == 1,
+               "request-gates did not open a fresh gate over a pre-acceptance one", gaps)
+        # A gate approved after the acceptance is the gate: request-gates skips it.
+        fresh_state = stub_state(
+            meta, with_tranche_gate=True, tranche_gate_created_at="2026-12-26T21:00:00Z"
+        )
+        rc, out, err, calls = run_recorder(
+            base + ["--request-gates", "--decision-ref", decision, "--evidence", str(plan_path), "--quiet"],
+            fresh_state, tmp,
+        )
+        ok(rc == 0, f"request-gates with a post-acceptance gate exited {rc}: {(err or out).strip()[:300]}", gaps)
+        if rc == 0:
+            res = json.loads(out)
+            ok(any(r.get("status") == "already-approved" for r in res.get("requested") or []),
+               "request-gates did not recognise a post-acceptance approved gate", gaps)
+            ok(not [c for c in calls if c["action"] == "approvals.request"],
+               "request-gates opened a second gate over a fresh approved one", gaps)
+        # benefits.unlink is a gated destructive action: without an approved gate,
+        # request-gates opens one per planned unlink carrying the action's input (the engine
+        # computes the target benefit/<link id>/unlink).
+        no_unlink_gates = stub_state(meta, with_unlink_gates=False)
+        rc, out, err, calls = run_recorder(
+            base + ["--request-gates", "--decision-ref", decision, "--evidence", str(plan_path), "--quiet"],
+            no_unlink_gates, tmp,
+        )
+        ok(rc == 0, f"request-gates without unlink gates exited {rc}: {(err or out).strip()[:300]}", gaps)
+        if rc == 0:
+            unlink_reqs = [c for c in calls if c["action"] == "approvals.request"
+                           and (c["input"] or {}).get("gate") == "benefits.unlink"]
+            ok(len(unlink_reqs) == 2, f"expected 2 benefits.unlink gate requests, got {len(unlink_reqs)}", gaps)
+            for c in unlink_reqs:
+                inp = c["input"]
+                ok(inp.get("action") == "benefits.unlink", "benefits.unlink gate must name the action", gaps)
+                ok(isinstance(inp.get("input"), dict) and inp["input"].get("id"),
+                   "benefits.unlink gate must carry the action input with the link id", gaps)
+                ok(bool(str(inp.get("evidence_waiver_reason") or "").strip()),
+                   "benefits.unlink gate must carry an evidence_waiver_reason (destructive gate needs evidence)", gaps)
+            gates = [a for a in json.loads((tmp / "state.json").read_text(encoding="utf-8")).get("approvals", [])
+                     if a.get("gate") == "benefits.unlink" and a.get("status") == "pending"]
+            ok(len(gates) == 2 and all(str(a.get("target", "")).startswith("benefit/") and str(a.get("target", "")).endswith("/unlink") for a in gates),
+               "pending benefits.unlink gates did not carry the computed target", gaps)
     return gaps
 
 

@@ -97,10 +97,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b636-7b74-7bdc-9eb2-c4c7cfef2146: every value input is zero, 01a2b636-7b8e-786a-a43d-3675eb53e844: every value input is zero, 01a2b636-7ba7-76f8-aacc-e5e827610837: every value input is zero, 01a2b636-7bc0-791d-b3ae-f97c4c8890d9: every value input is zero, 01a2b636-7bd9-7f29-807d-5981b02a8841: every value input is zero, 01a2b636-7bf3-7d71-af5e-bcdebcfc1b30: every value input is zero, 01a2b636-7c0d-7a81-b2a2-a1a234490664: every value input is zero, 01a2b636-7c28-721b-9b2f-562c047f6620: every value input is zero, 01a2b636-7c41-7f0b-a5fa-40f680f8a81d: every value input is zero",
       "id": "S13-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,24 +124,95 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S13",
       "id": "S13-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S13 (P1)",
       "id": "S13-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-s13-process-gate.py --self-test",
+      "content": {
+        "check_id": "S13-process-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/process_step.rs::a_gated_step_parks_on_an_approval_without_invoking_anything",
+          "crates/actions/tests/process_step.rs::an_approved_gate_records_the_step_once_without_invoking_an_action",
+          "crates/actions/tests/process_catalogue.rs::the_shipped_catalogue_runs_a_process_end_to_end",
+          "crates/store/tests/process_tree.rs::the_run_tree_store_path_enforces_its_edges",
+          "crates/actions/tests/call_step.rs::a_call_runs_a_child_process_once_and_judges_its_output",
+          "crates/actions/tests/judge.rs::a_checker_accepts_a_non_empty_step_output",
+          "crates/actions/tests/agent_judge_reject.rs::an_agent_step_reruns_a_judge_reject_with_the_reason",
+          "crates/actions/tests/judge.rs::a_budget_does_not_delay_a_computed_steps_verdict",
+          "crates/actions/tests/judge.rs::a_laya_outage_parks_the_attempt_without_rejecting_it",
+          "crates/actions/tests/bus_delivery.rs::two_consumers_of_one_group_carry_the_same_envelope",
+          "crates/actions/tests/process_step.rs::a_terminal_replay_is_a_noop",
+          "crates/actions/tests/bus_delivery.rs::a_flushall_replays_from_postgres_without_a_double_outcome",
+          "crates/actions/tests/bus_delivery.rs::five_deliveries_dead_letter_the_envelope_and_its_reason",
+          "crates/actions/tests/bus_delivery.rs::a_redelivered_dead_letter_is_written_once",
+          "crates/store/tests/process_seed.rs::the_manifest_matches_the_type_files_exactly",
+          "crates/actions/tests/flow_migration.rs::every_process_target_resolves_to_a_seeded_key",
+          "crates/actions/tests/flow_migration.rs::no_cell_carries_a_delta",
+          "crates/actions/tests/flow_migration.rs::the_ledger_holds_348_rows_of_five_cells",
+          "crates/actions/tests/process_step.rs::a_step_chains_the_next_position_and_the_last_step_succeeds_the_run",
+          "crates/api/tests/project_start.rs::create_writes_the_start_card_and_its_root_run",
+          "crates/api/tests/computed_set.rs::a_failed_run_blocks_the_card_comments_once_and_starts_one_coach"
+        ],
+        "output_digest": "sha256:6c0f5d02ff7cf9c8011fef24e6534908826aff8aa7f6985e4c6ccb3c561beb08",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s13-process-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/agent_judge_reject.rs": "sha256:97d5b4cffd58b93f2cddc2fe4500cd13600d3f571f6b303352b9e2a4e8678fe5",
+          "crates/actions/tests/bus_delivery.rs": "sha256:0acf6eb1984f6fd90bf4ec2c86a9b7981409e50227da50e509ba15b8f88e9b00",
+          "crates/actions/tests/call_step.rs": "sha256:2beb793a528d89c320f4b7d36463fea2a087dff9d2b7e94731f764a58d6a9f0b",
+          "crates/actions/tests/flow_migration.rs": "sha256:853fa1fa6f2931788531d4de383f5b9051ed2b0d4e8fca7f5acf0f90c6d284ce",
+          "crates/actions/tests/judge.rs": "sha256:f1955badfb8593bf6052219f52d9478fc11461f557726fde134ebb63f779523a",
+          "crates/actions/tests/process_catalogue.rs": "sha256:0dd441d51a8c2412622f9d94f0d5abcaa46868b73d84dd182b093cbaa055a755",
+          "crates/actions/tests/process_step.rs": "sha256:14bc07056fa25ece4770ffed5905fe4d47829ff95972547b5c316f8a3274c4f1",
+          "crates/api/tests/computed_set.rs": "sha256:f3a9e57cbe0f59bbbcf4135045d58e41abc2c4fc82b396cc3ace8ff8270fd36a",
+          "crates/api/tests/project_start.rs": "sha256:ce88869b3745743ba86d9555c5c6cad679cdb6e954b6465c33ca4e2ba41cbb69",
+          "crates/store/tests/process_seed.rs": "sha256:af1bc5b51eb2fe61dbf3766cb30a9d1e63575a85b5f9688fd7a25797fffba504",
+          "crates/store/tests/process_tree.rs": "sha256:fa53bbd1652599d826ef65acd4fef6f43c41d89813e90600e16e745b4b468d98"
+        },
+        "tests_passed": [
+          "crates/actions/tests/process_step.rs::a_gated_step_parks_on_an_approval_without_invoking_anything",
+          "crates/actions/tests/process_step.rs::an_approved_gate_records_the_step_once_without_invoking_an_action",
+          "crates/actions/tests/process_catalogue.rs::the_shipped_catalogue_runs_a_process_end_to_end",
+          "crates/store/tests/process_tree.rs::the_run_tree_store_path_enforces_its_edges",
+          "crates/actions/tests/call_step.rs::a_call_runs_a_child_process_once_and_judges_its_output",
+          "crates/actions/tests/judge.rs::a_checker_accepts_a_non_empty_step_output",
+          "crates/actions/tests/agent_judge_reject.rs::an_agent_step_reruns_a_judge_reject_with_the_reason",
+          "crates/actions/tests/judge.rs::a_budget_does_not_delay_a_computed_steps_verdict",
+          "crates/actions/tests/judge.rs::a_laya_outage_parks_the_attempt_without_rejecting_it",
+          "crates/actions/tests/bus_delivery.rs::two_consumers_of_one_group_carry_the_same_envelope",
+          "crates/actions/tests/process_step.rs::a_terminal_replay_is_a_noop",
+          "crates/actions/tests/bus_delivery.rs::a_flushall_replays_from_postgres_without_a_double_outcome",
+          "crates/actions/tests/bus_delivery.rs::five_deliveries_dead_letter_the_envelope_and_its_reason",
+          "crates/actions/tests/bus_delivery.rs::a_redelivered_dead_letter_is_written_once",
+          "crates/store/tests/process_seed.rs::the_manifest_matches_the_type_files_exactly",
+          "crates/actions/tests/flow_migration.rs::every_process_target_resolves_to_a_seeded_key",
+          "crates/actions/tests/flow_migration.rs::no_cell_carries_a_delta",
+          "crates/actions/tests/flow_migration.rs::the_ledger_holds_348_rows_of_five_cells",
+          "crates/actions/tests/process_step.rs::a_step_chains_the_next_position_and_the_last_step_succeeds_the_run",
+          "crates/api/tests/project_start.rs::create_writes_the_start_card_and_its_root_run",
+          "crates/api/tests/computed_set.rs::a_failed_run_blocks_the_card_comments_once_and_starts_one_coach"
+        ]
+      },
       "description": "the named tests exercise the declared gate clause by clause \u2014 the process limb with the gate parked and resumed and the coach child proving the run tree; the judge's accept, reject-rerun, two-reject BLOCK and outage wait; the bus's duplicate idempotency, FLUSHALL re-delivery and DLQ; the default catalogue's 280 matrix processes; the 348-row disposition ledger with no delta row; and the Redis-absent Postgres-only limb",
       "detail": "exit 0",
       "exit": 0,
@@ -150,31 +221,46 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "s13-process-gate: 6 clauses and 21 tests are mapped and bound; ledger 348 rows (280 matrix targets, 0 delta); catalogue manifest 288 entries over 72 type files; Postgres-only limb without REDIS_URL\n"
+      "stdout": "s13-process-gate: 6 clauses and 21 tests are mapped and bound; ledger 348 rows (280 matrix targets, 0 delta); catalogue manifest 328 entries over 82 type files; Postgres-only limb without REDIS_URL\n"
+    },
+    {
+      "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S13-project, S13-baseline, S13-charter, S13-contract, S13-review, S13-waivers, S13-pi-cadence, S13-pi-plan, S13-pi-objectives, S13-lessons, S13-wsjf, S13-demo-credits, S13-product, S13-artefact-standard, S13-rework, S13-process-gate",
+      "detail": "the gate check 'S13-wsjf' did not pass; the gate check 'S13-artefact-standard' did not pass; the gate check 'S13-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S13-wsjf (P0): WBS nodes without WSJF inputs: 01a2b636-7b74-7bdc-9eb2-c4c7cfef2146: every value input is zero, 01a2b636-7b8e-786a-a43d-3675eb53e844: every value input is zero, 01a2b636-7ba7-76f8-aacc-e5e827610837: every value input is zero, 01a2b636-7bc0-791d-b3ae-f97c4c8890d9: every value input is zero, 01a2b636-7bd9-7f29-807d-5981b02a8841: every value input is zero, 01a2b636-7bf3-7d71-af5e-bcdebcfc1b30: every value input is zero, 01a2b636-7c0d-7a81-b2a2-a1a234490664: every value input is zero, 01a2b636-7c28-721b-9b2f-562c047f6620: every value input is zero, 01a2b636-7c41-7f0b-a5fa-40f680f8a81d: every value input is zero",
+    "S13-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S13",
+    "S13-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S13 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'S13-wsjf' did not pass; the gate check 'S13-artefact-standard' did not pass; the gate check 'S13-rework' did not pass"
+  ],
   "gate": "Green when the process limb passes with the gate parked and resumed and the coach child proving the run tree; the judge proves accept, reject-rerun, the two-reject BLOCK and the outage wait; the bus proves duplicate idempotency, re-delivery after `FLUSHALL` and the DLQ; the default catalogue is exactly 280; the dispositions have no `delta:` row; and with Redis stopped the Postgres-only limb still passes.",
-  "generated_at": "2026-12-16T22:31:57.230981+00:00",
+  "generated_at": "2026-12-28T18:53:22.468720+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S13.toml",
   "name": "Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored",
   "project": "S13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

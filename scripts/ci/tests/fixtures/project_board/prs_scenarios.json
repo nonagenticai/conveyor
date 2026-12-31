@@ -1,0 +1,34 @@
+[
+  {
+    "number": 4010,
+    "head_ref": "wp/T1-bbbbbbbb-declared",
+    "head_sha": "b0b0b0b",
+    "state": "OPEN",
+    "body": "Closes #6001\n\n## Programme\n\n| Field | Value |\n|---|---|\n| Project | T1 |\n| Tranche | 2 |\n| Work package | `wp:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb` |\n\n## User story\nAs a reviewer, I want the board scenario count over the node's declared list, so that a folded unit's scenarios do not inflate a work package.\n\n## Acceptance criteria\n```gherkin\n@verify=S1\nScenario: first declared scenario\n  Given a work package declaring S1 and S2\n  When the board projection runs\n  Then S1 is evidenced\n\n@verify=S2\nScenario: second declared scenario\n  Given a work package declaring S1 and S2\n  When the board projection runs\n  Then S2 is evidenced\n\n@verify=S3\nScenario: a scenario outside the node's declared list\n  Given a PR that also carries another unit's scenario\n  When the board projection runs\n  Then S3 does not count toward the work package\n```\n\n## Definition of done\n| Scenario | Evidence | Result | Verify |\n|---|---|---|---|\n| `@verify=S1` | `bash scripts/ci/tests/project_board.sh PB.3` | pass | `bash scripts/ci/tests/project_board.sh PB.3` |\n| `@verify=S2` | `bash scripts/ci/tests/project_board.sh PB.3` | pass | `bash scripts/ci/tests/project_board.sh PB.3` |\n| `@verify=S3` | `bash scripts/ci/tests/project_board.sh PB.3` | pass | `bash scripts/ci/tests/project_board.sh PB.3` |\n",
+    "labels": [
+      "wp:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "T1"
+    ],
+    "created_at": "2026-12-27T09:40:00Z",
+    "user": {
+      "login": "frank"
+    },
+    "html_url": "https://github.com/nonagenticai/conveyor/pull/4010"
+  },
+  {
+    "number": 4011,
+    "head_ref": "wp/T1-cccccccc-undeclared",
+    "head_sha": "c0c0c0c",
+    "state": "OPEN",
+    "body": "Closes #6002\n\n## Programme\n\n| Field | Value |\n|---|---|\n| Project | T1 |\n| Tranche | 2 |\n| Work package | `wp:cccccccc-cccc-4ccc-8ccc-cccccccccccc` |\n\n## User story\nAs a reviewer, I want the board scenario count from the PR's own scenarios when the node declares none.\n\n## Acceptance criteria\n```gherkin\n@verify=U1\nScenario: first PR scenario\n  Given a work package declaring no scenario list\n  When the board projection runs\n  Then U1 is evidenced\n\n@verify=U2\nScenario: second PR scenario\n  Given a work package declaring no scenario list\n  When the board projection runs\n  Then U2 is evidenced\n\n@verify=U3\nScenario: third PR scenario\n  Given a work package declaring no scenario list\n  When the board projection runs\n  Then U3 is evidenced\n```\n\n## Definition of done\n| Scenario | Evidence | Result | Verify |\n|---|---|---|---|\n| `@verify=U1` | `bash scripts/ci/tests/project_board.sh PB.3` | pass | `bash scripts/ci/tests/project_board.sh PB.3` |\n| `@verify=U2` | `bash scripts/ci/tests/project_board.sh PB.3` | pass | `bash scripts/ci/tests/project_board.sh PB.3` |\n| `@verify=U3` | `bash scripts/ci/tests/project_board.sh PB.3` | pass | `bash scripts/ci/tests/project_board.sh PB.3` |\n",
+    "labels": [
+      "wp:cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "T1"
+    ],
+    "created_at": "2026-12-27T09:50:00Z",
+    "user": {
+      "login": "grace"
+    },
+    "html_url": "https://github.com/nonagenticai/conveyor/pull/4011"
+  }
+]

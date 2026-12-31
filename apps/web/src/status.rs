@@ -12,9 +12,9 @@ use leptos_router::components::A;
 use leptos_router::hooks::use_location;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
-use wasm_bindgen::closure::Closure;
 
 use crate::api::{InvokeOptions, Page};
+use crate::components::window_keydown;
 use crate::sse::{self, StreamState};
 use crate::state::AppCtx;
 
@@ -767,73 +767,65 @@ pub fn StatusRail() -> impl IntoView {
         let read_review = ctx.has_action("review.inbox");
         let read_publish = ctx.has_action("documents.list");
         leptos::task::spawn_local(async move {
-            if read_andon {
-                if let Ok(invocation) = client
+            if read_andon
+                && let Ok(invocation) = client
                     .invoke("andon.state", json!({}), InvokeOptions::default())
                     .await
-                {
-                    andon.set(Some(parse_andon(&invocation.output)));
-                }
+            {
+                andon.set(Some(parse_andon(&invocation.output)));
             }
             let mut next = Counts::default();
-            if read_approvals {
-                if let Ok(invocation) = client
+            if read_approvals
+                && let Ok(invocation) = client
                     .invoke(
                         "approvals.list",
                         json!({ "status": "pending", "limit": 50 }),
                         InvokeOptions::default(),
                     )
                     .await
-                {
-                    if let Some((count, more)) = page_count(&invocation.output) {
-                        next.approvals = Some(count);
-                        next.approvals_more = more;
-                    }
-                }
+                && let Some((count, more)) = page_count(&invocation.output)
+            {
+                next.approvals = Some(count);
+                next.approvals_more = more;
             }
-            if read_meetings {
-                if let Ok(invocation) = client
+            if read_meetings
+                && let Ok(invocation) = client
                     .invoke(
                         "meetings.list",
                         json!({ "status": "scheduled", "limit": 50 }),
                         InvokeOptions::default(),
                     )
                     .await
-                {
-                    if let Some((count, more)) = page_count(&invocation.output) {
-                        next.meetings = Some(count);
-                        next.meetings_more = more;
-                    }
-                }
+                && let Some((count, more)) = page_count(&invocation.output)
+            {
+                next.meetings = Some(count);
+                next.meetings_more = more;
             }
-            if read_publish {
-                if let Ok(invocation) = client
+            if read_publish
+                && let Ok(invocation) = client
                     .invoke(
                         "documents.list",
                         json!({ "publish_requested": true, "limit": 50 }),
                         InvokeOptions::default(),
                     )
                     .await
-                {
-                    if let Some((count, _)) = page_count(&invocation.output) {
-                        next.publish_requests = Some(count);
-                    }
-                }
+                && let Some((count, _)) = page_count(&invocation.output)
+            {
+                next.publish_requests = Some(count);
             }
-            if read_review {
-                if let Ok(invocation) = client
+            if read_review
+                && let Ok(invocation) = client
                     .invoke("review.inbox", json!({}), InvokeOptions::default())
                     .await
-                {
-                    next.review = Some(
-                        invocation
-                            .output
-                            .get("items")
-                            .and_then(Value::as_array)
-                            .map(Vec::len)
-                            .unwrap_or(0),
-                    );
-                }
+            {
+                next.review = Some(
+                    invocation
+                        .output
+                        .get("items")
+                        .and_then(Value::as_array)
+                        .map(Vec::len)
+                        .unwrap_or(0),
+                );
             }
             counts.set(next);
         });
@@ -865,14 +857,14 @@ pub fn StatusRail() -> impl IntoView {
     // read would fail the whole stream and leave the rail stale, so it is not named.
     let subscription = RwSignal::new(None::<sse::Subscription>);
     Effect::new(move |_| {
-        let Some(tenant) = ctx.active_tenant() else {
-            return;
-        };
         subscription.update(|slot| {
             if let Some(old) = slot.take() {
                 old.abort();
             }
         });
+        let Some(tenant) = ctx.active_tenant() else {
+            return;
+        };
         let mut topics = vec!["tenant".to_owned()];
         if ctx.has_action("presence.list") {
             topics.push(format!("presence:{}", tenant.tenant_id));
@@ -955,9 +947,6 @@ pub fn StatusRail() -> impl IntoView {
                 (ctx.has_action("andon.engage")
                     && !andon.get().map(|state| state.engaged).unwrap_or(true))
                     .then(|| {
-                        let ctx = ctx;
-                        let refusal = refusal;
-                        let refresh_andon = refresh_andon;
                         view! {
                             <button
                                 class="rail-act"
@@ -989,9 +978,6 @@ pub fn StatusRail() -> impl IntoView {
                 (ctx.has_action("andon.release")
                     && andon.get().map(|state| state.engaged).unwrap_or(false))
                     .then(|| {
-                        let ctx = ctx;
-                        let refusal = refusal;
-                        let refresh_andon = refresh_andon;
                         view! {
                             <button
                                 class="rail-act"
@@ -1106,19 +1092,12 @@ pub fn DestinationMap() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let pathname = use_location().pathname;
 
-    let keydown =
-        Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(move |event: web_sys::KeyboardEvent| {
-            if event.key() == "Escape" && ctx.map_open.get_untracked() {
-                event.prevent_default();
-                ctx.map_open.set(false);
-            }
-        });
-    if let Some(window) = web_sys::window() {
-        let _ =
-            window.add_event_listener_with_callback("keydown", keydown.as_ref().unchecked_ref());
-    }
-    // Mounted once for the app's lifetime, exactly like the palette's listener.
-    keydown.forget();
+    window_keydown("destination-map", move |event: web_sys::KeyboardEvent| {
+        if event.key() == "Escape" && ctx.map_open.get_untracked() {
+            event.prevent_default();
+            ctx.map_open.set(false);
+        }
+    });
 
     let close = move |_| ctx.map_open.set(false);
     let building = RwSignal::new(false);
@@ -1363,18 +1342,12 @@ pub fn ShellInbox() -> impl IntoView {
         }
     });
 
-    let keydown =
-        Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(move |event: web_sys::KeyboardEvent| {
-            if event.key() == "Escape" && ctx.inbox_open.get_untracked() {
-                event.prevent_default();
-                ctx.inbox_open.set(false);
-            }
-        });
-    if let Some(window) = web_sys::window() {
-        let _ =
-            window.add_event_listener_with_callback("keydown", keydown.as_ref().unchecked_ref());
-    }
-    keydown.forget();
+    window_keydown("shell-inbox", move |event: web_sys::KeyboardEvent| {
+        if event.key() == "Escape" && ctx.inbox_open.get_untracked() {
+            event.prevent_default();
+            ctx.inbox_open.set(false);
+        }
+    });
 
     let close = move |_| ctx.inbox_open.set(false);
     view! {

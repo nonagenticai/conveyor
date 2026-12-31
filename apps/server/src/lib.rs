@@ -3,6 +3,8 @@
 //! exact state and router the binary serves.
 
 pub mod admin;
+// S06 §5.5: the background refresh behind the andon and outbox gauges.
+pub mod andon_refresh;
 // Orphaned `running` audit rows: the bounded reconciler called from the worker tick.
 pub mod audit_reconciler;
 pub mod benchmark_improvement;
@@ -31,6 +33,8 @@ pub mod shutdown;
 // #3209 P2: the provider-slot sync drainer for the tenant_service_endpoint outbox.
 pub mod slot_sync_relay;
 pub mod telemetry;
+// C7 — the tranche/programme driver (`tranche.advance` job).
+pub mod tranche_driver;
 pub mod worker;
 // #182 slice B: the `youtube.upload` job — one document to the tenant's own YouTube channel.
 pub mod youtube_upload;

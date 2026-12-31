@@ -1,0 +1,234 @@
+name: project-board
+
+# GitHub Projects v2 projection of the work-package lineage (ADR 0043 Decision 2, issue #3830).
+#
+# One private Projects v2 board per conveyor project (`mode: projects`) or one programme board
+# with a `Project` field (`mode: programme`), projected from the programme record + the A3
+# re-derived plan (docs/plans/architecture/a3-remediation-plan.json) + GitHub issue/PR state
+# through scripts/ci/project_board.py. The sync is idempotent: a second run changes nothing,
+# stale extra items are reported and never deleted, and an existing PUBLIC board is refused.
+#
+# MODE. Per the ADR 0043 adoption decision 1 (owner answer 2026-12-27, ADR-0043-1: "One
+# Projects v2 board per project"), the workflow schedule and the `workflow_dispatch` default use
+# `mode: projects`: one private Projects v2 board per conveyor project. `mode: programme` stays
+# an explicit dispatch choice that maintains the single `conveyor programme` board (org project
+# #2); the CLI default (`--mode projects`) matches.
+#
+# TOKEN. The Actions GITHUB_TOKEN cannot manage organisation Projects v2 boards. The sync job
+# prefers a short-lived token minted from the ci-bot GitHub App (secrets.CI_BOT_APP_ID /
+# secrets.CI_BOT_APP_PRIVATE_KEY) through actions/create-github-app-token, scoped to the
+# organisation Projects permission (`permission-organization-projects: write`) plus the
+# repository permissions `contents: read`, `issues: read` and `pull-requests: read` (what
+# scripts/ci/project_board.py calls). When the App secrets are absent or the mint fails it falls
+# back to the repository secret PROJECT_BOARD_TOKEN, and it fails closed with the exact grant
+# when neither is available. A Projects-capable token must carry organisation Projects
+# read/write:
+#   - GitHub App installed on the organisation (preferred): Organization permission
+#     "Projects: Read and write"; repository permissions "Issues: Read", "Pull requests: Read",
+#     "Contents: Read"
+#   - Classic PAT: scopes `project` and `read:org` (plus `repo` for a private repository)
+#   - Fine-grained PAT: Organization permission "Projects: Read and write"; repository
+#     permissions "Issues: Read", "Pull requests: Read", "Contents: Read"
+# Without a token the fallback (ADR 0043 open decision 4) is to run project_board.py offline and
+# maintain the board by hand; this workflow writes nothing in that state.
+#
+# The schedule is best-effort on GitHub; a workflow_dispatch is the reliable trigger. Board
+# writes never write programme state: the board is an observable derived view only.
+#
+# Disable with: gh workflow disable project-board.yml
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  # Non-required fixtures trigger for the files the harness guards (the board.yml pattern): a
+  # PR that changes the projection, harness, workflow or layout doc runs PB.1-PB.11 in CI. The
+  # sync job below is PR-guarded and never runs on a pull_request; the sync itself still runs
+  # only on schedule and workflow_dispatch.
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - ".github/workflows/project-board.yml"
+      - "scripts/ci/project_board.py"
+      - "scripts/ci/work_package_lineage.py"
+      - "scripts/ci/tests/project_board.sh"
+      - "scripts/ci/tests/fixtures/project_board/**"
+      - "docs/plans/project-board-layout.md"
+      - "docs/plans/architecture/a3-remediation-plan.json"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Board topology: one board per conveyor project (default) or the single programme board"
+        type: choice
+        default: projects
+        options: [projects, programme]
+      project:
+        description: "Optional conveyor project key (empty = every project in mode projects)"
+        type: string
+        default: ""
+      dry_run:
+        description: "Print the sync plan and write nothing"
+        type: boolean
+        default: false
+
+# Read only at workflow level; the sync writes through the Projects v2 token, not this token.
+permissions:
+  contents: read
+
+concurrency:
+  group: project-board
+  cancel-in-progress: false
+
+jobs:
+  fixtures:
+    name: Project board fixtures (PB.1-PB.11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Offline project board harness
+        run: bash scripts/ci/tests/project_board.sh
+
+  sync:
+    name: Sync GitHub Projects v2 boards
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # No GITHUB_TOKEN write permission is requested: Projects v2 writes go through the
+    # Projects-capable token (the ci-bot App installation token or the PROJECT_BOARD_TOKEN
+    # fallback), so a fork PR can never inherit a write scope.
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          # The code that writes boards must be the merged version, never a PR head.
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Materialise the programme snapshot
+        # The record half of the projection: docs/design/data (msp.json + programme.json).
+        run: bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
+
+      - name: Detect the Projects-capable token sources
+        # Secrets are not available in a step `if:`, so the source presence is read here and the
+        # App-token mint step is gated on the output. Nothing is printed: presence only.
+        id: token-source
+        env:
+          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
+          # secrets by design (no environment holds them); the publish jobs, issue-registry and
+          # queue-alarm are their other consumers.
+          CI_BOT_APP_ID: ${{ secrets.CI_BOT_APP_ID }}
+          # zizmor: ignore[secrets-outside-env] — same credential, same reason as `CI_BOT_APP_ID`
+          # above.
+          CI_BOT_APP_PRIVATE_KEY: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
+          # zizmor: ignore[secrets-outside-env] — PROJECT_BOARD_TOKEN is the optional fallback
+          # repository secret (ADR 0043 decision 4); no environment holds it.
+          PROJECT_BOARD_TOKEN: ${{ secrets.PROJECT_BOARD_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${CI_BOT_APP_ID:-}" ] && [ -n "${CI_BOT_APP_PRIVATE_KEY:-}" ]; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "${PROJECT_BOARD_TOKEN:-}" ]; then
+            echo "fallback=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "fallback=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: "Mint the ci-bot App token (organisation Projects: Read and write)"
+        # Preferred token route: the ci-bot App installation token, scoped to this one sync —
+        # organisation Projects read/write plus the repository reads project_board.py makes
+        # (issues, pull requests, contents). It never inherits the app's blanket installation
+        # permissions. The action maps `permission-<name>` inputs to the installation permission
+        # name: organisation Projects is `permission-organization-projects` (a bare
+        # `permission-projects` input is rejected by GitHub's token endpoint).
+        # continue-on-error: a failed mint falls through to the gate below, which uses the
+        # PROJECT_BOARD_TOKEN fallback when set and otherwise fails closed with the exact grant.
+        id: app-token
+        if: ${{ steps.token-source.outputs.app == 'true' }}
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
+          # secrets by design (no environment holds them); the publish jobs and queue-alarm are
+          # their other consumers.
+          app-id: ${{ secrets.CI_BOT_APP_ID }}
+          # zizmor: ignore[secrets-outside-env] — same credential, same reason as `app-id` above.
+          private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-issues: read
+          permission-pull-requests: read
+          permission-organization-projects: write
+
+      - name: Require a Projects-capable token
+        # Fail closed with the exact grant instead of silently using the default token. Inputs
+        # and secrets go through env, never interpolated into the script.
+        id: token-gate
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_TOKEN_OUTCOME: ${{ steps.app-token.outcome }}
+          # zizmor: ignore[secrets-outside-env] — PROJECT_BOARD_TOKEN is the fallback repository
+          # secret by design (the organisation Projects write route of ADR 0043 decision 4); no
+          # environment holds it and the job runs only from schedule/workflow_dispatch on the
+          # default branch.
+          PROJECT_BOARD_TOKEN: ${{ secrets.PROJECT_BOARD_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${APP_TOKEN:-}" ]; then
+            echo "source=app" >> "$GITHUB_OUTPUT"
+            echo "Projects-capable token: ci-bot App installation token (organization_projects: write)"
+            exit 0
+          fi
+          if [ -n "${PROJECT_BOARD_TOKEN:-}" ]; then
+            echo "source=project_board_token" >> "$GITHUB_OUTPUT"
+            echo "Projects-capable token: PROJECT_BOARD_TOKEN repository secret"
+            exit 0
+          fi
+          echo "source=none" >> "$GITHUB_OUTPUT"
+          echo "::error::No Projects-capable token: the ci-bot App token step outcome was '${APP_TOKEN_OUTCOME:-unknown}' and PROJECT_BOARD_TOKEN is not set on this repository."
+          echo "Grant one of:"
+          echo "  - GitHub App (preferred): the ci-bot App installed on the organisation with Organisation permission 'Projects: Read and write' and repository permissions 'Issues: Read', 'Pull requests: Read', 'Contents: Read'; repository secrets CI_BOT_APP_ID and CI_BOT_APP_PRIVATE_KEY"
+          echo "  - Classic PAT: scopes 'project' and 'read:org' (plus 'repo' for a private repo)"
+          echo "  - Fine-grained PAT: Organization permission 'Projects: Read and write';"
+          echo "    repository permissions 'Issues: Read', 'Pull requests: Read', 'Contents: Read'"
+          echo "The Actions GITHUB_TOKEN cannot manage organisation Projects v2 boards."
+          echo "Fallback (ADR 0043 decision 4): run project_board.py offline and maintain the board by hand."
+          exit 1
+
+      - name: Sync boards
+        env:
+          # Prefer the short-lived ci-bot App installation token; fall back to the repository
+          # secret PROJECT_BOARD_TOKEN when the App secrets are absent.
+          # zizmor: ignore[secrets-outside-env] — the fallback secret is a repository secret by
+          # design (ADR 0043 decision 4); no environment holds it and the job runs only from
+          # schedule/workflow_dispatch on the default branch.
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.PROJECT_BOARD_TOKEN }}
+          REPO: ${{ github.repository }}
+          MODE: ${{ inputs.mode }}
+          PROJECT: ${{ inputs.project }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--sync --repo "$REPO" --record docs/design/data
+                --plan docs/plans/architecture/a3-remediation-plan.json
+                --token-env GH_TOKEN --json)
+          # `:-projects` because a scheduled run has no inputs and `set -u` must not depend on
+          # whether Actions exports an empty value or omits the variable: the default topology
+          # is one board per conveyor project (ADR-0043-1). Pass mode=programme explicitly for
+          # the single `conveyor programme` board.
+          args+=(--mode "${MODE:-projects}")
+          if [ -n "${PROJECT:-}" ]; then
+            args+=(--project "$PROJECT")
+          fi
+          if [ "${DRY_RUN:-}" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          python3 scripts/ci/project_board.py "${args[@]}"

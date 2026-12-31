@@ -1,8 +1,9 @@
 [project]
 key = "T9"
 name = "TOGAF ADM capability"
+evidence_class = "behavioural"
 gate = "an architecture project passes Preliminary and A–F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata"
-gate_checks = ["T9-project", "T9-baseline", "T9-charter", "T9-contract", "T9-review", "T9-waivers", "T9-pi-cadence", "T9-pi-plan", "T9-pi-objectives", "T9-wsjf", "T9-demo-credits", "T9-lessons", "T9-product", "T9-artefact-standard", "T9-rework", "T9-closure-outputs", "T9-closure-gate", "T9-adm-gate"]
+gate_checks = ["T9-project", "T9-baseline", "T9-charter", "T9-contract", "T9-review", "T9-waivers", "T9-pi-cadence", "T9-pi-plan", "T9-pi-objectives", "T9-wsjf", "T9-demo-credits", "T9-lessons", "T9-product", "T9-artefact-standard", "T9-rework", "T9-scenario-proof", "T9-scope-coverage", "T9-adm-gate", "T9-benefit-baseline"]
 [[check]]
 id = "T9-project"
 check = "project"
@@ -112,14 +113,285 @@ severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: an architecture project passes Preliminary and A–F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata"
 command = "python3 -I scripts/check-t9-adm-gate.py --self-test"
 
-[[check]]
-id = "T9-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
+
+# ── T9's behavioural scenarios (AS-06, AS-07, AS-15, T9.1-T9.3) ─────────────────────────
+[[scenario]]
+id = "T9.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "bash scripts/ci/tests/t9_adm_proof.sh T9.1"
+
+[[scenario]]
+id = "T9.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "bash scripts/ci/tests/t9_adm_proof.sh T9.2"
+
+[[scenario]]
+id = "T9.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "bash scripts/ci/tests/t9_adm_proof.sh T9.3"
+
+[[scenario]]
+id = "svc-06.1"
+surface = "code"
+description = "an artefact is created with its type and approved"
+command = "bash scripts/ci/tests/t9_adm_proof.sh svc-06.1"
+
+[[scenario]]
+id = "svc-06.2"
+surface = "code"
+description = "a phase advance missing a mandatory artefact is refused"
+command = "bash scripts/ci/tests/t9_adm_proof.sh svc-06.2"
+
+[[scenario]]
+id = "svc-06.3"
+surface = "code"
+description = "a contract with incomplete metadata is refused"
+command = "bash scripts/ci/tests/t9_adm_proof.sh svc-06.3"
+
+[[scenario]]
+id = "svc-06.4"
+surface = "code"
+description = "a supersede leaves the predecessor unchanged"
+command = "bash scripts/ci/tests/t9_adm_proof.sh svc-06.4"
+
+[[scenario]]
+id = "svc-07.1"
+surface = "code"
+description = "a model is created in a declared language and an unknown language is refused"
+command = "bash scripts/ci/tests/t9_adm_proof.sh svc-07.1"
+
+[[scenario]]
+id = "svc-07.2"
+surface = "code"
+description = "element counts and unique canonical keys are enforced"
+command = "bash scripts/ci/tests/t9_adm_proof.sh svc-07.2"
+
+[[scenario]]
+id = "svc-07.3"
+surface = "code"
+description = "a missing trace binding is listed unbound and nothing is invented"
+command = "bash scripts/ci/tests/t9_adm_proof.sh svc-07.3"
+
+[[scenario]]
+id = "svc-07.4"
+surface = "code"
+description = "a duplicate traces link fails named"
+command = "bash scripts/ci/tests/t9_adm_proof.sh svc-07.4"
+
+[[scenario]]
+id = "svc-15.1"
+surface = "code"
+description = "a draft board cannot decide before its commissioning decision"
+command = "bash scripts/ci/tests/t9_adm_proof.sh svc-15.1"
+
+[[scenario]]
+id = "svc-15.2"
+surface = "code"
+description = "a board sitting opens a meeting and pending approval and decides the subject"
+command = "bash scripts/ci/tests/t9_adm_proof.sh svc-15.2"
+
+[[scenario]]
+id = "svc-15.3"
+surface = "code"
+description = "a board decides a model subject by its published content hash"
+command = "bash scripts/ci/tests/t9_adm_proof.sh svc-15.3"
+
+[[scenario]]
+id = "svc-15.4"
+surface = "code"
+description = "a delegated board decision records the delegation it cites"
+command = "bash scripts/ci/tests/t9_adm_proof.sh svc-15.4"
+
+
+# ── T9's scope map: requirements, declared outputs and the deliverable ────────────────────
+[[scope]]
+kind = "requirement"
+id = "CON-05"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-07"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-02"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-04"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-06"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-10"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-12"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-13"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-14"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:project-brief"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:inception-analysis"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:architecture-design"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:architecture-principles"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:adm-profile"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:artifact-standard"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:architecture-artifact"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:statement-of-architecture-work"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:compliance-review"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:waiver"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:maturity-assessment"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:skills-assessment"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:architecture-analysis"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:delivery-contract"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:project-wbs"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:project-baseline"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:project-registers"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:change-control"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:user-stories"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:acceptance-criteria"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:definition-of-ready"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:definition-of-done"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:evidence"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "T9:closure-review"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[scope]]
+kind = "output"
+id = "01a20280-6f4b-77f0-87af-4e4a98414be5"
+scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
 
 [[check]]
-id = "T9-closure-gate"
-check = "closure_gate"
+id = "T9-scenario-proof"
+kind = "command"
 severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
+description = "the T9 behavioural scenarios execute at HEAD through the offline proof harness (AS-06, AS-07, AS-15 and T9.1-T9.3)"
+command = "bash scripts/ci/tests/t9_adm_proof.sh"
+
+[[check]]
+id = "T9-benefit-baseline"
+check = "benefit_baseline"
+severity = "P1"
+description = "the programme's benefit baselines are structured measured values"
+
+[[check]]
+id = "T9-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every T9 baseline requirement, declared output and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"

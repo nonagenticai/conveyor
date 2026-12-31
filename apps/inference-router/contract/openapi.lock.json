@@ -3632,6 +3632,156 @@
           "admin-tenants"
         ]
       }
+    },
+    "/api/admin/platform-models": {
+      "get": {
+        "operationId": "list_platform_models",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List what serves the paid tiers",
+        "tags": [
+          "admin-platform"
+        ]
+      }
+    },
+    "/api/admin/platform-models/{tier}": {
+      "delete": {
+        "operationId": "delete_platform_model",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Return a paid tier to the catalog's own provider",
+        "tags": [
+          "admin-platform"
+        ]
+      },
+      "put": {
+        "operationId": "put_platform_model",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Select the provider, model and token for a paid tier",
+        "tags": [
+          "admin-platform"
+        ]
+      }
+    },
+    "/api/admin/platform-models/{tier}/test": {
+      "post": {
+        "operationId": "test_platform_model",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Call the provider that serves a paid tier",
+        "tags": [
+          "admin-platform"
+        ]
+      }
     }
   }
 }

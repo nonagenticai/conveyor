@@ -27,13 +27,13 @@ window.ScopePack = (function () {
         name: "Strategy",
         purpose: "Mandate, portfolio, programme, benefits and tranches — the objectives and the money.",
         rows: "programme, portfolio, benefit_profile, programme_tranche",
-        projects: ["P0", "T1", "T10", "T11"],
+        projects: ["P0", "T1", "T10", "T11", "RESEARCH"],
       },
       {
         name: "Tactical programme and architecture management",
         purpose: "Blueprint, ADM phases and plateaus, contracts, compliance, change and the chain of command.",
         rows: "architecture_artifact, architecture_contract, governance_body",
-        projects: ["T9", "T16", "T20"],
+        projects: ["T9", "T16", "T20", "ARCH-PRELIM", "ARCH-PRINCIPLES", "ARCH-DATA", "ARCH-MODEL", "ARCH-BIZ"],
       },
       {
         name: "Operational project execution",
@@ -45,7 +45,7 @@ window.ScopePack = (function () {
         name: "Operational work-package completion",
         purpose: "Story, scenarios, DoR/DoD, card, run and proof — the work itself, measured.",
         rows: "card, run, action_invocation, event",
-        projects: ["T0", "T2", "T5", "T8", "T12", "T13", "T14", "T15"],
+        projects: ["T0", "T2", "T5", "T8", "T12", "T13", "T14", "T15", "REMED", "PROMPT-PARTS", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE", "PROCESS-FLOW-PROBE-2026-12-24", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"],
       },
     ],
     surfaces: [
@@ -103,7 +103,7 @@ window.ScopePack = (function () {
     domains: [
       {
         name: "Organisational management",
-        projects: ["T0", "T1", "T2", "T3", "T4", "T7", "T8", "T9", "T10", "T11", "T12", "T19", "T19F", "T20"],
+        projects: ["T0", "T1", "T2", "T3", "T4", "T7", "T8", "T9", "T10", "T11", "T12", "T19", "T19F", "T20", "ARCH-PRELIM", "ARCH-PRINCIPLES", "ARCH-DATA", "ARCH-MODEL", "ARCH-BIZ"],
       },
       {
         name: "Software delivery",
@@ -112,6 +112,7 @@ window.ScopePack = (function () {
           "A1", "CODING-DRILL", "DESIGN-PUBLISH", "GEMBA-WALK", "PLATFORM", "SPEC-V2",
           "S00", "S01", "S02", "S03", "S04", "S05", "S06", "S06a", "S06b", "S06c", "S06d",
           "S07", "S08", "S09", "S10", "S11", "S12", "S13", "S14", "S15", "S16",
+          "REMED", "PROMPT-PARTS", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE", "PROCESS-FLOW-PROBE-2026-12-24",
         ],
       },
       {
@@ -120,11 +121,11 @@ window.ScopePack = (function () {
       },
       {
         name: "Content, web and media",
-        projects: ["M5A", "M5B", "M5C", "M5T", "M5V", "W1", "BLOG-PROGRAMME", "ASSET", "CONTENT", "WEBSITE-PROSPECTS"],
+        projects: ["M5A", "M5B", "M5C", "M5T", "M5V", "W1", "BLOG-PROGRAMME", "ASSET", "CONTENT", "WEBSITE-PROSPECTS", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"],
       },
       {
         name: "Measurement and improvement",
-        projects: ["T11", "S17", "S18", "S19", "S20", "S21", "C1", "C2"],
+        projects: ["T11", "S17", "S18", "S19", "S20", "S21", "C1", "C2", "RESEARCH"],
       },
     ],
     loop: [
@@ -157,18 +158,17 @@ window.ScopePack = (function () {
     ],
   };
 
-  // The architecture and analysis set, published as rendered documents beside the diagrams on the
-  // System architecture page. Each row links to the build-time render; a missing render is the
-  // build's failure, not this page's claim.
+  // The architecture and analysis set. Each row links to the kept Markdown source on GitHub;
+  // the rendered document site was removed with the studio mock UI.
   const ASSESSMENTS = [
-    ["Programme architecture", "The programme-level target architecture across the layers", "docs/plans/architecture/programme-architecture.html"],
-    ["Capability model", "Capabilities C-01…C-22 (21 active; C-11 deferred), their resources and the layered service map", "docs/plans/architecture/capability-model.html"],
-    ["Resource-gap analysis", "The ranked resource gaps against the updated plans, with the plan-impact table", "docs/plans/architecture/resource-gap-analysis.html"],
-    ["Service catalogue and BDD", "The layered services, their contracts and the per-service BDD handoff", "docs/plans/architecture/service-catalogue.html"],
-    ["Current state (TOGAF B–D)", "The measured as-is across business, application, data and technology", "docs/plans/architecture/current-state.html"],
-    ["Future state (TOGAF E)", "The target across the same four domains and the gap-closure matrix", "docs/plans/architecture/future-state.html"],
-    ["State by tranche and project", "Every tranche 0–16 and every project's current → future state", "docs/plans/architecture/state-by-tranche.html"],
-    ["Plateau plan", "The programme, tranche and project plateaus and their transitions", "docs/plans/architecture/plateau-plan.html"],
+    ["Programme architecture", "The programme-level target architecture across the layers", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/programme-architecture.md"],
+    ["Capability model", "Capabilities C-01…C-24 (24 active; C-11 Sales, C-23 Research, C-24 HR staffing), their resources and the layered service map", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/capability-model.md"],
+    ["Resource-gap analysis", "The ranked resource gaps against the updated plans, with the plan-impact table", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/resource-gap-analysis.md"],
+    ["Service catalogue and BDD", "The layered services, their contracts and the per-service BDD handoff", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/service-catalogue.md"],
+    ["Current state (TOGAF B–D)", "The measured as-is across business, application, data and technology", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/current-state.md"],
+    ["Future state (TOGAF E)", "The target across the same four domains and the gap-closure matrix", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/future-state.md"],
+    ["State by tranche and project", "Every tranche 0–16 and every project's current → future state", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/state-by-tranche.md"],
+    ["Plateau plan", "The programme, tranche and project plateaus and their transitions", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/plateau-plan.md"],
   ];
 
   const TONE = {

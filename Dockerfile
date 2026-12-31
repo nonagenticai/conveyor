@@ -10,7 +10,7 @@
 # The base is debian-slim rather than a Rust image (there is no glibc Rust image that fits),
 # so the pinned toolchain is installed by rustup; builder, web and runtime share one glibc.
 # RUST_TOOLCHAIN must equal rust-toolchain.toml.
-ARG RUST_TOOLCHAIN=1.100.0
+ARG RUST_TOOLCHAIN=1.101.0
 ARG BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
 
 FROM ${BASE_IMAGE} AS build
@@ -180,24 +180,24 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     # only go stale (the development one says dev_auth: true).
     && rm -f /out/site/config.json \
     && cp apps/web/index.html apps/web/style.css /out/site/ \
-    # The SPEC_V2 studio design pack, served at /design: the public snapshot publication on
-    # the homepage mirror, and the authenticated operator console at conveyor.nonagentic.ai.
-    # Only the runtime files ship; scripts and Markdown stay in the repository. The generated
-    # documents (`docs/`) and the data directory (the placeholder snapshot + the public issue
-    # registry) ship too: without them the console's Documents destination and data links 404.
-    # `index.html` is a build-time copy of studio.html so the static handler's directory index
-    # resolves /design/.
+    # The design data path, served at /design: the data directory (the placeholder snapshot and
+    # the live issue/standards routes), the published standards pages and output pages, and the
+    # assets/docs CSS they reference. The studio mock pages, scripts and Markdown stay out of the
+    # image.
     # The pack is a build output (#1215): scripts/ci/build-design-pack.sh materialises
     # docs/design/{data,docs} before the build context is assembled (the CI image job runs it; a
-    # local docker build must run it first). A checkout without it fails the COPY below by design.
-    && mkdir -p /out/site/design/assets /out/site/design/architecture/diagrams \
-       /out/site/design/data /out/site/design/docs \
-    && cp docs/design/*.html docs/design/*.css docs/design/*.js /out/site/design/ \
+    # local docker build must run it first). A checkout without the data tree fails the COPY
+    # below by design.
+    && mkdir -p /out/site/design/assets /out/site/design/data /out/site/design/docs \
     && cp -a docs/design/assets/. /out/site/design/assets/ \
     && cp -a docs/design/data/. /out/site/design/data/ \
-    && cp -a docs/design/docs/. /out/site/design/docs/ \
-    && cp docs/design/architecture/diagrams/*.svg /out/site/design/architecture/diagrams/ \
-    && cp docs/design/studio.html /out/site/design/index.html \
+    && if [ -d docs/design/docs/standards ]; then cp -a docs/design/docs/standards /out/site/design/docs/; fi \
+    && for f in docs/design/docs/outputs.js docs/design/docs/control.json; do \
+         if [ -f "$$f" ]; then cp "$$f" /out/site/design/docs/; fi; \
+       done \
+    && for f in docs/design/docs/output-*.html; do \
+         if [ -f "$$f" ]; then cp "$$f" /out/site/design/docs/; fi; \
+       done \
     # The Gemba Walk (2026-11-27, ADR 0024): the static tree is served at the game host's root
     # and under /walk/ on a no-host dev origin; pkg/ is the wasm build above.
     && mkdir -p /out/site/walk \

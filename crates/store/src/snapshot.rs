@@ -75,6 +75,18 @@ pub struct SnapshotData {
     pub secrets: Value,
 }
 
+/// Build a JSON object from owned section values by moving them in.
+///
+/// `json!({"k": value})` converts every value through `to_value(&value)`, deep-copying the whole
+/// row set; the snapshot assembly moves its sections instead (#4414). The `"key": value` spelling
+/// is kept because the static acceptance markers in `docs/evidence/t10/plan.json` and
+/// `scripts/ci/tests/t9_adm_phase_gate.sh` name these section lines verbatim.
+macro_rules! section {
+    ($($key:literal : $value:expr),* $(,)?) => {
+        object(vec![$(($key, $value)),*])
+    };
+}
+
 /// Read one tenant's snapshot. The caller owns the transaction and must set it read-only.
 pub async fn snapshot_tx(
     conn: &mut PgConnection,
@@ -805,6 +817,15 @@ pub async fn snapshot_tx(
                     status, acceptance, evidence, card_id, business_value, time_criticality,
                     risk_reduction, job_size, version, created_at, updated_at
                FROM wbs_node WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let wbs_dependencies = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.\"from\", t.\"to\", t.kind, t.id), '[]'::jsonb) FROM (
+             SELECT id, from_node AS \"from\", to_node AS \"to\", kind, meta, created_at
+               FROM wbs_dependency WHERE tenant_id = $1
          ) t",
         tenant_id,
     )
@@ -1707,16 +1728,16 @@ pub async fn snapshot_tx(
     .await?;
 
     Ok(SnapshotData {
-        programme: json!({
+        programme: section! {
             "programme": programme,
             "projects": projects,
-            "test_projects": test_projects,
-        }),
+            "test_projects": Value::Array(test_projects),
+        },
         // T0: the organisation spine (§4) — industries, the placed departments, the job
         // catalogue with its latest release's anatomy flattened onto each row, releases and
         // bindings. Structural fields only (the publication privacy contract).
         organisation: crate::organisation::organisation_json_tx(&mut *conn, tenant).await?,
-        config: json!({
+        config: section! {
             "catalogue": catalogue,
             "capabilities": capabilities,
             "capability_agents": agents,
@@ -1725,9 +1746,9 @@ pub async fn snapshot_tx(
             "procedures": procedures,
             "prompts": prompts,
             "prompt_sections": prompt_sections,
-            "schedules": schedules
-        }),
-        work: json!({
+            "schedules": schedules,
+        },
+        work: section! {
             "progress": progress,
             "boards": boards,
             "lists": lists,
@@ -1739,9 +1760,9 @@ pub async fn snapshot_tx(
             "approvals": approvals,
             "approval_decisions": approval_decisions,
             "comments": comments,
-            "people": people
-        }),
-        msp: json!({
+            "people": people,
+        },
+        msp: section! {
             "benefit_profiles": benefit_profiles,
             "benefit_links": benefit_links,
             "benefit_transitions": benefit_transitions,
@@ -1767,6 +1788,7 @@ pub async fn snapshot_tx(
             "demo_credits": demo_credits,
             "lessons": lessons,
             "wbs_nodes": wbs_nodes,
+            "wbs_dependencies": wbs_dependencies,
             "project_baselines": project_baselines,
             "register_items": register_items,
             "project_dependencies": project_dependencies,
@@ -1775,10 +1797,13 @@ pub async fn snapshot_tx(
             "tranche_reconciliation": tranche_reconciliation_section,
             "predictability": predictability_section,
             "stream_matrix": stream_matrix_section,
-            "hierarchy": hierarchy_section
-        }),
-        artefacts: json!({"governed_assets": assets, "documents": documents}),
-        architecture: json!({
+            "hierarchy": hierarchy_section,
+        },
+        artefacts: section! {
+            "governed_assets": assets,
+            "documents": documents,
+        },
+        architecture: section! {
             "profiles": adm_profiles,
             "standard": artifact_standard,
             "artifacts": architecture_artifacts,
@@ -1794,12 +1819,16 @@ pub async fn snapshot_tx(
             "phase_progress": phase_progress_section,
             "phase_nodes": architecture_phase_nodes,
             "maturity_plan": architecture_maturity_plan,
-            "board_problems": architecture_board_problems,
-            "principles_catalogs_missing_board_decision":
-                principles_catalogs_missing_board_decision,
-            "iterations": architecture_iterations
-        }),
-        compliance: json!({
+            "board_problems": Value::Array(architecture_board_problems),
+            "principles_catalogs_missing_board_decision": Value::Array(
+                principles_catalogs_missing_board_decision
+                    .into_iter()
+                    .map(Value::String)
+                    .collect(),
+            ),
+            "iterations": architecture_iterations,
+        },
+        compliance: section! {
             "obligations": compliance_obligations,
             "controls": compliance_controls,
             "control_obligations": compliance_control_obligations,
@@ -1807,29 +1836,47 @@ pub async fn snapshot_tx(
             "control_tests": compliance_control_tests,
             "findings": compliance_findings,
             "capa_actions": compliance_capa_actions,
-            "exceptions": compliance_exceptions
-        }),
-        ops: json!({
-            "incidents": incidents
-        }),
-        measure: json!({
-            "inference": {
+            "exceptions": compliance_exceptions,
+        },
+        ops: section! {
+            "incidents": incidents,
+        },
+        measure: section! {
+            "inference": section! {
                 "totals": inference_totals,
                 "by_model": inference_by_model,
                 "by_caller": inference_by_caller,
-                "by_project": usage_by_project,
-                "by_card": usage_by_card
+                "by_project": Value::Array(usage_by_project),
+                "by_card": Value::Array(usage_by_card),
             },
-            "note": "tokens are stored; cost is derived by the app from the pinned price version \
-                     and is not stored in the ledger. `totals`, `by_model` and `by_caller` are \
-                     tenant-wide; `by_project` and `by_card` cover only the rows this snapshot \
-                     publishes, so the differences are the boundary, not a missing call"
-        }),
-        delivery: json!({"units": delivery_units}),
-        proofs: json!({"certificates": proof_certificates}),
+            "note": Value::String(
+                "tokens are stored; cost is derived by the app from the pinned price version \
+                 and is not stored in the ledger. `totals`, `by_model` and `by_caller` are \
+                 tenant-wide; `by_project` and `by_card` cover only the rows this snapshot \
+                 publishes, so the differences are the boundary, not a missing call"
+                    .to_owned(),
+            ),
+        },
+        delivery: section! {
+            "units": delivery_units,
+        },
+        proofs: section! {
+            "certificates": proof_certificates,
+        },
         programme_health,
-        secrets: json!({"secrets": secrets}),
+        secrets: section! {
+            "secrets": secrets,
+        },
     })
+}
+
+/// Build a JSON object from owned section values by moving them in.
+fn object(entries: Vec<(&str, Value)>) -> Value {
+    let mut map = serde_json::Map::with_capacity(entries.len());
+    for (key, value) in entries {
+        map.insert(key.to_owned(), value);
+    }
+    Value::Object(map)
 }
 
 /// The inference store's only error is a database refusal; the snapshot's error type is the same.

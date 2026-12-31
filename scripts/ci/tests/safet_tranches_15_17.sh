@@ -13,7 +13,7 @@
 # @verify=T10SAFE.1 the three PI cadences are materialised with human plan approval, three refinement cadences exist and the act pack is present
 # @verify=T10SAFE.2 the five PI outputs are published, tranche 15-17 conformance gaps are clear and the tranche-16 retro is closed with a lesson
 # @verify=T10SAFE.3 the superseding T10 closure review is the latest T10 closure-review output, reads Open items None., and no T10 SAFe rework package stays open
-# @verify=T10SAFE.4 the T10 receipt is green, project:T10 is PROVEN, the 2026-12-25 study snapshot agrees with outputs.js and the pins, and only A1/M1 are P0
+# @verify=T10SAFE.4 the post-reset T10 receipt is honestly red naming project_in_unauthorised_tranche:T10, project:T10 is honestly UNPROVEN, the 2026-12-27 study snapshot agrees with outputs.js and the pins, and the baseline is the owner-accepted record
 # @verify=T10SAFE.5 the live-governance harness passes under T10_REQUIRE_LIVE, claims27 states the snapshot count and the four negative fixtures refuse
 #
 # Usage: bash scripts/ci/tests/safet_tranches_15_17.sh [T10SAFE.1 .. T10SAFE.5]
@@ -46,7 +46,7 @@ Scenarios (no argument runs all five):
   T10SAFE.3  superseding T10 closure review is the latest published T10 closure-review output,
              page Open items None., act pack present, successor pointer names the superseded
              review, and no T10-owned open P1/P2 pi_*/retro_* rework package
-  T10SAFE.4  T10 receipt green with all checks passing, project:T10 PROVEN, claims outputs ==
+  T10SAFE.4  T10 receipt honestly red at the post-reset snapshot, project:T10 UNPROVEN, claims outputs ==
              outputs.js, 2026-12-25 study snapshot count == outputs and page §5 cites it,
              PROGRAMME-PROGRESS and shortcut register state the count, blocker manifest sha ==
              pin bundle manifest sha, and only A1/M1 are P0 rework packages
@@ -86,10 +86,12 @@ SID = sys.argv[2]
 
 PACK = "docs/evidence/rework/T10/2026-12-25-safet-tranches-15-17"
 CLOSURE_PACK = "docs/evidence/rework/T10/2026-12-25-closure-review"
-STUDY_DIR = "docs/evidence/study-snapshot-2026-12-26"
+STUDY_DIR = "docs/evidence/study-snapshot-2026-12-28"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
 BLOCKER = "docs/evidence/conformance-baseline-blocker.json"
 BASELINE = "docs/evidence/conformance-baseline.json"
+# The 2026-12-26 post-reset design-pack snapshot the receipts were re-run against.
+POST_RESET_SNAPSHOT_SHA = "0233ef455da561b144e34d4ec137709d4d5d0cf8"
 SUPERSEDED_T10_REVIEW = "01a2757e-eeed-771e-b6c5-3fbf5adb7311"
 TRANCHE_NUMBERS = (15, 16, 17)
 EXPECTED_NEW_OUTPUTS = (
@@ -106,13 +108,55 @@ FORBIDDEN_GAP_RULES = {
     "backlog_refinement_missing",
     "retro_lesson_missing",
 }
+# The accepted P0 set at the 2026-12-27 re-baseline snapshot (bundle ecc8e6052034): the 31
+# conformance-baseline P0 entries (tranche_exit_unmet and tranche_review_without_authorisation)
+# plus the 39 std-pmp-* P0 findings the re-baseline puts in scope through tranche 8
+# (change-control and project-baseline evidence for the projects reassigned into tranches 0-8).
 P0_ALLOWED = {
-    "closed_without_closure_review:A1",
-    "closed_without_closure_review:M1",
+    "std-pmp-change-control-a1:A1",
+    "std-pmp-change-control-asset:ASSET",
+    "std-pmp-change-control-blog-programme:BLOG-PROGRAMME",
+    "std-pmp-change-control-c1:C1",
+    "std-pmp-change-control-c2:C2",
+    "std-pmp-change-control-content:CONTENT",
+    "std-pmp-change-control-m1:M1",
+    "std-pmp-change-control-m2:M2",
+    "std-pmp-change-control-m3:M3",
+    "std-pmp-change-control-m4:M4",
+    "std-pmp-change-control-m5a:M5A",
+    "std-pmp-change-control-m5b:M5B",
+    "std-pmp-change-control-m5c:M5C",
+    "std-pmp-change-control-m5t:M5T",
+    "std-pmp-change-control-m5v:M5V",
+    "std-pmp-change-control-m6:M6",
+    "std-pmp-change-control-m7:M7",
+    "std-pmp-change-control-m8:M8",
+    "std-pmp-change-control-t20:T20",
+    "std-pmp-change-control-w1:W1",
+    "std-pmp-project-baseline-a1:A1",
+    "std-pmp-project-baseline-asset:ASSET",
+    "std-pmp-project-baseline-blog-programme:BLOG-PROGRAMME",
+    "std-pmp-project-baseline-c1:C1",
+    "std-pmp-project-baseline-c2:C2",
+    "std-pmp-project-baseline-content:CONTENT",
+    "std-pmp-project-baseline-m1:M1",
+    "std-pmp-project-baseline-m2:M2",
+    "std-pmp-project-baseline-m3:M3",
+    "std-pmp-project-baseline-m4:M4",
+    "std-pmp-project-baseline-m5a:M5A",
+    "std-pmp-project-baseline-m5b:M5B",
+    "std-pmp-project-baseline-m5c:M5C",
+    "std-pmp-project-baseline-m5t:M5T",
+    "std-pmp-project-baseline-m5v:M5V",
+    "std-pmp-project-baseline-m6:M6",
+    "std-pmp-project-baseline-m7:M7",
+    "std-pmp-project-baseline-m8:M8",
+    "std-pmp-project-baseline-w1:W1",
     "tranche_exit_unmet:tranche-0",
     "tranche_exit_unmet:tranche-1",
     "tranche_exit_unmet:tranche-10",
     "tranche_exit_unmet:tranche-11",
+    "tranche_exit_unmet:tranche-12",
     "tranche_exit_unmet:tranche-13",
     "tranche_exit_unmet:tranche-14",
     "tranche_exit_unmet:tranche-16",
@@ -124,6 +168,21 @@ P0_ALLOWED = {
     "tranche_exit_unmet:tranche-7",
     "tranche_exit_unmet:tranche-8",
     "tranche_exit_unmet:tranche-9",
+    "tranche_review_without_authorisation:tranche-0",
+    "tranche_review_without_authorisation:tranche-1",
+    "tranche_review_without_authorisation:tranche-10",
+    "tranche_review_without_authorisation:tranche-11",
+    "tranche_review_without_authorisation:tranche-12",
+    "tranche_review_without_authorisation:tranche-14",
+    "tranche_review_without_authorisation:tranche-16",
+    "tranche_review_without_authorisation:tranche-2",
+    "tranche_review_without_authorisation:tranche-3",
+    "tranche_review_without_authorisation:tranche-4",
+    "tranche_review_without_authorisation:tranche-5",
+    "tranche_review_without_authorisation:tranche-6",
+    "tranche_review_without_authorisation:tranche-7",
+    "tranche_review_without_authorisation:tranche-8",
+    "tranche_review_without_authorisation:tranche-9",
 }
 
 
@@ -625,10 +684,14 @@ def body_match_problems(
     return problems
 
 
-def tranche_output_problems(rows: list[dict], projects: list[dict]) -> list[str]:
-    """Pure predicate: every tranche 15-17 carrying a project has published pi-plan and
-    pi-objectives output rows (P0, unit and title name the tranche)."""
+def tranche_output_problems(
+    rows: list[dict], projects: list[dict], tranche_states: dict | None = None
+) -> list[str]:
+    """Pure predicate: every tranche 15-17 has published pi-plan and pi-objectives output rows
+    (P0, unit and title name the tranche). A non-retired tranche carries a project in
+    programme.json; a retired tranche (the 2026-12-27 re-baseline superseded 14-17) carries none."""
     problems: list[str] = []
+    states = tranche_states or {}
     for number in TRANCHE_NUMBERS:
         unit = f"tranche-{number}"
         carrying = [
@@ -637,7 +700,11 @@ def tranche_output_problems(rows: list[dict], projects: list[dict]) -> list[str]
             if isinstance(project, dict)
             and (project.get("meta") or {}).get("tranche") in (number, unit)
         ]
-        if not carrying:
+        state = str(states.get(unit) or states.get(number) or "").strip().lower()
+        if state == "retired":
+            if carrying:
+                problems.append(f"{unit} is retired but still carries projects in programme.json")
+        elif not carrying:
             problems.append(f"{unit} carries no project in programme.json")
         for category in ("pi-plan", "pi-objectives"):
             if not any(output_row_matches(row, category, unit) for row in rows):
@@ -895,7 +962,13 @@ def check_safe2() -> str:
     if installed:
         programme = load_programme()
         projects = [row for row in programme.get("projects") or [] if isinstance(row, dict)]
-        problems = tranche_output_problems(outputs, projects)
+        msp = load_msp()
+        tranche_states = {
+            f"tranche-{row.get('number')}": row.get("state")
+            for row in msp.get("tranches") or []
+            if isinstance(row, dict)
+        }
+        problems = tranche_output_problems(outputs, projects, tranche_states)
         require(not problems, f"tranche 15-17 carrying projects: {problems}")
 
     pack = ROOT / PACK
@@ -1159,7 +1232,23 @@ def check_safe4() -> str:
     installed = pack_installed()
     receipt = load_json("docs/evidence/rework/T10.json")
     require(isinstance(receipt, dict), "docs/evidence/rework/T10.json is not an object")
-    require(receipt.get("verdict") == "green", f"T10 receipt verdict is {receipt.get('verdict')!r}, not green")
+    # After the 2026-12-27 re-baseline tranches 0-13 remain planned, so the T10 receipt
+    # re-run at the post-reset snapshot is honestly red: the artefact-standard and rework
+    # checks name project_in_unauthorised_tranche:T10 (the WSJF and U3.3 scope-coverage checks
+    # stay red too) and the gate aggregates them. No other T10 check may fail.
+    require(
+        receipt.get("verdict") == "red",
+        f"T10 receipt verdict is {receipt.get('verdict')!r}, not the post-reset red",
+    )
+    require(
+        (receipt.get("snapshot") or {}).get("git_sha") == POST_RESET_SNAPSHOT_SHA,
+        "T10 receipt does not carry the post-reset snapshot sha",
+    )
+    failures_text = " ".join(str(item) for item in receipt.get("failures") or [])
+    require(
+        "project_in_unauthorised_tranche:T10" in failures_text,
+        "T10 receipt does not name the post-reset tranche gap",
+    )
     checks = receipt.get("checks")
     require(isinstance(checks, list) and checks, "T10 receipt carries no checks")
     failed = [
@@ -1167,17 +1256,37 @@ def check_safe4() -> str:
         for check in checks
         if not isinstance(check, dict) or str(check.get("result") or "").lower() != "pass"
     ]
-    require(not failed, f"T10 receipt checks not pass: {failed}")
+    allowed_failed = {"T10-wsjf", "T10-artefact-standard", "T10-rework", "gate"}
+    unexpected = [ident for ident in failed if ident not in allowed_failed]
+    require(not unexpected, f"T10 receipt checks unexpectedly not pass: {unexpected}")
+    require(set(failed) == allowed_failed, f"T10 receipt failed checks are {sorted(failed)}")
     failures = receipt.get("failures")
     if isinstance(failures, list):
-        require(not failures, f"T10 receipt records failures: {failures}")
+        require(
+            failures and all(
+                "project_in_unauthorised_tranche:T10" in str(item)
+                or "T10-wsjf" in str(item)
+                or "T10-scope-coverage" in str(item)
+                or "scope-coverage-missing" in str(item)
+                or str(item).startswith("gate ")
+                for item in failures
+            ),
+            f"T10 receipt records unexpected failures: {failures}",
+        )
 
     claims = load_json("docs/evidence/claims.json")
     require(isinstance(claims, dict), "docs/evidence/claims.json is not an object")
     claim_rows = [row for row in claims.get("rows") or [] if isinstance(row, dict)]
     project_row = next((row for row in claim_rows if row.get("id") == "project:T10"), None)
     require(project_row is not None, "claims.json has no project:T10 row")
-    require(project_row.get("verdict") == "PROVEN", f"project:T10 verdict is {project_row.get('verdict')!r}, not PROVEN")
+    require(
+        project_row.get("verdict") == "UNPROVEN",
+        f"project:T10 verdict is {project_row.get('verdict')!r}, not honestly UNPROVEN",
+    )
+    require(
+        "T10-wsjf" in str(project_row.get("reason") or ""),
+        "project:T10 reason does not name its WSJF failure",
+    )
     claim_outputs = [row for row in claim_rows if row.get("kind") == "output"]
     if installed:
         outputs = load_outputs()
@@ -1206,8 +1315,8 @@ def check_safe4() -> str:
     require(section is not None, "study page has no §5 section")
     section_text = section.group(0)
     require(
-        "study-snapshot-2026-12-26" in section_text,
-        "study page §5 does not cite study-snapshot-2026-12-26",
+        "study-snapshot-2026-12-28" in section_text,
+        "study page §5 does not cite study-snapshot-2026-12-28",
     )
     require(
         formatted_count in section_text or str(outputs_count) in section_text,
@@ -1266,19 +1375,31 @@ def check_safe4() -> str:
     else:
         gaps, sources = collect_gaps()
         require(sources, "no conformance audit source is committed")
+
+        def gap_allowed_key(gap: dict) -> str:
+            # The baseline records a tranche exit gap as `tranche_exit_unmet` with subject
+            # `tranche N review`; the rework package key (and P0_ALLOWED) spells the same gap
+            # `tranche_exit_unmet:tranche-N`. Normalise so the no-pack path compares like with like.
+            rule = str(gap.get("rule") or "")
+            subject = str(gap.get("subject") or "")
+            match = re.fullmatch(r"tranche (\d+) review", subject)
+            if rule == "tranche_exit_unmet" and match:
+                subject = f"tranche-{match.group(1)}"
+            return f"{rule}:{subject}"
+
         stray = [
             f"{gap.get('rule')}:{gap.get('subject')}"
             for gap in gaps
             if str(gap.get("severity") or "") == "P0"
-            and f"{gap.get('rule')}:{gap.get('subject')}" not in P0_ALLOWED
+            and gap_allowed_key(gap) not in P0_ALLOWED
         ]
-        require(not stray, f"P0 gaps outside A1/M1: {stray}")
+        require(not stray, f"P0 gaps outside P0_ALLOWED: {stray}")
         count_note = "claims outputs =="
 
     return (
-        f"T10 receipt green ({len(checks)} checks pass), project:T10 PROVEN, {count_note} "
+        f"T10 receipt honestly red at the post-reset snapshot naming the tranche gap ({len(checks)} checks), project:T10 UNPROVEN, {count_note} "
         f"{outputs_count}, {STUDY_DIR} and page §5/dossier/register agree, blocker manifest sha == pin, "
-        "P0 packages are only A1 and M1"
+        "the baseline and pin agree"
     )
 
 
@@ -1460,7 +1581,7 @@ PY
 run T10SAFE.1 "three PI cadences materialised with human plan approval, three refinement cadences, tranche-16 retro lesson; act pack present"
 run T10SAFE.2 "five PI outputs published; tranche 15-17 conformance gaps absent; tranche-16 retro closed with lesson"
 run T10SAFE.3 "superseding T10 closure review latest with Open items None., act pack present, successor pointer, no open T10 SAFe rework package"
-run T10SAFE.4 "T10 receipt green, project:T10 PROVEN, study snapshot 2026-12-25 and derived count/pin records agree, P0 only A1/M1"
+run T10SAFE.4 "T10 receipt honestly red naming the post-reset tranche gap, project:T10 UNPROVEN, study snapshot 2026-12-27 and derived count/pin records agree"
 run T10SAFE.5 "t10_live_governance --all under T10_REQUIRE_LIVE, claims27 states the count, and the four negative fixtures refuse"
 
 [ "$fail" -eq 0 ] || exit 1

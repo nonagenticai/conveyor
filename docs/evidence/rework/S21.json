@@ -97,10 +97,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b637-8ea1-7fee-9041-bc9eb07de78b: every value input is zero, 01a2b637-8eba-7fe7-8443-3a7cedb664eb: every value input is zero, 01a2b637-8ed7-7e0a-9cac-6333dc8f0ed7: every value input is zero, 01a2b637-8ef1-70f5-a98d-878ee47600d6: every value input is zero, 01a2b637-8f0b-708e-b8e8-a3c15d1eb213: every value input is zero, 01a2b637-8f24-7d06-b58a-ab5e94795a9b: every value input is zero, 01a2b637-8f3d-793b-8726-36ccad364cd2: every value input is zero, 01a2b637-8f56-7740-b8ed-900c7c2f4d78: every value input is zero, 01a2b637-8f70-7c66-a6a6-0f977a84be7e: every value input is zero",
       "id": "S21-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S21",
       "id": "S21-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S21 (P1)",
       "id": "S21-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -177,15 +177,15 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s21-prompt-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-21T20:41:58.858628+00:00",
-          "git_sha": "9f38514dae2516c9ba2775143f66f22aeb95dd2f"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
           "crates/actions/tests/agent_run_resolved.rs": "sha256:b28c44c49534bb76a3774c7163751458280c6715cbb98f720a04a8df48818522",
-          "crates/actions/tests/process_agent_resolved.rs": "sha256:dd732269ed8a8d406f454571a4da2a59f3ebe22faf08374fdfbea7405a7318fd",
+          "crates/actions/tests/process_agent_resolved.rs": "sha256:c380c4bb63b26d95026fa35b9542cf46ce6bbaf694d90cdfcff731dbd11f7a72",
           "crates/actions/tests/prompt_audit_executed.rs": "sha256:7a67bacd63781666ec95f6a1e0b59c3cdc22e6fc0ed8ea77a61ec168973ca7d9",
-          "crates/actions/tests/prompt_audit_identity.rs": "sha256:b9b48070e48e3eb18171614d8fb89a4d36d0b32b5da75e93746293bfe21f7cd5",
+          "crates/actions/tests/prompt_audit_identity.rs": "sha256:7c6d503a466fec4125ff23d4d43000ce90520fa06c5ddea4971fbef88f58b3c9",
           "crates/actions/tests/prompt_audits.rs": "sha256:7b744ef1a94861d1370a2e0b9b4e236710317c7cbb5fae705bc2d7fef692f5e7",
           "crates/actions/tests/prompt_compile.rs": "sha256:ef6163a175e22a021e4c6288b38cd8bc087f3ecb7715937d279f0294e600341b",
           "crates/actions/tests/prompt_identity.rs": "sha256:8c90c5e6c3ac0d729a95cdab0d2d7f6c7206289ebac4e1279bd011ef07ce5114",
@@ -238,27 +238,42 @@
     },
     {
       "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S21-project, S21-baseline, S21-charter, S21-contract, S21-review, S21-waivers, S21-pi-cadence, S21-pi-plan, S21-pi-objectives, S21-lessons, S21-wsjf, S21-demo-credits, S21-product, S21-artefact-standard, S21-rework, S21-prompt-gate",
+      "detail": "the gate check 'S21-wsjf' did not pass; the gate check 'S21-artefact-standard' did not pass; the gate check 'S21-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S21-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-8ea1-7fee-9041-bc9eb07de78b: every value input is zero, 01a2b637-8eba-7fe7-8443-3a7cedb664eb: every value input is zero, 01a2b637-8ed7-7e0a-9cac-6333dc8f0ed7: every value input is zero, 01a2b637-8ef1-70f5-a98d-878ee47600d6: every value input is zero, 01a2b637-8f0b-708e-b8e8-a3c15d1eb213: every value input is zero, 01a2b637-8f24-7d06-b58a-ab5e94795a9b: every value input is zero, 01a2b637-8f3d-793b-8726-36ccad364cd2: every value input is zero, 01a2b637-8f56-7740-b8ed-900c7c2f4d78: every value input is zero, 01a2b637-8f70-7c66-a6a6-0f977a84be7e: every value input is zero",
+    "S21-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S21",
+    "S21-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S21 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'S21-wsjf' did not pass; the gate check 'S21-artefact-standard' did not pass; the gate check 'S21-rework' did not pass"
+  ],
   "gate": "S21 is accepted when a step whose recipe requires `procedure` and whose run has none fails by name before a model call, the same recipe and the same facts compile byte-identically, changing the card changes the hash while changing an unrelated tenant's card does not, an over-budget section refuses with the measured size and never truncates, and the prompt audit can name the compiled text it audited by `(prompt_ref, prompt_sha256)`.",
-  "generated_at": "2026-12-22T21:05:04.194046+00:00",
+  "generated_at": "2026-12-28T18:53:39.326583+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S21.toml",
   "name": "Message construction",
   "project": "S21",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-21T20:41:58.858628+00:00",
-    "git_sha": "9f38514dae2516c9ba2775143f66f22aeb95dd2f",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

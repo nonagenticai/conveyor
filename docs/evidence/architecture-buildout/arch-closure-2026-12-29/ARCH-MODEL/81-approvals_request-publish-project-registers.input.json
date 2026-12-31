@@ -1,0 +1,6 @@
+{
+ "description": "Publish the ARCH-MODEL project-registers document for the project's closure package.",
+ "gate": "documents.publish",
+ "kind": "gate",
+ "target": "document/01a2c0a9-8b09-71da-8ccb-7af874136245"
+}

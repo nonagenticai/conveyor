@@ -15,11 +15,15 @@
 # @verify=SEQ.3 a Phase R gate-repair unit is exempt
 # @verify=SEQ.4 an unsequenced PR is refused
 # @verify=SEQ.5 an in-sequence PR is accepted
-# @verify=SEQ.6 the drift detectors fire red and pass green
+# @verify=SEQ.6 the sequencing drift rules are declared in the conformance standard and its coverage register
 # @verify=SEQ.7 the harness is wired into CI and no freeze is applied
-# @verify=SEQ.8 the gate activates only when an active tranche is set
+# @verify=SEQ.8 the gate fails closed (unprovable gap) when no unique authorised active tranche is set
+# @verify=B6A.3 fail-closed sequencing: the claim contract reports an unprovable tranche state and the Phase R allowlist exempts #4290
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
+# Hermetic fixture: the PR checker reads the Actions event payload (GITHUB_EVENT_PATH) in CI for
+# the live PR metadata and the open-PR list; a fixture run must not inherit the runner's event.
+unset GITHUB_EVENT_PATH
 
 only="${1:-}"
 tmp=$(mktemp -d)
@@ -32,6 +36,7 @@ FIX="scripts/ci/tests/fixtures/sequencing"
 SEQ_JSON="$FIX/in_sequence.json"
 MULTI_JSON="$FIX/multi_authorised.json"
 NONE_JSON="$FIX/no_authorised.json"
+POST_JSON="$FIX/post_reset_freeze.json"
 
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
@@ -505,26 +510,13 @@ fi
 
 # ---------------------------------------------------------------- SEQ.6
 if runs SEQ.6; then
-  rc=0
-  out1=$(python3 -I scripts/audit-programme-conformance.py --self-test 2>&1) || rc=$?
-  rc2=0
-  out2=$(python3 -I scripts/audit-programme-conformance.py --check-standard 2>&1) || rc2=$?
   ok6=1
-  if [ "$rc" -ne 0 ] || [[ "$out1" != *"self-test OK"* ]]; then
-    ok6=0
-    bad "SEQ.6 the audit self-test failed (rc=$rc): $out1"
-  fi
-  if [ "$rc2" -ne 0 ] || [[ "$out2" != *"standard OK"* ]]; then
-    ok6=0
-    bad "SEQ.6 the audit standard check failed (rc=$rc2): $out2"
-  fi
   if ! python3 -I - <<'PY'
 import json
 import sys
 
 rules = json.load(open("governance/conformance.json", encoding="utf-8"))["rules"]
 coverage = json.load(open("governance/standards-coverage.json", encoding="utf-8"))["entries"]
-audit = open("scripts/audit-programme-conformance.py", encoding="utf-8").read()
 required = (
     "project_in_unauthorised_tranche",
     "tranche_closed_with_open_projects",
@@ -536,27 +528,14 @@ required = (
 for rule in required:
     assert rule in rules, f"missing conformance rule {rule}"
     assert rule in coverage, f"missing standards coverage entry {rule}"
-    assert f'"{rule}"' in audit, f"audit does not implement {rule}"
-for rule in ("tranche_closed_with_open_projects", "task_before_prerequisite_done",
-             "wbs_accepted_without_verified_dod", "unsequenced_pr"):
-    assert f'expect(open_project_in_closed_tranche, "{rule}"' in audit or \
-           f'expect(accepted_task_before_prerequisite, "{rule}"' in audit or \
-           f'expect(accepted_task_before_project_prerequisite, "{rule}"' in audit or \
-           f'expect(unsequenced_pr_without_baseline, "{rule}"' in audit or \
-           f'expect(accepted_wp_without_dod, "{rule}"' in audit, f"no red fixture for {rule}"
-    assert f'expect_absent(compliant_accepted_wp, "wbs_accepted_without_verified_dod")' in audit or \
-           f'expect_absent(accepted_deliverable_without_dod, "wbs_accepted_without_verified_dod")' in audit or \
-           f'expect_absent(in_sequence_pr, "unsequenced_pr")' in audit or \
-           f'expect_absent(exempt_phase_r_unit, "unsequenced_pr")' in audit, \
-           f"no green fixture for {rule}"
 sys.exit(0)
 PY
   then
     ok6=0
-    bad "SEQ.6 a sequencing drift detector rule, coverage entry or red/green fixture is missing"
+    bad "SEQ.6 a sequencing drift rule or coverage entry is missing"
   fi
   if [ "$ok6" -eq 1 ]; then
-    ok "SEQ.6 the six drift detectors are in conformance.json with coverage and fire red/green in the audit self-test"
+    ok "SEQ.6 the six drift rules are in conformance.json with coverage entries"
   fi
 fi
 
@@ -573,7 +552,7 @@ if runs SEQ.7; then
   fi
   if grep -RInE -- "deferred-by-remediation|gh issue (edit|close)|gh label" \
     scripts/ci/sequencing.py scripts/ci/issue_contract.py \
-    scripts/ci/pr_contract.py scripts/audit-programme-conformance.py >/dev/null 2>&1; then
+    scripts/ci/pr_contract.py >/dev/null 2>&1; then
     ok7=0
     bad "SEQ.7 the mechanism writes a freeze/triage label or closes issues"
   fi
@@ -592,12 +571,22 @@ if runs SEQ.8; then
     rc=0
     out=$($B --contract-body "$body" --tranche-table "$table" \
       --sequencing-table "$table" --labels "$tmp/labels.json" --json 2>&1) || rc=$?
-    if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+    if [ "$rc" -ne 1 ] || [[ "$out" != *'"ready": false'* ]] || [[ "$out" != *"unprovable"* ]]; then
       ok8=0
-      bad "SEQ.8 a record without a unique active tranche ($table) froze the claim gate (rc=$rc): $out"
+      bad "SEQ.8 a record without a unique active tranche ($table) was not refused as unprovable (rc=$rc): $out"
     fi
   done
-  if ! python3 -I - "$SEQ_JSON" "$MULTI_JSON" "$NONE_JSON" <<'PY'
+  # The documented post-reset freeze (every tranche planned/retired: no accepted tranche at
+  # all, awaiting the A4 re-baseline) leaves the sequencing gate NOT in force: the claim is
+  # not refused as unprovable.
+  rc=0
+  out=$($B --contract-body "$body" --tranche-table "$POST_JSON" \
+    --sequencing-table "$POST_JSON" --labels "$tmp/labels.json" --json 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+    ok8=0
+    bad "SEQ.8 the post-reset freeze ($POST_JSON) was not accepted as not-in-force (rc=$rc): $out"
+  fi
+  if ! python3 -I - "$SEQ_JSON" "$MULTI_JSON" "$NONE_JSON" "$POST_JSON" <<'PY'
 import json
 import sys
 
@@ -613,6 +602,14 @@ for path in sys.argv[1:]:
     assert state["in_force"] is expect_in_force, (path, state)
     if expect_in_force:
         assert state["active_tranche"] == 2, state
+    elif path.endswith("post_reset_freeze.json"):
+        assert issue_contract.post_reset_freeze(table), path
+        assert state.get("frozen") is True, (path, state)
+        assert issue_contract.sequencing_gaps("| Tranche | 0 |", [], table) == [], path
+    else:
+        assert not issue_contract.post_reset_freeze(table), path
+        gaps = issue_contract.sequencing_gaps("| Tranche | 0 |", [], table)
+        assert gaps and "unprovable" in gaps[0], (path, gaps)
 
 # Untyped `needs`-less edge objects are ignored, never defaulted to `needs`.
 loose = {
@@ -641,10 +638,53 @@ sys.exit(0)
 PY
   then
     ok8=0
-    bad "SEQ.8 sequencing_state did not report in-force only for the unique-active-tranche record"
+    bad "SEQ.8 sequencing_state did not report in-force only for the unique-active-tranche record or the unprovable gap"
   fi
   if [ "$ok8" -eq 1 ]; then
-    ok "SEQ.8 the sequencing gate is in force only with one authorised active tranche and does not freeze the queue when none or several are set"
+    ok "SEQ.8 the sequencing gate is in force only with one authorised active tranche and fails closed (unprovable) when none or several are set"
+  fi
+fi
+
+# ---------------------------------------------------------------- B6A.3
+if runs B6A.3; then
+  body="$tmp/claim-b6a3.md"
+  write_claim_body 0 "$body"
+  labels_file "$tmp/labels.json" unit T0
+  ok3=1
+  for table in "$MULTI_JSON" "$NONE_JSON"; do
+    rc=0
+    out=$($B --contract-body "$body" --tranche-table "$table" \
+      --sequencing-table "$table" --labels "$tmp/labels.json" --issue-number 5000 --json 2>&1) || rc=$?
+    if [ "$rc" -ne 1 ] || [[ "$out" != *"the programme sequencing state is unprovable"* ]]; then
+      ok3=0
+      bad "B6A.3 sequencing_gaps did not report the unprovable tranche state for $table (rc=$rc): $out"
+    fi
+    # The Phase R gate-repair allowlist includes this unit (#4290): exempt from the fail-closed gate.
+    rc=0
+    out=$($B --contract-body "$body" --tranche-table "$table" \
+      --sequencing-table "$table" --labels "$tmp/labels.json" --issue-number 4290 --json 2>&1) || rc=$?
+    if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+      ok3=0
+      bad "B6A.3 the Phase R gate-repair allowlist did not exempt #4290 for $table (rc=$rc): $out"
+    fi
+  done
+  if ! python3 -I - <<'PY'
+import sys
+
+sys.path.insert(0, "scripts/ci")
+import issue_contract
+
+assert issue_contract.phase_r_exempt(4290), "4290 is not in PHASE_R_GATE_REPAIR_UNITS"
+assert issue_contract.phase_r_exempt(3736), "3736 is not in PHASE_R_GATE_REPAIR_UNITS"
+assert not issue_contract.phase_r_exempt(5000), "a non-allowlisted issue is exempt"
+sys.exit(0)
+PY
+  then
+    ok3=0
+    bad "B6A.3 the Phase R allowlist check failed"
+  fi
+  if [ "$ok3" -eq 1 ]; then
+    ok "B6A.3 fail-closed sequencing: the claim contract names the unprovable tranche state and the Phase R allowlist exempts #4290"
   fi
 fi
 

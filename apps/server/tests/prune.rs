@@ -895,7 +895,9 @@ fn the_default_schedule_set_is_the_maintenance_kinds() {
             // #2377 U2: the book campaign ticks — due is `card.start_at`, not the cron.
             "book.followup.run",
             "book.downloads.expire",
-            "book.coaching.reap"
+            "book.coaching.reap",
+            // C7 — the tranche/programme driver.
+            "tranche.advance"
         ]
     );
 }

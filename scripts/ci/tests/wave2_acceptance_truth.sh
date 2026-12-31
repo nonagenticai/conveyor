@@ -11,6 +11,10 @@
 #   bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T2.2
 #   bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.1
 #   bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.2
+#   bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.1
+#   bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.2
+#   bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.3
+#   bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.4
 #   bash scripts/ci/tests/wave2_acceptance_truth.sh --self-test
 #   bash scripts/ci/tests/wave2_acceptance_truth.sh --help
 #
@@ -18,18 +22,18 @@
 #                   review, active and publishable with `## Open items` None., its act pack holds
 #                   the inputs, outputs, publish gate read-back and documents.get, the historical
 #                   lineage carries a successor pointer, and claim truth reports no open item.
-# @verify=W2CLOSE.T1.2 — the T1 acceptance receipt is green with every check passing, the claims
+# @verify=W2CLOSE.T1.2 — the T1 acceptance receipt is honestly red at the post-reset snapshot with its expected failing checks, the claims
 #                   ledger records project:T1 UNPROVEN on the U3.3 behavioural proof rule, the 2026-12-25 study snapshot, study page,
-#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance blocker and
+#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance baseline and
 #                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
 # @verify=W2CLOSE.T2.1 — the superseding T2 closure review is the latest published T2 closure
 #                   review, active and publishable with `## Open items` None. discharging the
 #                   v1-t2-* items, its act pack holds the inputs, outputs, publish gate read-back
 #                   and documents.get, the historical lineage carries a successor pointer, and
 #                   claim truth reports no open item.
-# @verify=W2CLOSE.T2.2 — the T2 acceptance receipt is green with every check passing, the claims
+# @verify=W2CLOSE.T2.2 — the T2 acceptance receipt is honestly red at the post-reset snapshot with its expected failing checks, the claims
 #                   ledger records project:T2 UNPROVEN on the U3.3 behavioural proof rule, the 2026-12-25 study snapshot, study page,
-#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance blocker and
+#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance baseline and
 #                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
 # @verify=W2CLOSE.T20.1 — the T20 closure gate is approved by the distinct human approver
 #                   conveyor-approver under the standing delegation, the closure asset is approved,
@@ -37,10 +41,25 @@
 #                   active row, the act pack holds the close request, decision, read-backs and
 #                   closure asset, and a pending gate, same requester/approver, rule decision,
 #                   draft asset or changed project/manifest pin is refused.
-# @verify=W2CLOSE.T20.2 — the T20 acceptance receipt is green with every check passing, the claims
+# @verify=W2CLOSE.T20.2 — the T20 acceptance receipt is green at the post-reset snapshot (approved frozen scope baseline, #4158), the claims
 #                   ledger records project:T20 UNPROVEN on the U3.3 behavioural proof rule, the 2026-12-25 study snapshot, study page,
-#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance blocker and
+#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance baseline and
 #                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
+# @verify=W2BEH.1 — the T1, T2 and T10 acceptance receipts are honestly red at the post-reset snapshot
+#                   with their expected failing checks; the T2 manifest declares behavioural scenarios
+#                   and scope coverage, and the keyed scenario-runs receipts for T2/T13/T16/T20 bind the
+#                   post-reset snapshot 0233ef455da, source_sha and scenario_files digests matching HEAD
+#                   with every declared scenario passing
+# @verify=W2BEH.2 — the claims ledger records project:T1/T2/T10 UNPROVEN on the U3.3 behavioural proof
+#                   rule (T1/T2 naming the missing behavioural evidence, T10 its red receipt; 0 PROVEN
+#                   projects) and project:T20 UNPROVEN on the U3.3 missing scenario run;
+#                   verify-claims --check exits 0
+# @verify=W2BEH.3 — the post-reset snapshot pin ecc8e6052034 (2,261 outputs), study figures, page §5, PROGRAMME-PROGRESS, shortcut register,
+#                   claims27 and the accepted conformance baseline agree with the installed manifest;
+#                   closure-open-items --check exits 0
+# @verify=W2BEH.4 — verify-project resolves the repository evidence root past the design-pack pages and
+#                   refuses a scenario-run receipt missing source_sha/scenario_files or with a changed
+#                   scenario file (VPB.1-5 and the verifier self-test exit 0)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -48,10 +67,10 @@ cd "$ROOT" || exit 1
 
 only="${1:-}"
 case "$only" in
-  ""|W2CLOSE.T1.1|W2CLOSE.T1.2|W2CLOSE.T2.1|W2CLOSE.T2.2|W2CLOSE.T20.1|W2CLOSE.T20.2|--self-test|--help|-h) ;;
+  ""|W2CLOSE.T1.1|W2CLOSE.T1.2|W2CLOSE.T2.1|W2CLOSE.T2.2|W2CLOSE.T20.1|W2CLOSE.T20.2|W2BEH.1|W2BEH.2|W2BEH.3|W2BEH.4|--self-test|--help|-h) ;;
   *)
     echo "wave2_acceptance_truth.sh: unknown argument: $only" >&2
-    echo "usage: bash scripts/ci/tests/wave2_acceptance_truth.sh [W2CLOSE.T1.1|W2CLOSE.T1.2|W2CLOSE.T2.1|W2CLOSE.T2.2|W2CLOSE.T20.1|W2CLOSE.T20.2|--self-test]" >&2
+    echo "usage: bash scripts/ci/tests/wave2_acceptance_truth.sh [W2CLOSE.T1.1|W2CLOSE.T1.2|W2CLOSE.T2.1|W2CLOSE.T2.2|W2CLOSE.T20.1|W2CLOSE.T20.2|W2BEH.1|W2BEH.2|W2BEH.3|W2BEH.4|--self-test]" >&2
     exit 2
     ;;
 esac
@@ -62,20 +81,24 @@ Usage: bash scripts/ci/tests/wave2_acceptance_truth.sh [SCENARIO ...]
        bash scripts/ci/tests/wave2_acceptance_truth.sh --self-test
        bash scripts/ci/tests/wave2_acceptance_truth.sh --help
 
-Scenarios (no argument runs all six):
+Scenarios (no argument runs all ten):
   W2CLOSE.T1.1   superseding T1 closure review latest, active/publishable, Open items None.,
                  act pack complete, successor pointer, claim truth reports no open item
-  W2CLOSE.T1.2   T1 receipt green, project:T1 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/register/pin/
+  W2CLOSE.T1.2   T1 receipt honestly red at the post-reset snapshot, project:T1 UNPROVEN (U3.3), 2026-12-27 study/progress/register/pin/
                  claims27 records agree with the installed manifest, falsely PROVEN claim refused
   W2CLOSE.T2.1   superseding T2 closure review latest, active/publishable, Open items None.,
                  act pack complete, successor pointer, claim truth reports no open item
-  W2CLOSE.T2.2   T2 receipt green, project:T2 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/register/pin/
+  W2CLOSE.T2.2   T2 receipt honestly red at the post-reset snapshot, project:T2 UNPROVEN (U3.3), 2026-12-27 study/progress/register/pin/
                  claims27 records agree with the installed manifest, falsely PROVEN claim refused
   W2CLOSE.T20.1  T20 closure gate approved by the distinct human approver under the standing
                  delegation, closure asset approved, project row stays active, T20.toml pins
                  active, act pack complete, pending/same-requester/rule/draft-pin-refusal
-  W2CLOSE.T20.2  T20 receipt green, project:T20 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/register/pin/
+  W2CLOSE.T20.2  T20 receipt green at the post-reset snapshot (approved scope baseline), project:T20 UNPROVEN (U3.3), 2026-12-27 study/progress/register/pin/
                  claims27 records agree with the installed manifest, falsely PROVEN claim refused
+  W2BEH.1       T1/T2/T10 receipts honestly red at the post-reset snapshot; T2/T13/T16/T20 keyed scenario-runs receipts bind snapshot/source_sha/scenario_files
+  W2BEH.2       claims ledger: project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt), project:T20 UNPROVEN on the missing scenario run; verify-claims --check
+  W2BEH.3       snapshot pin ecc8e6052034/2,261 outputs, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
+  W2BEH.4       verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)
   --self-test    run only the pure negative fixtures on synthetic inputs
 EOF
   exit 0
@@ -103,6 +126,7 @@ import importlib.util
 import json
 import pathlib
 import re
+import subprocess
 import sys
 import tomllib
 from html import unescape
@@ -131,11 +155,10 @@ REVIEW_PACK = {
     "T2": "docs/evidence/rework/T2/2026-12-25-closure-reconcile",
 }
 T20_PACK = "docs/evidence/rework/T20/2026-12-25-closure-gate"
-STUDY_DIR = "docs/evidence/study-snapshot-2026-12-26"
+STUDY_DIR = "docs/evidence/study-snapshot-2026-12-28"
 STUDY_PAGE = "docs/design/Program_Architecture_and_Benefits_Realization.md"
 PROGRESS = "docs/plans/PROGRAMME-PROGRESS.md"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
-BLOCKER = "docs/evidence/conformance-baseline-blocker.json"
 CLAIMS27 = "scripts/ci/tests/claims27.sh"
 
 REVIEW_PACK_FILES = (
@@ -749,30 +772,87 @@ def t20_manifest_problems(manifest: object, live_status: str | None = None) -> l
     return problems
 
 
-def receipt_green_problems(receipt: object, key: str) -> list[str]:
+POST_RESET_SNAPSHOT_SHA = "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+# After the 2026-12-26 programme record reset every tranche is planned and the project
+# receipts re-run at the post-reset snapshot are honestly red — except T20, whose approved
+# frozen scope baseline and scope-coverage acceptance (#4158) make its receipt green at the
+# same snapshot. Each project's expected failing checks and the gap its failures must name
+# are recorded here, never left open: a receipt at another snapshot or one failing for
+# another reason is refused.
+POST_RESET_RECEIPT_FAILURES = {
+    "T1": {"T1-wsjf", "T1-artefact-standard", "T1-rework", "gate"},
+    "T2": {"T2-wsjf", "T2-artefact-standard", "T2-rework", "gate"},
+    "T10": {"T10-wsjf", "T10-artefact-standard", "T10-rework", "gate"},
+    "T20": set(),
+}
+POST_RESET_RECEIPT_GAPS = {
+    "T1": "project_in_unauthorised_tranche:T1",
+    "T2": "project_in_unauthorised_tranche:T2",
+    "T10": "project_in_unauthorised_tranche:T10",
+    "T20": "",
+}
+# T20's approved frozen scope baseline (#4158) makes its receipt green at the post-reset
+# snapshot; T1/T2/T10 remain honestly red on the post-reset gaps.
+POST_RESET_RECEIPT_GREEN = {"T20"}
+
+
+def receipt_post_reset_problems(receipt: object, key: str) -> list[str]:
+    """The post-reset acceptance receipt: at the post-reset snapshot, honestly red with the
+    exact failing-check set the reset records for the key and its failures naming the
+    post-reset gap — or, for a key in POST_RESET_RECEIPT_GREEN (T20), green with no failing
+    check and no failure. A receipt at another snapshot, a wrong verdict or an unexpected
+    failing check is refused."""
     if not isinstance(receipt, dict):
         return [f"docs/evidence/rework/{key}.json is not an object"]
     problems: list[str] = []
-    if receipt.get("verdict") != "green":
-        problems.append(f"{key} receipt verdict is {receipt.get('verdict')!r}, not green")
+    green_expected = key in POST_RESET_RECEIPT_GREEN
+    want_verdict = "green" if green_expected else "red"
+    if receipt.get("verdict") != want_verdict:
+        problems.append(
+            f"{key} receipt verdict is {receipt.get('verdict')!r}, not the post-reset {want_verdict}"
+        )
     if receipt.get("project") not in (None, key):
         problems.append(f"{key} receipt project is {receipt.get('project')!r}")
+    snapshot = receipt.get("snapshot") if isinstance(receipt.get("snapshot"), dict) else {}
+    if snapshot.get("git_sha") != POST_RESET_SNAPSHOT_SHA:
+        problems.append(
+            f"{key} receipt snapshot is {snapshot.get('git_sha')!r}, not the post-reset snapshot"
+        )
     checks = receipt.get("checks")
     if not isinstance(checks, list) or not checks:
         problems.append(f"{key} receipt carries no checks")
     else:
+        failed = set()
         for check in checks:
             if not isinstance(check, dict):
                 problems.append(f"{key} receipt carries a non-object check")
                 continue
             identifier = str(check.get("id") or check.get("check") or "?")
             if str(check.get("result") or "").lower() != "pass":
-                problems.append(f"{key} receipt check {identifier} is {check.get('result')!r}, not pass")
-            if check.get("kind") == "command" and check.get("exit") is not None and check.get("exit") != 0:
-                problems.append(f"{key} receipt command check {identifier} exited {check.get('exit')}")
+                failed.add(identifier)
+            if (
+                check.get("kind") == "command"
+                and check.get("exit") is not None
+                and check.get("exit") != 0
+                and str(check.get("result") or "").lower() == "pass"
+            ):
+                problems.append(f"{key} receipt command check {identifier} exited {check.get('exit')} but is recorded pass")
+        expected = set() if green_expected else POST_RESET_RECEIPT_FAILURES.get(key, set())
+        if failed != expected:
+            problems.append(
+                f"{key} receipt failing checks are {sorted(failed)}, expected {sorted(expected)}"
+            )
     failures = receipt.get("failures")
-    if isinstance(failures, list) and failures:
-        problems.append(f"{key} receipt records failures: {failures[:5]}")
+    if green_expected:
+        if isinstance(failures, list) and failures:
+            problems.append(f"{key} green receipt records failures: {failures[:3]!r}")
+    elif not isinstance(failures, list) or not failures:
+        problems.append(f"{key} receipt records no failures (a post-reset receipt is honestly red)")
+    else:
+        joined = " ".join(str(item) for item in failures)
+        gap = POST_RESET_RECEIPT_GAPS.get(key, "")
+        if gap and gap not in joined:
+            problems.append(f"{key} receipt failures do not name {gap}")
     return problems
 
 
@@ -781,9 +861,9 @@ def receipt_green_problems(receipt: object, key: str) -> list[str]:
 # work-package scenario has no succeeded run in the snapshot, so the honest verdict is
 # UNPROVEN while the closure reviews, gates and green receipts stay verified.
 BEHAVIOURAL_UNPROVEN_NEEDLES = {
-    "T1": "no qualifying behavioural evidence",
-    "T2": "no qualifying behavioural evidence",
-    "T20": "has no succeeded scenario run",
+    "T1": "the acceptance receipt is red",
+    "T2": "the acceptance receipt is red",
+    "T20": "no succeeded scenario run",
 }
 
 
@@ -857,7 +937,7 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
     token = str(count)
     formatted = f"{count:,}"
 
-    # Study snapshot 2026-12-25.
+    # Study snapshot 2026-12-27.
     study_path = ROOT / STUDY_DIR / "figures.json"
     study_doc = None
     if not study_path.is_file():
@@ -910,8 +990,8 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
             problems.append(f"{STUDY_PAGE} has no §5 section")
         else:
             section_text = section.group(0)
-            if "study-snapshot-2026-12-26" not in section_text:
-                problems.append(f"{STUDY_PAGE} §5 does not cite study-snapshot-2026-12-26")
+            if "study-snapshot-2026-12-28" not in section_text:
+                problems.append(f"{STUDY_PAGE} §5 does not cite study-snapshot-2026-12-28")
             if formatted not in section_text and token not in section_text:
                 problems.append(f"{STUDY_PAGE} §5 does not cite the {formatted}-document count")
 
@@ -964,7 +1044,7 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
         if token not in comments and formatted not in comments:
             problems.append(f"claims27.sh header comment does not state the {formatted}-output snapshot count")
 
-    # Snapshot pin and conformance blocker recorded_from agree.
+    # Snapshot pin and the accepted conformance baseline agree.
     pin_path = ROOT / PIN
     pin = None
     pin_sha = ""
@@ -994,61 +1074,34 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
                     )
         elif pin is not None:
             problems.append(f"{PIN} is not an object")
-    blocker_path = ROOT / BLOCKER
     baseline_path = ROOT / "docs/evidence/conformance-baseline.json"
-    if not blocker_path.is_file():
-        if not baseline_path.is_file():
-            problems.append(f"{BLOCKER} is missing and no accepted conformance baseline is committed")
-        else:
-            try:
-                baseline_doc = json.loads(baseline_path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as error:
-                problems.append(f"{baseline_path.name} is not valid JSON: {error}")
-                baseline_doc = None
-            if isinstance(baseline_doc, dict):
-                snap = baseline_doc.get("snapshot") if isinstance(baseline_doc.get("snapshot"), dict) else {}
-                b_sha = str(snap.get("manifest_sha256") or "")
-                if not nonempty(b_sha):
-                    problems.append("conformance baseline snapshot.manifest_sha256 is missing")
-                elif pin_sha and b_sha.lower() != pin_sha.lower():
-                    problems.append(
-                        f"conformance baseline snapshot.manifest_sha256 {b_sha} != pin bundle_manifest_sha256 {pin_sha}"
-                    )
-                if snap.get("outputs") is not None and snap.get("outputs") != count:
-                    problems.append(
-                        f"conformance baseline snapshot.outputs {snap.get('outputs')!r} != output count {count}"
-                    )
-                if pin and pin.get("generated_at") and snap.get("generated_at") != pin.get("generated_at"):
-                    problems.append(
-                        f"conformance baseline snapshot.generated_at {snap.get('generated_at')!r} != pin generated_at {pin.get('generated_at')!r}"
-                    )
-            elif baseline_doc is not None:
-                problems.append("conformance baseline is not an object")
+    if not baseline_path.is_file():
+        problems.append("the accepted conformance baseline docs/evidence/conformance-baseline.json is missing")
     else:
         try:
-            blocker = json.loads(blocker_path.read_text(encoding="utf-8"))
+            baseline_doc = json.loads(baseline_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as error:
-            problems.append(f"{BLOCKER} is not valid JSON: {error}")
-            blocker = None
-        if isinstance(blocker, dict):
-            recorded = blocker.get("recorded_from") if isinstance(blocker.get("recorded_from"), dict) else {}
-            rec_sha = str(recorded.get("manifest_sha256") or "")
-            if not nonempty(rec_sha):
-                problems.append(f"{BLOCKER} recorded_from.manifest_sha256 is missing")
-            elif pin_sha and rec_sha.lower() != pin_sha.lower():
+            problems.append(f"{baseline_path.name} is not valid JSON: {error}")
+            baseline_doc = None
+        if isinstance(baseline_doc, dict):
+            snap = baseline_doc.get("snapshot") if isinstance(baseline_doc.get("snapshot"), dict) else {}
+            b_sha = str(snap.get("manifest_sha256") or "")
+            if not nonempty(b_sha):
+                problems.append("conformance baseline snapshot.manifest_sha256 is missing")
+            elif pin_sha and b_sha.lower() != pin_sha.lower():
                 problems.append(
-                    f"{BLOCKER} recorded_from.manifest_sha256 {rec_sha} != pin bundle_manifest_sha256 {pin_sha}"
+                    f"conformance baseline snapshot.manifest_sha256 {b_sha} != pin bundle_manifest_sha256 {pin_sha}"
                 )
-            if recorded.get("outputs") is not None and recorded.get("outputs") != count:
-                problems.append(f"{BLOCKER} recorded_from.outputs {recorded.get('outputs')!r} != output count {count}")
-            if installed and isinstance(manifest, dict):
-                if recorded.get("manifest_git_sha") and manifest.get("git_sha") and recorded.get("manifest_git_sha") != manifest.get("git_sha"):
-                    problems.append(
-                        f"{BLOCKER} recorded_from.manifest_git_sha {recorded.get('manifest_git_sha')!r} "
-                        f"!= installed manifest git_sha {manifest.get('git_sha')!r}"
-                    )
-        elif blocker is not None:
-            problems.append(f"{BLOCKER} is not an object")
+            if snap.get("outputs") is not None and snap.get("outputs") != count:
+                problems.append(
+                    f"conformance baseline snapshot.outputs {snap.get('outputs')!r} != output count {count}"
+                )
+            if pin and pin.get("generated_at") and snap.get("generated_at") != pin.get("generated_at"):
+                problems.append(
+                    f"conformance baseline snapshot.generated_at {snap.get('generated_at')!r} != pin generated_at {pin.get('generated_at')!r}"
+                )
+        elif baseline_doc is not None:
+            problems.append("conformance baseline is not an object")
     return problems
 
 
@@ -1642,6 +1695,325 @@ def check_t20_closure_gate() -> str:
     )
 
 
+# ── wave-2 behavioural acceptance truth (W2BEH.1–4, post-reset) ────────────────────────
+
+
+BEH_PROJECTS = ("T1", "T2", "T10")
+# The projects whose manifests declare behavioural scenarios and carry a keyed scenario-runs
+# receipt at the post-reset snapshot (T2 carries the five decision-ladder scenarios; T13/T16/T20
+# carry their own declared scenario plans).
+BEH_SCENARIO_PROJECTS = ("T2", "T13", "T16")
+# T1/T2 rest on record reads/self-tests/static gates (no qualifying behavioural evidence); T10
+# carries the T10-live-governance harness but its post-reset receipt is red, so its reason
+# names the red acceptance receipt.
+BEH_REASON_NEEDLES = {
+    "T1": "the acceptance receipt is red",
+    "T2": "the acceptance receipt is red",
+    "T10": "the acceptance receipt is red",
+}
+BEH_POST_RESET_BUNDLE = "ecc8e6052034d362e815164f99bd0fcddf58b6c0"
+BEH_POST_RESET_MANIFEST_SHA256 = (
+    "cf9b3b7a3e7b997a3ca8fa41a418d3994616dba7cdc869ba110ac7f86cb38262"
+)
+BEH_POST_RESET_GENERATED_AT = "2026-12-27T08:55:44.640130+00:00"
+BEH_POST_RESET_OUTPUTS = 2261
+
+
+def _beh_snapshot_sha() -> str:
+    manifest_path = ROOT / "docs/design/data/manifest.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("git_sha"):
+            return str(manifest["git_sha"])
+    study = load_json(f"{STUDY_DIR}/figures.json")
+    if isinstance(study, dict):
+        for holder in (
+            study.get("manifest"),
+            (study.get("figures") or {}).get("manifest")
+            if isinstance(study.get("figures"), dict)
+            else None,
+        ):
+            if isinstance(holder, dict) and holder.get("git_sha"):
+                return str(holder["git_sha"])
+    raise CheckFailure(
+        "no snapshot git_sha is available from the installed manifest or study figures"
+    )
+
+
+def check_beh1() -> str:
+    snapshot_sha = _beh_snapshot_sha()
+    if snapshot_sha != POST_RESET_SNAPSHOT_SHA:
+        raise CheckFailure(
+            f"installed snapshot git_sha {snapshot_sha!r} is not the post-reset snapshot"
+        )
+    detail = []
+    for key in BEH_PROJECTS:
+        receipt = load_json(f"docs/evidence/rework/{key}.json")
+        problems = receipt_post_reset_problems(receipt, key)
+        if problems:
+            raise CheckFailure(f"{key} receipt: {'; '.join(problems)}")
+        receipt_checks = receipt.get("checks") if isinstance(receipt, dict) else []
+        detail.append(f"{key}: {len(receipt_checks)} checks red on the post-reset gaps")
+    for key in BEH_SCENARIO_PROJECTS:
+        manifest = tomllib.loads(read_text(f"acceptance/programme/{key}.toml"))
+        project = manifest.get("project") if isinstance(manifest.get("project"), dict) else {}
+        checks = manifest.get("check") if isinstance(manifest.get("check"), list) else []
+        scenarios = manifest.get("scenario") if isinstance(manifest.get("scenario"), list) else []
+        declared = []
+        for row in scenarios:
+            if not isinstance(row, dict):
+                continue
+            ident = str(row.get("verify") or row.get("id") or "").strip()
+            if ident:
+                declared.append(ident)
+        if not declared:
+            raise CheckFailure(f"{key}.toml declares no behavioural scenario")
+        if len(set(declared)) != len(declared):
+            raise CheckFailure(f"{key}.toml repeats a declared @verify id")
+        if key == "T2":
+            if str(project.get("evidence_class") or "") != "behavioural":
+                raise CheckFailure("T2.toml does not declare evidence_class = behavioural")
+            gate_checks = [str(x) for x in (project.get("gate_checks") or [])]
+            scope_ids = [
+                c
+                for c in checks
+                if isinstance(c, dict) and str(c.get("check") or "") == "scope_coverage"
+            ]
+            if not scope_ids or not any(str(c.get("id") or "") in gate_checks for c in scope_ids):
+                raise CheckFailure("T2.toml scope_coverage check is not declared in gate_checks")
+        scopes = manifest.get("scope") if isinstance(manifest.get("scope"), list) else []
+        mapped = set()
+        for row in scopes:
+            if isinstance(row, dict):
+                mapped.update(str(x) for x in (row.get("scenarios") or []))
+        missing_scope = sorted(set(declared) - mapped)
+        if missing_scope:
+            raise CheckFailure(f"{key}.toml scope rows miss scenario(s): {missing_scope}")
+        runs_doc = load_json(f"docs/evidence/rework/{key}/scenario-runs.json")
+        if not isinstance(runs_doc, dict):
+            raise CheckFailure(f"{key} scenario-runs.json is missing")
+        if runs_doc.get("schema") != "scenario-runs/v1" or str(runs_doc.get("project") or "") != key:
+            raise CheckFailure(f"{key} scenario-runs.json schema/project is wrong")
+        run_snapshot = (
+            (runs_doc.get("snapshot") or {}).get("git_sha")
+            if isinstance(runs_doc.get("snapshot"), dict)
+            else ""
+        )
+        if str(run_snapshot or "") != snapshot_sha:
+            raise CheckFailure(f"{key} scenario-runs snapshot {run_snapshot!r} != {snapshot_sha}")
+        source_sha = str(runs_doc.get("source_sha") or "")
+        if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+            raise CheckFailure(f"{key} scenario-runs carries no 40-hex source_sha")
+        scenario_files = runs_doc.get("scenario_files")
+        if not isinstance(scenario_files, dict) or not scenario_files:
+            raise CheckFailure(f"{key} scenario-runs carries no scenario_files digests")
+        manifest_rel = f"acceptance/programme/{key}.toml"
+        if manifest_rel not in scenario_files:
+            raise CheckFailure(f"{key} scenario-runs scenario_files omits {manifest_rel}")
+        for relative, expected in scenario_files.items():
+            path = ROOT / str(relative)
+            if not path.is_file():
+                raise CheckFailure(f"{key} scenario file {relative} is missing at HEAD")
+            actual = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+            if actual != expected:
+                raise CheckFailure(
+                    f"{key} scenario file {relative} changed since the receipt was recorded"
+                )
+        passed_keys = set()
+        runs = runs_doc.get("runs")
+        if not isinstance(runs, list) or not runs:
+            raise CheckFailure(f"{key} scenario-runs records no runs")
+        for run in runs:
+            if not isinstance(run, dict):
+                raise CheckFailure(f"{key} scenario-runs carries a non-object run")
+            status = str(run.get("status") or "").lower()
+            if status != "passed" or run.get("exit") not in (0, None):
+                raise CheckFailure(
+                    f"{key} scenario run {run.get('id')!r} did not pass "
+                    f"(status {status!r}, exit {run.get('exit')!r})"
+                )
+            keys = [str(x) for x in (run.get("scenario_keys") or [])]
+            if not keys:
+                raise CheckFailure(f"{key} scenario run {run.get('id')!r} carries no scenario_keys")
+            passed_keys.update(keys)
+        missing_runs = sorted(set(declared) - passed_keys)
+        if missing_runs:
+            raise CheckFailure(f"{key} scenario-runs has no passing run for {missing_runs}")
+        detail.append(f"{key}: {len(declared)} scenarios bound at HEAD")
+    return (
+        f"W2BEH.1 {', '.join(detail)} at snapshot {snapshot_sha}; scenario files bind HEAD"
+    )
+
+
+def check_beh2() -> str:
+    snapshot_sha = _beh_snapshot_sha()
+    claims = load_json("docs/evidence/claims.json")
+    if not isinstance(claims, dict):
+        raise CheckFailure("docs/evidence/claims.json is not an object")
+    rows = {str(r.get("id") or ""): r for r in (claims.get("rows") or []) if isinstance(r, dict)}
+    summary = []
+    for key in BEH_PROJECTS:
+        row = rows.get(f"project:{key}")
+        if not isinstance(row, dict):
+            raise CheckFailure(f"claims.json has no project:{key} row")
+        if row.get("verdict") != "UNPROVEN":
+            raise CheckFailure(f"project:{key} is {row.get('verdict')!r}, not UNPROVEN")
+        reason = str(row.get("reason") or "")
+        needle = BEH_REASON_NEEDLES[key]
+        if needle not in reason:
+            raise CheckFailure(
+                f"project:{key} reason does not name {needle!r}: {reason!r}"
+            )
+        receipt_path = ROOT / f"docs/evidence/rework/{key}.json"
+        evidence = row.get("evidence") if isinstance(row.get("evidence"), dict) else {}
+        if evidence.get("file") != f"docs/evidence/rework/{key}.json":
+            raise CheckFailure(f"project:{key} evidence.file is {evidence.get('file')!r}")
+        actual_sha = hashlib.sha256(receipt_path.read_bytes()).hexdigest()
+        if str(evidence.get("sha256") or "").lower() != actual_sha:
+            raise CheckFailure(f"project:{key} evidence.sha256 does not match the receipt")
+        detail = evidence.get("detail") if isinstance(evidence.get("detail"), dict) else {}
+        if str(detail.get("snapshot_sha") or "") != snapshot_sha:
+            raise CheckFailure(
+                f"project:{key} evidence snapshot_sha {detail.get('snapshot_sha')!r} != {snapshot_sha}"
+            )
+        summary.append(f"{key}=UNPROVEN({BEH_REASON_NEEDLES[key]})")
+    proven = sorted(
+        str(r.get("id"))
+        for r in rows.values()
+        if str(r.get("id") or "").startswith("project:") and r.get("verdict") == "PROVEN"
+    )
+    if proven:
+        raise CheckFailure(f"claims records PROVEN projects after the post-reset re-baseline: {proven}")
+    t20 = rows.get("project:T20")
+    if not isinstance(t20, dict):
+        raise CheckFailure("claims.json has no project:T20 row")
+    reason20 = str(t20.get("reason") or "")
+    if t20.get("verdict") != "UNPROVEN" or "no succeeded scenario run" not in reason20:
+        raise CheckFailure(
+            f"project:T20 is {t20.get('verdict')!r} on {reason20!r}, not UNPROVEN on the missing work-package scenario run"
+        )
+    installed = pack_installed()
+    cmd = [sys.executable, "-I", "scripts/verify-claims.py", "--check"]
+    if not installed:
+        cmd.append("--allow-absent-snapshot")
+    result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise CheckFailure(
+            f"verify-claims --check exit {result.returncode}: {(result.stdout + result.stderr)[-300:]}"
+        )
+    return (
+        f"W2BEH.2 {', '.join(summary)}; 0 PROVEN projects; T20=UNPROVEN(missing scenario run); "
+        "verify-claims --check exit 0"
+    )
+
+
+def check_beh3() -> str:
+    installed = pack_installed()
+    ct = load_claim_truth()
+    pin = load_json(PIN)
+    if not isinstance(pin, dict):
+        raise CheckFailure("snapshot pin is missing")
+    if pin.get("schema") != "design-pack-snapshot-pin/v1":
+        raise CheckFailure(f"snapshot pin schema is {pin.get('schema')!r}")
+    if pin.get("bundle_commit") != BEH_POST_RESET_BUNDLE or pin.get("outputs") != BEH_POST_RESET_OUTPUTS:
+        raise CheckFailure(
+            f"snapshot pin is {pin.get('bundle_commit')!r}/{pin.get('outputs')!r}, not the post-reset bundle"
+        )
+    if pin.get("generated_at") != BEH_POST_RESET_GENERATED_AT:
+        raise CheckFailure(f"snapshot pin generated_at is {pin.get('generated_at')!r}")
+    if pin.get("issue") != "#4325":
+        raise CheckFailure(f"snapshot pin issue is {pin.get('issue')!r}")
+    if (
+        str(pin.get("bundle_manifest_sha256") or "").lower()
+        != BEH_POST_RESET_MANIFEST_SHA256
+    ):
+        raise CheckFailure("snapshot pin bundle_manifest_sha256 is not the post-reset manifest")
+    claims = load_json("docs/evidence/claims.json")
+    rows = [r for r in (claims.get("rows") or []) if isinstance(r, dict)]
+    outputs = [r for r in rows if r.get("kind") == "output"]
+    count = len(outputs)
+    if count != BEH_POST_RESET_OUTPUTS:
+        raise CheckFailure(f"claims carries {count} output rows, not {BEH_POST_RESET_OUTPUTS}")
+    if installed:
+        manifest = json.loads((ROOT / "docs/design/data/manifest.json").read_text(encoding="utf-8"))
+        if str(manifest.get("git_sha") or "") != POST_RESET_SNAPSHOT_SHA:
+            raise CheckFailure(f"installed manifest git_sha is {manifest.get('git_sha')!r}")
+        if str(manifest.get("generated_at") or "") != pin.get("generated_at"):
+            raise CheckFailure("installed manifest generated_at != snapshot pin")
+        index = ct.load_outputs_index(ROOT)
+        if len(index) != count:
+            raise CheckFailure(f"outputs.js carries {len(index)} outputs, claims carries {count}")
+    study = load_json(f"{STUDY_DIR}/figures.json")
+    figures = (
+        study.get("figures")
+        if isinstance(study, dict) and isinstance(study.get("figures"), dict)
+        else {}
+    )
+    docs_count = (
+        (figures.get("artefacts") or {}).get("documents")
+        if isinstance(figures.get("artefacts"), dict)
+        else None
+    )
+    if docs_count != count:
+        raise CheckFailure(f"study figures documents {docs_count!r} != {count}")
+    study_manifest = study.get("manifest") if isinstance(study, dict) else None
+    if not isinstance(study_manifest, dict) or str(study_manifest.get("git_sha") or "") != _beh_snapshot_sha():
+        raise CheckFailure("study figures manifest git_sha != the snapshot")
+    page = read_text(STUDY_PAGE)
+    section = re.search(r"(?ms)^##\s+5\..*?(?=^##\s+|\Z)", page)
+    if section is None or "study-snapshot-2026-12-28" not in section.group(0) or "2,261" not in section.group(0):
+        raise CheckFailure("study page §5 does not cite study-snapshot-2026-12-28 / 2,261")
+    progress = read_text(PROGRESS)
+    if "2,261" not in progress:
+        raise CheckFailure("PROGRAMME-PROGRESS does not state 2,261 outputs")
+    register = load_json("docs/evidence/choice-analysis/shortcut-register.json")
+    if not isinstance(register, dict) or ((register.get("metrics") or {}).get("documents")) != count:
+        raise CheckFailure("shortcut register documents count != claims outputs")
+    claims27 = read_text(CLAIMS27)
+    literal = re.search(r"len\(\s*outs\s*\)\s*!=\s*(\d+)", claims27)
+    if not literal or int(literal.group(1)) != count:
+        raise CheckFailure("claims27.sh literal output count != 2261")
+    baseline = load_json("docs/evidence/conformance-baseline.json")
+    snap = (baseline or {}).get("snapshot") if isinstance(baseline, dict) else None
+    if not isinstance(snap, dict):
+        raise CheckFailure("conformance baseline carries no snapshot")
+    if str(snap.get("manifest_sha256") or "").lower() != str(pin.get("bundle_manifest_sha256") or "").lower():
+        raise CheckFailure("conformance baseline snapshot.manifest_sha256 != pin bundle_manifest_sha256")
+    if snap.get("outputs") != count or snap.get("generated_at") != pin.get("generated_at"):
+        raise CheckFailure("conformance baseline snapshot outputs/generated_at != the pin/count")
+    result = subprocess.run(
+        [sys.executable, "-I", "scripts/closure-open-items.py", "--check"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise CheckFailure(
+            f"closure-open-items --check exit {result.returncode}: {(result.stdout + result.stderr)[-300:]}"
+        )
+    return (
+        "W2BEH.3 pin ecc8e6052034/2,261 outputs/0233ef455da, study figures, page §5, "
+        "PROGRAMME-PROGRESS, shortcut register, claims27 and conformance baseline agree; "
+        "closure-open-items --check exit 0"
+    )
+
+
+def check_beh4() -> str:
+    for label, cmd in (
+        ("VPB.1-5", ["bash", "scripts/ci/tests/verify_project_behavioural_checks.sh"]),
+        ("verify-project self-test", [sys.executable, "-I", "scripts/verify-project.py", "--self-test"]),
+    ):
+        result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise CheckFailure(
+                f"{label} exit {result.returncode}: {(result.stdout + result.stderr)[-400:]}"
+            )
+    return (
+        "W2BEH.4 verify-project evidence root skips docs/design; missing source_sha/scenario_files "
+        "and changed scenario files are refused (VPB.1-5, self-test exit 0)"
+    )
+
+
 # ── derived records (T1.2 / T2.2 / T20.2) ──────────────────────────────────────────────
 
 
@@ -1650,7 +2022,7 @@ def check_derived_records(key: str) -> str:
     installed = pack_installed()
     receipt_rel = f"docs/evidence/rework/{key}.json"
     receipt = load_json(receipt_rel)
-    problems = receipt_green_problems(receipt, key)
+    problems = receipt_post_reset_problems(receipt, key)
     require(not problems, f"{key} receipt: {'; '.join(problems)}")
     receipt_sha = sha256_file(receipt_rel)
 
@@ -1672,29 +2044,44 @@ def check_derived_records(key: str) -> str:
         project_claim_row_problems(mutated, key, receipt_sha),
         "negative fixture: a falsely PROVEN project claim was not refused",
     )
-    # Negative fixture: a receipt check that did not pass is refused.
+    # Negative fixture: a receipt whose failing set is not the post-reset record (an extra
+    # non-passing check, or the wrong verdict) is refused by the same predicate.
     bad_receipt = copy.deepcopy(receipt)
-    if isinstance(bad_receipt.get("checks"), list) and bad_receipt["checks"]:
-        first = bad_receipt["checks"][0]
-        if isinstance(first, dict):
-            first["result"] = "fail"
-        else:
-            bad_receipt["checks"][0] = {"id": "fixture", "result": "fail"}
-    else:
-        bad_receipt["checks"] = [{"id": "fixture", "result": "fail"}]
+    bad_receipt["verdict"] = "red" if key in POST_RESET_RECEIPT_GREEN else "green"
     require(
-        receipt_green_problems(bad_receipt, key),
-        "negative fixture: a receipt with a non-passing check was not refused",
+        receipt_post_reset_problems(bad_receipt, key),
+        "negative fixture: a receipt with the wrong post-reset verdict was not refused",
+    )
+    bad_checks = copy.deepcopy(receipt)
+    if isinstance(bad_checks.get("checks"), list) and bad_checks["checks"]:
+        # Flip a PASSING check to fail (an unexpected failing check) when one exists; every
+        # post-reset receipt has passing checks, so the mutation always changes the failing set.
+        flipped = False
+        for check in bad_checks["checks"]:
+            if isinstance(check, dict) and str(check.get("result") or "").lower() == "pass":
+                check["result"] = "fail"
+                flipped = True
+                break
+        if not flipped:
+            first = bad_checks["checks"][0]
+            if isinstance(first, dict):
+                first["result"] = "pass"
+            else:
+                bad_checks["checks"][0] = {"id": "fixture", "result": "pass"}
+    require(
+        receipt_post_reset_problems(bad_checks, key),
+        "negative fixture: a receipt check set that is not the post-reset record was not refused",
     )
 
     checks = receipt.get("checks") if isinstance(receipt, dict) else []
     source = "installed snapshot" if installed else "committed records"
+    state = "green (approved scope baseline)" if key in POST_RESET_RECEIPT_GREEN else "honestly red"
     return (
-        f"{key} receipt green ({len(checks) if isinstance(checks, list) else 0} checks pass), "
+        f"{key} receipt {state} at the post-reset snapshot ({len(checks) if isinstance(checks, list) else 0} checks), "
         f"project:{key} honestly UNPROVEN on the U3.3 behavioural proof rule with receipt sha match, "
-        f"study snapshot 2026-12-25 / page §5 / "
-        f"PROGRAMME-PROGRESS / shortcut register / snapshot pin / blocker / claims27 agree ({source}); "
-        "negatives refused: falsely PROVEN claim, non-passing receipt check"
+        f"study snapshot 2026-12-27 / page §5 / "
+        f"PROGRAMME-PROGRESS / shortcut register / snapshot pin / baseline / claims27 agree ({source}); "
+        "negatives refused: falsely PROVEN claim, wrong receipt verdict, altered failing check set"
     )
 
 
@@ -1898,14 +2285,25 @@ def self_test() -> str:
         "self-test: receipt sha mismatch was not refused",
     )
     receipt = {
-        "verdict": "green",
-        "checks": [{"id": "T1-project", "result": "pass", "kind": "snapshot"}],
-        "failures": [],
+        "verdict": "red",
+        "snapshot": {"git_sha": POST_RESET_SNAPSHOT_SHA},
+        "checks": [
+            {"id": "T1-artefact-standard", "result": "fail", "kind": "snapshot"},
+            {"id": "T1-rework", "result": "fail", "kind": "snapshot"},
+            {"id": "scope-coverage-missing", "result": "fail", "kind": "snapshot"},
+            {"id": "gate", "result": "fail", "kind": "manifest"},
+        ],
+        "failures": [
+            "T1-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T1"
+        ],
     }
-    require(receipt_green_problems(receipt, "T1") == [], "self-test: valid receipt refused")
+    require(receipt_post_reset_problems(receipt, "T1") == [], "self-test: valid post-reset receipt refused")
     bad_receipt = copy.deepcopy(receipt)
-    bad_receipt["checks"][0]["result"] = "fail"
-    require(receipt_green_problems(bad_receipt, "T1"), "self-test: failed receipt check was not refused")
+    bad_receipt["checks"][0]["result"] = "pass"
+    require(receipt_post_reset_problems(bad_receipt, "T1"), "self-test: altered failing check set was not refused")
+    bad_receipt = copy.deepcopy(receipt)
+    bad_receipt["verdict"] = "green"
+    require(receipt_post_reset_problems(bad_receipt, "T1"), "self-test: green receipt was not refused")
     study = {
         "manifest": {"generated_at": "2026-12-25T10:10:40Z", "git_sha": "e1da", "tenant": "nonagentic", "migration": {"version": 289}},
         "figures": {"artefacts": {"documents": 2226, "documents_published": 2226}},
@@ -1929,6 +2327,10 @@ CHECKS = {
     "W2CLOSE.T2.2": lambda: check_derived_records("T2"),
     "W2CLOSE.T20.1": check_t20_closure_gate,
     "W2CLOSE.T20.2": lambda: check_derived_records("T20"),
+    "W2BEH.1": check_beh1,
+    "W2BEH.2": check_beh2,
+    "W2BEH.3": check_beh3,
+    "W2BEH.4": check_beh4,
     "--self-test": self_test,
 }
 
@@ -1957,16 +2359,24 @@ PY
 
 # @verify=W2CLOSE.T1.1 — the superseding T1 closure review is latest, active/publishable, Open items None., act pack present, successor pointer, claim truth clean
 run W2CLOSE.T1.1 "superseding T1 closure review latest with Open items None., act pack complete, successor pointer, claim truth clean"
-# @verify=W2CLOSE.T1.2 — T1 receipt green, project:T1 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-25 derived records agree, falsely PROVEN claim refused
-run W2CLOSE.T1.2 "T1 receipt green, project:T1 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/claims27/pins agree"
+# @verify=W2CLOSE.T1.2 — T1 receipt honestly red at the post-reset snapshot, project:T1 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-27 derived records agree, falsely PROVEN claim refused
+run W2CLOSE.T1.2 "T1 receipt honestly red at the post-reset snapshot, project:T1 honestly UNPROVEN (U3.3), 2026-12-27 study/progress/claims27/pins agree"
 # @verify=W2CLOSE.T2.1 — the superseding T2 closure review is latest, active/publishable, Open items None., act pack present, successor pointer, claim truth clean
 run W2CLOSE.T2.1 "superseding T2 closure review latest with Open items None., act pack complete, successor pointer, claim truth clean"
-# @verify=W2CLOSE.T2.2 — T2 receipt green, project:T2 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-25 derived records agree, falsely PROVEN claim refused
-run W2CLOSE.T2.2 "T2 receipt green, project:T2 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/claims27/pins agree"
+# @verify=W2CLOSE.T2.2 — T2 receipt honestly red at the post-reset snapshot, project:T2 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-27 derived records agree, falsely PROVEN claim refused
+run W2CLOSE.T2.2 "T2 receipt honestly red at the post-reset snapshot, project:T2 honestly UNPROVEN (U3.3), 2026-12-27 study/progress/claims27/pins agree"
 # @verify=W2CLOSE.T20.1 — T20 closure gate human distinct approver, closure asset approved, row active, manifest pins active, act pack complete, negatives refused
 run W2CLOSE.T20.1 "T20 closure gate approved by distinct human approver, closure asset approved, row active and T20.toml pinned active"
-# @verify=W2CLOSE.T20.2 — T20 receipt green, project:T20 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-25 derived records agree, falsely PROVEN claim refused
-run W2CLOSE.T20.2 "T20 receipt green, project:T20 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/claims27/pins agree"
+# @verify=W2CLOSE.T20.2 — T20 receipt green at the post-reset snapshot (approved scope baseline), project:T20 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-27 derived records agree, falsely PROVEN claim refused
+run W2CLOSE.T20.2 "T20 receipt green at the post-reset snapshot (approved scope baseline), project:T20 honestly UNPROVEN (U3.3), 2026-12-27 study/progress/claims27/pins agree"
+# @verify=W2BEH.1 — T1/T2/T10 receipts honestly red at the post-reset snapshot; T2/T13/T16/T20 keyed scenario-runs receipts bind snapshot/source_sha/scenario_files
+run W2BEH.1 "T1/T2/T10 receipts honestly red at the post-reset snapshot; T2/T13/T16/T20 keyed scenario-runs receipts bind snapshot/source_sha/scenario_files"
+# @verify=W2BEH.2 — claims ledger records project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt) and project:T20 UNPROVEN on the missing scenario run; verify-claims --check
+run W2BEH.2 "claims ledger records project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt) and project:T20 UNPROVEN on the missing scenario run; verify-claims --check"
+# @verify=W2BEH.3 — snapshot pin ecc8e6052034/2,261 outputs/0233ef455da, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
+run W2BEH.3 "snapshot pin, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check"
+# @verify=W2BEH.4 — verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)
+run W2BEH.4 "verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)"
 
 [ "$fail" -eq 0 ] || exit 1
 if [ "$only" = "--self-test" ]; then

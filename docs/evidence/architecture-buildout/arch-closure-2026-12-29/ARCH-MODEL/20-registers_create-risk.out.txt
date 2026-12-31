@@ -1,0 +1,45 @@
+{
+ "action_owner_job_id": null,
+ "baseline_ref": null,
+ "body": "The ARCH-MODEL T0 work packages are accepted on the merged PR #4338 evidence; the programme-level closure gate needs tranche 0 authorised (U2 reset) and the tranche-0 exit gate needs every tranche-0 member receipt green. The project keeps this risk open and mitigates it by recording each acceptance with its typed evidence at the merge SHA.",
+ "category": null,
+ "change_item_id": null,
+ "code": "ARCH-MODEL-R1",
+ "created_at": "2026-12-29T06:47:07.575486Z",
+ "expected_value": null,
+ "id": "01a2c08d-7cea-74a6-97fd-41cfd3ad2fd4",
+ "impact": 3,
+ "impact_after": null,
+ "kind": "risk",
+ "lessons": null,
+ "links": {
+  "cards": [],
+  "decisions": [],
+  "requirements": [
+   "RQ-02"
+  ]
+ },
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "owner_job_id": null,
+ "probability": "medium",
+ "probability_after": null,
+ "programme_id": null,
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "proximity_on": null,
+ "raised_by_job_id": null,
+ "raised_on": null,
+ "residual_note": null,
+ "resolution": null,
+ "resolved_on": null,
+ "response": null,
+ "response_category": null,
+ "review_at": "2027-01-15",
+ "severity": "medium",
+ "status": "open",
+ "title": "ARCH-MODEL T0 delivery risk: the WBS work packages wait on the merged PR and the closure gate on tranche 0 authorisation",
+ "updated_at": "2026-12-29T06:47:07.575486Z",
+ "version": 1
+}
+---ERR---
