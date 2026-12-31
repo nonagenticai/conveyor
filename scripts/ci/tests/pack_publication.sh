@@ -559,10 +559,12 @@ def merge_run(box):
         scripts.append(re.sub(r"(?m)^ {10}", "", step.split("        run: |\n", 1)[1]))
     bundle = pack(rule=None)  # like the packs of today
     bundle["data"]["work.json"]["cards"][1]["note"] = f"Written with {NAME}"
+    bundle["data"]["snapshot.js"] = script_file(bundle)
     commit = box.commit(bundle)
     box.git("push", "-q", "-f", "origin", f"{commit}:{STAGED}")
     live = copy.deepcopy(bundle)
     renew(live)
+    live["data"]["snapshot.js"] = script_file(live, rework={"rows": []})
     live["data"]["coverage.json"] = {"made": "from source"}
     box.publish(live)
     before = sh("git", "-C", str(box.origin), "for-each-ref")
@@ -608,15 +610,20 @@ def merge_run(box):
     assert sh("git", "-C", str(box.origin), "for-each-ref") == before, "the check changed a ref"
 
 
+def script_file(content, **more):
+    """The copy of the data in a script; it has the time of the bundle once, at the top."""
+    half = dict(content["data"]["artefacts.json"])
+    script = {"schema": 1, "generated_at": half.pop("generated_at"), "artefacts": half, **more}
+    return "window.PACK = " + json.dumps(script) + ";\n"
+
+
 def nothing_new(box):
     bundle = pack(rule=None)
-    script = {"schema": 1, "artefacts": bundle["data"]["artefacts.json"]}
-    bundle["data"]["snapshot.js"] = "window.PACK = " + json.dumps(script) + ";\n"
+    bundle["data"]["snapshot.js"] = script_file(bundle)
     live = copy.deepcopy(bundle)
     live["data"]["coverage.json"] = {"made": "from source, with a new text"}
     renew(live)
-    script = {"schema": 1, "artefacts": live["data"]["artefacts.json"], "rework": {"rows": []}}
-    live["data"]["snapshot.js"] = "window.PACK = " + json.dumps(script) + ";\n"
+    live["data"]["snapshot.js"] = script_file(live, rework={"rows": []})
     live["docs"]["standards.html"] = "<p>rendered from source</p>\n"
     box.publish(live)
     passed(box.check(bundle, names=False), "nothing new to scan")

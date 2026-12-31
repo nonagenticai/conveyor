@@ -468,6 +468,8 @@ def same_bundle(old: dict[str, bytes], new: dict[str, bytes]) -> bool:
 
     if export(old) != export(new):
         return False
+    half = content("artefacts.json", new.get(DATA + "artefacts.json"))
+    stamp = half.get("generated_at") if isinstance(half, dict) else None
     for name, raw in owned(new).items():
         published = old.get(DATA + name)
         if published == raw:
@@ -487,7 +489,7 @@ def same_bundle(old: dict[str, bytes], new: dict[str, bytes]) -> bool:
             if not isinstance(before, dict) or not isinstance(after, dict):
                 return False
         assets = before.pop("governed_assets", None), after.pop("governed_assets", None)
-        if before != after or not same_assets(*assets, after.get("generated_at")):
+        if before != after or not same_assets(*assets, stamp):
             return False
     pages = [path for path in new if path.startswith(DOCS)]
     return all(old.get(path) == new[path] for path in pages) and set(filter(is_page, old)) == set(
