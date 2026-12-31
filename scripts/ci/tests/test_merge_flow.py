@@ -930,7 +930,8 @@ def scenario_mqtoken_5(tmp: Path) -> None:
     assert sorted(perms) == [("contents", "write"), ("pull-requests", "write")], \
         f"the App token is not scoped to contents and pull-requests write only: {perms}"
 
-    sweep = [s for s in steps if any("merge_flow.py" in line for line in s)]
+    sweep = [s for s in steps
+             if any("python3 scripts/ci/merge_flow.py" in line for line in s)]
     assert len(sweep) == 1, "expected one sweep step running merge_flow.py"
     sweep_text = "\n".join(sweep[0])
     holders = [line for line in lines
