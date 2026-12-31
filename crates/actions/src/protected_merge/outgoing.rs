@@ -354,6 +354,8 @@ fn route_at(
     };
     let rest: Vec<&str> = lower[skip..].iter().map(String::as_str).collect();
     let written = |branches, path| Kind::Branch { branches, path };
+    // A branch or a file, as GitHub reads it: a caller's `a/b` can arrive as `a%2Fb`.
+    let named_from = |at: usize| segments(&decoded(&words[at..].join("/"))).join("/");
     let kind = match rest.as_slice() {
         ["pulls", number, "merge"] => match &repo {
             Some(_) => Kind::Pull {
@@ -370,7 +372,7 @@ fn route_at(
                 None,
             )
         }
-        ["git", "refs", "heads", _, ..] => written(vec![words[skip + 3..].join("/")], None),
+        ["git", "refs", "heads", _, ..] => written(vec![named_from(skip + 3)], None),
         ["contents", _, ..] => {
             let named = query
                 .iter()
@@ -382,7 +384,7 @@ fn route_at(
                 .map(|branch| branch.strip_prefix("refs/heads/").unwrap_or(branch))
                 .map(str::to_owned)
                 .collect();
-            written(named, Some(words[skip + 1..].join("/")))
+            written(named, Some(named_from(skip + 1)))
         }
         _ => return None,
     };

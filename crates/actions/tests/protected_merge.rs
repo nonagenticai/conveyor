@@ -923,12 +923,40 @@ async fn a_merge_without_a_checked_head_is_refused_by_name() {
             json!({}),
             "migrations/9.sql",
         ),
+        (
+            "PUT",
+            "/repos/acme/site/contents/migr%61tions/9.sql",
+            json!({}),
+            "contents",
+        ),
+        (
+            "PATCH",
+            "/repos/acme/site/git/refs/heads/m%61in",
+            json!({}),
+            "refs/heads",
+        ),
     ];
     for (method, path, input, name) in &refused {
         f.point_widgets(method, path, &[], MEMBERS).await;
         let answer = f.call(ALICE, "widgets.list", input.clone()).await;
         f.expect_protected(&answer, &[*name]);
     }
+    // A caller's file name fills one segment of the address, so its slashes arrive encoded.
+    f.point_widgets(
+        "PUT",
+        "/repos/acme/site/contents/{file}",
+        &["file"],
+        &["branch"],
+    )
+    .await;
+    let write = |file: &str| json!({"file": file});
+    let answer = f
+        .call(ALICE, "widgets.list", write("migrations/9.sql"))
+        .await;
+    f.expect_protected(&answer, &["contents"]);
+    let (status, body) = f.call(ALICE, "widgets.list", write("guides/a.md")).await;
+    assert_eq!(status, 200, "an unprotected file: {body}");
+    assert_eq!(f.stub.take_writes().len(), 1);
     assert_eq!(f.stub.reads(), 0, "GitHub was not asked");
 
     // Reads, lane work, unprotected files and other repositories are left alone.
