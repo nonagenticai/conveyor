@@ -60,10 +60,10 @@ mod metrics;
 mod metrics_families;
 #[path = "metrics_refusal.rs"]
 mod metrics_refusal;
-#[path = "paid_addon.rs"]
-mod paid_addon;
 #[path = "migrations.rs"]
 mod migrations;
+#[path = "paid_addon.rs"]
+mod paid_addon;
 #[path = "plan_entitlements.rs"]
 mod plan_entitlements;
 #[path = "provision_bdd_playwright.rs"]

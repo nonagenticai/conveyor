@@ -78,9 +78,7 @@ async fn post_introspect(app: Router, raw: &str) -> (StatusCode, Value) {
         .oneshot(
             axum::http::Request::post("/license/introspect")
                 .header("content-type", "application/json")
-                .body(axum::body::Body::from(
-                    json!({"token": raw}).to_string(),
-                ))
+                .body(axum::body::Body::from(json!({"token": raw}).to_string()))
                 .expect("request"),
         )
         .await
@@ -89,7 +87,10 @@ async fn post_introspect(app: Router, raw: &str) -> (StatusCode, Value) {
     let bytes = axum::body::to_bytes(response.into_body(), 256 * 1024)
         .await
         .expect("body");
-    (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
 }
 
 async fn applied(pool: &PgPool) -> i64 {
@@ -255,7 +256,15 @@ async fn seeded_through_0008() -> common::TestDb {
 async fn plan_state(
     pool: &PgPool,
     id: Uuid,
-) -> (String, Option<i32>, Option<i32>, i32, i32, bool, Vec<String>) {
+) -> (
+    String,
+    Option<i32>,
+    Option<i32>,
+    i32,
+    i32,
+    bool,
+    Vec<String>,
+) {
     sqlx::query_as(
         "SELECT code, token_budget_monthly, quota_monthly, rate_limit_rpm, rate_limit_burst,
                 revoked, entitlements
@@ -600,11 +609,10 @@ impl Stub {
 }
 
 fn record(stub: &Stub, method: &'static str, path: &'static str, body: Option<Value>) {
-    stub.calls.lock().expect("stub lock").push(Call {
-        method,
-        path,
-        body,
-    });
+    stub.calls
+        .lock()
+        .expect("stub lock")
+        .push(Call { method, path, body });
 }
 
 async fn budget_push(AxumState(stub): AxumState<Stub>, Json(body): Json<Value>) -> StatusCode {
@@ -617,10 +625,7 @@ async fn quota_push(AxumState(stub): AxumState<Stub>, Json(body): Json<Value>) -
     StatusCode::CREATED
 }
 
-async fn budget_list(
-    AxumState(stub): AxumState<Stub>,
-    Path(_tenant): Path<String>,
-) -> Json<Value> {
+async fn budget_list(AxumState(stub): AxumState<Stub>, Path(_tenant): Path<String>) -> Json<Value> {
     record(&stub, "GET", "/api/budget/list", None);
     let rows = stub.budget_rows.lock().expect("stub lock").clone();
     Json(json!({"data": rows}))

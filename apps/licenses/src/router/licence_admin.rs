@@ -1138,12 +1138,7 @@ async fn push_effective_budget(
             let authorization = metering.authorization().await;
             applied = applied
                 && metering
-                    .push_paid_only_budget(
-                        license_id,
-                        tenant,
-                        addon_cap,
-                        authorization.as_deref(),
-                    )
+                    .push_paid_only_budget(license_id, tenant, addon_cap, authorization.as_deref())
                     .await;
         }
         Ok(None) => {}
