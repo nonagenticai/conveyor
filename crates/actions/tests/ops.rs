@@ -576,6 +576,67 @@ async fn an_incident_resolves_with_a_linked_postmortem() {
     assert_eq!(status, 409, "{body}");
 }
 
+/// `@verify=COACHHO.46` — writing a postmortem does not start work on a card a person said no to: the
+/// write is refused with that reason and nothing is stored.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_postmortem_does_not_start_a_held_card() {
+    let _env = env_lock().await;
+    let (pg, running, seeded, board, lane) = fixture().await;
+    let (base, _patches) = stub_api().await;
+    support::set_env("OPS_API_URL", &base);
+    support::set_env("OPS_TOKEN", "test-token");
+    publish_kata(&running).await;
+    let runbook = publish_runbook(&running, "ops.test.crash_loop").await;
+    let incident = open_incident(&running, &board, &lane, "sev1").await;
+    let (status, body) = triage(&running, &incident, &runbook).await;
+    assert_eq!(status, 200, "{body}");
+    let input = json!({"incident_id": incident, "action": "ops.k8s_restart",
+                       "input": {"namespace": "conveyor", "deployment": "conveyor"}});
+    let (status, body) = running
+        .invoke_gated(&pg, seeded.tenant, "ops.mitigate", TOKEN, input, None)
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let mut question = store::approval::NewApproval::new("coach.ask_owner", "human_approval");
+    question.card_id = Some(Uuid::parse_str(&incident).expect("card"));
+    question.meta = json!({"description": "Should this card go on?"});
+    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let question = store::approval::insert_approval_tx(&mut tx, seeded.tenant, &question)
+        .await
+        .expect("the question")
+        .id;
+    tx.commit().await.expect("commit the question");
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            REVIEWER,
+            json!({"approval_id": question, "decision": "reject", "note": "not now"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "ops.postmortem",
+            TOKEN,
+            json!({
+                "incident_id": incident,
+                "evidence": {"finding": "the image roll removed the readiness probe"},
+                "postmortem": {"title": "Systemic", "body": "The roll pattern is unsafe.",
+                               "systemic": true},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], json!("coach_answered_no"), "{body}");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_systemic_finding_opens_exactly_one_kata() {
     let _env = env_lock().await;
