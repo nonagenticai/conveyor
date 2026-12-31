@@ -84,7 +84,7 @@ enum Gateway {
     Merge,
     /// Merges or queues a pull request without a head.
     Unpinned,
-    /// Commits files to the branch it names.
+    /// Commits files to the branch it names, or deletes it.
     Write,
     /// Merges nothing. The gateway itself keeps its branch writes off the default branch.
     Harmless,
@@ -98,7 +98,10 @@ const GATEWAY: &[(Gateway, &[&str])] = &[
         Gateway::Unpinned,
         &["pulls_auto_merge_enable", "pulls_merge_queue_enqueue"],
     ),
-    (Gateway::Write, &["commits_create_file_changes"]),
+    (
+        Gateway::Write,
+        &["branches_delete", "commits_create_file_changes"],
+    ),
     (
         Gateway::Harmless,
         &[
@@ -127,7 +130,6 @@ const GATEWAY: &[(Gateway, &[&str])] = &[
             "branch_protection_get",
             "branches_claim",
             "branches_create",
-            "branches_delete",
             "branches_get",
             "branches_list",
             "checks_annotations_list",
@@ -196,10 +198,11 @@ const GATEWAY: &[(Gateway, &[&str])] = &[
     ),
 ];
 
-/// The GraphQL mutations that merge, queue, or write commits to a branch. They name node ids, so
+/// The GraphQL mutations that merge, queue, write commits to a branch or delete it. They name node ids, so
 /// none can be tied to a repository.
 const MUTATIONS: &[&str] = &[
     "createcommitonbranch",
+    "deleteref",
     "enablepullrequestautomerge",
     "enqueuepullrequest",
     "mergebranch",
@@ -343,6 +346,7 @@ const FILE_OBJECTS: &[&str] = &[
     "commits",
     "content",
     "contents",
+    "diff",
     "directory",
     "file",
     "files",
@@ -483,8 +487,12 @@ const BRANCH_ARGUMENTS: &[&str] = &[
     "branch",
     "branchname",
     "destinationbranch",
+    "headbranch",
+    "newbranch",
     "ref",
     "refname",
+    "remotebranch",
+    "remoteref",
     "targetbranch",
     "targetref",
 ];
@@ -973,8 +981,8 @@ fn in_texts(value: &Value, key: &str, prose: bool, carrier: &[String], out: &mut
             if let Some(document) = json_document(text) {
                 inside(&document, "", false, carrier, &mut nested);
                 in_texts(&document, key, prose, carrier, &mut nested);
-            } else if is_graphql(text) {
-                nested.extend(mutation(text));
+            } else if let Some(found) = mutation(text) {
+                nested.push(found);
             } else if text.contains('=') {
                 for (key, value) in url::form_urlencoded::parse(text.trim().as_bytes()) {
                     if DOCUMENTS.contains(&squashed(&key).as_str()) {
@@ -1212,7 +1220,23 @@ fn phrase_writes(phrase: &[String]) -> Option<Writes> {
         .iter()
         .take_while(|word| !PREPOSITIONS.contains(&word.as_str()))
         .last();
+    // `file_write` names its object first, and `write_to_file` after a preposition.
+    let before = verb.checked_sub(1).map(|at| &phrase[at]);
+    let object = object
+        .or(before.filter(|word| {
+            FILE_OBJECTS.contains(&word.as_str()) || BRANCH_OBJECTS.contains(&word.as_str())
+        }))
+        .or(phrase
+            .last()
+            .filter(|word| phrase[verb] == "write" && FILE_OBJECTS.contains(&word.as_str())));
     match object.map(String::as_str) {
+        // An image or a package is pushed to a registry.
+        None if before.is_some_and(|word| {
+            matches!(word.as_str(), "container" | "docker" | "image" | "package")
+        }) =>
+        {
+            None
+        }
         None => matches!(phrase[verb].as_str(), "commit" | "push").then_some(Writes::Files),
         Some(object) if FILE_OBJECTS.contains(&object) => Some(Writes::Files),
         // A new branch takes nothing from the one it starts at.

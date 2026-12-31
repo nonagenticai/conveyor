@@ -158,7 +158,8 @@ impl Candidate {
             unreadable(
                 409,
                 format!(
-                    "the protected paths of {} are malformed",
+                    "the protected paths of {} are malformed; store the list again with \
+                     `dev.gate_set_set`",
                     self.stored.slug()
                 ),
             )
@@ -766,6 +767,10 @@ fn unpinned_refusal(found: &Found) -> ActionError {
         Kind::Pull { .. } | Kind::Unpinned => {
             "this operation cannot be tied to a pull request head that was checked; merge the pull \
              request with `github.pulls_merge`"
+        }
+        Kind::Branch { ref branches, .. } if branches.is_empty() => {
+            "it does not name the branch it writes, which can be the default one; name the branch, \
+             and make a change to a protected one through a pull request"
         }
         Kind::Branch { .. } => {
             "it writes to a protected branch directly; make this change through a pull request"
