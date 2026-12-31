@@ -3745,11 +3745,13 @@ pub async fn request_contract_tx(
         ));
     }
     if let Some(old) = new.supersedes_id {
-        // A supersede is a revision OF THE SAME PROJECT's instrument. Refused before the
-        // retirement runs, so a cross-project citation writes neither the retirement nor the
-        // replacement — the two-row chain can never straddle a project boundary.
-        let previous: Option<Uuid> = sqlx::query_scalar(
-            "SELECT project_id FROM architecture_contract WHERE tenant_id = $1 AND id = $2",
+        // A supersede is a revision OF THE SAME PROJECT's instrument, of the same kind and for
+        // the same phase. Refused before the retirement runs, so a foreign citation writes
+        // neither the retirement nor the replacement — the two-row chain can never straddle a
+        // project boundary, and a phase never loses its live contract to another phase's.
+        let previous: Option<(Uuid, String, String)> = sqlx::query_as(
+            "SELECT project_id, kind, phase_code FROM architecture_contract
+              WHERE tenant_id = $1 AND id = $2",
         )
         .bind(tenant.as_uuid())
         .bind(old)
@@ -3757,10 +3759,16 @@ pub async fn request_contract_tx(
         .await?;
         match previous {
             None => return Err(ArchitectureStoreError::NotFound("architecture contract")),
-            Some(project) if project != new.project_id => {
+            Some((project, _, _)) if project != new.project_id => {
                 return Err(ArchitectureStoreError::Conflict {
                     what: "architecture contract",
                     why: "a superseded contract must govern the same project as its replacement",
+                });
+            }
+            Some((_, kind, phase)) if kind != new.kind || phase != new.phase_code => {
+                return Err(ArchitectureStoreError::Conflict {
+                    what: "architecture contract",
+                    why: "a superseded contract must have the same kind and phase as its replacement",
                 });
             }
             Some(_) => {}

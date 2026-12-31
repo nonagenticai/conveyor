@@ -74,6 +74,13 @@ SEED = ROOT / "seed" / "benchmark" / "verified50-v1.json"
 SEED_LOCK = ROOT / "seed" / "benchmark" / "images-verified50-v1.lock.json"
 
 #: the manifest gate, clause by clause, and the (test file, test name) that prove each one.
+#: Every mapped test runs in preflight/ci-public: the deployment-gated live sandbox proof
+#: `apps/server/tests/sandbox_live.rs::the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes`
+#: stays `#[ignore]` (registry marker `ignored-tests:server-sandbox-live`, live run recorded in
+#: docs/evidence/S17-CORE.md, 2026-11-22) and is not mapped here — the hermetic tests
+#: (benchmark_jobs.rs: the manifest isolation contract, the runner script order/markers and the
+#: stub-Kubernetes driver tick) prove the sandbox clauses on every run, the same binding S16
+#: adopted for its deployment-gated live test (#3130/#3133).
 CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
     "conveyor-bench is absorbed": (
         (
@@ -87,10 +94,6 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
         (
             "apps/server/tests/benchmark_improvement.rs",
             "the_loop_reads_and_compares_through_the_public_actions",
-        ),
-        (
-            "apps/server/tests/sandbox_live.rs",
-            "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes",
         ),
     ),
     "the conveyor becomes the whole measurement loop": (
@@ -163,10 +166,6 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
         (
             "apps/server/tests/benchmark_jobs.rs",
             "the_runner_script_keeps_swebench_order_and_markers",
-        ),
-        (
-            "apps/server/tests/sandbox_live.rs",
-            "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes",
         ),
     ),
     "parse the log with a ported swebench parser": (

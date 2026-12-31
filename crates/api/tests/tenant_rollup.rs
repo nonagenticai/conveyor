@@ -1161,3 +1161,82 @@ async fn rup_tenant_5_removal_retry_and_resolve_follow_the_lifecycle() {
         "resolved"
     );
 }
+
+/// @verify=CALLBACK.2
+#[tokio::test]
+async fn a_signup_door_settles_its_caller_before_the_body() {
+    use crate::watched_body;
+    use conveyor_api::routes::signup::{MAX_DECISION_BODY_BYTES, MAX_INTAKE_BODY_BYTES};
+
+    let (key, jwk_n) = generate_test_key();
+    let jwks_base = start_jwks_stub(&jwk_n).await;
+    let issuer = format!("{jwks_base}/realms/secure-apps");
+    let pg = support::Pg::fresh().await;
+    let (stub_base, _tenant_id, _stub) = start_provision_stub(false).await;
+    let state = conveyor_api::AppState::connect(rollup_config(&pg, &stub_base, &jwks_base))
+        .await
+        .expect("the app state");
+    let bearer =
+        |azp: &str, role: &str| format!("Bearer {}", service_token(&key, &issuer, azp, role));
+    let intake = bearer("fr-signup-intake", "fr-signup-intake");
+    let decider = bearer("chat-bridge-signup-decider-fr", "fr-signup-decide");
+    let intake_path = "/api/signup-approvals/intake".to_owned();
+    let decision_path = format!("/api/signup-approvals/{}/telegram-decision", Uuid::now_v7());
+
+    for (path, other_door) in [(&intake_path, &decider), (&decision_path, &intake)] {
+        for (case, headers, expected) in [
+            ("no token", vec![], 401),
+            (
+                "not a service token",
+                vec![("authorization", "Bearer not-a-jwt")],
+                401,
+            ),
+            (
+                "the other door's token",
+                vec![("authorization", other_door.as_str())],
+                403,
+            ),
+        ] {
+            let (body, polled) = watched_body::watched(1024);
+            let (status, answer) = watched_body::post(&state, path, &headers, body).await;
+            assert_eq!(status, expected, "{path}, {case}: {answer}");
+            assert!(
+                !polled.load(Ordering::SeqCst),
+                "{path}, {case}: the body was read"
+            );
+        }
+    }
+
+    // The door's own caller is read, up to the route's limit.
+    let request = json!({
+        "email": "ann@acme.example",
+        "name": "Ann Example",
+        "message": "early access",
+        "source": "web"
+    });
+    let decision = json!({"action": "approve", "telegramUserId": 9999});
+    for (path, token, body, limit, expected) in [
+        (&intake_path, &intake, request, MAX_INTAKE_BODY_BYTES, 202),
+        // This user is not an approver, which only the body can tell.
+        (
+            &decision_path,
+            &decider,
+            decision,
+            MAX_DECISION_BODY_BYTES,
+            403,
+        ),
+    ] {
+        let headers = [("authorization", token.as_str())];
+        let mut body = body.to_string();
+        body.push_str(&" ".repeat(limit - body.len()));
+        let (status, answer) =
+            watched_body::post(&state, path, &headers, body.clone().into()).await;
+        assert_eq!(status, expected, "{path}: {answer}");
+        if expected == 403 {
+            assert_eq!(answer["type"], "signup_approver_required", "{answer}");
+        }
+        body.push(' ');
+        let (status, answer) = watched_body::post(&state, path, &headers, body.into()).await;
+        assert_eq!(status, 413, "{path}: {answer}");
+    }
+}
