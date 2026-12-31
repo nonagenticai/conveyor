@@ -19,7 +19,11 @@
 //! The same row carries the tenant's **autonomy setting** (conveyor#4717): `approver_kind =
 //! 'agent'` with `conditions = {"agent_role": "…"}`, written by a person, gives this kind of gate to
 //! an agent role. [`agent_role_for`] is its one reader; anything it cannot read as exactly that
-//! leaves the decision with a person, and [`always_person`] names the gates no row can give away.
+//! leaves the decision with a person. [`always_person`] names the gates no row, waiver or
+//! delegation takes from a person, and [`agent_role_refusal`] the ones an agent role cannot get.
+//!
+//! A row with an end date applies until that date; from then on every reader here answers as if
+//! the tenant had chosen nothing.
 //!
 //! `action` is the action's own name, which is the same string `approval.gate` carries for a
 //! destructive gate — that equality is what lets the decide path read this policy for the gate it
@@ -188,11 +192,12 @@ impl AgentRole {
 
 /// Whether a gate is decided by a person whatever the tenant's policy or a delegation says.
 ///
-/// The list is code, not configuration: real-money payments, erasing for good (every deletion and
-/// the personal data in it), the autonomy setting and the other approval policies, a repository's
-/// gate set, what makes work visible outside, the strategy statements and the research acts a
-/// person accepts. A first publication cannot be told from a later one on the gate, so the gates
-/// that make work visible outside stay with a person altogether.
+/// The list is code, not configuration: real-money payments, erasing for good (every deletion, a
+/// value that is cleared or written over, and personal data), the autonomy setting and the other
+/// approval policies, a repository's gate set, what makes work visible outside, the strategy
+/// statements and the research acts a person accepts. A first publication cannot be told from a
+/// later one on the gate, so the gates that make work visible outside stay with a person
+/// altogether. Neither a waiver ([`waives`]) nor a delegation takes the place of the decision.
 pub fn always_person(gate: &str) -> bool {
     gate.starts_with("erp.payment_")
         || gate.ends_with(".delete")
@@ -203,6 +208,7 @@ pub fn always_person(gate: &str) -> bool {
                 | "custom_fields.clear_value"
                 | "members.remove"
                 | "prompt_recipes.discard"
+                | "secrets.rotate"
                 | "approval_policies.set"
                 | "dev.gate_set_set"
                 | "site.publish_page"
@@ -223,6 +229,52 @@ pub fn always_person(gate: &str) -> bool {
                 | "research.extraction.accept"
                 | "research.appraisal.judge"
         )
+}
+
+/// The dotted gates whose subject has a recorded maker (`approval::subject_makers_tx`), so the
+/// engine can keep the maker from deciding.
+const MAKER_IS_RECORDED: [&str; 9] = [
+    "projects.close",
+    "pm.close",
+    "tranches.review",
+    "procedures.publish",
+    "procedures.review_source",
+    "processes.publish",
+    "tools.publish",
+    "cards.archive",
+    "evals.retire",
+];
+
+/// Why this kind of gate cannot be given to an agent role, or `None` when it can.
+///
+/// Besides the [`always_person`] gates these are the gates whose reader counts a person's decision
+/// only, where the setting would have no effect, and the gates whose record names no maker, where
+/// the maker could not be kept from deciding. A name without a dot is a question or a project gate:
+/// its card, its run, its subject or whoever asked it is on the record.
+pub fn agent_role_refusal(gate: &str) -> Option<&'static str> {
+    if always_person(gate) {
+        return Some("this gate stays with a person");
+    }
+    if matches!(
+        gate,
+        "card_done"
+            | "development_projects.review"
+            | "development_projects.merge_gate"
+            | "kata.adopt"
+    ) {
+        return Some("this gate counts a person's decision only");
+    }
+    let recorded = if gate.contains('.') {
+        MAKER_IS_RECORDED.contains(&gate)
+    } else {
+        !matches!(gate, "change" | "design")
+    };
+    (!recorded).then_some("the record of this gate names no maker, so a person decides it")
+}
+
+/// Whether a setting applies at `now`: always without an end date, and otherwise until it.
+fn applies(expires_at: Option<Timestamp>, now: Timestamp) -> bool {
+    expires_at.is_none() || auto_merge_in_force(expires_at, now)
 }
 
 /// One tenant's decision about one action.
@@ -331,9 +383,11 @@ async fn sole_human_tx(conn: &mut PgConnection) -> Result<Option<Uuid>, Approval
     })
 }
 
-/// A stored `allowed` row is effective only while the tenant has exactly one human member.
+/// A stored `allowed` row is effective only while the tenant has exactly one human member, and
+/// until its end date.
 fn effective(policy: ApprovalPolicy, sole_holder: bool) -> ApprovalPolicy {
-    if policy.self_approval == SelfApproval::Allowed && !sole_holder {
+    let holds = sole_holder && applies(policy.expires_at, Utc::now());
+    if policy.self_approval == SelfApproval::Allowed && !holds {
         ApprovalPolicy {
             self_approval: SelfApproval::Forbidden,
             ..policy
@@ -379,7 +433,7 @@ pub async fn list(
 /// The sole human's id when the stored policy for `action` allows self-approval and the tenant has
 /// exactly one active human member. **The decision writer's read (D77).**
 ///
-/// An absent, `forbidden` or unreadable policy answers `None`: the strict §5.4 rule.
+/// An absent, `forbidden`, ended or unreadable policy answers `None`: the strict §5.4 rule.
 pub async fn sole_holder_approver(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -393,7 +447,7 @@ pub async fn sole_holder_approver(
         Err(ApprovalPolicyStoreError::Vocabulary { .. }) => return Ok(None),
         Err(error) => return Err(error),
     };
-    if policy.self_approval != SelfApproval::Allowed {
+    if policy.self_approval != SelfApproval::Allowed || !applies(policy.expires_at, Utc::now()) {
         return Ok(None);
     }
     sole_human_tx(conn).await
@@ -402,26 +456,30 @@ pub async fn sole_holder_approver(
 /// The agent role the tenant gave this kind of gate to. **The one reader of the autonomy setting.**
 ///
 /// `None` leaves the decision with a person: no row, a row for another approver kind, a missing,
-/// unreadable or unknown role, a row that no person set, and every [`always_person`] gate.
+/// unreadable or unknown role, a row that no person set, a row past its end date, and every gate
+/// [`agent_role_refusal`] names.
 pub async fn agent_role_for(
     conn: &mut PgConnection,
     tenant: TenantId,
     gate: &str,
 ) -> Result<Option<AgentRole>, sqlx::Error> {
-    if always_person(gate) {
+    if agent_role_refusal(gate).is_some() {
         return Ok(None);
     }
-    let row: Option<(Value, Option<Uuid>)> = sqlx::query_as(
-        "SELECT conditions, updated_by FROM approval_policy
+    let row: Option<(Value, Option<Uuid>, Option<Timestamp>)> = sqlx::query_as(
+        "SELECT conditions, updated_by, expires_at FROM approval_policy
           WHERE tenant_id = $1 AND action = $2 AND approver_kind = 'agent'",
     )
     .bind(tenant.as_uuid())
     .bind(gate)
     .fetch_optional(&mut *conn)
     .await?;
-    let Some((conditions, Some(set_by))) = row else {
+    let Some((conditions, Some(set_by), expires_at)) = row else {
         return Ok(None);
     };
+    if !applies(expires_at, Utc::now()) {
+        return Ok(None);
+    }
     let Some(role) = AgentRole::from_conditions(&conditions) else {
         return Ok(None);
     };
@@ -443,8 +501,8 @@ async fn refuse_unreadable_agent_role(
         Some(set_by) => crate::approval::account_is_person_tx(conn, set_by).await?,
         None => false,
     };
-    let why = if always_person(&policy.action) {
-        "this gate stays with a person"
+    let why = if let Some(why) = agent_role_refusal(&policy.action) {
+        why
     } else if AgentRole::from_conditions(&policy.conditions).is_none() {
         "conditions must be exactly one known agent_role"
     } else if !by_a_person {
@@ -502,12 +560,16 @@ pub async fn set(
 /// the `auto` approver kind **and** be in force at `now` **and** carry a parseable
 /// [`AutoMergeConditions`] document. A missing row, a bare `waived` row with a human approver, an
 /// expired row or an unparseable condition set answers `false`: the strict behaviour. A
-/// destructive call is never admitted because the policy could not be read.
+/// destructive call is never admitted because the policy could not be read, and an
+/// [`always_person`] action is never admitted by a policy at all.
 pub async fn waives(
     conn: &mut PgConnection,
     tenant: TenantId,
     action: &str,
 ) -> Result<bool, ApprovalPolicyStoreError> {
+    if always_person(action) {
+        return Ok(false);
+    }
     match get(conn, tenant, action).await {
         Ok(Some(policy)) => Ok(policy.approval == ApprovalRequirement::Waived
             && policy.approver_kind == ApproverKind::Auto
@@ -539,7 +601,8 @@ pub async fn allows_self_approval(
 /// decider satisfies it. The writer still refuses a requester deciding their own gate.
 ///
 /// An agent is admitted only by the autonomy setting ([`agent_role_for`]), and an
-/// [`always_person`] gate admits a person alone.
+/// [`always_person`] gate admits a person alone. From a policy's end date on a person decides; an
+/// `auto` policy without one is not in force, as [`waives`] reads it.
 pub async fn allows_approver_kind(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -556,10 +619,13 @@ pub async fn allows_approver_kind(
         Some(policy) => policy,
         None => ApprovalPolicy::default_for(action),
     };
+    let now = Utc::now();
     let wanted = match policy.approver_kind {
         // An auto policy is decided by the engine's deterministic rule path.
-        ApproverKind::Auto => ApproverKind::Rule,
-        other => other,
+        ApproverKind::Auto if auto_merge_in_force(policy.expires_at, now) => ApproverKind::Rule,
+        ApproverKind::Auto => ApproverKind::Human,
+        other if applies(policy.expires_at, now) => other,
+        _ => ApproverKind::Human,
     };
     Ok(wanted == ApproverKind::from(decider))
 }

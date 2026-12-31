@@ -19,7 +19,7 @@ use conveyor_domain::DeciderKind;
 use conveyor_domain::development::{ApproverKind, AutoMergeConditions};
 use conveyor_store as store;
 use conveyor_store::approval_policy::{
-    AgentRole, ApprovalPolicy, ApprovalRequirement, SelfApproval, always_person,
+    AgentRole, ApprovalPolicy, ApprovalRequirement, SelfApproval, agent_role_refusal, always_person,
 };
 use serde_json::json;
 use sqlx::PgConnection;
@@ -365,6 +365,16 @@ async fn approval_policies_set(
                  its gate (SPEC_V2 §9.3 / D34)",
             ));
         }
+        if always_person(&input.action) {
+            return Err(invalid(
+                "approver_kind",
+                "invalid_value",
+                format!(
+                    "{} stays with a person; a waiver does not replace that decision",
+                    input.action
+                ),
+            ));
+        }
         AutoMergeConditions::parse(&conditions)
             .map_err(|error| invalid("conditions", "invalid_value", error.to_string()))?;
         let expires_at = input.expires_at.ok_or_else(|| {
@@ -404,11 +414,11 @@ async fn approval_policies_set(
         }
         // The autonomy setting: one known role and nothing else, on a gate that may be given away.
         ApproverKind::Agent => {
-            if always_person(&input.action) {
+            if let Some(why) = agent_role_refusal(&input.action) {
                 return Err(invalid(
                     "approver_kind",
                     "invalid_value",
-                    format!("{} stays with a person", input.action),
+                    format!("{}: {why}", input.action),
                 ));
             }
             if AgentRole::from_conditions(&conditions).is_none() || input.expires_at.is_some() {

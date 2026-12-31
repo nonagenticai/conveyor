@@ -2201,61 +2201,262 @@ async fn is_run_agent_tx(
     Ok(subject == Some(crate::identity::agent_subject(tenant, &agent)))
 }
 
+/// Everyone the record names as a maker of these governed assets: the owner, and the authors of
+/// its text (a status change is not authorship).
+pub async fn asset_makers_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    assets: &[Uuid],
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    let makers: Vec<Option<Uuid>> = sqlx::query_scalar(
+        "SELECT owner_user_id FROM governed_asset WHERE tenant_id = $1 AND id = ANY($2)
+          UNION
+         SELECT author_id FROM revision
+          WHERE tenant_id = $1 AND entity_type = 'governed_asset' AND entity_id = ANY($2)
+            AND label IN ('created', 'updated')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(assets)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(makers.into_iter().flatten().collect())
+}
+
+/// Everyone the record names as a maker of the gate's own subject: the procedure, process, tool
+/// draft, card, eval, charter, baseline, exception or tranche review it judges.
+///
+/// `None` for a gate that has no such subject; empty when the subject names nobody or is not
+/// found.
+async fn subject_makers_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+    project_id: Option<Uuid>,
+    meta: &Value,
+) -> Result<Option<Vec<Uuid>>, sqlx::Error> {
+    let named = |key: &str| -> Option<Uuid> { meta.get(key)?.as_str()?.parse().ok() };
+    // A target is the subject's id, or a path that holds it (`card/<id>/archive`).
+    let target = || -> Option<Uuid> {
+        meta.get("target")?
+            .as_str()?
+            .split('/')
+            .find_map(|part| part.parse().ok())
+    };
+    // The subject, the statement that reads who made it, and the one that reads the governed
+    // asset it is, or was derived from.
+    let (subject, people, assets): (Option<Uuid>, Option<&'static str>, Option<&'static str>) =
+        match gate {
+            "procedures.publish" => (
+                target(),
+                None,
+                Some("SELECT source_asset_id FROM procedure WHERE tenant_id = $1 AND id = $2"),
+            ),
+            "processes.publish" => (
+                target(),
+                Some("SELECT owner_user_id FROM process WHERE tenant_id = $1 AND id = $2"),
+                Some("SELECT source_asset_id FROM process WHERE tenant_id = $1 AND id = $2"),
+            ),
+            "procedures.review_source" | "tools.publish" => (
+                named("draft_id").or_else(target),
+                None,
+                Some("SELECT id FROM governed_asset WHERE tenant_id = $1 AND id = $2"),
+            ),
+            "cards.archive" => (
+                target(),
+                Some(
+                    "SELECT unnest(ARRAY[assignee_id, created_by]) FROM card
+                      WHERE tenant_id = $1 AND id = $2",
+                ),
+                None,
+            ),
+            "evals.retire" => (
+                target(),
+                Some("SELECT created_by FROM eval WHERE tenant_id = $1 AND id = $2"),
+                None,
+            ),
+            "compliance_exception" => (
+                named("subject_id"),
+                Some(
+                    "SELECT unnest(ARRAY[requested_by, accepting_owner_user_id])
+                       FROM compliance_exception WHERE tenant_id = $1 AND id = $2",
+                ),
+                None,
+            ),
+            "charter" => match named("charter_asset_id") {
+                Some(asset) => (
+                    Some(asset),
+                    None,
+                    Some("SELECT id FROM governed_asset WHERE tenant_id = $1 AND id = $2"),
+                ),
+                None => (
+                    project_id,
+                    None,
+                    Some(
+                        "SELECT id FROM governed_asset
+                          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'charter'",
+                    ),
+                ),
+            },
+            "baseline" => match named("baseline_id") {
+                Some(baseline) => (
+                    Some(baseline),
+                    Some("SELECT taken_by FROM project_baseline WHERE tenant_id = $1 AND id = $2"),
+                    None,
+                ),
+                None => (
+                    project_id,
+                    Some(
+                        "SELECT taken_by FROM project_baseline
+                          WHERE tenant_id = $1 AND project_id = $2",
+                    ),
+                    None,
+                ),
+            },
+            "tranches.review" => (
+                target(),
+                Some(
+                    "SELECT d.created_by FROM document d
+                       JOIN project p ON p.tenant_id = d.tenant_id AND p.id = d.project_id
+                       JOIN programme_tranche t
+                         ON t.tenant_id = p.tenant_id AND t.programme_id = p.programme_id
+                      WHERE d.tenant_id = $1 AND t.id = $2 AND d.category = 'tranche-review'",
+                ),
+                None,
+            ),
+            _ => return Ok(None),
+        };
+    let Some(subject) = subject else {
+        return Ok(Some(Vec::new()));
+    };
+    let mut makers: Vec<Uuid> = Vec::new();
+    if let Some(sql) = people {
+        let found: Vec<Option<Uuid>> = sqlx::query_scalar(sql)
+            .bind(tenant.as_uuid())
+            .bind(subject)
+            .fetch_all(&mut *conn)
+            .await?;
+        makers.extend(found.into_iter().flatten());
+    }
+    if let Some(sql) = assets {
+        let found: Vec<Option<Uuid>> = sqlx::query_scalar(sql)
+            .bind(tenant.as_uuid())
+            .bind(subject)
+            .fetch_all(&mut *conn)
+            .await?;
+        let found: Vec<Uuid> = found.into_iter().flatten().collect();
+        makers.extend(asset_makers_tx(&mut *conn, tenant, &found).await?);
+    }
+    Ok(Some(makers))
+}
+
+/// Whom the record names as the maker of the work a gate judges, seen from one account.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RecordedMaker {
+    /// This account.
+    ThisAccount,
+    /// Somebody else, and not this account.
+    Another,
+    /// Nobody, so the maker cannot be told from the decider.
+    Nobody,
+}
+
 /// Whether the record names this account as a maker of the work the gate judges.
 ///
 /// The makers it names are: who the gate's card, or its run's card, is assigned to and who created
-/// it; the agent the run executes as; and on a gate that closes a project, who wrote its closure
-/// review, who owns the closure asset and who its cards are assigned to. An account the record does
-/// not name is not found here.
-async fn is_recorded_maker_tx(
+/// it; the agent the run executes as; who made the gate's own subject ([`subject_makers_tx`]); and
+/// on a gate that closes a project, who wrote its closure review, who owns the closure asset and
+/// who its cards are assigned to.
+///
+/// A gate with a subject of its own needs that subject's maker on the record. A question judges no
+/// work the engine knows: there it is enough that a card, a run or whoever asked is named. An
+/// account the record does not name is not found here, and a closure whose record names nobody is
+/// not told apart from one made by somebody else.
+async fn recorded_maker_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     approval_id: Uuid,
     account: Uuid,
-) -> Result<bool, sqlx::Error> {
+) -> Result<RecordedMaker, sqlx::Error> {
     #[derive(sqlx::FromRow)]
     struct Judged {
         gate: String,
         run_id: Option<Uuid>,
         project_id: Option<Uuid>,
+        requested_by: Option<Uuid>,
         meta: Value,
-        made_the_card: bool,
+        started_by: Option<Uuid>,
+        run_has_agent: bool,
     }
     let judged: Judged = sqlx::query_as(
-        "SELECT a.gate, a.run_id, a.project_id, a.meta,
-                EXISTS (SELECT 1 FROM card c
-                         WHERE c.tenant_id = a.tenant_id
-                           AND (c.id = a.card_id
-                                OR c.id = (SELECT r.card_id FROM run r
-                                            WHERE r.tenant_id = a.tenant_id AND r.id = a.run_id))
-                           AND (c.assignee_id = $3 OR c.created_by = $3)) AS made_the_card
-           FROM approval a WHERE a.tenant_id = $1 AND a.id = $2",
+        "SELECT a.gate, a.run_id, a.project_id, a.requested_by, a.meta, r.started_by,
+                r.capability_agent_id IS NOT NULL AS run_has_agent
+           FROM approval a
+           LEFT JOIN run r ON r.tenant_id = a.tenant_id AND r.id = a.run_id
+          WHERE a.tenant_id = $1 AND a.id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(approval_id)
-    .bind(account)
     .fetch_one(&mut *conn)
     .await?;
-    if judged.made_the_card {
-        return Ok(true);
+    let of_the_card: Vec<Option<Uuid>> = sqlx::query_scalar(
+        "SELECT unnest(ARRAY[c.assignee_id, c.created_by])
+           FROM approval a
+           LEFT JOIN run r ON r.tenant_id = a.tenant_id AND r.id = a.run_id
+           JOIN card c ON c.tenant_id = a.tenant_id AND (c.id = a.card_id OR c.id = r.card_id)
+          WHERE a.tenant_id = $1 AND a.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let of_the_card: Vec<Uuid> = of_the_card.into_iter().flatten().collect();
+    let of_the_subject = subject_makers_tx(
+        &mut *conn,
+        tenant,
+        &judged.gate,
+        judged.project_id,
+        &judged.meta,
+    )
+    .await?;
+    if of_the_card.contains(&account)
+        || of_the_subject
+            .as_ref()
+            .is_some_and(|makers| makers.contains(&account))
+    {
+        return Ok(RecordedMaker::ThisAccount);
     }
     if let Some(run_id) = judged.run_id
         && is_run_agent_tx(&mut *conn, tenant, run_id, account).await?
     {
-        return Ok(true);
+        return Ok(RecordedMaker::ThisAccount);
     }
     if !is_closure_gate(&judged.gate) {
-        return Ok(false);
+        let named = match of_the_subject {
+            Some(makers) => !makers.is_empty(),
+            None => {
+                !of_the_card.is_empty()
+                    || judged.run_has_agent
+                    || judged.requested_by.is_some()
+                    || judged
+                        .started_by
+                        .is_some_and(|starter| !crate::run::is_system_starter(starter))
+            }
+        };
+        return Ok(if named {
+            RecordedMaker::Another
+        } else {
+            RecordedMaker::Nobody
+        });
     }
     let Some(project_id) = closing_project(judged.project_id, &judged.meta) else {
-        return Ok(false);
+        return Ok(RecordedMaker::Another);
     };
     let asset_id: Option<Uuid> = judged
         .meta
         .get("closure_asset_id")
         .and_then(Value::as_str)
         .and_then(|id| id.parse().ok());
-    sqlx::query_scalar(
+    let made_the_closure: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM document
                          WHERE tenant_id = $1 AND project_id = $2
                            AND category = 'closure-review' AND created_by = $3)
@@ -2270,7 +2471,12 @@ async fn is_recorded_maker_tx(
     .bind(account)
     .bind(asset_id)
     .fetch_one(&mut *conn)
-    .await
+    .await?;
+    Ok(if made_the_closure {
+        RecordedMaker::ThisAccount
+    } else {
+        RecordedMaker::Another
+    })
 }
 
 /// Record one decision and apply it to the gate, in the caller's transaction.
@@ -2414,9 +2620,13 @@ pub async fn record_decision_tx(
     };
     let requester_is_approver = requested_by == Some(decision.approver_id);
     let starter_is_approver = run_starter == Some(decision.approver_id);
+    let recorded_maker = if agent_role.is_some() {
+        Some(recorded_maker_tx(&mut *conn, tenant, approval_id, decision.approver_id).await?)
+    } else {
+        None
+    };
     let maker_is_approver = implementer == Some(decision.approver_id)
-        || (agent_role.is_some()
-            && is_recorded_maker_tx(&mut *conn, tenant, approval_id, decision.approver_id).await?);
+        || recorded_maker == Some(RecordedMaker::ThisAccount);
     match decide_separation(
         maker_is_approver,
         requester_is_approver || starter_is_approver,
@@ -2471,6 +2681,13 @@ pub async fn record_decision_tx(
             status: current_status,
         }
         .into());
+    }
+    // conveyor#4717: an agent decides under the tenant's setting only when the record can tell it
+    // from the maker. A gate whose record names nobody is a person's to decide.
+    if recorded_maker == Some(RecordedMaker::Nobody) {
+        return Err(ApprovalStoreError::HumanOnlyGate {
+            gate: row.gate.clone(),
+        });
     }
     // The work-package close chain (owner decision 2026-12-15): BDD/Lean code -> laya gate
     // (accepted) -> at least one independent reviewer agent's approve -> a human approve.

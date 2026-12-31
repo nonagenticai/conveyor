@@ -570,12 +570,17 @@ async fn invoke_call(
     let gated_by_destination = tool.toolkit_key == crate::ops::SERVICE
         && crate::ops::is_cluster_destination(&tool.handler_action);
     if effect == Effect::Destructive && !gated_by_destination {
-        let waived = store::approval_policy::waives(&mut tx, ctx.tenant, "tools.call")
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, tool = %call.tool, "broker: read the approval policy");
-                ActionError::internal()
-            })?;
+        // The waiver of `tools.call` covers the tools in general, not one whose act stays with a
+        // person whatever the tenant's policy says.
+        let stays_with_a_person = store::approval_policy::always_person(&tool.handler_action)
+            || store::approval_policy::always_person(&call.tool);
+        let waived = !stays_with_a_person
+            && store::approval_policy::waives(&mut tx, ctx.tenant, "tools.call")
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, tool = %call.tool, "broker: read the approval policy");
+                    ActionError::internal()
+                })?;
         if !waived {
             let approval_id = crate::control::approvals::require_approval_tx(
                 &mut tx,
