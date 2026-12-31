@@ -411,15 +411,18 @@ def require_evidence(path):
 
 
 def tranche_exit_gate_check(
-    action, payload, gate_snapshot, gate_evidence_dir, gate_head_sha
+    action, payload, gate_snapshot, gate_evidence_dir, gate_head_sha,
+    gate_main_ref=None, gate_floor_sha=None,
 ):
     """Refuse a passing tranche review/authorisation unless check-tranche-exit exits 0.
 
     Returns None when the action is not gated (a pause/stop review authorises nothing).
-    Otherwise resolves the reviewed tranche from the fresh snapshot, requires the snapshot
-    manifest to be at `--gate-head-sha` with a `generated_at`, judges its member receipts at
-    that head, and fails before any transport call when the exit is unmet or the snapshot
-    cannot resolve the tranche.
+    Otherwise resolves the reviewed tranche from the snapshot, judges its member receipts at
+    the review's accepted snapshot sha (`evidence.snapshot_sha`, 40-hex) — falling back to
+    `--gate-head-sha` when the payload carries none — instead of requiring the tip of main,
+    and fails before any transport call when the exit is unmet, the accepted sha is not an
+    ancestor of main or is before the round floor (when `--gate-main-ref` / `--gate-floor-sha`
+    are given), or the snapshot cannot resolve the tranche.
     """
     tranche_id = None
     review_id = None
@@ -439,17 +442,26 @@ def tranche_exit_gate_check(
     if not gate_snapshot:
         fail(
             f"{action}: a passing tranche review/authorisation requires --gate-snapshot DIR "
-            "(the fresh snapshot) and exits 0 from scripts/check-tranche-exit.py"
+            "(the snapshot the exit gate judges) and exits 0 from scripts/check-tranche-exit.py"
         )
-    head = str(gate_head_sha or "").strip()
-    if not head:
+    evidence_block = payload.get("evidence") if isinstance(payload.get("evidence"), dict) else {}
+    nested = (
+        evidence_block.get("snapshot")
+        if isinstance(evidence_block.get("snapshot"), dict)
+        else {}
+    )
+    # #4677: adjudicate at the review's accepted snapshot sha, not at the fresh tip of main.
+    accepted = str(
+        evidence_block.get("snapshot_sha") or nested.get("git_sha") or gate_head_sha or ""
+    ).strip()
+    if not accepted:
         fail(
-            f"{action}: a passing tranche review/authorisation requires --gate-head-sha SHA "
-            "(the fresh head the snapshot must be at, e.g. $(git rev-parse origin/main))"
+            f"{action}: a passing tranche review/authorisation requires the review's accepted "
+            "snapshot sha (evidence.snapshot_sha) or --gate-head-sha SHA"
         )
-    if len(head) != 40 or any(character not in HEX_SHA_CHARS for character in head):
+    if len(accepted) != 40 or any(character not in HEX_SHA_CHARS for character in accepted):
         fail(
-            f"{action}: --gate-head-sha {gate_head_sha!r} is not a 40-character hex commit id"
+            f"{action}: the accepted snapshot sha {accepted!r} is not a 40-character hex commit id"
         )
     snapshot = Path(gate_snapshot)
     if not snapshot.is_dir():
@@ -475,7 +487,14 @@ def tranche_exit_gate_check(
     except ValueError as error:
         fail(f"{action}: {error}")
     try:
-        report = tranche_gate.judge_snapshot(snapshot, evidence, number, expect_sha=head)
+        report = tranche_gate.judge_snapshot(
+            snapshot,
+            evidence,
+            number,
+            expect_sha=accepted,
+            main_ref=gate_main_ref or None,
+            floor_sha=gate_floor_sha or None,
+        )
     except (OSError, ValueError, KeyError) as error:
         fail(f"{action}: tranche-exit gate cannot read the snapshot {snapshot}: {error}")
     if not report["ready"]:
@@ -487,7 +506,7 @@ def tranche_exit_gate_check(
             + " --snapshot "
             + str(snapshot)
             + " --expect-sha "
-            + head
+            + accepted
             + ")"
         )
     return report
@@ -644,6 +663,8 @@ def run_record(args, transport):
         args.gate_snapshot,
         args.gate_evidence_dir,
         args.gate_head_sha,
+        args.gate_main_ref,
+        args.gate_floor_sha,
     )
     snapshot_source = READBACK_SNAPSHOT.get(action) if args.snapshot else None
     if snapshot_source:
@@ -1727,9 +1748,25 @@ def main(argv=None):
         "--gate-head-sha",
         metavar="SHA",
         help=(
-            "the fresh 40-character head sha the gate snapshot manifest git_sha must equal "
-            "(e.g. $(git rev-parse origin/main)); required for a passing tranches.review "
-            "(continue/close) or tranches.authorise"
+            "fallback accepted snapshot sha when the review payload carries no "
+            "evidence.snapshot_sha; a passing tranches.review (continue/close) or "
+            "tranches.authorise requires the review's accepted snapshot sha"
+        ),
+    )
+    parser.add_argument(
+        "--gate-main-ref",
+        metavar="REF",
+        help=(
+            "main ref the accepted snapshot sha must be an ancestor of (e.g. origin/main); "
+            "when omitted the ancestry rule is not checked"
+        ),
+    )
+    parser.add_argument(
+        "--gate-floor-sha",
+        metavar="SHA",
+        help=(
+            "the tranche round-floor commit the accepted snapshot sha must be at or after; "
+            "when omitted the floor rule is not checked"
         ),
     )
     parser.add_argument(

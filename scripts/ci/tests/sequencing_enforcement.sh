@@ -181,7 +181,20 @@ if runs SEQ.1; then
       bad "SEQ.1 out-of-sequence claim was not refused naming '$needle' (rc=$rc): $out"
     fi
   }
-  check_refused T0 wp:wp-other 'not the authorised active tranche 2'
+  # #4677: every non-retired tranche (tranche 0 is closed, tranche 2 authorised) is
+  # work-authorised automatically — T0's work in its accepted baseline is admitted.
+  check_accepted() { # label wp
+    local label="$1" wp="$2"
+    labels_file "$tmp/labels.json" unit "$label" "$wp"
+    local rc=0 out
+    out=$($B --contract-body "$body" --tranche-table "$SEQ_JSON" \
+      --sequencing-table "$SEQ_JSON" --labels "$tmp/labels.json" --json 2>&1) || rc=$?
+    if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+      ok1=0
+      bad "SEQ.1 work in live tranche $label ($wp) was not admitted (rc=$rc): $out"
+    fi
+  }
+  check_accepted T0 wp:wp-other
   check_refused T1 wp:wp-unlisted "not in project T1's accepted scope baseline"
   check_refused T1 wp:wp-blocked 'not accepted'
   check_refused T1 wp:wp-needs-open 'of prerequisite project OPENPRE'
@@ -191,8 +204,8 @@ if runs SEQ.1; then
   # resolves via the tranche table but is NOT the authorised active tranche, or a value that
   # does not resolve to one, is refused even when the WP is in the active baseline.
   labels_file "$tmp/labels.json" unit T1 wp:wp-ok
-  for spec in "0:Tranche 0 is not the authorised active tranche 2" \
-              "pending #3721:Tranche 'pending #3721' does not resolve to the authorised active tranche 2"; do
+  for spec in "5:Tranche 5 is not a work-authorised (non-retired) tranche (0, 2)" \
+              "pending #3721:Tranche 'pending #3721' does not resolve to a work-authorised (non-retired) tranche (0, 2)"; do
     tr_value="${spec%%:*}"; needle="${spec#*:}"
     tb="$tmp/tranche-mismatch.md"
     write_claim_body "$tr_value" "$tb"
@@ -210,12 +223,12 @@ if runs SEQ.1; then
   # loads its sibling programme.json and applies sequencing, including on the issue-dor path.
   snap="$tmp/snap"
   write_snapshot_dir "$SEQ_JSON" "$snap"
-  labels_file "$tmp/labels.json" unit T0 wp:wp-other
+  labels_file "$tmp/labels.json" unit T1 wp:wp-unlisted
   rc=0
   out=$($B --contract-body "$body" --tranche-table "$snap/msp.json" \
     --labels "$tmp/labels.json" --issue-number 9001 --json 2>&1) || rc=$?
   if [ "$rc" -ne 1 ] || [[ "$out" != *'"ready": false'* ]] \
-    || [[ "$out" != *"not the authorised active tranche 2"* ]]; then
+    || [[ "$out" != *"not in project T1's accepted scope baseline"* ]]; then
     ok1=0
     bad "SEQ.1 --contract-body with the real snapshot --tranche-table did not apply sequencing (rc=$rc): $out"
   fi
@@ -227,7 +240,7 @@ if runs SEQ.1; then
     $B --repo nonagenticai/conveyor --claim-check 9101 \
     --tranche-table "$snap/msp.json" 2>&1) || rc=$?
   if [ "$rc" -ne 1 ] || [[ "$out" != *"not ready"* ]] \
-    || [[ "$out" != *"not the authorised active tranche 2"* ]]; then
+    || [[ "$out" != *"not in project T1's accepted scope baseline"* ]]; then
     ok1=0
     bad "SEQ.1 the online claim-check with --tranche-table msp.json did not refuse the out-of-sequence unit (rc=$rc): $out"
   fi
@@ -257,7 +270,7 @@ code, gaps, _message = board.readiness_verdict(
     },
 )
 assert code == 1, (code, gaps)
-assert any("not the authorised active tranche 2" in gap for gap in gaps), gaps
+assert any("not in project T1's accepted scope baseline" in gap for gap in gaps), gaps
 PY
   then
     ok1=0
@@ -356,13 +369,13 @@ if runs SEQ.3; then
   fi
   # A non-allowlisted brief merely mentioning the remediation plan or "remediation A4" does not bypass.
   mention="$tmp/claim-mention.md"
-  write_claim_body 2 "$mention" "- Fixes remediation A4; cites docs/plans/programme-remediation-2026-12-25.md and the 2026-12-25 remediation decision."
+  write_claim_body 5 "$mention" "- Fixes remediation A4; cites docs/plans/programme-remediation-2026-12-25.md and the 2026-12-25 remediation decision."
   rc=0
   out=$($B --contract-body "$mention" --tranche-table "$SEQ_JSON" \
     --sequencing-table "$SEQ_JSON" --labels "$tmp/labels.json" \
     --issue-number 9001 --json 2>&1) || rc=$?
   if [ "$rc" -ne 1 ] || [[ "$out" != *'"ready": false'* ]] \
-    || [[ "$out" != *"not the authorised active tranche 2"* ]]; then
+    || [[ "$out" != *"Tranche 5 is not a work-authorised (non-retired) tranche (0, 2)"* ]]; then
     ok3=0
     bad "SEQ.3 a non-allowlisted brief mentioning the remediation plan bypassed sequencing (rc=$rc): $out"
   fi
@@ -477,14 +490,14 @@ if runs SEQ.4; then
   write_pr_issue "$tmp/pr-issue.md"
   write_pr_body "$tmp/pr-body.md"
   pr_tree "$tmp/pr-tree"
-  labels_file "$tmp/pr-labels.json" unit T1 wp:wp-other
+  labels_file "$tmp/pr-labels.json" unit T1 wp:wp-unlisted
   rc=0
   out=$($P --pr-body "$tmp/pr-body.md" --issue-body "$tmp/pr-issue.md" \
     --issue-number 1233 --issue-created 2026-12-27 --tree "$tmp/pr-tree" \
     --head-sha abc1234 --issue-labels "$tmp/pr-labels.json" \
     --tranche-table "$SEQ_JSON" --sequencing-table "$SEQ_JSON" 2>&1) || rc=$?
   if [ "$rc" -eq 1 ] && [[ "$out" == *"unit_unsequenced"* ]] \
-    && [[ "$out" == *"not the authorised active tranche 2"* ]]; then
+    && [[ "$out" == *"not in project T1's accepted scope baseline"* ]]; then
     ok "SEQ.4 the PR contract refuses a PR whose linked work package is outside the active tranche baseline"
   else
     bad "SEQ.4 an unsequenced PR was not refused (rc=$rc): $out"
@@ -567,26 +580,29 @@ if runs SEQ.8; then
   write_claim_body 0 "$body"
   labels_file "$tmp/labels.json" unit T0
   ok8=1
-  for table in "$MULTI_JSON" "$NONE_JSON"; do
+  # #4677: every non-retired tranche is work-authorised — several live tranches, a planned
+  # tranche and the post-reset plan are all in force; a retired tranche is refused and a plan
+  # with no tranche row at all fails closed as unprovable. The claim below carries no wp label,
+  # so when the gate is in force it is refused on the missing label, never as unprovable.
+  for table in "$SEQ_JSON" "$MULTI_JSON" "$NONE_JSON" "$POST_JSON"; do
     rc=0
     out=$($B --contract-body "$body" --tranche-table "$table" \
       --sequencing-table "$table" --labels "$tmp/labels.json" --json 2>&1) || rc=$?
-    if [ "$rc" -ne 1 ] || [[ "$out" != *'"ready": false'* ]] || [[ "$out" != *"unprovable"* ]]; then
+    if [[ "$out" == *"unprovable"* ]]; then
       ok8=0
-      bad "SEQ.8 a record without a unique active tranche ($table) was not refused as unprovable (rc=$rc): $out"
+      bad "SEQ.8 a live-tranche record ($table) was refused as unprovable (rc=$rc): $out"
     fi
   done
-  # The documented post-reset freeze (every tranche planned/retired: no accepted tranche at
-  # all, awaiting the A4 re-baseline) leaves the sequencing gate NOT in force: the claim is
-  # not refused as unprovable.
+  write_claim_body 14 "$tmp/claim-retired.md"
   rc=0
-  out=$($B --contract-body "$body" --tranche-table "$POST_JSON" \
+  out=$($B --contract-body "$tmp/claim-retired.md" --tranche-table "$POST_JSON" \
     --sequencing-table "$POST_JSON" --labels "$tmp/labels.json" --json 2>&1) || rc=$?
-  if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'"ready": false'* ]] \
+    || [[ "$out" != *"not a work-authorised (non-retired) tranche"* ]]; then
     ok8=0
-    bad "SEQ.8 the post-reset freeze ($POST_JSON) was not accepted as not-in-force (rc=$rc): $out"
+    bad "SEQ.8 a retired Programme Tranche was not refused (rc=$rc): $out"
   fi
-  if ! python3 -I - "$SEQ_JSON" "$MULTI_JSON" "$NONE_JSON" "$POST_JSON" <<'PY'
+  if ! python3 -I - "$SEQ_JSON" "$MULTI_JSON" "$NONE_JSON" "$POST_JSON" <<'SEQPY'
 import json
 import sys
 
@@ -594,22 +610,39 @@ sys.path.insert(0, "scripts/ci")
 import issue_contract
 import sequencing
 
+expected = {
+    "in_sequence.json": [0, 2],
+    "multi_authorised.json": [0, 15, 17],
+    "no_authorised.json": [0, 2],
+    "post_reset_freeze.json": list(range(0, 14)),
+}
 for path in sys.argv[1:]:
     table, error = sequencing.load_sequencing_table(path)
     assert error is None, (path, error)
     state = issue_contract.sequencing_state(table)
-    expect_in_force = path.endswith("in_sequence.json")
-    assert state["in_force"] is expect_in_force, (path, state)
-    if expect_in_force:
-        assert state["active_tranche"] == 2, state
-    elif path.endswith("post_reset_freeze.json"):
-        assert issue_contract.post_reset_freeze(table), path
-        assert state.get("frozen") is True, (path, state)
-        assert issue_contract.sequencing_gaps("| Tranche | 0 |", [], table) == [], path
-    else:
-        assert not issue_contract.post_reset_freeze(table), path
-        gaps = issue_contract.sequencing_gaps("| Tranche | 0 |", [], table)
-        assert gaps and "unprovable" in gaps[0], (path, gaps)
+    name = path.rsplit("/", 1)[-1]
+    assert state["in_force"] is True, (path, state)
+    assert state["work_tranches"] == expected[name], (path, state)
+    assert state["active_tranche"] == (
+        expected[name][0] if len(expected[name]) == 1 else None
+    ), (path, state)
+    assert issue_contract.sequencing_gaps("| Tranche | 14 |", [], table), (path, "retired/undeclared tranche admitted")
+
+# An all-retired plan has no live work (not in force); a plan with no tranche row fails closed.
+all_retired = {"tranches": [{"number": n, "state": "retired"} for n in range(0, 4)]}
+state = issue_contract.sequencing_state(all_retired)
+assert state["in_force"] is False and state["work_tranches"] == [], state
+assert issue_contract.sequencing_gaps("| Tranche | 0 |", [], all_retired) == []
+empty = {
+    "tranches": [],
+    "projects": [],
+    "wbs_nodes": [],
+    "project_baselines": [],
+    "wbs_dependencies": [],
+    "dependencies": {},
+}
+gaps = issue_contract.sequencing_gaps("| Tranche | 0 |", [], empty)
+assert gaps and "unprovable" in gaps[0], gaps
 
 # Untyped `needs`-less edge objects are ignored, never defaulted to `needs`.
 loose = {
@@ -635,13 +668,13 @@ wp_edges = {key: sorted(value) for key, value in issue_contract.wp_needs_edges(l
 assert wp_edges == {"n1": ["s", "w", "y"], "g": ["h"]}, wp_edges
 assert issue_contract.project_needs_edges(loose) == {}, issue_contract.project_needs_edges(loose)
 sys.exit(0)
-PY
+SEQPY
   then
     ok8=0
-    bad "SEQ.8 sequencing_state did not report in-force only for the unique-active-tranche record or the unprovable gap"
+    bad "SEQ.8 sequencing_state did not report every non-retired tranche as work-authorised and fail closed on an empty tranche plan"
   fi
   if [ "$ok8" -eq 1 ]; then
-    ok "SEQ.8 the sequencing gate is in force only with one authorised active tranche and fails closed (unprovable) when none or several are set"
+    ok "SEQ.8 every non-retired tranche is work-authorised in parallel; a retired tranche is refused; an empty tranche plan fails closed"
   fi
 fi
 
@@ -651,9 +684,12 @@ if runs B6A.3; then
   write_claim_body 0 "$body"
   labels_file "$tmp/labels.json" unit T0
   ok3=1
-  for table in "$MULTI_JSON" "$NONE_JSON"; do
+  # #4677: several live tranches are work-authorised in parallel (no longer unprovable); the
+  # fail-closed state is a plan with no tranche row at all.
+  printf '{"tranches": [], "projects": [], "wbs_nodes": [], "project_baselines": [], "wbs_dependencies": [], "dependencies": {}}\n' > "$tmp/empty-tranches.json"
+  for table in "$tmp/empty-tranches.json"; do
     rc=0
-    out=$($B --contract-body "$body" --tranche-table "$table" \
+    out=$($B --contract-body "$body" --tranche-table "$MULTI_JSON" \
       --sequencing-table "$table" --labels "$tmp/labels.json" --issue-number 5000 --json 2>&1) || rc=$?
     if [ "$rc" -ne 1 ] || [[ "$out" != *"the programme sequencing state is unprovable"* ]]; then
       ok3=0
@@ -661,7 +697,7 @@ if runs B6A.3; then
     fi
     # The Phase R gate-repair allowlist includes this unit (#4290): exempt from the fail-closed gate.
     rc=0
-    out=$($B --contract-body "$body" --tranche-table "$table" \
+    out=$($B --contract-body "$body" --tranche-table "$MULTI_JSON" \
       --sequencing-table "$table" --labels "$tmp/labels.json" --issue-number 4290 --json 2>&1) || rc=$?
     if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
       ok3=0

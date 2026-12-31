@@ -204,6 +204,15 @@ async fn review(
     outcome
 }
 
+async fn close_tranche(db: &support::TestDb, f: &Fixture, tranche: Uuid) {
+    sqlx::query("UPDATE programme_tranche SET state = 'closed' WHERE tenant_id = $1 AND id = $2")
+        .bind(f.tenant.as_uuid())
+        .bind(tranche)
+        .execute(&db.super_pool)
+        .await
+        .expect("close the tranche");
+}
+
 async fn tranche_state(
     db: &support::TestDb,
     _tenant: TenantId,
@@ -381,10 +390,26 @@ async fn a_rebaseline_goes_through_change_control() {
 }
 
 #[tokio::test]
-async fn a_project_cannot_start_before_its_tranche_is_authorised() {
+async fn a_project_in_a_planned_tranche_is_work_authorised() {
     let db = support::TestDb::fresh().await;
     let f = fixture(&db).await;
 
+    // #4677: every non-retired tranche is work-authorised automatically — a planned tranche
+    // admits its project without a per-tranche authorisation gate.
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let allowed = spine::assert_project_tranche_authorised_tx(&mut tx, f.tenant, f.project).await;
+    tx.commit().await.expect("commit");
+    assert!(
+        allowed.is_ok(),
+        "a planned tranche is work-authorised: {allowed:?}"
+    );
+
+    // Only a retired tranche is refused.
+    sqlx::query("UPDATE programme_tranche SET state = 'retired' WHERE id = $1")
+        .bind(f.tranche1)
+        .execute(&db.super_pool)
+        .await
+        .expect("retire the tranche");
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
     let refused = spine::assert_project_tranche_authorised_tx(&mut tx, f.tenant, f.project).await;
     tx.rollback().await.expect("rollback");
@@ -393,17 +418,8 @@ async fn a_project_cannot_start_before_its_tranche_is_authorised() {
             refused,
             Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
         ),
-        "a project in a planned tranche cannot start: {refused:?}"
+        "a retired tranche does not authorise work: {refused:?}"
     );
-
-    // The sponsoring group's review is the authorisation.
-    review(&db, &f, f.tranche0, "continue")
-        .await
-        .expect("the review continues");
-    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let allowed = spine::assert_project_tranche_authorised_tx(&mut tx, f.tenant, f.project).await;
-    tx.commit().await.expect("commit");
-    assert!(allowed.is_ok(), "the identical start proceeds: {allowed:?}");
     let _ = f.programme;
 }
 
@@ -551,7 +567,8 @@ async fn continue_refuses_a_missing_next_tranche() {
     let db = support::TestDb::fresh().await;
     let f = fixture(&db).await;
 
-    // The fixture's tranche 1 is the last one.
+    // The fixture's tranche 1 is the last one (tranche 0 already closed: closure is sequential).
+    close_tranche(&db, &f, f.tranche0).await;
     let refused = review(&db, &f, f.tranche1, "continue").await;
     assert!(
         matches!(
@@ -616,9 +633,31 @@ async fn continue_records_an_earlier_tranche_review_after_the_successor_closed()
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the successor's successor");
-    review(&db, &f, f.tranche1, "continue")
+    // The legacy out-of-order shape recorded directly: closure is sequential now, so the engine
+    // would refuse this out-of-turn review; the historical rows are seeded as they stood.
+    let successor_review: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche_review (tenant_id, tranche_id, decision, evidence, reviewed_by)
+         VALUES ($1, $2, 'continue', '{\"acceptance\": \"fixture\"}'::jsonb, $3) RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.tranche1)
+    .bind(f.reviewer)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the successor's continue review");
+    sqlx::query("UPDATE programme_tranche SET state = 'closed' WHERE id = $1")
+        .bind(f.tranche1)
+        .execute(&db.super_pool)
         .await
-        .expect("the successor's own continue review closes tranche 1 and authorises tranche 2");
+        .expect("close tranche 1 as the legacy row");
+    sqlx::query(
+        "UPDATE programme_tranche SET state = 'authorised', authorisation_review_id = $2, authorised_at = now() WHERE id = $1",
+    )
+    .bind(tranche2)
+    .bind(successor_review)
+    .execute(&db.super_pool)
+    .await
+    .expect("authorise tranche 2");
     let (state2, _) = tranche_state(&db, f.tenant, tranche2).await;
     assert_eq!(
         state2, "authorised",
@@ -677,6 +716,7 @@ async fn pause_and_stop_do_not_need_a_next_tranche() {
 async fn the_last_tranche_closes_terminally() {
     let db = support::TestDb::fresh().await;
     let f = fixture(&db).await;
+    close_tranche(&db, &f, f.tranche0).await;
     review(&db, &f, f.tranche1, "close")
         .await
         .expect("the last tranche closes without a successor");
@@ -706,6 +746,7 @@ async fn a_stopped_last_tranche_closes_terminally() {
     review(&db, &f, f.tranche1, "stop")
         .await
         .expect("the tranche stops");
+    close_tranche(&db, &f, f.tranche0).await;
     review(&db, &f, f.tranche1, "close")
         .await
         .expect("the terminal close follows the stop");
@@ -846,11 +887,10 @@ async fn a_closed_tranche_admits_its_projects_without_an_authorisation_review() 
     );
 }
 
-/// The state alone is not an authorisation: an `authorised` row with no review, or a review of
-/// the previous tranche that did not continue, cannot start a project. The previous tranche's
-/// `continue` review is the authorisation the engine writes.
+/// #4677: a live tranche row is work-authorised automatically — no review link is required;
+/// only a retired tranche is refused.
 #[tokio::test]
-async fn a_project_cannot_start_on_a_tranche_without_an_authorisation_review() {
+async fn a_project_in_a_live_tranche_starts_without_an_authorisation_review() {
     let db = support::TestDb::fresh().await;
     let f = fixture(&db).await;
     sqlx::query("UPDATE programme_tranche SET state = 'authorised' WHERE id = $1")
@@ -860,71 +900,27 @@ async fn a_project_cannot_start_on_a_tranche_without_an_authorisation_review() {
         .expect("authorise the tranche with no review");
 
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let refused = spine::assert_project_tranche_authorised_tx(&mut tx, f.tenant, f.project).await;
-    tx.rollback().await.expect("rollback");
-    assert!(
-        matches!(
-            refused,
-            Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
-        ),
-        "an authorisation with no review is refused: {refused:?}"
-    );
-
-    // A review of the previous tranche that did NOT continue authorises nothing.
-    let paused: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme_tranche_review
-             (tenant_id, tranche_id, decision, evidence, reviewed_by)
-         VALUES ($1, $2, 'pause', $3, $4) RETURNING id",
-    )
-    .bind(f.tenant.as_uuid())
-    .bind(f.tranche0)
-    .bind(evidence(&f))
-    .bind(f.reviewer)
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("insert a pause review of the previous tranche");
-    sqlx::query("UPDATE programme_tranche SET authorisation_review_id = $2 WHERE id = $1")
-        .bind(f.tranche1)
-        .bind(paused)
-        .execute(&db.super_pool)
-        .await
-        .expect("point the tranche at the pause review");
-    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let refused = spine::assert_project_tranche_authorised_tx(&mut tx, f.tenant, f.project).await;
-    tx.rollback().await.expect("rollback");
-    assert!(
-        matches!(
-            refused,
-            Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
-        ),
-        "a pause review is not an authorisation: {refused:?}"
-    );
-
-    // The continue review of the previous tranche is the authorisation the engine writes.
-    let previous: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme_tranche_review
-             (tenant_id, tranche_id, decision, evidence, reviewed_by)
-         VALUES ($1, $2, 'continue', $3, $4) RETURNING id",
-    )
-    .bind(f.tenant.as_uuid())
-    .bind(f.tranche0)
-    .bind(evidence(&f))
-    .bind(f.reviewer)
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("insert the previous tranche's continue review");
-    sqlx::query("UPDATE programme_tranche SET authorisation_review_id = $2 WHERE id = $1")
-        .bind(f.tranche1)
-        .bind(previous)
-        .execute(&db.super_pool)
-        .await
-        .expect("link the authorisation to the previous review");
-    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
     let allowed = spine::assert_project_tranche_authorised_tx(&mut tx, f.tenant, f.project).await;
     tx.commit().await.expect("commit");
     assert!(
         allowed.is_ok(),
-        "the previous tranche's continue review authorises the start: {allowed:?}"
+        "an authorised tranche starts its project without a review link: {allowed:?}"
+    );
+
+    sqlx::query("UPDATE programme_tranche SET state = 'retired' WHERE id = $1")
+        .bind(f.tranche1)
+        .execute(&db.super_pool)
+        .await
+        .expect("retire the tranche");
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let refused = spine::assert_project_tranche_authorised_tx(&mut tx, f.tenant, f.project).await;
+    tx.rollback().await.expect("rollback");
+    assert!(
+        matches!(
+            refused,
+            Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
+        ),
+        "a retired tranche does not start its project: {refused:?}"
     );
 }
 

@@ -325,6 +325,17 @@ async fn activate_requires_authorised_tranche() {
     );
 
     create_tranche(&running, &programme, 1).await;
+    // #4677: every non-retired tranche is work-authorised automatically; only a retired
+    // tranche refuses activation.
+    sqlx::query(
+        "UPDATE programme_tranche SET state = 'retired'
+          WHERE tenant_id = $1 AND programme_id = $2 AND number = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&programme).expect("programme uuid"))
+    .execute(&pg.super_pool)
+    .await
+    .expect("retire tranche 1");
     let (status, body) = running
         .invoke(
             "projects.activate",
@@ -339,16 +350,15 @@ async fn activate_requires_authorised_tranche() {
     assert_eq!(error_code(&body), "tranche_not_authorised", "{body}");
     assert_eq!(project_status(&running, &project).await, "draft");
 
-    // A continue review authorises the next tranche in the same write; then activation passes.
-    let t0 = create_tranche(&running, &programme, 0).await;
-    let delegation = support::delegation_ref(&running, TOKEN).await;
-    let (status, _body) =
-        review_tranche(&pg, &running, &seeded, &t0, "continue", &delegation).await;
-    assert_eq!(status, 200);
-    assert_eq!(
-        tranche_state(&running, &programme, 1).await["state"],
-        "authorised"
-    );
+    sqlx::query(
+        "UPDATE programme_tranche SET state = 'planned'
+          WHERE tenant_id = $1 AND programme_id = $2 AND number = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&programme).expect("programme uuid"))
+    .execute(&pg.super_pool)
+    .await
+    .expect("plan tranche 1");
     let (status, body) = running
         .invoke(
             "projects.activate",

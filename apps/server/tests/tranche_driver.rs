@@ -248,6 +248,17 @@ impl Fixture {
             .execute(&self.db.super_pool)
             .await
             .expect("close the project");
+        // #4677 G8: a closed prerequisite is FULLY DONE with a clean published closure review.
+        sqlx::query(
+            "INSERT INTO document (tenant_id, project_id, kind, title, status, category, body, published_at)
+             VALUES ($1, $2, 'document', 'closure review', 'active', 'closure-review',
+                     '# Closure review\n\n## Open items\n\nNone.\n', now())",
+        )
+        .bind(self.tenant.as_uuid())
+        .bind(project_id)
+        .execute(&self.db.super_pool)
+        .await
+        .expect("publish the prerequisite's clean closure review");
     }
 
     async fn runs_for(&self, project_id: Uuid) -> i64 {
@@ -430,18 +441,17 @@ async fn the_driver_starts_ready_projects_in_dependency_order_and_skips_a_blocke
 
 /// @verify=c7-driver-no-active-tranche
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_driver_is_a_no_op_without_a_unique_active_tranche() {
+async fn the_driver_iterates_every_live_tranche_and_skips_retired() {
     let fixture = Fixture::new().await;
 
-    // A programme whose only tranche is still `planned`: nothing is in force.
+    // #4677: a planned tranche is work-authorised automatically — the driver starts its ready
+    // project instead of treating the tranche as inactive.
     let (planned_programme, planned_tranche) =
         fixture.programme_with_tranche("T0", "planned").await;
     let project = fixture
         .create_project(planned_programme, planned_tranche, "ALPHA")
         .await;
     fixture.publish_start_process().await;
-    // The project is active (the fixture writes the status; activation itself refuses a planned
-    // tranche), so a driver that wrongly started projects would start this one.
     sqlx::query("UPDATE project SET status = 'active' WHERE tenant_id = $1 AND id = $2")
         .bind(fixture.tenant.as_uuid())
         .bind(project)
@@ -458,10 +468,18 @@ async fn the_driver_is_a_no_op_without_a_unique_active_tranche() {
     .await
     .expect("the driver pass");
     assert_eq!(reports.len(), 1);
-    assert_eq!(reports[0].outcome, ProgrammeOutcome::NoActiveTranche);
-    assert_eq!(fixture.runs_for(project).await, 0, "nothing starts");
+    match &reports[0].outcome {
+        ProgrammeOutcome::Advanced(advance) => assert_eq!(advance.tranche_number, 0),
+        other => panic!("a planned live tranche is advanced: {other:?}"),
+    }
+    assert_eq!(
+        fixture.runs_for(project).await,
+        1,
+        "the planned tranche's work starts"
+    );
 
-    // Two active tranches: the sequencing gate is not in force; nothing is done.
+    // Two live tranches (1 and 2): every live tranche is evaluated; the driver no longer
+    // stalls on more than one active tranche.
     let (two_programme, first_tranche) = fixture.programme_with_tranche("T1", "authorised").await;
     let (status, body) = fixture
         .call(
@@ -497,13 +515,31 @@ async fn the_driver_is_a_no_op_without_a_unique_active_tranche() {
     )
     .await
     .expect("the driver pass");
+    match &reports[0].outcome {
+        ProgrammeOutcome::AdvancedAll(advances) => assert_eq!(advances.len(), 2),
+        other => panic!("every live tranche is evaluated: {other:?}"),
+    }
     assert_eq!(
-        reports[0].outcome,
-        ProgrammeOutcome::MultipleActiveTranches {
-            numbers: vec![1, 2]
-        }
+        fixture.runs_for(second_project).await,
+        1,
+        "work in the first live tranche starts"
     );
-    assert_eq!(fixture.runs_for(second_project).await, 0, "nothing starts");
+
+    // A retired-only programme has no live tranche: nothing is done.
+    let (retired_programme, retired_tranche) =
+        fixture.programme_with_tranche("T2", "retired").await;
+    let _retired = fixture
+        .create_project(retired_programme, retired_tranche, "CHARLIE")
+        .await;
+    let reports = tranche_driver::advance(
+        &fixture.db.runtime,
+        "conveyor",
+        fixture.tenant,
+        Some(retired_programme),
+    )
+    .await
+    .expect("the driver pass");
+    assert_eq!(reports[0].outcome, ProgrammeOutcome::NoActiveTranche);
 
     // A malformed payload and an unknown programme are both permanent refusals.
     let failure = worker::run_kind(

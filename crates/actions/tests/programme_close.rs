@@ -587,10 +587,10 @@ async fn close_refuses_an_unauthorised_tranche() {
     review(&running, &project, &contract, &delegation).await;
     let gate = close_request(&running, &project, &delegation).await;
     approve(&running, &gate).await;
-    sqlx::query("UPDATE programme_tranche SET state = 'planned' WHERE number = 1")
+    sqlx::query("UPDATE programme_tranche SET state = 'retired' WHERE number = 1")
         .execute(&pg.super_pool)
         .await
-        .expect("withdraw the authorisation");
+        .expect("retire the tranche");
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 409, "{body}");
@@ -1139,4 +1139,153 @@ async fn a_project_whose_only_open_card_is_its_start_card_closes() {
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(project_status(&running, &project).await, "closed");
+}
+
+/// @verify=UNLOCK.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn g8_prerequisite_must_be_fully_done_in_the_engine() {
+    let (pg, running, seeded) = fixture().await;
+
+    async fn make_project(running: &support::Running, label: &str) -> String {
+        let (status, body) = running
+            .invoke(
+                "projects.create",
+                TOKEN,
+                json!({
+                    "title": format!("G8 {label} {}", Uuid::now_v7().simple()),
+                    "key": format!("G8-{}-{}", label, &Uuid::now_v7().simple().to_string()[..8]),
+                    "project_type_code": "delivery",
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "create {label}: {body}");
+        output(&body)["id"].as_str().expect("project id").to_owned()
+    }
+
+    async fn block(pg: &support::Pg, tenant: Uuid, blocker: &str, dependent: &str) {
+        sqlx::query(
+            "INSERT INTO project_dependency (tenant_id, from_project, to_project, kind)
+             VALUES ($1, $2, $3, 'blocks')",
+        )
+        .bind(tenant)
+        .bind(Uuid::parse_str(blocker).expect("blocker uuid"))
+        .bind(Uuid::parse_str(dependent).expect("dependent uuid"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("insert the dependency edge");
+    }
+
+    async fn execute(running: &support::Running, project: &str) -> (u16, serde_json::Value) {
+        running
+            .invoke(
+                "projects.execute",
+                TOKEN,
+                json!({"project_id": project}),
+                None,
+                None,
+                None,
+            )
+            .await
+    }
+
+    async fn publish_start(running: &support::Running) {
+        let sop = support::publish_sop(
+            running,
+            &format!("g8-start-sop-{}", Uuid::now_v7().simple()),
+        )
+        .await;
+        let steps = json!([
+            {
+                "action": "cards.comment",
+                "procedure_id": &sop,
+                "input_template": {"id": "{{card.id}}", "body": "start step one"}
+            }
+        ]);
+        let (status, body) = running
+            .invoke(
+                "processes.create",
+                TOKEN,
+                json!({
+                    "key": "project_start_request_analysis.READY",
+                    "title": "Project start request analysis",
+                    "card_type_code": "project_start_request_analysis",
+                    "steps": steps,
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "processes.create start process: {body}");
+        let id = output(&body)["id"].as_str().expect("process id").to_owned();
+        let (status, body) = running
+            .invoke(
+                "processes.publish",
+                TOKEN,
+                json!({"process_id": id}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "processes.publish start process: {body}");
+    }
+
+    publish_start(&running).await;
+
+    // 1. A closed prerequisite with no clean published closure review is not FULLY DONE.
+    let closed = make_project(&running, "closed").await;
+    let closed_dependent = make_project(&running, "closed-dep").await;
+    block(&pg, seeded.tenant_id, &closed, &closed_dependent).await;
+    sqlx::query("UPDATE project SET status = 'closed' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&closed).expect("closed uuid"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("close the prerequisite");
+    let (status, body) = execute(&running, &closed_dependent).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "blocked_by", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("not FULLY DONE"),
+        "the refusal names the FULLY DONE rule: {body}"
+    );
+
+    // 2. An archived prerequisite is never FULLY DONE.
+    let archived = make_project(&running, "archived").await;
+    let archived_dependent = make_project(&running, "archived-dep").await;
+    block(&pg, seeded.tenant_id, &archived, &archived_dependent).await;
+    sqlx::query("UPDATE project SET status = 'archived' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&archived).expect("archived uuid"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("archive the prerequisite");
+    let (status, body) = execute(&running, &archived_dependent).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "blocked_by", "{body}");
+
+    // 3. A closed prerequisite with a clean published closure review is FULLY DONE.
+    let done = make_project(&running, "done").await;
+    let done_dependent = make_project(&running, "done-dep").await;
+    block(&pg, seeded.tenant_id, &done, &done_dependent).await;
+    sqlx::query("UPDATE project SET status = 'closed' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&done).expect("done uuid"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("close the done prerequisite");
+    publish_closure_review(&pg, seeded.tenant, &running, &done, "None.").await;
+    let (status, body) = execute(&running, &done_dependent).await;
+    assert_eq!(status, 200, "{body}");
+    assert!(
+        body.get("type").and_then(serde_json::Value::as_str) != Some("blocked_by"),
+        "the FULLY DONE prerequisite unblocks the start: {body}"
+    );
 }

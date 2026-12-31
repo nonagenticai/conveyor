@@ -1691,51 +1691,55 @@ def post_reset_freeze(sequencing_table) -> bool:
     )
 
 
-def active_tranche(sequencing_table) -> tuple[int | None, str]:
-    """The unique active programme tranche number, or (None, reason).
+def work_tranches(sequencing_table) -> list[int]:
+    """The work-authorised tranche numbers: every non-retired tranche row (#4677).
 
-    The active tranches are the rows in state `authorised` or `in_review`; MSP allows one active
-    tranche at a time. Zero or several leaves the state unprovable and the reason names the
-    measured state; `sequencing_gaps` fails closed on it unless the record is the documented
-    post-reset freeze (`post_reset_freeze`), where the gate is not in force.
+    Owner direction 2026-12-31: work authorisation is automatic for every non-retired tranche
+    (0-13 in the live plan), with no per-tranche authorisation gate. A `retired` row is not
+    work-authorised.
     """
-    active: list[int] = []
+    live: list[int] = []
     for row in _tranche_rows(sequencing_table):
         state = str(row.get("state") or "").strip().lower()
-        if state not in ACTIVE_TRANCHE_STATES:
+        if state == "retired":
             continue
         number = _int_value(row.get("number"))
-        if number is not None and number not in active:
-            active.append(number)
-    active.sort()
-    if len(active) == 1:
-        return active[0], ""
-    if not active:
-        return None, "no tranche is in state authorised|in_review"
-    listed = ", ".join(str(number) for number in active)
-    return (
-        None,
-        f"{len(active)} tranches are authorised ({listed}); expected exactly one active tranche",
-    )
+        if number is not None and number not in live:
+            live.append(number)
+    live.sort()
+    return live
+
+
+def active_tranche(sequencing_table) -> tuple[int | None, str]:
+    """The unique live tranche number, or (None, reason).
+
+    Kept for callers that need one tranche; the work-authorisation rule is `work_tranches`
+    (every non-retired tranche row is admitted).
+    """
+    live = work_tranches(sequencing_table)
+    if len(live) == 1:
+        return live[0], ""
+    if not live:
+        return None, "no non-retired tranche is declared"
+    listed = ", ".join(str(number) for number in live)
+    return None, f"{len(live)} work-authorised tranches are live ({listed})"
 
 
 def sequencing_state(sequencing_table) -> dict:
     """The sequencing gate's activation state for a programme record.
 
-    The gate is in force only with exactly one authorised active tranche. The documented
-    post-reset freeze (no accepted tranche at all) reports not-in-force; any other record
-    without a unique active tranche is unprovable and fails closed in `sequencing_gaps`.
+    Every non-retired tranche is work-authorised automatically (#4677), so the gate is in force
+    whenever the record declares at least one live tranche. A record whose every tranche is
+    retired has no live work and reports not-in-force.
     """
-    active, reason = active_tranche(sequencing_table)
-    if active is None and post_reset_freeze(sequencing_table):
-        return {
-            "in_force": False,
-            "active_tranche": None,
-            "reason": "the post-reset freeze: no tranche is authorised or closed "
-            "(awaiting the A4 re-baseline)",
-            "frozen": True,
-        }
-    return {"in_force": active is not None, "active_tranche": active, "reason": reason}
+    live = work_tranches(sequencing_table)
+    reason = "" if live else "no non-retired tranche is declared"
+    return {
+        "in_force": bool(live),
+        "active_tranche": live[0] if len(live) == 1 else None,
+        "work_tranches": live,
+        "reason": reason,
+    }
 
 
 def _project_lookup(sequencing_table) -> dict[str, dict]:
@@ -2019,17 +2023,18 @@ def wp_baseline_gaps(labels, sequencing_table) -> list[str]:
     """
     if not isinstance(sequencing_table, dict):
         return []
-    active, _reason = active_tranche(sequencing_table)
-    if active is None:
+    live = work_tranches(sequencing_table)
+    if not live:
         return []
     nodes = _wbs_nodes(sequencing_table)
     projects = _project_lookup(sequencing_table)
     tranche_by_id = _tranche_number_by_id(sequencing_table)
     wp_ids = wp_label_ids(labels)
     if not wp_ids:
+        listed = ", ".join(str(number) for number in live)
         return [
-            "no `wp:<uuid>` work-package label binding the unit to a work package in the "
-            f"authorised active tranche {active}'s accepted scope baseline"
+            "no `wp:<uuid>` work-package label binding the unit to a work package in a "
+            f"work-authorised tranche's ({listed}) accepted scope baseline"
         ]
     gaps: list[str] = []
     for wp_id in wp_ids:
@@ -2059,10 +2064,11 @@ def wp_baseline_gaps(labels, sequencing_table) -> list[str]:
                 "not recorded"
             )
             continue
-        if project_tranche != active:
+        if project_tranche not in live:
+            listed = ", ".join(str(number) for number in live)
             gaps.append(
                 f"work package `{label}` belongs to project {project_key} in tranche "
-                f"{project_tranche}, not the authorised active tranche {active}"
+                f"{project_tranche}, not a work-authorised (non-retired) tranche ({listed})"
             )
             continue
         baseline = _accepted_scope_baseline(sequencing_table, node.get("project_id"))
@@ -2176,8 +2182,7 @@ def lineage_gaps(
         )
         return gaps
     if sequencing_table is not None:
-        active, _reason = active_tranche(sequencing_table)
-        if active is not None:
+        if work_tranches(sequencing_table):
             nodes = _wbs_nodes(sequencing_table)
             for wp_id in identity:
                 node = nodes.get(str(wp_id))
@@ -2243,27 +2248,27 @@ def sequencing_gaps(
         return [f"programme sequencing record {source} is unreadable (not a JSON object)"]
     if phase_r_exempt(issue_number):
         return []
-    active, reason = active_tranche(sequencing_table)
-    if active is None:
-        if post_reset_freeze(sequencing_table):
-            # Documented post-reset freeze: every tranche planned/retired, awaiting A4.
+    live = work_tranches(sequencing_table)
+    if not live:
+        if _tranche_rows(sequencing_table):
+            # Every tranche is retired: no live work to sequence, gate not in force.
             return []
         return [
-            "the programme sequencing state is unprovable: "
-            + (reason or "no unique authorised active tranche")
-            + "; the sequencing gate fails closed until exactly one tranche is authorised"
+            "the programme sequencing state is unprovable: no tranche row in the sequencing "
+            "record; the sequencing gate fails closed"
         ]
+    listed = ", ".join(str(number) for number in live)
     gaps: list[str] = []
     value = _programme_tranche_value(body or "")
     number = _tranche_number_value(value) if value else None
     if number is None:
         gaps.append(
-            f"`Programme` Tranche {value!r} does not resolve to the authorised active "
-            f"tranche {active}"
+            f"`Programme` Tranche {value!r} does not resolve to a work-authorised "
+            f"(non-retired) tranche ({listed})"
         )
-    elif number != active:
+    elif number not in live:
         gaps.append(
-            f"`Programme` Tranche {number} is not the authorised active tranche {active}"
+            f"`Programme` Tranche {number} is not a work-authorised (non-retired) tranche ({listed})"
         )
     gaps.extend(wp_baseline_gaps(labels or [], sequencing_table))
     return gaps

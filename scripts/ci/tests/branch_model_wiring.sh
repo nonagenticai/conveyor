@@ -446,7 +446,16 @@ assert [
     gap.as_dict() for gap in sequencing.tranche_order_gaps(record, 3)
 ] == [gap.as_dict() for gap in branch_model.tranche_order_gaps(record, 3)]
 codes = {gap["code"] for gap in (g.as_dict() for g in sequencing.tranche_order_gaps(record, 3))}
-assert "tranche_not_active" in codes, codes
+# #4677: a planned tranche is work-authorised; only a retired tranche is refused as not active.
+assert "tranche_dependency_open" in codes, codes
+retired = dict(
+    record,
+    tranches=[dict(t, state="retired") if t["number"] == 3 else t for t in record["tranches"]],
+)
+retired_codes = {
+    gap["code"] for gap in (g.as_dict() for g in sequencing.tranche_order_gaps(retired, 3))
+}
+assert "tranche_not_active" in retired_codes, retired_codes
 verdict = sequencing.order_verdict(record, project_key="T1")
 assert verdict == branch_model.order_verdict(record, project_key="T1")
 assert verdict["ready"] is False and "project_dependency_open" in verdict["gap_codes"], verdict

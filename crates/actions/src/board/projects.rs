@@ -1775,8 +1775,9 @@ async fn transition_project(
     Ok(project_view(&project, &boards))
 }
 
-/// Activate a draft (or paused) project. A programme project activates only inside an authorised
-/// tranche: the start gate reads the tranche, never the caller's intent.
+/// Activate a draft (or paused) project. Every non-retired tranche is work-authorised
+/// automatically (#4677): a programme project activates in any live tranche and is refused only
+/// in a retired (or undeclared) one.
 #[crate::action(
     name = "projects.activate",
     version = 1,
@@ -1812,7 +1813,8 @@ async fn projects_activate(
                 ActionError::internal()
             })?;
         // Fail closed: a programme project with no tranche row is a data defect, not an
-        // ungoverned project. Only an authorised (or already closed) tranche lets it start.
+        // ungoverned project. Every non-retired tranche is work-authorised automatically
+        // (#4677); only a retired tranche refuses activation.
         match state {
             store::spine::ProjectTrancheState::Missing => {
                 return Err(ActionError::new(
@@ -1825,12 +1827,12 @@ async fn projects_activate(
                 ));
             }
             store::spine::ProjectTrancheState::State { number, state } => {
-                if !matches!(state.as_str(), "authorised" | "closed") {
+                if state == "retired" {
                     return Err(ActionError::new(
                         409,
                         "tranche_not_authorised",
                         format!(
-                            "project {} sits in tranche {number} whose state is '{state}'",
+                            "project {} sits in retired tranche {number}; retired tranches are not work-authorised",
                             project.id
                         ),
                     ));

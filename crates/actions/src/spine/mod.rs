@@ -273,8 +273,20 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
         PlanStoreError::Illegal(PlanError::TrancheCloseNotTerminal) => ActionError::new(
             409,
             "tranche_close_not_terminal",
-            "the tranche has a later tranche; only the last tranche can close terminally",
+            "the tranche has a later tranche; only the last live tranche can close terminally",
         ),
+        PlanStoreError::Illegal(PlanError::TrancheNotClosureTurn { number, turn }) => {
+            ActionError::new(
+                409,
+                "tranche_not_closure_turn",
+                format!(
+                    "tranche {number} is not the closure turn; tranche {turn} is the lowest-numbered unclosed tranche"
+                ),
+            )
+        }
+        PlanStoreError::Illegal(PlanError::TrancheExitGateRefused { detail }) => {
+            ActionError::new(409, "tranche_exit_gate_refused", detail)
+        }
         PlanStoreError::Illegal(PlanError::TrancheExitSetUnmet { criterion }) => invalid(
             "evidence",
             "tranche_exit_set_unmet",
@@ -4643,6 +4655,27 @@ async fn tranches_review(
         ctx.approval_id,
     )
     .await?;
+    if input.decision.trim() == "close" {
+        // #4677: a terminal tranche close is a person's decision. A rule/agent approval is not
+        // a person's decision; the engine refuses it on the HTTP/MCP review path.
+        let decisions =
+            store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[approval_id])
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "tranches.review: read the close decisions");
+                    ActionError::internal()
+                })?;
+        let human = decisions
+            .iter()
+            .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
+        if !human {
+            return Err(ActionError::new(
+                409,
+                "tranche_close_human_decision_required",
+                "a terminal tranche close is a person's decision; the review gate carries no human approval decision",
+            ));
+        }
+    }
     crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, input.delegation_ref).await?;
     // SPEC_V2 §8.3 and the programme-manager procedure: a review row without its document is
     // incomplete. The field is optional in the schema only so recorded journal inputs from

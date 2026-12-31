@@ -241,26 +241,31 @@ def _pin_invocations(manifest: dict[str, Any] | None, key: str) -> list[dict[str
 
 
 def _load_sequencing(snapshot: Path, programme: dict[str, Any], msp: dict[str, Any]):
-    """(active_tranche, reason, table) through the same loader the issue contract reads."""
+    """(live_tranches, reason, table) through the same loader the issue contract reads.
+
+    Every non-retired tranche is work-authorised (#4677); an empty list means no live tranche
+    is declared, so the order gate is fail-open UNKNOWN.
+    """
     sys.path.insert(0, str(ROOT / "scripts" / "ci"))
     try:
         import issue_contract  # type: ignore
         import sequencing  # type: ignore
     except Exception as error:  # pragma: no cover - an unimportable loader is a named UNKNOWN
-        return None, f"sequencing loader unavailable: {error}", None
+        return [], f"sequencing loader unavailable: {error}", None
     table, table_error = sequencing.normalize_table(msp, programme, source=str(snapshot))
     if table is None:
-        return None, f"sequencing table unreadable: {table_error}", None
+        return [], f"sequencing table unreadable: {table_error}", None
     try:
-        active, reason = issue_contract.active_tranche(table)
+        state = issue_contract.sequencing_state(table)
     except Exception as error:
-        return None, f"active_tranche failed: {error}", table
-    if active is None:
-        text = str(reason or "no unique authorised active tranche")
+        return [], f"sequencing_state failed: {error}", table
+    live = [int(number) for number in state.get("work_tranches") or []]
+    if not live:
+        text = str(state.get("reason") or "no non-retired tranche is declared")
         if text.startswith("sequencing fail-open:"):
             text = text[len("sequencing fail-open:"):].strip()
-        return None, text, table
-    return int(active), "", table
+        return [], text, table
+    return live, "", table
 
 
 def _evidence_values(evidence: Any) -> list[str]:
@@ -1032,14 +1037,14 @@ def _run_verify_project(key: str, args: argparse.Namespace, receipts_dir: Path):
     return result, receipt, receipt_path, problem
 
 
-def _run_tranche_exit(tranche: int, args: argparse.Namespace, out: Path):
+def _run_tranche_exit(tranche: int, args: argparse.Namespace, out: Path, receipts_dir: Path):
     json_out = out / f"tranche-{tranche}.json"
     argv = [
         sys.executable,
         str(ROOT / "scripts" / "check-tranche-exit.py"),
         "--tranche", str(tranche),
         "--snapshot", str(Path(args.snapshot).resolve()),
-        "--evidence-dir", str(Path(args.evidence_dir).resolve()),
+        "--evidence-dir", str(receipts_dir.resolve()),
         "--json-out", str(json_out),
     ]
     result = _run(argv)
@@ -1117,7 +1122,8 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         for t in (msp.get("tranches") or [])
         if isinstance(t, dict) and t.get("id") is not None and isinstance(t.get("number"), int)
     }
-    active, active_reason, sequencing_table = _load_sequencing(snapshot, programme, msp)
+    live, active_reason, sequencing_table = _load_sequencing(snapshot, programme, msp)
+    active = live[0] if len(live) == 1 else None
 
     out = Path(args.out).resolve() if args.out else Path(tempfile.mkdtemp(prefix="nine-gate-"))
     out.mkdir(parents=True, exist_ok=True)
@@ -1162,13 +1168,16 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         }
 
     tranche_exit: dict[int, dict[str, Any]] = {}
-    if active is not None:
-        result, report, report_path = _run_tranche_exit(active, args, out)
-        tranche_exit[active] = {
-            "result": result,
-            "report": report,
-            "path": report_path,
-        }
+
+    def tranche_exit_for(number: int) -> dict[str, Any]:
+        if number not in tranche_exit:
+            result, report, report_path = _run_tranche_exit(number, args, out, receipts_dir)
+            tranche_exit[number] = {
+                "result": result,
+                "report": report,
+                "path": report_path,
+            }
+        return tranche_exit[number]
 
     claims, claims_problem = _claims_rows(Path(args.claims_ledger))
     claims_global = _claims_global_check(args)
@@ -1178,7 +1187,11 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "snapshot": {"path": _display(snapshot), "git_sha": sha},
         "merge_sha": merge_sha,
-        "sequencing": {"active_tranche": active, "reason": active_reason},
+        "sequencing": {
+            "active_tranche": active,
+            "work_tranches": live,
+            "reason": active_reason,
+        },
         "closure_open_items": {
             "exit": closure_result["exit"],
             "stderr": closure_result["stderr"],
@@ -1250,7 +1263,7 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                                 components=components)
 
         # ── G3 work package accepted with verified DoD ───────────────────────────────
-        if active is None:
+        if not live:
             gates["G3"] = _gate(UNKNOWN, "wbs-accepted-without-verified-dod", sha=sha,
                                 detail=f"sequencing fail-open: {active_reason}")
         elif sequencing_table is None:
@@ -1289,7 +1302,7 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             else:
                 gates["G3"] = _gate(PASS, "wbs-accepted-without-verified-dod", sha=sha,
                                     receipt=_display(Path(args.snapshot) / "msp.json"),
-                                    detail=f"no accepted work_package without verified DoD for {key}; sequencing active tranche {active}",
+                                    detail=f"no accepted work_package without verified DoD for {key}; sequencing live tranches {live}",
                                     components=components)
 
         # ── G4 claims PROVEN ─────────────────────────────────────────────────────────
@@ -1430,27 +1443,27 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                                     components=components)
 
         # ── G8 order ─────────────────────────────────────────────────────────────────
-        if active is None:
+        if not live:
             gates["G8"] = _gate(UNKNOWN, "check-tranche-exit.py", sha=sha,
                                 detail=f"sequencing fail-open: {active_reason}")
         elif tranche is None:
             gates["G8"] = _gate(UNKNOWN, "check-tranche-exit.py", sha=sha,
                                 detail=f"project {key} names no tranche")
-        elif tranche != active:
+        elif tranche not in live:
             gates["G8"] = _gate(FAIL, "sequencing.py", sha=sha,
-                                detail=f"project {key} is in tranche {tranche}, the active tranche is {active}")
+                                detail=f"project {key} is in tranche {tranche}, which is not a work-authorised live tranche ({live})")
         else:
-            entry = tranche_exit.get(active) or {}
+            entry = tranche_exit_for(tranche)
             te_result = entry.get("result") or {"exit": None, "stderr": ""}
             te_report = entry.get("report") or {}
             te_path = _display(entry["path"]) if entry.get("path") else None
             if te_result["exit"] == 0:
                 gates["G8"] = _gate(PASS, "check-tranche-exit.py", exit_code=0, receipt=te_path, sha=sha,
-                                    detail=f"tranche {active} exit criteria hold at {sha}")
+                                    detail=f"tranche {tranche} exit criteria hold at {sha}")
             elif te_result["exit"] == 1:
                 blocking = "; ".join(str(line) for line in (te_report.get("blocking") or []))
                 gates["G8"] = _gate(FAIL, "check-tranche-exit.py", exit_code=1, receipt=te_path, sha=sha,
-                                    detail=f"tranche {active} not ready: {_tail(blocking, 240)}")
+                                    detail=f"tranche {tranche} not ready: {_tail(blocking, 240)}")
             else:
                 gates["G8"] = _gate(UNKNOWN, "check-tranche-exit.py", exit_code=te_result["exit"],
                                     receipt=te_path, sha=sha,
@@ -1499,16 +1512,23 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             "summary": summary,
         }
 
-    return result_doc, 0
+    # #4677: the gate is blocking — any FAIL or UNKNOWN gate fails the CI check naming the gate.
+    failed = [
+        f"{key}:{gate_id}={project['gates'][gate_id]['verdict']}"
+        for key, project in result_doc["projects"].items()
+        for gate_id in GATES
+        if project["gates"][gate_id]["verdict"] in (FAIL, UNKNOWN)
+    ]
+    return result_doc, (1 if failed else 0)
 
 
 def render_text(doc: dict[str, Any]) -> str:
     lines = [f"nine-gate evaluation  snapshot={doc['snapshot']['git_sha']}  merge_sha={doc['merge_sha']}"]
     seq = doc.get("sequencing") or {}
-    if seq.get("active_tranche") is None:
+    if not seq.get("work_tranches"):
         lines.append(f"  sequencing: fail-open ({seq.get('reason')})")
     else:
-        lines.append(f"  sequencing: active tranche {seq.get('active_tranche')}")
+        lines.append(f"  sequencing: work-authorised tranches {seq.get('work_tranches')}")
     for key, project in (doc.get("projects") or {}).items():
         lines.append(f"{key} (tranche {project.get('tranche')})")
         for gate_id in GATES:
@@ -1559,7 +1579,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     doc, code = evaluate(args)
-    if code != 0:
+    if docs_missing := (code == 2 and not doc):
         return code
     if args.json_out:
         Path(args.json_out).write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -1568,7 +1588,17 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(doc, indent=2, sort_keys=True))
         else:
             print(render_text(doc))
-    return 0
+    if code != 0:
+        for key, project in (doc.get("projects") or {}).items():
+            for gate_id in GATES:
+                row = (project.get("gates") or {}).get(gate_id) or {}
+                if row.get("verdict") in (FAIL, UNKNOWN):
+                    print(
+                        f"nine_gate_evaluator: FAILED {key} {gate_id} {row.get('verdict')}: "
+                        f"{row.get('detail')}",
+                        file=sys.stderr,
+                    )
+    return code
 
 
 if __name__ == "__main__":

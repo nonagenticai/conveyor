@@ -266,14 +266,14 @@ async fn a_seeded_tranche_one_project_starts_after_the_continue_review() {
     .expect("the seeded T1 project");
     let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant id");
 
-    // The seed asserts no authorisation: every tranche starts planned, so the tranche-1
-    // project is refused until a review authorises it.
+    // #4677: every non-retired tranche is work-authorised automatically — the seeded planned
+    // tranche-1 project starts without a per-tranche authorisation gate.
     let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
-    let refused = assert_project_tranche_authorised_tx(&mut tx, tenant, project).await;
-    tx.rollback().await.expect("rollback");
+    let allowed = assert_project_tranche_authorised_tx(&mut tx, tenant, project).await;
+    tx.commit().await.expect("commit");
     assert!(
-        refused.is_err(),
-        "a seeded planned tranche cannot start: {refused:?}"
+        allowed.is_ok(),
+        "a seeded planned tranche is work-authorised: {allowed:?}"
     );
 
     // The continue review's effect: a review row of the tranche, named by

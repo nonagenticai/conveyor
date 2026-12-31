@@ -175,6 +175,24 @@ pub enum PlanError {
         "the tranche has a later tranche in the plan; a terminal close is only for the last tranche"
     )]
     TrancheCloseNotTerminal,
+    /// Closure is sequential: a `continue` or `close` review belongs to the closure turn, the
+    /// lowest-numbered non-retired tranche not yet closed (#4677).
+    #[error(
+        "tranche {number} is not the closure turn; tranche {turn} is the lowest-numbered unclosed tranche"
+    )]
+    TrancheNotClosureTurn {
+        /// The reviewed tranche's number.
+        number: i32,
+        /// The closure-turn tranche number.
+        turn: i32,
+    },
+    /// The review's exit-gate evidence (`tranche_exit`) failed its member-receipt, ancestry or
+    /// round-floor rule (#4677).
+    #[error("tranche exit gate refused: {detail}")]
+    TrancheExitGateRefused {
+        /// Why the exit gate refused the review.
+        detail: String,
+    },
     /// A terminal `close` was recorded without every declared exit criterion assessed met.
     #[error("the tranche exit set is unmet: {criterion}")]
     TrancheExitSetUnmet {

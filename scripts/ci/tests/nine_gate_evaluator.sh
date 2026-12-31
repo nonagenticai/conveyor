@@ -24,6 +24,7 @@
 #   NOT in scripts/ci/design-pack.sh's DATA list, while the evaluator itself (nine_gate_evaluator.py)
 #   is wired in DATA against the real T0 snapshot (conveyor#4330, close plan B5); its @verify ids
 #   are unique and complete.
+# @verify=UNLOCK.4 the CI gate entry point passes a clean project and fails a FAIL/UNKNOWN project naming the gate
 # @verify=NINEGATE.6 G7 is PASS only when the merge SHA is contained in a live version with a complete
 #   green live run (walk_live.py proof): a newer merge, an incomplete run and an unreadable proof
 #   FAIL it with the reason, although every CI pin passes.
@@ -38,7 +39,7 @@ cd "$ROOT" || exit 2
 
 scenario="${1:-}"
 case "$scenario" in
-  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6) ;;
+  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6|UNLOCK.4) ;;
   *) echo "nine_gate_evaluator: unknown scenario $scenario" >&2; exit 2 ;;
 esac
 
@@ -180,7 +181,7 @@ def baseline_doc(kind: str = "scope") -> dict:
 
 def build(base: pathlib.Path, mode: str) -> dict:
     """mode: green | red | unknown."""
-    (base / ".git").mkdir(exist_ok=True)
+    (base / ".git").mkdir(parents=True, exist_ok=True)
     (base / SCENARIO_FILE).write_bytes(SCENARIO_BODY)
     data = base / "docs" / "design" / "data"
     data.mkdir(parents=True, exist_ok=True)
@@ -243,7 +244,7 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "number": 0,
                 "name": "Tranche 0",
                 "programme_id": "prog-1",
-                "state": "planned" if mode == "unknown" else "authorised",
+                "state": "retired" if mode == "unknown" else "authorised",
             }
         ],
         "wbs_nodes": [],
@@ -869,6 +870,48 @@ def scenario_6() -> None:
         ok("NINEGATE.6", "G7 FAILs with the reason while the merge SHA is not proven live, although every CI pin passes")
 
 
+def scenario_unlock4() -> None:
+    with tempfile.TemporaryDirectory(prefix="unlock-4-") as tmp:
+        root = pathlib.Path(tmp)
+        green = build(root / "green", "green")
+        green_proc = run_eval(green)
+        if green_proc.returncode != 0:
+            fail(f"UNLOCK.4 the clean project did not pass the gate: exit {green_proc.returncode}: {green_proc.stderr[:300]}")
+            return
+        green_doc = parse_doc(green_proc)
+        if green_doc is None:
+            return
+        if any(gate(green_doc, gid).get("verdict") != "PASS" for gid in GATES):
+            fail(f"UNLOCK.4 the clean project has a non-PASS gate: {green_doc.get('projects')}")
+        red = build(root / "red", "red")
+        red_proc = run_eval(red)
+        if red_proc.returncode == 0:
+            fail("UNLOCK.4 the failing project passed the gate (exit 0)")
+            return
+        red_doc = parse_doc(red_proc)
+        if red_doc is None:
+            return
+        if gate(red_doc, "G1").get("verdict") != "FAIL":
+            fail(f"UNLOCK.4 the failing project's G1 is {gate(red_doc, 'G1').get('verdict')!r}")
+        if "G1" not in (red_proc.stderr + red_proc.stdout):
+            fail("UNLOCK.4 the failed gate did not name G1")
+        unknown = build(root / "unknown", "unknown")
+        unknown_proc = run_eval(unknown)
+        if unknown_proc.returncode == 0:
+            fail("UNLOCK.4 the UNKNOWN-gate project passed the gate (exit 0)")
+            return
+        unknown_doc = parse_doc(unknown_proc)
+        if unknown_doc is None:
+            return
+        if gate(unknown_doc, "G8").get("verdict") != "UNKNOWN":
+            fail(f"UNLOCK.4 the unknown project's G8 is {gate(unknown_doc, 'G8').get('verdict')!r}")
+        if "G8" not in (unknown_proc.stderr + unknown_proc.stdout):
+            fail("UNLOCK.4 the UNKNOWN gate did not name G8")
+        if FAILURES:
+            return
+        ok("UNLOCK.4", "the CI gate entry point passes a clean project and fails a FAIL/UNKNOWN project naming the gate")
+
+
 SCENARIOS = {
     "NINEGATE.1": scenario_1,
     "NINEGATE.2": scenario_2,
@@ -876,6 +919,7 @@ SCENARIOS = {
     "NINEGATE.4": scenario_4,
     "NINEGATE.5": scenario_5,
     "NINEGATE.6": scenario_6,
+    "UNLOCK.4": scenario_unlock4,
 }
 selected = [ONLY] if ONLY else list(SCENARIOS)
 for identifier in selected:

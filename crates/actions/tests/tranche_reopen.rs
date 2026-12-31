@@ -636,8 +636,8 @@ async fn an_authorised_tranche_returns_to_planned() {
         outcome.body
     );
 
-    // A project start in that tranche is refused 409 tranche_not_authorised.
-    let error = invoke(
+    // #4677: a planned tranche is work-authorised automatically — the project start is admitted.
+    invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
@@ -648,9 +648,7 @@ async fn an_authorised_tranche_returns_to_planned() {
         ),
     )
     .await
-    .expect_err("a project in the reopened planned tranche cannot start");
-    assert_eq!(error.status, 409, "{}", error.detail);
-    assert_eq!(error.code, "tranche_not_authorised", "{}", error.detail);
+    .expect("a project in the reopened planned tranche is work-authorised");
 }
 
 /// @verify=TRANCHE.REOPEN.5
@@ -2048,4 +2046,159 @@ async fn a_used_reopen_gate_does_not_reopen_the_tranche_again() {
         .expect("a new gate reopens the tranche");
     assert_eq!(output(&outcome.body)["state"], "authorised");
     running.shutdown().await;
+}
+
+/// @verify=UNLOCK.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_non_retired_tranche_is_work_authorised() {
+    let (pg, running, seeded, programme, _delegation) = review_fixture().await;
+    let mut tranches = Vec::new();
+    for number in 0..18 {
+        let state = if number >= 14 {
+            "retired"
+        } else if number % 2 == 0 {
+            "planned"
+        } else {
+            "authorised"
+        };
+        tranches.push(tranche(&pg, seeded.tenant_id, programme, number, state).await);
+    }
+    for number in 0..14 {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name, status, programme_id, tranche_id, project_type_code)
+             VALUES ($1, $2, 'Work auth project', 'draft', $3, $4, 'delivery') RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(format!("WA-{}", Uuid::now_v7().simple()))
+        .bind(programme)
+        .bind(tranches[number as usize])
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("insert the draft project");
+        let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+        let allowed = spine::assert_project_tranche_authorised_tx(&mut tx, seeded.tenant, id).await;
+        tx.commit().await.expect("commit");
+        assert!(
+            allowed.is_ok(),
+            "tranche {number} is work-authorised: {allowed:?}"
+        );
+        let (status, body) = running
+            .invoke(
+                "projects.activate",
+                "dev:alice",
+                json!({"id": id}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "tranche {number} activation: {body}");
+    }
+
+    // A retired tranche's project is refused activation and work authorisation.
+    let retired: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, status, programme_id, tranche_id, project_type_code)
+         VALUES ($1, $2, 'Retired project', 'draft', $3, $4, 'delivery') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("WA-{}", Uuid::now_v7().simple()))
+    .bind(programme)
+    .bind(tranches[14])
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the retired project");
+    let (status, refused) = running
+        .invoke(
+            "projects.activate",
+            "dev:alice",
+            json!({"id": retired}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "tranche_not_authorised", "{refused}");
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+    let refused =
+        spine::assert_project_tranche_authorised_tx(&mut tx, seeded.tenant, retired).await;
+    tx.rollback().await.expect("rollback");
+    assert!(
+        matches!(
+            refused,
+            Err(spine::PlanStoreError::Illegal(
+                spine::PlanError::TrancheNotAuthorised
+            ))
+        ),
+        "a retired tranche is refused: {refused:?}"
+    );
+}
+
+/// @verify=UNLOCK.6
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn terminal_close_ignores_retired_successor_tranches() {
+    let (pg, running, seeded, programme, delegation) = review_fixture().await;
+    let mut tranches = Vec::new();
+    for number in 0..18 {
+        let state = if number < 13 {
+            "closed"
+        } else if number == 13 {
+            "in_review"
+        } else {
+            "retired"
+        };
+        tranches.push(tranche(&pg, seeded.tenant_id, programme, number, state).await);
+    }
+    let last = tranches[13];
+    let input = review_input(
+        &pg,
+        &running,
+        &seeded,
+        programme,
+        last,
+        &delegation,
+        "close",
+    )
+    .await;
+    let gate = support::review_gate(&running, "dev:alice", &input).await;
+    let (status, body) = review_under(&running, &input, gate).await;
+    assert_eq!(
+        status, 200,
+        "a terminal close ignores retired successors: {body}"
+    );
+    assert_eq!(output(&body)["state"], "closed", "{body}");
+
+    // A live later tranche still refuses the terminal close.
+    let second = programme(&pg, seeded.tenant_id).await;
+    let mut second_tranches = Vec::new();
+    for number in 0..15 {
+        let state = if number < 13 {
+            "closed"
+        } else if number == 13 {
+            "in_review"
+        } else {
+            "planned"
+        };
+        second_tranches.push(tranche(&pg, seeded.tenant_id, second, number, state).await);
+    }
+    let input = review_input(
+        &pg,
+        &running,
+        &seeded,
+        second,
+        second_tranches[13],
+        &delegation,
+        "close",
+    )
+    .await;
+    let gate = support::review_gate(&running, "dev:alice", &input).await;
+    let (status, refused) = review_under(&running, &input, gate).await;
+    assert_eq!(
+        status, 409,
+        "a live later tranche refuses the close: {refused}"
+    );
+    assert!(
+        refused.to_string().contains("tranche_close_not_terminal"),
+        "{refused}"
+    );
 }

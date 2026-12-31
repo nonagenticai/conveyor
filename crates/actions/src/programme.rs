@@ -35,13 +35,15 @@ use uuid::Uuid;
 
 use crate::invoke::ActionError;
 
-/// Refuse with `409 blocked_by` unless every typed `blocks` dependency of the project is met.
+/// Refuse with `409 blocked_by` unless every typed `blocks` dependency of the project is
+/// FULLY DONE (#4677 G8).
 ///
 /// A `project_dependency` edge `from_project → to_project` of kind `blocks` says the source
 /// blocks the target. The dependents of `project_id` are the edges whose `to_project` is the
-/// project; each blocker's project status decides whether the edge is met (`closed` or
-/// `archived`). The error names the project and the open blockers, so the console and an agent
-/// see the same reason. With no blocking edges the call is a no-op.
+/// project; a blocker's status alone (`closed` or `archived`) no longer satisfies the edge: the
+/// blocker must be FULLY DONE — `closed` (never merely `archived`), carrying a published
+/// `closure-review` with no open item, and recording no `unproven` or `held-open` claim. The
+/// error names the project and the blockers, so the console and an agent see the same reason.
 pub(crate) async fn assert_dependencies_met(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -54,8 +56,8 @@ pub(crate) async fn assert_dependencies_met(
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("project"))?;
-    let blockers: Vec<(String, String)> = sqlx::query_as(
-        "SELECT blocker.key, blocker.status
+    let blockers: Vec<(Uuid, String, String, Value)> = sqlx::query_as(
+        "SELECT blocker.id, blocker.key, blocker.status, blocker.meta
            FROM project_dependency d
            JOIN project blocker
              ON blocker.tenant_id = d.tenant_id AND blocker.id = d.from_project
@@ -70,11 +72,12 @@ pub(crate) async fn assert_dependencies_met(
         tracing::error!(%error, "programme: read project dependencies");
         ActionError::internal()
     })?;
-    let open: Vec<String> = blockers
-        .into_iter()
-        .filter(|(_, status)| !is_met(status))
-        .map(|(key, _)| key)
-        .collect();
+    let mut open: Vec<String> = Vec::new();
+    for (blocker_id, key, status, meta) in blockers {
+        if !blocker_fully_done(&mut *tx, tenant, blocker_id, &status, &meta).await? {
+            open.push(key);
+        }
+    }
     if open.is_empty() {
         return Ok(());
     }
@@ -82,16 +85,62 @@ pub(crate) async fn assert_dependencies_met(
         409,
         "blocked_by",
         format!(
-            "project {} is blocked by open {}: {}",
+            "project {} is blocked by {} not FULLY DONE: {}",
             project.key,
             if open.len() == 1 {
-                "dependency"
+                "a prerequisite"
             } else {
-                "dependencies"
+                "prerequisites"
             },
             open.join(", ")
         ),
     ))
+}
+
+/// Whether `blocker` is FULLY DONE on the G8 standard: a `closed` row (not `archived`), a
+/// published `closure-review` with no open item, and no `unproven` or `held-open` claim.
+async fn blocker_fully_done(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    status: &str,
+    meta: &Value,
+) -> Result<bool, ActionError> {
+    if status != "closed" {
+        return Ok(false);
+    }
+    if meta
+        .get("proof_status")
+        .and_then(Value::as_str)
+        .is_some_and(|value| value.to_lowercase().contains("unproven"))
+    {
+        return Ok(false);
+    }
+    if meta
+        .get("acceptance_status")
+        .and_then(Value::as_str)
+        .is_some_and(|value| value.eq_ignore_ascii_case("held-open"))
+    {
+        return Ok(false);
+    }
+    let reviews =
+        document_store::published_bodies_tx(&mut *tx, tenant, project_id, "closure-review")
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "programme: read the prerequisite closure reviews");
+                ActionError::internal()
+            })?;
+    if reviews.is_empty() {
+        return Ok(false);
+    }
+    for (_, _, body) in reviews {
+        if !closure_review_open_items(&body)
+            .is_some_and(|items| closure_review_items_are_none(&items))
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 /// The two inception categories the output standard declares for a delivery project (P0's
@@ -649,18 +698,30 @@ pub(crate) async fn assert_project_can_close(
         return Ok(());
     }
     if project.programme_id.is_some() {
-        spine_store::assert_project_tranche_authorised_tx(&mut *tx, tenant, project_id)
+        // #4677: closure is sequential. A project closes only in the closure turn — the
+        // lowest-numbered non-retired tranche not yet closed; a retired or undeclared tranche
+        // is refused as before.
+        spine_store::assert_project_tranche_can_close_tx(&mut *tx, tenant, project_id)
             .await
             .map_err(|error| match error {
+                spine_store::PlanStoreError::Illegal(
+                    conveyor_domain::spine::PlanError::TrancheNotClosureTurn { number, turn },
+                ) => ActionError::new(
+                    409,
+                    "closure_tranche_not_in_turn",
+                    format!(
+                        "project tranche {number} cannot close: the closure turn is tranche {turn}, the lowest-numbered unclosed tranche"
+                    ),
+                ),
                 spine_store::PlanStoreError::Illegal(
                     conveyor_domain::spine::PlanError::TrancheNotAuthorised,
                 ) => ActionError::new(
                     409,
                     "closure_tranche_not_authorised",
-                    "the project's tranche is not authorised; the programme's review authorises it",
+                    "the project's tranche is retired or undeclared; only a live tranche can close",
                 ),
                 other => {
-                    tracing::error!(error = %other, "close gate: tranche authorisation");
+                    tracing::error!(error = %other, "close gate: tranche closure turn");
                     ActionError::internal()
                 }
             })?;
@@ -1451,12 +1512,6 @@ async fn assert_no_open_work(
         ));
     }
     Ok(())
-}
-
-/// A dependency is met when its project is closed or archived. `archived` covers a superseded
-/// slice (S06a); every other status — draft, active, paused — is still open work.
-fn is_met(status: &str) -> bool {
-    matches!(status, "closed" | "archived")
 }
 
 #[cfg(test)]

@@ -639,9 +639,11 @@ fn same_repo_branch(pull: &PullSummary, repo: &RepoRef, branch: &str) -> bool {
     pull.head.ref_name == branch && head_ok && base_ok
 }
 
-/// The sequencing gate (ADR 0043), in force only when exactly one tranche is `authorised` or
-/// `in_review`: the work package's project must be in that tranche and its approved scope
-/// baseline must list the work package, and every `needs` prerequisite must be `accepted`.
+/// The sequencing gate (#4677), in force when the programme declares at least one live
+/// (non-retired) tranche: every non-retired tranche is work-authorised automatically, so the
+/// work package's project must be in a live tranche and its approved scope baseline must list
+/// the work package, and every `needs` prerequisite must be `accepted`. A retired or undeclared
+/// tranche is refused.
 async fn sequencing_gaps(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -657,17 +659,12 @@ async fn sequencing_gaps(
             tracing::error!(%error, action, "read the programme tranches");
             ActionError::internal()
         })?;
-    let mut active: Vec<i32> = tranches
-        .iter()
-        .filter(|tranche| tranche.state == "authorised" || tranche.state == "in_review")
-        .map(|tranche| tranche.number)
-        .collect();
-    active.sort_unstable();
-    active.dedup();
-    if active.len() != 1 {
+    let mut live: Vec<i32> = tranches.iter().map(|tranche| tranche.number).collect();
+    live.sort_unstable();
+    live.dedup();
+    if live.is_empty() {
         return Ok(Vec::new());
     }
-    let active = active[0];
     let project_tranche =
         match store::spine::project_tranche_state_tx(&mut *conn, tenant, wp.project.id)
             .await
@@ -677,18 +674,24 @@ async fn sequencing_gaps(
             })? {
             store::spine::ProjectTrancheState::Standalone => return Ok(Vec::new()),
             store::spine::ProjectTrancheState::Missing => None,
-            store::spine::ProjectTrancheState::State { number, .. } => Some(number),
+            store::spine::ProjectTrancheState::State { number, state } => {
+                (state != "retired").then_some(number)
+            }
         };
-    if project_tranche != Some(active) {
+    if !project_tranche.is_some_and(|number| live.contains(&number)) {
         return Ok(vec![(
             "sequencing_tranche",
             format!(
-                "work package {} belongs to project {} in tranche {}, not the authorised active tranche {active}",
+                "work package {} belongs to project {} in tranche {}, which is not a work-authorised live tranche ({})",
                 wp.node.id,
                 wp.project_key,
                 project_tranche
                     .map(|n| n.to_string())
-                    .unwrap_or_else(|| "unknown".to_owned())
+                    .unwrap_or_else(|| "unknown".to_owned()),
+                live.iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ),
         )]);
     }

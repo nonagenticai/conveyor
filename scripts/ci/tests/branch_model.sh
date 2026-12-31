@@ -86,9 +86,10 @@ PY
 }
 
 # The record fixture: tranche 1 closed, tranche 2 authorised (projects T1, T2), tranche 3 planned
-# (project T3) and a project T0 in tranche 1. T1 has WPs A, B, C (no baseline) with A needs B and
-# C needs A; T2 has WPs D and H with a scope baseline naming only D; T0 has E; T3 has F.
-# Project T1 needs project T0.
+# (project T3), tranche 4 retired (project T4) and a project T0 in tranche 1 (#4677: work is
+# admitted in every non-retired tranche, refused in a retired one). T1 has WPs A, B, C (no
+# baseline) with A needs B and C needs A; T2 has WPs D and H with a scope baseline naming only D;
+# T0 has E; T3 has F. Project T1 needs project T0.
 fixture_record() { # outfile [tranche1_state]
   python3 - "$1" "${2:-closed}" <<'PY'
 import json, sys
@@ -101,12 +102,15 @@ record = {
          "projects": ["T1", "T2"]},
         {"id": "tr3", "number": 3, "state": "planned", "depends_on_tranches": [2],
          "projects": ["T3"]},
+        {"id": "tr4", "number": 4, "state": "retired", "depends_on_tranches": [],
+         "projects": ["T4"]},
     ],
     "projects": [
         {"id": "p0", "key": "T0", "status": "active", "tranche": 1},
         {"id": "p1", "key": "T1", "status": "active", "tranche": 2},
         {"id": "p2", "key": "T2", "status": "active", "tranche": 2},
         {"id": "p3", "key": "T3", "status": "active", "tranche": 3},
+        {"id": "p4", "key": "T4", "status": "active", "tranche": 4},
     ],
     "wbs_nodes": [
         {"id": "11111111-1111-4111-8111-111111111111", "kind": "work_package",
@@ -243,13 +247,14 @@ s_bm6() {
   expect_refused "$tmp/o1" "project_dependency_open" "BM.6 T1 waits for T0" || w=0
   run_cli "$tmp/o2" order --record "$tmp/record.json" --project T1 --accepted "$E"
   expect_ready "$tmp/o2" "BM.6 T1 ready once T0 complete" || w=0
-  run_cli "$tmp/o3" order --record "$tmp/record.json" --project T0 --accepted "$E"
-  expect_refused "$tmp/o3" "sequencing_tranche" "BM.6 project outside the active tranche refused" || w=0
+  run_cli "$tmp/o3" order --record "$tmp/record.json" --project T4
+  expect_refused "$tmp/o3" "sequencing_tranche" "BM.6 project in a retired tranche refused" || w=0
   run_cli "$tmp/o4" order --record "$tmp/record.json" --tranche 2
   expect_ready "$tmp/o4" "BM.6 active tranche 2 with closed dependency is ordered" || w=0
   run_cli "$tmp/o5" order --record "$tmp/record.json" --tranche 3
   expect_refused "$tmp/o5" "tranche_dependency_open" "BM.6 tranche 3 waits for tranche 2" || w=0
-  expect_refused "$tmp/o5" "tranche_not_active" "BM.6 tranche 3 is not the active tranche" || w=0
+  run_cli "$tmp/o6" order --record "$tmp/record.json" --tranche 4
+  expect_refused "$tmp/o6" "tranche_not_active" "BM.6 a retired tranche is not work-authorised" || w=0
   [ "$w" -eq 1 ] && ok "BM.6 project and tranche order refuse out-of-order work"
 }
 

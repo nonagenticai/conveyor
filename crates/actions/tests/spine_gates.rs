@@ -1389,11 +1389,10 @@ async fn programme_project(
     .await
     .expect("insert the programme");
     let tranche: Uuid = sqlx::query_scalar(
-        // Tranche 1 exists so its continue review authorises tranche 2; the test moves the
-        // project to tranche 2 through `projects.programme_meta`, so the gate reads a real
-        // authorised row in the plan.
+        // Tranche 1 is closed so tranche 2 is the closure turn (#4677); the test moves the
+        // project to tranche 2 through `projects.programme_meta`.
         "INSERT INTO programme_tranche (tenant_id, programme_id, number, state)
-         VALUES ($1, $2, 1, 'authorised') RETURNING id",
+         VALUES ($1, $2, 1, 'closed') RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(programme)
@@ -1847,11 +1846,11 @@ async fn project_status(running: &support::Running, project: &str) -> String {
     text(&output(&body)["project"], "status")
 }
 
-/// v1-tr2-1 — the defect: a paused tranche froze its projects and `projects.close` refused them
-/// `closure_tranche_not_authorised` forever. After the gate-approved resume the same close
-/// passes; `projects.close`'s accepted states are unchanged.
+/// #4677 — a paused tranche is still work-authorised (only a retired tranche refuses work), so
+/// a compliant project in it closes without a resume; the resume path stays covered by the
+/// delegated-rule test below.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_compliant_project_closes_in_a_resumed_tranche() {
+async fn a_compliant_project_closes_in_a_paused_tranche() {
     let (pg, running, seeded) = running_fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
@@ -1873,44 +1872,12 @@ async fn a_compliant_project_closes_in_a_resumed_tranche() {
     let gate = close_request(&running, &project, &delegation).await;
     approve(&running, &gate).await;
 
-    // The freeze the finding names: every close record is in place, and the paused tranche
-    // still refuses the close.
-    let (status, body) = close(&pg, &running, &seeded, &project).await;
-    assert_eq!(status, 409, "{body}");
-    assert_eq!(body["type"], "closure_tranche_not_authorised", "{body}");
-
-    // Resume under its approved gate, then the same close passes.
-    let resume_gate = gate_approval(
-        &pg,
-        seeded.tenant_id,
-        TRANCHE_RESUME_GATE,
-        "approved",
-        &tranche.to_string(),
-        Some(("approve", "human")),
-    )
-    .await;
-    let outcome = invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        resume_request(seeded.user_id, tranche, resume_gate, None),
-    )
-    .await
-    .expect("resume the tranche");
-    assert_eq!(outcome.status, 200, "{}", outcome.body);
-    assert_eq!(
-        output(&outcome.body)["state"],
-        "in_review",
-        "{}",
-        outcome.body
-    );
-
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(
         output(&body)["project"]["status"],
         "closed",
-        "the compliant close closes after the resume: {body}"
+        "a paused tranche does not freeze its project's close: {body}"
     );
     assert_eq!(project_status(&running, &project).await, "closed");
 }
@@ -2443,7 +2410,7 @@ async fn activation_checks_project_tranche_two() {
     .expect("insert authorised tranche 1");
     let tranche_two: Uuid = sqlx::query_scalar(
         "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
-         VALUES ($1, $2, 2, 'Tranche 2', 'planned') RETURNING id",
+         VALUES ($1, $2, 2, 'Tranche 2', 'retired') RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(programme)
@@ -2594,7 +2561,7 @@ async fn programme_meta_tranche_edit_is_consulted() {
     .expect("insert authorised tranche 1");
     let tranche_two: Uuid = sqlx::query_scalar(
         "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
-         VALUES ($1, $2, 2, 'Tranche 2', 'planned') RETURNING id",
+         VALUES ($1, $2, 2, 'Tranche 2', 'retired') RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(programme)
