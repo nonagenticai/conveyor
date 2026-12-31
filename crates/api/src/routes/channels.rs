@@ -12,9 +12,15 @@
 //! tenant-admin did not grant.
 //!
 //! **Everything a well-formed-but-uninteresting update can do is `200`.** Telegram and most
-//! gateways retry a non-2xx indefinitely, so an unknown binding, a message for another chat, a
-//! no-op command or a business refusal is acknowledged and dropped. Only a `5xx` asks for a
-//! retry, because only a `5xx` means the action may not have been recorded.
+//! gateways retry a non-2xx indefinitely, so a message for another chat, a no-op command or a
+//! business refusal is acknowledged and dropped. Only a `5xx` asks for a retry, because only a
+//! `5xx` means the action may not have been recorded. Unknown, inactive and wrong-kind bindings
+//! answer the same `401` as a wrong secret, so the route is not a binding-existence oracle; a
+//! per-binding token bucket answers `429` with `Retry-After`.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::Instant;
 
 use axum::Json;
 use axum::body::Bytes;
@@ -33,9 +39,70 @@ use uuid::Uuid;
 use crate::error::{ApiError, ProblemDetail};
 use crate::state::AppState;
 
-/// The transport limit of an update, the same as the router's own. A gateway's
-/// `{action, input}` envelope may carry a document, so it is not smaller.
-pub const MAX_INBOUND_BODY_BYTES: usize = 16 * 1024 * 1024;
+/// The transport limit of an inbound update. Telegram updates are small (64 KiB media is fetched
+/// separately); a gateway's `{action, input}` envelope still fits comfortably.
+pub const MAX_INBOUND_BODY_BYTES: usize = 256 * 1024;
+
+/// The per-binding inbound token bucket: a burst of 20 updates, refilled at 2 per second.
+pub const INBOUND_BUCKET_CAPACITY: f64 = 20.0;
+/// Tokens added per second, per binding.
+pub const INBOUND_REFILL_PER_SECOND: f64 = 2.0;
+
+/// An in-process, per-binding token bucket for the inbound channel route.
+///
+/// A map entry is created on first use and pruned after 10 minutes of inactivity when the map
+/// grows past a small bound, so an attacker probing random binding ids cannot grow it without
+/// limit. The limiter is per process; a restart resets every bucket.
+#[derive(Default)]
+pub struct InboundRateLimiter {
+    buckets: Mutex<HashMap<Uuid, Bucket>>,
+}
+
+struct Bucket {
+    tokens: f64,
+    updated: Instant,
+}
+
+impl InboundRateLimiter {
+    /// A fresh limiter.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Consume one token for `binding_id`, or return the `Retry-After` seconds to wait.
+    pub fn check(&self, binding_id: Uuid) -> Result<(), u64> {
+        let now = Instant::now();
+        let mut buckets = self
+            .buckets
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if buckets.len() >= 4096 && !buckets.contains_key(&binding_id) {
+            buckets.retain(|_, bucket| now.duration_since(bucket.updated).as_secs() < 600);
+            if buckets.len() >= 4096 {
+                // Probing thousands of distinct ids cannot grow memory without bound; a reset
+                // under an active flood is preferable to an OOM.
+                buckets.clear();
+            }
+        }
+        let bucket = buckets.entry(binding_id).or_insert_with(|| Bucket {
+            tokens: INBOUND_BUCKET_CAPACITY,
+            updated: now,
+        });
+        let elapsed = now.duration_since(bucket.updated).as_secs_f64();
+        bucket.tokens =
+            (bucket.tokens + elapsed * INBOUND_REFILL_PER_SECOND).min(INBOUND_BUCKET_CAPACITY);
+        bucket.updated = now;
+        if bucket.tokens >= 1.0 {
+            bucket.tokens -= 1.0;
+            Ok(())
+        } else {
+            let wait = ((1.0 - bucket.tokens) / INBOUND_REFILL_PER_SECOND)
+                .ceil()
+                .max(1.0) as u64;
+            Err(wait)
+        }
+    }
+}
 
 /// The framework's own refusal of a body, as a problem document.
 fn unreadable(rejection: BytesRejection) -> ApiError {
@@ -69,6 +136,8 @@ pub struct InboundAck {
     responses(
         (status = 200, description = "Consumed; an unrecognised reply is a no-op", body = InboundAck),
         (status = 401, description = "The per-binding inbound credential is missing or wrong", body = ProblemDetail),
+        (status = 413, description = "The update body exceeds the inbound size limit", body = ProblemDetail),
+        (status = 429, description = "The binding's inbound rate limit is exhausted", body = ProblemDetail),
         (status = 503, description = "The binding is not configured (secret or identity missing)", body = ProblemDetail)
     )
 )]
@@ -77,6 +146,14 @@ pub async fn channel_inbound(
     Path(binding_id): Path<Uuid>,
     request: Request,
 ) -> Result<Json<InboundAck>, ApiError> {
+    if let Err(retry_after) = state.channel_rate.check(binding_id) {
+        tracing::warn!(binding = %binding_id, retry_after, "an inbound update exceeded the binding's rate limit");
+        return Err(ApiError::too_many_requests(retry_after));
+    }
+    // Every unresolved binding (unknown, inactive, unknown kind, receive-less) answers the same
+    // 401 as a wrong secret: the route must not be an existence oracle. The body is not read.
+    let unauthorized =
+        || ApiError::unauthorized("the channel inbound credential is missing or does not match");
     let Some((tenant, binding)) = store::channel::find_binding_by_id(&state.pool, binding_id)
         .await
         .map_err(|error| {
@@ -84,20 +161,20 @@ pub async fn channel_inbound(
             ApiError::internal("the channel binding could not be read")
         })?
     else {
-        tracing::info!(binding = %binding_id, "an inbound update named an unknown binding; acknowledged");
-        return Ok(Json(ack(None)));
+        tracing::info!(binding = %binding_id, "an inbound update named an unknown binding; refused without reading the body");
+        return Err(unauthorized());
     };
     if !binding.active {
-        tracing::info!(binding = %binding_id, "an inbound update named an inactive binding; acknowledged");
-        return Ok(Json(ack(None)));
+        tracing::info!(binding = %binding_id, "an inbound update named an inactive binding; refused without reading the body");
+        return Err(unauthorized());
     }
     let Some(spec) = connectors::find(&binding.channel_kind) else {
         tracing::warn!(binding = %binding_id, kind = %binding.channel_kind, "this build does not serve the binding's connector kind");
-        return Ok(Json(ack(None)));
+        return Err(unauthorized());
     };
     if !spec.capabilities.can_receive {
-        tracing::info!(binding = %binding_id, kind = %binding.channel_kind, "the connector does not receive; acknowledged");
-        return Ok(Json(ack(None)));
+        tracing::info!(binding = %binding_id, kind = %binding.channel_kind, "the connector does not receive; refused without reading the body");
+        return Err(unauthorized());
     }
 
     // Resolve the binding's secrets and authenticate in one tenant-scoped read.
@@ -122,9 +199,7 @@ pub async fn channel_inbound(
         ApiError::internal("the channel binding could not be read")
     })?;
     if !(spec.authenticate)(request.headers(), &binding.config, &secrets) {
-        return Err(ApiError::unauthorized(
-            "the channel inbound credential is missing or does not match",
-        ));
+        return Err(unauthorized());
     }
 
     // Read only now that the caller is known.
@@ -135,6 +210,35 @@ pub async fn channel_inbound(
         tracing::info!(binding = %binding_id, "an inbound update was consumed as a no-op");
         return Ok(Json(ack(None)));
     };
+
+    // The binding's sender allow-list gates EVERY inbound command, not only approvals. An
+    // absent or empty allow-list admits nobody. A refusal is acknowledged (200) so the platform
+    // does not retry, and the sender is told why when the channel can reply.
+    if !(spec.sender_allowed)(&binding.config, inbound.sender_ref.as_deref()) {
+        tracing::warn!(
+            binding = %binding_id,
+            sender = ?inbound.sender_ref,
+            callback = inbound.callback,
+            "an inbound update came from a sender outside the binding's allow-list"
+        );
+        let text = "refused 403 channel_sender_not_allowed: this sender is not on this \
+                    binding's allow-list; no action was taken"
+            .to_owned();
+        reply(spec, &binding.config, &secrets, text, binding_id).await;
+        return Ok(Json(ack(None)));
+    }
+
+    // A platform callback is parsed explicitly and allow-listed above; no connector consumes
+    // callbacks yet, so it is a clean no-op recorded in the audit log.
+    if inbound.callback {
+        tracing::info!(
+            binding = %binding_id,
+            sender = ?inbound.sender_ref,
+            update = ?inbound.idempotency_key,
+            "a platform callback was authenticated and allow-listed; no callback consumer is configured, acknowledged as a no-op"
+        );
+        return Ok(Json(ack(None)));
+    }
 
     // The tenant's current grants, read per message so a revocation applies immediately.
     let overrides = store::rbac::channel_policy_for(&state.pool, tenant, spec.kind)

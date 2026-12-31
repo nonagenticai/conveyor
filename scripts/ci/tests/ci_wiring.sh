@@ -121,6 +121,10 @@ bash scripts/ci/tests/t9_closure_batch.sh || fail=1
 # scenario commands, the scenario-run receipts and the rebuilt claims ledger); wired through
 # this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/svc_closure_batch.sh || fail=1
+# conveyor#4494: the svc unproven-gap harness (the S17 benchmark gate bound to its hermetic
+# proofs and re-probed receipt, the T11 risk rows, the seven projects' WSJF inputs, the T19 links
+# and the verified T4 epic and T19 review).
+bash scripts/ci/tests/svc_unproven_gaps.sh || fail=1
 # conveyor#4490: the B4 CI-evidence pins for CONTENT, M4, M8 and W1 validate at the pinned
 # snapshot merge SHA for every --ci-evidence-pin check their manifests declare, and the claims
 # ledger's project probes name their manifests' current gate checks (B4/B7).

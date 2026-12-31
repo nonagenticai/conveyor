@@ -291,11 +291,14 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
+    // Published capabilities, and the retired ones that stay on record. The rows that name a
+    // capability follow these lists in `published_capability::agree_tx`, once all are assembled.
     let capabilities = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.code), '[]'::jsonb) FROM (
              SELECT id, code, label, description, status, kind, meta, version
-               FROM capability WHERE tenant_id = $1
+               FROM capability
+              WHERE tenant_id = $1 AND status IN ('active', 'retired')
          ) t",
         tenant_id,
     )
@@ -305,7 +308,11 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.key), '[]'::jsonb) FROM (
              SELECT id, capability_id, key, status, role, model_ref, prompt_ref, params,
                     allowed_actions, max_iterations, timeout_secs, version
-               FROM capability_agent WHERE tenant_id = $1
+               FROM capability_agent
+              WHERE tenant_id = $1
+                AND capability_id IN (SELECT c.id FROM capability c
+                                       WHERE c.tenant_id = $1
+                                         AND c.status IN ('active', 'retired'))
          ) t",
         tenant_id,
     )
@@ -641,7 +648,8 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.portfolio_id, t.key, t.id), '[]'::jsonb) FROM (
              SELECT id, portfolio_id, parent_id, code AS key, label AS name, description, status,
                     meta, version, created_at, updated_at
-               FROM capability WHERE tenant_id = $1
+               FROM capability
+              WHERE tenant_id = $1 AND status IN ('active', 'retired')
          ) t",
         tenant_id,
     )
@@ -1727,7 +1735,7 @@ pub async fn snapshot_tx(
     )
     .await?;
 
-    Ok(SnapshotData {
+    let mut data = SnapshotData {
         programme: section! {
             "programme": programme,
             "projects": projects,
@@ -1867,7 +1875,9 @@ pub async fn snapshot_tx(
         secrets: section! {
             "secrets": secrets,
         },
-    })
+    };
+    crate::published_capability::agree_tx(&mut *conn, tenant, &mut data).await?;
+    Ok(data)
 }
 
 /// Build a JSON object from owned section values by moving them in.
