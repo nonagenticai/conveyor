@@ -19,8 +19,8 @@ Source: `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` (M4.3) and
   after. Its id, board, lane, name, message, meta and capture record stay as they are; its version
   goes up by one. An unqualified result changes nothing on the card. A repeat adds a qualification
   row but no second conversion or event, and a later unqualified result leaves the card a
-  `crm_lead` that `lead.handover` refuses. `sdr.qualify` does the same. Cards qualified before this
-  change stay `lead` until they are qualified again.
+  `crm_lead`. `sdr.qualify` does the same. Cards qualified before this change stay `lead` until they
+  are qualified again.
 - **Not yet a sales opportunity.** `opportunity.create` still needs a handover and a typed `lead` row
   with an accountable seat and `qualified = true`. Only the campaign and go-to-market actions write
   that row, for the card they create. No action adds it to an existing card, so a prospect from the
@@ -32,6 +32,10 @@ Source: `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` (M4.3) and
   the card meta, adds an evidence comment and appends a `card.updated` event in one transaction.
   A repeat call returns the existing record with `deduplicated: true` and writes nothing.
   `lead.handover_get` and `lead.handover_list` read the records.
+  Without a `qualification_id` the latest qualification decides, so a later unqualified result is
+  refused `409 lead_unqualified`. With a `qualification_id` that row alone decides: an earlier
+  qualified row of the same card is accepted, whatever came after it. A card already handed over
+  returns its record in either case. #4654 did not change any of this.
 - **Boundary:** manual sales handover only. No outbound email, no conversational SDR, no pricing,
   proposals or contracts, no external CRM sync and no external transport. Consent is recorded at
   `lead.capture` (`consent_to_contact`, default false) or read from `crm_lead` custom fields;

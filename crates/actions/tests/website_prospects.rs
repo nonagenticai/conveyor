@@ -414,6 +414,8 @@ async fn a_lead_that_later_fails_stays_a_crm_lead_and_is_not_handed_over() {
     let converted = stored(&pg, card).await;
     assert_eq!(converted["type"], json!("crm_lead"));
 
+    // Without a `qualification_id` the latest result decides the handover. A call that names the
+    // earlier qualified one is still accepted, as it was before #4654.
     qualified(&running, card, false).await;
     let handover = json!({"card_id": card, "owner_id": seeded.user_id});
     let (status, refused) = call(&running, "lead.handover", handover).await;
