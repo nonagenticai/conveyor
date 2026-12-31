@@ -293,7 +293,8 @@ const TRANSFER_LONG: &[&str] = &[
     "url",
     "user-agent",
 ];
-const TRANSFER_SHORT: &str = "AbCDdEeFHKmoPQrTtUuwXxYyz";
+const CURL_SHORT: &str = "AbCDdEeFHKmoPQrTtUuwXxYyz";
+const WGET_SHORT: &str = "OPTUaeiot";
 
 /// The parts of a repository's address that this module judges.
 const ROUTES: &[&str] = &[
@@ -1620,7 +1621,13 @@ fn run(words: &[String], out: &mut Vec<Found>) {
     for (at, word) in words.iter().enumerate() {
         match word.rsplit('/').next() {
             Some("gh") => found.extend(github_command(&words[at + 1..])),
-            Some("curl" | "wget") => found.extend(transfer(&words[at + 1..])),
+            // Each part of a `curl` between `--next` is a request of its own.
+            Some("curl") => {
+                for words in words[at + 1..].split(|word| word == "--next" || word == "-:") {
+                    found.extend(transfer(words, true));
+                }
+            }
+            Some("wget") => found.extend(transfer(&words[at + 1..], false)),
             _ => {}
         }
         // `eval` and a shell are given a command line as one word.
@@ -1678,37 +1685,98 @@ fn options<'a>(
     (named, options)
 }
 
+/// Whether a part of a command line holds a variable, or a name that `gh` fills in.
+fn unseen(part: &str) -> bool {
+    part.contains(['$', '}'])
+}
+
+/// `found` without the branches and files that the command line does not show.
+fn shown(mut found: Found) -> Found {
+    if let Kind::Branch { branches, paths } = &mut found.kind {
+        if branches.iter().any(|branch| unseen(branch)) {
+            branches.clear();
+        }
+        if paths
+            .as_ref()
+            .is_some_and(|paths| paths.iter().any(|path| unseen(path)))
+        {
+            *paths = None;
+        }
+    }
+    found
+}
+
+/// Whether a command line does not show all that a GraphQL document asks.
+fn is_unseen_document(text: &str) -> bool {
+    !is_graphql(text)
+        || text
+            .split('{')
+            .skip(1)
+            .any(|part| part.trim_start().starts_with('$'))
+}
+
 /// An address in a command line, where one variable can hold a repository's whole name or all that
 /// comes before the route: the names that are not seen become `$`.
 fn with_names(text: &str) -> String {
     let parts: Vec<&str> = text.split('/').collect();
-    let unseen = |part: &str| part.contains(['$', '}']);
     if let [.., "repos", name] = parts.as_slice()
         && unseen(name)
     {
         return format!("{text}/$");
     }
-    let route = (1..parts.len()).find(|&at| {
-        let route = parts[at].split(['?', '#']).next().unwrap_or_default();
-        ROUTES.contains(&route) && unseen(parts[at - 1])
-    });
+    // Only the first of the known names is the route; the rest can be a file or a branch.
+    let route = parts
+        .iter()
+        .position(|part| ROUTES.contains(&part.split(['?', '#']).next().unwrap_or_default()));
     match route {
-        Some(at) if at < 3 || parts[at - 3] != "repos" => {
+        Some(at) if at > 0 && unseen(parts[at - 1]) && (at < 3 || parts[at - 3] != "repos") => {
             format!("repos/$/$/{}", parts[at..].join("/"))
         }
         _ => text.to_owned(),
     }
 }
 
-/// The merge or write that a request from a command line makes at one of `addresses`.
-fn requested(method: &str, addresses: &[&str], body: &Value) -> Option<Found> {
-    let mut found = addresses
+/// The merge or write that a request from a command line makes at one of `addresses`. `hidden` is
+/// whether its body is not shown.
+fn requested(method: &str, addresses: &[&str], body: &Value, hidden: bool) -> Option<Found> {
+    addresses
         .iter()
         .filter(|text| !Url::parse(text).is_ok_and(|url| Host::is_other(&url)))
-        .find_map(|text| address(Some(method), &with_names(text), body))?;
-    // `{owner}/{repo}` and a variable do not say which repository it is.
-    found.repo = found.repo.as_deref().and_then(slug);
-    Some(found)
+        .find_map(|text| {
+            let text = with_names(text);
+            let found =
+                address(Some(method), &text, body).or_else(|| unseen_route(method, &text, hidden));
+            let mut found = found?;
+            // `{owner}/{repo}` and a variable do not say which repository it is.
+            found.repo = found.repo.as_deref().and_then(slug);
+            Some(shown(found))
+        })
+}
+
+/// A write at an address whose route, or whose change of a repository, is not shown.
+fn unseen_route(method: &str, text: &str, hidden: bool) -> Option<Found> {
+    if reads(method) {
+        return None;
+    }
+    let path = text.split(['?', '#']).next().unwrap_or_default();
+    let parts = segments(path);
+    let at = parts.iter().position(|part| part == "repos")?;
+    let [owner, name, rest @ ..] = &parts[at + 1..] else {
+        return None;
+    };
+    let rest: Vec<&str> = rest.iter().map(String::as_str).collect();
+    let may_merge = match rest.as_slice() {
+        [] => hidden && method.eq_ignore_ascii_case("PATCH"),
+        ["pulls", _, route] | ["git", route, ..] if unseen(route) => true,
+        ["git", "refs", name, ..] => unseen(name),
+        [route, ..] => unseen(route),
+    };
+    may_merge.then(|| {
+        unpinned(
+            format!("{} {text}", method.to_ascii_uppercase()),
+            Some(format!("{owner}/{name}")),
+        )
+    })
 }
 
 fn is_graphql_address(text: &str) -> bool {
@@ -1716,9 +1784,10 @@ fn is_graphql_address(text: &str) -> bool {
     path.trim_end_matches('/').ends_with("graphql")
 }
 
-/// The merges and writes that `curl` or `wget` makes with these arguments.
-fn transfer(words: &[String]) -> Vec<Found> {
-    let (mut addresses, options) = options(words, TRANSFER_LONG, TRANSFER_SHORT);
+/// The merges and writes that `curl`, or else `wget`, makes with these arguments.
+fn transfer(words: &[String], curl: bool) -> Vec<Found> {
+    let short = if curl { CURL_SHORT } else { WGET_SHORT };
+    let (mut addresses, options) = options(words, TRANSFER_LONG, short);
     let given = |names: &[&str]| -> Vec<&str> {
         let given = options.iter().filter(|(name, _)| names.contains(name));
         given.map(|(_, value)| *value).collect()
@@ -1741,9 +1810,11 @@ fn transfer(words: &[String]) -> Vec<Found> {
         "post-file",
     ]);
     let by_get = words.iter().any(|word| word == "-G" || word == "--get");
+    // With `wget` that letter is a time limit.
+    let uploads = curl && !given(&["T", "upload-file"]).is_empty();
     let method = match given(&["X", "method", "request"]).last().copied() {
         Some(method) => method,
-        None if !given(&["T", "upload-file"]).is_empty() => "PUT",
+        None if uploads => "PUT",
         None if !data.is_empty() && !by_get => "POST",
         None => "GET",
     };
@@ -1756,12 +1827,19 @@ fn transfer(words: &[String]) -> Vec<Found> {
                 .collect(),
         )
     });
-    let mut out: Vec<Found> = requested(method, &addresses, &body).into_iter().collect();
+    let from_a_file = uploads
+        || !given(&["body-file", "post-file"]).is_empty()
+        || data.iter().any(|text| text.starts_with('@'));
+    let hidden = from_a_file || data.iter().any(|text| text.starts_with('$'));
+    let found = requested(method, &addresses, &body, hidden);
+    let mut out: Vec<Found> = found.into_iter().collect();
     if addresses.iter().any(|text| is_graphql_address(text)) {
         inside(&body, "", false, &[], &mut out);
-        // A file or a variable does not show what it asks.
-        let unseen = !given(&["body-file", "post-file"]).is_empty()
-            || data.iter().any(|text| text.starts_with(['@', '$']));
+        out = out.into_iter().map(shown).collect();
+        let unseen = match body.get("query").and_then(Value::as_str) {
+            Some(document) => is_unseen_document(document),
+            None => from_a_file || unseen(&text),
+        };
         if out.is_empty() && unseen {
             out.push(unpinned("curl graphql".to_owned(), None));
         }
@@ -1810,28 +1888,33 @@ fn github_command(words: &[String]) -> Option<Found> {
         }
         ["api", addresses @ ..] => {
             let fields = given(&["f", "raw-field", "F", "field"]);
-            if let Some(found) = fields
-                .iter()
-                .filter_map(|field| field.split_once('='))
-                .find_map(|(_, value)| mutation(value))
-            {
-                return Some(found);
-            }
             let from_a_file = !given(&["input"]).is_empty();
-            let unseen = from_a_file || fields.iter().any(|field| field.starts_with("query=@"));
-            if unseen && addresses.iter().any(|text| is_graphql_address(text)) {
-                return Some(unpinned("gh api graphql".to_owned(), None));
-            }
-            let method = given(&["X", "method"]).last().copied();
-            let sends = from_a_file || !fields.is_empty();
-            let method = method.unwrap_or(if sends { "POST" } else { "GET" });
             let body: Map<String, Value> = fields
                 .iter()
                 .filter_map(|field| field.split_once('='))
                 .map(|(name, value)| (name.to_owned(), Value::from(value)))
                 .collect();
             let body = Value::Object(body);
-            requested(method, addresses, &body)
+            for text in fields
+                .iter()
+                .filter_map(|field| Some(field.split_once('=')?.1))
+            {
+                if let Some(found) = commit_on_branch(text, Some(&body)) {
+                    return Some(shown(found));
+                }
+                if let Some(found) = mutation(text) {
+                    return Some(found);
+                }
+            }
+            let document = body.get("query").and_then(Value::as_str);
+            let unseen = from_a_file || document.is_some_and(is_unseen_document);
+            if unseen && addresses.iter().any(|text| is_graphql_address(text)) {
+                return Some(unpinned("gh api graphql".to_owned(), None));
+            }
+            let method = given(&["X", "method"]).last().copied();
+            let sends = from_a_file || !fields.is_empty();
+            let method = method.unwrap_or(if sends { "POST" } else { "GET" });
+            requested(method, addresses, &body, from_a_file)
         }
         _ => None,
     }
