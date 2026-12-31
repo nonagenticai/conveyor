@@ -9,6 +9,7 @@ use crate::t1_t2_declared_rules::{
     STUBS, full_fixture, laya_choice_with_confidence, seal_laya_token,
 };
 
+use reqwest::Method;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -98,6 +99,46 @@ impl Trial {
         let mut found = self.questions(subject).await;
         assert_eq!(found.len(), 1, "one question about {subject}");
         found.remove(0)
+    }
+
+    /// Set a project's type by hand.
+    async fn set_type(&self, project: &str, code: &str) -> (u16, Value) {
+        let version = self.project(project).await["version"].to_string();
+        self.running
+            .invoke(
+                "projects.update",
+                ALICE,
+                json!({"id": project, "project_type_code": code}),
+                Some(&version),
+                None,
+                None,
+            )
+            .await
+    }
+
+    /// The projects a reader of the project list finds waiting for a type, with what they say.
+    async fn waiting_for_a_type(&self) -> Vec<(String, String)> {
+        let (status, page) = self
+            .running
+            .http(
+                Method::GET,
+                "/api/projects?limit=200",
+                Some(ALICE),
+                &[],
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{page}");
+        page["items"]
+            .as_array()
+            .expect("the projects")
+            .iter()
+            .filter(|project| project["meta"]["start_reason"] == "project_type_required")
+            .map(|project| {
+                let told = project["meta"]["start_detail"].as_str().expect("a reason");
+                (id(project), told.to_owned())
+            })
+            .collect()
     }
 
     async fn project(&self, id: &str) -> Value {
@@ -217,6 +258,11 @@ async fn an_unsure_idea_is_kept_and_asked_about_once() {
     assert_eq!(draft["meta"]["start_reason"], "project_type_required");
     let told = draft["meta"]["start_detail"].as_str().expect("a reason");
     assert!(told.contains("Answer the question"), "{told}");
+    assert!(told.contains("then activate the project"), "{told}");
+    assert!(
+        !told.contains("by itself"),
+        "a draft does not start by itself: {told}"
+    );
 
     let question = trial.only_question(&project).await;
     assert_eq!(question.status, "pending");
@@ -447,12 +493,31 @@ async fn an_unanswered_question_is_never_a_dead_end() {
     let states: Vec<&str> = asked.iter().map(|asked| asked.status.as_str()).collect();
     assert_eq!(states, ["rejected", "pending"]);
 
+    // Declining the second one too, the project asks for a choice on its page and no longer sends
+    // anybody to a question that is gone; the type chosen there lets the draft be activated.
+    let (status, declined) = trial.answer(ALICE, asked[1].id, "reject", "No").await;
+    assert_eq!(status, 200, "{declined}");
+    let meta = trial.project(&project).await["meta"].clone();
+    let told = meta["start_detail"].as_str().expect("a reason");
+    assert!(
+        told.contains("Choose its type on the project page"),
+        "{told}"
+    );
+    assert!(!told.contains("Answer the question"), "{told}");
+    let (status, typed) = trial.set_type(&project, "delivery").await;
+    assert_eq!(status, 200, "{typed}");
+    let shown = typed["output"]["project"]["meta"].clone();
+    assert_eq!(shown["start_reason"], "project_not_active", "{typed}");
+    assert_eq!(trial.project(&project).await["meta"], shown);
+
     // The project is archived: its question goes with it.
+    let (_, draft) = trial.idea(ALICE, "A page with the prices").await;
+    let project = id(&draft);
     let (status, archived) = trial
         .call("projects.archive", ALICE, json!({"id": project}))
         .await;
     assert_eq!(status, 200, "{archived}");
-    assert_eq!(trial.questions(&project).await[1].status, "voided");
+    assert_eq!(trial.only_question(&project).await.status, "voided");
 
     // The request is refused: so does its question.
     trial.stub.set(laya_choice_with_confidence("bug", 0.11));
@@ -682,6 +747,185 @@ async fn a_project_without_a_type_is_asked_before_its_first_run() {
     assert_eq!(meta["start_reason"], "project_type_required", "{meta}");
     let told = meta["start_detail"].as_str().expect("a reason");
     assert!(told.contains("Choose its type"), "{told}");
+    trial.running.shutdown().await;
+}
+
+/// @verify=ASKTYPE.14 — a question announces itself like every approval, and every project that
+/// waits for a type is found in one list, also one that was never tried or asked about.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn projects_that_wait_for_a_type_are_visible() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
+
+    let (_, draft) = trial.idea(ALICE, IDEA).await;
+    let asked = id(&draft);
+    let request = id(&trial.request("ask-14", IDEA).await);
+    for (subject, gate) in [
+        (&asked, "project.clarify"),
+        (&request, "project_request.clarify"),
+    ] {
+        let question = trial.only_question(subject).await.id;
+        let announced: Vec<Value> = sqlx::query_scalar(
+            "SELECT payload FROM event
+              WHERE tenant_id = $1 AND type = 'approval.requested' AND aggregate_id = $2",
+        )
+        .bind(trial.seeded.tenant_id)
+        .bind(question)
+        .fetch_all(&trial.pg.super_pool)
+        .await
+        .expect("read the announcements");
+        assert_eq!(announced.len(), 1, "{gate}: {announced:?}");
+        assert!(announced[0].to_string().contains(gate), "{announced:?}");
+    }
+
+    // An older project: active, no type, and no start was ever tried.
+    let (_, created) = trial
+        .call("projects.create", ALICE, json!({"title": "Old project"}))
+        .await;
+    let old = id(&created);
+    sqlx::query("DELETE FROM approval WHERE project_id = $1::uuid")
+        .bind(&old)
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("nobody was asked about it");
+    let stored = || {
+        sqlx::query_scalar::<_, Value>("SELECT meta FROM project WHERE id = $1::uuid")
+            .bind(&old)
+            .fetch_one(&trial.pg.super_pool)
+    };
+    sqlx::query(
+        "UPDATE project SET meta = meta - 'start_state' - 'start_reason' - 'start_detail'
+          WHERE id = $1::uuid",
+    )
+    .bind(&old)
+    .execute(&trial.pg.super_pool)
+    .await
+    .expect("forget the start record");
+    let before = stored().await.expect("read the stored project");
+    let (_, typed) = trial
+        .call(
+            "projects.create",
+            ALICE,
+            json!({"title": "Typed", "project_type_code": "delivery"}),
+        )
+        .await;
+
+    let waiting = trial.waiting_for_a_type().await;
+    let told = |project: &str| {
+        waiting
+            .iter()
+            .find(|(found, _)| found == project)
+            .map(|(_, told)| told.as_str())
+    };
+    assert!(
+        told(&asked)
+            .expect("the idea")
+            .contains("Answer the question")
+    );
+    assert!(
+        told(&old)
+            .expect("the old project")
+            .contains("Choose its type")
+    );
+    assert_eq!(told(&id(&typed)), None);
+    assert_eq!(waiting.len(), 2, "{waiting:?}");
+    // Reading changed nothing and asked nobody; a type set by hand does not start an old project.
+    assert_eq!(stored().await.expect("read it again"), before);
+    assert_eq!(trial.questions(&old).await.len(), 0);
+    let (status, updated) = trial.set_type(&old, "delivery").await;
+    assert_eq!(status, 200, "{updated}");
+    assert_eq!(trial.runs(&old).await, 0);
+    assert!(
+        trial
+            .waiting_for_a_type()
+            .await
+            .iter()
+            .all(|(id, _)| *id != old)
+    );
+    trial.running.shutdown().await;
+}
+
+/// @verify=ASKTYPE.15 — a type that was switched off after the question was asked is no answer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_type_that_was_switched_off_is_refused_and_the_question_stays_open() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    let (_, draft) = trial.idea(ALICE, IDEA).await;
+    let project = id(&draft);
+    let question = trial.only_question(&project).await;
+    sqlx::query(
+        "UPDATE catalogue_entry SET is_active = false
+          WHERE tenant_id = $1 AND kind = 'project_type' AND code = 'delivery'",
+    )
+    .bind(trial.seeded.tenant_id)
+    .execute(&trial.pg.super_pool)
+    .await
+    .expect("switch the type off");
+
+    let (status, refused) = trial
+        .answer(ALICE, question.id, "approve", "Build something new")
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    let told = refused.to_string();
+    assert!(told.contains("Build something new"), "{told}");
+    assert!(told.contains("switched off"), "{told}");
+    let still = trial.only_question(&project).await;
+    assert_eq!(still.status, "pending");
+    assert_eq!(still.meta.get("answer_key"), None, "nothing was recorded");
+    assert_eq!(
+        trial.project(&project).await["project_type_code"],
+        Value::Null
+    );
+    let (status, decided) = trial
+        .answer(ALICE, question.id, "approve", "Improve how work is done")
+        .await;
+    assert_eq!(status, 200, "{decided}");
+    assert_eq!(
+        trial.project(&project).await["project_type_code"],
+        "improvement"
+    );
+    trial.running.shutdown().await;
+}
+
+/// @verify=ASKTYPE.16 — an active project continues by itself when its type is set by hand, and a
+/// paused one does not say that it will.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_type_set_by_hand_lets_a_waiting_project_continue() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    support::publish_start_process(&trial.running, ALICE).await;
+    let told = |project: &Value| {
+        project["meta"]["start_detail"]
+            .as_str()
+            .expect("a reason")
+            .to_owned()
+    };
+
+    let (_, created) = trial
+        .call("projects.create", ALICE, json!({"title": "Opening hours"}))
+        .await;
+    let project = id(&created);
+    assert!(told(&created).contains("continues by itself"));
+    let (status, paused) = trial
+        .call("projects.pause", ALICE, json!({"id": project}))
+        .await;
+    assert_eq!(status, 200, "{paused}");
+    let idle = told(&paused["project"]);
+    assert!(idle.contains("then activate the project"), "{idle}");
+    let (status, active) = trial
+        .call("projects.activate", ALICE, json!({"id": project}))
+        .await;
+    assert_eq!(status, 200, "{active}");
+    assert!(told(&active["project"]).contains("continues by itself"));
+
+    let (status, typed) = trial.set_type(&project, "delivery").await;
+    assert_eq!(status, 200, "{typed}");
+    let meta = typed["output"]["project"]["meta"].clone();
+    assert_eq!(meta["start_state"], "started", "{typed}");
+    assert_eq!(meta.get("start_detail"), None, "{typed}");
+    assert_eq!(trial.runs(&project).await, 1);
+    assert_eq!(trial.only_question(&project).await.status, "voided");
     trial.running.shutdown().await;
 }
 
