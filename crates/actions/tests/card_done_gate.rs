@@ -2639,6 +2639,7 @@ async fn an_agent_step_that_only_states_the_scenario_passed_is_refused() {
         evidence,
         Some(json!([{
             "scenario": "p1-1", "step_id": executed, "basis": "run by a runner job",
+            "issue": "no issue on record to compare with",
             "maker": "recorded: the maker cannot approve this card",
         }]))
     );

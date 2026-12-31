@@ -469,7 +469,15 @@ async fn a_dispatched_gherkin_job_closes_the_card_done_gate_and_a_verify_command
         }),
     )
     .await;
-    let second = start_run(&pg, &seeded, &workflow, project, &card, &[VERIFY_KEY]).await;
+    let second = start_run(
+        &pg,
+        &seeded,
+        &workflow,
+        project,
+        &card,
+        &[VERIFY_KEY, GHERKIN_KEY],
+    )
+    .await;
     tick(&pg, seeded.tenant, &second).await;
     let (job, _attempt, token) =
         claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, RUN_GHERKIN).await;
@@ -557,6 +565,7 @@ async fn a_failed_pod_result_proves_no_scenario() {
     let running = support::Running::start_with_config(config.clone()).await;
     let (stub, api_url) = start_stub().await;
     let cluster = cluster(&api_url);
+    let page = page_fixture();
 
     let definition = json!({
         "schema": 1,
@@ -567,7 +576,7 @@ async fn a_failed_pod_result_proves_no_scenario() {
             "input_template": {
                 "card_id": "{{ run.card_id }}",
                 "scenario": VERIFY_KEY,
-                "target_url": "https://product.invalid/",
+                "target_url": format!("file://{}", page.display()),
                 "timeout_per_test_ms": 60000,
             },
             "scenario_keys": [VERIFY_KEY],
@@ -657,6 +666,8 @@ async fn a_failed_pod_result_proves_no_scenario() {
         "the refusal names the scenario: {}",
         refused.detail
     );
+
+    let _ = std::fs::remove_file(&page);
 }
 
 /// A succeeded result that omits the declared `report.json` artefact proves nothing: `runner/v1`
@@ -675,6 +686,7 @@ async fn a_succeeded_result_without_the_declared_report_proves_no_scenario() {
     let running = support::Running::start_with_config(config.clone()).await;
     let (stub, api_url) = start_stub().await;
     let cluster = cluster(&api_url);
+    let page = page_fixture();
 
     let definition = json!({
         "schema": 1,
@@ -685,7 +697,7 @@ async fn a_succeeded_result_without_the_declared_report_proves_no_scenario() {
             "input_template": {
                 "card_id": "{{ run.card_id }}",
                 "scenario": VERIFY_KEY,
-                "target_url": "https://product.invalid/",
+                "target_url": format!("file://{}", page.display()),
                 "timeout_per_test_ms": 60000,
             },
             "scenario_keys": [VERIFY_KEY],
@@ -759,4 +771,6 @@ async fn a_succeeded_result_without_the_declared_report_proves_no_scenario() {
         "the refusal names the scenario: {}",
         refused.detail
     );
+
+    let _ = std::fs::remove_file(&page);
 }
