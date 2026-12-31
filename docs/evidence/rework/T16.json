@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a2b638-db2f-7dca-b81c-244fd2917474: every value input is zero, 01a2b638-db49-7956-83f6-3a0e1d2d0854: every value input is zero, 01a2b638-db63-7296-9f79-0d655907b416: every value input is zero, 01a2b638-db7d-7899-b9c4-8aebe03222cd: every value input is zero, 01a2b638-db97-7b63-a183-623b4b1fddf5: every value input is zero, 01a2b638-dbb2-7465-abba-247471b1753c: every value input is zero, 01a2b638-dbcc-71fb-aaa4-400d9d133b46: every value input is zero, 01a2b638-dbe6-753e-82ce-0184566c4287: every value input is zero, 01a2b638-dc00-733e-ba7e-cd736049756b: every value input is zero",
+      "detail": "22 WBS node(s) carry the four WSJF inputs",
       "id": "T16-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T16 (P1), project_started_before_prerequisite_done:T16 (P1), work_package_missing:T16 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T16 (P1), project_started_before_prerequisite_done:T16 (P1), work_package_dor_unmet:T16 (P1)",
       "id": "T16-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -167,8 +167,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t16-sop-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {
           "crates/actions/src/capability/capabilities.rs": "sha256:9d00707d6066a84b0d55d6dcc8f2455916497d1a1df606a4c14df95440364bf9",
@@ -231,10 +231,10 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "6 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for T16P1.1, T16P1.2, T16P1.3, T16P1.4, T16P1.5, T16P1.6, T16P1.7, T16P1.8",
+      "detail": "baseline benefit T16-B3: An unreviewed source never binds a job, so bound execution only runs reviewed PDDL procedures maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit T16-B2: A re-ingest versions the draft while the published row keeps its source and its knowledge pack maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit T16-B1: A drafting job can no longer publish its own procedure; a human decision owns publication maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-db2f-7dca-b81c-244fd2917474: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-f2e9-7ebf-8c61-103ced532e0e: T16 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-12fb-77df-bef1-b9ace4ea7f21: T16 \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-22da-75dd-8153-9c89db1d31a6: T16 \u2014 SOP, RDF/OWL and process-document ingestion: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-442b-73be-9e8d-f49a60d7ab07: T16 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-db49-7956-83f6-3a0e1d2d0854: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-fc78-701a-9781-7b92b8510b41: T16 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-7ea3-7245-9454-94142b788023: T16 \u2014 No local Rust compilation (CON-08) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-db63-7296-9f79-0d655907b416: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-b443-705f-a11e-4bd5ca3a4c32: T16 \u2014 Fail closed on missing configuration (RQ-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-db7d-7899-b9c4-8aebe03222cd: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-db97-7b63-a183-623b4b1fddf5: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-dbb2-7465-abba-247471b1753c: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-dbcc-71fb-aaa4-400d9d133b46: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-dbe6-753e-82ce-0184566c4287: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-dc00-733e-ba7e-cd736049756b: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
       "id": "T16-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -344,7 +344,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T16-wsjf' did not pass; the gate check 'T16-artefact-standard' did not pass; the gate check 'T16-rework' did not pass",
+      "detail": "the gate check 'T16-artefact-standard' did not pass; the gate check 'T16-rework' did not pass; the gate check 'T16-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -352,21 +352,21 @@
     }
   ],
   "failures": [
-    "T16-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-db2f-7dca-b81c-244fd2917474: every value input is zero, 01a2b638-db49-7956-83f6-3a0e1d2d0854: every value input is zero, 01a2b638-db63-7296-9f79-0d655907b416: every value input is zero, 01a2b638-db7d-7899-b9c4-8aebe03222cd: every value input is zero, 01a2b638-db97-7b63-a183-623b4b1fddf5: every value input is zero, 01a2b638-dbb2-7465-abba-247471b1753c: every value input is zero, 01a2b638-dbcc-71fb-aaa4-400d9d133b46: every value input is zero, 01a2b638-dbe6-753e-82ce-0184566c4287: every value input is zero, 01a2b638-dc00-733e-ba7e-cd736049756b: every value input is zero",
     "T16-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T16, project_started_before_prerequisite_done:T16",
-    "T16-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T16 (P1), project_started_before_prerequisite_done:T16 (P1), work_package_missing:T16 (P1)",
-    "gate (P0): the gate check 'T16-wsjf' did not pass; the gate check 'T16-artefact-standard' did not pass; the gate check 'T16-rework' did not pass"
+    "T16-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T16 (P1), project_started_before_prerequisite_done:T16 (P1), work_package_dor_unmet:T16 (P1)",
+    "T16-scope-coverage (P0): baseline benefit T16-B3: An unreviewed source never binds a job, so bound execution only runs reviewed PDDL procedures maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit T16-B2: A re-ingest versions the draft while the published row keeps its source and its knowledge pack maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit T16-B1: A drafting job can no longer publish its own procedure; a human decision owns publication maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-db2f-7dca-b81c-244fd2917474: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-f2e9-7ebf-8c61-103ced532e0e: T16 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-12fb-77df-bef1-b9ace4ea7f21: T16 \u2014 One service = one database = one database user (CON-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-22da-75dd-8153-9c89db1d31a6: T16 \u2014 SOP, RDF/OWL and process-document ingestion: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-442b-73be-9e8d-f49a60d7ab07: T16 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-db49-7956-83f6-3a0e1d2d0854: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c245-fc78-701a-9781-7b92b8510b41: T16 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-7ea3-7245-9454-94142b788023: T16 \u2014 No local Rust compilation (CON-08) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-db63-7296-9f79-0d655907b416: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c246-b443-705f-a11e-4bd5ca3a4c32: T16 \u2014 Fail closed on missing configuration (RQ-07) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-db7d-7899-b9c4-8aebe03222cd: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-db97-7b63-a183-623b4b1fddf5: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-dbb2-7465-abba-247471b1753c: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-dbcc-71fb-aaa4-400d9d133b46: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-dbe6-753e-82ce-0184566c4287: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b638-dc00-733e-ba7e-cd736049756b: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+    "gate (P0): the gate check 'T16-artefact-standard' did not pass; the gate check 'T16-rework' did not pass; the gate check 'T16-scope-coverage' did not pass"
   ],
   "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
-  "generated_at": "2026-12-31T07:38:55.460058+00:00",
+  "generated_at": "2026-12-31T09:41:23.119257+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T16.toml",
   "name": "SOP, RDF/OWL and process-document ingestion",
   "project": "T16",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

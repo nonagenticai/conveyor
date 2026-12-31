@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# Offline contract for the 2026-12-29 study re-measure (conveyor#1750, verified on the
-# snapshot refresh of bundle 0572b41fd0, 2,279 documents, 411 contracts).
+# Offline contract for the 2026-12-31 study re-measure (conveyor#1750, verified on the
+# snapshot refresh of bundle d93d77a9e1, 2,716 documents, 435 contracts).
 #
-# @verify=R1750.P1 the newest study snapshot carries the schema, bundle manifest, four source hashes and 2,279 documents
+# @verify=R1750.P1 the newest study snapshot carries the schema, bundle manifest, four source hashes and 2,716 documents
 # @verify=R1750.P2 the study page §5 states the newest snapshot's figures and names every unlinked project
 # @verify=R1750.P3 the freshness instrument fixture reads and compares the three re-measured sections
 #
 # Offline: reads committed evidence and the page; the freshness fixture is a loopback fixture.
-# Usage: bash scripts/ci/tests/study_snapshot_2026_12_29.sh [R1750.P1|R1750.P2|R1750.P3]
+# Usage: bash scripts/ci/tests/study_snapshot_2026_12_31.sh [R1750.P1|R1750.P2|R1750.P3]
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 only="${1:-}"
 case "$only" in
   ""|R1750.P1|R1750.P2|R1750.P3) ;;
-  *) echo "study_snapshot_2026_12_29.sh: unknown scenario $only (want R1750.P1|R1750.P2|R1750.P3)" >&2; exit 2 ;;
+  *) echo "study_snapshot_2026_12_31.sh: unknown scenario $only (want R1750.P1|R1750.P2|R1750.P3)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 fail=0
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
 
-NEWEST="docs/evidence/study-snapshot-2026-12-29"
+NEWEST="docs/evidence/study-snapshot-2026-12-31"
 PAGE="docs/design/Program_Architecture_and_Benefits_Realization.md"
 PIN="docs/evidence/design-pack-snapshot-pin.json"
 
@@ -38,23 +38,23 @@ ok = (
     and bool(d.get("command"))
     and bool(d.get("transport"))
     and d.get("supplementary_live_reads") is None
-    and d.get("manifest", {}).get("generated_at") == "2026-12-29T11:45:22.347708+00:00"
-    and d.get("manifest", {}).get("git_sha") == "8098254717528539a201b79e0de1bae95d448602"
+    and d.get("manifest", {}).get("generated_at") == "2026-12-30T07:19:56.067332+00:00"
+    and d.get("manifest", {}).get("git_sha") == "8d5494d8dd919e56a472a8fb45180325251dfb4c"
     and d.get("manifest", {}).get("migration", {}).get("version") == 332
     and len(sources) == 4
     and set(sources) == {"programme.json", "msp.json", "architecture.json", "artefacts.json"}
     and all(re.fullmatch(r"[0-9a-f]{64}", str(v)) for v in sources.values())
-    and pin.get("bundle_commit") == "0572b41fd080f20c866dcbc25118ed75a4c095f5"
-    and pin.get("outputs") == 2279
+    and pin.get("bundle_commit") == "d93d77a9e1c328090da903cdc2de3097879631e2"
+    and pin.get("outputs") == 2716
     and pin.get("generated_at") == d["manifest"]["generated_at"]
-    and f["artefacts"]["documents"] == 2279
-    and f["artefacts"]["documents_published"] == 2279
-    and f["artefacts"]["governed_assets"] == 353  # 24 project charters join the 329
-    and f["projects"]["total"] == 85
-    and f["projects"]["status"]["active"] == 75
+    and f["artefacts"]["documents"] == 2716
+    and f["artefacts"]["documents_published"] == 2716
+    and f["artefacts"]["governed_assets"] == 371
+    and f["projects"]["total"] == 87
+    and f["projects"]["status"]["active"] == 76
     and f["projects"]["status"].get("closed", 0) == 5
-    and f["contracts"]["projects_without_live_contract"] == 27
-    and f["streams"]["unassigned"] == 24
+    and f["contracts"]["projects_without_live_contract"] == 9
+    and f["streams"]["unassigned"] == 26
     and f["iterations"]["total"] == 165
     and f["benefit_dependencies"]["total"] == 4
     and f["plan_bindings"]["total"] == 9
@@ -62,7 +62,7 @@ ok = (
 sys.exit(0 if ok else 1)
 PY
   then
-    ok "R1750.P1 the newest study snapshot carries the 2026-12-29T11:45Z live figures (bundle 0572b41fd0, 2,279 documents, 411 contracts)"
+    ok "R1750.P1 the newest study snapshot carries the 2026-12-30T07:19Z live figures (bundle d93d77a9e1, 2,716 documents, 435 contracts)"
   else
     bad "R1750.P1 the newest study snapshot is missing a required field or figure"
   fi
@@ -71,19 +71,19 @@ fi
 if wants R1750.P2; then
   missing=""
   for needle in \
-    "measured 2026-12-29" \
-    "bundle **0572b41fd0**" \
-    "2,279 of 2,279 documents" \
-    "85 projects" \
-    "5 closed, 75 active" \
-    "24 unassigned projects" \
-    "411 architecture contracts: 159 live and 171 superseded" \
-    "study-snapshot-2026-12-29/figures.json" \
-    "PROCESS-FLOW-PROBE-2026-12-24"; do
+    "measured 2026-12-31" \
+    "bundle **d93d77a9e1**" \
+    "2,716 of 2,716 documents" \
+    "87 projects" \
+    "5 closed, 76 active" \
+    "26 unassigned projects" \
+    "435 architecture contracts: 180 live and 174 superseded" \
+    "study-snapshot-2026-12-31/figures.json" \
+    "M8"; do
     grep -qF "$needle" "$PAGE" || missing="$missing '$needle'"
   done
-  if grep -qF "406 architecture contracts: 155 live and 170 superseded" "$PAGE"; then
-    missing="$missing 'stale 406/155/170 contracts'"
+  if grep -qF "411 architecture contracts: 159 live and 171 superseded" "$PAGE"; then
+    missing="$missing 'stale 411/159/171 contracts'"
   fi
   if [ -z "$missing" ]; then
     ok "R1750.P2 the study page states the newest snapshot's figures and names every unlinked project"

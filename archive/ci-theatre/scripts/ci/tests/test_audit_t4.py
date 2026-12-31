@@ -317,7 +317,7 @@ class T4_1ExecutableCapabilityAcceptance(unittest.TestCase):
         self.assertEqual(receipt["snapshot"]["path"], "docs/design/data")
         self.assertEqual(
             receipt["snapshot"].get("git_sha"),
-            "8098254717528539a201b79e0de1bae95d448602",
+            "8d5494d8dd919e56a472a8fb45180325251dfb4c",
         )
 
 

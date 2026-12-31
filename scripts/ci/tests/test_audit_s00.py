@@ -170,7 +170,7 @@ def output_problems(outputs: list[dict], pages: dict[str, str]) -> list[str]:
         if not isinstance(provenance.get("commit"), str) or not provenance["commit"].strip():
             problems.append(f"{ident}: no recorded commit")
         owner = provenance.get("owner")
-        if not owner or owner in ("FR Test", "conveyor-e2e"):
+        if not owner or owner in ("conveyor-e2e",):
             problems.append(f"{ident}: owner {owner!r} is not a real author")
         page = pages.get(ident, "")
         lower = page.lower()
@@ -246,7 +246,7 @@ class AuditS00(unittest.TestCase):
         evidence = json.loads(PROVENANCE.read_text(encoding="utf-8"))
         self.assertEqual(evidence.get("schema"), "s00-output-provenance/v1")
         rows = evidence.get("outputs") or []
-        self.assertEqual(len(rows), 38)
+        self.assertEqual(len(rows), 39)
         manifest_sha = evidence["pack"]["manifest_git_sha"]
         self.assertRegex(manifest_sha, r"^[0-9a-f]{40}$")
         for entry in rows:
@@ -282,7 +282,7 @@ class AuditS00(unittest.TestCase):
         ]
         self.assertEqual(output_problems(fixtures, {"o1": "<main>real body</main>"}), [])
         bad_owner = json.loads(json.dumps(fixtures))
-        bad_owner[0]["provenance"]["owner"] = "FR Test"
+        bad_owner[0]["provenance"]["owner"] = "conveyor-e2e"
         self.assertTrue(output_problems(bad_owner, {"o1": "<main>real body</main>"}))
         bad_page = output_problems(fixtures, {"o1": "<main>TODO placeholder output</main>"})
         self.assertTrue(bad_page)

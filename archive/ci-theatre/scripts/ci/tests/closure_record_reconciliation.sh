@@ -60,7 +60,7 @@ ROOT = pathlib.Path(sys.argv[1])
 SID = sys.argv[2]
 # The 2026-12-26 post-reset design-pack snapshot the receipts and pins were re-run against
 # (the Phase R U2 reset: 18/18 tranches planned, 84 projects, 2,259 outputs).
-POST_RESET_SNAPSHOT_SHA = "8098254717528539a201b79e0de1bae95d448602"
+POST_RESET_SNAPSHOT_SHA = "8d5494d8dd919e56a472a8fb45180325251dfb4c"
 
 
 def text(rel, base=ROOT):
@@ -571,7 +571,7 @@ def output_count_problems(rows, figures):
     return problems
 
 
-STUDY_DIR_2026_12_28 = "docs/evidence/study-snapshot-2026-12-29"  # the 2026-12-29 live-record snapshot refresh measure
+STUDY_DIR_2026_12_28 = "docs/evidence/study-snapshot-2026-12-31"  # the 2026-12-29 live-record snapshot refresh measure
 REFRESH_EVIDENCE = "docs/evidence/rework/4400/snapshot-refresh"
 REFRESH_PIN = "docs/evidence/design-pack-snapshot-pin.json"
 PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the 2026-12-25 refresh moves past it
@@ -1099,12 +1099,12 @@ def check_recon19():
     )
 
 
-POST_RESET_BUNDLE_COMMIT = "0572b41fd080f20c866dcbc25118ed75a4c095f5"
+POST_RESET_BUNDLE_COMMIT = "d93d77a9e1c328090da903cdc2de3097879631e2"
 POST_RESET_BUNDLE_MANIFEST_SHA256 = (
-    "efc8b254392925611099e4381f927c9a708b696bb5ab5cf5d7df410169ad4fbe"
+    "60df5797027877b48307f06df172b7fc11d82cbce2831bb36e0583829e478a14"
 )
-POST_RESET_GENERATED_AT = "2026-12-29T11:45:22.347708+00:00"
-POST_RESET_OUTPUTS = 2279
+POST_RESET_GENERATED_AT = "2026-12-30T07:19:56.067332+00:00"
+POST_RESET_OUTPUTS = 2716
 POST_RESET_MIGRATION = {"description": "wbs dependency", "version": 332}
 POST_RESET_TENANT = "nonagentic"
 
@@ -1347,7 +1347,7 @@ run RECON.16 "2026-12-26 study snapshot, page figures, dossier, shortcut registe
 run RECON.17 "snapshot-refresh residual recorded resolved with its bundle and evidence pack"
 run RECON.18 "T14 superseding review published: 16 published / 1 draft, 438/324 zero-use, Open items None."
 run RECON.19 "T14/T15 content-bound receipts pass --check; project:T14/T15 honestly UNPROVEN on the tightened behavioural proof rule"
-run RECON.20 "live-record snapshot refresh: bundle pin (#4400, 2,279 outputs), claims, study figures, page §5, dossier and pins agree"
+run RECON.20 "live-record snapshot refresh: bundle pin (#4400, 2,716 outputs), claims, study figures, page §5, dossier and pins agree"
 
 if [ -n "$only" ]; then
   case "$only" in RECON.[1-9]|RECON.1[0-9]|RECON.20) ;; *) echo "unknown scenario: $only" >&2; exit 2 ;; esac

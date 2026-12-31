@@ -42,8 +42,8 @@ scripts/ci/tests/ci_hygiene_audit.sh  # conveyor#4347 CI/tooling/data-hygiene fi
 scripts/ci/tests/open_pr_board_map.sh  # issue #4212 open-PR board map harness
 scripts/ci/tests/project_deliveries_gate.sh  # conveyor#4295 development-project deliveries checker fixture (B6B.4-5)
 scripts/ci/tests/seed_rebaseline.sh  # conveyor#4148 A3 seed re-baseline fixture (A3SEED.1-3)
-scripts/ci/tests/snapshot_refresh_2026_12_29.sh  # conveyor#4400 live-record snapshot refresh contract (RREFRESH2.P1-P4)
-scripts/ci/tests/study_snapshot_2026_12_29.sh  # conveyor#1750 2026-12-29 study re-measure contract (R1750.P1-P3)
+scripts/ci/tests/snapshot_refresh_2026_12_31.sh  # conveyor#4400 live-record snapshot refresh contract (RREFRESH2.P1-P4)
+scripts/ci/tests/study_snapshot_2026_12_31.sh  # conveyor#1750 2026-12-31 study re-measure contract (R1750.P1-P3)
 scripts/ci/tests/test_claude_code_setup_docs.py  # Claude Code setup programme record scenario tests (P1.1-P3.1)
 scripts/ci/tests/walk_live.sh  # walk-live workflow offline acceptance harness (walk-live.scope)
 scripts/ci/tests/walk_login.sh  # conveyor#4373 walk SPA sign-in corpus harness (walklogin.1-2)

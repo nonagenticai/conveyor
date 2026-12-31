@@ -21,7 +21,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a21bfb-1241-7db1-9874-eacca12914b4 approved by board decision 01a21bfb-2710-7e9c-b872-90ccac7f68ec about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a2c515-837f-7d22-9e4c-d38e807dd2e1 approved by board decision 01a2c515-8e11-74c3-96f6-48a5d318a375 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "GEMBA-WALK-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -30,10 +30,10 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
+      "detail": "review 01a2c515-a7b0-7a42-9376-32a87b3d1de8 (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b",
       "id": "GEMBA-WALK-review",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -57,16 +57,16 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a2b632-5951-786c-aabb-a9e53ead12fd: every value input is zero, 01a2b632-596c-76c2-adb3-f388f6121779: every value input is zero, 01a2b632-5986-755e-8a2f-babe7d011c24: every value input is zero, 01a2b632-599f-7e3b-a025-26bef31d222a: every value input is zero, 01a2b632-59b9-78ee-b854-5c233a4e58b4: every value input is zero, 01a2b632-59d2-7ef9-a73b-1d9eefadadae: every value input is zero, 01a2b632-59ec-787e-92c9-1c47ec01129b: every value input is zero, 01a2b632-5a05-7c30-89ac-cae169e96e7f: every value input is zero, 01a2b632-5a20-7067-9986-de8307129717: every value input is zero",
+      "detail": "30 WBS node(s) carry the four WSJF inputs",
       "id": "GEMBA-WALK-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "detail": "6 accepted deliverable(s), each with a demo credit",
       "id": "GEMBA-WALK-demo-credits",
       "kind": "snapshot",
       "result": "pass",
@@ -93,19 +93,19 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "5 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1aa-ca6e-73ad-bc13-3a40d30c331e:GEMBA-WALK (P1), std-delivery-work-package-spec-01a2c1aa-eabd-7ef4-9b47-eda1d561f90e:GEMBA-WALK (P1), std-delivery-work-package-spec-01a2c1ab-023a-7329-9135-6f44a6e28664:GEMBA-WALK (P1), std-delivery-work-package-spec-01a2c1ab-18a0-7e12-8ccf-c3788bf5e6e9:GEMBA-WALK (P1), work_package_dor_unmet:GEMBA-WALK (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "GEMBA-WALK-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "scope_coverage",
       "description": "every GEMBA-WALK baseline deliverable and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "14 baseline item(s) map to 16 @verify scenario(s); 16 passing keyed scenario run(s) at source b57d95826277ebb1c1d6da2dac96b862dc8e6787 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for GEMBAWALK.1, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9",
+      "detail": "scenario run failed or did not pass for @verify id(s): GEMBAWALK.3, GEMBAWALK.8; no passing scenario_keys run for @verify id(s): GEMBAWALK.3, GEMBAWALK.8",
       "id": "GEMBA-WALK-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -227,8 +227,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-gemba-walk-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {
           "apps/walk/dev-server.mjs": "sha256:769a1e659d5790a0d3d5b645b398eada271705fe86d10e97096b7280989c59a2",
@@ -388,7 +388,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'GEMBA-WALK-review' did not pass; the gate check 'GEMBA-WALK-wsjf' did not pass; the gate check 'GEMBA-WALK-rework' did not pass; the gate check 'GEMBA-WALK-gate' did not pass",
+      "detail": "the gate check 'GEMBA-WALK-scope-coverage' did not pass; the gate check 'GEMBA-WALK-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -396,22 +396,20 @@
     }
   ],
   "failures": [
-    "GEMBA-WALK-review (P0): the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
-    "GEMBA-WALK-wsjf (P0): WBS nodes without WSJF inputs: 01a2b632-5951-786c-aabb-a9e53ead12fd: every value input is zero, 01a2b632-596c-76c2-adb3-f388f6121779: every value input is zero, 01a2b632-5986-755e-8a2f-babe7d011c24: every value input is zero, 01a2b632-599f-7e3b-a025-26bef31d222a: every value input is zero, 01a2b632-59b9-78ee-b854-5c233a4e58b4: every value input is zero, 01a2b632-59d2-7ef9-a73b-1d9eefadadae: every value input is zero, 01a2b632-59ec-787e-92c9-1c47ec01129b: every value input is zero, 01a2b632-5a05-7c30-89ac-cae169e96e7f: every value input is zero, 01a2b632-5a20-7067-9986-de8307129717: every value input is zero",
-    "GEMBA-WALK-rework (P0): 5 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1aa-ca6e-73ad-bc13-3a40d30c331e:GEMBA-WALK (P1), std-delivery-work-package-spec-01a2c1aa-eabd-7ef4-9b47-eda1d561f90e:GEMBA-WALK (P1), std-delivery-work-package-spec-01a2c1ab-023a-7329-9135-6f44a6e28664:GEMBA-WALK (P1), std-delivery-work-package-spec-01a2c1ab-18a0-7e12-8ccf-c3788bf5e6e9:GEMBA-WALK (P1), work_package_dor_unmet:GEMBA-WALK (P1)",
+    "GEMBA-WALK-scope-coverage (P0): scenario run failed or did not pass for @verify id(s): GEMBAWALK.3, GEMBAWALK.8; no passing scenario_keys run for @verify id(s): GEMBAWALK.3, GEMBAWALK.8",
     "GEMBA-WALK-gate (P0): exit 1: gemba-walk-gate: a tested source file has changed since the recorded run",
-    "gate (P0): the gate check 'GEMBA-WALK-review' did not pass; the gate check 'GEMBA-WALK-wsjf' did not pass; the gate check 'GEMBA-WALK-rework' did not pass; the gate check 'GEMBA-WALK-gate' did not pass"
+    "gate (P0): the gate check 'GEMBA-WALK-scope-coverage' did not pass; the gate check 'GEMBA-WALK-gate' did not pass"
   ],
   "gate": "every \u00a710.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; accessibility budgets are met; the building map assigns every census route a home room",
-  "generated_at": "2026-12-31T07:43:12.197406+00:00",
+  "generated_at": "2026-12-31T09:39:35.010165+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/GEMBA-WALK.toml",
   "name": "The Gemba Walk \u2014 a separate game-style client",
   "project": "GEMBA-WALK",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

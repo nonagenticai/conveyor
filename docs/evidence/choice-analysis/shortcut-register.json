@@ -89,15 +89,15 @@
    "subject": "01a260f9-567f-7bf9-a803-d62df315f434"
   },
   {
-   "detail": "a draft architecture artefact: Architecture maturity assessment baseline \u2014 duplicate-group integrity (ART.16)",
+   "detail": "a draft architecture artefact: CODING-DRILL \u2014 project context",
    "disposition": {
     "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
     "kind": "determination"
    },
-   "id": "anomaly:draft_artefact:01a2c1cc-38c8-7fdf-b830-013635a1cc3d",
+   "id": "anomaly:draft_artefact:01a2c51d-200e-73fa-97ab-0cb64b43743b",
    "kind": "record",
    "severity": "P2",
-   "subject": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e"
+   "subject": "01a266e5-f94a-7efa-ac45-bea03042b9b0"
   },
   {
    "detail": "2 tranche reviews for one tranche",
@@ -157,18 +157,18 @@
    "subject": "project-dossier, tranche-summary"
   }
  ],
- "generated_at": "2026-12-30T03:32:33.516956+00:00",
+ "generated_at": "2026-12-31T09:40:06.297557+00:00",
  "metrics": {
-  "compliance_reviews": 182,
-  "documents": 2279,
+  "compliance_reviews": 204,
+  "documents": 2716,
   "non_conformant": 4,
-  "projects": 85,
+  "projects": 87,
   "projects_by_status": {
-   "active": 75,
+   "active": 76,
    "archived": 1,
    "closed": 5,
-   "draft": 2,
-   "paused": 2
+   "draft": 1,
+   "paused": 4
   },
   "tranche_reviews": 18,
   "tranches": 18,

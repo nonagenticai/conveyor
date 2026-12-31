@@ -26,8 +26,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-website-prospects-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -75,15 +75,15 @@
     "gate (P0): the gate check 'WEBSITE-PROSPECTS-scope-coverage' did not pass"
   ],
   "gate": "The website-prospects CRM project holds its intake cards on its board; it publishes its prospect-pipeline epic; it carries its tranche-14 accepted decision record",
-  "generated_at": "2026-12-31T07:42:11.798049+00:00",
+  "generated_at": "2026-12-31T09:49:40.154526+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/WEBSITE-PROSPECTS.toml",
   "name": "Website prospects",
   "project": "WEBSITE-PROSPECTS",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

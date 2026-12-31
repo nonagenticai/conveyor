@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S14 (P1), project_started_before_prerequisite_done:S14 (P1), work_package_missing:S14 (P1) (2 not yet due: tranche planned)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S14 (P1), project_started_before_prerequisite_done:S14 (P1), work_package_dor_unmet:S14 (P1) (2 not yet due: tranche planned)",
       "id": "S14-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -156,13 +156,13 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s14-cutover-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
           "scripts/check-parity.py": "sha256:201086a1179e6ca64b687e345fe1d3c47f569e86fa70cc541ddbc4599e361226",
-          "scripts/ci/tests/test_audit_s14.py": "sha256:e6813112791d34008c6377d7c72075dc4ed531456d4c40b79058cd387ea30812"
+          "scripts/ci/tests/test_audit_s14.py": "sha256:80b0f0a923eb2973287879371e5a86a159537bcddad992049030c7a22c1e41c3"
         },
         "tests_passed": [
           "scripts/check-parity.py::main",
@@ -204,20 +204,20 @@
   "failures": [
     "S14-wsjf (P0): WBS nodes without WSJF inputs: 01a2b636-9ca9-7bb0-ac84-fb7da2811cfd: every value input is zero, 01a2b636-9cc4-7acc-9295-8bc3d76e71b3: every value input is zero, 01a2b636-9cdf-7001-a8ee-02cbc7dda22e: every value input is zero, 01a2b636-9cf9-70c3-ad51-55dcabc6924c: every value input is zero, 01a2b636-9d12-77f1-8f14-a0da8c332812: every value input is zero, 01a2b636-9d2b-7d3c-b89e-6cb06ffc89eb: every value input is zero, 01a2b636-9d44-78ac-b8cc-0988d581e3c5: every value input is zero, 01a2b636-9d5e-76a7-9980-ecf18cd69e7b: every value input is zero, 01a2b636-9d78-715e-be37-b91243ba23c8: every value input is zero",
     "S14-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S14, project_started_before_prerequisite_done:S14 (2 not yet due: tranche planned)",
-    "S14-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S14 (P1), project_started_before_prerequisite_done:S14 (P1), work_package_missing:S14 (P1) (2 not yet due: tranche planned)",
+    "S14-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S14 (P1), project_started_before_prerequisite_done:S14 (P1), work_package_dor_unmet:S14 (P1) (2 not yet due: tranche planned)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S14-wsjf' did not pass; the gate check 'S14-artefact-standard' did not pass; the gate check 'S14-rework' did not pass"
   ],
   "gate": "S14 is accepted when the native gate passes \u2014 every used id in `parity/native.tsv` resolves to an `action:`, `test:`, `replacement:` or `dropped:` disposition and the check refuses a missing or unknown row \u2014 the plan records `docs/cutover/` as absent at HEAD and the R0\u2013R7 cutover receipts stay NOT PROVEN under the owner's 2026-11-22 residual decision.",
-  "generated_at": "2026-12-31T07:38:08.129883+00:00",
+  "generated_at": "2026-12-31T09:40:37.121773+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S14.toml",
   "name": "Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka",
   "project": "S14",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

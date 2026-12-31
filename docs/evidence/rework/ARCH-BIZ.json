@@ -84,7 +84,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "13 mandatory artefact package(s) open: closure_outputs_undeclared:ARCH-BIZ, project_class_outputs:ARCH-BIZ, project_decision_record:ARCH-BIZ, std-togaf-architecture-artifact-arch-biz:ARCH-BIZ, std-togaf-architecture-artifact-instance-01a2ab4e-2e80-7f56-b458-6ebe592b8ca8:ARCH-BIZ, std-togaf-architecture-artifact-instance-01a2ac6a-f663-793b-9315-e2577f130dbf:ARCH-BIZ, std-togaf-architecture-artifact-instance-01a2ac6b-3c66-7bcf-b920-7f5e6453b8a9:ARCH-BIZ, std-togaf-architecture-artifact-instance-01a2ac6b-822e-7e03-bdd1-5b394368086c:ARCH-BIZ, +5 more",
+      "detail": "1 mandatory artefact package(s) open: project_class_outputs:ARCH-BIZ",
       "id": "ARCH-BIZ-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -93,7 +93,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "10 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-BIZ (P0), std-delivery-work-package-spec-01a29284-f7e9-76fb-b2a4-d8dca6c11d22:ARCH-BIZ (P1), std-delivery-work-package-spec-01a29285-0216-7266-a56f-c98e997da186:ARCH-BIZ (P1), std-delivery-work-package-spec-01a29285-0c77-7a8a-a94c-dcf1c59edef1:ARCH-BIZ (P1), std-delivery-work-package-spec-01a29285-1597-7dbb-a91a-95664a2d0e0f:ARCH-BIZ (P1), std-delivery-work-package-spec-01a29285-1f86-7f4c-ae8e-de79ccb19972:ARCH-BIZ (P1), std-delivery-work-package-spec-01a29285-36ce-77f8-9bbb-04b1f37bc3e1:ARCH-BIZ (P1), std-delivery-work-package-spec-01a29285-41aa-7080-9431-53b9c096bf1f:ARCH-BIZ (P1), +2 more",
+      "detail": "1 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-BIZ (P0)",
       "id": "ARCH-BIZ-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -102,7 +102,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "18 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for ARCHBIZ.1, ARCHBIZ.2, ARCHBIZ.3, ARCHBIZ.4",
+      "detail": "18 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 1017fb4db345831408a7609d206d94bc12c36b95 for data snapshot 8d5494d8dd919e56a472a8fb45180325251dfb4c for ARCHBIZ.1, ARCHBIZ.2, ARCHBIZ.3, ARCHBIZ.4",
       "id": "ARCH-BIZ-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -129,21 +129,21 @@
   ],
   "failures": [
     "ARCH-BIZ-product (P0): 1 open P0 package(s): wbs_accepted_without_verified_dod:ARCH-BIZ",
-    "ARCH-BIZ-artefact-standard (P1): 13 mandatory artefact package(s) open: closure_outputs_undeclared:ARCH-BIZ, project_class_outputs:ARCH-BIZ, project_decision_record:ARCH-BIZ, std-togaf-architecture-artifact-arch-biz:ARCH-BIZ, std-togaf-architecture-artifact-instance-01a2ab4e-2e80-7f56-b458-6ebe592b8ca8:ARCH-BIZ, std-togaf-architecture-artifact-instance-01a2ac6a-f663-793b-9315-e2577f130dbf:ARCH-BIZ, std-togaf-architecture-artifact-instance-01a2ac6b-3c66-7bcf-b920-7f5e6453b8a9:ARCH-BIZ, std-togaf-architecture-artifact-instance-01a2ac6b-822e-7e03-bdd1-5b394368086c:ARCH-BIZ, +5 more",
-    "ARCH-BIZ-rework (P0): 10 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-BIZ (P0), std-delivery-work-package-spec-01a29284-f7e9-76fb-b2a4-d8dca6c11d22:ARCH-BIZ (P1), std-delivery-work-package-spec-01a29285-0216-7266-a56f-c98e997da186:ARCH-BIZ (P1), std-delivery-work-package-spec-01a29285-0c77-7a8a-a94c-dcf1c59edef1:ARCH-BIZ (P1), std-delivery-work-package-spec-01a29285-1597-7dbb-a91a-95664a2d0e0f:ARCH-BIZ (P1), std-delivery-work-package-spec-01a29285-1f86-7f4c-ae8e-de79ccb19972:ARCH-BIZ (P1), std-delivery-work-package-spec-01a29285-36ce-77f8-9bbb-04b1f37bc3e1:ARCH-BIZ (P1), std-delivery-work-package-spec-01a29285-41aa-7080-9431-53b9c096bf1f:ARCH-BIZ (P1), +2 more",
+    "ARCH-BIZ-artefact-standard (P1): 1 mandatory artefact package(s) open: project_class_outputs:ARCH-BIZ",
+    "ARCH-BIZ-rework (P0): 1 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-BIZ (P0)",
     "gate (P0): the gate check 'ARCH-BIZ-product' did not pass; the gate check 'ARCH-BIZ-artefact-standard' did not pass; the gate check 'ARCH-BIZ-rework' did not pass",
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "the Phase B business layer is catalogued and bound to the Phase B model, the capability catalogue is served from the database, the companion architecture artefacts bind their published models, and the ADM phase coverage carries the Phase D technology baseline, target and standards",
-  "generated_at": "2026-12-31T07:36:00.322807+00:00",
+  "generated_at": "2026-12-31T09:38:53.663971+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-BIZ.toml",
   "name": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate",
   "project": "ARCH-BIZ",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

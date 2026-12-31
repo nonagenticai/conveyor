@@ -130,17 +130,15 @@ class CapabilityManifestTests(unittest.TestCase):
         self.assertEqual(passed.get("BLOG-PROGRAMME-capability-gate"), "pass")
         failing = [r["id"] for r in receipt.get("checks", []) if r.get("result") != "pass"]
         # Exact: a new failure, or one that clears, must be read and re-pinned, never absorbed.
+        # At the 2026-12-30 record (snapshot 8d5494d8dd) the contract, review, WSJF, product,
+        # artefact-standard and rework checks pass; the missing demo credit and the new
+        # baseline outputs with no @verify scenario keep scope-coverage red.
         self.assertEqual(
             sorted(failing),
             [
-                "BLOG-PROGRAMME-artefact-standard",
-                "BLOG-PROGRAMME-contract",
                 "BLOG-PROGRAMME-demo-credits",
-                "BLOG-PROGRAMME-product",
-                "BLOG-PROGRAMME-review",
-                "BLOG-PROGRAMME-rework",
                 "BLOG-PROGRAMME-scope-coverage",
-                "BLOG-PROGRAMME-wsjf",
+                "gate",
             ],
         )
         self.assertEqual(receipt.get("verdict"), "red")

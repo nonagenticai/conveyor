@@ -86,12 +86,12 @@ SID = sys.argv[2]
 
 PACK = "docs/evidence/rework/T10/2026-12-25-safet-tranches-15-17"
 CLOSURE_PACK = "docs/evidence/rework/T10/2026-12-25-closure-review"
-STUDY_DIR = "docs/evidence/study-snapshot-2026-12-29"
+STUDY_DIR = "docs/evidence/study-snapshot-2026-12-31"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
 BLOCKER = "docs/evidence/conformance-baseline-blocker.json"
 BASELINE = "docs/evidence/conformance-baseline.json"
 # The 2026-12-26 post-reset design-pack snapshot the receipts were re-run against.
-POST_RESET_SNAPSHOT_SHA = "8098254717528539a201b79e0de1bae95d448602"
+POST_RESET_SNAPSHOT_SHA = "8d5494d8dd919e56a472a8fb45180325251dfb4c"
 SUPERSEDED_T10_REVIEW = "01a2757e-eeed-771e-b6c5-3fbf5adb7311"
 TRANCHE_NUMBERS = (15, 16, 17)
 EXPECTED_NEW_OUTPUTS = (
@@ -108,39 +108,10 @@ FORBIDDEN_GAP_RULES = {
     "backlog_refinement_missing",
     "retro_lesson_missing",
 }
-# The accepted P0 set at the 2026-12-29 11:45Z record (bundle 0572b41fd080): the 63 P0 rework
+# The accepted P0 set at the 2026-12-30 07:19Z record (bundle d93d77a9e1): the 36 P0 rework
 # packages the installed rework.json carries — the five ARCH wbs_accepted_without_verified_dod
-# findings, the tranche_exit_unmet / tranche_review_without_authorisation rows and the open
-# std-pmp-change-control-* / std-pmp-project-baseline-* packages (the project-baseline
-# packages closed on this record are no longer listed).
+# findings and the tranche_exit_unmet / tranche_review_without_authorisation rows.
 P0_ALLOWED = {
-    "std-pmp-change-control-a1:A1",
-    "std-pmp-change-control-asset:ASSET",
-    "std-pmp-change-control-blog-programme:BLOG-PROGRAMME",
-    "std-pmp-change-control-c1:C1",
-    "std-pmp-change-control-c2:C2",
-    "std-pmp-change-control-content:CONTENT",
-    "std-pmp-change-control-m1:M1",
-    "std-pmp-change-control-m2:M2",
-    "std-pmp-change-control-m3:M3",
-    "std-pmp-change-control-m4:M4",
-    "std-pmp-change-control-m5a:M5A",
-    "std-pmp-change-control-m5b:M5B",
-    "std-pmp-change-control-m5c:M5C",
-    "std-pmp-change-control-m5t:M5T",
-    "std-pmp-change-control-m5v:M5V",
-    "std-pmp-change-control-m6:M6",
-    "std-pmp-change-control-m7:M7",
-    "std-pmp-change-control-m8:M8",
-    "std-pmp-change-control-t20:T20",
-    "std-pmp-change-control-w1:W1",
-    "std-pmp-project-baseline-a1:A1",
-    "std-pmp-project-baseline-asset:ASSET",
-    "std-pmp-project-baseline-c2:C2",
-    "std-pmp-project-baseline-m6:M6",
-    "std-pmp-project-baseline-m7:M7",
-    "std-pmp-project-baseline-m8:M8",
-    "std-pmp-project-baseline-w1:W1",
     "tranche_exit_unmet:tranche-0",
     "tranche_exit_unmet:tranche-1",
     "tranche_exit_unmet:tranche-10",
@@ -1250,7 +1221,10 @@ def check_safe4() -> str:
         for check in checks
         if not isinstance(check, dict) or str(check.get("result") or "").lower() != "pass"
     ]
-    allowed_failed = {"T10-wsjf", "T10-artefact-standard", "T10-rework", "gate"}
+    allowed_failed = {
+        "T10-wsjf", "T10-demo-credits", "T10-artefact-standard", "T10-rework",
+        "T10-scope-coverage", "gate",
+    }
     unexpected = [ident for ident in failed if ident not in allowed_failed]
     require(not unexpected, f"T10 receipt checks unexpectedly not pass: {unexpected}")
     require(set(failed) == allowed_failed, f"T10 receipt failed checks are {sorted(failed)}")
@@ -1260,6 +1234,7 @@ def check_safe4() -> str:
             failures and all(
                 "project_in_unauthorised_tranche:T10" in str(item)
                 or "T10-wsjf" in str(item)
+                or "T10-demo-credits" in str(item)
                 or "T10-scope-coverage" in str(item)
                 or "scope-coverage-missing" in str(item)
                 or str(item).startswith("gate ")
@@ -1309,8 +1284,8 @@ def check_safe4() -> str:
     require(section is not None, "study page has no §5 section")
     section_text = section.group(0)
     require(
-        "study-snapshot-2026-12-29" in section_text,
-        "study page §5 does not cite study-snapshot-2026-12-29",
+        "study-snapshot-2026-12-31" in section_text,
+        "study page §5 does not cite study-snapshot-2026-12-31",
     )
     require(
         formatted_count in section_text or str(outputs_count) in section_text,

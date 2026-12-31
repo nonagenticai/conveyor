@@ -69,10 +69,10 @@ except (TypeError, ValueError):
     problems.append(f"accepted_at is not a parseable ISO datetime: {doc.get('accepted_at')!r}")
 snapshot = doc.get("snapshot") or {}
 expected_snapshot = {
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "manifest_sha256": "fcafc973c1b7ce208c2d3cd08899a0678320d26725cf6b04dcb48c9b2a772909",
-    "outputs": 2279,
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "manifest_sha256": "60df5797027877b48307f06df172b7fc11d82cbce2831bb36e0583829e478a14",
+    "outputs": 2716,
 }
 for field, want in expected_snapshot.items():
     got = snapshot.get(field)
@@ -94,8 +94,8 @@ entries = doc.get("entries")
 if not isinstance(entries, list):
     problems.append("entries is not a list")
 else:
-    if len(entries) != 475:
-        problems.append(f"entries carries {len(entries)} entries, expected 475")
+    if len(entries) != 812:
+        problems.append(f"entries carries {len(entries)} entries, expected 812")
     severe = [e for e in entries if e.get("severity") in {"P0", "P1"}]
     dispositions = {"rework", "fold", "waiver", "correct-the-claim", "unprovable"}
     today = datetime.now(timezone.utc).date()
@@ -121,8 +121,8 @@ else:
             problems.append(f"entry reason still carries the old proposal boilerplate: {name}")
     p0 = sum(1 for e in severe if e.get("severity") == "P0")
     p1 = sum(1 for e in severe if e.get("severity") == "P1")
-    if (p0, p1) != (59, 416):
-        problems.append(f"severe entries are {p0} P0/{p1} P1, expected 59 P0/416 P1")
+    if (p0, p1) != (59, 753):
+        problems.append(f"severe entries are {p0} P0/{p1} P1, expected 59 P0/753 P1")
 if blocker_path.exists():
     problems.append("docs/evidence/conformance-baseline-blocker.json still exists")
 if problems:
@@ -150,7 +150,7 @@ if runs BASELINE.ACCEPT.2; then
       --baseline docs/evidence/conformance-baseline.json \
       --blocker "$tmp/no-blocker.json" 2>&1) &&
       printf '%s' "$out" | grep -q 'ok: conformance gate: strict audit OK' &&
-      printf '%s' "$out" | grep -q '475 P0/P1 gap(s) accepted'; then
+      printf '%s' "$out" | grep -q '812 P0/P1 gap(s) accepted'; then
       ok "BASELINE.ACCEPT.2 the committed baseline passes the gate against the installed snapshot"
     else
       printf '%s\n' "$out" | tail -20 >&2

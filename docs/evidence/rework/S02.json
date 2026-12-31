@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "3 mandatory artefact package(s) open: project_in_unauthorised_tranche:S02, project_started_before_prerequisite_done:S02, std-pmp-project-registers-s02:S02",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S02, project_started_before_prerequisite_done:S02",
       "id": "S02-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "6 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ac-3b4d-77ed-bc51-8e4b429007dd:S02 (P1), std-delivery-work-package-spec-01a2c1ac-5b27-7ee6-a140-5603e841c5b7:S02 (P1), std-delivery-work-package-spec-01a2c1ac-6f78-739f-a3bf-0978fc4bce0a:S02 (P1), project_in_unauthorised_tranche:S02 (P1), project_started_before_prerequisite_done:S02 (P1), work_package_dor_unmet:S02 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S02 (P1), project_started_before_prerequisite_done:S02 (P1), work_package_dor_unmet:S02 (P1)",
       "id": "S02-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -167,8 +167,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s02-skeleton-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -236,21 +236,21 @@
   ],
   "failures": [
     "S02-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-8ab5-759d-bb95-2b47a8bd818e: every value input is zero, 01a2b634-8acf-7409-a735-6b1c2705c4ef: every value input is zero, 01a2b634-8ae8-7d17-ab0f-2f212fbd4504: every value input is zero, 01a2b634-8b02-7e2d-b4aa-91c4a4b5c63a: every value input is zero, 01a2b634-8b1d-7147-ad91-5f9114930b00: every value input is zero, 01a2b634-8b36-7ced-b9e4-af001c9209f2: every value input is zero, 01a2b634-8b50-763e-9b1b-00a2c7c420e0: every value input is zero, 01a2b634-8b6c-7ca3-be4d-29ba8fe618f8: every value input is zero, 01a2b634-8b86-7740-8f43-949ebcf9b4e7: every value input is zero",
-    "S02-artefact-standard (P1): 3 mandatory artefact package(s) open: project_in_unauthorised_tranche:S02, project_started_before_prerequisite_done:S02, std-pmp-project-registers-s02:S02",
-    "S02-rework (P0): 6 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ac-3b4d-77ed-bc51-8e4b429007dd:S02 (P1), std-delivery-work-package-spec-01a2c1ac-5b27-7ee6-a140-5603e841c5b7:S02 (P1), std-delivery-work-package-spec-01a2c1ac-6f78-739f-a3bf-0978fc4bce0a:S02 (P1), project_in_unauthorised_tranche:S02 (P1), project_started_before_prerequisite_done:S02 (P1), work_package_dor_unmet:S02 (P1)",
+    "S02-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S02, project_started_before_prerequisite_done:S02",
+    "S02-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S02 (P1), project_started_before_prerequisite_done:S02 (P1), work_package_dor_unmet:S02 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S02-wsjf' did not pass; the gate check 'S02-artefact-standard' did not pass; the gate check 'S02-rework' did not pass"
   ],
   "gate": "The A\u2013D artefacts and the delivery contract exist, the brief and the evidence are published, the P2 long-job proof is landed, and the project closes through the one gate.",
-  "generated_at": "2026-12-31T07:37:27.624797+00:00",
+  "generated_at": "2026-12-31T09:39:59.799468+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S02.toml",
   "name": "Skeleton \u2014 workspace, tenancy, auth, jobs, SSE",
   "project": "S02",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

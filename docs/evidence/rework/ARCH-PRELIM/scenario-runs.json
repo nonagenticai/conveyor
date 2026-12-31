@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "ARCH-PRELIM",
   "snapshot": {
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
   },
   "runs": [
     {
@@ -42,8 +42,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T15:01:08Z",
-  "source_sha": "91263af72009f0a6896eb28d3e835a7ac860fd23",
+  "recorded_at": "2026-12-31T09:33:46Z",
+  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
   "scenario_files": {
     "acceptance/programme/ARCH-PRELIM.toml": "sha256:d4de685893f3fba9b4d1ec03c3af90d7a1eabe51ec71b19ce31f7ba9da187b53",
     "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:216db7949aa58d9f31bad802a4e76b87775db4357ce17c3658b0e4b49437e5e9"

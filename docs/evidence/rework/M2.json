@@ -11,8 +11,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-m2-design-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {},
@@ -132,15 +132,15 @@
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run"
   ],
   "gate": "M2 is accepted when one live architecture contract and its typed artefacts exist for the whole merqi capability; every capability screen reuses an existing destination; the four input repositories stay read-only; a fresh agent has validated the design before the owner's implementation decision",
-  "generated_at": "2026-12-31T07:37:00.361721+00:00",
+  "generated_at": "2026-12-31T09:39:36.632350+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M2.toml",
   "name": "Full capability design \u2014 content workspace and fabric orchestration",
   "project": "M2",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

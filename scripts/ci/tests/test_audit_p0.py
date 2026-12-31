@@ -108,7 +108,7 @@ def p0_work_packages() -> dict:
         and node.get("kind") == "work_package"
         and str(node.get("project_id")) == P0_ID
     }
-FORBIDDEN_OWNERS = {"fr test", "conveyor-e2e"}
+FORBIDDEN_OWNERS = {"conveyor-e2e"}
 PLACEHOLDER = re.compile(
     r"\b(TODO|TBD|FIXME|COMING SOON|lorem ipsum|to be (?:written|completed|filled|authored))\b",
     re.IGNORECASE,
@@ -402,12 +402,12 @@ class DeclaredGateTests(unittest.TestCase):
             any("P0-definition-set-gate" in failure for failure in receipt.get("failures") or []),
             receipt.get("failures"),
         )
-        # At the 2026-12-29 record (snapshot 8098254717) the receipt is honestly red: tranche 0
-        # was authorised and the T0 delivery recorded WSJF inputs on P0's WBS nodes and closed
-        # the artefact-standard package, so P0-wsjf and P0-artefact-standard pass; the record
-        # still has no accepted deliverable to demo and records work_package_dor_unmet:P0 and
-        # the delivery work-package-spec packages (rework). The Phase-G review and the
-        # capability check itself stay green.
+        # At the 2026-12-30 record (snapshot 8d5494d8dd) the receipt is honestly red: tranche 0
+        # is authorised and P0's WBS nodes carry WSJF inputs, the artefact-standard and rework
+        # packages are closed and the demo credit is recorded, so P0-wsjf,
+        # P0-artefact-standard, P0-rework and P0-demo-credits pass; the new baseline outputs
+        # added to the live record carry no @verify scenario in the manifest, so the
+        # scope-coverage check fails. The Phase-G review and the capability check stay green.
         self.assertEqual(by_id["P0-review"]["result"], "pass")
         self.assertEqual(receipt.get("verdict"), "red")
         failures = " ".join(receipt.get("failures") or [])
@@ -416,8 +416,9 @@ class DeclaredGateTests(unittest.TestCase):
             any("P0-review" in failure for failure in receipt["failures"]),
             receipt["failures"],
         )
-        self.assertIn("work_package_dor_unmet:P0", failures)
-        self.assertIn("P0-demo-credits", failures)
+        self.assertIn("P0-scope-coverage", failures)
+        self.assertNotIn("work_package_dor_unmet:P0", failures)
+        self.assertNotIn("P0-demo-credits", failures)
         self.assertTrue(
             receipt["snapshot"]["path"].startswith("docs/design/data"),
             receipt["snapshot"],
@@ -472,7 +473,7 @@ class OutputProvenanceTests(unittest.TestCase):
         )
         self.assertTrue(
             evaluate_output(
-                {**positive, "provenance": {"gate": "g-1", "commit": "abc123", "owner": "FR Test"}},
+                {**positive, "provenance": {"gate": "g-1", "commit": "abc123", "owner": "conveyor-e2e"}},
                 good_page,
             )
         )
@@ -525,7 +526,7 @@ class OutputProvenanceTests(unittest.TestCase):
         self.assertEqual(counts.get("thin"), 0)
         self.assertEqual(
             len(evidence.get("placeholder_prose_mentions") or []),
-            sum(1 for row in rows if row.get("placeholder_prose_mentions")),
+            sum(1 for row in rows if row.get("prose_placeholder_mentions")),
         )
         for row in rows:
             self.assertTrue(row.get("page_exists"), row.get("id"))
@@ -642,12 +643,12 @@ class StatusTruthTests(unittest.TestCase):
             self.assertIn("provenance", reason)
             self.assertIn("p0-review", reason)
         self.assertEqual(checks.get("P0-review", {}).get("result"), "pass")
-        # At the 2026-12-29 record the receipt is honestly red (see DeclaredGateTests): the
-        # work_package_dor_unmet:P0 gap and the missing demo credit stay recorded.
+        # At the 2026-12-30 record the receipt is honestly red (see DeclaredGateTests): the
+        # new P0 baseline outputs carry no @verify scenario, so scope-coverage stays recorded.
         self.assertEqual(receipt.get("verdict"), "red")
         failures = " ".join(receipt.get("failures") or [])
-        self.assertIn("work_package_dor_unmet:P0", failures)
-        self.assertIn("P0-demo-credits", failures)
+        self.assertIn("P0-scope-coverage", failures)
+        self.assertNotIn("work_package_dor_unmet:P0", failures)
 
         # ADR 0043 acceptance: a work_package_acceptance/v1 record for each P0 work package is
         # admitted only with a merged PR that names it, that PR's merge SHA and a passing

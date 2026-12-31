@@ -97,10 +97,10 @@
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "detail": "no accepted deliverable to demo",
       "id": "T1-demo-credits",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "9 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ac-998d-7fb9-9873-46463dc7d82c:T1 (P1), std-delivery-work-package-spec-01a2c1ac-b068-72bd-b31c-51b9150e27d9:T1 (P1), std-delivery-work-package-spec-01a2c1ac-f4e4-7185-a006-e9d1fdf0de3f:T1 (P1), std-delivery-work-package-spec-01a2c1ad-2d3e-7f67-9579-0a4c51e5657e:T1 (P1), std-delivery-work-package-spec-01a2c1ad-76b1-7921-a521-bccc6201588e:T1 (P1), std-delivery-work-package-spec-01a2c1ad-8cbc-78f6-9ed2-52bf1e80ee1d:T1 (P1), project_in_unauthorised_tranche:T1 (P1), project_started_before_prerequisite_done:T1 (P1), +1 more",
+      "detail": "4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T1 (P1), project_started_before_prerequisite_done:T1 (P1), scenario_unverified:T1 (P1), work_package_dor_unmet:T1 (P1)",
       "id": "T1-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -161,8 +161,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t1-spine-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -194,7 +194,7 @@
     {
       "check": "benefit_baseline",
       "description": "the programme's benefit baselines are structured measured values",
-      "detail": "39 benefit baselines are measured",
+      "detail": "44 benefit baselines are measured",
       "id": "T1-benefit-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -203,10 +203,10 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 26 @verify scenario(s); 26 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for RULESP1.1, RULESP1.2, RULESP2.1, RULESP2.2, RULESP3.1, RULESP3.2, T1.1, T1.2, T1.3, svc-01.1, svc-01.2, svc-01.3, svc-01.4, svc-01.5, svc-03.1, svc-03.2, svc-03.3, svc-03.4, svc-05.1, svc-05.2, svc-05.3, svc-05.4, svc-13.1, svc-13.2, svc-13.3, svc-13.4",
+      "detail": "baseline benefit 01a2275f-23c5-7423-ba20-efc296851b0e: Programme-level benefit; no project-level measurement recorded maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ed88-7c13-9a32-e02c14732a53: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-7d74-7cab-a481-552e8bf43562: T1 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-9006-7ebe-a6f2-19e6f6f37fea: T1 \u2014 Plan spine: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-a673-7844-b51d-96cc9812b077: T1 \u2014 SAFe Large Solution excluded (CON-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-d5b2-7933-ab53-0e1155b27a33: T1 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-eda4-7cbc-8893-047c4408cd83: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-86a6-7e0c-85b4-25b41c778431: T1 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-0e03-737f-8990-3b04b7d6cd6e: T1 \u2014 Delivery-item standard (D69) (RQ-01) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-edc7-7cde-8e18-2473f12da2a2: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-4bd2-7f49-aa44-36e8b357e644: T1 \u2014 Decision ladder enforcement (RQ-05) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ede9-72e6-8461-4561d7eb57d3: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-82f9-7014-a8b6-9fb7ef2bb86b: T1 \u2014 Three interaction surfaces only (RQ-11) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ee25-706c-b192-e02192437f46: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-96e4-7523-9367-ee768e01f581: T1 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ee71-7a4a-8d36-a1f6f39c6660: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c8bf-1974-7b88-88d9-4c9855f5d199: T1 \u2014 The in-flight portfolio is read with a fixed number of statements maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-eebd-7595-93e9-35eea72d502c: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ef0b-7ab9-b2f4-9cedaf555c53: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ef49-7f40-ba13-ec257cbcd0a8: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
       "id": "T1-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -290,7 +290,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass",
+      "detail": "the gate check 'T1-wsjf' did not pass; the gate check 'T1-demo-credits' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass; the gate check 'T1-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -299,20 +299,22 @@
   ],
   "failures": [
     "T1-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-ed88-7c13-9a32-e02c14732a53: every value input is zero, 01a2b637-eda4-7cbc-8893-047c4408cd83: every value input is zero, 01a2b637-edc7-7cde-8e18-2473f12da2a2: every value input is zero, 01a2b637-ede9-72e6-8461-4561d7eb57d3: every value input is zero, 01a2b637-ee25-706c-b192-e02192437f46: every value input is zero, 01a2b637-ee71-7a4a-8d36-a1f6f39c6660: every value input is zero, 01a2b637-eebd-7595-93e9-35eea72d502c: every value input is zero, 01a2b637-ef0b-7ab9-b2f4-9cedaf555c53: every value input is zero, 01a2b637-ef49-7f40-ba13-ec257cbcd0a8: every value input is zero",
+    "T1-demo-credits (P0): no accepted deliverable to demo",
     "T1-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T1, project_started_before_prerequisite_done:T1",
-    "T1-rework (P0): 9 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ac-998d-7fb9-9873-46463dc7d82c:T1 (P1), std-delivery-work-package-spec-01a2c1ac-b068-72bd-b31c-51b9150e27d9:T1 (P1), std-delivery-work-package-spec-01a2c1ac-f4e4-7185-a006-e9d1fdf0de3f:T1 (P1), std-delivery-work-package-spec-01a2c1ad-2d3e-7f67-9579-0a4c51e5657e:T1 (P1), std-delivery-work-package-spec-01a2c1ad-76b1-7921-a521-bccc6201588e:T1 (P1), std-delivery-work-package-spec-01a2c1ad-8cbc-78f6-9ed2-52bf1e80ee1d:T1 (P1), project_in_unauthorised_tranche:T1 (P1), project_started_before_prerequisite_done:T1 (P1), +1 more",
-    "gate (P0): the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass"
+    "T1-rework (P0): 4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T1 (P1), project_started_before_prerequisite_done:T1 (P1), scenario_unverified:T1 (P1), work_package_dor_unmet:T1 (P1)",
+    "T1-scope-coverage (P0): baseline benefit 01a2275f-23c5-7423-ba20-efc296851b0e: Programme-level benefit; no project-level measurement recorded maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ed88-7c13-9a32-e02c14732a53: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-7d74-7cab-a481-552e8bf43562: T1 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-9006-7ebe-a6f2-19e6f6f37fea: T1 \u2014 Plan spine: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-a673-7844-b51d-96cc9812b077: T1 \u2014 SAFe Large Solution excluded (CON-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-d5b2-7933-ab53-0e1155b27a33: T1 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-eda4-7cbc-8893-047c4408cd83: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ac-86a6-7e0c-85b4-25b41c778431: T1 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-0e03-737f-8990-3b04b7d6cd6e: T1 \u2014 Delivery-item standard (D69) (RQ-01) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-edc7-7cde-8e18-2473f12da2a2: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-4bd2-7f49-aa44-36e8b357e644: T1 \u2014 Decision ladder enforcement (RQ-05) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ede9-72e6-8461-4561d7eb57d3: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-82f9-7014-a8b6-9fb7ef2bb86b: T1 \u2014 Three interaction surfaces only (RQ-11) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ee25-706c-b192-e02192437f46: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-96e4-7523-9367-ee768e01f581: T1 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ee71-7a4a-8d36-a1f6f39c6660: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c8bf-1974-7b88-88d9-4c9855f5d199: T1 \u2014 The in-flight portfolio is read with a fixed number of statements maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-eebd-7595-93e9-35eea72d502c: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ef0b-7ab9-b2f4-9cedaf555c53: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ef49-7f40-ba13-ec257cbcd0a8: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+    "gate (P0): the gate check 'T1-wsjf' did not pass; the gate check 'T1-demo-credits' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass; the gate check 'T1-scope-coverage' did not pass"
   ],
   "gate": "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels",
-  "generated_at": "2026-12-31T07:38:34.654521+00:00",
+  "generated_at": "2026-12-31T09:41:02.841141+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T1.toml",
   "name": "Plan spine \u2014 WBS, baselines, registers, cadence, tranches, benefits",
   "project": "T1",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

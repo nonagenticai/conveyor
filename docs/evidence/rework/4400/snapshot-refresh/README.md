@@ -1,105 +1,63 @@
-# Snapshot refresh evidence — 2026-12-29 (issue #4400)
+# Snapshot refresh evidence — 2026-12-31 (issue #4400)
 
-The design-pack-data bundle `1ad0891c9ce28d5003ba9a90c017bb9b888ea327` was built read-only from
-the live primary on `main@8098254717` by `docs/design/scripts/publish-data.sh --data-only`
-(`generated_at` 2026-12-29T11:45:22.347708+00:00, manifest git_sha
-`8098254717528539a201b79e0de1bae95d448602`, migration 332 `wbs dependency`, tenant `nonagentic`,
-manifest sha256 `fcafc973c1b7ce208c2d3cd08899a0678320d26725cf6b04dcb48c9b2a772909`, 20 data files,
-2,280 docs pages, 2,279 outputs). The pin in `docs/evidence/design-pack-snapshot-pin.json`
-(issue `#4400`) names its child commit, described below.
-
-`generated_at` is the latest publication in the record, not the moment it was read. The build ran at
-12:49Z (`build.log`) and the bundle holds rows written up to 12:48Z on 2026-12-29. "The 11:45Z
-record" in these files names that stamp.
-
-The day's record moved twice under the refresh: the 07:24Z bundle `e579cd6255` measured the record
-after the ARCH closures (2,281 documents, 329 governed assets, 84 projects); the 11:45Z stamp then
-carried the T0 delivery (#4423), the programme-remediation lane (OD-49 `REMED`, project charters,
-26 draft benefit profiles) and the day's later live acts (6 more approved changes, a compliance
-review, 7 more charters, the 26 baseline readings recorded in `docs/evidence/rework/4400/live-repairs/`).
-The pinned bundle carries the final build of that record.
-
-## The pinned bundle carries its own rework register
-
-The pin is `0572b41fd080f20c866dcbc25118ed75a4c095f5` (manifest sha256
-`efc8b254392925611099e4381f927c9a708b696bb5ab5cf5d7df410169ad4fbe`). It is a child commit of `1ad0891c9c`
-and adds one file, `data/rework.json` (plus its manifest entry); every database-derived byte is
-unchanged. #4533 removed the step that derived the register at build time, so the pack kept the
-2026-12-27 register (660 packages) and 204 current findings named packages it did not carry
-(`check-standards.cjs`, `standards_pack.sh`). The register here has 970 packages (63 P0, 517 P1,
-390 P2). It was derived in a scratch clone at `37bef40289` with this bundle installed, using the
-last audit before the cut (`abc313becce1d4b02bab1d4ead0e6cd883807f41`):
-
-```bash
-git show abc313becc:scripts/audit-programme-conformance.py > scripts/audit-programme-conformance.py
-git show abc313becc:scripts/redact-public-register.py > scripts/redact-public-register.py
-python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --out <tmp> \
-  --snapshot-label docs/design/data \
-  --findings docs/evidence/v1-conformance-findings.json \
-  --findings docs/evidence/standards-findings.json \
-  --deep-review docs/evidence/record-w3/deep-review-findings.json \
-  --deep-review docs/evidence/record-w4/deep-review-findings.json \
-  --deep-review docs/evidence/record-w5/deep-review-findings.json \
-  --rework-out rework.json
-python3 scripts/redact-public-register.py rework.json
-```
-
-`publish-standards.sh` copies the pack's register to its ledger again in the builder's carry mode,
-which #4533 had also dropped. The conformance baseline was re-accepted over this bundle on
-2026-12-30: the pre-cut audit returns the same 475 entries (59 P0 / 416 P1) as over `1ad0891c9c`.
-The owner accepted them that day as work to fix, shrink-only from 475
-(`docs/evidence/rework/4400/owner-approvals-2026-12-30.md`). A later refresh needs the same step
-until the register has a live producer.
-
-Before the first build the live ADR register was seeded from `docs/decisions` on main
-(`scripts/seed-adr-register.py --apply`: `created=1 updated=2 unchanged=110 transitions=2` —
-`adr-0043` approved, `adr-0044` draft, `spec-d79` refreshed; the idempotent re-run returned
-`created=0 updated=0 unchanged=113 transitions=0`; evidence
-`docs/evidence/rework/4400/adr-seed/`). The bundle carries the ADR rows itself and the build's ADR
-carry adds none. The live-record repairs are in `docs/evidence/rework/4400/live-repairs/`:
-`T0-R1`'s `owner_job_id` (programme manager job) and the 26 `benefits.measure` baseline readings
-for the new draft profiles, so `check-registers` reports only baseline-accepted findings and
-`check-evidence-ratchet` shows no growth.
+The design-pack-data bundle `d93d77a9e1c328090da903cdc2de3097879631e2` carries the live record
+snapshot at `generated_at` `2026-12-30T07:19:56.067332+00:00` and git_sha
+`8d5494d8dd919e56a472a8fb45180325251dfb4c` (main at 2026-12-30), migration 332 `wbs dependency`,
+tenant `nonagentic`: 21 data files and 2,717 docs pages, 2,716 published outputs, 371 governed
+assets, 435 contracts (180 live, 174 superseded), 87 projects. The bundle is the database-derived
+base `489687e8211bdeafaa6dd6c74851e86fefba9be6` plus `docs/design/data/rework.json` (298 open
+packages derived from the same snapshot; the coordinator's commit) and its manifest entry. Its
+manifest sha256 is
+`60df5797027877b48307f06df172b7fc11d82cbce2831bb36e0583829e478a14` and the pin in
+`docs/evidence/design-pack-snapshot-pin.json` (issue `#4400`) names its child commit
+`d93d77a9e1c328090da903cdc2de3097879631e2`; the manifest sha256 matches the bundle manifest.
 
 ## What this refresh changes
 
-- `docs/evidence/claims.json`: rebuilt against the 2,279 published outputs (`verify-claims.py
-  --build`), project verdicts re-derived from the regenerated receipts.
-- `docs/evidence/rework/<KEY>.json`: project receipts regenerated by `verify-project.py --all`
-  against the installed bundle (snapshot git_sha `8098254717`); the scenario runs recorded at
-  source `3aecec644b` stay valid because the snapshot git_sha did not move.
-- `docs/evidence/closure-open-items.json`: the seven rows whose closure review was re-authored
-  in place without open items, or removed from the record, dropped (128 reviews, 142 items).
-- `docs/evidence/study-snapshot-2026-12-29/`: the re-measure (2,279 of 2,279 documents, 353
-  governed assets, 85 projects — 5 closed, 75 active, 2 paused, 2 draft, 1 archived — 1
-  authorised / 13 planned / 4 retired tranches, 411 architecture contracts: 159 live and 171
-  superseded, 39 benefit profiles, 61 benefit measurements).
+- `docs/evidence/design-pack-snapshot-pin.json`: moves from `0572b41fd0` (2,279 outputs,
+  `generated_at` 2026-12-29T11:45:22Z) to `d93d77a9e1` (2,716 outputs, `generated_at`
+  2026-12-30T07:19:56Z, manifest sha256 `60df5797…`).
+- `docs/evidence/claims.json`: rebuilt with `scripts/verify-claims.py --build` against the 2,716
+  published outputs (4,455 rows: 991 PROVEN / 3,458 UNPROVEN / 5 HONEST-EMPTY / 1 MISSING; every
+  verdict has its evidence, 0 source claims await intake). `verify-claims.py --check` exits 0.
+- `docs/evidence/rework/<KEY>.json`: project receipts regenerated with
+  `scripts/verify-project.py --all` against the installed bundle (snapshot
+  `8d5494d8dd919e56a472a8fb45180325251dfb4c`) with the SSH transport configured for the
+  governance checks. `docs/evidence/rework/<KEY>/scenario-runs.json` re-recorded with
+  `scripts/ci/scenario_runs.py` for all 39 projects that declare scenarios (T10 via its issue
+  body's `Verify:` lines) at source `1017fb4db345`.
+- `docs/evidence/rework/T13/output-provenance.json` and
+  `docs/evidence/rework/P0/2026-12-16-outputs-provenance.json` re-measured over the new pack
+  (T13 check-outputs stdout `2716 page(s) and the index agree`; P0 210 outputs, 0 placeholders,
+  0 test-identity owners).
+- `docs/evidence/rework/{BLOG-PROGRAMME,M0,WEBSITE-PROSPECTS,S00,S01,T0}/output-provenance.json`
+  re-measured where the live record added outputs (M0 16→20, WEBSITE-PROSPECTS 1→15, S00 38→39,
+  S01 34→35, T0 36→41); T13/P0/other per-project evidencing keeps its schema.
+- `docs/evidence/closure-open-items.json`: re-seeded from the built pack (142 closure reviews,
+  445 items) with the live issue list, the snapshot's embedded issue registry and the owners
+  supplement. The 23 conformance closure-debt reviews the 2026-12-29/30 live record added carry
+  no dedicated issue; `scripts/closure-open-items.py` records them in its explicit HISTORICAL
+  dispositions (items tracked by the rework register and standards findings ledger) and falls
+  through to that disposition when an item cites a closed issue. `--check` exits 0.
+- `docs/evidence/choice-analysis/shortcut-register.{json,md}`: rebuilt with
+  `scripts/build-choice-analysis.py --snapshot docs/design/data --write` (14 findings; documents
+  metric 2,716).
+- `docs/evidence/conformance-baseline.json`: re-accepted over the clean bundle export with
+  `scripts/audit-programme-conformance.py --accept-baseline` — 812 P0/P1 entries (59 P0 / 753
+  P1), bound to snapshot `8d5494d8dd…` / manifest sha256 `60df5797…` / 2,716 outputs; the growth
+  from 475 reflects the live record's 2026-12-29/30 work packages, projects, outputs and
+  closure reviews (scenario_unverified, work_package_dor_unmet, etc.).
+- `docs/evidence/study-snapshot-2026-12-31/`: the re-measure (2,716 of 2,716 documents, 371
+  governed assets, 435 contracts: 180 live and 174 superseded, 87 projects — 5 closed, 76
+  active, 4 paused, 1 draft, 1 archived — 1 authorised / 13 planned / 4 retired tranches, 44
+  benefit profiles, 75 benefit measurements).
 - `docs/design/Program_Architecture_and_Benefits_Realization.md` §5/§7/§8, the study evidence
-  README, `docs/plans/PROGRAMME-PROGRESS.md`, `docs/evidence/choice-analysis/shortcut-register.*`
-  and `docs/evidence/conformance-baseline.json` follow the new snapshot.
-- The conformance baseline was re-accepted over the 11:45Z record on the merged registry
-  (`origin/main` 3b660425 merged in): 475 P0/P1 entries (59 P0 / 416 P1; main's baseline
-  carries 152, and an earlier version on this branch, accepted as D16, 459). The growth
-  is the live record's own state after the T0 delivery (#4423), the
-  programme-remediation lane and the day's later live acts: `work_package_dor_unmet` 154,
-  `project_started_before_prerequisite_done` 62, `project_in_unauthorised_tranche` 58,
-  `work_package_missing` 47, `wbs_accepted_without_verified_dod` 28 P0,
-  `benefit_profile_incomplete` 28, `mandatory_artefacts` 24, `tranche_exit_unmet` 16,
-  `scenario_unverified` 16, `tranche_review_without_authorisation` 15,
-  `unpublished_declared_output` 15, `closure_outputs_undeclared` 5 and `unsequenced_pr` 7
-  (#4462, #4465, #4472, #4474 — the merged registry shows the open PRs). The conformance audit's
-  unsequenced_pr set is a function of the tracked issue registry, so merging main's registry
-  refresh re-derived it from 91 entries to 7.
-- Pins: `scripts/ci/tests/snapshot_refresh_2026_12_29.sh` (RREFRESH2.P1–P4),
-  `scripts/ci/tests/study_snapshot_2026_12_29.sh` (R1750.P1–P3),
-  `archive/ci-theatre/scripts/ci/tests/programme_progress_docs.sh`, `scripts/ci/tests/closure_record_reconciliation.sh`,
-  `scripts/ci/tests/safet_tranches_15_17.sh`, `archive/ci-theatre/scripts/ci/tests/conformance_baseline_acceptance.sh`,
-  `archive/ci-theatre/scripts/ci/tests/conformance_baseline_reaudit_1795.sh`, `scripts/ci/tests/claims27.sh`,
-  `scripts/ci/tests/verify_claims_proof.sh`, `scripts/ci/tests/verify_project_behavioural_checks.sh`,
-  `archive/ci-theatre/docs/design/scripts/check-v2-progress.cjs`, the audit test pins and the T13 output-provenance
-  evidence.
-- The residual note `docs/evidence/rework/3570/snapshot-refresh-residual.md` records this refresh.
+  README, `docs/plans/PROGRAMME-PROGRESS.md` and the snapshot-derived test pins follow the new
+  record (`scripts/ci/tests/snapshot_refresh_2026_12_31.sh` RREFRESH2.P1–P4,
+  `scripts/ci/tests/study_snapshot_2026_12_31.sh` R1750.P1–P3, `claims27.sh`, `wave2_acceptance_truth.sh`,
+  `safet_tranches_15_17.sh`, the audit test pins and `arch_closure_followup.sh`).
+- The residual note `docs/evidence/rework/3570/snapshot-refresh-residual.md` records this
+  refresh.
 
 `manifest.json` in this directory is the refresh summary (bundle commit, manifest sha256, source
-hashes, counts); `bundle-manifest.json` is the bundle's own `manifest.json` (sha256
-`efc8b254392925611099e4381f927c9a708b696bb5ab5cf5d7df410169ad4fbe`, matching the pin).
+hashes, counts); `bundle-manifest.json` is the bundle's own `manifest.json` (matching the pin).

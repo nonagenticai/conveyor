@@ -194,3 +194,20 @@ The pin then moved to `0572b41fd080f20c866dcbc25118ed75a4c095f5` (manifest sha25
 `efc8b254392925611099e4381f927c9a708b696bb5ab5cf5d7df410169ad4fbe`): the same record as `1ad0891c9c` plus
 the rework register derived from it, because #4533 removed the build-time derivation. See
 `docs/evidence/rework/4400/snapshot-refresh/README.md`.
+
+
+## Resolved — 2026-12-31 snapshot refresh (issue #4400, live-record bundle d93d77a9e1)
+
+Resolved again after the 2026-12-29/30 live record moved: the design-pack-data bundle
+`d93d77a9e1c328090da903cdc2de3097879631e2` (manifest sha256
+`60df5797027877b48307f06df172b7fc11d82cbce2831bb36e0583829e478a14`, generated_at
+2026-12-30T07:19:56.067332+00:00, git_sha `8d5494d8dd919e56a472a8fb45180325251dfb4c`, migration
+332 `wbs dependency`, 2,716 published outputs, 87 projects, 371 governed assets, 435 contracts,
+plus the 298-package rework register in the bundle's child commit) was pinned in
+`docs/evidence/design-pack-snapshot-pin.json` (issue `#4400`) and installed from the pin. The
+derived records were regenerated from it — claims ledger (4,455 rows / 2,716 outputs), project
+receipts and scenario runs at snapshot `8d5494d8dd`, closure-open-items ledger (142 reviews, 445
+items), shortcut register, `PROGRAMME-PROGRESS.md`, study-snapshot-2026-12-31, page §5/§7/§8,
+T13/P0 and per-project output provenance, the conformance baseline (re-accepted: 812 P0/P1
+entries) and the count/date test pins. The evidence pack is
+`docs/evidence/rework/4400/snapshot-refresh/`.

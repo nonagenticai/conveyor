@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a2b637-0321-7bba-a142-8381f37286e8: every value input is zero, 01a2b637-033b-7b7b-a59e-50c742cb546c: every value input is zero, 01a2b637-0354-7b65-9a52-e5e1a38105a8: every value input is zero, 01a2b637-036d-7beb-b17f-540d3aaa1b0e: every value input is zero, 01a2b637-0386-7b64-b781-1a3aec5ca0f2: every value input is zero, 01a2b637-03a3-758a-aa3e-1b51ef8a5b37: every value input is zero, 01a2b637-03c0-7804-bb9d-c3624296ab08: every value input is zero, 01a2b637-03dc-73c2-9684-1fdec0897ce9: every value input is zero, 01a2b637-03f5-7b97-864f-ede448db428f: every value input is zero",
+      "detail": "17 WBS node(s) carry the four WSJF inputs",
       "id": "S17-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S17",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S17, project_started_before_prerequisite_done:S17",
       "id": "S17-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S17 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S17 (P1), project_started_before_prerequisite_done:S17 (P1), work_package_dor_unmet:S17 (P1)",
       "id": "S17-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -170,8 +170,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s17-benchmark-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -221,7 +221,7 @@
     {
       "check": "scope_coverage",
       "description": "every S17 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "2 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 252daf9bedc44a647b87177bf9c22ea3fbbbc0e4 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-21.1, svc-21.2, svc-21.3, svc-21.4",
+      "detail": "2 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 1017fb4db345831408a7609d206d94bc12c36b95 for data snapshot 8d5494d8dd919e56a472a8fb45180325251dfb4c for svc-21.1, svc-21.2, svc-21.3, svc-21.4",
       "id": "S17-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -282,7 +282,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S17-wsjf' did not pass; the gate check 'S17-artefact-standard' did not pass; the gate check 'S17-rework' did not pass",
+      "detail": "the gate check 'S17-artefact-standard' did not pass; the gate check 'S17-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -290,21 +290,20 @@
     }
   ],
   "failures": [
-    "S17-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-0321-7bba-a142-8381f37286e8: every value input is zero, 01a2b637-033b-7b7b-a59e-50c742cb546c: every value input is zero, 01a2b637-0354-7b65-9a52-e5e1a38105a8: every value input is zero, 01a2b637-036d-7beb-b17f-540d3aaa1b0e: every value input is zero, 01a2b637-0386-7b64-b781-1a3aec5ca0f2: every value input is zero, 01a2b637-03a3-758a-aa3e-1b51ef8a5b37: every value input is zero, 01a2b637-03c0-7804-bb9d-c3624296ab08: every value input is zero, 01a2b637-03dc-73c2-9684-1fdec0897ce9: every value input is zero, 01a2b637-03f5-7b97-864f-ede448db428f: every value input is zero",
-    "S17-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S17",
-    "S17-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S17 (P1)",
-    "gate (P0): the gate check 'S17-wsjf' did not pass; the gate check 'S17-artefact-standard' did not pass; the gate check 'S17-rework' did not pass"
+    "S17-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S17, project_started_before_prerequisite_done:S17",
+    "S17-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S17 (P1), project_started_before_prerequisite_done:S17 (P1), work_package_dor_unmet:S17 (P1)",
+    "gate (P0): the gate check 'S17-artefact-standard' did not pass; the gate check 'S17-rework' did not pass"
   ],
   "gate": "`conveyor-bench` is absorbed: the conveyor becomes the whole measurement loop \u2014 seed the SWE-bench subset, produce a patch per instance for an arm, run the graded test in a sandbox, parse the log with a ported swebench parser, resolve it, store the verdict, and compare runs.",
-  "generated_at": "2026-12-29T15:03:24.668432+00:00",
+  "generated_at": "2026-12-31T09:40:44.183253+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S17.toml",
   "name": "Native benchmark harness",
   "project": "S17",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

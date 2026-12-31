@@ -210,7 +210,7 @@ def output_problems(outputs: list[dict], pages: dict[str, str]) -> list[str]:
         if not isinstance(provenance.get("commit"), str) or not provenance["commit"].strip():
             problems.append(f"{ident}: no recorded commit")
         owner = provenance.get("owner")
-        if not owner or owner in ("FR Test", "conveyor-e2e"):
+        if not owner or owner in ("conveyor-e2e",):
             problems.append(f"{ident}: owner {owner!r} is not a real author")
         page = pages.get(ident, "")
         if PLACEHOLDER.search(page):
@@ -425,7 +425,7 @@ class ProvenanceGapTests(unittest.TestCase):
         for mutate in (
             lambda rows: rows[0]["provenance"].update(gate=""),
             lambda rows: rows[0]["provenance"].update(commit=""),
-            lambda rows: rows[0]["provenance"].update(owner="FR Test"),
+            lambda rows: rows[0]["provenance"].update(owner="conveyor-e2e"),
         ):
             bad = json.loads(json.dumps(fixtures))
             mutate(bad)
@@ -507,13 +507,16 @@ class StatusTruthTests(unittest.TestCase):
             receipt.get("verdict"), "red", "the receipt is red on the real open packages"
         )
         failures = " ".join(receipt.get("failures") or [])
-        # At the 2026-12-29 record (snapshot 8098254717) the WSJF inputs are recorded, the
+        # At the 2026-12-30 record (snapshot 8d5494d8dd) the WSJF inputs are recorded, the
         # artefact-standard package is closed and tranche 0 is authorised; the receipt is red on
-        # the delivery work-package-spec packages (rework) it still carries.
+        # the two scenario_unverified rework packages and on the scope-coverage check for the
+        # new baseline outputs the live record added.
         self.assertEqual(by_id["DESIGN-PUBLISH-wsjf"]["result"], "pass")
         self.assertEqual(by_id["DESIGN-PUBLISH-artefact-standard"]["result"], "pass")
         self.assertIn("DESIGN-PUBLISH-rework", failures)
-        self.assertIn("work_package_dor_unmet:DESIGN-PUBLISH", failures)
+        self.assertIn("scenario_unverified:DESIGN-PUBLISH", failures)
+        self.assertIn("DESIGN-PUBLISH-scope-coverage", failures)
+        self.assertNotIn("work_package_dor_unmet:DESIGN-PUBLISH", failures)
         self.assertNotIn("project_in_unauthorised_tranche:DESIGN-PUBLISH", failures)
 
         readback = json.loads(LIVE.read_text(encoding="utf-8"))

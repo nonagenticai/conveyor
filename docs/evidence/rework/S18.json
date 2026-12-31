@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S18 (P1), project_started_before_prerequisite_done:S18 (P1), work_package_missing:S18 (P1) (2 not yet due: tranche planned)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S18 (P1), project_started_before_prerequisite_done:S18 (P1), work_package_dor_unmet:S18 (P1) (2 not yet due: tranche planned)",
       "id": "S18-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -172,8 +172,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s18-kata-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -244,20 +244,20 @@
   "failures": [
     "S18-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-2563-7682-8c92-84e038441b5c: every value input is zero, 01a2b637-257c-7b21-aa03-45b4f8deccbd: every value input is zero, 01a2b637-2596-75f5-a654-7f6794fa6104: every value input is zero, 01a2b637-25b0-736f-a3f9-539773df0f13: every value input is zero, 01a2b637-25c9-7e9c-b7e7-6cb764ddf525: every value input is zero, 01a2b637-25e3-7462-aca8-5261375dd5fb: every value input is zero, 01a2b637-25fc-738b-980f-b5ea384fac44: every value input is zero, 01a2b637-2615-75b5-bfbb-7c64a3164fa3: every value input is zero, 01a2b637-262e-7266-bd4e-e51c8b6af0b7: every value input is zero",
     "S18-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S18, project_started_before_prerequisite_done:S18 (2 not yet due: tranche planned)",
-    "S18-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S18 (P1), project_started_before_prerequisite_done:S18 (P1), work_package_missing:S18 (P1) (2 not yet due: tranche planned)",
+    "S18-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S18 (P1), project_started_before_prerequisite_done:S18 (P1), work_package_dor_unmet:S18 (P1) (2 not yet due: tranche planned)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S18-wsjf' did not pass; the gate check 'S18-artefact-standard' did not pass; the gate check 'S18-rework' did not pass"
   ],
   "gate": "The end-to-end proof is one real katas-tenant iteration: a candidate `capability_agent` version, one run, a comparison against the promoted baseline under a metric declared on the run before it starts (`graded` or `all_cases`), and a recorded keep/revert \u2014 with the screen showing the same numbers.",
-  "generated_at": "2026-12-31T07:38:17.546831+00:00",
+  "generated_at": "2026-12-31T09:40:46.435557+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S18.toml",
   "name": "Kata continuous improvement",
   "project": "S18",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

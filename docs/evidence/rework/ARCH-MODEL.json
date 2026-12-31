@@ -84,7 +84,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "8 mandatory artefact package(s) open: closure_outputs_undeclared:ARCH-MODEL, project_class_outputs:ARCH-MODEL, project_decision_record:ARCH-MODEL, std-togaf-architecture-artifact-arch-model:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-1af8-7401-8401-30856ca82092:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-2b56-7613-9510-545e17056ec1:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-3c6d-7ff4-8029-0a45f9ab9429:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-4e5f-7e43-84fa-2d117a48cbe0:ARCH-MODEL",
+      "detail": "1 mandatory artefact package(s) open: project_class_outputs:ARCH-MODEL",
       "id": "ARCH-MODEL-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -93,7 +93,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "10 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-MODEL (P0), std-delivery-work-package-spec-01a29284-9cc6-75c6-b543-b6be6e27aff5:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-a5da-7a08-9547-a550932bfece:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-b80d-73fd-aeb0-e20c955e4978:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-c16e-7067-aac3-dcd3969dcf2f:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-d4ab-7d62-9209-759803c1c210:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-de53-7601-a833-6dd89e8892e7:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-e730-7446-98c2-df5d6154e2c8:ARCH-MODEL (P1), +2 more",
+      "detail": "1 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-MODEL (P0)",
       "id": "ARCH-MODEL-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -102,7 +102,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "19 baseline item(s) map to 6 @verify scenario(s); 6 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6",
+      "detail": "19 baseline item(s) map to 6 @verify scenario(s); 6 passing keyed scenario run(s) at source 1017fb4db345831408a7609d206d94bc12c36b95 for data snapshot 8d5494d8dd919e56a472a8fb45180325251dfb4c for ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6",
       "id": "ARCH-MODEL-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -129,21 +129,21 @@
   ],
   "failures": [
     "ARCH-MODEL-product (P0): 1 open P0 package(s): wbs_accepted_without_verified_dod:ARCH-MODEL",
-    "ARCH-MODEL-artefact-standard (P1): 8 mandatory artefact package(s) open: closure_outputs_undeclared:ARCH-MODEL, project_class_outputs:ARCH-MODEL, project_decision_record:ARCH-MODEL, std-togaf-architecture-artifact-arch-model:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-1af8-7401-8401-30856ca82092:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-2b56-7613-9510-545e17056ec1:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-3c6d-7ff4-8029-0a45f9ab9429:ARCH-MODEL, std-togaf-architecture-artifact-instance-01a2c0ab-4e5f-7e43-84fa-2d117a48cbe0:ARCH-MODEL",
-    "ARCH-MODEL-rework (P0): 10 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-MODEL (P0), std-delivery-work-package-spec-01a29284-9cc6-75c6-b543-b6be6e27aff5:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-a5da-7a08-9547-a550932bfece:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-b80d-73fd-aeb0-e20c955e4978:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-c16e-7067-aac3-dcd3969dcf2f:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-d4ab-7d62-9209-759803c1c210:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-de53-7601-a833-6dd89e8892e7:ARCH-MODEL (P1), std-delivery-work-package-spec-01a29284-e730-7446-98c2-df5d6154e2c8:ARCH-MODEL (P1), +2 more",
+    "ARCH-MODEL-artefact-standard (P1): 1 mandatory artefact package(s) open: project_class_outputs:ARCH-MODEL",
+    "ARCH-MODEL-rework (P0): 1 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-MODEL (P0)",
     "gate (P0): the gate check 'ARCH-MODEL-product' did not pass; the gate check 'ARCH-MODEL-artefact-standard' did not pass; the gate check 'ARCH-MODEL-rework' did not pass",
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "the programme Motivation/Strategy model core validates structurally, its published mirror binds by content hash, strategy sets and campaigns join the programme by tenant-composite keys, and benefits.trace reads the motivation-to-benefit path",
-  "generated_at": "2026-12-31T07:36:00.819059+00:00",
+  "generated_at": "2026-12-31T09:38:54.810127+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-MODEL.toml",
   "name": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace",
   "project": "ARCH-MODEL",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

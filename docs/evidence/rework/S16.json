@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S16 (P1), project_started_before_prerequisite_done:S16 (P1), work_package_missing:S16 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S16 (P1), project_started_before_prerequisite_done:S16 (P1), work_package_dor_unmet:S16 (P1)",
       "id": "S16-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -166,8 +166,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s16-ledger-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -229,20 +229,20 @@
   "failures": [
     "S16-wsjf (P0): WBS nodes without WSJF inputs: 01a2b636-e02c-79b6-a26f-ea9dd4d5fa4c: every value input is zero, 01a2b636-e048-721e-902b-43ce45e7fdd9: every value input is zero, 01a2b636-e061-75ab-b347-51bad9d960f6: every value input is zero, 01a2b636-e07a-7515-a692-53926570ce04: every value input is zero, 01a2b636-e095-705f-a7e5-ad4d9a1b88fe: every value input is zero, 01a2b636-e0b0-7f4d-8b02-7f8ad7b5f20d: every value input is zero, 01a2b636-e0ce-7269-a721-d5cccbff842d: every value input is zero, 01a2b636-e0eb-75b5-bdf9-d94026f30b90: every value input is zero, 01a2b636-e105-7c42-8745-b6b61e1d47fb: every value input is zero",
     "S16-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S16, project_started_before_prerequisite_done:S16",
-    "S16-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S16 (P1), project_started_before_prerequisite_done:S16 (P1), work_package_missing:S16 (P1)",
+    "S16-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S16 (P1), project_started_before_prerequisite_done:S16 (P1), work_package_dor_unmet:S16 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S16-wsjf' did not pass; the gate check 'S16-artefact-standard' did not pass; the gate check 'S16-rework' did not pass"
   ],
   "gate": "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess.",
-  "generated_at": "2026-12-31T07:38:12.608653+00:00",
+  "generated_at": "2026-12-31T09:40:41.795791+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S16.toml",
   "name": "Inference ledger and prompt audit",
   "project": "S16",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

@@ -70,7 +70,7 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "13 WBS node(s) carry the four WSJF inputs",
+      "detail": "16 WBS node(s) carry the four WSJF inputs",
       "id": "SPEC-V2-wsjf",
       "kind": "snapshot",
       "result": "pass",
@@ -97,19 +97,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "4 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a2b156-57d7-7266-8f53-237a60758422:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b156-b6e2-751f-b143-653787829d6c:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-860b-7103-91a4-bcf88a4a1dca:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-db2a-7f5f-9246-0c2c12feb39d:SPEC-V2",
+      "detail": "no open standard artefact package for this project",
       "id": "SPEC-V2-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "4 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c137-bc11-776a-b82b-ff952d1cf74c:SPEC-V2 (P1), std-delivery-work-package-spec-01a2c137-ce92-7d1b-ad4f-1c59f2336ca6:SPEC-V2 (P1), std-delivery-work-package-spec-01a2c137-e027-7bab-a283-e0973ebfefdf:SPEC-V2 (P1), work_package_dor_unmet:SPEC-V2 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "SPEC-V2-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -136,8 +136,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-spec-v2-acceptance-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -188,16 +188,16 @@
     {
       "check": "scope_coverage",
       "description": "every SPEC-V2 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for SPEC-V2.1, SPEC-V2.2, SPEC-V2.3",
+      "detail": "baseline benefit 01a227a6-8379-7477-8255-722f7052beb1: A measurable benefit rather than a wished one maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit 01a227a6-7b70-7171-8dcb-354546aad140: Auditability at the level of a single decision maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit 01a2275e-e074-7f7a-a5e8-1061f0abc3a7: Programme-level benefit; no project-level measurement recorded maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-acb5-70a6-be75-42a857f387dd: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-acd3-7516-a15d-43bdfea5e3a6: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c137-c581-75b7-9809-8a811e564a76: SPEC-V2 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-acf0-7169-89ee-f2a6be636574: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c137-d7c1-7cff-8eff-a7388890d361: SPEC-V2 \u2014 SAFe Large Solution excluded (CON-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ad0a-725e-b2f8-be46a69e4f4e: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c137-e91d-7fda-a6e8-91e2f22dd839: SPEC-V2 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ad23-765e-b7b9-5dc44a80d083: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ad3c-767e-85c4-c8e212bd3f80: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ad57-71d0-8942-b4b80653e8c3: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ad70-780f-978f-346dc1bb3191: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ad8a-7287-983c-47a80142428a: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c617-b436-7d31-8abc-5a92a3f9f5d0: SPEC-V2 \u2014 Architecture and contract (ADM preliminary, psa) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c617-ce8f-71bb-a51d-012471a279d8: SPEC-V2 \u2014 SPEC V2 \u2014 the organisational operating model: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c617-be57-7d16-8b42-a8a80438361d: SPEC-V2 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios)",
       "id": "SPEC-V2-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass",
+      "detail": "the gate check 'SPEC-V2-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -205,20 +205,19 @@
     }
   ],
   "failures": [
-    "SPEC-V2-artefact-standard (P1): 4 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a2b156-57d7-7266-8f53-237a60758422:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b156-b6e2-751f-b143-653787829d6c:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-860b-7103-91a4-bcf88a4a1dca:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-db2a-7f5f-9246-0c2c12feb39d:SPEC-V2",
-    "SPEC-V2-rework (P0): 4 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c137-bc11-776a-b82b-ff952d1cf74c:SPEC-V2 (P1), std-delivery-work-package-spec-01a2c137-ce92-7d1b-ad4f-1c59f2336ca6:SPEC-V2 (P1), std-delivery-work-package-spec-01a2c137-e027-7bab-a283-e0973ebfefdf:SPEC-V2 (P1), work_package_dor_unmet:SPEC-V2 (P1)",
-    "gate (P0): the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass"
+    "SPEC-V2-scope-coverage (P0): baseline benefit 01a227a6-8379-7477-8255-722f7052beb1: A measurable benefit rather than a wished one maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit 01a227a6-7b70-7171-8dcb-354546aad140: Auditability at the level of a single decision maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline benefit 01a2275e-e074-7f7a-a5e8-1061f0abc3a7: Programme-level benefit; no project-level measurement recorded maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-acb5-70a6-be75-42a857f387dd: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-acd3-7516-a15d-43bdfea5e3a6: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c137-c581-75b7-9809-8a811e564a76: SPEC-V2 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-acf0-7169-89ee-f2a6be636574: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c137-d7c1-7cff-8eff-a7388890d361: SPEC-V2 \u2014 SAFe Large Solution excluded (CON-06) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ad0a-725e-b2f8-be46a69e4f4e: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c137-e91d-7fda-a6e8-91e2f22dd839: SPEC-V2 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ad23-765e-b7b9-5dc44a80d083: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ad3c-767e-85c4-c8e212bd3f80: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ad57-71d0-8942-b4b80653e8c3: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ad70-780f-978f-346dc1bb3191: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ad8a-7287-983c-47a80142428a: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c617-b436-7d31-8abc-5a92a3f9f5d0: SPEC-V2 \u2014 Architecture and contract (ADM preliminary, psa) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c617-ce8f-71bb-a51d-012471a279d8: SPEC-V2 \u2014 SPEC V2 \u2014 the organisational operating model: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c617-be57-7d16-8b42-a8a80438361d: SPEC-V2 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+    "gate (P0): the gate check 'SPEC-V2-scope-coverage' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-31T07:38:29.397291+00:00",
+  "generated_at": "2026-12-31T09:40:57.468660+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/SPEC-V2.toml",
   "name": "SPEC V2 \u2014 the organisational operating model",
   "project": "SPEC-V2",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

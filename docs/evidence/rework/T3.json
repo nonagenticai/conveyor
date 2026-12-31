@@ -151,7 +151,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T3 (P1), project_started_before_prerequisite_done:T3 (P1), work_package_missing:T3 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T3 (P1), project_started_before_prerequisite_done:T3 (P1), work_package_dor_unmet:T3 (P1)",
       "id": "T3-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -175,8 +175,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t3-pm-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -220,7 +220,7 @@
     {
       "check": "benefit_baseline",
       "description": "the programme's benefit baselines are structured measured values",
-      "detail": "39 benefit baselines are measured",
+      "detail": "44 benefit baselines are measured",
       "id": "T3-benefit-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -229,7 +229,7 @@
     {
       "check": "scope_coverage",
       "description": "every T3 baseline requirement and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "5 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for T3.1, T3.2, T3.3, svc-08.1, svc-08.2, svc-08.3, svc-08.4",
+      "detail": "5 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 1017fb4db345831408a7609d206d94bc12c36b95 for data snapshot 8d5494d8dd919e56a472a8fb45180325251dfb4c for T3.1, T3.2, T3.3, svc-08.1, svc-08.2, svc-08.3, svc-08.4",
       "id": "T3-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -248,19 +248,19 @@
   "failures": [
     "T3-wsjf (P0): WBS nodes without WSJF inputs: 01a2b639-c5d3-72fe-bace-4260918b0b5b: every value input is zero, 01a2b639-c5ed-78e7-963b-857da0e530fc: every value input is zero, 01a2b639-c607-7f0a-9c40-e35354a6416a: every value input is zero, 01a2b639-c622-7bc6-bd2d-3142dfeb7a03: every value input is zero, 01a2b639-c63b-766f-95bf-ce956396f4c3: every value input is zero, 01a2b639-c654-751e-b439-eab9c56f827b: every value input is zero, 01a2b639-c66e-7f77-a141-85c5c88b8cb2: every value input is zero, 01a2b639-c688-7b22-a0d2-42a61d89e915: every value input is zero, 01a2b639-c6a2-741b-acb6-d9fd27a489c9: every value input is zero",
     "T3-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T3, project_started_before_prerequisite_done:T3",
-    "T3-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T3 (P1), project_started_before_prerequisite_done:T3 (P1), work_package_missing:T3 (P1)",
+    "T3-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T3 (P1), project_started_before_prerequisite_done:T3 (P1), work_package_dor_unmet:T3 (P1)",
     "gate (P0): the gate check 'T3-wsjf' did not pass; the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass"
   ],
   "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
-  "generated_at": "2026-12-31T07:41:13.847532+00:00",
+  "generated_at": "2026-12-31T09:43:30.606538+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T3.toml",
   "name": "PM job",
   "project": "T3",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

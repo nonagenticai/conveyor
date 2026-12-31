@@ -245,7 +245,7 @@ def check_p1_3(base=ROOT):
     # row.
     assert rec.get("verdict") == "green", rec.get("verdict")
     assert not rec.get("failures"), rec.get("failures")
-    assert rec.get("snapshot", {}).get("git_sha") == "8098254717528539a201b79e0de1bae95d448602", rec.get("snapshot")
+    assert rec.get("snapshot", {}).get("git_sha") == "8d5494d8dd919e56a472a8fb45180325251dfb4c", rec.get("snapshot")
     row = next((c for c in rec.get("checks", []) if c.get("id") == "T20-chain-gate"), None)
     assert row and row.get("result") == "pass" and row.get("content"), row
     if not IN_FIXTURE:
@@ -535,7 +535,7 @@ def check_p3_2(base=ROOT):
     # including the T20BASE.3 run its own gate required.
     assert receipt.get("verdict") == "green", receipt.get("verdict")
     assert not receipt.get("failures"), receipt.get("failures")
-    assert receipt.get("snapshot", {}).get("git_sha") == "8098254717528539a201b79e0de1bae95d448602", receipt.get("snapshot")
+    assert receipt.get("snapshot", {}).get("git_sha") == "8d5494d8dd919e56a472a8fb45180325251dfb4c", receipt.get("snapshot")
     assert len(receipt.get("checks", [])) >= 12, len(receipt.get("checks", []))
     if not IN_FIXTURE:
         # Negative fixtures.

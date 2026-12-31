@@ -106,10 +106,10 @@
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "detail": "no accepted deliverable to demo",
       "id": "S21-demo-credits",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S21 (P1), project_started_before_prerequisite_done:S21 (P1), work_package_missing:S21 (P1)",
+      "detail": "4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S21 (P1), project_started_before_prerequisite_done:S21 (P1), scenario_unverified:S21 (P1), work_package_dor_unmet:S21 (P1)",
       "id": "S21-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -177,8 +177,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s21-prompt-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -248,7 +248,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S21-wsjf' did not pass; the gate check 'S21-artefact-standard' did not pass; the gate check 'S21-rework' did not pass",
+      "detail": "the gate check 'S21-wsjf' did not pass; the gate check 'S21-demo-credits' did not pass; the gate check 'S21-artefact-standard' did not pass; the gate check 'S21-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -257,21 +257,22 @@
   ],
   "failures": [
     "S21-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-8ea1-7fee-9041-bc9eb07de78b: every value input is zero, 01a2b637-8eba-7fe7-8443-3a7cedb664eb: every value input is zero, 01a2b637-8ed7-7e0a-9cac-6333dc8f0ed7: every value input is zero, 01a2b637-8ef1-70f5-a98d-878ee47600d6: every value input is zero, 01a2b637-8f0b-708e-b8e8-a3c15d1eb213: every value input is zero, 01a2b637-8f24-7d06-b58a-ab5e94795a9b: every value input is zero, 01a2b637-8f3d-793b-8726-36ccad364cd2: every value input is zero, 01a2b637-8f56-7740-b8ed-900c7c2f4d78: every value input is zero, 01a2b637-8f70-7c66-a6a6-0f977a84be7e: every value input is zero",
+    "S21-demo-credits (P0): no accepted deliverable to demo",
     "S21-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S21, project_started_before_prerequisite_done:S21",
-    "S21-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S21 (P1), project_started_before_prerequisite_done:S21 (P1), work_package_missing:S21 (P1)",
+    "S21-rework (P0): 4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S21 (P1), project_started_before_prerequisite_done:S21 (P1), scenario_unverified:S21 (P1), work_package_dor_unmet:S21 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'S21-wsjf' did not pass; the gate check 'S21-artefact-standard' did not pass; the gate check 'S21-rework' did not pass"
+    "gate (P0): the gate check 'S21-wsjf' did not pass; the gate check 'S21-demo-credits' did not pass; the gate check 'S21-artefact-standard' did not pass; the gate check 'S21-rework' did not pass"
   ],
   "gate": "S21 is accepted when a step whose recipe requires `procedure` and whose run has none fails by name before a model call, the same recipe and the same facts compile byte-identically, changing the card changes the hash while changing an unrelated tenant's card does not, an over-budget section refuses with the measured size and never truncates, and the prompt audit can name the compiled text it audited by `(prompt_ref, prompt_sha256)`.",
-  "generated_at": "2026-12-31T07:38:25.357640+00:00",
+  "generated_at": "2026-12-31T09:40:53.152726+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S21.toml",
   "name": "Message construction",
   "project": "S21",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

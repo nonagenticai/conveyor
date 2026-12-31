@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "3 mandatory artefact package(s) open: project_in_unauthorised_tranche:T2, project_started_before_prerequisite_done:T2, std-safe-epic-t2:T2",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T2, project_started_before_prerequisite_done:T2",
       "id": "T2-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "8 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ad-2d3e-7c91-969d-0ff1bb1848fb:T2 (P1), std-delivery-work-package-spec-01a2c1ad-71d1-7b6b-be62-04904d007556:T2 (P1), std-delivery-work-package-spec-01a2c1ad-8928-7e9c-aeb8-29e7e8819f44:T2 (P1), std-delivery-work-package-spec-01a2c1ad-9e69-715a-8c3c-84d7e5a16ce8:T2 (P1), project_in_unauthorised_tranche:T2 (P1), project_started_before_prerequisite_done:T2 (P1), std-safe-epic-t2:T2 (P1), work_package_dor_unmet:T2 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), project_started_before_prerequisite_done:T2 (P1), work_package_dor_unmet:T2 (P1)",
       "id": "T2-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -173,8 +173,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t2-decision-ladder-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {
           "crates/actions/src/board/projects.rs": "sha256:493241709a9d90f426a120f830d2c30d0c7bb33f1713d21766e962791b0ea417",
@@ -242,7 +242,7 @@
     {
       "check": "benefit_baseline",
       "description": "the programme's benefit baselines are structured measured values",
-      "detail": "39 benefit baselines are measured",
+      "detail": "44 benefit baselines are measured",
       "id": "T2-benefit-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -251,7 +251,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for CLOWN.T2.1, CLOWN.T2.2, RULESP4.1, RULESP4.2, RULESP4.3, T2.1, T2.2, T2.3",
+      "detail": "1 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 1017fb4db345831408a7609d206d94bc12c36b95 for data snapshot 8d5494d8dd919e56a472a8fb45180325251dfb4c for CLOWN.T2.1, CLOWN.T2.2, RULESP4.1, RULESP4.2, RULESP4.3, T2.1, T2.2, T2.3",
       "id": "T2-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -308,20 +308,20 @@
   ],
   "failures": [
     "T2-wsjf (P0): WBS nodes without WSJF inputs: 01a2b639-81b2-7d63-9e3b-7050aa36170d: every value input is zero, 01a2b639-81d7-7675-971e-76f9d7188309: every value input is zero, 01a2b639-8200-73cf-a261-ff0033d97f2b: every value input is zero, 01a2b639-8222-70c6-a327-e853b4e34f54: every value input is zero, 01a2b639-823c-7d98-b047-984aba8e5658: every value input is zero, 01a2b639-8257-7277-b15f-33e84d64967d: every value input is zero, 01a2b639-8270-7756-847b-9f355dbf449c: every value input is zero, 01a2b639-828a-70b7-909d-ed55ccc8ca39: every value input is zero, 01a2b639-82a3-7fef-9905-92e785101b27: every value input is zero",
-    "T2-artefact-standard (P1): 3 mandatory artefact package(s) open: project_in_unauthorised_tranche:T2, project_started_before_prerequisite_done:T2, std-safe-epic-t2:T2",
-    "T2-rework (P0): 8 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ad-2d3e-7c91-969d-0ff1bb1848fb:T2 (P1), std-delivery-work-package-spec-01a2c1ad-71d1-7b6b-be62-04904d007556:T2 (P1), std-delivery-work-package-spec-01a2c1ad-8928-7e9c-aeb8-29e7e8819f44:T2 (P1), std-delivery-work-package-spec-01a2c1ad-9e69-715a-8c3c-84d7e5a16ce8:T2 (P1), project_in_unauthorised_tranche:T2 (P1), project_started_before_prerequisite_done:T2 (P1), std-safe-epic-t2:T2 (P1), work_package_dor_unmet:T2 (P1)",
+    "T2-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T2, project_started_before_prerequisite_done:T2",
+    "T2-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), project_started_before_prerequisite_done:T2 (P1), work_package_dor_unmet:T2 (P1)",
     "gate (P0): the gate check 'T2-wsjf' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass"
   ],
   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-  "generated_at": "2026-12-31T07:40:36.150695+00:00",
+  "generated_at": "2026-12-31T09:49:42.936453+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T2.toml",
   "name": "Decision ladder",
   "project": "T2",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

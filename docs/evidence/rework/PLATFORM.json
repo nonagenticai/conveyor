@@ -43,10 +43,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a2b634-315c-7f4d-aed6-ecbb0ba66799: every value input is zero, 01a2b634-3177-774e-9e84-c216d3f30dd2: every value input is zero, 01a2b634-3190-749c-9eb8-5fd61044c31c: every value input is zero, 01a2b634-31a9-7532-8c65-8e39946133eb: every value input is zero, 01a2b634-31c2-79de-bba2-a291e2de332f: every value input is zero, 01a2b634-31db-7835-9417-f6a62d14c82a: every value input is zero, 01a2b634-31f4-7adc-b598-3fd07786b660: every value input is zero, 01a2b634-320f-76b7-9bf6-698a82624508: every value input is zero, 01a2b634-3228-74b3-8bee-31d03591fe94: every value input is zero",
+      "detail": "20 WBS node(s) carry the four WSJF inputs",
       "id": "PLATFORM-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -70,7 +70,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "95 mandatory artefact package(s) open: tranche_exit_unmet:tranche-14, tranche_exit_unmet:tranche-16, tranche_review_without_authorisation:tranche-14, tranche_review_without_authorisation:tranche-16, benefit_profile_incomplete:programme#1, benefit_profile_incomplete:programme#2, std-msp-benefit-transition-b-arch-biz:PLATFORM, std-msp-benefit-transition-b-arch-data:PLATFORM, +87 more",
+      "detail": "4 mandatory artefact package(s) open: tranche_exit_unmet:tranche-14, tranche_exit_unmet:tranche-16, tranche_review_without_authorisation:tranche-14, tranche_review_without_authorisation:tranche-16",
       "id": "PLATFORM-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -79,7 +79,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "43 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-14 (P0), tranche_exit_unmet:tranche-16 (P0), tranche_review_without_authorisation:tranche-14 (P0), tranche_review_without_authorisation:tranche-16 (P0), std-delivery-tranche-summary-tranche-17:PLATFORM (P1), std-delivery-work-package-spec-01a2c1ac-05c3-7c20-92e8-2c37373b2ba1:PLATFORM (P1), std-delivery-work-package-spec-01a2c1ac-1c0e-7e2f-9f62-d8144121d58b:PLATFORM (P1), std-delivery-work-package-spec-01a2c1ac-3274-7b8a-9a62-1926a7af2a0e:PLATFORM (P1), +35 more",
+      "detail": "12 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-14 (P0), tranche_exit_unmet:tranche-16 (P0), tranche_review_without_authorisation:tranche-14 (P0), tranche_review_without_authorisation:tranche-16 (P0), scenario_unverified:PLATFORM#1 (P1), scenario_unverified:PLATFORM#2 (P1), scenario_unverified:PLATFORM#3 (P1), scenario_unverified:PLATFORM#4 (P1), +4 more",
       "id": "PLATFORM-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -88,7 +88,7 @@
     {
       "check": "scope_coverage",
       "description": "every PLATFORM baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "4 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7",
+      "detail": "4 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 1017fb4db345831408a7609d206d94bc12c36b95 for data snapshot 8d5494d8dd919e56a472a8fb45180325251dfb4c for PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7",
       "id": "PLATFORM-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -113,8 +113,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-platform-standing-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -136,7 +136,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'PLATFORM-wsjf' did not pass; the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass",
+      "detail": "the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -144,22 +144,21 @@
     }
   ],
   "failures": [
-    "PLATFORM-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-315c-7f4d-aed6-ecbb0ba66799: every value input is zero, 01a2b634-3177-774e-9e84-c216d3f30dd2: every value input is zero, 01a2b634-3190-749c-9eb8-5fd61044c31c: every value input is zero, 01a2b634-31a9-7532-8c65-8e39946133eb: every value input is zero, 01a2b634-31c2-79de-bba2-a291e2de332f: every value input is zero, 01a2b634-31db-7835-9417-f6a62d14c82a: every value input is zero, 01a2b634-31f4-7adc-b598-3fd07786b660: every value input is zero, 01a2b634-320f-76b7-9bf6-698a82624508: every value input is zero, 01a2b634-3228-74b3-8bee-31d03591fe94: every value input is zero",
-    "PLATFORM-artefact-standard (P1): 95 mandatory artefact package(s) open: tranche_exit_unmet:tranche-14, tranche_exit_unmet:tranche-16, tranche_review_without_authorisation:tranche-14, tranche_review_without_authorisation:tranche-16, benefit_profile_incomplete:programme#1, benefit_profile_incomplete:programme#2, std-msp-benefit-transition-b-arch-biz:PLATFORM, std-msp-benefit-transition-b-arch-data:PLATFORM, +87 more",
-    "PLATFORM-rework (P0): 43 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-14 (P0), tranche_exit_unmet:tranche-16 (P0), tranche_review_without_authorisation:tranche-14 (P0), tranche_review_without_authorisation:tranche-16 (P0), std-delivery-tranche-summary-tranche-17:PLATFORM (P1), std-delivery-work-package-spec-01a2c1ac-05c3-7c20-92e8-2c37373b2ba1:PLATFORM (P1), std-delivery-work-package-spec-01a2c1ac-1c0e-7e2f-9f62-d8144121d58b:PLATFORM (P1), std-delivery-work-package-spec-01a2c1ac-3274-7b8a-9a62-1926a7af2a0e:PLATFORM (P1), +35 more",
+    "PLATFORM-artefact-standard (P1): 4 mandatory artefact package(s) open: tranche_exit_unmet:tranche-14, tranche_exit_unmet:tranche-16, tranche_review_without_authorisation:tranche-14, tranche_review_without_authorisation:tranche-16",
+    "PLATFORM-rework (P0): 12 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-14 (P0), tranche_exit_unmet:tranche-16 (P0), tranche_review_without_authorisation:tranche-14 (P0), tranche_review_without_authorisation:tranche-16 (P0), scenario_unverified:PLATFORM#1 (P1), scenario_unverified:PLATFORM#2 (P1), scenario_unverified:PLATFORM#3 (P1), scenario_unverified:PLATFORM#4 (P1), +4 more",
     "PLATFORM-standing-gate (P0): exit 1: platform-gate: scripts/ci/tests/ci_shard_contract.sh changed since it was pinned (8f19e175e867 != 5e56f3d3b620); update docs/evidence/rework/PLATFORM/test-pins.json in the same change",
-    "gate (P0): the gate check 'PLATFORM-wsjf' did not pass; the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass"
+    "gate (P0): the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass"
   ],
   "gate": "The standing platform row carries an approved charter and a baseline; it does not close.",
-  "generated_at": "2026-12-31T07:37:19.506149+00:00",
+  "generated_at": "2026-12-31T09:39:52.800557+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/PLATFORM.toml",
   "name": "CI, runners and platform",
   "project": "PLATFORM",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

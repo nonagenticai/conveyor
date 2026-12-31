@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06d (P1), project_started_before_prerequisite_done:S06d (P1), work_package_missing:S06d (P1) (2 not yet due: tranche planned)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06d (P1), project_started_before_prerequisite_done:S06d (P1), work_package_dor_unmet:S06d (P1) (2 not yet due: tranche planned)",
       "id": "S06d-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -170,8 +170,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s06d-connector-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -237,20 +237,20 @@
   "failures": [
     "S06d-wsjf (P0): WBS nodes without WSJF inputs: 01a2b635-8dcd-71e0-8df6-c9367bd1bae7: every value input is zero, 01a2b635-8de7-72d8-9576-b238b431d539: every value input is zero, 01a2b635-8e00-76a3-9570-7696b2e7c203: every value input is zero, 01a2b635-8e1a-7014-8da2-71a7d512409a: every value input is zero, 01a2b635-8e33-7f76-b29b-bd5bd3b1beb5: every value input is zero, 01a2b635-8e4d-7cf2-bcd3-b8df1ff69d32: every value input is zero, 01a2b635-8e67-7313-b260-4b590165fffc: every value input is zero, 01a2b635-8e80-7749-bb74-625e4c1f146e: every value input is zero, 01a2b635-8e9a-7286-9e8c-a834937e1fb8: every value input is zero",
     "S06d-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06d, project_started_before_prerequisite_done:S06d (2 not yet due: tranche planned)",
-    "S06d-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06d (P1), project_started_before_prerequisite_done:S06d (P1), work_package_missing:S06d (P1) (2 not yet due: tranche planned)",
+    "S06d-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06d (P1), project_started_before_prerequisite_done:S06d (P1), work_package_dor_unmet:S06d (P1) (2 not yet due: tranche planned)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S06d-wsjf' did not pass; the gate check 'S06d-artefact-standard' did not pass; the gate check 'S06d-rework' did not pass"
   ],
   "gate": "The connector standard \u2014 one registry entry per kind, one inbound route, one command grammar, one multicast dispatcher and a tenant-admin grant matrix \u2014 is accepted on the \u00a75 Gate result at `99ed39f` plus the five-failure fix: clippy/fmt clean, lock OK, and every affected binary re-run green.",
-  "generated_at": "2026-12-31T07:37:47.650587+00:00",
+  "generated_at": "2026-12-31T09:40:18.401830+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06d.toml",
   "name": "Interaction connector standard \u2014 web, Telegram, MCP first",
   "project": "S06d",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

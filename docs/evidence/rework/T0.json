@@ -70,7 +70,7 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "14 WBS node(s) carry the four WSJF inputs",
+      "detail": "17 WBS node(s) carry the four WSJF inputs",
       "id": "T0-wsjf",
       "kind": "snapshot",
       "result": "pass",
@@ -97,25 +97,25 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "3 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a2b157-2b7f-7a0c-9854-8e48bff3e94d:T0, std-togaf-architecture-artifact-instance-01a2bc57-38c0-7a9c-826e-43124e45ba79:T0, std-togaf-architecture-artifact-instance-01a2bc57-76f1-753d-90a5-712675d120a2:T0",
+      "detail": "no open standard artefact package for this project",
       "id": "T0-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "5 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c138-05d0-7e1c-85db-503410e7cb0f:T0 (P1), std-delivery-work-package-spec-01a2c138-182e-74dd-b007-c6487f804c97:T0 (P1), std-delivery-work-package-spec-01a2c138-2ab3-7c42-96d3-8cad5622d4d9:T0 (P1), std-delivery-work-package-spec-01a2c138-3e6f-7afd-b574-bf9cd4c626b5:T0 (P1), work_package_dor_unmet:T0 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "T0-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "benefit_baseline",
       "description": "the programme's benefit baselines are structured measured values",
-      "detail": "39 benefit baselines are measured",
+      "detail": "44 benefit baselines are measured",
       "id": "T0-benefit-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -124,10 +124,10 @@
     {
       "check": "scope_coverage",
       "description": "every T0 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4",
+      "detail": "baseline benefit 01a2275f-018d-753d-9c08-a7a534309758: Programme-level benefit; no project-level measurement recorded maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cc2f-768b-afca-5598205cf348: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cc48-7a86-813f-407e5ab6c0ff: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c138-0f51-7c38-88b0-54434917efd8: T0 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cc61-7b15-a2d5-da22aef2b2b1: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c138-21b4-72df-8aa2-52db1737cdc6: T0 \u2014 Delivery-item standard (D69) (RQ-01) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cc7b-7085-83af-643f20778ab6: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c138-34c9-75e7-b2d2-f13b77736a88: T0 \u2014 Decision ladder enforcement (RQ-05) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cc93-7d63-a44e-39f3db167069: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c138-48bd-71cf-b0bb-ded06f9962f7: T0 \u2014 Three interaction surfaces only (RQ-11) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ccac-7c68-9bf8-1e453b7e7f8b: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ccc6-70c9-915a-548b34c332b2: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cce0-7c25-9b16-448f87943014: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cd04-794e-8bd8-8705a5005362: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c618-58e4-7c18-9d21-4137c2fd384c: T0 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c618-6a64-7344-a98d-1890c50db82c: T0 \u2014 Model and contracts: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c618-6157-7f7d-aff1-f9620dce9766: T0 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios)",
       "id": "T0-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -156,8 +156,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t0-ad-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -201,7 +201,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T0-artefact-standard' did not pass; the gate check 'T0-rework' did not pass",
+      "detail": "the gate check 'T0-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -209,20 +209,19 @@
     }
   ],
   "failures": [
-    "T0-artefact-standard (P1): 3 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a2b157-2b7f-7a0c-9854-8e48bff3e94d:T0, std-togaf-architecture-artifact-instance-01a2bc57-38c0-7a9c-826e-43124e45ba79:T0, std-togaf-architecture-artifact-instance-01a2bc57-76f1-753d-90a5-712675d120a2:T0",
-    "T0-rework (P0): 5 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c138-05d0-7e1c-85db-503410e7cb0f:T0 (P1), std-delivery-work-package-spec-01a2c138-182e-74dd-b007-c6487f804c97:T0 (P1), std-delivery-work-package-spec-01a2c138-2ab3-7c42-96d3-8cad5622d4d9:T0 (P1), std-delivery-work-package-spec-01a2c138-3e6f-7afd-b574-bf9cd4c626b5:T0 (P1), work_package_dor_unmet:T0 (P1)",
-    "gate (P0): the gate check 'T0-artefact-standard' did not pass; the gate check 'T0-rework' did not pass"
+    "T0-scope-coverage (P0): baseline benefit 01a2275f-018d-753d-9c08-a7a534309758: Programme-level benefit; no project-level measurement recorded maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cc2f-768b-afca-5598205cf348: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cc48-7a86-813f-407e5ab6c0ff: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c138-0f51-7c38-88b0-54434917efd8: T0 \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cc61-7b15-a2d5-da22aef2b2b1: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c138-21b4-72df-8aa2-52db1737cdc6: T0 \u2014 Delivery-item standard (D69) (RQ-01) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cc7b-7085-83af-643f20778ab6: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c138-34c9-75e7-b2d2-f13b77736a88: T0 \u2014 Decision ladder enforcement (RQ-05) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cc93-7d63-a44e-39f3db167069: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c138-48bd-71cf-b0bb-ded06f9962f7: T0 \u2014 Three interaction surfaces only (RQ-11) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ccac-7c68-9bf8-1e453b7e7f8b: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-ccc6-70c9-915a-548b34c332b2: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cce0-7c25-9b16-448f87943014: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2b637-cd04-794e-8bd8-8705a5005362: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c618-58e4-7c18-9d21-4137c2fd384c: T0 \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c618-6a64-7344-a98d-1890c50db82c: T0 \u2014 Model and contracts: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c618-6157-7f7d-aff1-f9620dce9766: T0 \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+    "gate (P0): the gate check 'T0-scope-coverage' did not pass"
   ],
   "gate": "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path",
-  "generated_at": "2026-12-31T07:38:31.691012+00:00",
+  "generated_at": "2026-12-31T09:40:59.889972+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T0.toml",
   "name": "Model and contracts",
   "project": "T0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

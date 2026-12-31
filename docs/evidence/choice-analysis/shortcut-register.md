@@ -4,14 +4,14 @@ Every measured shortcut has exactly one disposition: an issue (with an executabl
 
 ## Metrics
 
-- projects: 85
-- projects_by_status: {'active': 75, 'archived': 1, 'closed': 5, 'draft': 2, 'paused': 2}
+- projects: 87
+- projects_by_status: {'active': 76, 'archived': 1, 'closed': 5, 'draft': 1, 'paused': 4}
 - tranches: 18
 - tranche_reviews: 18
-- compliance_reviews: 182
+- compliance_reviews: 204
 - non_conformant: 4
 - waivers: 1
-- documents: 2279
+- documents: 2716
 
 ## Findings
 
@@ -25,7 +25,7 @@ Every measured shortcut has exactly one disposition: an issue (with an executabl
 | anomaly:draft_artefact:01a2317b-bf99-7485-b256-1d2cd45e97bc | record | P2 | 01a1d039-0d39-79ce-84b6-1173b94bc67f | recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only | — |
 | anomaly:draft_artefact:01a260ff-f65e-77ad-a04d-a9a341eeb1d9 | record | P2 | 01a260f9-567f-7bf9-a803-d62df315f434 | recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only | — |
 | anomaly:draft_artefact:01a260fd-7e99-7e6a-972b-7f098c56d620 | record | P2 | 01a260f9-567f-7bf9-a803-d62df315f434 | recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only | — |
-| anomaly:draft_artefact:01a2c1cc-38c8-7fdf-b830-013635a1cc3d | record | P2 | 01a29281-ea0a-765f-8ef6-2b5f0d015b7e | recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only | — |
+| anomaly:draft_artefact:01a2c51d-200e-73fa-97ab-0cb64b43743b | record | P2 | 01a266e5-f94a-7efa-ac45-bea03042b9b0 | recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only | — |
 | anomaly:re_review:tranche-2 | record | P2 | tranche-2 | re-review: the later review is the tranche's current decision (the summary names both); the earlier is history | — |
 | anomaly:re_review:tranche-13 | record | P2 | tranche-13 | re-review: the later review is the tranche's current decision (the summary names both); the earlier is history | — |
 | measured:publish_guard_truncation | code | P1 | publish-standards.sh prints missing[:10] | #1547 | bash scripts/ci/tests/design_pack_guard.sh |

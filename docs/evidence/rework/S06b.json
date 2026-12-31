@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06b (P1), project_started_before_prerequisite_done:S06b (P1), work_package_missing:S06b (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06b (P1), project_started_before_prerequisite_done:S06b (P1), work_package_dor_unmet:S06b (P1)",
       "id": "S06b-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -156,8 +156,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s06b-mcp-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -206,20 +206,20 @@
   "failures": [
     "S06b-wsjf (P0): WBS nodes without WSJF inputs: 01a2b635-4ae6-7286-865e-5410f16fc62e: every value input is zero, 01a2b635-4b10-79be-9f64-e7ae05cf7244: every value input is zero, 01a2b635-4b35-7744-ba4c-d9c37400d1dd: every value input is zero, 01a2b635-4b55-7964-8af1-8b782435ed67: every value input is zero, 01a2b635-4b70-726b-bbb6-7c75d656ead9: every value input is zero, 01a2b635-4b89-7ddc-8138-0affa4e63999: every value input is zero, 01a2b635-4ba3-74b9-a08f-cdf2b04b3b1e: every value input is zero, 01a2b635-4bbc-7526-804d-7ad338adab91: every value input is zero, 01a2b635-4bd5-75c4-bf5c-9f8d4f6db387: every value input is zero",
     "S06b-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06b, project_started_before_prerequisite_done:S06b",
-    "S06b-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06b (P1), project_started_before_prerequisite_done:S06b (P1), work_package_missing:S06b (P1)",
+    "S06b-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06b (P1), project_started_before_prerequisite_done:S06b (P1), work_package_dor_unmet:S06b (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S06b-wsjf' did not pass; the gate check 'S06b-artefact-standard' did not pass; the gate check 'S06b-rework' did not pass"
   ],
   "gate": "At the end, one real agent task creates a project, reads its progress, answers an approval and closes the project \u2014 with the decision recorded as `decided_by_kind='agent'` \u2014 and no component called `nonagenticai_mcp_server` is in the path.",
-  "generated_at": "2026-12-31T07:37:42.908920+00:00",
+  "generated_at": "2026-12-31T09:40:13.819037+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06b.toml",
   "name": "Agent direct interface \u2014 the conveyor's own MCP surface",
   "project": "S06b",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

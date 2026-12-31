@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S19 (P1), project_started_before_prerequisite_done:S19 (P1), work_package_missing:S19 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S19 (P1), project_started_before_prerequisite_done:S19 (P1), work_package_dor_unmet:S19 (P1)",
       "id": "S19-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -171,8 +171,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s19-eval-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -227,21 +227,21 @@
   "failures": [
     "S19-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-48f2-7b98-b6a2-c78cfaba2043: every value input is zero, 01a2b637-490c-7ca2-ab6a-3da0a1092d38: every value input is zero, 01a2b637-4a0a-79ac-a7a3-1cb8da91676f: every value input is zero, 01a2b637-4a24-7888-9ad6-e816c7be35ea: every value input is zero, 01a2b637-4a3d-77cc-94e8-19e939f21e8a: every value input is zero, 01a2b637-4a56-7bf7-a191-35c0b811da0b: every value input is zero, 01a2b637-4a71-7b57-81a8-c057c1749524: every value input is zero, 01a2b637-4a8a-7fe7-9b72-3226c8befdce: every value input is zero, 01a2b637-4aa4-72fa-b010-434699d4f29d: every value input is zero",
     "S19-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S19, project_started_before_prerequisite_done:S19",
-    "S19-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S19 (P1), project_started_before_prerequisite_done:S19 (P1), work_package_missing:S19 (P1)",
+    "S19-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S19 (P1), project_started_before_prerequisite_done:S19 (P1), work_package_dor_unmet:S19 (P1)",
     "S19-eval-gate (P0): exit 1: s19-eval-gate: ci-public.yml does not run 'nextest run --profile ci --no-tests=fail'",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S19-wsjf' did not pass; the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass; the gate check 'S19-eval-gate' did not pass"
   ],
   "gate": "S19 is accepted when its twelve-step gate is green: ten tables RLS-forced and `0026` in the ledger, the second pending sign-off refused, no run without both sign-offs, the answer key unreachable from the subject input, the held-out wall enforced by access, a failed attempt unable to occupy its `(case,rep)` slot, cost derived with no cost column, the oracle \u2248100% and null \u22480% controls, the variant grammar and grade shape enforced as database invariants, no answer-key or sign-off action machine-reachable, the served surface matching the lock, and `rbuild --gate`.",
-  "generated_at": "2026-12-31T07:38:20.407229+00:00",
+  "generated_at": "2026-12-31T09:40:48.597035+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S19.toml",
   "name": "Eval builder",
   "project": "S19",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",

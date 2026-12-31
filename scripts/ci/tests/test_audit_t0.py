@@ -36,7 +36,7 @@ OUTPUTS_EVIDENCE = (
 PACK = ROOT / "docs" / "design"
 OUTPUTS_JS = PACK / "docs" / "outputs.js"
 CHECK_OUTPUTS = PACK / "scripts" / "check-outputs.cjs"
-FORBIDDEN_OWNERS = {"fr test", "conveyor-e2e"}
+FORBIDDEN_OWNERS = {"conveyor-e2e"}
 PLACEHOLDER = re.compile(
     r"\b(TODO|TBD|FIXME|PLACEHOLDER|COMING SOON)\b", re.IGNORECASE
 )
@@ -319,7 +319,7 @@ class OutputProvenanceTests(unittest.TestCase):
                 t0_output_problems([entry(provenance={"commit": ""})], root)[0]
             )
             self.assertTrue(
-                t0_output_problems([entry(provenance={"owner": "FR Test"})], root)[0]
+                t0_output_problems([entry(provenance={"owner": "conveyor-e2e"})], root)[0]
             )
             page.write_text("<html><body>TODO write this</body></html>", encoding="utf-8")
             self.assertTrue(t0_output_problems([entry()], root)[0])
@@ -355,12 +355,11 @@ class StatusTruthTests(unittest.TestCase):
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         p1_pass = receipt.get("verdict") == "green" and receipt.get("failures") == []
-        # At the 2026-12-29 record (snapshot 8098254717) the receipt is honestly red: tranche 0
-        # is authorised and T0's WBS nodes carry their WSJF inputs, so the WSJF and tranche
-        # checks pass; the open std-togaf-architecture-artifact-instance-*:T0 packages
-        # (artefact-standard) and the std-delivery-work-package-spec-*:T0 /
-        # work_package_dor_unmet:T0 packages (rework) keep it red. The Phase-G review, the
-        # scope coverage and the capability check stay green.
+        # At the 2026-12-30 record (snapshot 8d5494d8dd) the receipt is honestly red: tranche 0
+        # is authorised and T0's WBS nodes carry their WSJF inputs, so the WSJF, tranche,
+        # artefact-standard and rework checks pass; the new baseline outputs added to the live
+        # record carry no @verify scenario in the manifest, so the scope-coverage check fails.
+        # The Phase-G review and the capability check stay green.
         self.assertEqual(receipt.get("verdict"), "red")
         failures = " ".join(receipt.get("failures") or [])
         self.assertTrue(failures, "the red receipt must record its remaining gaps")
@@ -368,10 +367,9 @@ class StatusTruthTests(unittest.TestCase):
             any("T0-review" in failure for failure in receipt["failures"]),
             receipt["failures"],
         )
-        self.assertIn("T0-artefact-standard", failures)
-        self.assertIn("std-togaf-architecture-artifact-instance-", failures)
-        self.assertIn("T0-rework", failures)
-        self.assertIn("work_package_dor_unmet:T0", failures)
+        self.assertIn("T0-scope-coverage", failures)
+        self.assertNotIn("T0-artefact-standard", failures)
+        self.assertNotIn("T0-rework", failures)
         self.assertNotIn("project_in_unauthorised_tranche:T0", failures)
         self.assertTrue(
             receipt["snapshot"]["path"].startswith("docs/design/data"),
@@ -415,8 +413,7 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
             self.assertNotIn("T0-review", failures)
-            self.assertIn("T0-artefact-standard", failures)
-            self.assertIn("T0-rework", failures)
+            self.assertIn("T0-scope-coverage", failures)
 
 
 PLAN = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"

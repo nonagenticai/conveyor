@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "CODING-DRILL",
   "snapshot": {
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
   },
   "runs": [
     {
@@ -51,8 +51,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T15:02:08Z",
-  "source_sha": "91263af72009f0a6896eb28d3e835a7ac860fd23",
+  "recorded_at": "2026-12-31T09:34:00Z",
+  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
   "scenario_files": {
     "acceptance/programme/CODING-DRILL.toml": "sha256:22111c4e6aab9911f73c65edc3dc725b55e241fea6224a8a28ee4456588c8aed",
     "scripts/check-coding-drill-gate.py": "sha256:424eded04a8284acb240c6124d35c8b413deff56e6a925aa3d542f6c6afca0e0",

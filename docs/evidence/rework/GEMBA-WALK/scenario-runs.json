@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "GEMBA-WALK",
   "snapshot": {
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
   },
   "runs": [
     {
@@ -25,12 +25,13 @@
     },
     {
       "id": "GEMBAWALK.3",
-      "status": "passed",
-      "exit": 0,
+      "status": "failed",
+      "exit": 1,
       "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.3",
       "scenario_keys": [
         "GEMBAWALK.3"
-      ]
+      ],
+      "detail": "FAIL: GEMBAWALK.3 scripts/ci/tests/test_audit_gemba_walk.py GembaWalkAcceptance.test_live_status_is_closed_only_when_p1_and_p2_pass exited 1: FAILED (failures=1)"
     },
     {
       "id": "GEMBAWALK.4",
@@ -70,12 +71,13 @@
     },
     {
       "id": "GEMBAWALK.8",
-      "status": "passed",
-      "exit": 0,
+      "status": "failed",
+      "exit": 1,
       "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.8",
       "scenario_keys": [
         "GEMBAWALK.8"
-      ]
+      ],
+      "detail": "FAIL: GEMBAWALK.8 python3 -I scripts/check-gemba-walk-gate.py --check exited 1: gemba-walk-gate: a tested source file has changed since the recorded run"
     },
     {
       "id": "GEMBAWALK.9",
@@ -150,8 +152,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-30T03:23:22Z",
-  "source_sha": "b57d95826277ebb1c1d6da2dac96b862dc8e6787",
+  "recorded_at": "2026-12-31T09:34:22Z",
+  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
   "scenario_files": {
     "acceptance/programme/GEMBA-WALK.toml": "sha256:ec3e3f008f9c385e8395d3715383f676f1b127b7dd30da0f81291c3bf410e038",
     "scripts/ci/tests/walk_coverage.sh": "sha256:cdcf75590618a012b839b61ae3b8b676d8bcb59e84a5fb37d097883cca2eaea4",

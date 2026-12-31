@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "CONTENT",
   "snapshot": {
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
   },
   "runs": [
     {
@@ -123,8 +123,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T15:02:16Z",
-  "source_sha": "91263af72009f0a6896eb28d3e835a7ac860fd23",
+  "recorded_at": "2026-12-31T09:34:05Z",
+  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
   "scenario_files": {
     "acceptance/programme/CONTENT.toml": "sha256:5e699f26ee10609ad765400bbb25042b7fdf7912709a9c6588444c7f3ba66102",
     "scripts/ci/check-content-plan.py": "sha256:6535ff561c2c8df21e4d7a1894d4ae713933f9ba986690c845d420d3331186eb",

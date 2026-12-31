@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS node carries the four WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a2b639-3fc0-75a6-bd58-e3a946bd9a2b: every value input is zero, 01a2b639-3fea-73c8-a6c9-a3bf412e866f: every value input is zero, 01a2b639-4008-75be-b17d-b9fae2a1ac5b: every value input is zero, 01a2b639-4027-7e36-a1d0-66789a58f396: every value input is zero, 01a2b639-4045-78a7-9fbc-68e0c406525f: every value input is zero, 01a2b639-4060-7ea1-a8a6-fda71d2a628d: every value input is zero, 01a2b639-407a-7730-8484-a351aaca7e2e: every value input is zero, 01a2b639-4092-7bf5-95f7-38158dada31a: every value input is zero, 01a2b639-40ab-7bbf-abe8-7f773d0ab464: every value input is zero",
+      "detail": "15 WBS node(s) carry the four WSJF inputs",
       "id": "T19-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "4 mandatory artefact package(s) open: project_in_unauthorised_tranche:T19, project_started_before_prerequisite_done:T19, std-togaf-architecture-artifact-instance-01a2b155-e591-7739-afc0-5f45dcf01ce0:T19, std-togaf-architecture-artifact-instance-01a2bc58-0ffe-73a4-b27e-58c63d3c1f7a:T19",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T19, project_started_before_prerequisite_done:T19",
       "id": "T19-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T19 (P1), project_started_before_prerequisite_done:T19 (P1), work_package_missing:T19 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T19 (P1), project_started_before_prerequisite_done:T19 (P1), work_package_dor_unmet:T19 (P1)",
       "id": "T19-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -173,8 +173,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t19-meeting-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T11:45:22.347708+00:00",
-          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
+          "generated_at": "2026-12-30T07:19:56.067332+00:00",
+          "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c"
         },
         "source_files": {},
         "test_files": {
@@ -227,7 +227,7 @@
     {
       "check": "scope_coverage",
       "description": "every T19 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for svc-14.1, svc-14.2, svc-14.3, svc-14.4",
+      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 1017fb4db345831408a7609d206d94bc12c36b95 for data snapshot 8d5494d8dd919e56a472a8fb45180325251dfb4c for svc-14.1, svc-14.2, svc-14.3, svc-14.4",
       "id": "T19-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -288,7 +288,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T19-wsjf' did not pass; the gate check 'T19-artefact-standard' did not pass; the gate check 'T19-rework' did not pass",
+      "detail": "the gate check 'T19-artefact-standard' did not pass; the gate check 'T19-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -296,21 +296,20 @@
     }
   ],
   "failures": [
-    "T19-wsjf (P0): WBS nodes without WSJF inputs: 01a2b639-3fc0-75a6-bd58-e3a946bd9a2b: every value input is zero, 01a2b639-3fea-73c8-a6c9-a3bf412e866f: every value input is zero, 01a2b639-4008-75be-b17d-b9fae2a1ac5b: every value input is zero, 01a2b639-4027-7e36-a1d0-66789a58f396: every value input is zero, 01a2b639-4045-78a7-9fbc-68e0c406525f: every value input is zero, 01a2b639-4060-7ea1-a8a6-fda71d2a628d: every value input is zero, 01a2b639-407a-7730-8484-a351aaca7e2e: every value input is zero, 01a2b639-4092-7bf5-95f7-38158dada31a: every value input is zero, 01a2b639-40ab-7bbf-abe8-7f773d0ab464: every value input is zero",
-    "T19-artefact-standard (P1): 4 mandatory artefact package(s) open: project_in_unauthorised_tranche:T19, project_started_before_prerequisite_done:T19, std-togaf-architecture-artifact-instance-01a2b155-e591-7739-afc0-5f45dcf01ce0:T19, std-togaf-architecture-artifact-instance-01a2bc58-0ffe-73a4-b27e-58c63d3c1f7a:T19",
-    "T19-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T19 (P1), project_started_before_prerequisite_done:T19 (P1), work_package_missing:T19 (P1)",
-    "gate (P0): the gate check 'T19-wsjf' did not pass; the gate check 'T19-artefact-standard' did not pass; the gate check 'T19-rework' did not pass"
+    "T19-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T19, project_started_before_prerequisite_done:T19",
+    "T19-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T19 (P1), project_started_before_prerequisite_done:T19 (P1), work_package_dor_unmet:T19 (P1)",
+    "gate (P0): the gate check 'T19-artefact-standard' did not pass; the gate check 'T19-rework' did not pass"
   ],
   "gate": "the meeting is a card plus a typed record: an agenda item that decides names one approval, each qualifying seat records one position, close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion), an observer never counts, a human who requested the gate is always excluded (P4), a quorum miss defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a decision; the eight meetings suites and the web room spec pass",
-  "generated_at": "2026-12-31T07:39:01.864051+00:00",
+  "generated_at": "2026-12-31T09:41:30.589557+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T19.toml",
   "name": "Decision forums (meetings)",
   "project": "T19",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
+    "generated_at": "2026-12-30T07:19:56.067332+00:00",
+    "git_sha": "8d5494d8dd919e56a472a8fb45180325251dfb4c",
     "path": "docs/design/data"
   },
   "verdict": "red",
