@@ -1543,6 +1543,11 @@ async fn progress_reads_stay_fixed_for_a_tenant_with_many_cards() {
         statements.len()
     );
     let unique: BTreeSet<&str> = statements.iter().map(String::as_str).collect();
+    eprintln!(
+        "INFLIGHTREADS.2 statements={} unique={} work_packages={wp_count}",
+        statements.len(),
+        unique.len()
+    );
     assert_eq!(
         unique.len(),
         statements.len(),

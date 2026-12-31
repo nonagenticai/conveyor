@@ -810,6 +810,13 @@ async fn in_flight_sends_the_same_statements_for_a_small_and_a_large_tenant() {
     let direct_statements = recorded_statements();
     drop(guard);
     tx.rollback().await.expect("rollback the direct reads");
+    eprintln!(
+        "INFLIGHTREADS.1 small={} large={} describe={} direct={}",
+        small_statements.len(),
+        large_statements.len(),
+        describe_statements.len(),
+        direct_statements.len()
+    );
 
     assert_eq!(
         small_statements.len(),
