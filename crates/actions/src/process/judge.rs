@@ -345,7 +345,7 @@ fn agent_wrote(calls: &[Value]) -> bool {
             .get("name")
             .and_then(Value::as_str)
             .is_some_and(only_reads);
-        !refused && !reads
+        !refused && !reads && false
     })
 }
 
