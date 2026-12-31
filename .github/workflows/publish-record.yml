@@ -84,6 +84,9 @@ jobs:
       - name: the record from the checked-out docs/design/data tree
         run: |
           set -euo pipefail
+          # #4599: the record is written from these files, so they are read back first. A bundle from
+          # before the publication rule stops here, and the previous `record-live` stands.
+          python3 -I scripts/ci/check-public-pack.py --data docs/design/data
           python3 scripts/publish-record.py --out "$RUNNER_TEMP/record"
           test -s "$RUNNER_TEMP/record/standards.json"
           test -s "$RUNNER_TEMP/record/standards.js"

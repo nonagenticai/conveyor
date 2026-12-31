@@ -907,6 +907,8 @@ async fn serve() -> Result<(), RunError> {
     // A database that names an action this binary cannot execute is a boot failure, not a
     // runtime 500 on the first call. Still before bind.
     assert_db_registry(&state.pool).await?;
+    // The public design view takes a minute to build: start now, not at the first reader.
+    state.design.start(&state);
     // The outbox relay is SPAWNED, never awaited: a Redis that is down is logged and retried in
     // the background and must not delay the listener below. It shares the pool and the SSE
     // doorbell (`state.listen`), so there is one LISTEN connection and one set of cursors.

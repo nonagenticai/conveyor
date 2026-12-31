@@ -151,6 +151,9 @@ jobs:
             # This ref is public and the production pods serve it. Nothing is pushed until the
             # snapshot, the pages and the output index pass their scans (emails, credential-shaped
             # strings, private addresses, home paths, manifest hashes, missing pages).
+            # #4599: a bundle or a carried half written before the publication rule, or a file that
+            # cannot be read, stops the publish here too.
+            python3 -I scripts/ci/check-public-pack.py --data=docs/design/data
             node docs/design/scripts/check-data.cjs
             node docs/design/scripts/check-docs.cjs
             node docs/design/scripts/check-outputs.cjs

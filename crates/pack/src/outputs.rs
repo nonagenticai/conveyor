@@ -229,7 +229,7 @@ pub async fn read_outputs_inputs(
     let records = store::document::list_published_outputs_tx(&mut tx, tenant).await?;
     let projects = store::project::list_projects_tx(&mut tx, tenant, None, 1000).await?;
     let attachments = store::document::list_published_attachments_tx(&mut tx, tenant).await?;
-    let names = author_names(&mut tx, &records).await?;
+    let names = author_names(&mut tx, tenant, &records).await?;
     tx.rollback().await?;
     Ok(OutputsInputs {
         records,
@@ -296,6 +296,43 @@ pub fn render_outputs(
     generated_at: &str,
     commit: Option<&str>,
 ) -> Result<(String, HashMap<Uuid, String>), PublishOutputsError> {
+    let mut pages = HashMap::with_capacity(records.len());
+    let entries = output_entries(
+        records,
+        projects,
+        attachments,
+        names,
+        commit,
+        |record, entry| {
+            let page = output_page(
+                &entry.title,
+                &render_markdown(&redact_text(record.body.as_deref().unwrap_or_default())),
+                generated_at,
+                entry
+                    .project_name
+                    .as_deref()
+                    .or(entry.project_key.as_deref()),
+                entry.author.as_deref(),
+                &entry.attachments,
+                &entry.provenance,
+            );
+            pages.insert(record.id, page);
+        },
+    );
+    Ok((outputs_js(&entries, generated_at)?, pages))
+}
+
+/// The index entry of every public record, in order; `each` sees the record beside its entry.
+///
+/// No body is read here, so a caller that only needs the index passes rows without bodies.
+pub(crate) fn output_entries(
+    records: &[DocumentRecord],
+    projects: &[Project],
+    attachments: &[DocumentRecord],
+    names: &HashMap<Uuid, String>,
+    commit: Option<&str>,
+    mut each: impl FnMut(&DocumentRecord, &OutputEntry),
+) -> Vec<OutputEntry> {
     // The programme boundary, by the same predicate `live::site_view` publishes: a record or
     // attachment whose project is outside the programme is a session fixture and is not public
     // (no page, no index row). A row with no project is a tenant-level note and stays.
@@ -325,18 +362,15 @@ pub fn render_outputs(
     }
 
     let mut entries = Vec::with_capacity(records.len());
-    let mut pages = HashMap::with_capacity(records.len());
     for record in records {
         // ⛔ A published row outside the programme is not public: no page, no index row.
         if record.project_id.is_some_and(|id| !bound.contains(&id)) {
             continue;
         }
-        let body = redact_text(record.body.as_deref().unwrap_or_default());
         let (project_key, project_name) = record
             .project_id
             .and_then(|id| projects.get(&id).cloned())
             .map_or((None, None), |(key, name)| (Some(key), Some(name)));
-        let project_label = project_name.as_deref().or(project_key.as_deref());
         // The author display name is free text (an email is a common choice) and leaves the tenant
         // with the page, so it is redacted exactly like the title and the body.
         let author = record
@@ -391,17 +425,7 @@ pub fn render_outputs(
         };
         let provenance = Provenance::of(record, author.as_deref(), commit);
         let title = redact_text(&record.title);
-        let page = output_page(
-            &title,
-            &render_markdown(&body),
-            generated_at,
-            project_label,
-            author.as_deref(),
-            &attachment_entries,
-            &provenance,
-        );
-        pages.insert(record.id, page);
-        entries.push(OutputEntry {
+        let entry = OutputEntry {
             id: record.id.to_string(),
             title,
             project_id: record.project_id.map(|id| id.to_string()),
@@ -415,14 +439,18 @@ pub fn render_outputs(
             published_at: record.published_at.map(|at| at.to_rfc3339()),
             updated_at: record.updated_at.to_rfc3339(),
             provenance,
-        });
+        };
+        each(record, &entry);
+        entries.push(entry);
     }
-    Ok((outputs_js(&entries, generated_at)?, pages))
+    entries
 }
 
-/// The author display names for the records' `created_by` ids, in one read.
+/// The member display names for the records' `created_by` ids, in one read. An author who is not
+/// a member of the tenant has no entry, so the page names no author.
 pub(crate) async fn author_names(
     conn: &mut sqlx::PgConnection,
+    tenant: TenantId,
     records: &[DocumentRecord],
 ) -> Result<HashMap<Uuid, String>, sqlx::Error> {
     let mut ids: Vec<Uuid> = records
@@ -431,7 +459,7 @@ pub(crate) async fn author_names(
         .collect();
     ids.sort_unstable();
     ids.dedup();
-    store::document::author_names_tx(conn, &ids).await
+    store::document::member_names_tx(conn, tenant, &ids).await
 }
 
 /// The `outputs.js` assignment the Documents page reads synchronously.

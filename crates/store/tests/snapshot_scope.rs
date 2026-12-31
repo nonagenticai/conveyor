@@ -67,7 +67,7 @@ async fn project_tree(
     .await
     .expect("insert the lane");
     let card_type: Uuid = sqlx::query_scalar(
-        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'feature', 'Feature')
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'development_chore', 'Chore')
          ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -1215,4 +1215,1450 @@ async fn snapshot_rows_carry_their_portfolio_membership() {
             "{name} names its portfolio: {row}"
         );
     }
+}
+
+// ── #4599: card text is published by allow-list ──────────────────────────────────────────────
+
+/// Insert a card of `code` (creating the type when the tenant lacks it) and return its id.
+async fn typed_card(
+    db: &common::TestDb,
+    f: &Fixture,
+    code: &str,
+    name: &str,
+    parent: Option<Uuid>,
+    meta: Value,
+) -> Uuid {
+    card_on(db, f.tenant, f.bound_board, code, name, parent, meta).await
+}
+
+async fn card_on(
+    db: &common::TestDb,
+    tenant: TenantId,
+    board: Uuid,
+    code: &str,
+    name: &str,
+    parent: Option<Uuid>,
+    meta: Value,
+) -> Uuid {
+    let card_type: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, $2, $2)
+         ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(code)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("upsert the card type");
+    sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description,
+                           position, parent_card_id, meta)
+         VALUES ($1, $2, (SELECT id FROM list WHERE tenant_id = $1 AND board_id = $2 LIMIT 1),
+                 $3, $4, '', 9, $5, $6)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(board)
+    .bind(card_type)
+    .bind(name)
+    .bind(parent)
+    .bind(meta)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the card")
+}
+
+/// Insert a row whose statement takes the tenant, a text and ids, in that order.
+async fn put(
+    db: &common::TestDb,
+    f: &Fixture,
+    sql: &'static str,
+    text: &str,
+    ids: &[Uuid],
+) -> Uuid {
+    let mut query = sqlx::query_scalar(sql).bind(f.tenant.as_uuid()).bind(text);
+    for id in ids {
+        query = query.bind(*id);
+    }
+    query.fetch_one(&db.super_pool).await.expect(sql)
+}
+
+const PLAN_NODE: &str = "INSERT INTO wbs_node (tenant_id, kind, title, project_id, card_id)
+     VALUES ($1, 'work_package', $2, $3, $4) RETURNING id";
+
+const REGISTER_ITEM: &str = "INSERT INTO project_register_item (tenant_id, kind, title, project_id,
+                                                                links)
+     VALUES ($1, 'risk', $2, $3, jsonb_build_object('about', $4::uuid)) RETURNING id";
+
+const ACCOUNT: &str = "INSERT INTO app_user (email, display_name)
+     SELECT $2, 'Planner' FROM tenant WHERE id = $1 RETURNING id";
+
+/// Everything the snapshot publishes, as one text.
+fn everything(data: &store::snapshot::SnapshotData) -> String {
+    [
+        &data.programme,
+        &data.organisation,
+        &data.config,
+        &data.work,
+        &data.msp,
+        &data.artefacts,
+        &data.architecture,
+        &data.compliance,
+        &data.ops,
+        &data.measure,
+        &data.delivery,
+        &data.proofs,
+    ]
+    .map(ToString::to_string)
+    .concat()
+}
+
+fn row_of(section: &Value, id: Uuid) -> Value {
+    section
+        .as_array()
+        .expect("a section array")
+        .iter()
+        .find(|row| row["id"] == serde_json::json!(id.to_string()))
+        .cloned()
+        .unwrap_or_else(|| panic!("no row {id}"))
+}
+
+/// A withheld row is exactly this set of keys: ids, the archive state and the marker.
+fn assert_withheld(row: &Value) {
+    let mut keys: Vec<&str> = row
+        .as_object()
+        .expect("a card row")
+        .keys()
+        .map(String::as_str)
+        .collect();
+    keys.sort_unstable();
+    assert_eq!(
+        keys,
+        [
+            "archived_at",
+            "board_id",
+            "card_type_id",
+            "id",
+            "list_id",
+            "name",
+            "parent_card_id",
+            "task_lists",
+            "withheld"
+        ],
+        "a withheld row carries structure only"
+    );
+    assert!(row["name"].is_null(), "{row}");
+    assert_eq!(row["withheld"], true, "{row}");
+    assert_eq!(row["task_lists"], serde_json::json!([]), "{row}");
+}
+
+/// @verify=PUBPROJ.1 — on a programme board, a card of a type nobody reviewed keeps no text and
+/// does not name its type. The rule covers a type this repository has never heard of, the coach
+/// card named after such a card, a coach card that names no source, and a child authored under
+/// it. Names are invented.
+#[tokio::test]
+async fn card_types_off_the_allow_list_are_withheld() {
+    let (db, f) = fixture().await;
+    let none = || serde_json::json!({});
+    let mut hidden = Vec::new();
+    for code in [
+        "crm_lead",
+        "crm_contact",
+        "crm_company",
+        "crm_deal",
+        "support_ticket",
+        "a_type_added_next_year",
+    ] {
+        hidden.push(typed_card(&db, &f, code, "Quillon Vastergard", None, none()).await);
+    }
+    let private = hidden[0];
+    let source = |id: Uuid| serde_json::json!({ "interrupted_card_id": id });
+    let title = "Coach: Quillon Vastergard";
+    let coach = typed_card(&db, &f, "coach", title, None, source(private)).await;
+    // A coach card can itself be interrupted: the title travels one card further.
+    let second = typed_card(&db, &f, "coach", title, None, source(coach)).await;
+    let unnamed = typed_card(&db, &f, "coach", title, None, none()).await;
+    let child = typed_card(
+        &db,
+        &f,
+        "development_chore",
+        "Call Quillon Vastergard",
+        Some(private),
+        none(),
+    )
+    .await;
+    // Positive control: a coach card on a public card keeps its title.
+    let public_coach = typed_card(
+        &db,
+        &f,
+        "coach",
+        "Coach: Card BOUND",
+        None,
+        source(f.bound_card),
+    )
+    .await;
+    // The project holds leads, so a card is described only when the plan names it.
+    for card in [f.bound_card, public_coach, coach, child] {
+        put(&db, &f, PLAN_NODE, "Planned", &[f.bound_project, card]).await;
+    }
+
+    let data = snapshot(&db, f.tenant).await;
+    let cards = &data.work["cards"];
+    for id in hidden {
+        let row = row_of(cards, id);
+        assert_withheld(&row);
+        assert!(
+            row["card_type_id"].is_null(),
+            "the row must not say which private type it is: {row}"
+        );
+    }
+    for id in [coach, second, unnamed, child] {
+        assert_withheld(&row_of(cards, id));
+    }
+    assert_eq!(row_of(cards, public_coach)["name"], "Coach: Card BOUND");
+    assert!(
+        !data.work.to_string().contains("Vastergard"),
+        "a withheld name is in the work section"
+    );
+}
+
+/// @verify=PUBPROJ.2 — a regression guard, not a proof of the filter: it passed before #4599 too.
+/// A programme card of a reviewed type keeps its text, and a withheld card is still counted.
+#[tokio::test]
+async fn programme_cards_keep_their_text_and_counts_hold() {
+    let (db, f) = fixture().await;
+    put(
+        &db,
+        &f,
+        PLAN_NODE,
+        "Planned",
+        &[f.bound_project, f.bound_card],
+    )
+    .await;
+    let before = snapshot(&db, f.tenant).await;
+    typed_card(
+        &db,
+        &f,
+        "crm_lead",
+        "Quillon Vastergard",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+    let after = snapshot(&db, f.tenant).await;
+    let bound = row_of(&after.work["cards"], f.bound_card);
+    assert_eq!(bound["name"], "Card BOUND");
+    assert!(bound.get("withheld").is_none(), "{bound}");
+    assert!(
+        bound.get("interrupted_card_id").is_none(),
+        "the filter's input is not published: {bound}"
+    );
+    assert_eq!(
+        ids(&after.work["cards"]).len(),
+        ids(&before.work["cards"]).len() + 1,
+        "a withheld card is still counted"
+    );
+}
+
+/// @verify=PUBPROJ.3 — a standalone project's work is public (owner decision 2026-11-21), and it
+/// is absent as soon as the record ties the project to a customer, by any of the ties the
+/// projection reads. A supplier's contract is not such a tie. A programme project keeps its row and
+/// its planned card.
+#[tokio::test]
+async fn standalone_work_is_public_unless_it_is_a_customers() {
+    let (db, f) = fixture().await;
+    let register: Uuid = sqlx::query_scalar(
+        "INSERT INTO project_register_item (tenant_id, project_id, kind, title)
+         VALUES ($1, $2, 'risk', 'Risk for Quillon Vastergard') RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.initiative_project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("register item");
+    sqlx::query(
+        "UPDATE approval SET gate = 'human_approval',
+                meta = jsonb_build_object('reason', 'for Quillon Vastergard')
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.initiative_approval)
+    .execute(&db.super_pool)
+    .await
+    .expect("write the approval meta");
+    let contract = |kind: &'static str| {
+        let pool = db.super_pool.clone();
+        let (tenant, project) = (f.tenant.as_uuid(), f.initiative_project);
+        async move {
+            sqlx::query(
+                "WITH party AS (
+                     INSERT INTO erp_party (tenant_id, kind, name)
+                     VALUES ($1, $3, 'Vastergard Holdings') RETURNING id
+                 )
+                 INSERT INTO erp_contract (tenant_id, party_id, project_id, title)
+                 SELECT $1, party.id, $2, 'Contract' FROM party",
+            )
+            .bind(tenant)
+            .bind(project)
+            .bind(kind)
+            .execute(&pool)
+            .await
+            .expect("contract");
+        }
+    };
+
+    contract("supplier").await;
+    let data = snapshot(&db, f.tenant).await;
+    let card = row_of(&data.work["cards"], f.initiative_card);
+    assert!(
+        card["name"].is_string() && card.get("withheld").is_none(),
+        "a standalone project's card is public: {card}"
+    );
+    assert!(has(&data.msp["register_items"], register));
+    assert_eq!(
+        row_of(&data.work["approvals"], f.initiative_approval)["meta"]["reason"],
+        "for Quillon Vastergard"
+    );
+    let project = row_of(&data.programme["projects"], f.initiative_project);
+    assert!(project.get("work_withheld").is_none(), "{project}");
+
+    contract("customer").await;
+    assert_customer_work_is_withheld(&db, &f, register).await;
+    sqlx::query("DELETE FROM erp_contract WHERE tenant_id = $1")
+        .bind(f.tenant.as_uuid())
+        .execute(&db.super_pool)
+        .await
+        .expect("remove the contracts");
+
+    let set_type = "UPDATE project SET project_type_code = $3 WHERE tenant_id = $1 AND id = $2";
+    for (kind, withheld) in [
+        (None, false),
+        (Some("crm"), true),
+        (Some("delivery"), false),
+    ] {
+        sqlx::query(set_type)
+            .bind(f.tenant.as_uuid())
+            .bind(f.initiative_project)
+            .bind(kind)
+            .execute(&db.super_pool)
+            .await
+            .expect("set the project type");
+        if withheld {
+            assert_customer_work_is_withheld(&db, &f, register).await;
+        } else {
+            let data = snapshot(&db, f.tenant).await;
+            let card = row_of(&data.work["cards"], f.initiative_card);
+            assert!(card["name"].is_string(), "{kind:?}: {card}");
+        }
+    }
+
+    // A child of a customer project is that customer's work too.
+    sqlx::query("UPDATE project SET parent_project_id = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(f.tenant.as_uuid())
+        .bind(f.initiative_project)
+        .bind(f.bound_project)
+        .execute(&db.super_pool)
+        .await
+        .expect("set the parent");
+    typed_card(
+        &db,
+        &f,
+        "crm_company",
+        "Vastergard Holdings",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+    put(
+        &db,
+        &f,
+        PLAN_NODE,
+        "Planned",
+        &[f.bound_project, f.bound_card],
+    )
+    .await;
+    let data = assert_customer_work_is_withheld(&db, &f, register).await;
+    assert_eq!(
+        row_of(&data.work["cards"], f.bound_card)["name"],
+        "Card BOUND",
+        "a programme project keeps its plan"
+    );
+    let bound = row_of(&data.programme["projects"], f.bound_project);
+    assert_eq!(bound["work_withheld"], true, "{bound}");
+}
+
+/// PUBPROJ.3 for a captured lead: `lead.capture` without a board makes the standalone project
+/// LEADS, which is active. Once it holds a lead, its row, ordinary card, output, register item and
+/// approval are absent. A pipeline that names the project, on another project's board, is
+/// a tie of its own. Names are invented.
+#[tokio::test]
+async fn a_project_that_holds_a_lead_is_a_customers() {
+    let (db, f) = fixture().await;
+    let tenant = f.tenant.as_uuid();
+    let (leads, board, chore, _, run, approval) =
+        project_tree(&db, f.tenant, None, None, "LEADS").await;
+    let insert = async |sql: &'static str, id: Uuid| -> Uuid {
+        sqlx::query_scalar(sql)
+            .bind(tenant)
+            .bind(id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect(sql)
+    };
+    insert(
+        "UPDATE card SET name = 'Call Quillon Vastergard' WHERE tenant_id = $1 AND id = $2
+         RETURNING id",
+        chore,
+    )
+    .await;
+    insert(
+        "UPDATE approval SET gate = 'human_approval',
+                meta = jsonb_build_object('reason', 'for Quillon Vastergard')
+          WHERE tenant_id = $1 AND id = $2 RETURNING id",
+        approval,
+    )
+    .await;
+    let register = insert(
+        "INSERT INTO project_register_item (tenant_id, project_id, kind, title)
+         VALUES ($1, $2, 'risk', 'Risk for Quillon Vastergard') RETURNING id",
+        leads,
+    )
+    .await;
+    let outputs = [
+        insert(
+            "INSERT INTO document (tenant_id, title, project_id, kind, status, publishable,
+                                   published_at)
+             VALUES ($1, 'Offer for Quillon Vastergard', $2, 'document', 'active', true, now())
+             RETURNING id",
+            leads,
+        )
+        .await,
+        insert(
+            "INSERT INTO document (tenant_id, title, card_id, kind, status, publishable,
+                                   published_at)
+             VALUES ($1, 'Notes on Quillon Vastergard', $2, 'document', 'active', true, now())
+             RETURNING id",
+            chore,
+        )
+        .await,
+    ];
+    let assert_public = async |tie: &str| {
+        let data = snapshot(&db, f.tenant).await;
+        let project = row_of(&data.programme["projects"], leads);
+        assert!(project.get("work_withheld").is_none(), "{tie}: {project}");
+        assert_eq!(
+            row_of(&data.work["cards"], chore)["name"],
+            "Call Quillon Vastergard",
+            "{tie}"
+        );
+        assert_eq!(
+            row_of(&data.work["approvals"], approval)["meta"]["reason"],
+            "for Quillon Vastergard",
+            "{tie}"
+        );
+        assert!(has(&data.msp["register_items"], register), "{tie}");
+        for output in outputs {
+            assert!(has(&data.artefacts["documents"], output), "{tie}");
+        }
+    };
+    let assert_withheld_with = async |tie: &str| {
+        let data = snapshot(&db, f.tenant).await;
+        assert_absent(&data, leads, tie);
+        let text = everything(&data);
+        for id in [
+            board, chore, run, approval, register, outputs[0], outputs[1],
+        ] {
+            assert!(!text.contains(&id.to_string()), "{tie}: {id} is published");
+        }
+        for name in ["Vastergard", "Project LEADS", "Board LEADS"] {
+            assert!(!text.contains(name), "{tie}: {name} is published");
+        }
+        // The tie is this project's own: the other standalone project stays public.
+        let other = row_of(&data.work["cards"], f.initiative_card);
+        assert_eq!(other["name"], "Card INITIATIVE", "{tie}");
+    };
+
+    assert_public("no tie").await;
+    for code in store::lead_handover::LEAD_CARD_TYPES {
+        let lead = card_on(
+            &db,
+            f.tenant,
+            board,
+            code,
+            "Quillon Vastergard",
+            None,
+            serde_json::json!({}),
+        )
+        .await;
+        assert_withheld_with(code).await;
+        insert(
+            "DELETE FROM card WHERE tenant_id = $1 AND id = $2 RETURNING id",
+            lead,
+        )
+        .await;
+        assert_public("the lead is gone").await;
+    }
+
+    sqlx::query(
+        "INSERT INTO sales_pipeline (tenant_id, name, board_id, project_id)
+         VALUES ($1, 'Pipeline', $2, $3)",
+    )
+    .bind(tenant)
+    .bind(f.bound_board)
+    .bind(leads)
+    .execute(&db.super_pool)
+    .await
+    .expect("the pipeline");
+    assert_withheld_with("a pipeline that names the project").await;
+}
+
+/// The project is in the snapshot only as an id under `withheld_projects`.
+fn assert_absent(data: &store::snapshot::SnapshotData, project: Uuid, tie: &str) {
+    let id = project.to_string();
+    assert!(
+        data.programme["withheld_projects"]
+            .as_array()
+            .expect("withheld_projects")
+            .contains(&serde_json::json!(id)),
+        "{tie}"
+    );
+    assert_eq!(everything(data).matches(&id).count(), 1, "{tie}");
+}
+
+/// Nothing of the initiative is in the snapshot.
+async fn assert_customer_work_is_withheld(
+    db: &common::TestDb,
+    f: &Fixture,
+    register: Uuid,
+) -> store::snapshot::SnapshotData {
+    let data = snapshot(db, f.tenant).await;
+    assert_absent(&data, f.initiative_project, "the initiative");
+    let text = everything(&data);
+    for id in [
+        f.initiative_board,
+        f.initiative_card,
+        f.initiative_incident,
+        f.initiative_run,
+        f.initiative_approval,
+        register,
+    ] {
+        assert!(!text.contains(&id.to_string()), "{id} is published");
+    }
+    for name in [
+        "Vastergard",
+        "Project INITIATIVE",
+        "Board INITIATIVE",
+        "Card INITIATIVE",
+    ] {
+        assert!(!text.contains(name), "{name} is published");
+    }
+    data
+}
+
+/// @verify=PUBPROJ.12 — a customer's name in any place of a standalone project, and in any row
+/// elsewhere that names that project or a row of it, is published while nothing ties the project to
+/// a customer and gone once something does. Names are invented.
+#[tokio::test]
+async fn a_customers_name_leaves_every_section() {
+    let (db, f) = fixture().await;
+    let programme = programme_id(&db, f.tenant).await;
+    let (own, bound) = (f.initiative_project, f.bound_project);
+    let user = put(&db, &f, ACCOUNT, "planner@example.com", &[]).await;
+    for sql in [
+        "UPDATE project SET key = 'VASTERGARD-KEY', name = $2 || 'name',
+                description = $2 || 'description', repo_url = 'https://example.com/' || $2 || 'repo',
+                meta = meta || jsonb_build_object('plan', $2 || 'meta')
+          WHERE tenant_id = $1 AND id = $3 RETURNING id",
+        "UPDATE board SET name = $2 || 'board' WHERE tenant_id = $1 AND project_id = $3
+         RETURNING id",
+        "UPDATE list SET name = $2 || 'list'
+          WHERE tenant_id = $1 AND board_id IN (SELECT id FROM board WHERE project_id = $3)
+         RETURNING id",
+        "INSERT INTO nonfunctional_requirement (tenant_id, project_id, key, name, quality_attribute,
+                                                target, measurement)
+         VALUES ($1, $3, 'NFR', $2 || 'requirement', 'security', 't', 'm') RETURNING id",
+        "INSERT INTO governed_asset (tenant_id, project_id, kind, key, title)
+         VALUES ($1, $3, 'adr', 'ADR', $2 || 'asset') RETURNING id",
+        "INSERT INTO architecture_artifact (tenant_id, project_id, phase_code, plateau,
+                                            artifact_kind, title)
+         VALUES ($1, $3, 'a', 'psa', 'catalog', $2 || 'artifact') RETURNING id",
+        "INSERT INTO architecture_contract (tenant_id, project_id, kind, phase_code, title)
+         VALUES ($1, $3, 'delivery_contract', 'f', $2 || 'contract') RETURNING id",
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title)
+         VALUES ($1, $3, 'deliverable', $2 || 'node') RETURNING id",
+    ] {
+        put(&db, &f, sql, "Vastergard-", &[own]).await;
+    }
+    let benefit = put(
+        &db,
+        &f,
+        "INSERT INTO benefit_profile (tenant_id, reference, description, project_id, programme_id)
+         VALUES ($1, 'B-1', $2, $3, $4) RETURNING id",
+        "Vastergard-benefit",
+        &[own, programme],
+    )
+    .await;
+    let finding = put(
+        &db,
+        &f,
+        "INSERT INTO compliance_finding (tenant_id, title, severity, owner_user_id, due_on)
+         VALUES ($1, $2, 'low', $3, '2027-01-31') RETURNING id",
+        "A finding",
+        &[user],
+    )
+    .await;
+    let tranche = put(
+        &db,
+        &f,
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, exit_criteria)
+         VALUES ($1, $3, 40, 'Tranche', jsonb_build_array(
+                     jsonb_build_object('project', $4::uuid, 'text', $2::text))) RETURNING id",
+        "Vastergard-criterion",
+        &[programme, own],
+    )
+    .await;
+    // Rows of others: each names the project, or a row of it, by id only.
+    for (sql, text, ids) in [
+        (REGISTER_ITEM, "Vastergard-register", vec![bound, own]),
+        (
+            "INSERT INTO project_dependency (tenant_id, from_project, to_project, kind, meta)
+             VALUES ($1, $3, $4, 'needs', jsonb_build_object('note', $2::text)) RETURNING id",
+            "Vastergard-dependency",
+            vec![bound, own],
+        ),
+        (
+            "INSERT INTO lesson (tenant_id, statement, programme_id, evidence)
+             VALUES ($1, $2, $3, jsonb_build_array($4::uuid)) RETURNING id",
+            "Vastergard-lesson",
+            vec![programme, own],
+        ),
+        (
+            "INSERT INTO benefit_measurement (tenant_id, method, benefit_id, programme_id, kind,
+                                              measured_at)
+             VALUES ($1, $2, $3, $4, 'interim', now()) RETURNING id",
+            "Vastergard-measurement",
+            vec![benefit, programme],
+        ),
+        (
+            "INSERT INTO compliance_capa_action (tenant_id, description, finding_id, owner_user_id,
+                                                 due_on, evidence)
+             VALUES ($1, $2, $3, $4, '2027-01-31', jsonb_build_object('project', $5::uuid))
+             RETURNING id",
+            "Vastergard-action",
+            vec![finding, user, own],
+        ),
+        (
+            "INSERT INTO programme_tranche_review (tenant_id, evidence, tranche_id, reviewed_by,
+                                                   decision)
+             VALUES ($1, jsonb_build_object('text', $2::text, 'project', $5::uuid), $3, $4,
+                     'continue') RETURNING id",
+            "Vastergard-review",
+            vec![tranche, user, own],
+        ),
+        (
+            "INSERT INTO programme_baseline (tenant_id, snapshot, programme_id, taken_by, kind)
+             VALUES ($1, jsonb_build_object('projects', jsonb_build_array(
+                         jsonb_build_object('id', $5::uuid, 'name', $2::text))), $3, $4,
+                     'management') RETURNING id",
+            "Vastergard-baseline",
+            vec![programme, user, own],
+        ),
+        (
+            "INSERT INTO proof (tenant_id, theorem, subject_id, subject_type, spec_name,
+                                spec_sha256, facts_canonical, facts_sha256, lean_source, trust,
+                                verdict, idempotency_key, certificate_sha256)
+             VALUES ($1, $2, $3, 'package', 'spec', repeat('a', 64), '{}', repeat('b', 64), 'x',
+                     'kernel', 'proven', 'k', repeat('c', 64)) RETURNING id",
+            "Vastergard-proof",
+            vec![own],
+        ),
+        (
+            "INSERT INTO development_project (tenant_id, acceptance_command, project_id,
+                                              implementer_id, repo, lane)
+             VALUES ($1, $2, $3, $4, 'org/repo', 'lane') RETURNING id",
+            "Vastergard-unit",
+            vec![own, user],
+        ),
+    ] {
+        put(&db, &f, sql, text, &ids).await;
+    }
+    let places = [
+        "VASTERGARD-KEY",
+        "Vastergard-name",
+        "Vastergard-description",
+        "Vastergard-repo",
+        "Vastergard-meta",
+        "Vastergard-board",
+        "Vastergard-list",
+        "Vastergard-requirement",
+        "Vastergard-asset",
+        "Vastergard-artifact",
+        "Vastergard-contract",
+        "Vastergard-node",
+        "Vastergard-benefit",
+        "Vastergard-criterion",
+        "Vastergard-register",
+        "Vastergard-dependency",
+        "Vastergard-lesson",
+        "Vastergard-measurement",
+        "Vastergard-action",
+        "Vastergard-review",
+        "Vastergard-baseline",
+        "Vastergard-proof",
+        "Vastergard-unit",
+    ];
+    let published = async || {
+        let text = everything(&snapshot(&db, f.tenant).await);
+        places
+            .into_iter()
+            .filter(|place| text.contains(place))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(published().await, places, "each place is a published one");
+    put(
+        &db,
+        &f,
+        "UPDATE project SET project_type_code = $2 WHERE tenant_id = $1 AND id = $3 RETURNING id",
+        "crm",
+        &[own],
+    )
+    .await;
+    assert_eq!(
+        published().await,
+        [""; 0],
+        "text about the customer is left"
+    );
+}
+
+/// @verify=PUBPROJ.13 — a programme project that holds leads keeps its plan public, and a row of it
+/// only with a link to that plan. A row that names a lead is withheld whatever it is linked to, and
+/// a contract, review or approval follows the row it belongs to. Names are invented.
+#[tokio::test]
+async fn a_row_beside_leads_needs_a_link_to_the_plan() {
+    let (db, f) = fixture().await;
+    let bound = f.bound_project;
+    let none = || serde_json::json!({});
+    let lead = typed_card(&db, &f, "crm_lead", "Quillon Vastergard", None, none()).await;
+    typed_card(
+        &db,
+        &f,
+        "development_chore",
+        "Vastergard-card",
+        None,
+        none(),
+    )
+    .await;
+    let node = put(&db, &f, PLAN_NODE, "Plan node", &[bound, f.bound_card]).await;
+    let document = "INSERT INTO document (tenant_id, title, project_id, body, category, kind,
+                                          status, publishable, published_at)
+         VALUES ($1, $2, $3, COALESCE($5::uuid::text, ''), $4, 'document', 'active', true, now())
+         RETURNING id";
+    let output = async |title: &str, category: &str, about: Option<Uuid>| -> Uuid {
+        sqlx::query_scalar(document)
+            .bind(f.tenant.as_uuid())
+            .bind(title)
+            .bind(bound)
+            .bind(category)
+            .bind(about)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("a published output")
+    };
+    let brief = output("Plan brief", "project-brief", None).await;
+    output("Vastergard-notes", "call-notes", None).await;
+    output("Vastergard-brief", "project-brief", Some(lead)).await;
+    let linked = put(&db, &f, REGISTER_ITEM, "Plan risk", &[bound, node]).await;
+    put(&db, &f, REGISTER_ITEM, "Vastergard-risk", &[bound, bound]).await;
+    // Linked to the plan by its project's node, and naming the lead all the same.
+    put(
+        &db,
+        &f,
+        "INSERT INTO project_register_item (tenant_id, kind, title, project_id, links)
+         VALUES ($1, 'risk', $2, $3,
+                 jsonb_build_object('about', jsonb_build_array($4::uuid, $5::uuid))) RETURNING id",
+        "Vastergard-linked",
+        &[bound, node, lead],
+    )
+    .await;
+    let artifact = "INSERT INTO architecture_artifact (tenant_id, title, project_id, document_id,
+                                                       phase_code, plateau, artifact_kind)
+         VALUES ($1, $2, $3, NULLIF($4, $3), 'a', 'psa', 'catalog') RETURNING id";
+    put(&db, &f, artifact, "Plan artifact", &[bound, brief]).await;
+    put(&db, &f, artifact, "Vastergard-artifact", &[bound, bound]).await;
+    let approval = "INSERT INTO approval (tenant_id, project_id, gate, kind, meta)
+         VALUES ($1, $3, 'human_approval', 'gate',
+                 jsonb_build_object('reason', $2::text, 'about', $4::uuid)) RETURNING id";
+    put(&db, &f, approval, "Plan approval", &[bound, linked]).await;
+    put(&db, &f, approval, "Plan node approval", &[bound, node]).await;
+    put(&db, &f, approval, "Vastergard-approval", &[bound, bound]).await;
+    let user = put(&db, &f, ACCOUNT, "planner@example.com", &[]).await;
+    let contract = "INSERT INTO architecture_contract (tenant_id, project_id, kind, phase_code,
+                                                       title, body)
+         VALUES ($1, $2, 'delivery_contract', 'a', $3,
+                 jsonb_build_object('links', jsonb_build_object('node', $4::uuid)))
+         RETURNING id";
+    let plan_contract: Uuid = sqlx::query_scalar(contract)
+        .bind(f.tenant.as_uuid())
+        .bind(bound)
+        .bind("Plan contract")
+        .bind(node)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("a plan contract");
+    let hidden_contract: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract (tenant_id, project_id, kind, phase_code, title)
+         VALUES ($1, $2, 'delivery_contract', 'a', $3) RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(bound)
+    .bind("Vastergard-contract")
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("a contract beside leads without a link");
+    let review = "INSERT INTO architecture_compliance_review (tenant_id, project_id, contract_id,
+                                                               level, findings, reviewed_by)
+         VALUES ($1, $2, $3, 'compliant', jsonb_build_array($4::text), $5) RETURNING id";
+    let plan_review: Uuid = sqlx::query_scalar(review)
+        .bind(f.tenant.as_uuid())
+        .bind(bound)
+        .bind(plan_contract)
+        .bind("Plan review")
+        .bind(user)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("a plan review");
+    let hidden_review: Uuid = sqlx::query_scalar(review)
+        .bind(f.tenant.as_uuid())
+        .bind(bound)
+        .bind(hidden_contract)
+        .bind("Vastergard-review")
+        .bind(user)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("a review of the unlinked contract");
+    put(
+        &db,
+        &f,
+        approval,
+        "Plan contract approval",
+        &[bound, plan_contract],
+    )
+    .await;
+    put(
+        &db,
+        &f,
+        approval,
+        "Vastergard-contract-approval",
+        &[bound, hidden_contract],
+    )
+    .await;
+    put(
+        &db,
+        &f,
+        "INSERT INTO project_baseline (tenant_id, project_id, taken_by, snapshot)
+         VALUES ($1, $3, $4, jsonb_build_object(
+                     'wbs', jsonb_build_array(
+                         jsonb_build_object('id', $5::uuid, 'title', 'Plan copy')),
+                     'register', jsonb_build_array(
+                         jsonb_build_object('id', $6::uuid, 'title', $2::text)))) RETURNING id",
+        "Vastergard-copy",
+        &[bound, user, node, Uuid::now_v7()],
+    )
+    .await;
+    // A run without a card names what it did in its steps.
+    let run = put(
+        &db,
+        &f,
+        "INSERT INTO run (tenant_id, project_id)
+         SELECT $1, $3 WHERE $2 <> '' RETURNING id",
+        "run",
+        &[bound],
+    )
+    .await;
+    put(
+        &db,
+        &f,
+        "INSERT INTO run_step (tenant_id, action, run_id, position) VALUES ($1, $2, $3, 1)
+         RETURNING id",
+        "Vastergard-step",
+        &[run],
+    )
+    .await;
+
+    let data = snapshot(&db, f.tenant).await;
+    let text = everything(&data);
+    for public in [
+        "Card BOUND",
+        "Plan node",
+        "Plan brief",
+        "Plan risk",
+        "Plan artifact",
+        "Plan contract",
+        "Plan review",
+        "Plan approval",
+        "Plan node approval",
+        "Plan contract approval",
+        "Plan copy",
+        "Project BOUND",
+    ] {
+        assert!(text.contains(public), "{public} is part of the plan");
+    }
+    let found: Vec<&str> = text
+        .match_indices("Vastergard")
+        .map(|(at, _)| text[at..].split('"').next().unwrap_or_default())
+        .collect();
+    assert_eq!(found, [""; 0], "text beside leads without a link");
+    assert_eq!(
+        row_of(&data.architecture["contracts"], plan_contract)["title"],
+        "Plan contract"
+    );
+    assert_eq!(
+        row_of(&data.architecture["contracts"], hidden_contract)["withheld"],
+        true
+    );
+    assert_eq!(
+        row_of(&data.architecture["compliance_reviews"], plan_review)["findings"],
+        serde_json::json!(["Plan review"])
+    );
+    assert_eq!(
+        row_of(&data.architecture["compliance_reviews"], hidden_review)["withheld"],
+        true
+    );
+    // The other rows of the project are counted.
+    let items = data.msp["register_items"].as_array().expect("items");
+    assert_eq!(items.len(), 3, "{items:?}");
+    assert_eq!(
+        items.iter().filter(|row| row["unlinked"] == true).count(),
+        1,
+        "{items:?}"
+    );
+}
+
+/// @verify=PUBPROJ.14 — a proposal, contract, deal, delivery or commitment ties its project to a
+/// customer, and a proposal's document is private also without a project or card.
+#[tokio::test]
+async fn sales_and_delivery_rows_tie_a_project_to_a_customer() {
+    let (db, f) = fixture().await;
+    let own = f.initiative_project;
+    let user = put(&db, &f, ACCOUNT, "planner@example.com", &[]).await;
+    let new_document = "INSERT INTO document (tenant_id, title, project_id, kind, status,
+                                              publishable, published_at)
+         VALUES ($1, $2, NULLIF($3, $1), 'document', 'active', true, now()) RETURNING id";
+    let loose = put(
+        &db,
+        &f,
+        new_document,
+        "Offer for Vastergard",
+        &[f.tenant.as_uuid()],
+    )
+    .await;
+    let owned = put(&db, &f, new_document, "Offer for Vastergard", &[own]).await;
+    let node = put(&db, &f, PLAN_NODE, "Node", &[own, f.initiative_card]).await;
+    let deliverable = put(
+        &db,
+        &f,
+        "INSERT INTO project_deliverable (tenant_id, name, project_id, kind)
+         VALUES ($1, $2, $3, 'document') RETURNING id",
+        "Deliverable",
+        &[own],
+    )
+    .await;
+    let far_contract = put(
+        &db,
+        &f,
+        "INSERT INTO erp_contract (tenant_id, title) VALUES ($1, $2) RETURNING id",
+        "A contract that names no project",
+        &[],
+    )
+    .await;
+    let opportunity = put(
+        &db,
+        &f,
+        "INSERT INTO opportunity (tenant_id, source, card_id, owner_id) VALUES ($1, $2, $3, $4)
+         RETURNING id",
+        "sales",
+        &[f.bound_card, user],
+    )
+    .await;
+    assert!(has(
+        &snapshot(&db, f.tenant).await.programme["projects"],
+        own
+    ));
+    for (table, sql, ids) in [
+        (
+            "sales_proposal",
+            "INSERT INTO sales_proposal (tenant_id, title, document_id) VALUES ($1, $2, $3)
+             RETURNING id",
+            vec![owned],
+        ),
+        (
+            "sales_contract",
+            "INSERT INTO sales_contract (tenant_id, title, document_id) VALUES ($1, $2, $3)
+             RETURNING id",
+            vec![owned],
+        ),
+        (
+            "deal",
+            "INSERT INTO deal (tenant_id, note, opportunity_id, proposal_document_id, owner_id)
+             VALUES ($1, $2, $3, $4, $5) RETURNING id",
+            vec![opportunity, owned, user],
+        ),
+        (
+            "erp_delivery",
+            "INSERT INTO erp_delivery (tenant_id, title, project_id) VALUES ($1, $2, $3)
+             RETURNING id",
+            vec![own],
+        ),
+        (
+            "erp_delivery",
+            "INSERT INTO erp_delivery (tenant_id, title, project_deliverable_id)
+             VALUES ($1, $2, $3) RETURNING id",
+            vec![deliverable],
+        ),
+        (
+            "erp_commitment",
+            "INSERT INTO erp_commitment (tenant_id, title, contract_id, project_id)
+             VALUES ($1, $2, $3, $4) RETURNING id",
+            vec![far_contract, own],
+        ),
+        (
+            "erp_commitment",
+            "INSERT INTO erp_commitment (tenant_id, title, contract_id, wbs_node_id)
+             VALUES ($1, $2, $3, $4) RETURNING id",
+            vec![far_contract, node],
+        ),
+    ] {
+        put(&db, &f, sql, "Tie", &ids).await;
+        assert_absent(&snapshot(&db, f.tenant).await, own, table);
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "DELETE FROM {table} WHERE tenant_id = $1"
+        )))
+        .bind(f.tenant.as_uuid())
+        .execute(&db.super_pool)
+        .await
+        .expect("remove the tie");
+        let data = snapshot(&db, f.tenant).await;
+        assert!(has(&data.programme["projects"], own), "{table} is gone");
+    }
+    let documents = snapshot(&db, f.tenant).await.artefacts["documents"].clone();
+    assert!(has(&documents, loose), "an ordinary note is public");
+    put(
+        &db,
+        &f,
+        "INSERT INTO sales_proposal (tenant_id, title, document_id) VALUES ($1, $2, $3)
+         RETURNING id",
+        "Tie",
+        &[loose],
+    )
+    .await;
+    let documents = snapshot(&db, f.tenant).await.artefacts["documents"].clone();
+    assert!(!has(&documents, loose), "a proposal is private by itself");
+    assert!(has(&documents, owned));
+}
+
+/// @verify=PUBPROJ.8 — a plan node of a withheld card, and a node below it, has no text in the
+/// plan, the hierarchy, the phases or a frozen baseline, while a node of a public card keeps its
+/// own. An archive approval names its card in `meta` only; that reference is followed too.
+#[tokio::test]
+async fn a_withheld_card_has_no_text_in_the_plan() {
+    let (db, f) = fixture().await;
+    let lead = typed_card(
+        &db,
+        &f,
+        "crm_lead",
+        "Quillon Vastergard",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+    let mut nodes: Vec<Uuid> = Vec::new();
+    for (kind, title, card, below) in [
+        (
+            "work_package",
+            "Serve Quillon Vastergard",
+            Some(lead),
+            false,
+        ),
+        ("deliverable", "Call Quillon Vastergard", None, true),
+        ("phase", "Phase for Quillon Vastergard", None, true),
+        ("work_package", "Public package", Some(f.bound_card), false),
+    ] {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO wbs_node (tenant_id, project_id, parent_id, kind, title, body, card_id,
+                                   acceptance, evidence)
+             VALUES ($1, $2, $3, $4, $5, $5, $6, jsonb_build_array($5::text),
+                     jsonb_build_array($5::text))
+             RETURNING id",
+        )
+        .bind(f.tenant.as_uuid())
+        .bind(f.bound_project)
+        .bind(nodes.first().copied().filter(|_| below))
+        .bind(kind)
+        .bind(title)
+        .bind(card)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("plan node");
+        nodes.push(id);
+    }
+    let user: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (email, display_name)
+         VALUES ('planner@example.com', 'Planner') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("user");
+    let copied: Vec<Value> = nodes
+        .iter()
+        .zip([
+            "Quillon Vastergard",
+            "Quillon Vastergard",
+            "Quillon Vastergard",
+            "Public package",
+        ])
+        .map(|(id, title)| serde_json::json!({ "id": id, "title": title, "status": "open" }))
+        .collect();
+    sqlx::query(
+        "INSERT INTO project_baseline (tenant_id, project_id, snapshot, taken_by)
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.bound_project)
+    .bind(serde_json::json!({ "wbs": copied, "register": [] }))
+    .bind(user)
+    .execute(&db.super_pool)
+    .await
+    .expect("baseline");
+    let mut archives = Vec::new();
+    for card in [lead, f.bound_card] {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO approval (tenant_id, project_id, gate, kind, meta)
+             VALUES ($1, $2, 'cards.archive', 'gate', $3) RETURNING id",
+        )
+        .bind(f.tenant.as_uuid())
+        .bind(f.bound_project)
+        .bind(serde_json::json!({
+            "description": "Archive the named card",
+            "proposed_input": {"id": card},
+        }))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("insert the archive approval");
+        archives.push(id);
+    }
+
+    let data = snapshot(&db, f.tenant).await;
+    for (name, section) in [
+        ("msp", data.msp.to_string()),
+        ("architecture", data.architecture.to_string()),
+        ("work", data.work.to_string()),
+    ] {
+        assert!(!section.contains("Vastergard"), "{name} names the lead");
+    }
+    let plan = &data.msp["wbs_nodes"];
+    for id in &nodes[..3] {
+        let row = row_of(plan, *id);
+        assert!(row["title"].is_null(), "{row}");
+        assert_eq!(row["withheld"], true, "{row}");
+        assert_eq!(row["status"], "open", "the state stays: {row}");
+    }
+    assert_eq!(row_of(plan, nodes[3])["title"], "Public package");
+    let listed = data.msp["hierarchy"].to_string();
+    assert!(listed.contains("Public package"), "{listed}");
+    assert!(listed.contains(&nodes[0].to_string()), "{listed}");
+    let approvals = &data.work["approvals"];
+    assert_eq!(
+        row_of(approvals, archives[0])["meta"],
+        serde_json::json!({})
+    );
+    assert_eq!(
+        row_of(approvals, archives[1])["meta"]["description"],
+        "Archive the named card"
+    );
+}
+
+/// @verify=PUBPROJ.9 — a person is named only when they are a member of the tenant. The engine
+/// stores an approver, author, reviewer or owner who is not one, and the pack then says
+/// `non-member` instead of the name.
+#[tokio::test]
+async fn a_person_is_named_only_when_they_are_a_member() {
+    let (db, f) = fixture().await;
+    let tenant = f.tenant.as_uuid();
+    let mut people = Vec::new();
+    for (email, name) in [
+        ("ada@example.com", "Ada Member"),
+        ("perrin@example.com", "Perrin Oakhollow"),
+    ] {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO app_user (email, display_name) VALUES ($1, $2) RETURNING id",
+        )
+        .bind(email)
+        .bind(name)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("account");
+        people.push(id);
+    }
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')")
+        .bind(tenant)
+        .bind(people[0])
+        .execute(&db.super_pool)
+        .await
+        .expect("membership");
+    let approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, status)
+         VALUES ($1, $2, 'design_board', 'gate', 'approved') RETURNING id",
+    )
+    .bind(tenant)
+    .bind(f.bound_project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("board approval");
+    for person in &people {
+        for statement in [
+            "INSERT INTO approval_decision (tenant_id, approval_id, approver_id, decision)
+             VALUES ($1, $2, $3, 'approve')",
+            "INSERT INTO comment (tenant_id, card_id, author_id, body)
+             VALUES ($1, $2, $3, 'A comment')",
+            "INSERT INTO project_baseline (tenant_id, project_id, snapshot, taken_by, approved_by)
+             VALUES ($1, $2, '{}'::jsonb, $3, $3)",
+        ] {
+            let about = if statement.contains("approval_decision") {
+                approval
+            } else if statement.contains("comment") {
+                f.bound_card
+            } else {
+                f.bound_project
+            };
+            sqlx::query(statement)
+                .bind(tenant)
+                .bind(about)
+                .bind(person)
+                .execute(&db.super_pool)
+                .await
+                .expect("a row that names a person");
+        }
+    }
+
+    let data = snapshot(&db, f.tenant).await;
+    let board = row_of(&data.architecture["board_decisions"], approval);
+    for (rows, id, name) in [
+        (
+            &data.work["approval_decisions"],
+            "approver_id",
+            "approver_name",
+        ),
+        (&board["decisions"], "approver_id", "approver_name"),
+        (&data.work["comments"], "author_id", "author_name"),
+        (&data.msp["project_baselines"], "taken_by", "taken_by_name"),
+        (
+            &data.msp["project_baselines"],
+            "approved_by",
+            "approved_by_name",
+        ),
+    ] {
+        for (person, shown) in people.iter().zip(["Ada Member", "non-member"]) {
+            let row = rows
+                .as_array()
+                .expect("rows")
+                .iter()
+                .find(|row| row[id] == serde_json::json!(person))
+                .expect("the row is still counted");
+            assert_eq!(row[name], shown, "{row}");
+        }
+    }
+}
+
+/// #4599 review F3 — a public card's plan node, checklist and work-package spec lose derived
+/// text that names withheld work, and a clean node, checklist and card keep theirs. Names are
+/// invented.
+#[tokio::test]
+async fn withheld_work_leaves_no_text_in_plan_nodes_or_card_parts() {
+    let (db, f) = fixture().await;
+    let tenant = f.tenant.as_uuid();
+    // A card whose type is off the allow-list is withheld, so its id must not surface in any
+    // derived text.
+    let hidden_card = card_on(
+        &db,
+        f.tenant,
+        f.bound_board,
+        "support_ticket",
+        "Quillon Vastergard",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+
+    let node = "INSERT INTO wbs_node (tenant_id, kind, title, project_id, card_id, parent_id)
+         VALUES ($1, 'work_package', $2, $3, $4, $5) RETURNING id";
+    let public_node: Uuid = sqlx::query_scalar(node)
+        .bind(tenant)
+        .bind("Public package")
+        .bind(f.bound_project)
+        .bind(Some(f.bound_card))
+        .bind(None::<Uuid>)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("public node");
+    let named_node: Uuid = sqlx::query_scalar(node)
+        .bind(tenant)
+        .bind(format!("Serve {hidden_card}"))
+        .bind(f.bound_project)
+        .bind(Some(f.bound_card))
+        .bind(None::<Uuid>)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("node naming withheld work");
+    let child_node: Uuid = sqlx::query_scalar(node)
+        .bind(tenant)
+        .bind("Call Quillon Vastergard")
+        .bind(f.bound_project)
+        .bind(Some(f.bound_card))
+        .bind(Some(named_node))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("node below the withheld one");
+
+    // A checklist on a public card that names the withheld card, and a clean checklist.
+    let task_card = card_on(
+        &db,
+        f.tenant,
+        f.bound_board,
+        "development_chore",
+        "Task card",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+    let task_list: Uuid = sqlx::query_scalar(
+        "INSERT INTO task_list (tenant_id, card_id, name, position)
+         VALUES ($1, $2, $3, 0) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(task_card)
+    .bind(format!("Call {hidden_card}"))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("task list");
+    sqlx::query(
+        "INSERT INTO task (tenant_id, task_list_id, name, position)
+         VALUES ($1, $2, 'Follow up', 0)",
+    )
+    .bind(tenant)
+    .bind(task_list)
+    .execute(&db.super_pool)
+    .await
+    .expect("task");
+    let clean_card = card_on(
+        &db,
+        f.tenant,
+        f.bound_board,
+        "development_chore",
+        "Clean card",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+    let clean_list: Uuid = sqlx::query_scalar(
+        "INSERT INTO task_list (tenant_id, card_id, name, position)
+         VALUES ($1, $2, 'Steps', 0) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(clean_card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("clean task list");
+    sqlx::query(
+        "INSERT INTO task (tenant_id, task_list_id, name, position)
+         VALUES ($1, $2, 'Do it', 0)",
+    )
+    .bind(tenant)
+    .bind(clean_list)
+    .execute(&db.super_pool)
+    .await
+    .expect("clean task");
+
+    // A card whose verified DoD evidence names the withheld card.
+    let spec_card = card_on(
+        &db,
+        f.tenant,
+        f.bound_board,
+        "development_chore",
+        "Spec card",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+    let mut tx = store::begin_scoped(&db.owner, f.tenant)
+        .await
+        .expect("scoped tx");
+    store::work_package_spec::upsert_tx(
+        &mut tx,
+        f.tenant,
+        spec_card,
+        &store::work_package_spec::NewWorkPackageSpec {
+            story_persona: "a programme owner".to_owned(),
+            story_action: "read the work package's spec".to_owned(),
+            story_benefit: "the record shows the delivery standard".to_owned(),
+            feature: SPEC_FEATURE.to_owned(),
+            dor: serde_json::json!({}),
+        },
+    )
+    .await
+    .expect("insert the work-package spec");
+    tx.commit().await.expect("commit the spec");
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, card_id, project_id, status, scenario_keys,
+                          work_package_spec_version)
+         VALUES ($1, $2, $3, 'succeeded', ARRAY['the-spec-is-published']::text[],
+                 (SELECT version FROM work_package_spec WHERE tenant_id = $1 AND card_id = $2))
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(spec_card)
+    .bind(f.bound_project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the succeeded run");
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, card_id, gate, kind, status, meta)
+         VALUES ($1, $2, 'card_done', 'gate', 'approved', $3)",
+    )
+    .bind(tenant)
+    .bind(spec_card)
+    .bind(serde_json::json!({
+        "evidence": [{
+            "scenario": "the-spec-is-published",
+            "run_id": run.to_string(),
+            "note": hidden_card.to_string(),
+        }],
+        "evidence_source": "executed",
+    }))
+    .execute(&db.super_pool)
+    .await
+    .expect("the approved card_done gate");
+
+    let data = snapshot(&db, f.tenant).await;
+    let text = everything(&data);
+    assert!(
+        !text.contains("Quillon Vastergard"),
+        "withheld work is named in derived text"
+    );
+    assert_eq!(
+        row_of(&data.msp["wbs_nodes"], public_node)["title"],
+        "Public package"
+    );
+    for id in [named_node, child_node] {
+        let row = row_of(&data.msp["wbs_nodes"], id);
+        assert!(row["title"].is_null(), "{row}");
+        assert_eq!(row["withheld"], true, "{row}");
+    }
+    assert_withheld(&row_of(&data.work["cards"], task_card));
+    assert_withheld(&row_of(&data.work["cards"], spec_card));
+    let clean = row_of(&data.work["cards"], clean_card);
+    assert_eq!(clean["name"], "Clean card", "{clean}");
+    assert_eq!(clean["task_lists"][0]["name"], "Steps", "{clean}");
+    assert_eq!(
+        clean["task_lists"][0]["tasks"][0]["name"], "Do it",
+        "{clean}"
+    );
 }

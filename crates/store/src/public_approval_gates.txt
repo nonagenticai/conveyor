@@ -1,0 +1,37 @@
+# Approval gates whose meta the public pack may carry (#4599). One gate per line.
+# Read by crates/store/src/snapshot.rs and scripts/ci/check-public-pack.py.
+architecture.phases_advance
+architecture_board
+authoring.review
+baseline
+benefits.realise
+board
+cadences.demo
+card_done
+cards.archive
+change
+charter
+closure
+coach.ask
+coach.escalation
+coach.kata
+deploy
+design_board
+documents.publish
+human_approval
+meeting_minutes
+meetings.minutes_publish
+merge
+ops.k8s_restart
+ops.mitigate
+ops.restart
+procedures.publish
+programme.release
+projects.close
+review
+t19_live_gate_mcp
+t19_live_gate_web
+t19_live_gate_web_v2
+tranche.reopen
+tranche.resume
+tranches.review

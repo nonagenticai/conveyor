@@ -525,7 +525,12 @@ pub="$tmp/pub"
 make_repo "$pub"
 mkdir -p "$pub/docs/design/scripts" "$pub/docs/design/data"
 cp "$root/docs/design/scripts/publish-data.sh" "$pub/docs/design/scripts/publish-data.sh"
-printf 'tracked actions\n' >"$pub/docs/design/data/actions.json"
+# #4599: the producer reads the files back with the stored-pack check and its two lists.
+mkdir -p "$pub/scripts/ci" "$pub/crates/store/src"
+cp "$root/scripts/ci/check-public-pack.py" "$pub/scripts/ci/"
+cp "$root/crates/store/src/public_card_types.txt" \
+  "$root/crates/store/src/public_approval_gates.txt" "$pub/crates/store/src/"
+printf '{"actions":[]}\n' >"$pub/docs/design/data/actions.json"
 commit_all "$pub" "publish fixture"
 git init -q --bare "$tmp/pub-origin.git"
 git -C "$pub" remote add origin "$tmp/pub-origin.git"
@@ -553,7 +558,30 @@ done
 [ -n "$out" ] || { echo "stub conveyor: no --out" >&2; exit 1; }
 if [ "$manifest_only" = 0 ]; then
   printf '{"schema":"design-snapshot/v1","record":"fresh"}\n' >"$out/snapshot.json"
-  printf '{"msp":"fresh"}\n' >"$out/msp.json"
+  # The smallest pack the stored-pack check accepts; STUB_UNSTAMPED writes one it refuses.
+  python3 -I - "$out" "${STUB_UNSTAMPED:-0}" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+stamp = {} if sys.argv[2] == "1" else {"public_projection": "public-projection/v1"}
+work = {key: [] for key in ("card_types", "boards", "cards", "runs", "approvals", "people")}
+files = {name: dict(stamp) for name in (
+    "organisation", "config", "artefacts", "compliance", "ops", "measure", "delivery", "proofs",
+    "secrets",
+)}
+files |= {"work": {**stamp, **work}, "programme": {**stamp, "projects": [], "withheld_projects": []},
+          "msp": {**stamp, "msp": "fresh", "wbs_nodes": [], "project_baselines": []},
+          "artefacts": {**stamp, "documents": []},
+          "architecture": {**stamp, "board_decisions": []}}
+for name, value in files.items():
+    (out / f"{name}.json").write_text(json.dumps(value) + "\n", encoding="utf-8")
+wrapped = ("work", "programme", "msp", "artefacts", "architecture")
+wrapper = {**stamp, **{key: files[key] for key in wrapped}}
+(out / "snapshot.js").write_text(
+    f"window.CONVEYOR_SNAPSHOT = {json.dumps(wrapper)};\n", encoding="utf-8")
+PY
   if [ -n "$outputs" ]; then
     mkdir -p "$outputs"
     printf '<html>fixture page</html>\n' >"$outputs/output-fixture.html"
@@ -660,6 +688,15 @@ for entry in manifest["files"]:
     raw = (data / entry["path"]).read_bytes()
     assert hashlib.sha256(raw).hexdigest() == entry["sha256"], entry["path"]
 PY
+# #4599: a pack without the publication stamp produces no bundle and no push command.
+rc=0
+old_out="$(cd "$pub" && STUB_UNSTAMPED=1 CONVEYOR_BIN="$tmp/conveyor-stub" \
+  HOMEPAGE="$tmp/no-homepage" BUNDLE_DIR="$tmp/old-bundle" \
+  bash "$pub/docs/design/scripts/publish-data.sh" --data-only 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "SNAPDATA.4: --data-only accepted a pack without the publication stamp"
+printf '%s\n' "$old_out" | grep -q 'public-pack: refused' ||
+  fail "SNAPDATA.4: --data-only did not name the stored-pack refusal"
+[ ! -e "$tmp/old-bundle" ] || fail "SNAPDATA.4: a refused pack still wrote a bundle"
 echo "design_pack_data: --data-only runs without a homepage and prints the push and dispatch (SNAPDATA.4)"
 echo "design_pack_data: --data-only stages data and docs from one snapshot, homepage-free (DOCS.1)"
 

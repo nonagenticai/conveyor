@@ -118,6 +118,13 @@ async fn fixture(db: &support::TestDb) -> Fixture {
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the reviewer");
+    // The snapshot names a reviewer only when they are a member (#4599).
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')")
+        .bind(tenant_id)
+        .bind(reviewer)
+        .execute(&db.super_pool)
+        .await
+        .expect("make the reviewer a member");
     let tranche0: Uuid = sqlx::query_scalar(
         "INSERT INTO programme_tranche (tenant_id, programme_id, number, state)
          VALUES ($1, $2, 0, 'closed') RETURNING id",

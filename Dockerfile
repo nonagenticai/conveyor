@@ -192,11 +192,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     && cp -a docs/design/assets/. /out/site/design/assets/ \
     && cp -a docs/design/data/. /out/site/design/data/ \
     && if [ -d docs/design/docs/standards ]; then cp -a docs/design/docs/standards /out/site/design/docs/; fi \
-    && for f in docs/design/docs/outputs.js docs/design/docs/control.json; do \
-         if [ -f "$$f" ]; then cp "$$f" /out/site/design/docs/; fi; \
-       done \
-    && for f in docs/design/docs/output-*.html; do \
-         if [ -f "$$f" ]; then cp "$$f" /out/site/design/docs/; fi; \
+    # control.json is served from here when the synced pack lacks it. The output pages are not
+    # served (the live route reads the database): the record worker checks its citations in them.
+    && for f in docs/design/docs/control.json docs/design/docs/output-*.html; do \
+         if [ -f "$f" ]; then cp "$f" /out/site/design/docs/; fi; \
        done \
     # The Gemba Walk (2026-11-27, ADR 0024): the static tree is served at the game host's root
     # and under /walk/ on a no-host dev origin; pkg/ is the wasm build above.
@@ -268,6 +267,9 @@ COPY --from=web /out/site /srv/site
 COPY scripts /srv/repo/scripts
 COPY seed /srv/repo/seed
 COPY docs/evidence /srv/repo/docs/evidence
+# The reviewed lists scripts/ci/check-public-pack.py reads before a publish (#4599).
+COPY crates/store/src/public_card_types.txt crates/store/src/public_approval_gates.txt \
+    /srv/repo/crates/store/src/
 COPY docs/design/data /srv/repo/docs/design/data
 # The contract port is the image default so the HEALTHCHECK below has a real port even when
 # BIND_ADDR is not supplied (`docker run conveyor-app` serves on 8930 and passes its own

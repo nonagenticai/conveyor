@@ -152,6 +152,10 @@ jobs:
             GH_TOKEN="${GITHUB_TOKEN}" GITHUB_REPOSITORY="${GITHUB_REPOSITORY}" \
               SOURCE_SHA="${GITHUB_SHA}" \
               python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
+            # #4599: the stored files are read back before they are committed. A bundle or a carried
+            # half written before the publication rule, or a file that cannot be read, stops the
+            # publish here and the previous ref stands.
+            python3 -I scripts/ci/check-public-pack.py --data docs/design/data
             commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack-live: from ${GITHUB_SHA}")
             # A force-update of this one ref is atomic: a reader sees the old pack or the new one,
             # and a failed generation above never reaches this step, so the previous ref stands.

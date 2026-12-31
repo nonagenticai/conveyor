@@ -162,6 +162,13 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
         other => JobFailure::permanent(format!("snapshot: {other}")),
     })?;
 
+    // The PR is public the moment it opens, so the pack is checked before it is collected.
+    let root = std::env::var_os("CONVEYOR_RECORD_ROOT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(store::process_seed::IMAGE_RECORD_ROOT));
+    crate::record_worker::check_public_pack(&root, &temp.0.join("data"))
+        .map_err(JobFailure::permanent)?;
+
     let files = collect_pack(&temp.0)
         .map_err(|error| JobFailure::permanent(format!("collecting the pack: {error}")))?;
     let api = IntegrationSources::from_env().github_api_base;

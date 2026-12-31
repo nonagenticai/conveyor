@@ -18,6 +18,8 @@ conveyor-auth = { path = "../auth" }
 conveyor-domain = { path = "../domain" }
 # The live design window builds the same bytes as `conveyor snapshot` (one read-only tx).
 conveyor-pack = { path = "../pack" }
+# The public design files are compressed once per build.
+flate2 = "1.1.11"
 # The byte routes and the actions render through the same pure crate (CONTRACT §1).
 conveyor-render = { path = "../render" }
 conveyor-store = { path = "../store" }

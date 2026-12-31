@@ -75,7 +75,7 @@ async fn snapshot_is_byte_identical_and_redacts_secrets_and_pii() {
     .await
     .expect("project");
     let card_type: Uuid = sqlx::query_scalar(
-        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'task', 'Task') RETURNING id",
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'development_chore', 'Chore') RETURNING id",
     )
     .bind(tenant)
     .fetch_one(&db.super_pool)
@@ -880,6 +880,17 @@ async fn the_live_view_and_the_cli_write_the_same_bytes() {
     .await
     .expect("the live view");
 
+    let live_page = conveyor_pack::live::output_page_html(
+        &db.runtime,
+        tenant,
+        document_id,
+        git_sha,
+        Some(&view.generated_at),
+    )
+    .await
+    .expect("the live page read")
+    .expect("the live page");
+
     conveyor_server::snapshot::run_with_pool(
         &db.runtime,
         SnapshotArgs {
@@ -923,12 +934,405 @@ async fn the_live_view_and_the_cli_write_the_same_bytes() {
     );
     assert_eq!(
         std::fs::read(dir.join(format!("docs/output-{document_id}.html"))).expect("output page"),
-        view.pages
-            .get(&document_id)
-            .expect("the live page")
-            .as_bytes(),
+        live_page.as_bytes(),
         "the CLI and the live route render one page"
     );
 
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// @verify=PUBPROJ.4 — the rendered bundle, not only the query: no file the producer writes
+/// carries the text of a withheld card, of an approval, board decision, lesson, plan node or
+/// published output about it, or the name of an assignee who is not a member. A programme card's title is still there. Names are invented.
+#[tokio::test]
+async fn the_rendered_bundle_carries_no_withheld_text() {
+    let db = common::TestDb::fresh().await;
+    let tenant: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('pubproj', 'Public projection') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("tenant");
+    let outsider: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (email, display_name)
+         VALUES ('perrin@example.com', 'Perrin Oakhollow') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the assignee, who has no membership");
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Pubproj programme') RETURNING id",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("programme");
+    let mut lanes = Vec::new();
+    // The standalone project is a CRM project, so it is a customer's. The programme project holds
+    // leads, so only its plan is described.
+    for (key, parent, kind) in [
+        ("BOUND", Some(programme), "delivery"),
+        ("SOLO", None, "crm"),
+    ] {
+        let project: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name, programme_id, status, project_type_code)
+             VALUES ($1, $2, $2, $3, 'active', $4) RETURNING id",
+        )
+        .bind(tenant)
+        .bind(key)
+        .bind(parent)
+        .bind(kind)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("project");
+        let board: Uuid = sqlx::query_scalar(
+            "INSERT INTO board (tenant_id, project_id, name, position)
+             VALUES ($1, $2, 'Board', 0) RETURNING id",
+        )
+        .bind(tenant)
+        .bind(project)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("board");
+        let list: Uuid = sqlx::query_scalar(
+            "INSERT INTO list (tenant_id, board_id, name, position, kind)
+             VALUES ($1, $2, 'Ready', 0, 'active') RETURNING id",
+        )
+        .bind(tenant)
+        .bind(board)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("list");
+        lanes.push((project, board, list));
+    }
+    let (bound, solo) = (lanes[0], lanes[1]);
+    // The lead is second, so the coach card that names it can be inserted from the same table.
+    let mut inserted: Vec<Uuid> = Vec::new();
+    for ((_, board, list), code, name) in [
+        (bound, "development_chore", "Programme chore title"),
+        (bound, "crm_lead", "Quillon Vastergard"),
+        (bound, "coach", "Coach: Quillon Vastergard"),
+        (bound, "crm_contact", "Quillon Vastergard"),
+        (bound, "crm_company", "Vastergard Holdings"),
+        (bound, "a_type_added_next_year", "Quillon Vastergard"),
+        (solo, "development_chore", "Visit Quillon Vastergard"),
+        (solo, "incident", "Outage at Vastergard Holdings"),
+    ] {
+        let card_type: Uuid = sqlx::query_scalar(
+            "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, $2, $2)
+             ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label RETURNING id",
+        )
+        .bind(tenant)
+        .bind(code)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("card type");
+        let meta = match inserted.get(1) {
+            Some(lead) if code == "coach" => json!({ "interrupted_card_id": lead }),
+            _ => json!({}),
+        };
+        let card: Uuid = sqlx::query_scalar(
+            "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description,
+                               position, assignee_id, meta)
+             VALUES ($1, $2, $3, $4, $5, 'Quillon Vastergard wrote this', 0, $6, $7)
+             RETURNING id",
+        )
+        .bind(tenant)
+        .bind(board)
+        .bind(list)
+        .bind(card_type)
+        .bind(name)
+        .bind(outsider)
+        .bind(meta)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("card");
+        inserted.push(card);
+    }
+    let lead = inserted[1];
+    // One approval hangs from the card; the other names it in `meta` only, as an archive does.
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, card_id, gate, kind, meta)
+         VALUES ($1, $2, 'human_approval', 'gate', $3)",
+    )
+    .bind(tenant)
+    .bind(lead)
+    .bind(json!({ "reason": "reply to Quillon Vastergard" }))
+    .execute(&db.super_pool)
+    .await
+    .expect("approval on the lead");
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, meta)
+         VALUES ($1, $2, 'cards.archive', 'gate', $3)",
+    )
+    .bind(tenant)
+    .bind(bound.0)
+    .bind(json!({
+        "description": "Archive Quillon Vastergard",
+        "proposed_input": { "id": lead },
+    }))
+    .execute(&db.super_pool)
+    .await
+    .expect("archive approval");
+    sqlx::query(
+        "INSERT INTO lesson (tenant_id, programme_id, statement, meta)
+         VALUES ($1, $2, 'The run for Quillon Vastergard failed', $3)",
+    )
+    .bind(tenant)
+    .bind(programme)
+    .bind(json!({ "card_id": lead, "error_message": "no reply from Quillon Vastergard" }))
+    .execute(&db.super_pool)
+    .await
+    .expect("lesson about the lead");
+    sqlx::query(
+        "INSERT INTO comment (tenant_id, card_id, author_id, body)
+         VALUES ($1, $2, $3, 'Quillon Vastergard called')",
+    )
+    .bind(tenant)
+    .bind(lead)
+    .bind(outsider)
+    .execute(&db.super_pool)
+    .await
+    .expect("comment on the lead");
+
+    // A board decision about the lead, with what the approver typed, and one about a planned card.
+    // The approver has an account but no membership: nothing in the engine prevents that.
+    let mut boards = Vec::new();
+    for (card, reason) in [
+        (Some(lead), "for Quillon Vastergard"),
+        (Some(inserted[0]), "Adopt the plan"),
+    ] {
+        let approval: Uuid = sqlx::query_scalar(
+            "INSERT INTO approval (tenant_id, project_id, gate, kind, status, meta)
+             VALUES ($1, $2, 'design_board', 'gate', 'approved', $3) RETURNING id",
+        )
+        .bind(tenant)
+        .bind(bound.0)
+        .bind(json!({ "reason": reason, "card_id": card }))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("board approval");
+        sqlx::query(
+            "INSERT INTO approval_decision (tenant_id, approval_id, approver_id, decision, note)
+             VALUES ($1, $2, $3, 'approve', 'Quillon Vastergard agreed by telephone')",
+        )
+        .bind(tenant)
+        .bind(approval)
+        .bind(outsider)
+        .execute(&db.super_pool)
+        .await
+        .expect("board decision");
+        boards.push(approval);
+    }
+    sqlx::query(
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title, body, card_id)
+         VALUES ($1, $2, 'work_package', 'Serve Quillon Vastergard', 'Vastergard', $3)",
+    )
+    .bind(tenant)
+    .bind(bound.0)
+    .bind(lead)
+    .execute(&db.super_pool)
+    .await
+    .expect("plan node of the lead");
+    sqlx::query(
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title, card_id)
+         VALUES ($1, $2, 'work_package', 'Programme package', $3)",
+    )
+    .bind(tenant)
+    .bind(bound.0)
+    .bind(inserted[0])
+    .execute(&db.super_pool)
+    .await
+    .expect("plan node of the chore");
+    let mut outputs = Vec::new();
+    for (project, card, title) in [
+        (bound.0, Some(lead), "Offer for Quillon Vastergard"),
+        (solo.0, None, "Report for Vastergard Holdings"),
+        (bound.0, None, "Programme output"),
+    ] {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO document (tenant_id, project_id, card_id, kind, title, body, publishable,
+                                   published_at, category, unit, status, created_by)
+             VALUES ($1, $2, $3, 'document', $4, $4, true, now(), 'vision', 'P0', 'active', $5)
+             RETURNING id",
+        )
+        .bind(tenant)
+        .bind(project)
+        .bind(card)
+        .bind(title)
+        .bind(outsider)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("published output");
+        outputs.push(id);
+    }
+
+    let dir = std::env::temp_dir().join(format!("conveyor-pubproj-{}", Uuid::now_v7()));
+    let pages = std::env::temp_dir().join(format!("conveyor-pubproj-pages-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(&dir).expect("snapshot dir");
+    let issues_path = dir.join("issues.json");
+    std::fs::write(
+        &issues_path,
+        serde_json::to_string(&json!({
+            "schema": "issue-registry/v1",
+            "provenance": {"tenant": "pubproj", "source": "github:nonagenticai/conveyor"},
+            "issues": []
+        }))
+        .expect("issues json"),
+    )
+    .expect("write issues");
+    run_with_pool(
+        &db.runtime,
+        SnapshotArgs {
+            tenant: "pubproj".to_owned(),
+            out: dir.clone(),
+            outputs_dir: Some(pages.clone()),
+            generated_at: Some("2026-11-12T00:00:00Z".to_owned()),
+            issues: issues_path,
+            conformance: None,
+            feedback_url: "https://example.test/feedback".to_owned(),
+            database_url: None,
+            git_sha: Some("0123456789abcdef0123456789abcdef01234567".to_owned()),
+            manifest_only: false,
+            build_time: None,
+        },
+    )
+    .await
+    .expect("snapshot");
+
+    let mut files = files_in(&dir);
+    files.extend(files_in(&pages));
+    assert!(
+        files.iter().any(|(name, _)| name == "work.json"),
+        "the bundle was written"
+    );
+    for (name, bytes) in &files {
+        let text = String::from_utf8_lossy(bytes);
+        for private in ["Vastergard", "Oakhollow", "perrin@example.com"] {
+            assert!(!text.contains(private), "{name} carries {private}");
+        }
+    }
+    let page = |id: Uuid| pages.join(format!("output-{id}.html")).exists();
+    assert!(
+        !page(outputs[0]),
+        "an output of a withheld card has no page"
+    );
+    assert!(
+        !page(outputs[1]),
+        "an output of a customer project has no page"
+    );
+    assert!(page(outputs[2]), "a programme output keeps its page");
+    let architecture: Value = serde_json::from_str(
+        &std::fs::read_to_string(dir.join("architecture.json")).expect("architecture.json"),
+    )
+    .expect("architecture.json parses");
+    let decided = |id: Uuid| {
+        architecture["board_decisions"]
+            .as_array()
+            .expect("board decisions")
+            .iter()
+            .find(|row| row["id"] == json!(id))
+            .expect("the board decision is still counted")
+            .clone()
+    };
+    assert_eq!(decided(boards[0])["meta"], json!({}));
+    assert_eq!(decided(boards[1])["meta"]["reason"], "Adopt the plan");
+    assert!(decided(boards[1])["decisions"][0].get("note").is_none());
+    assert_eq!(
+        decided(boards[1])["decisions"][0]["approver_name"],
+        "non-member"
+    );
+    let work = std::fs::read_to_string(dir.join("work.json")).expect("work.json");
+    assert!(
+        work.contains("Programme chore title"),
+        "a programme card keeps its title"
+    );
+    // The stored-pack check recognises a filtered file by this stamp (PUBPROJ.6).
+    for name in ["work.json", "programme.json", "msp.json", "ops.json"] {
+        let text = std::fs::read_to_string(dir.join(name)).expect("a row file");
+        let value: Value = serde_json::from_str(&text).expect("row file json");
+        assert_eq!(value["public_projection"], "public-projection/v1", "{name}");
+    }
+    // The check that stands before every publish holds the same rule: it accepts what was written
+    // here, and refuses it with one name put back.
+    let checked = || {
+        std::process::Command::new("python3")
+            .arg("-I")
+            .arg(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../scripts/ci/check-public-pack.py"
+            ))
+            .arg("--data")
+            .arg(&dir)
+            .output()
+            .expect("run the stored-pack check")
+    };
+    let accepted = checked();
+    let said = String::from_utf8_lossy(&accepted.stderr);
+    assert_eq!(accepted.status.code(), Some(0), "{said}");
+    let path = dir.join("programme.json");
+    let mut programme: Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).expect("programme.json"))
+            .expect("programme.json parses");
+    assert_eq!(programme["withheld_projects"], json!([solo.0]));
+    programme["projects"]
+        .as_array_mut()
+        .expect("projects")
+        .push(json!({ "id": solo.0, "name": "Vastergard Holdings" }));
+    std::fs::write(&path, programme.to_string()).expect("put the name back");
+    assert_eq!(checked().status.code(), Some(1));
+    std::fs::remove_dir_all(&dir).expect("remove the snapshot dir");
+}
+
+/// @verify=PUBPROJ.15 — the check the record worker and the design publish job run before anything
+/// leaves the pod refuses a pack it cannot read, and a root without the check is an error too.
+#[test]
+fn an_unchecked_pack_stops_the_pass() {
+    use conveyor_server::record_worker::check_public_pack;
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let data = std::env::temp_dir().join(format!("pubproj-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(&data).expect("the data directory");
+    let refused = check_public_pack(&root, &data).expect_err("an empty pack");
+    assert!(refused.contains("public-pack"), "{refused}");
+    assert!(check_public_pack(&data, &data).is_err());
+    std::fs::remove_dir(&data).expect("remove the data directory");
+    // The record worker and the console publisher must pass through the check, not merely ship
+    // it: deleting either call turns this test red.
+    let active = |path: &str| -> String {
+        let text = std::fs::read_to_string(root.join(path)).expect(path);
+        text.lines()
+            .filter(|line| !line.trim_start().starts_with("//"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let in_order = |name: &str, source: &str, steps: &[&str]| {
+        let mut after = 0;
+        for step in steps {
+            let found = source[after..]
+                .find(*step)
+                .unwrap_or_else(|| panic!("{name}: `{step}` is not reached in order"));
+            after += found + step.len();
+        }
+    };
+    in_order(
+        "record_worker::generate",
+        &active("apps/server/src/record_worker.rs"),
+        &[
+            "fn generate(",
+            "snapshot(root, database_url, slug, &work.path)?;",
+            "check_public_pack(root, &work.path.join(\"data\"))?;",
+            "publish_record(root, &work.path, &docs_dir, &pages_dir)?;",
+        ],
+    );
+    in_order(
+        "publish::run",
+        &active("apps/server/src/publish.rs"),
+        &[
+            "pub async fn run(",
+            "snapshot::run_with_pool(",
+            "crate::record_worker::check_public_pack(&root, &temp.0.join(\"data\"))",
+            "let files = collect_pack(&temp.0)",
+            "let outcome = publish(",
+        ],
+    );
 }

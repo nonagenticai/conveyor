@@ -656,6 +656,10 @@ fn section_entries<'a>(
     }
     entries.insert("schema", WrapperValue::Text(SCHEMA));
     entries.insert("generated_at", WrapperValue::Text(generated_at));
+    entries.insert(
+        "public_projection",
+        WrapperValue::Text(store::snapshot::PUBLIC_PROJECTION),
+    );
     entries
 }
 
@@ -717,6 +721,10 @@ pub(crate) fn with_header(mut value: Value, schema: &str, generated_at: &str) ->
         object.insert(
             "generated_at".to_owned(),
             Value::String(generated_at.to_owned()),
+        );
+        object.insert(
+            "public_projection".to_owned(),
+            Value::String(store::snapshot::PUBLIC_PROJECTION.to_owned()),
         );
     }
     value
@@ -797,6 +805,10 @@ fn wrapper_entries<'a>(
 ) -> std::collections::BTreeMap<&'a str, WrapperValue<'a>> {
     let mut entries = std::collections::BTreeMap::new();
     entries.insert("schema", WrapperValue::Text(SCHEMA));
+    entries.insert(
+        "public_projection",
+        WrapperValue::Text(store::snapshot::PUBLIC_PROJECTION),
+    );
     entries.insert("tenant", WrapperValue::Text(header.tenant));
     entries.insert("generated_at", WrapperValue::Text(header.generated_at));
     entries.insert("git_sha", WrapperValue::Text(header.git_sha));
@@ -1455,6 +1467,7 @@ mod tests {
         // The reference: the redacted deep copy the previous implementation built.
         let mut copy = json!({
             "schema": SCHEMA,
+            "public_projection": store::snapshot::PUBLIC_PROJECTION,
             "tenant": header.tenant,
             "generated_at": header.generated_at,
             "git_sha": header.git_sha,

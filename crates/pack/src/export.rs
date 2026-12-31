@@ -6,8 +6,8 @@
 //! two exports of an unchanged database are byte-identical and `--check` is meaningful.
 //!
 //! The reader is the live public reader's: the same `published_at IS NOT NULL AND status='active' AND body IS
-//! NOT NULL` query and the same `redact_text` safety net ([`crate::live`]). A private row cannot
-//! reach the export because it cannot reach the query.
+//! NOT NULL` query, the same withholding rule (#4599) and the same `redact_text` safety net
+//! ([`crate::live`]). A private row cannot reach the export because the reader does not return it.
 //!
 //! The export never calls GitHub and never merges anything. A session runs it and commits the
 //! result; a merged design pull request is applied to the database by a maintainer, and the next

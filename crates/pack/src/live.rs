@@ -14,17 +14,18 @@
 //! non-http(s)/mailto URLs. Only `published_at IS NOT NULL AND status='active'` rows with a body are visible —
 //! the same filter the CLI writer uses.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;
 #[cfg(test)]
 use conveyor_store::document::DocumentRecord;
+use conveyor_store::public_rows::{PublicRows, ShownCard};
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::outputs::{PublishOutputsError, render_outputs};
+use crate::outputs::{PublishOutputsError, output_entries, outputs_js, render_outputs};
 use crate::snapshot::{
     SnapshotError, SnapshotHeader, feedback_issues, issue_registry_hash, redact_text, section_json,
     snapshot_generated_at, snapshot_js,
@@ -46,8 +47,8 @@ pub struct SiteView {
     pub programme_json: String,
     /// `/design/data/programme.csv` — the same projects, one line each.
     pub programme_csv: String,
-    /// One rendered page per published output, by document id.
-    pub pages: HashMap<Uuid, String>,
+    /// The rows this view shows, for the check that they are still public (#4600).
+    pub shown: PublicRows,
     /// The newest published document's `updated_at`, or [`EMPTY_GENERATED_AT`].
     pub generated_at: String,
 }
@@ -75,21 +76,23 @@ pub struct SiteArgs<'a> {
 /// Build the live view for one tenant in exactly one read-only transaction.
 pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, SnapshotError> {
     let mut tx = store::begin_scoped_read_only(pool, args.tenant).await?;
+    // Before the cards themselves: see `card_facts_tx`.
+    let facts = store::public_rows::card_facts_tx(&mut tx, args.tenant).await?;
     let mut data = store::snapshot::snapshot_tx(&mut tx, args.tenant).await?;
-    let records = store::document::list_published_outputs_tx(&mut tx, args.tenant)
+    let records = store::document::list_published_output_rows_tx(&mut tx, args.tenant)
         .await
         .map_err(PublishOutputsError::from)?;
     let projects = store::project::list_projects_tx(&mut tx, args.tenant, None, 1000).await?;
     let attachments = store::document::list_published_attachments_tx(&mut tx, args.tenant)
         .await
         .map_err(PublishOutputsError::from)?;
-    let names = crate::outputs::author_names(&mut tx, &records).await?;
+    let names = crate::outputs::author_names(&mut tx, args.tenant, &records).await?;
     tx.rollback().await?;
 
     // ⛔ The live view is the PROGRAMME's view. A project outside a programme is a session
     // fixture (a proof, a scratch reproduction), so its page row and its published documents are
     // not public — the same rule `snapshot_tx` applies to the work sections (SPEC_V2 §5).
-    let bound: std::collections::HashSet<Uuid> = projects
+    let bound: HashSet<Uuid> = projects
         .iter()
         .filter(|project| project.programme_id.is_some())
         .map(|project| project.id)
@@ -102,6 +105,7 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
     let attachments = in_programme(attachments, &bound, |attachment| attachment.project_id);
 
     let generated_at = snapshot_generated_at(&data);
+    let shown = shown_rows(&data, facts, &records, &attachments, &projects);
 
     // The issue registry is a commit-time artefact, not a database row: inject it before the
     // wrapper is built, exactly as `snapshot::run_with_pool` does — including the provenance
@@ -144,37 +148,132 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
     let programme_json = section_json(&data.programme, &generated_at)?;
     let programme_csv = programme_csv(&data.programme);
 
-    // Apply the snapshot's safety net to the one free text the public site renders from a
-    // document row. The rows themselves come from a query that selects explicit columns.
-    let mut redacted = records;
-    for record in &mut redacted {
-        record.title = redact_text(&record.title);
-        if let Some(body) = record.body.as_deref() {
-            record.body = Some(redact_text(body));
-        }
-    }
-    // An attachment's title is the file name the public page shows; it is free text too.
-    let mut redacted_attachments = attachments;
-    for attachment in &mut redacted_attachments {
-        attachment.title = redact_text(&attachment.title);
-    }
-    let (outputs_js, pages) = render_outputs(
-        &redacted,
+    // The index carries titles, names and links; `output_entries` applies the safety net to each.
+    // A page is rendered on request by [`output_page_html`], so no body is read here (#4600).
+    let entries = output_entries(
+        &records,
         &projects,
-        &redacted_attachments,
+        &attachments,
         &names,
-        &generated_at,
         crate::outputs::recorded_commit_of(Some(args.git_sha)),
-    )?;
+        |_, _| {},
+    );
+    let outputs_js = outputs_js(&entries, &generated_at).map_err(PublishOutputsError::from)?;
 
     Ok(SiteView {
         snapshot_js,
         outputs_js,
         programme_json,
         programme_csv,
-        pages,
+        shown,
         generated_at,
     })
+}
+
+/// Render one published output from its own row, or `None` when it is not public now.
+///
+/// The publication rule, the withholding rule (#4599) and the renderer are the ones the published
+/// pack uses. `generated_at` is the instant the page names; `None` names the output's own last
+/// change.
+pub async fn output_page_html(
+    pool: &PgPool,
+    tenant: TenantId,
+    id: Uuid,
+    git_sha: &str,
+    generated_at: Option<&str>,
+) -> Result<Option<String>, SnapshotError> {
+    let mut tx = store::begin_scoped_read_only(pool, tenant).await?;
+    let Some(record) = store::document::get_published_output_tx(&mut tx, tenant, id)
+        .await
+        .map_err(PublishOutputsError::from)?
+    else {
+        return Ok(None);
+    };
+    let attachments = store::document::list_attachments_tx(&mut tx, tenant, id)
+        .await
+        .map_err(PublishOutputsError::from)?;
+    let mut project_ids: Vec<Uuid> = attachments
+        .iter()
+        .chain([&record])
+        .filter_map(|row| row.project_id)
+        .collect();
+    project_ids.sort_unstable();
+    project_ids.dedup();
+    let mut projects = Vec::with_capacity(project_ids.len());
+    for project in project_ids {
+        projects.extend(store::project::get_project_tx(&mut tx, tenant, project).await?);
+    }
+    let records = [record];
+    let names = crate::outputs::author_names(&mut tx, tenant, &records).await?;
+    tx.rollback().await?;
+
+    let changed = records[0].updated_at.to_rfc3339();
+    let (_, mut pages) = render_outputs(
+        &records,
+        &projects,
+        &attachments,
+        &names,
+        generated_at.unwrap_or(&changed),
+        crate::outputs::recorded_commit_of(Some(git_sha)),
+    )?;
+    Ok(pages.remove(&id))
+}
+
+/// The rows a built view shows, read from the data it was built from.
+fn shown_rows(
+    data: &store::snapshot::SnapshotData,
+    facts: Vec<ShownCard>,
+    records: &[store::document::DocumentRecord],
+    attachments: &[store::document::DocumentRecord],
+    projects: &[conveyor_domain::Project],
+) -> PublicRows {
+    fn rows<'a>(section: &'a Value, key: &str) -> impl Iterator<Item = (Uuid, &'a Value)> {
+        section
+            .get(key)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|row| Some((row.get("id")?.as_str()?.parse().ok()?, row)))
+    }
+    // The snapshot lists documents of in-flight standalone projects too; the index lists
+    // documents of test projects. The union is what the files show.
+    let mut documents: HashMap<Uuid, chrono::DateTime<chrono::Utc>> = records
+        .iter()
+        .filter_map(|record| Some((record.id, record.published_at?)))
+        .collect();
+    documents.extend(rows(&data.artefacts, "documents").filter_map(|(id, row)| {
+        let at = chrono::DateTime::parse_from_rfc3339(row.get("published_at")?.as_str()?).ok()?;
+        Some((id, at.to_utc()))
+    }));
+    // A withheld card (#4599) is in the section as ids only, with no name to withdraw.
+    let mut described: HashSet<Uuid> = rows(&data.work, "cards")
+        .filter(|(_, row)| row.get("name").is_some_and(Value::is_string))
+        .map(|(id, _)| id)
+        .collect();
+    let mut cards = facts;
+    cards.retain(|card| described.remove(&card.id));
+    // A card created after the facts were read has none. The empty type matches no card, so the
+    // check discards this view instead of leaving the card unwatched.
+    cards.extend(described.into_iter().map(|id| ShownCard {
+        id,
+        type_code: String::new(),
+        in_programme: false,
+        parent_id: None,
+        interrupted_id: None,
+    }));
+    PublicRows {
+        documents: documents.into_iter().collect(),
+        attachments: attachments.iter().map(|row| row.id).collect(),
+        projects: rows(&data.programme, "projects")
+            .map(|(id, _)| id)
+            .collect(),
+        described_projects: rows(&data.programme, "projects")
+            .filter(|(_, row)| row["work_withheld"] != true)
+            .map(|(id, _)| id)
+            .collect(),
+        programme_projects: projects.iter().map(|project| project.id).collect(),
+        cards,
+    }
 }
 
 /// The programme's projects as CSV — the download for a reader who does not want the JSON.
@@ -338,7 +437,7 @@ fn generated_at(records: &[DocumentRecord]) -> String {
 /// note the tenant chose to publish) stays: the filter removes fixtures, not orphans.
 fn in_programme<T>(
     rows: Vec<T>,
-    bound: &std::collections::HashSet<Uuid>,
+    bound: &HashSet<Uuid>,
     project_of: impl Fn(&T) -> Option<Uuid>,
 ) -> Vec<T> {
     rows.into_iter()
@@ -395,7 +494,7 @@ mod tests {
     fn an_unbound_project_is_not_public() {
         let t0 = Uuid::now_v7();
         let t1 = Uuid::now_v7();
-        let bound: std::collections::HashSet<Uuid> = [t0, t1].into_iter().collect();
+        let bound: HashSet<Uuid> = [t0, t1].into_iter().collect();
         let unbound = Uuid::now_v7();
         let rows = vec![
             (Some(t0), "the programme's own"),

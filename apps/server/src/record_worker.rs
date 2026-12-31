@@ -107,6 +107,7 @@ fn generate(
     let work = WorkDir::new()?;
     let pages_dir = work.path.join("pages");
     snapshot(root, database_url, slug, &work.path)?;
+    check_public_pack(root, &work.path.join("data"))?;
     publish_record(root, &work.path, &docs_dir, &pages_dir)?;
     let path = work.path.join("record/standards.json");
     let bytes = std::fs::read(&path).map_err(|error| {
@@ -158,6 +159,16 @@ fn snapshot(
         command.arg("--build-time").arg(build_time);
     }
     run(command, "conveyor snapshot")
+}
+
+/// Refuse a written pack that carries withheld text (#4599), with the check that stands before
+/// every other publish. `root` holds `scripts/`, `seed/` and the two reviewed lists.
+pub fn check_public_pack(root: &Path, data: &Path) -> Result<(), String> {
+    let mut command = Command::new(python());
+    command.arg("-I");
+    command.arg(root.join("scripts/ci/check-public-pack.py"));
+    command.arg("--data").arg(data);
+    run(command, "scripts/ci/check-public-pack.py")
 }
 
 /// Step 2: derive and stamp the record from the fresh rows and the shipped pages

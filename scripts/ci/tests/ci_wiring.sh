@@ -43,6 +43,10 @@ clean_env=(PATH="$PATH" HOME="$HOME")
 if [ -n "${RUSTUP_HOME:-}" ]; then clean_env+=("RUSTUP_HOME=$RUSTUP_HOME"); fi
 if [ -n "${CARGO_HOME:-}" ]; then clean_env+=("CARGO_HOME=$CARGO_HOME"); fi
 if [ -n "${RUSTUP_TOOLCHAIN:-}" ]; then clean_env+=("RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN"); fi
+# conveyor#4600: the Dockerfile's design-pack copy loops, run on a fixture tree.
+bash scripts/ci/tests/dockerfile_pack_copy.sh || fail=1
+# conveyor#4599: the publication rule's column guard, stored-pack check and publish paths.
+bash scripts/ci/tests/public_projection.sh || fail=1
 bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
 # #3261: the static currency check for the preflight reusable-workflow SHA pin.
 bash scripts/ci/tests/preflight_pin_currency.sh || fail=1

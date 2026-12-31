@@ -1,0 +1,871 @@
+{
+  "schema": "public-projection-lock/v1",
+  "structural_ids": [
+    "accepting_owner_user_id",
+    "action_owner_job_id",
+    "approval_id",
+    "approver_id",
+    "artifact_id",
+    "artifact_type_id",
+    "assessment_id",
+    "assessor_user_id",
+    "assignee_id",
+    "author_id",
+    "authorisation_approval_id",
+    "authorisation_review_id",
+    "benefit_id",
+    "benefit_owner_job_id",
+    "board_decision_id",
+    "board_id",
+    "cadence_id",
+    "capability_agent_id",
+    "capability_id",
+    "card_id",
+    "card_type_id",
+    "change_item_id",
+    "ci_run_id",
+    "contract_document_id",
+    "contract_id",
+    "control_id",
+    "conversation_id",
+    "deliverable_id",
+    "department_id",
+    "document_id",
+    "epic_id",
+    "feature_id",
+    "finding_id",
+    "from_artifact_id",
+    "industry_id",
+    "interrupted_card_id",
+    "interrupted_id",
+    "job_binding_id",
+    "job_id",
+    "list_id",
+    "model_id",
+    "node_id",
+    "obligation_id",
+    "owner_job_id",
+    "owner_user_id",
+    "parent_card_id",
+    "parent_document_id",
+    "parent_id",
+    "parent_project_id",
+    "parent_run_id",
+    "portfolio_id",
+    "postmortem_asset_id",
+    "procedure_id",
+    "process_agent_id",
+    "process_id",
+    "process_step_id",
+    "programme_id",
+    "project_id",
+    "project_type_id",
+    "prompt_id",
+    "proposal_document_id",
+    "raised_by_job_id",
+    "register_item_id",
+    "release_id",
+    "review_id",
+    "reviewer_id",
+    "run_id",
+    "runbook_procedure_id",
+    "step_id",
+    "stream_id",
+    "subject_id",
+    "superseded_by_id",
+    "supersedes_id",
+    "team_id",
+    "tenant_id",
+    "to_artifact_id",
+    "tranche_id",
+    "value_stream_id",
+    "work_package_id",
+    "workflow_id",
+    "workflow_step_id"
+  ],
+  "reviewed": {
+    "adm_profiles": [
+      "artifact_requirements",
+      "contract_kinds",
+      "key",
+      "name",
+      "phase_set"
+    ],
+    "agents": [
+      "allowed_actions",
+      "key",
+      "max_iterations",
+      "model_ref",
+      "params",
+      "prompt_ref",
+      "role",
+      "timeout_secs"
+    ],
+    "approval::approved_card_gate_meta_tx": [
+      "meta"
+    ],
+    "approval_decisions": [
+      "approver_name",
+      "decided_by_kind",
+      "decision",
+      "display_name AS approver_name",
+      "via"
+    ],
+    "approvals": [
+      "gate",
+      "kind",
+      "meta",
+      "requested_by",
+      "required_decisions"
+    ],
+    "architecture::active_architecture_board_problems_tx": [
+      "charter",
+      "commissioning_authority",
+      "decision_limits",
+      "key",
+      "kind",
+      "meeting_type_key",
+      "members",
+      "name"
+    ],
+    "architecture_artifacts": [
+      "artifact_kind",
+      "axis_a",
+      "axis_b",
+      "change_initiative",
+      "entries",
+      "meta",
+      "phase_code",
+      "plateau",
+      "purpose",
+      "scope",
+      "stakeholders",
+      "title",
+      "value"
+    ],
+    "architecture_board": [
+      "charter",
+      "commissioning_authority",
+      "decision_limits",
+      "key",
+      "kind",
+      "members",
+      "name"
+    ],
+    "architecture_contracts": [
+      "approved_by",
+      "body",
+      "enacting_actions",
+      "kind",
+      "links",
+      "meta",
+      "phase_code",
+      "requested_by",
+      "terminal_reason",
+      "title"
+    ],
+    "architecture_iterations": [
+      "artifact_type_key",
+      "focus",
+      "key AS artifact_type_key",
+      "key AS project_key",
+      "kind",
+      "project_key",
+      "title"
+    ],
+    "architecture_links": [
+      "kind"
+    ],
+    "architecture_maturity": [
+      "dimension",
+      "evidence",
+      "score",
+      "stage"
+    ],
+    "architecture_maturity_plan": [
+      "title"
+    ],
+    "architecture_phase_nodes": [
+      "evidence",
+      "phase_code",
+      "title"
+    ],
+    "architecture_reviews": [
+      "display_name AS reviewed_by_name",
+      "evidence",
+      "findings",
+      "level",
+      "outcome",
+      "reviewed_by",
+      "reviewed_by_name"
+    ],
+    "architecture_skills": [
+      "category",
+      "evidence",
+      "job_key",
+      "proficiency",
+      "role"
+    ],
+    "architecture_waivers": [
+      "cost_impact",
+      "display_name AS owner_name",
+      "owner_name",
+      "reason",
+      "risk_impact"
+    ],
+    "artifact_standard": [
+      "artifact_kind",
+      "key",
+      "mandatory",
+      "name",
+      "phase_code",
+      "plateau"
+    ],
+    "assets": [
+      "confidence",
+      "effort",
+      "impact",
+      "key",
+      "kind",
+      "links",
+      "meta",
+      "phase_code",
+      "reach",
+      "title"
+    ],
+    "benefit_dependencies": [
+      "benefit_key",
+      "depends_on_key",
+      "reference AS benefit_key",
+      "reference AS depends_on_key"
+    ],
+    "benefit_links": [
+      "capability_ref",
+      "kind",
+      "operational_outcome",
+      "output_ref",
+      "strategic_objective"
+    ],
+    "benefit_measurements": [
+      "actual_value",
+      "evidence",
+      "kind",
+      "method",
+      "target_value",
+      "unit"
+    ],
+    "benefit_profiles": [
+      "baseline",
+      "capabilities",
+      "category",
+      "cost",
+      "description",
+      "financial_value",
+      "kpis",
+      "measurement_method",
+      "objectives",
+      "observable_outcome",
+      "operational_area",
+      "preconditions",
+      "reference",
+      "risks",
+      "target"
+    ],
+    "benefit_transitions": [
+      "actual_value",
+      "actual_value AS baseline_value",
+      "actual_value AS post_value",
+      "baseline_value",
+      "evidence",
+      "post_value",
+      "readiness"
+    ],
+    "board_decisions": [
+      "approver_name",
+      "decided_by_kind",
+      "decision",
+      "decisions",
+      "display_name AS approver_name",
+      "gate",
+      "kind",
+      "meta",
+      "requested_by",
+      "required_decisions"
+    ],
+    "boards": [
+      "name"
+    ],
+    "business_capabilities": [
+      "code AS key",
+      "description",
+      "key",
+      "label AS name",
+      "meta",
+      "name"
+    ],
+    "by_card": [
+      "done",
+      "hide_completed",
+      "name",
+      "show_on_front",
+      "task_lists",
+      "tasks"
+    ],
+    "cadences": [
+      "kind",
+      "meta",
+      "period"
+    ],
+    "capabilities": [
+      "code",
+      "description",
+      "kind",
+      "label",
+      "meta"
+    ],
+    "card_types": [
+      "code",
+      "definition",
+      "label"
+    ],
+    "cards": [
+      "assignee_name",
+      "created_by",
+      "display_name",
+      "issue",
+      "name",
+      "plan",
+      "process_key",
+      "rework_key",
+      "rule",
+      "severity",
+      "unit_key"
+    ],
+    "catalogue": [
+      "code",
+      "kind",
+      "label",
+      "meta",
+      "sort"
+    ],
+    "comments": [
+      "author_name",
+      "display_name AS author_name"
+    ],
+    "compliance_assessments": [
+      "criteria",
+      "period_end",
+      "period_start"
+    ],
+    "compliance_capa_actions": [
+      "description",
+      "evidence",
+      "verified_by"
+    ],
+    "compliance_control_tests": [
+      "evidence_notes",
+      "evidence_ref",
+      "result",
+      "tested_by"
+    ],
+    "compliance_controls": [
+      "description",
+      "evidence",
+      "implementation_notes",
+      "test_frequency",
+      "title"
+    ],
+    "compliance_exceptions": [
+      "closed_by",
+      "closure_evidence",
+      "compensating_control",
+      "reason",
+      "requested_by",
+      "risk_level"
+    ],
+    "compliance_findings": [
+      "closed_by",
+      "closure_evidence",
+      "description",
+      "root_cause",
+      "severity",
+      "title"
+    ],
+    "compliance_obligations": [
+      "clause",
+      "framework",
+      "source_ref",
+      "statement",
+      "title"
+    ],
+    "delivery_units": [
+      "acceptance_command",
+      "ci_verdict",
+      "closure",
+      "deployed_digest",
+      "display_name",
+      "evidence",
+      "gate",
+      "gate_set",
+      "gates",
+      "issue_ref",
+      "key AS project_key",
+      "lane",
+      "live_check",
+      "merge_sha",
+      "pr_url",
+      "project_key",
+      "recorded_by",
+      "repo",
+      "requested_by",
+      "reviewer",
+      "step",
+      "steps"
+    ],
+    "demo_credits": [
+      "evidence"
+    ],
+    "documents": [
+      "category",
+      "kind",
+      "publishable",
+      "title",
+      "unit"
+    ],
+    "epics": [
+      "business_case",
+      "description",
+      "funded_cents",
+      "funding_state",
+      "horizon",
+      "key",
+      "meta",
+      "name"
+    ],
+    "features": [
+      "description",
+      "enabler_kind",
+      "key",
+      "meta",
+      "name"
+    ],
+    "governance_gates": [
+      "approved",
+      "decided",
+      "decided AS status",
+      "gate",
+      "refused",
+      "refused AS status",
+      "rejected",
+      "rejected AS status"
+    ],
+    "incidents": [
+      "key AS runbook_key",
+      "name",
+      "postmortem_title",
+      "runbook_key",
+      "runbook_title",
+      "service",
+      "severity",
+      "title AS postmortem_title",
+      "title AS runbook_title"
+    ],
+    "inference::usage_rows_for_bucket_tx": [
+      "bucket",
+      "cache_status AS hits",
+      "cache_status AS misses",
+      "cache_status AS unknown",
+      "cache_status AS writes",
+      "calls",
+      "department",
+      "hits",
+      "input_usd_per_1m AS row_cost",
+      "misses",
+      "model AS row_cost",
+      "name AS department",
+      "non_token_units",
+      "non_token_units AS units",
+      "output_usd_per_1m AS row_cost",
+      "param_TOOL_CALL_PRICE AS tool_cost_usd",
+      "param_bucket AS bucket",
+      "param_tool_bucket AS bucket",
+      "price_unit",
+      "price_unit AS unit",
+      "price_unit AS units",
+      "row_cost",
+      "row_cost AS cost_usd",
+      "row_cost AS priced_calls",
+      "row_cost AS unit",
+      "row_cost AS units",
+      "row_cost AS unpriced_calls",
+      "unit",
+      "unit AS non_token_units",
+      "unit AS price_unit",
+      "unit AS row_cost",
+      "units",
+      "unknown",
+      "usage_units AS non_token_units",
+      "usage_units AS row_cost",
+      "writes"
+    ],
+    "inference_by_caller": [
+      "caller_kind",
+      "calls"
+    ],
+    "inference_by_model": [
+      "cache_hits",
+      "cache_status AS cache_hits",
+      "calls",
+      "model"
+    ],
+    "inference_totals": [
+      "cache_status",
+      "cache_status AS cache_hit_calls",
+      "cache_status AS cache_miss_calls",
+      "cache_status AS cache_write_calls",
+      "cache_status AS unknown_cache_calls",
+      "calls",
+      "cost",
+      "input_usd_per_1m AS row_cost",
+      "model AS row_cost",
+      "outcome",
+      "outcome AS non_ok_calls",
+      "output_usd_per_1m AS row_cost",
+      "row_cost",
+      "row_cost AS cost_usd",
+      "row_cost AS unpriced_calls",
+      "unit AS row_cost",
+      "usage_units AS row_cost"
+    ],
+    "lessons": [
+      "evidence",
+      "finding_key",
+      "meta",
+      "source",
+      "statement"
+    ],
+    "lists": [
+      "color",
+      "kind",
+      "name",
+      "wip_limit"
+    ],
+    "nonfunctional_requirements": [
+      "description",
+      "key",
+      "measurement",
+      "meta",
+      "name",
+      "quality_attribute",
+      "target"
+    ],
+    "organisation::industries_list_tx": [
+      "key",
+      "meta",
+      "name"
+    ],
+    "organisation::job_placements_tx": [
+      "archetype",
+      "department_name",
+      "name AS department_name"
+    ],
+    "organisation::jobs_list_tx": [
+      "definition",
+      "family",
+      "job_key",
+      "meta",
+      "title"
+    ],
+    "organisation::organisation_json_tx": [
+      "executor_kind",
+      "meta",
+      "name",
+      "release_snapshot",
+      "withdrawn_reason"
+    ],
+    "people": [
+      "display_name",
+      "kind"
+    ],
+    "pi_confidence_votes": [
+      "meta",
+      "vote"
+    ],
+    "pi_objectives": [
+      "actual_value",
+      "key",
+      "meta",
+      "name",
+      "planned_value"
+    ],
+    "pi_risks": [
+      "description",
+      "key",
+      "meta",
+      "mitigation",
+      "roam"
+    ],
+    "plan_bindings": [
+      "key AS plan_key",
+      "plan_key",
+      "profile_key",
+      "reference AS profile_key"
+    ],
+    "procedures": [
+      "acceptance_criteria",
+      "definition_of_done",
+      "definition_of_ready",
+      "description",
+      "inspection",
+      "key",
+      "outputs",
+      "title"
+    ],
+    "process_steps": [
+      "action",
+      "actor",
+      "child_process_key",
+      "gate_kind",
+      "input_template",
+      "kind",
+      "max_attempts",
+      "on_result"
+    ],
+    "processes": [
+      "description",
+      "key",
+      "list_kind",
+      "outputs",
+      "title"
+    ],
+    "programme": [
+      "name",
+      "shared_config"
+    ],
+    "programme_baselines": [
+      "approved_by",
+      "approved_by_name",
+      "display_name AS approved_by_name",
+      "display_name AS taken_by_name",
+      "kind",
+      "snapshot",
+      "taken_by",
+      "taken_by_name"
+    ],
+    "programme_streams": [
+      "code",
+      "title"
+    ],
+    "project_baselines": [
+      "approved_by",
+      "approved_by_name",
+      "display_name AS approved_by_name",
+      "display_name AS taken_by_name",
+      "kind",
+      "snapshot",
+      "taken_by",
+      "taken_by_name"
+    ],
+    "project_dependencies": [
+      "from_project",
+      "kind",
+      "meta",
+      "to_project"
+    ],
+    "projects": [
+      "description",
+      "key",
+      "meta",
+      "name",
+      "phase_code",
+      "programme_stage",
+      "project_type_code",
+      "repo_url"
+    ],
+    "prompt_sections": [
+      "required",
+      "source_kind",
+      "template"
+    ],
+    "prompts": [
+      "key",
+      "title"
+    ],
+    "proof_certificates": [
+      "link",
+      "link_grade",
+      "spec_name",
+      "subject_type",
+      "theorem",
+      "trust",
+      "verdict"
+    ],
+    "provenance": [
+      "documents",
+      "source_commit AS unrecorded",
+      "source_commit AS with_source_commit",
+      "unrecorded",
+      "with_source_commit"
+    ],
+    "public_rows::scope_tx": [
+      "code AS type_code",
+      "dor AS published_text",
+      "feature AS published_text",
+      "in_plan",
+      "in_programme",
+      "issue AS published_text",
+      "key AS project_key",
+      "meta",
+      "name",
+      "name AS published_text",
+      "plan AS published_text",
+      "process_key AS published_text",
+      "project_key",
+      "project_status",
+      "published_text",
+      "rework_key AS published_text",
+      "rule AS published_text",
+      "severity AS published_text",
+      "story_action AS published_text",
+      "story_benefit AS published_text",
+      "story_persona AS published_text",
+      "test_row AS is_test",
+      "type_code",
+      "unit_key AS published_text"
+    ],
+    "public_rows::withheld_documents_tx": [
+      "body",
+      "category",
+      "category AS parent_category",
+      "meta",
+      "parent_category",
+      "title",
+      "unit"
+    ],
+    "register_items": [
+      "baseline_ref",
+      "body",
+      "category",
+      "code",
+      "expected_value",
+      "impact",
+      "impact_after",
+      "kind",
+      "lessons",
+      "links",
+      "meta",
+      "probability",
+      "probability_after",
+      "residual_note",
+      "resolution",
+      "response",
+      "response_category",
+      "severity",
+      "title"
+    ],
+    "run_steps": [
+      "action",
+      "scenario_keys"
+    ],
+    "runs": [
+      "error_class",
+      "scenario_keys"
+    ],
+    "schedules": [
+      "catch_up_policy",
+      "cron",
+      "enabled",
+      "kind",
+      "name",
+      "timezone"
+    ],
+    "secrets": [
+      "scope AS scopes",
+      "scopes"
+    ],
+    "specs": [
+      "dor",
+      "feature",
+      "story_action",
+      "story_benefit",
+      "story_persona"
+    ],
+    "stakeholder_profiles": [
+      "benefits",
+      "concerns",
+      "disbenefits",
+      "engagement_target",
+      "exposure",
+      "importance",
+      "influence",
+      "interest",
+      "name",
+      "sensitivities",
+      "support_level",
+      "support_trend"
+    ],
+    "strategic_themes": [
+      "description",
+      "key",
+      "meta",
+      "name"
+    ],
+    "teams": [
+      "key",
+      "meta",
+      "name"
+    ],
+    "tranche_reviews": [
+      "decision",
+      "display_name AS reviewer_name",
+      "evidence",
+      "reviewed_by",
+      "reviewer_name"
+    ],
+    "tranches": [
+      "authorisation_approval_approved",
+      "baseline_ref",
+      "entry_criteria",
+      "exit_criteria",
+      "gate AS authorisation_approval_approved",
+      "name",
+      "target AS authorisation_approval_approved"
+    ],
+    "value_stream_budgets": [
+      "amount_cents",
+      "label",
+      "meta"
+    ],
+    "value_streams": [
+      "key",
+      "meta",
+      "name"
+    ],
+    "wbs_dependencies": [
+      "from",
+      "from_node AS from",
+      "kind",
+      "meta",
+      "to",
+      "to_node AS to"
+    ],
+    "wbs_nodes": [
+      "acceptance",
+      "body",
+      "business_value",
+      "evidence",
+      "job_size",
+      "kind",
+      "risk_reduction",
+      "time_criticality",
+      "title"
+    ],
+    "work_package_spec::get_tx": [
+      "dor",
+      "feature",
+      "story_action",
+      "story_benefit",
+      "story_persona"
+    ]
+  }
+}

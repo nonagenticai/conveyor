@@ -438,8 +438,29 @@ async fn pages_csv_and_manifest_share_the_json_redaction_and_programme_filter() 
         "a fixture project is not in the programme: {}",
         view.programme_csv
     );
-    assert!(view.pages.contains_key(&shown));
-    assert!(!view.pages.contains_key(&hidden));
+    let live_page = async |id: Uuid| {
+        conveyor_pack::live::output_page_html(
+            &db.runtime,
+            conveyor_domain::TenantId::from_uuid(tenant).expect("tenant id"),
+            id,
+            "0123456789abcdef0123456789abcdef01234567",
+            Some(&view.generated_at),
+        )
+        .await
+        .expect("the live page read")
+    };
+    assert_eq!(
+        live_page(shown).await.as_ref(),
+        Some(&page),
+        "the page rendered on request is the published page"
+    );
+    assert_eq!(
+        live_page(hidden).await,
+        None,
+        "a fixture's output has no page"
+    );
+    assert!(view.shown.documents.iter().any(|(id, _)| *id == shown));
+    assert!(!view.shown.documents.iter().any(|(id, _)| *id == hidden));
 
     // The manifest hashes every published file and names the registry's provenance.
     let manifest = read_value(&data.join("manifest.json"));
