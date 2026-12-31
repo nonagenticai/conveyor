@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>2013-THE-RESEARCHER-TOOL-SCHEMAS — Evidence · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="638ba245a5e93df696e936a130c01c043076adcb75bc0be9e56a3c089b60e9eb" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c534-21bc-7698-973a-4be8a9880fdc" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>638ba245a5e93df696e936a130c01c043076adcb75bc0be9e56a3c089b60e9eb</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c534-21bc-7698-973a-4be8a9880fdc</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Evidence — 2013-THE-RESEARCHER-TOOL-SCHEMAS</h1>
+<h2>Claim</h2>
+<p>All seven researcher tools carry their registered action's closed input schema.</p>
+<h2>Evidence</h2>
+<table><thead><tr><th>Scenario</th><th>Behaviour</th><th>Test</th></tr></thead><tbody>
+<tr><td><code>TOOLSCHEMA.1</code></td><td>every researcher tool carries its registered action's input schema</td><td><code>crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas</code></td></tr>
+<tr><td><code>TOOLSCHEMA.2</code></td><td>the seven schemas are closed objects</td><td><code>crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas</code></td></tr>
+<tr><td><code>TOOLSCHEMA.3</code></td><td>a tool name outside the seven is refused before dispatch</td><td><code>crates/actions/tests/blog_evidence.rs::executor_refuses_a_tool_outside_the_research_surface</code></td></tr>
+<tr><td><code>TOOLSCHEMA.4</code></td><td>the actions deserialize the same shared input structs</td><td><code>crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas</code></td></tr>
+<tr><td><code>BOARDREPAIR.1</code></td><td>a charter replay on a derived uppercase key heals the missing board</td><td><code>crates/actions/tests/development_project.rs::charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key</code></td></tr>
+</tbody></table>
+<p>CI run 52672690626 succeeded at <code>ccadabac0b9fcf760b311d175358786bdd0d6c0a</code> and executed both <code>blog_evidence</code> tests. PR #2288 cites run 48809767497 at 9bb428cb1dd250e3e9770883c8efcb8a0bab6af7. Both blog_evidence tests passed in it, but the run as a whole concluded "failure" because its pr-contract job failed.</p>
+<h2>Verification</h2>
+<p><code>bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh &lt;id&gt;</code> passes a scenario only when a recorded CI run executed its Rust test on the current files. It runs no Rust test itself.</p>
+<h2>Links</h2>
+<p>Issue #2013; PR #2288; issue #4583.</p>
+<h2>Gap</h2>
+<p>TOOLSCHEMA.3, TOOLSCHEMA.4 and BOARDREPAIR.1 rest on Rust tests added by the #4583 pull request. They are not proved until a CI run at its merge commit is recorded. The project has no work packages, because it has no board.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>#2013 the researcher tool schemas are the actions closed schemas · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

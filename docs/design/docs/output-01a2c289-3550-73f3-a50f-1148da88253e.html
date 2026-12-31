@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Artifact — M5V Video editing studio — the multi-track NLE · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact" data-provenance-version="1" data-provenance-hash="9bdb891626d2a1d67df3cb5cb2ca7aea02ca9b7619e6a3e7d00621652d7a4098" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c289-677b-78bf-963a-b1eb67e217fa" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-artifact</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9bdb891626d2a1d67df3cb5cb2ca7aea02ca9b7619e6a3e7d00621652d7a4098</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c289-677b-78bf-963a-b1eb67e217fa</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture artefact — M5V Video editing studio — the multi-track NLE</h1>
+<h2>Metadata</h2>
+<ul>
+<li>Project <code>M5V</code> (<code>01a27f47-22d3-7b9d-a733-ef2cc91a9149</code>) — Video editing studio — the multi-track NLE. ADM phase <code>g</code>, tranche 1, status <code>active</code>.</li>
+<li>Architecture artefacts recorded: 7.
+<ul>
+<li><code>01a2c253-7671-711d-b790-583dc21ed2b3</code> 'M5V — driver goal objective' — type driver_goal_objective (01a1f2c1-1406-747c-a7e8-b30353a58eaf), kind catalog, phase a, plateau psa, status approved, document <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+<li><code>01a2c253-86ed-7070-94d9-3f230d59d9d7</code> 'M5V — requirements catalog' — type requirements_catalog (01a1f2c1-1421-7aa2-9f15-39948d9a84ab), kind catalog, phase a, plateau psa, status approved, document <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+<li><code>01a2c253-9b62-7ee7-bb08-72b7a5f0308c</code> 'M5V — solution concept' — type solution_concept (01a1f2c1-143c-73a5-8820-83771e8602ca), kind diagram, phase a, plateau psa, status approved, document <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+<li><code>01a2c253-ab02-7b7a-ba74-cca5f030cc76</code> 'M5V — stakeholder map' — type stakeholder_map (01a1f2c1-13ea-7764-afc8-4f6322e0ad3e), kind matrix, phase a, plateau psa, status approved, document <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+<li><code>01a2c253-5385-7c3c-93b1-0f07f2ea8771</code> 'M5V — business capability map' — type business_capability_map (01a1f2c1-1456-7505-bb5b-5b8656aa8a1b), kind diagram, phase b, plateau hld, status approved, document <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+<li><code>01a2c253-6480-7ab7-83d2-d40dbc0ef19c</code> 'M5V — data entity catalog' — type data_entity_catalog (01a1f2c1-1470-71d6-a5a8-2e7d0d615178), kind catalog, phase c, plateau hld, status approved, document <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+<li><code>01a2c253-bad1-7a29-8ab9-3c51abcb6fef</code> 'M5V — technology standards' — type technology_standards (01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2), kind catalog, phase d, plateau hld, status approved, document <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+</ul>
+</li>
+</ul>
+<h2>Entries</h2>
+<ul>
+<li><code>01a2c253-7671-711d-b790-583dc21ed2b3</code> 'M5V — driver goal objective': 6 entry/entries
+<ul>
+<li>axis_a <code>DR-01</code> axis_b ``: {"kind": "driver", "source": "benefit_profile/01a2c1a5-6324-7d2e-baa6-fc58b5327d60.description", "statement": "Video editing studio \u2014 the multi-track NLE"}</li>
+<li>axis_a <code>GO-01</code> axis_b ``: {"kind": "goal", "source": "benefit_profile/01a2c1a5-6324-7d2e-baa6-fc58b5327d60.objectives", "statement": "deliver the Content production capability (C-12) and</li>
+<li>axis_a <code>OB-01</code> axis_b ``: {"kind": "objective", "source": "benefit_profile/01a2c1a5-6324-7d2e-baa6-fc58b5327d60.observable_outcome", "statement": "Video editing studio \u2014 the multi-t</li>
+<li>axis_a <code>DR-02</code> axis_b ``: {"kind": "driver", "source": "project/01a27f47-22d3-7b9d-a733-ef2cc91a9149.description", "statement": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5V-vi</li>
+<li>axis_a <code>GO-90</code> axis_b ``: {"kind": "goal", "source": "project/01a27f47-22d3-7b9d-a733-ef2cc91a9149.meta.gate", "statement": "the M5V design adopted; the multi-track NLE build green befor</li>
+<li>... and 1 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c253-86ed-7070-94d9-3f230d59d9d7</code> 'M5V — requirements catalog': 25 entry/entries
+<ul>
+<li>axis_a <code>WP-01</code> axis_b ``: {"acceptance": [], "source": "wbs_node/01a2c1ac-0bd0-7c68-9a8f-730675ff1ee1", "status": "open", "title": "M5V \u2014 architecture contract and scope baseline"}</li>
+<li>axis_a <code>WP-02</code> axis_b ``: {"acceptance": [], "source": "wbs_node/01a2c1ab-f41e-783a-9f97-9542cf2f57a1", "status": "open", "title": "M5V \u2014 Video/render deferred (CON-01)"}</li>
+<li>axis_a <code>WP-03</code> axis_b ``: {"acceptance": [], "source": "wbs_node/01a2c1ac-20c9-7a96-9e0b-04f49a14d5ab", "status": "open", "title": "M5V \u2014 Every model call ledgered and budgeted (RQ-</li>
+<li>axis_a <code>DEL-01</code> axis_b ``: {"acceptance": [], "source": "wbs_node/01a2c1ab-ddc2-72e4-9a27-a72ed4e6d9f0", "status": "open", "title": "M5V \u2014 Video editing studio \u2014 the multi-track</li>
+<li>axis_a <code>KPI-01</code> axis_b ``: {"kpi": "A3-plan work packages accepted in the live record (target 3)", "source": "benefit_profile/01a2c1a5-6324-7d2e-baa6-fc58b5327d60.kpis", "target": {"compa</li>
+<li>... and 20 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c253-9b62-7ee7-bb08-72b7a5f0308c</code> 'M5V — solution concept': 7 entry/entries
+<ul>
+<li>axis_a <code>DEL-01</code> axis_b ``: {"kind": "deliverable", "name": "M5V \u2014 Video editing studio \u2014 the multi-track NLE: declared outputs and accepted evidence", "source": "wbs_node/01a2c1</li>
+<li>axis_a <code>CAP-01</code> axis_b ``: {"kind": "capability", "name": "C-12 \u2014 Content production", "source": "benefit_profile/01a2c1a5-6324-7d2e-baa6-fc58b5327d60.capabilities"}</li>
+<li>axis_a <code>CAP-02</code> axis_b ``: {"kind": "capability", "name": "the conveyor programme record (plan spine, WBS, baselines, closure review)", "source": "benefit_profile/01a2c1a5-6324-7d2e-baa6-</li>
+<li>axis_a <code>OUTCOME</code> axis_b ``: {"kind": "outcome", "source": "benefit_profile/01a2c1a5-6324-7d2e-baa6-fc58b5327d60.observable_outcome", "statement": "Video editing studio \u2014 the multi-tra</li>
+<li>axis_a <code>CON-01</code> axis_b ``: {"kind": "delivery_contract", "source": "architecture_contract/01a2c219-4095-7428-8804-5f07a5c3eca8", "status": "live", "title": "Delivery contract \u2014 M5V \</li>
+<li>... and 2 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c253-ab02-7b7a-ba74-cca5f030cc76</code> 'M5V — stakeholder map': 5 entry/entries
+<ul>
+<li>axis_a <code>solution-architect</code> axis_b <code>delivers</code>: {"role": "owner", "source": "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md front-matter"}</li>
+<li>axis_a <code>SRO</code> axis_b <code>reviews</code>: {"role": "reviewer", "source": "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md front-matter"}</li>
+<li>axis_a <code>bcm</code> axis_b <code>owns the benefit</code>: {"name": "Business Change Manager", "role": "benefit_owner", "source": "benefit_profile/01a2c1a5-6324-7d2e-baa6-fc58b5327d60.benefit_owner_job_id"}</li>
+<li>axis_a <code>programme-manager</code> axis_b <code>owns the register</code>: {"role": "programme_manager", "source": "register rows meta.owner"}</li>
+<li>axis_a <code>Architecture Board</code> axis_b <code>governs</code>: {"role": "architecture_board", "source": "architecture.board_decisions"}</li>
+</ul>
+</li>
+<li><code>01a2c253-5385-7c3c-93b1-0f07f2ea8771</code> 'M5V — business capability map': 4 entry/entries
+<ul>
+<li>axis_a <code>C-01</code> axis_b ``: {"capability": "C-12 \u2014 Content production", "source": "benefit_profile/01a2c1a5-6324-7d2e-baa6-fc58b5327d60.capabilities"}</li>
+<li>axis_a <code>C-02</code> axis_b ``: {"capability": "the conveyor programme record (plan spine, WBS, baselines, closure review)", "source": "benefit_profile/01a2c1a5-6324-7d2e-baa6-fc58b5327d60.cap</li>
+<li>axis_a <code>AREA</code> axis_b ``: {"operational_area": "the conveyor programme", "source": "benefit_profile/01a2c1a5-6324-7d2e-baa6-fc58b5327d60.operational_area"}</li>
+<li>axis_a <code>DEL-01</code> axis_b ``: {"deliverable": "M5V \u2014 Video editing studio \u2014 the multi-track NLE: declared outputs and accepted evidence", "source": "wbs_node/01a2c1ab-ddc2-72e4-9a2</li>
+</ul>
+</li>
+<li><code>01a2c253-6480-7ab7-83d2-d40dbc0ef19c</code> 'M5V — data entity catalog': 9 entry/entries
+<ul>
+<li>axis_a <code>project</code> axis_b ``: {"rows": 1, "source": "live snapshot 2026-12-29 (project 01a27f47-22d3-7b9d-a733-ef2cc91a9149)"}</li>
+<li>axis_a <code>wbs_node</code> axis_b ``: {"rows": 17, "source": "live snapshot 2026-12-29 (project 01a27f47-22d3-7b9d-a733-ef2cc91a9149)"}</li>
+<li>axis_a <code>architecture_contract</code> axis_b ``: {"rows": 2, "source": "live snapshot 2026-12-29 (project 01a27f47-22d3-7b9d-a733-ef2cc91a9149)"}</li>
+<li>axis_a <code>document</code> axis_b ``: {"rows": 6, "source": "live snapshot 2026-12-29 (project 01a27f47-22d3-7b9d-a733-ef2cc91a9149)"}</li>
+<li>axis_a <code>project_baseline</code> axis_b ``: {"rows": 3, "source": "live snapshot 2026-12-29 (project 01a27f47-22d3-7b9d-a733-ef2cc91a9149)"}</li>
+<li>... and 4 further entries.</li>
+</ul>
+</li>
+<li><code>01a2c253-bad1-7a29-8ab9-3c51abcb6fef</code> 'M5V — technology standards': 20 entry/entries
+<ul>
+<li>axis_a <code>TS-01</code> axis_b ``: {"category": "language-toolchain", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-01", "standard": "Rust toolchain</li>
+<li>axis_a <code>TS-02</code> axis_b ``: {"category": "server-runtime", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-02", "standard": "Axum on Tokio", "st</li>
+<li>axis_a <code>TS-03</code> axis_b ``: {"category": "database", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-03", "standard": "PostgreSQL 19 with pgvect</li>
+<li>axis_a <code>TS-04</code> axis_b ``: {"category": "pooling", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-04", "standard": "PgBouncer v1.26.1-p0 trans</li>
+<li>axis_a <code>TS-05</code> axis_b ``: {"category": "event-bus", "source": "programme technology standards catalogue 01a2ab4c-9ce5-7501-9dc7-897e0bf13680 TS-05", "standard": "Redis 8.10.1-alpine nudg</li>
+<li>... and 15 further entries.</li>
+</ul>
+</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li><code>01a2c253-ab02-7b7a-ba74-cca5f030cc76</code> -&gt; <code>01a2c253-86ed-7070-94d9-3f230d59d9d7</code> (dependency)</li>
+<li><code>01a2c253-5385-7c3c-93b1-0f07f2ea8771</code> -&gt; <code>01a2c253-9b62-7ee7-bb08-72b7a5f0308c</code> (derivation)</li>
+<li><code>01a2c253-6480-7ab7-83d2-d40dbc0ef19c</code> -&gt; <code>01a2c253-5385-7c3c-93b1-0f07f2ea8771</code> (derivation)</li>
+<li><code>01a2c253-7671-711d-b790-583dc21ed2b3</code> -&gt; <code>01a2c253-86ed-7070-94d9-3f230d59d9d7</code> (derivation)</li>
+<li><code>01a2c253-86ed-7070-94d9-3f230d59d9d7</code> -&gt; <code>01a2c253-9b62-7ee7-bb08-72b7a5f0308c</code> (derivation)</li>
+<li><code>01a2c253-9b62-7ee7-bb08-72b7a5f0308c</code> -&gt; <code>01a2c253-5385-7c3c-93b1-0f07f2ea8771</code> (derivation)</li>
+<li><code>01a2c253-bad1-7a29-8ab9-3c51abcb6fef</code> -&gt; <code>01a2c253-6480-7ab7-83d2-d40dbc0ef19c</code> (derivation)</li>
+<li><code>01a2c253-9b62-7ee7-bb08-72b7a5f0308c</code> -&gt; <code>01a2c253-86ed-7070-94d9-3f230d59d9d7</code> (realization)</li>
+</ul>
+<h2>Document</h2>
+<ul>
+<li><code>01a2c253-24ec-7125-877d-0f68ed14ee61</code> (architecture-artifact-instance, published 2026-12-29T15:02:48.184642+00:00): 'Architecture artefacts — M5V — Video editing studio — the multi-track NLE'</li>
+<li>artefact <code>01a2c253-7671-711d-b790-583dc21ed2b3</code> document_id <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+<li>artefact <code>01a2c253-86ed-7070-94d9-3f230d59d9d7</code> document_id <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+<li>artefact <code>01a2c253-9b62-7ee7-bb08-72b7a5f0308c</code> document_id <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+<li>artefact <code>01a2c253-ab02-7b7a-ba74-cca5f030cc76</code> document_id <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+<li>artefact <code>01a2c253-5385-7c3c-93b1-0f07f2ea8771</code> document_id <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+<li>artefact <code>01a2c253-6480-7ab7-83d2-d40dbc0ef19c</code> document_id <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+<li>artefact <code>01a2c253-bad1-7a29-8ab9-3c51abcb6fef</code> document_id <code>01a2c253-24ec-7125-877d-0f68ed14ee61</code></li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Video editing studio — the multi-track NLE · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

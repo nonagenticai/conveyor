@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — M5A Content creation · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="5dd22e595c7b17abe7b0a84ba5e10cb6761de64ebf7c2b3fc56b4d37640e1366" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c287-d949-79d4-98ee-72ea388d6788" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5dd22e595c7b17abe7b0a84ba5e10cb6761de64ebf7c2b3fc56b4d37640e1366</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c287-d949-79d4-98ee-72ea388d6788</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Architecture and analysis pack — M5A Content creation</h1>
+<h2>Current state</h2>
+<ul>
+<li>Project <code>M5A</code> (<code>01a27f47-2d6d-7559-8c0e-9a1de884cc11</code>), status <code>active</code>, tranche 2, ADM phase a, capability <code>C-12</code> Content production.</li>
+<li>Description: Delivery project (plan: docs/plans/merqi/M0/briefs/M5A-content-creation.md).</li>
+<li>Architecture artefacts on record: 4; contracts: 2; WBS nodes: 17.
+<ul>
+<li><code>01a2c252-93e6-7317-bad7-defd90211692</code> 'M5A — driver goal objective' — catalog, phase a, status approved</li>
+<li><code>01a2c252-a9c1-7f26-85a9-78ac66c1199b</code> 'M5A — requirements catalog' — catalog, phase a, status approved</li>
+<li><code>01a2c252-c1bc-70eb-8ca1-8c80359902b6</code> 'M5A — solution concept' — diagram, phase a, status approved</li>
+<li><code>01a2c252-d286-7d8f-968c-e32cf09f8a68</code> 'M5A — stakeholder map' — matrix, phase a, status approved</li>
+</ul>
+</li>
+</ul>
+<h2>Options considered</h2>
+<p>the record names no recorded competing option for this project; the decision is the delivered scope and its gates</p>
+<h2>Risks</h2>
+<ul>
+<li><code>01a2c248-7071-71bb-bfb2-7392ad2535dd</code> M5A rework receipt is red (17 failure(s)) and the mandatory architecture artefacts are open (status open): The committed rework receipt docs/evidence/rework/M5A.json is red (21 checks, 17 failures; first: M5A.1 (P0): exit 1: M5A.1 crates/actions/tests/registry.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A). Mandatory artefacts: missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeh</li>
+</ul>
+<h2>Dependency map</h2>
+<ul>
+<li>meta.depends_on: needs M1, needs M2</li>
+<li>edge: M2 blocks M5A (status open)</li>
+<li>edge: M1 blocks M5A (status open)</li>
+<li>edge: M5A blocks M7 (status open)</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content creation · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

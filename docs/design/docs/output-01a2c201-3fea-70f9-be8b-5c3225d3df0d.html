@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure Review — As-is audit of the merqi applications · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="787e5d0e0b52e19e2c1011bbfaa930807b27cb3c413f758f9edf47b67303e818" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-6097-74d7-aa21-42b6ca9ea63c" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>787e5d0e0b52e19e2c1011bbfaa930807b27cb3c413f758f9edf47b67303e818</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-6097-74d7-aa21-42b6ca9ea63c</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — M1 As-is audit of the merqi applications</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate: the inventory, dispositions, drops and baselines are published and adopted at the tranche-14 review. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check</p>
+<p>Live project row <code>01a27f47-2602-7981-b486-7645cf21b7e0</code>: status <code>active</code>, measured_status <code>built</code>, tranche 1, phase a.</p>
+<p><code>acceptance/programme/M1.toml</code> binds gate_checks M1-project, M1-review, M1-waivers, M1-inventory (4 checks):</p>
+<table><thead><tr><th>Check</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>M1-project</code></td><td>M1's live project row records the measured snapshot status (active; reopened by the 2026-12-27 record reset)</td></tr>
+<tr><td><code>M1-review</code></td><td>the Phase-G review cites a published standing delegation</td></tr>
+<tr><td><code>M1-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td></tr>
+<tr><td><code>M1-inventory</code></td><td>docs/plans/merqi/M1/capability-inventory.md and its disposition, drop, duplication, procedure and baseline registers are published with rows</td></tr>
+</tbody></table>
+<p>The receipt <code>docs/evidence/rework/M1.json</code> records verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:57:00.634934+00:00): 2 pass, 6 fail.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Project row <code>01a27f47-2602-7981-b486-7645cf21b7e0</code> (key <code>M1</code>), status <code>active</code>, version 5.</li>
+<li>Baselines: scope <code>01a2c1ca-efcb-76a4-8b1b-4815765c7efa</code> (approved by conveyor-approver at 2026-12-29T12:33:51.523047+00:00); schedule <code>01a2c1cb-11c3-700c-b289-5213277cc3c3</code> (approved by conveyor-approver at 2026-12-29T12:34:00.222636+00:00); cost <code>01a2c1cb-352a-72cd-a8ac-2e5f341e23f3</code> (approved by conveyor-approver at 2026-12-29T12:34:09.180173+00:00).</li>
+<li>Contracts: statement_of_architecture_work <code>01a2b65b-8ff9-7631-a5fc-2d7742c3339d</code> (draft).</li>
+<li>Phase-G reviews: no Phase-G compliance review is recorded.</li>
+<li>WBS: 1 deliverable, 11 phase, 2 work_package.</li>
+<li>Published outputs: 0 documents across 0 categories.</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/M1.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/M1.json</code> (verdict red).</li>
+</ul>
+<h2>Open items</h2>
+<ul>
+<li>audit gap <code>mandatory_artefacts</code> (P1): missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map</li>
+<li>audit gap <code>project_in_unauthorised_tranche</code> (P1): project is active in tranche 1 whose state is 'planned'</li>
+<li>audit gap <code>project_started_before_prerequisite_done</code> (P1): project is active: needs prerequisite M0 is not FULLY DONE (status 'active')</li>
+<li>audit gap <code>unpublished_declared_output</code> (P1): declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, inception-analysis, project-baseline, project-brief, project-registers,</li>
+<li>audit gap <code>project_decision_record</code> (P2): no approved decision row names this project and no decision_record determination is recorded</li>
+<li>standards finding <code>std-pmp-change-control-m1</code> (P0, category change-control): missing Change requests, Impact, Decisions</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1a9-2875-774d-a98e-e47f300e7d37</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-delivery-work-package-spec-01a2c1a9-3ddd-70db-97fb-e54f0fd817a8</code> (P1, category work-package-spec): missing User story, Acceptance criteria, Definition of ready, Definition of done</li>
+<li>standards finding <code>std-pmp-closure-review-m1</code> (P1, category closure-review): missing Outcome vs acceptance, Evidence, Open items, Decision</li>
+<li>standards finding <code>std-pmp-project-registers-m1</code> (P1, category project-registers): missing Risks, Issues, Assumptions, Dependencies, Benefits, Changes</li>
+<li>standards finding <code>std-safe-epic-m1</code> (P1, category epic): missing Epic, Features, Enablers, WSJF</li>
+<li>standards finding <code>std-togaf-delivery-contract-m1</code> (P1, category delivery-contract): missing Commitments, Compliance method, Approval</li>
+<li>standards finding <code>std-delivery-acceptance-criteria-m1</code> (P2, category acceptance-criteria): missing Scenarios, Verify commands, Results, Status</li>
+<li>standards finding <code>std-delivery-definition-of-done-m1</code> (P2, category definition-of-done): missing Acceptance criteria, Evidence at completion, Repo gate, Merge and closure</li>
+<li>standards finding <code>std-delivery-definition-of-ready-m1</code> (P2, category definition-of-ready): missing Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies</li>
+<li>standards finding <code>std-delivery-user-stories-m1</code> (P2, category user-stories): missing Personas, Stories, Scenarios, Verify</li>
+<li>standards finding <code>std-togaf-architecture-artifact-m1</code> (P2, category architecture-artifact): missing Metadata, Entries, Document</li>
+<li>standards finding <code>std-togaf-compliance-review-m1</code> (P2, category compliance-review): missing Relationship, Findings, Decision</li>
+<li>standards finding <code>std-togaf-phase-b-m1-b</code> (P2, category phase-b): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-c-m1-c</code> (P2, category phase-c): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-d-m1-d</code> (P2, category phase-d): missing Contract and gate</li>
+<li>WBS work_package <code>01a2c1a9-47d6-7ede-9e38-954be34846d8</code> (open): M1 — architecture contract and scope baseline</li>
+<li>WBS deliverable <code>01a2c1a9-1dcc-7a90-b9b6-fb681c0d1621</code> (open): M1 — As-is audit of the merqi applications: declared outputs and accepted evidence</li>
+<li>WBS work_package <code>01a2c1a9-3316-7870-ac78-07af85dffa9f</code> (open): M1 — Benefit profile six field groups (RQ-03)</li>
+</ul>
+<h2>Decision</h2>
+<p>hold — the project row is <code>active</code> and the snapshot records 5 audit gap(s) (P1 4, P2 1) and 16 standards finding(s) (P0 1, P1 6, P2 9). The closure gate has not been approved and the project has not closed; the review recommends the project stays <code>active</code> until the open items are discharged.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>As-is audit of the merqi applications · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

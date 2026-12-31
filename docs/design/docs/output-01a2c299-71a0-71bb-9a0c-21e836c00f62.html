@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Candidate Solutions — T15 Tool authoring and BYO (Phase E) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="candidate-solutions" data-provenance-version="1" data-provenance-hash="ce2d23467309a13fd3e89d526eec497872ff72e81c12e6791b76ae24ccb4afcb" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c299-9db8-7b6a-8030-95cd61a8b0de" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>candidate-solutions</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ce2d23467309a13fd3e89d526eec497872ff72e81c12e6791b76ae24ccb4afcb</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c299-9db8-7b6a-8030-95cd61a8b0de</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Candidate Solutions Catalog — T15 Tool authoring and BYO (Phase E)</h1>
+<h2>Candidates</h2>
+<ul>
+<li><strong>OPT-01 Reuse approval_policy keyed tools.publish.</strong> The publication gate is an approval_policy row keyed tools.publish; absent row requires a person, self-approval forbidden, a tenant row waives with an audit. Capabilities: Publication governance. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Criteria: one record: pass — no second policy table; human-default: pass — publication_waits_for_a_human_by_default; configurable: pass — a_tenant_policy_changes_the_publication_gate_without_a_code_change. Sources: architecture-design 01a2757d-4154-7159-8f6f-230b5a506bd1 (D1, D6a), requirements_catalog 01a22c6c-7501-78e5-9da6-73bf01468071 R-T15-5.</li>
+<li><strong>OPT-02 Drafts as governed_asset(kind='tool_draft').</strong> Drafts extend governed_asset with kind tool_draft; publish writes toolkit and tools atomically; a draft is not a published toolkit. Capabilities: Tool authoring front door. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Criteria: one record: pass — extends the existing draft lifecycle; atomic: pass — publication writes toolkit@version and tools. Sources: architecture-design 01a2757d-4154-7159-8f6f-230b5a506bd1 (D2), data_entity_catalog 01a22c6d-0e34-7980-b980-bb2ae105ff6e.</li>
+<li><strong>OPT-03 Binding-scoped MCP discovery.</strong> toolkits.import_mcp discovers a streamable-HTTP endpoint and persists only the bound operations, pinned by source_hash; unbound tools invisible; drift is a new import plus kata. Capabilities: Tool authoring front door, Call and audit. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Criteria: bound-subset: pass — only_the_bound_subset_is_callable_and_each_call_is_audited; no-url: pass — a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped. Sources: architecture-design 01a2757d-4154-7159-8f6f-230b5a506bd1 (D3), requirements_catalog 01a22c6c-7501-78e5-9da6-73bf01468071 R-T15-3.</li>
+<li><strong>OPT-04 Tenant binding narrowed by job, tenant and operation ceilings.</strong> tool_bindings.create writes scope job or tenant; the broker resolves job then tenant and the lower ceiling wins; no field raises it; one grant, one-row revocation. Capabilities: Binding and ceiling. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Criteria: ceiling: pass — the_publishing_job_cannot_widen_its_own_effect_ceiling; narrow: pass — the_ceiling_narrows_and_the_version_conflicts. Sources: architecture-design 01a2757d-4154-7159-8f6f-230b5a506bd1 (D4), requirements_catalog 01a22c6c-7501-78e5-9da6-73bf01468071 R-T15-4.</li>
+<li><strong>OPT-05 Promotion via kata or development request.</strong> toolkits.promote opens a kata/development request and stamps platform_version on the reviewed path; it is never an admin toggle. Capabilities: Promotion path. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Criteria: not-toggle: pass — promotion_is_not_an_admin_toggle; versioned: pass — a_promotion_stamps_the_platform_version (@verify=TOOL.9). Sources: architecture-design 01a2757d-4154-7159-8f6f-230b5a506bd1 (D5, D7), requirements_catalog 01a22c6c-7501-78e5-9da6-73bf01468071 R-T15-6.</li>
+<li><strong>OPT-06 Reuse ingest.rs, rmcp client-only, and the four-rank Effect.</strong> Reuse the ingest.rs OpenAPI parser, rmcp 3.9.0 as a client only, and the four-rank Effect (read &lt; write &lt; spend &lt; destructive) shared with actions. Capabilities: Credential sealing, Binding and ceiling. Work package: WBS deliverable 01a22c70-2ca4-79cb-81c4-30c10c3962ba. Criteria: parse-or-refuse: pass — openapi31.rs::an_openapi31_typed_ref_is_refused; client-only: pass — no second MCP server; effect: pass — the same rank as an action. Sources: architecture-design 01a2757d-4154-7159-8f6f-230b5a506bd1 (D6, D8), technology_standards 01a22c6d-405c-710e-8a30-4fa5a9e2d864.</li>
+</ul>
+<h2>Criteria</h2>
+<ul>
+<li>a tool generated from a spec is published and called by a job (OpenAPI 3.1 parse-or-refuse)</li>
+<li>publication approval defaults to a human and is tenant-configurable</li>
+<li>a BYO MCP server is bound, narrowed and audited</li>
+<li>a tenant cannot exceed its effect ceiling</li>
+<li>publication refuses an unbounded draft and defaults the class to read; a destructive tool needs a named approver</li>
+<li>promotion is not an admin toggle; a 3.1 document parses or is refused with a typed error</li>
+<li>a passing recorded-replay contract test is required for publication (#3139)</li>
+</ul>
+<h2>Options rejected</h2>
+<ul>
+<li><strong>OPT-REJ-01 A second toolkit policy table.</strong> A dedicated toolkit publication policy table — rejected: P1 one record per fact; approval_policy is extended with approver kind, count and expiry (D6a). Source: architecture-design 01a2757d-4154-7159-8f6f-230b5a506bd1 (D6a).</li>
+<li><strong>OPT-REJ-02 Proxy the full remote MCP tool list.</strong> Expose every remote MCP operation and filter at call time — rejected: the unbound subset would be visible; only the bound subset is persisted and pinned by source_hash (D3). Source: architecture-design 01a2757d-4154-7159-8f6f-230b5a506bd1 (D3).</li>
+<li><strong>OPT-REJ-03 Per-job clones of a tenant binding.</strong> Clone a tenant binding per job — rejected: one grant and one-row revocation is kept by a tenant binding resolved after the job binding (D4). Source: architecture-design 01a2757d-4154-7159-8f6f-230b5a506bd1 (D4).</li>
+<li><strong>OPT-REJ-04 An admin toggle for platform promotion.</strong> An admin copy/toggle stamps a platform version — rejected: promotion opens a kata/development request and the platform version is reviewed; never a toggle (D5, D7). Source: architecture-design 01a2757d-4154-7159-8f6f-230b5a506bd1 (D5, D7).</li>
+<li><strong>OPT-REJ-05 A three-rank effect scale with spend as a budget tag.</strong> A separate three-rank tool effect scale — rejected: would change a built enum and lose the ordering that stops a write ceiling permitting spend (D6). Source: architecture-design 01a2757d-4154-7159-8f6f-230b5a506bd1 (D6).</li>
+<li><strong>OPT-REJ-06 The agent platform's MCP server as a runtime dependency.</strong> Reuse nonagenticai_mcp_server as the MCP server or a runtime dependency — rejected: D44/D59 forbid it; the conveyor serves its own /mcp and binds remote endpoints as a client only. Source: inception 01a2757d-3fb4-7594-96f8-c7a171de16b8.</li>
+</ul>
+<p>Sources: requirements_catalog <code>01a22c6c-7501-78e5-9da6-73bf01468071</code>; driver_goal_objective <code>01a22c6c-4289-7581-bcad-20931aa2c55e</code>; architecture-analysis <code>01a27599-3ad2-740b-97f9-a41df95025b1</code>; architecture-design <code>01a2757d-4154-7159-8f6f-230b5a506bd1</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

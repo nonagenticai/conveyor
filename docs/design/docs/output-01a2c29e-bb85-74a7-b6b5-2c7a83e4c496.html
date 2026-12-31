@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Phase-G Compliance Review — T15 Tool authoring and BYO (Phase G) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="compliance-review" data-provenance-version="1" data-provenance-hash="3a1a295024a2264d53cce52f62427a2a164c14e61254385ed093619f33c20d47" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c29e-e6b6-7ac5-996d-88b80bf79695" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>compliance-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3a1a295024a2264d53cce52f62427a2a164c14e61254385ed093619f33c20d47</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c29e-e6b6-7ac5-996d-88b80bf79695</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Phase-G Compliance Review — T15 Tool authoring and BYO (Phase G)</h1>
+<h2>Relationship</h2>
+<p><code>compliant</code>. The live delivery contract <code>01a27ff8-0a4a-701d-83a9-f336f713abbf</code> carries the Phase-G review <code>01a27ff9-512e-7e19-9133-fc8df3449af2</code> (reviewed 2026-12-16, level <code>compliant</code>). The contract supersedes <code>01a23ac6-0a9a-70a0-87fb-77c7e341e0b3</code>, whose review was <code>01a23ac6-1c3c-761e-8699-6be9a59c6961</code> (<code>compliant</code>).</p>
+<h2>Findings</h2>
+<ul>
+<li><strong>mandatory_artefacts</strong> — The seven Phase A–D mandatory artefacts are produced and approved: stakeholder_map 01a22c6c-0fd3-7b6c-a556-1dfceed519ac, driver_goal_objective 01a22c6c-4289-7581-bcad-20931aa2c55e, requirements_catalog 01a22c6c-7501-78e5-9da6-73bf01468071, solution_concept 01a23b8b-f98a-7502-90fd-bd31a6288828, business_capability_map 01a23b8d-32ce-7540-89e6-3d8bbdd04d3c, data_entity_catalog 01a22c6d-0e34-7980-b980-bb2ae105ff6e and technology_standards 01a22c6d-405c-710e-8a30-4fa5a9e2d864. The finding is closed.</li>
+<li><strong>gate-clauses</strong> — The four T15 capability clauses pass in crates/actions/tests/tool_authoring.rs, byo_tools.rs, tool_byo_publication.rs, jeveration_text_to_image.rs and openapi31.rs, mapped by scripts/check-t15-tool-gate.py (4 clauses / 12 tests).</li>
+<li><strong>replay-contract</strong> — The #3139 contract clauses pass: tools.publish requires a passing recorded-replay contract test for every operation and the authoring job's binding effect ceiling cannot be skipped (5 tests); merge 6b56c67aa7 (PR #3266).</li>
+<li><strong>residual-risk-T15-R1</strong> — The risk row T15-R1 (01a22c6f-61a1-7535-ad4a-193aa70ce875) still reads open in the last recorded live snapshot (2026-12-04); the dedicated fixture crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused exists at HEAD (commit 2214ac3d40) and is wired; closing the register row is a live record act, not a proof gap, and is not waived.</li>
+<li><strong>retrospective-provenance</strong> — The review is recorded retrospectively under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b; the live review 01a27ff9-512e-7e19-9133-fc8df3449af2 re-recorded the 2026-12-03 review 01a23ac6-1c3c-761e-8699-6be9a59c6961 on the re-issued live contract 01a27ff8-0a4a-701d-83a9-f336f713abbf.</li>
+<li><strong>phase-e-g-artefacts</strong> — The adopted ADM profile 01a2b171-d8af-7965-a4a1-f84aa26de4c2 requires gap_analysis, candidate_solutions, project_context_diagram and benefits_diagram (phase e), implementation_migration_plan (phase f) and compliance_review (phase g); these artefacts are authored and approved with this closure.</li>
+<li><strong>waivers</strong> — No waiver is recorded for T15: the tenant's architecture.waivers set is empty for this project. No clause of the governing contract has been waived and no deviation has been accepted by waiver.</li>
+</ul>
+<h2>Waivers</h2>
+<p>No waiver is recorded for T15: the tenant's architecture.waivers set is empty for this project. No clause of the governing contract has been waived and no deviation has been accepted by waiver; each finding stands as recorded and the review level rests on the evidence and delegation the findings name.</p>
+<h2>Decision</h2>
+<p><code>compliant</code>, recorded on the review row <code>01a27ff9-512e-7e19-9133-fc8df3449af2</code>. No waiver was needed to reach the level and no deviation was accepted in place of a clause. The delivery meets its acceptance on the measured evidence: the four capability clauses and the #3139 contract clauses pass (<code>scripts/check-t15-tool-gate.py --self-test</code> exit 0), <code>docs/evidence/rework/T15.json</code> is green (17 checks, 0 failures), and the closure review <code>01a2a33f-123f-7147-a70c-e6eea8b1eba4</code> records no open items.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
