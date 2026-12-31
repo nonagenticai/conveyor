@@ -214,5 +214,5 @@ Current queue: `gh issue list --label unit --state open` (legacy units) and the 
 `work-package` anchors. `status:blocked` issues are not claimable. This file overrides the global
 `LANES` line for this repo: the lane's one-PR rule is kept — from 2026-12-28 the unit of delivery
 is the **project** (one PR; its work packages are commits or nested issues inside it, anchor
-issue `work-package` + `wp:<uuid>`); legacy in-flight lanes keep the unit issue and the
-`issue/<n>-<slug>` branch.
+issue `work-package` + `wp:<uuid>`); an `issue/<n>-<slug>` branch reaches `main` only as an
+urgent repair.

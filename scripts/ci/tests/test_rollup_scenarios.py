@@ -1029,6 +1029,20 @@ def scenario_18():
     code, out = rollup(*ALPHA, rec=record(**WAITING), change=text("\n", "\r\n"))
     check("other line ends are the same scenario", code == 0, out)
 
+    # A Rust command names its package, and a test of a grouped target is in the file of its module.
+    actions = "crates/actions/tests/"
+    for args, want in (
+        ("-p conveyor-actions --test work_package_pr -- a_test", [actions + "work_package_pr.rs"]),
+        ("-p conveyor-actions --test integration work_package_lineage_record::a_test", [actions + "work_package_lineage_record.rs"]),
+        ("-p conveyor-actions --test integration -- work_package_lineage_record::a_test", [actions + "work_package_lineage_record.rs"]),
+        ("-p conveyor-actions --test integration", [actions + "all.rs"]),
+        ("-p conveyor-actions --test integration nowhere::a_test", []),
+        ("-p conveyor-store --test work_package_pr", []),
+        ("-p nowhere --test integration", []),
+    ):
+        got = rollup_scenarios.check_files(f"cargo test {args}")
+        check(f"the file behind `{args}`", got == want, str(got))
+
     # Measured by the reviewer: `python3 -I scripts/ci/pr_route.py --help` passed for seven packages.
     def named(command, reason=""):
         old = f"Verify: `{CHECK}::{case_name('FIX.3')}` — FIX.3"

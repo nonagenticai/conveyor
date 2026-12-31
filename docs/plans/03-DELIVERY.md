@@ -962,7 +962,7 @@ Scenario: an expired session is sent to the login page
   Then the login page opens and the board shows nothing
 ```
 
-Verify: `cargo test -p server --test login_session -- expired_session_is_sent_to_login`
+Verify: `cargo test -p conveyor-server --test integration login_session::expired_session_is_sent_to_login`
 ````
 
 Each command names a test or check that exists in this repository and that the project adds or changes. When

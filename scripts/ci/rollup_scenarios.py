@@ -39,6 +39,7 @@ import json
 import re
 import subprocess
 import sys
+import tomllib
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -204,13 +205,29 @@ def source_gaps(repo: str, entries: list[dict], key: str = "", record: Any = Non
     return gaps
 
 
+def rust_test_files(command: str) -> list[str]:
+    """The test files behind `-p <package> --test <target> [<module>::<test>]`."""
+    package = re.search(r"(?<=\s)(?:-p|--package)[\s=]+([\w-]+)", command)
+    manifests = subprocess.run(["git", "ls-files", "--", "*Cargo.toml"], capture_output=True, text=True, check=True).stdout.split()
+    files: list[str] = []
+    for manifest in manifests if package else ():
+        cargo = tomllib.loads(Path(manifest).read_text(encoding="utf-8"))
+        if cargo.get("package", {}).get("name") != package[1]:
+            continue
+        declared = {row.get("name"): row.get("path") for row in cargo.get("test", [])}
+        for target in re.findall(r"--test[\s=]+([\w-]+)", command):
+            root = Path(manifest).parent / (declared.get(target) or f"tests/{target}.rs")
+            # Many crates group their tests in one target; there the test is in the file of its module.
+            modules = re.findall(r"(?<=\s)(\w+)::", command) if root.name == "all.rs" else []
+            files += [str(path) for path in ([root.with_name(f"{name}.rs") for name in modules] or [root]) if path.is_file()]
+    return files
+
+
 def check_files(command: str) -> list[str]:
     """The tests or checks in this repository that a `Verify:` command names."""
     route = contract.verify_route(command)[0]
-    target = re.search(r"--test[\s=]([A-Za-z0-9_-]+)", command)
-    if route == "test:rust" and target:
-        paths = [f"*/tests/{target[1]}.rs", f"*/tests/{target[1]}/main.rs"]
-        return subprocess.run(["git", "ls-files", "--", *paths], capture_output=True, text=True, check=True).stdout.split()
+    if route == "test:rust" and "--test" in command:
+        return rust_test_files(command)
     names = [word.split("::", 1)[0].removeprefix("./") for word in command.split()]
     return [name for name in names if Path(name).is_file() and (
         route.startswith("test:") or pr_contract.is_test_path(name) or CHECK_NAME_RE.match(Path(name).name))]
