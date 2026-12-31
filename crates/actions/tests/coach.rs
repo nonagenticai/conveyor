@@ -3951,8 +3951,8 @@ async fn assistant_calls(
     pg: &support::Pg,
     seeded: &support::Seeded,
     person: Uuid,
-    action: &str,
-    input: Value,
+    proposal: Option<Uuid>,
+    (action, input): (&str, Value),
 ) -> Result<(), conveyor_actions::ActionError> {
     conveyor_actions::invoke(
         &pg.runtime,
@@ -3964,7 +3964,7 @@ async fn assistant_calls(
             input,
             precondition: None,
             idempotency_key: None,
-            approval_id: None,
+            approval_id: proposal,
             actor_id: person,
             actor_kind: "user".to_owned(),
             role: conveyor_auth::Role::Admin,
@@ -3993,6 +3993,15 @@ async fn assistant_calls(
     .map(|_| ())
 }
 
+/// The second person of every fixture.
+async fn second_person(pg: &support::Pg) -> Uuid {
+    sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = $1")
+        .bind(support::REVIEWER)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the second person")
+}
+
 /// `@verify=COACHHO.41` — a person answers and releases in their own name: the assistant in that
 /// person's conversation does neither.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -4000,11 +4009,7 @@ async fn the_assistant_does_not_answer_for_a_person() {
     let (pg, running, seeded) = fixture().await;
     publish_ask_processes(&running).await;
     let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
-    let person: Uuid = sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = $1")
-        .bind(support::REVIEWER)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("the second person");
+    let person = second_person(&pg).await;
     let (card, _, class, detail) =
         confident_retry(&pg, &seeded, &running, (&board, &active), PUBLISHING_KEY).await;
     assert_eq!(class, "ask", "{detail}");
@@ -4014,8 +4019,11 @@ async fn the_assistant_does_not_answer_for_a_person() {
         &pg,
         &seeded,
         person,
-        "approvals.decide",
-        json!({"approval_id": question, "decision": "approve", "note": "go on"}),
+        None,
+        (
+            "approvals.decide",
+            json!({"approval_id": question, "decision": "approve", "note": "go on"}),
+        ),
     )
     .await
     .expect_err("the assistant's yes");
@@ -4028,8 +4036,11 @@ async fn the_assistant_does_not_answer_for_a_person() {
         &pg,
         &seeded,
         person,
-        "process_runs.start",
-        json!({"card_id": card, "process_key": PUBLISHING_KEY, "inputs": {}}),
+        None,
+        (
+            "process_runs.start",
+            json!({"card_id": card, "process_key": PUBLISHING_KEY, "inputs": {}}),
+        ),
     )
     .await
     .expect_err("the assistant's start of held work");
@@ -4039,6 +4050,92 @@ async fn the_assistant_does_not_answer_for_a_person() {
         1,
         "only the failed run"
     );
+}
+
+/// `@verify=COACHHO.44` — a confirmed proposal of the assistant is not the person's own start: the
+/// card stays held.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_confirmed_proposal_does_not_lift_a_no() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let person = second_person(&pg).await;
+    let (card, _, class, detail) =
+        confident_retry(&pg, &seeded, &running, (&board, &active), PUBLISHING_KEY).await;
+    assert_eq!(class, "ask", "{detail}");
+    let question = pending_gates(&pg, &seeded, &card).await[0].0;
+    let (status, body) = answers(&running, question, "reject").await;
+    assert_eq!(status, 200, "{body}");
+    let refused = assistant_calls(
+        &pg,
+        &seeded,
+        person,
+        Some(Uuid::now_v7()),
+        (
+            "process_runs.start",
+            json!({"card_id": card, "process_key": PUBLISHING_KEY, "inputs": {}}),
+        ),
+    )
+    .await
+    .expect_err("a start the assistant proposed");
+    assert_eq!(refused.code, "coach_answered_no", "{}", refused.detail);
+    assert_eq!(
+        root_runs_for(&pg, &seeded, &card, PUBLISHING_KEY).await,
+        1,
+        "only the failed run"
+    );
+}
+
+/// `@verify=COACHHO.45` — naming a live run as the parent does not start work on a held card: only
+/// the engine continues a run, with the process that run's step calls.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_named_parent_does_not_lift_the_hold() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "still running").await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, PUBLISHING_KEY).await;
+    let live = start(&running, &card, HOLD_KEY, json!({})).await;
+    let step: Uuid = sqlx::query_scalar(
+        "SELECT process_step_id FROM run_step WHERE tenant_id = $1 AND run_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&live).expect("run id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the live run's step");
+    ask(&pg, &seeded, &running, interruption).await;
+    let question = pending_gates(&pg, &seeded, &card).await[0].0;
+    let (status, body) = answers(&running, question, "reject").await;
+    assert_eq!(status, 200, "{body}");
+
+    let agent = agent_principal(&pg, &seeded, "coach-test.starter").await;
+    for (kind, id, role) in [
+        ("agent", agent, conveyor_auth::Role::Admin),
+        ("service", Uuid::nil(), conveyor_auth::Role::KataExecutor),
+    ] {
+        let refused = invoke_as(
+            &pg,
+            &seeded,
+            (kind, id, role),
+            "process_runs.start",
+            json!({
+                "card_id": card,
+                "process_key": FAILING_KEY,
+                "parent_run_id": live,
+                "step_id": step,
+                "inputs": {},
+            }),
+        )
+        .await
+        .err()
+        .unwrap_or_else(|| panic!("{kind}: the held card started"));
+        assert_eq!(
+            refused.code, "coach_answered_no",
+            "{kind}: {}",
+            refused.detail
+        );
+    }
 }
 
 /// `@verify=COACHHO.42` — two questions about one card in intake that were both answered yes are
