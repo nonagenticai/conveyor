@@ -754,7 +754,14 @@ async fn an_unreadable_answer_refuses_the_merge() {
         set_address(&f.pg, f.seeded.tenant, address).await;
         f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &["migrations/9.sql"]);
     }
-    for address in ["work:acme/site.git", "https://github.com/acme", "site"] {
+    for address in [
+        "work:acme/site.git",
+        "git@github.com-work:acme/site.git",
+        "ssh://git@github.com-work/acme/site.git",
+        "https://github.com/acme",
+        "github.com/acme",
+        "site",
+    ] {
         set_address(&f.pg, f.seeded.tenant, address).await;
         let (status, refused) = f.merge_as(ALICE, Some(HEAD)).await;
         assert_eq!(status, 409, "{address}: {refused}");
@@ -770,10 +777,15 @@ async fn an_unreadable_answer_refuses_the_merge() {
         );
     }
     // A repository on another host protects nothing on GitHub.
-    set_address(&f.pg, f.seeded.tenant, "https://gitlab.com/acme/site.git").await;
-    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
-    assert_eq!(status, 200, "{merged}");
-    assert_eq!(f.stub.take_writes().len(), 1);
+    for address in [
+        "https://git.example.org/acme/site.git",
+        "git@gitlab.com:acme/site.git",
+    ] {
+        set_address(&f.pg, f.seeded.tenant, address).await;
+        let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+        assert_eq!(status, 200, "{address}: {merged}");
+        assert_eq!(f.stub.take_writes().len(), 1, "{address}");
+    }
     set_address(&f.pg, f.seeded.tenant, "https://github.com/acme/site").await;
 
     // The same pull request merges once everything can be read again.

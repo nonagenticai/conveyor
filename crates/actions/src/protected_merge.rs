@@ -164,14 +164,26 @@ enum Stored {
 
 /// Read a stored repository address in any form git or a browser takes.
 fn stored_repository(address: &str) -> Stored {
-    if let Some(slug) = store::repository::github_repo_slug(address) {
+    // The name of a GitHub owner has no dot: `host.example/name` starts with a host.
+    if let Some(slug) = store::repository::github_repo_slug(address)
+        && slug
+            .split_once('/')
+            .is_some_and(|(owner, _)| !owner.contains('.'))
+    {
         return Stored::GitHub(slug);
     }
     let address = address.trim();
-    let parts = match address.split_once("://") {
-        Some((_, rest)) => rest.split_once('/'),
+    // Over SSH the host can be an alias from someone's configuration, which can stand for any host.
+    let (parts, over_ssh) = match address.split_once("://") {
+        Some((scheme, rest)) => (
+            rest.split_once('/'),
+            !["http", "https"].contains(&scheme.to_ascii_lowercase().as_str()),
+        ),
         // `git@host:owner/name`, or an address without its scheme.
-        None => address.split_once(':').or_else(|| address.split_once('/')),
+        None => match address.split_once(':') {
+            Some(parts) => (Some(parts), true),
+            None => (address.split_once('/'), false),
+        },
     };
     let Some((authority, path)) = parts else {
         return Stored::Unreadable;
@@ -189,11 +201,14 @@ fn stored_repository(address: &str) -> Stored {
         _ => None,
     };
     let on_github = host == "github.com" || host.ends_with(".github.com");
-    // A name without a dot is a local alias, which can stand for any host.
-    let is_a_host = host.contains('.')
-        && host
-            .chars()
-            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '.'));
+    let is_a_host = if over_ssh {
+        matches!(host.as_str(), "gitlab.com" | "bitbucket.org")
+    } else {
+        host.contains('.')
+            && host
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '.'))
+    };
     match named {
         Some(slug) => Stored::GitHub(slug),
         None if is_a_host && !on_github => Stored::Elsewhere,
@@ -217,7 +232,7 @@ fn rules_for(
                     409,
                     format!(
                         "repository {repository_id} has protected paths, and its stored address \
-                         names no repository; store it as `https://github.com/owner/name`"
+                         names no repository; store its `https://` address"
                     ),
                 ));
             }
