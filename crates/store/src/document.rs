@@ -582,6 +582,32 @@ pub async fn hydrate_published_output_bodies_tx(
     Ok(())
 }
 
+/// Whether `id` is one published output the public live view serves: the published-active list
+/// predicate and the live view's programme boundary, in one lookup on `document_tenant_id_key`
+/// (conveyor#4715 follow-up: an unknown page id answers 404 before the view is built).
+pub async fn published_output_exists_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<bool, DocumentStoreError> {
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM document d
+               LEFT JOIN project p ON p.id = d.project_id AND p.tenant_id = d.tenant_id
+              WHERE d.tenant_id = $1 AND d.id = $2
+                AND d.published_at IS NOT NULL AND d.status = 'active'
+                AND (d.body IS NOT NULL
+                     OR (d.object_key IS NOT NULL AND d.content_hash IS NOT NULL))
+                AND (d.project_id IS NULL OR p.programme_id IS NOT NULL)
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(exists)
+}
+
 /// Update the title and/or metadata of one document, at the caller's version.
 pub async fn update_document_tx(
     conn: &mut PgConnection,

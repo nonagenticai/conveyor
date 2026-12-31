@@ -42,6 +42,7 @@ async fn tenants(db: &common::TestDb) -> (TenantId, TenantId) {
     (ids[0], ids[1])
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn insert_document(
     db: &common::TestDb,
     id: Uuid,

@@ -891,3 +891,44 @@ async fn an_unknown_public_tenant_is_a_closed_window() {
         Some("no-store")
     );
 }
+
+/// conveyor#4715 follow-up: an output page id that is not a public output answers 404 before the
+/// live view is built. With a table the snapshot read needs renamed, the page is still 404 while
+/// the snapshot route (which does build the view) is 503.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unknown_output_id_is_404_before_the_live_view_is_built() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+
+    // Break a table `snapshot_tx` reads: building the live view now fails.
+    sqlx::query("ALTER TABLE procedure RENAME TO procedure_hidden")
+        .execute(&pg.super_pool)
+        .await
+        .expect("hide a table the snapshot read needs");
+
+    let miss = get(
+        &running,
+        "/design/docs/output-00000000-0000-0000-0000-000000000000.html",
+    )
+    .await;
+    assert_eq!(
+        miss.status(),
+        404,
+        "an unknown output id is a 404 before the view is built"
+    );
+    assert_eq!(
+        miss.headers()
+            .get("cache-control")
+            .and_then(|value| value.to_str().ok()),
+        Some("no-store")
+    );
+
+    let snapshot = get(&running, "/design/data/snapshot.js").await;
+    assert_eq!(
+        snapshot.status(),
+        503,
+        "the snapshot route still builds the view and fails while the table is hidden"
+    );
+}

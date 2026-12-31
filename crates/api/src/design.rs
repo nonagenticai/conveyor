@@ -313,6 +313,24 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         };
     }
 
+    // An output page id that is not a published public output answers 404 before the live view
+    // is built (conveyor#4715 follow-up): the view rebuild is the expensive part of the route.
+    if let LivePath::Page(id) = &live {
+        match published_output_exists(state, slug, *id).await {
+            Ok(true) => {}
+            Ok(false) => return miss(StatusCode::NOT_FOUND, "no such output"),
+            Err(Reason::UnknownTenant) => {
+                return miss(StatusCode::NOT_FOUND, "no public tenant is configured");
+            }
+            Err(Reason::Database) => {
+                return problem(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "the public view is unavailable",
+                );
+            }
+        }
+    }
+
     let (view, stale) = match build_or_cached(state, slug).await {
         Ok(value) => value,
         Err(Reason::UnknownTenant) => {
@@ -429,6 +447,23 @@ async fn build_or_cached(state: &AppState, slug: &str) -> Result<(Arc<SiteView>,
             }
         }
     }
+}
+
+/// Whether `id` is a published output the public live view serves, read in one scoped read-only
+/// transaction before building the view (conveyor#4715 follow-up).
+async fn published_output_exists(state: &AppState, slug: &str, id: Uuid) -> Result<bool, Reason> {
+    let tenant = store::tenants::id_by_slug(&state.pool, slug)
+        .await
+        .map_err(|_| Reason::Database)?
+        .ok_or(Reason::UnknownTenant)?;
+    let mut tx = store::begin_scoped_read_only(&state.pool, tenant)
+        .await
+        .map_err(|_| Reason::Database)?;
+    let exists = store::document::published_output_exists_tx(&mut tx, tenant, id)
+        .await
+        .map_err(|_| Reason::Database)?;
+    tx.rollback().await.map_err(|_| Reason::Database)?;
+    Ok(exists)
 }
 
 /// The embedded issue registry for `/design/data/snapshot.js`.
