@@ -242,6 +242,17 @@ def announce(register: dict[str, Any], step: str) -> None:
         print(f"::warning::{text.replace('%', '%25')}", file=sys.stderr)
 
 
+def unusable(path: Path) -> str:
+    """What is wrong with this file, never quoting it: nothing here masks a private value."""
+    if not path.is_file():
+        return "it wrote no file"
+    try:
+        load(path)
+    except RegisterError:
+        return "its file is no JSON object"
+    return "its file is not a whole register of this snapshot; `--out` instead of `--settle` says why"
+
+
 def settle(snapshot: Path, path: Path, gaps: Path | None, reason: str) -> dict[str, Any]:
     """After any producer run: a register that a build can ship, never an error about a rule.
 
@@ -251,12 +262,9 @@ def settle(snapshot: Path, path: Path, gaps: Path | None, reason: str) -> dict[s
         if reason:
             raise RegisterError(reason)
         register = for_a_build(load(path), snapshot, path)
-    except Exception as error:  # a build goes on whatever is wrong with this file
-        cause = str(error) if isinstance(error, RegisterError) else type(error).__name__
-        for prefix in (f"{path.parent}/", f"{Path(snapshot)}/", f"{ROOT}/"):
-            cause = cause.replace(prefix, "")
+    except Exception:  # a build goes on whatever is wrong with this file
         register = not_calculated(
-            snapshot, reason or f"the producer left no usable register ({cause})"
+            snapshot, reason or f"the producer left no usable register ({unusable(path)})"
         )
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(register, indent=2, sort_keys=True) + "\n", encoding="utf-8")

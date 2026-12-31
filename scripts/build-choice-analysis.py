@@ -52,6 +52,16 @@ def read_json(path: Path) -> Any:
         raise SeedError(f"{path} is missing")
 
 
+def read_gaps(path: Path | None) -> list[dict[str, Any]]:
+    """The audit's gaps; a report whose rules could not run is refused, not read as no gap."""
+    if path is None or not path.exists():
+        return []
+    report = read_json(path)
+    if not isinstance(report.get("gaps"), list):
+        raise SeedError(f"{path} is not calculated: {report.get('reason') or 'it has no gap list'}")
+    return report["gaps"]
+
+
 def load_inputs(snapshot: Path, gap_register: Path | None, register: Path | None,
                 issues: Path) -> dict[str, Any]:
     data = {
@@ -59,8 +69,7 @@ def load_inputs(snapshot: Path, gap_register: Path | None, register: Path | None
         "msp": read_json(snapshot / "msp.json"),
         "architecture": read_json(snapshot / "architecture.json"),
         "artefacts": read_json(snapshot / "artefacts.json"),
-        "gaps": list((read_json(gap_register).get("gaps") or [])) if gap_register
-                and gap_register.exists() else [],
+        "gaps": read_gaps(gap_register),
         "register": list((read_json(register).get("findings") or [])) if register
                     and register.exists() else [],
         "issues": read_json(issues),

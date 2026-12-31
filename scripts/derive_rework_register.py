@@ -59,6 +59,7 @@ from rework_register import (  # noqa: E402
     announce,
     content_digest,
     gaps_not_calculated,
+    load,
     not_calculated,
     read_register,
     snapshot_identity,
@@ -245,8 +246,9 @@ def standards_findings(
     ]
     run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
     if run.returncode != 0:
-        tail = (run.stderr.strip() or run.stdout.strip())[-400:]
-        raise RegisterError(f"the standards findings failed (exit {run.returncode}): {tail}")
+        # Whole: a cut before the masks can split a private value so that no mask knows it.
+        output = run.stderr.strip() or run.stdout.strip()
+        raise RegisterError(f"the standards findings failed (exit {run.returncode}): {output}")
     findings = rules.read_json(out).get("findings")
     if not isinstance(findings, list):
         raise RegisterError("the standards generator wrote no findings list")
@@ -381,6 +383,18 @@ def publish_beside(snapshot: Path) -> None:
     write_beside(register, snapshot)
 
 
+def gaps_match(register: dict[str, Any]) -> bool:
+    """The gap report beside a kept register is a calculated one of the same snapshot."""
+    try:
+        report = load(GAP_REPORT)
+    except RegisterError:
+        return False
+    snapshot = report.get("snapshot")
+    return isinstance(report.get("gaps"), list) and isinstance(snapshot, dict) and all(
+        snapshot.get(name) == register[name] for name in ("git_sha", "generated_at")
+    )
+
+
 def ensure() -> str:
     """The installed pack carries its own snapshot's register, and the ledger is its copy."""
     try:
@@ -393,9 +407,11 @@ def ensure() -> str:
                 f"its inputs changed ({', '.join(changed)})" if recorded
                 else "it does not record its inputs"
             )
+        if not gaps_match(register):
+            raise RegisterError("its gap report is missing or not this snapshot's")
         outcome = "kept"
     except RegisterError as error:
-        print(f"derive_rework_register: deriving, because {error}", file=sys.stderr)
+        print(f"derive_rework_register: deriving, because {public_reason(error)}", file=sys.stderr)
         register, report, _ = derive(PACK)
         write(report, GAP_REPORT)
         write_beside(register, PACK)
@@ -412,7 +428,9 @@ def public_reason(error: BaseException) -> str:
     text = str(error) if known else f"{type(error).__name__}: {error}"
     text = " ".join(text.replace(f"{ROOT}/", "").split()) or type(error).__name__
     try:
-        return str(json.loads(published({"reason": text}))["reason"])[:400]
+        masked = str(json.loads(published({"reason": text}))["reason"])
+        # The start names the step that failed, the end of an output names the error.
+        return masked if len(masked) <= 400 else f"{masked[:150]} ... {masked[-245:]}"
     except Exception:
         return (
             "the cause is withheld, because the masks for private values could not be applied to "
