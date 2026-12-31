@@ -415,6 +415,11 @@ impl HandlerCtx {
             actor_id: self.actor_id,
             actor_kind: self.actor_kind.clone(),
             request_id: self.request_id.clone(),
+            channel_sender: self
+                .channel
+                .as_ref()
+                .and_then(|authority| authority.sender_ref())
+                .map(str::to_owned),
         }
     }
 }
@@ -434,6 +439,10 @@ pub struct CallContext {
     pub actor_kind: String,
     /// The request id.
     pub request_id: Option<String>,
+    /// The transport sender reference for a machine-channel call (`tg:<id>` for Telegram),
+    /// stored in `audit_event.details.channel_sender` so the record says who gave the command.
+    /// Evidence only, never authority.
+    pub channel_sender: Option<String>,
 }
 
 /// The explicit `gate_unavailable` payload an action attaches to its refusal (§7.2, finding
@@ -3078,6 +3087,10 @@ async fn invoke_imported(
         actor_id: request.actor_id,
         actor_kind: request.actor_kind.clone(),
         request_id: request.request_id.clone(),
+        channel_sender: match &request.authority {
+            Authority::Channel(authority) => authority.sender_ref().map(str::to_owned),
+            Authority::Role | Authority::Surface(_) | Authority::Internal => None,
+        },
     };
     let input_hash = idempotency::request_hash(&input);
     invoke_external(
@@ -5605,11 +5618,16 @@ async fn record_bookkeeping(
     entry.request_id = ctx.request_id.clone();
     entry.resource_type = Some(resource_type(action));
     entry.resource_id = resource_id(&request.input);
-    entry.details = serde_json::json!({
+    let mut details = serde_json::json!({
         "outcome": outcome,
         "duration_ms": duration_ms,
         "spec_hash": spec_hash,
     });
+    // The sender who gave a channel command is recorded with the action it invoked.
+    if let Some(sender) = ctx.channel_sender.as_deref() {
+        details["channel_sender"] = serde_json::Value::String(sender.to_owned());
+    }
+    entry.details = details;
     audit::record(&mut *conn, tenant, &entry)
         .await
         .map_err(|error| {

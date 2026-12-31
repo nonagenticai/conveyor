@@ -245,6 +245,7 @@ pub async fn upload_source(
         actor_id: caller.principal.user_id.as_uuid(),
         actor_kind,
         request_id: None,
+        channel_sender: None,
     };
     let upload = SourceUpload {
         filename: uploaded.filename,

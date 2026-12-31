@@ -618,3 +618,211 @@ async fn inactive_and_unsupported_bindings_answer_like_a_wrong_secret() {
         assert_eq!(body["detail"], wrong_body["detail"]);
     }
 }
+
+fn update_with_message(update_id: i64, message: Value) -> Value {
+    json!({"update_id": update_id, "message": message})
+}
+
+async fn project_count(pg: &support::Pg, tenant_id: Uuid) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM project WHERE tenant_id = $1")
+        .bind(tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count projects")
+}
+
+/// Another bot's message is a sender like any other: its own id is not on the allow-list.
+/// @verify=TGATTR.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_message_from_another_bot_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let fixture = fixture(&pg, json!(["99"])).await;
+    let served = serve(&pg).await;
+
+    let (status, _) = post(
+        &served,
+        fixture.binding_id,
+        Some(INCOMING_VALUE),
+        update_with_message(
+            1,
+            json!({
+                "chat": {"id": CHAT_ID},
+                "from": {"id": 500, "is_bot": true},
+                "text": "create a project from a bot"
+            }),
+        ),
+    )
+    .await;
+    assert_eq!(status, 200, "a refusal is acknowledged, not retried");
+    assert!(
+        last_reply(&fixture).contains("channel_sender_not_allowed"),
+        "the bot sender was refused: {:?}",
+        last_reply(&fixture)
+    );
+    assert_eq!(project_count(&pg, fixture.tenant_id).await, 0);
+}
+
+/// A forwarded message's sender is the user who forwarded it: an allowed forwarder may run a
+/// command, a non-allowed forwarder is refused even when the original author was allowed.
+/// @verify=TGATTR.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_forwarded_message_takes_its_sender_from_the_forwarding_user() {
+    let pg = support::Pg::fresh().await;
+    let fixture = fixture(&pg, json!(["99"])).await;
+    let served = serve(&pg).await;
+
+    let origin = json!({
+        "type": "user",
+        "date": 1_800_000_000,
+        "sender_user": {"id": 99, "is_bot": false}
+    });
+    // 100 forwarded the allowed user's message: the forwarder is not allow-listed.
+    let (status, _) = post(
+        &served,
+        fixture.binding_id,
+        Some(INCOMING_VALUE),
+        update_with_message(
+            1,
+            json!({
+                "chat": {"id": CHAT_ID},
+                "from": {"id": 100},
+                "forward_origin": origin,
+                "text": "create a forwarded project"
+            }),
+        ),
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert!(
+        last_reply(&fixture).contains("channel_sender_not_allowed"),
+        "a non-allowed forwarder is refused: {:?}",
+        last_reply(&fixture)
+    );
+    assert_eq!(project_count(&pg, fixture.tenant_id).await, 0);
+
+    // The allowed user forwarding their own message is allowed: the sender is 99.
+    let (status, _) = post(
+        &served,
+        fixture.binding_id,
+        Some(INCOMING_VALUE),
+        update_with_message(
+            2,
+            json!({
+                "chat": {"id": CHAT_ID},
+                "from": {"id": 99},
+                "forward_origin": origin,
+                "text": "create a project forwarded by the allowed sender"
+            }),
+        ),
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert!(
+        last_reply(&fixture).contains("ok projects.create"),
+        "the allowed forwarder ran the command: {:?}",
+        last_reply(&fixture)
+    );
+    assert_eq!(project_count(&pg, fixture.tenant_id).await, 1);
+}
+
+/// A post made as an anonymous administrator arrives as GroupAnonymousBot; it is not allow-listed.
+/// @verify=TGATTR.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_anonymous_administrator_post_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let fixture = fixture(&pg, json!(["99"])).await;
+    let served = serve(&pg).await;
+
+    let (status, _) = post(
+        &served,
+        fixture.binding_id,
+        Some(INCOMING_VALUE),
+        update_with_message(
+            1,
+            json!({
+                "chat": {"id": CHAT_ID},
+                "from": {"id": 1087968824, "is_bot": true},
+                "sender_chat": {"id": CHAT_ID, "type": "supergroup"},
+                "text": "create an anonymous project"
+            }),
+        ),
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert!(
+        last_reply(&fixture).contains("channel_sender_not_allowed"),
+        "an anonymous administrator is refused: {:?}",
+        last_reply(&fixture)
+    );
+    assert_eq!(project_count(&pg, fixture.tenant_id).await, 0);
+}
+
+/// A channel post carries no `from`; with no sender reference the allow-list refuses it.
+/// @verify=TGATTR.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_channel_post_without_a_sender_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let fixture = fixture(&pg, json!(["99"])).await;
+    let served = serve(&pg).await;
+
+    let (status, _) = post(
+        &served,
+        fixture.binding_id,
+        Some(INCOMING_VALUE),
+        update_with_message(
+            1,
+            json!({
+                "chat": {"id": CHAT_ID},
+                "sender_chat": {"id": -1001234567890_i64, "type": "channel"},
+                "text": "create a project from a channel post"
+            }),
+        ),
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert!(
+        last_reply(&fixture).contains("channel_sender_not_allowed"),
+        "a sender-less channel post is refused: {:?}",
+        last_reply(&fixture)
+    );
+    assert_eq!(project_count(&pg, fixture.tenant_id).await, 0);
+}
+
+/// The audit record of an action that came in through a channel names the sender who gave it.
+/// @verify=TGATTR.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_channel_command_records_the_sender_in_the_audit_event() {
+    let pg = support::Pg::fresh().await;
+    let fixture = fixture(&pg, json!(["99"])).await;
+    let served = serve(&pg).await;
+
+    let (status, _) = post(
+        &served,
+        fixture.binding_id,
+        Some(INCOMING_VALUE),
+        update_with_message(
+            1,
+            json!({
+                "chat": {"id": CHAT_ID},
+                "from": {"id": 99},
+                "text": "create a project with an attributed sender"
+            }),
+        ),
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert!(last_reply(&fixture).contains("ok projects.create"));
+
+    let attributed: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_event
+          WHERE action = 'projects.create'
+            AND details->>'channel_sender' = 'tg:99'",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the audit event");
+    assert_eq!(
+        attributed, 1,
+        "the action record names the sender who gave the command"
+    );
+}
