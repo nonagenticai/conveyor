@@ -168,7 +168,7 @@ scenario() { # <id> <title> <function>
   seen=1 case_fail=0
   fresh
   "$3"
-  if [ "$case_fail" -eq 0 ]; then echo "ok   $1 $2"; pass=$((pass + 1)); else echo "FAIL $1 $2"; fail=$((fail + 1)); fi
+  if [ "$case_fail" -eq 0 ]; then echo "ok: $1 $2"; pass=$((pass + 1)); else echo "FAIL: $1 $2"; fail=$((fail + 1)); fi
 }
 
 # ── the cases ────────────────────────────────────────────────────────────────────────────────
