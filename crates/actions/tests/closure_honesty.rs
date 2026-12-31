@@ -9,6 +9,7 @@ use crate::support;
 use conveyor_domain::TenantId;
 use serde_json::json;
 use support::close::*;
+use uuid::Uuid;
 
 /// Publish a closure-review document with an arbitrary body, returning its id and version.
 async fn publish_review_body(
@@ -161,8 +162,11 @@ async fn reopen(
     .expect("the reopening time")
 }
 
+/// @verify=CLOSEGATE.2 — a closure review saying `None.` with an open issue register row is
+/// refused, naming the open row.
+///
 /// H1b — a review saying `None.` is not a closure while the issue register still holds an open
-/// issue: the close is refused `409 closure_open_register_rows`, naming the kind.
+/// issue: the close is refused `409 closure_open_register_rows`, naming the open row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_none_review_is_refused_while_the_issue_register_is_open() {
     let (pg, running, seeded) = fixture().await;
@@ -177,12 +181,29 @@ async fn a_none_review_is_refused_while_the_issue_register_is_open() {
         "The delivery issue is still open.",
     )
     .await;
+    let (issue_code, issue_id): (String, Uuid) = sqlx::query_as(
+        "SELECT code, id FROM project_register_item
+          WHERE tenant_id = $1 AND project_id = $2::uuid AND kind = 'issue'
+          ORDER BY id LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the open issue row");
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "closure_open_register_rows", "{body}");
     let detail = body["detail"].as_str().unwrap_or_default();
-    assert!(detail.contains("issue"), "the refusal names the kind: {body}");
+    assert!(
+        detail.contains("issue"),
+        "the refusal names the kind: {body}"
+    );
+    assert!(
+        detail.contains(&issue_code) && detail.contains(&issue_id.to_string()),
+        "the refusal names the open row {issue_code} ({issue_id}): {body}"
+    );
     assert_eq!(project_status(&running, &project).await, "active");
 }
 
@@ -200,6 +221,10 @@ async fn a_none_review_passes_with_no_open_register_rows() {
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
 }
 
+/// @verify=CLOSEGATE.4 — a register row whose text is empty or only spaces does not count: the
+/// close is refused because the review does not state there were none for that kind; with a
+/// substantive non-open row the close is accepted.
+///
 /// H3 — a register row carrying only a title (empty/whitespace body) is not a live row, so it
 /// cannot satisfy the register read and the review must state explicitly that none existed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -217,16 +242,18 @@ async fn a_register_row_with_only_a_title_does_not_count() {
          ## Open items\n\nNone.\n\n## Decision\n\nClose.\n",
     )
     .await;
-    set_register(&pg, &seeded, &project, "dependency", "accepted", "   ").await;
+    for empty_body in ["", "   "] {
+        set_register(&pg, &seeded, &project, "dependency", "accepted", empty_body).await;
 
-    let (status, body) = close(&pg, &running, &seeded, &project).await;
-    assert_eq!(status, 409, "{body}");
-    assert_eq!(body["type"], "closure_register_unstated", "{body}");
-    let detail = body["detail"].as_str().unwrap_or_default();
-    assert!(
-        detail.contains("dependency"),
-        "the refusal names the kind: {body}"
-    );
+        let (status, body) = close(&pg, &running, &seeded, &project).await;
+        assert_eq!(status, 409, "{body}");
+        assert_eq!(body["type"], "closure_register_unstated", "{body}");
+        let detail = body["detail"].as_str().unwrap_or_default();
+        assert!(
+            detail.contains("dependency"),
+            "the refusal names the kind: {body}"
+        );
+    }
 
     set_register(
         &pg,
@@ -262,7 +289,10 @@ async fn an_open_issue_register_row_refuses_closure() {
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "closure_open_register_rows", "{body}");
     let detail = body["detail"].as_str().unwrap_or_default();
-    assert!(detail.contains("issue"), "the refusal names the kind: {body}");
+    assert!(
+        detail.contains("issue"),
+        "the refusal names the kind: {body}"
+    );
     assert_eq!(project_status(&running, &project).await, "active");
 }
 
@@ -341,9 +371,16 @@ async fn an_accepted_risk_row_still_refuses_closure() {
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "closure_open_register_rows", "{body}");
     let detail = body["detail"].as_str().unwrap_or_default();
-    assert!(detail.contains("risk"), "the refusal names the kind: {body}");
+    assert!(
+        detail.contains("risk"),
+        "the refusal names the kind: {body}"
+    );
 }
 
+/// @verify=CLOSEGATE.8 — a closure review published before the project was reopened does not
+/// count; the close is refused `closure_review_stale` until a review is published after the
+/// reopening.
+///
 /// H7 — a closure review published before the project was reopened does not count: with no
 /// review at or after the reopening the close refuses `closure_review_stale` naming the time,
 /// and a review published after the reopening lets it close.
@@ -390,6 +427,10 @@ async fn a_closure_review_from_before_the_reopening_does_not_count() {
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
 }
 
+/// @verify=CLOSEGATE.12 — an earlier open item plus a later published review naming it
+/// discharged on recorded evidence no longer refuses the close; a discharge without evidence or
+/// naming another item still refuses.
+///
 /// H1b/H7 (T20 live shape) — a later reconciliation review names the earlier item as resolved
 /// with a carrier and evidence in a discharged table, so the earlier open item stops counting.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -415,6 +456,40 @@ async fn a_later_review_resolves_an_earlier_item_with_proof() {
         seeded.tenant,
         &running,
         &project,
+        "closure review reconciliation without evidence",
+        "# Closure review — reconciliation\n\n## Outcome vs acceptance\n\nMet.\n\n\
+         ## Evidence\n\n### Open items of the later review — discharged\n\n\
+         | Open item | Carrier | Status | Evidence |\n|---|---|---|---|\n\
+         | the sandbox proof has no receipt | #4321 (CLOSED) | discharged | - |\n\n\
+         ## Open items\n\nNone.\n\n## Decision\n\nClose.\n",
+    )
+    .await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "no evidence is no proof: {body}");
+    assert_eq!(body["type"], "closure_open_items_present", "{body}");
+
+    publish_review_body(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
+        "closure review reconciliation naming another item",
+        "# Closure review — reconciliation\n\n## Outcome vs acceptance\n\nMet.\n\n\
+         ## Evidence\n\n### Open items of the later review — discharged\n\n\
+         | Open item | Carrier | Status | Evidence |\n|---|---|---|---|\n\
+         | a different item | #4321 (CLOSED) | discharged | `docs/evidence/other.json` |\n\n\
+         ## Open items\n\nNone.\n\n## Decision\n\nClose.\n",
+    )
+    .await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "another item is not this item: {body}");
+    assert_eq!(body["type"], "closure_open_items_present", "{body}");
+
+    publish_review_body(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
         "closure review reconciliation",
         "# Closure review — reconciliation\n\n## Outcome vs acceptance\n\nMet.\n\n\
          ## Evidence\n\n### Open items of the earlier review — discharged\n\n\
@@ -425,7 +500,10 @@ async fn a_later_review_resolves_an_earlier_item_with_proof() {
     .await;
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
-    assert_eq!(status, 200, "the proved discharge resolves the item: {body}");
+    assert_eq!(
+        status, 200,
+        "the proved discharge resolves the item: {body}"
+    );
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
 }
 

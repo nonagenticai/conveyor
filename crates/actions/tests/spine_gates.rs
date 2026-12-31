@@ -1654,19 +1654,29 @@ async fn satisfy_closure_completeness(pg: &support::Pg, seeded: &support::Seeded
     .execute(&pg.super_pool)
     .await
     .expect("accept the deliverable");
-    for (index, kind) in ["risk", "issue", "assumption", "dependency"]
-        .into_iter()
-        .enumerate()
+    for (index, (kind, status)) in [
+        ("risk", "closed"),
+        ("issue", "accepted"),
+        ("assumption", "accepted"),
+        ("dependency", "accepted"),
+    ]
+    .into_iter()
+    .enumerate()
     {
         sqlx::query(
-            "INSERT INTO project_register_item (tenant_id, project_id, kind, code, title, body)
-             VALUES ($1, $2, $3, $4, $5, '')",
+            "INSERT INTO project_register_item
+                 (tenant_id, project_id, kind, code, title, body, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)",
         )
         .bind(seeded.tenant_id)
         .bind(project_id)
         .bind(kind)
         .bind(format!("REG-{index}"))
         .bind(format!("A {kind} entry"))
+        .bind(format!(
+            "The {kind} entry is recorded with its disposition."
+        ))
+        .bind(status)
         .execute(&pg.super_pool)
         .await
         .expect("insert a running register row");

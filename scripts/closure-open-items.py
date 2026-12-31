@@ -247,23 +247,30 @@ def normalise(fragment: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(TAG_RE.sub(" ", fragment))).strip()
 
 
-def extract_section(source: str, heading: str) -> str | None:
-    match = re.search(
+def extract_sections(source: str, heading: str) -> list[str]:
+    """Every `<h2>heading</h2>` section body, in document order."""
+    pattern = re.compile(
         r"<h2[^>]*>\s*" + re.escape(heading) + r"\s*</h2>(.*?)(?=<h2|</main>|</body>|\Z)",
         source,
         re.IGNORECASE | re.S,
     )
-    return match.group(1) if match else None
+    return [match.group(1) for match in pattern.finditer(source)]
+
+
+def extract_section(source: str, heading: str) -> str | None:
+    sections = extract_sections(source, heading)
+    return sections[0] if sections else None
 
 
 def is_none_section(body: str) -> bool:
     """Whether the section's whole text is the documented no-open-items state.
 
     HTML entities and whitespace the pack produces are normalised first, so `<p>&nbsp;None.</p>`
-    and `<p>none</p>` both read as zero items.
+    and `<p>none</p>` both read as zero items. An empty section is **not** an explicit none:
+    `None.` must be stated (Part 3 ruling 2026-12-31).
     """
     text = normalise(body)
-    return not text or bool(NONE_RE.match(text))
+    return bool(text) and bool(NONE_RE.match(text))
 
 
 def is_no_item_statement(text: str) -> bool:
@@ -294,6 +301,8 @@ def extract_items(body: str) -> list[str]:
     """
     if is_none_section(body):
         return []
+    if not normalise(body):
+        return ["the 'Open items' section is empty"]
     items = [normalise(m) for m in re.findall(r"<li[^>]*>(.*?)</li>", body, re.S)]
     items = dedupe_items([item for item in items if item])
     if items:
@@ -333,8 +342,9 @@ def load_reviews(outputs_dir: str) -> list[dict]:
             doc_title = re.search(r"<title[^>]*>(.*?)</title>", source, re.S)
             title = normalise(doc_title.group(1)) if doc_title else ""
             title = re.sub(r"\s*·\s*conveyor documents$", "", title)
-        body = extract_section(source, "Open items")
-        parsed = extract_items(body) if body is not None else []
+        parsed: list[str] = []
+        for body in extract_sections(source, "Open items"):
+            parsed.extend(extract_items(body))
         items: list[str] = []
         for item in parsed:
             key = item.strip().lower()

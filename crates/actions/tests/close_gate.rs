@@ -237,19 +237,20 @@ async fn an_archived_register_does_not_close() {
     let project_id: Uuid = project.parse().expect("the project uuid");
     sqlx::query(
         "UPDATE project_register_item SET status = 'archived'
-          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'risk'",
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'assumption'",
     )
     .bind(seeded.tenant_id)
     .bind(project_id)
     .execute(&pg.super_pool)
     .await
-    .expect("archive the risk row");
+    .expect("archive the assumption row");
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_register_unstated", "{body}");
     assert!(
-        body.to_string().contains("closure_register_missing"),
-        "an archived row does not close its kind: {body}"
+        body.to_string().contains("assumption"),
+        "an archived row does not count as a live assumption, and the review did not state none: {body}"
     );
     assert_eq!(project_status(&running, &project).await, "active");
 }
@@ -626,6 +627,7 @@ async fn a_reopened_project_still_needs_a_new_closure_gate_after_a_rebaseline() 
     assert_eq!(status, 200, "{body}");
     reopen(&pg, &running, &seeded, &project).await;
     rebaseline(&pg, &running, &seeded, &project).await;
+    publish_closure_review(&pg, seeded.tenant, &running, &project, "None.").await;
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 409, "{body}");
@@ -728,6 +730,7 @@ async fn an_approval_used_before_a_reopening_does_not_close_again() {
     let (status, body) = close_with(&running, &project, old).await;
     assert_eq!(status, 200, "a project never reopened closes: {body}");
     let reopened_at = reopen(&pg, &running, &seeded, &project).await;
+    publish_closure_review(&pg, seeded.tenant, &running, &project, "None.").await;
     let gate = close_request(&running, &project, &delegation).await;
     approve(&running, &gate).await;
 
@@ -774,6 +777,7 @@ async fn the_latest_reopening_counts_without_a_scope_baseline() {
     for _ in 0..2 {
         let reopened_at = reopen(&pg, &running, &seeded, &project).await;
         assert!(earlier.is_none_or(|at| at < reopened_at));
+        publish_closure_review(&pg, seeded.tenant, &running, &project, "None.").await;
         // The approval of the lifecycle that just ended, decided after any earlier reopening.
         let (status, body) = close_with(&running, &project, approval).await;
         assert_stale_by_reopening(status, &body, approval, reopened_at);

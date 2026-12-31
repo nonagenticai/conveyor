@@ -48,16 +48,32 @@ DEBT_AT_RULING=""
 DEBT_AT_RULING_SHA="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 UNCLOSED_LEGACY="$DEBT_AT_RULING"
 
-open_items() { # file — the body of '## Open items', blank lines and HTML comments removed
+open_items() { # file — every plain '## Open items' section; comments and subheadings are content
   awk '
-    /^## Open items/ {inside=1; next}
-    inside && /^## / {exit}
-    inside {print}
-  ' "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | grep -v -e '^$' -e '^<!--' || true
+    {
+      line=$0
+      sub(/^[[:space:]]+/, "", line)
+      sub(/[[:space:]]+$/, "", line)
+      if (line ~ /^## /) {
+        heading=substr(line, 4)
+        sub(/[[:space:]]+$/, "", heading)
+        hl=tolower(heading)
+        sub(/[.:]+$/, "", hl)
+        sub(/[[:space:]]+$/, "", hl)
+        if (hl == "open items") { inside=1 } else { inside=0 }
+        next
+      }
+      if (inside && line != "") print line
+    }
+  ' "$1"
 }
 
-is_none() { # body — an empty section or an explicit None. is the no-open-items state
-  [ -z "$1" ] || printf '%s\n' "$1" | grep -qiE '^(none|no open items)[.]?$'
+is_none() { # body — an explicit None. is the no-open-items state; an empty section is not
+  [ -n "$1" ] || return 1
+  local lines
+  lines="$(printf '%s\n' "$1" | grep -c . || true)"
+  [ "$lines" -eq 1 ] || return 1
+  printf '%s\n' "$1" | grep -qiE '^(none|no open items)[.]?$'
 }
 
 fail=0
@@ -70,7 +86,7 @@ check_reviews() { # root expected legacy frozen
     file="$root/$key.md"
     if [ ! -s "$file" ]; then bad "$key.md is missing or empty"; continue; fi
     head -1 "$file" | grep -q '^# Closure Review' || bad "$key.md does not open with '# Closure Review'"
-    grep -q '^## Open items' "$file" || { bad "$key.md has no '## Open items' section"; continue; }
+    grep -qE '^## Open items[[:space:].:]*$' "$file" || { bad "$key.md has no '## Open items' section"; continue; }
     body="$(open_items "$file")"
     if is_none "$body"; then
       continue

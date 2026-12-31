@@ -301,6 +301,7 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "project_id": "project-1",
                 "status": "open" if kind == "issue" else "accepted",
                 "title": f"The {kind} register row",
+                "body": f"The {kind} register row is recorded with its disposition.",
             }
             for kind in ("risk", "issue", "assumption", "dependency")
         ]

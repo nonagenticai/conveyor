@@ -447,6 +447,7 @@ pub const MANDATORY_DOCUMENTS: [&str; 18] = [
 /// remains). A fixture that means "clean" therefore states `None.` in all four required sections.
 pub const CLEAN_CLOSURE_REVIEW: &str = "# Closure review\n\n## Outcome vs acceptance\n\nEvery \
     acceptance criterion is met.\n\n## Evidence\n\nThe close fixture's checks and pages.\n\n\
+    ## Registers\n\nNo risk rows; no issue rows.\n\n\
     ## Open items\n\nNone.\n\n## Decision\n\nClose.\n";
 
 /// Compose and publish one output; the standard's skeleton carries its required headings.
@@ -537,6 +538,7 @@ pub async fn publish_closure_review_document(
 ) -> (String, i64) {
     let body = format!(
         "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
+         ## Registers\n\nNo risk rows; no issue rows.\n\n\
          ## Open items\n\n{open_items}\n\n## Decision\n\nClose.\n"
     );
     let (status, body) = running
@@ -643,19 +645,29 @@ pub async fn satisfy_closure_completeness(pg: &super::Pg, seeded: &super::Seeded
     .execute(&pg.super_pool)
     .await
     .expect("accept the deliverable");
-    for (index, kind) in ["risk", "issue", "assumption", "dependency"]
-        .into_iter()
-        .enumerate()
+    for (index, (kind, status)) in [
+        ("risk", "closed"),
+        ("issue", "accepted"),
+        ("assumption", "accepted"),
+        ("dependency", "accepted"),
+    ]
+    .into_iter()
+    .enumerate()
     {
         sqlx::query(
-            "INSERT INTO project_register_item (tenant_id, project_id, kind, code, title, body)
-             VALUES ($1, $2, $3, $4, $5, '')",
+            "INSERT INTO project_register_item
+                 (tenant_id, project_id, kind, code, title, body, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)",
         )
         .bind(seeded.tenant_id)
         .bind(project_id)
         .bind(kind)
         .bind(format!("REG-{index}"))
         .bind(format!("A {kind} entry"))
+        .bind(format!(
+            "The {kind} entry is recorded with its disposition."
+        ))
+        .bind(status)
         .execute(&pg.super_pool)
         .await
         .expect("insert a running register row");

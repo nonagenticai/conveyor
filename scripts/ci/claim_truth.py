@@ -186,9 +186,12 @@ def _plain(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
+_EMPTY_OPEN_ITEMS_ITEM = "the 'Open items' section is empty"
+
+
 def _is_none_text(text: str) -> bool:
     cleaned = _plain(text)
-    return not cleaned or bool(NONE_STATEMENT_RE.match(cleaned))
+    return bool(cleaned) and bool(NONE_STATEMENT_RE.match(cleaned))
 
 
 def _markdown_section(source: str, heading: str) -> str | None:
@@ -203,6 +206,33 @@ def _markdown_section(source: str, heading: str) -> str | None:
     return rest[: following.start()] if following else rest
 
 
+def _markdown_open_items_sections(source: str) -> list[str]:
+    """Every plain level-two `## Open items` section, in document order.
+
+    A heading whose text is exactly `Open items` opens a section that ends at the next
+    level-two heading; a level-three subheading inside it is content. A heading such as
+    `## Open items of the 2026-12-21 review — discharged` is a resolution record, not this
+    review's own open-items list, and is skipped.
+    """
+    sections: list[str] = []
+    current: list[str] | None = None
+    for line in source.splitlines():
+        trimmed = line.strip()
+        if trimmed.startswith("## "):
+            heading = trimmed[3:].strip().rstrip(".:").strip().lower()
+            if current is not None:
+                sections.append("\n".join(current))
+                current = None
+            if heading == "open items":
+                current = []
+            continue
+        if current is not None:
+            current.append(line)
+    if current is not None:
+        sections.append("\n".join(current))
+    return sections
+
+
 def _section(source: str, heading: str) -> str | None:
     body = _CLOSURE.extract_section(source, heading)
     if body is not None:
@@ -211,38 +241,43 @@ def _section(source: str, heading: str) -> str | None:
 
 
 def closure_review_open_items(source: str | None) -> list[str] | None:
-    """The `Open items` items of a closure review page, or None when the section is absent.
+    """The `Open items` items of a closure review page, or None when no section is present.
 
-    An empty section or an explicit no-open-items statement (`None.`, `None recorded`,
-    `no open items`, case-insensitive, optional trailing period) is zero items. The HTML
-    section extraction is `scripts/closure-open-items.py`'s.
+    Strict parser (Part 3 ruling 2026-12-31): an explicit no-open-items statement (`None.`,
+    `None recorded`, `no open items`) is zero items; an empty section is not a statement of
+    none and is reported as one open item; every `## Open items` (or `<h2>Open items</h2>`)
+    section is read; inside a markdown section every non-empty line is content, including an
+    HTML comment line.
     """
     if source is None:
         return None
-    html_body = _CLOSURE.extract_section(source, "Open items")
-    if html_body is not None:
-        if _is_none_text(html_body):
-            return []
-        items = [item for item in _CLOSURE.extract_items(html_body) if item]
-        if items and all(_is_none_text(item) for item in items):
-            return []
+    html_sections = _CLOSURE.extract_sections(source, "Open items")
+    if html_sections:
+        items: list[str] = []
+        for section in html_sections:
+            if _CLOSURE.is_none_section(section):
+                continue
+            parsed = _CLOSURE.extract_items(section)
+            if parsed:
+                items.extend(parsed)
+            elif not _plain(section):
+                items.append(_EMPTY_OPEN_ITEMS_ITEM)
+            # else: a prefix-style explicit statement ("None owned by T3. ...") dropped by
+            # extract_items contributes no item.
         return items
-    markdown = _markdown_section(source, "Open items")
-    if markdown is None:
+    markdown_sections = _markdown_open_items_sections(source)
+    if not markdown_sections:
         return None
-    if _is_none_text(markdown):
-        return []
-    items: list[str] = []
-    for line in markdown.splitlines():
-        line = line.strip()
-        if not line or line.startswith("<!--"):
+    items = []
+    for section in markdown_sections:
+        lines = [line.strip() for line in section.splitlines() if line.strip()]
+        if not lines:
+            items.append(_EMPTY_OPEN_ITEMS_ITEM)
             continue
-        line = re.sub(r"^(?:[-*+]|\d+[.)])\s+", "", line).strip()
-        if line:
-            items.append(_plain(line))
-    items = [item for item in items if item]
-    if items and all(_is_none_text(item) for item in items):
-        return []
+        if len(lines) == 1 and _is_none_text(lines[0]):
+            continue
+        for line in lines:
+            items.append(_plain(line) or line)
     return items
 
 

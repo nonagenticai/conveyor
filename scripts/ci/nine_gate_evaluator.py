@@ -686,7 +686,13 @@ def _load_verify_project():
 
 
 def _register_row_is_live(row: dict[str, Any]) -> bool:
-    """The engine's `register_row_is_live` (crates/actions/src/programme.rs)."""
+    """The engine's `register_row_is_live` (crates/actions/src/programme.rs).
+
+    A row with no substantive body (trimmed empty) is not live; risk `accepted` stays live
+    (Part 3 ruling 2026-12-31, corrected).
+    """
+    if not str(row.get("body") or "").strip():
+        return False
     status = str(row.get("status") or "").strip().lower()
     if status in ("archived", "closed", "cancelled", "retired"):
         return False

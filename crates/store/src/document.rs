@@ -492,6 +492,36 @@ pub async fn published_bodies_tx(
     Ok(rows)
 }
 
+/// The published text bodies of one project's documents in one category, with the instant each
+/// was published, oldest first — the close gate orders closure reviews by publication time.
+///
+/// Same publication predicate as [`published_bodies_tx`]: `published_at IS NOT NULL AND status =
+/// 'active'` and a text body. A review published before the project's reopening does not govern
+/// the new lifecycle, so the gate needs the instant, not only the row.
+pub async fn published_bodies_with_published_at_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    category: &str,
+) -> Result<Vec<(Uuid, String, String, DateTime<Utc>)>, DocumentStoreError> {
+    let rows: Vec<(Uuid, String, String, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT id, title, body, published_at FROM document
+          WHERE tenant_id = $1
+            AND project_id = $2
+            AND category = $3
+            AND published_at IS NOT NULL
+            AND status = 'active'
+            AND body IS NOT NULL
+          ORDER BY published_at ASC, id ASC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(category)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
 /// Every published, active output a public reader can serve, oldest first.
 ///
 /// This is the publish path's read: the filter is the publication decision (`published_at IS NOT
