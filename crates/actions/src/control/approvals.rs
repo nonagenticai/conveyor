@@ -210,7 +210,7 @@ async fn approvals_decide(
                 ));
             }
         };
-        let document = match named {
+        let document: Option<store::approval::ClosureDocumentRef> = match named {
             Some((document_id, named_revision, named_content_hash)) => {
                 let current = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
                     .await
@@ -256,7 +256,7 @@ async fn approvals_decide(
                         ),
                     ));
                 }
-                store::approval::ClosureDocumentRef {
+                Some(store::approval::ClosureDocumentRef {
                     id: current.id,
                     revision: current_revision,
                     content_hash: current.content_hash.clone().unwrap_or_default(),
@@ -265,8 +265,10 @@ async fn approvals_decide(
                         .map(|at| at.to_rfc3339())
                         .unwrap_or_default(),
                     updated_at: current.updated_at.to_rfc3339(),
-                }
+                })
             }
+            // A project with no published closure-review document (an archived or folded project
+            // is exempt from the mandatory set) has no revision to tie the decision to.
             None => store::approval::latest_closure_review_document_tx(
                 &mut *tx, ctx.tenant, project_id,
             )
@@ -274,22 +276,17 @@ async fn approvals_decide(
             .map_err(|error| {
                 tracing::error!(%error, "approvals.decide: read the closure review document");
                 ActionError::internal()
-            })?
-            .ok_or_else(|| {
-                ActionError::new(
-                    409,
-                    "closure_document_missing",
-                    "a closure decision needs the project's published closure-review document",
-                )
             })?,
         };
-        via["closure_document"] = json!({
-            "id": document.id.to_string(),
-            "revision": document.revision,
-            "content_hash": document.content_hash,
-            "published_at": document.published_at,
-            "updated_at": document.updated_at,
-        });
+        if let Some(document) = document {
+            via["closure_document"] = json!({
+                "id": document.id.to_string(),
+                "revision": document.revision,
+                "content_hash": document.content_hash,
+                "published_at": document.published_at,
+                "updated_at": document.updated_at,
+            });
+        }
     }
     // #2181: the row's decision column carries the quorum value (rework stores as the rejection
     // it resolves to, delegate as the approval it counts towards); `via.decision` keeps the

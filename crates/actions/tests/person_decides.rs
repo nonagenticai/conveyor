@@ -1089,7 +1089,7 @@ async fn a_closure_decision_is_tied_to_the_closure_review_revision() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_agent_operated_accounts_decision_is_never_a_persons() {
     let (pg, running, seeded) = fixture().await;
-    let delegation = support::delegation_ref(&running, TOKEN).await;
+    let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
     let (agent_id, agent_login) = agent_operated_approver(&pg, &seeded).await;
 
     // The registration drives account_is_person_tx: the stored kind is human here.
@@ -1148,7 +1148,6 @@ async fn an_agent_operated_accounts_decision_is_never_a_persons() {
     );
 
     // A closure gate approved only by the registered account does not close by default.
-    let project = closable_project(&pg, &running, &seeded).await;
     let gate = closure_gate(&pg, &project).await;
     sqlx::query("DELETE FROM approval_decision WHERE approval_id = $1")
         .bind(gate)
