@@ -962,6 +962,15 @@ async fn a_registered_mcp_tool_cannot_write_to_a_protected_branch() {
             json!({"workspace_id": "w", "repo": "acme/site", "branch": "issue/7-lane",
                 "remote_branch": "release/1"}),
         ),
+        // Where the work is kept says nothing about what a push changes.
+        (
+            "git_push",
+            json!({"path": "/srv/site", "remote": "origin", "branch": "main"}),
+        ),
+        (
+            "execute_command",
+            json!({"command": "gh pr view 7 && gh pr merge 7 --squash -R acme/site"}),
+        ),
         (
             "file_write",
             json!({"repo": "acme/site", "branch": "main", "path": "migrations/9.sql"}),
@@ -1011,6 +1020,14 @@ async fn a_registered_mcp_tool_cannot_write_to_a_protected_branch() {
                 "base": "main"}),
         ),
         ("delete_branch", at(Some("issue/7-lane"), json!({}))),
+        (
+            "git_push",
+            json!({"path": "/srv/site", "remote": "origin", "branch": "issue/7-lane"}),
+        ),
+        (
+            "execute_command",
+            json!({"command": "gh pr merge 7 --squash -R acme/other"}),
+        ),
         // A file on some other system.
         (
             "write_file",

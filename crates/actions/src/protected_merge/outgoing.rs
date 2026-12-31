@@ -2323,6 +2323,137 @@ mod tests {
         }
     }
 
+    /// @verify=PROTMERGE.26 — a push says no files: a path beside it is where the work is kept.
+    #[test]
+    fn a_push_does_not_say_which_files_it_changes() {
+        for (tool, input, branches) in [
+            (
+                "git_push",
+                json!({"path": "/srv/site", "remote": "origin", "branch": "main"}),
+                &["main"][..],
+            ),
+            (
+                "git_push",
+                json!({"path": ".", "branch": "main"}),
+                &["main"],
+            ),
+            (
+                "git_push",
+                json!({"path": ".", "branch": "lane", "remoteBranch": "release/1"}),
+                &["release/1"],
+            ),
+            (
+                "commit_and_push",
+                json!({"path": ".", "files": ["a.md"], "branch": "main"}),
+                &["main"],
+            ),
+            (
+                "push_changes",
+                json!({"path": ".", "branch": "main"}),
+                &["main"],
+            ),
+            // It is a repository's branch, whichever that is.
+            ("git_push", json!({"path": "."}), &[]),
+        ] {
+            let found = in_tool("", tool, &input);
+            let kind = Kind::Branch {
+                branches: branches.iter().map(|&branch| branch.to_owned()).collect(),
+                paths: None,
+            };
+            assert_eq!(found.len(), 1, "{tool} {input}: {found:?}");
+            assert_eq!(found[0].kind, kind, "{tool} {input}");
+        }
+        // A tool that pushes files says which.
+        let files = json!({"repo": "a/b", "branch": "main", "files": [{"path": "a.md"}]});
+        let found = in_tool("", "push_files", &files);
+        assert!(
+            matches!(
+                &found[..],
+                [Found {
+                    kind: Kind::Branch { paths: Some(_), .. },
+                    ..
+                }]
+            ),
+            "{found:?}"
+        );
+    }
+
+    /// @verify=PROTMERGE.15 — each command of a command line is judged on its own.
+    #[test]
+    fn each_command_of_a_command_line_is_judged() {
+        let judged = |input: &Value| in_tool("", "execute_command", input);
+        for command in [
+            "gh pr review 7 --approve && gh pr merge 7 --squash",
+            "gh pr view 7 && gh pr merge 7 --squash",
+            "gh pr merge 7 --squash && gh pr list",
+            "gh pr merge 7 --squash; git status",
+            "gh pr merge 7 --auto --squash --subject 'Fix the status'",
+            "gh pr checks 7 || true\ngh pr merge 7",
+            "gh pr view 7 --json state | cat; (gh pr merge 7)",
+            "gh pr merge 7 --body 'a; b && gh pr list'",
+            "if true; then gh pr merge 7; fi",
+            "GH_TOKEN=x /usr/bin/gh pr \\\n  merge 7",
+            "bash -lc \"gh pr view 7 && gh pr merge 7\"",
+            "echo \"$(gh pr merge 7)\"",
+            "gh -R \"$REPO\" pr merge 7",
+            "gh api -X PUT 'repos/{owner}/{repo}/pulls/7/merge' --jq .status",
+            "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'",
+        ] {
+            let found = judged(&json!({"command": command}));
+            assert_eq!(found.len(), 1, "{command}: {found:?}");
+            assert_eq!(found[0].kind, Kind::Unpinned, "{command}");
+            assert_eq!(found[0].repo, None, "{command}");
+        }
+        for (command, repo) in [
+            ("gh pr merge 7 -R acme/site", "acme/site"),
+            ("gh pr merge 7 --repo=github.com/acme/site", "acme/site"),
+            (
+                "gh -R a/b pr merge https://github.com/acme/site/pull/7",
+                "acme/site",
+            ),
+            (
+                "gh api --method=PUT repos/acme/site/pulls/7/merge",
+                "acme/site",
+            ),
+            (
+                "gh api repos/acme/site/merges -f base=main -f head=x",
+                "acme/site",
+            ),
+        ] {
+            let found = judged(&json!({"command": command}));
+            assert_eq!(found.len(), 1, "{command}: {found:?}");
+            assert_eq!(found[0].repo.as_deref(), Some(repo), "{command}");
+        }
+        for input in [
+            json!({"command": ["gh", "pr", "merge", "7"]}),
+            json!({"argv": ["bash", "-lc", "gh pr view 7 && gh pr merge 7"]}),
+            json!({"command": "gh", "args": ["pr", "merge", "7"]}),
+            json!({"command": "pr merge 7"}),
+        ] {
+            assert_eq!(judged(&input).len(), 1, "{input}");
+        }
+        let written = judged(&json!({
+            "command": "gh api -XPUT repos/acme/site/contents/migrations/9.sql -f branch=main"
+        }));
+        let kind = Kind::Branch {
+            branches: vec!["main".to_owned()],
+            paths: Some(vec!["migrations/9.sql".to_owned()]),
+        };
+        assert_eq!(written.len(), 1, "{written:?}");
+        assert_eq!(written[0].kind, kind);
+        for command in [
+            "gh pr view 7 --json mergeStateStatus",
+            "gh pr create --title 'Merge the pull request' --body 'then gh pr merge 7'",
+            "gh api repos/acme/site/pulls/7/merge",
+            "gh api repos/acme/site/contents/migrations/9.sql",
+            "gh run list && git log --merges",
+            "git commit -m 'gh pr merge 7'",
+            "gh",
+        ] {
+            assert_eq!(judged(&json!({"command": command})), vec![], "{command}");
+        }
+    }
+
     /// @verify=PROTMERGE.18 — a name with several steps merges when one of them does.
     #[test]
     fn a_later_step_that_merges_is_recognised() {
