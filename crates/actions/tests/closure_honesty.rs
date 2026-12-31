@@ -238,7 +238,8 @@ async fn a_register_row_with_only_a_title_does_not_count() {
         &running,
         &project,
         "closure-review without a dependency statement",
-        "# Closure review\n\n## Registers\n\nNo risk rows; no issue rows.\n\n\
+        "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
+         ## Registers\n\nNo risk rows; no issue rows.\n\n\
          ## Open items\n\nNone.\n\n## Decision\n\nClose.\n",
     )
     .await;
@@ -310,7 +311,8 @@ async fn a_project_with_no_issue_row_needs_none() {
         &running,
         &project,
         "closure-review stating only the risk register",
-        "# Closure review\n\n## Registers\n\nNo risk rows.\n\n\
+        "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
+         ## Registers\n\nNo risk rows.\n\n\
          ## Open items\n\nNone.\n\n## Decision\n\nClose.\n",
     )
     .await;
@@ -340,7 +342,8 @@ async fn a_register_kind_with_no_live_row_needs_an_explicit_none_statement() {
         &running,
         &project,
         "closure-review with no register statement",
-        "# Closure review\n\n## Open items\n\nNone.\n\n## Decision\n\nClose.\n",
+        "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
+         ## Open items\n\nNone.\n\n## Decision\n\nClose.\n",
     )
     .await;
 
@@ -555,6 +558,7 @@ async fn a_discharged_table_is_not_the_reconciliation_reviews_open_items() {
         &project,
         "closure review reconciliation 2026-12-23",
         "# Closure review — reconciliation\n\n## Outcome vs acceptance\n\nMet.\n\n\
+         ## Evidence\n\nThe discharge record.\n\n\
          ## Open items of the 2026-12-21 review — discharged\n\n\
          | Open item (2026-12-21) | Carrier | Status | Evidence |\n|---|---|---|---|\n\
          | an earlier item | #1 (CLOSED) | discharged — done | `proof.json` |\n\n\
