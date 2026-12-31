@@ -254,6 +254,8 @@ mod closure_evidence;
 mod closure_facts;
 #[path = "closure_gate.rs"]
 mod closure_gate;
+#[path = "closure_honesty.rs"]
+mod closure_honesty;
 #[path = "coach.rs"]
 mod coach;
 #[path = "coach_queue.rs"]

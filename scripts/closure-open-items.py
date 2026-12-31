@@ -880,7 +880,6 @@ def seed_out(
 def self_test() -> int:
     """Fixtures for the closed set: the same cases `closure_reviews.sh` and the close gate hold."""
     closed = [
-        "",
         "None.",
         "none",
         "No open items.",
@@ -894,6 +893,7 @@ def self_test() -> int:
         "<p>None owned by T3. The B3 benefit profile waits on T6's approved baseline.</p>",
     ]
     open_texts = [
+        "",
         "<ol><li>the sandbox proof has no receipt</li></ol>",
         "<ol><li>the seed row is stale</li></ol>",
         "<p>The release receipt is absent.</p>",

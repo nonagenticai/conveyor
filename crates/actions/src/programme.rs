@@ -1505,15 +1505,27 @@ mod tests {
         assert!(closure_outputs(&json!({"closure_outputs": 3})).is_empty());
     }
 
-    /// The closed set is `scripts/ci/tests/closure_reviews.sh`'s, exactly.
+    /// The closed set: an explicit `None.` / `No open items.` only; an empty section is not none.
     #[test]
-    fn a_closure_review_open_items_section_has_the_closed_set() {
-        for item in ["", "None.", "none", "No open items.", "no open items."] {
+    fn a_closure_review_open_items_section_needs_an_explicit_none() {
+        for item in ["None.", "none", "No open items.", "no open items."] {
             let body = format!("## Open items\n\n{item}\n\n## Decision\n\nClose.\n");
             let items = closure_review_open_items(&body).expect("the section is present");
             assert!(
                 closure_review_items_are_none(&items),
                 "{item:?} must read as no open item"
+            );
+        }
+        for body in [
+            "## Open items\n\n## Decision\n\nClose.\n",
+            "## Open items\n\n   \n\n## Decision\n\nClose.\n",
+            "## Open items\n\n<!-- owner: PM -->\n\n## Decision\n\nClose.\n",
+            "## Open items\n\n### Follow-up on the receipt\n\n## Decision\n\nClose.\n",
+        ] {
+            let items = closure_review_open_items(body).expect("the section is present");
+            assert!(
+                !closure_review_items_are_none(&items),
+                "{body:?} must not read as no open item: {items:?}"
             );
         }
     }
@@ -1526,9 +1538,40 @@ mod tests {
         assert_eq!(
             items,
             vec![
+                "<!-- owner: PM -->".to_owned(),
                 "1. the sandbox proof has no receipt".to_owned(),
                 "2. the seed row is stale".to_owned()
             ]
+        );
+        assert!(!closure_review_items_are_none(&items));
+    }
+
+    /// Every `## Open items` section is read, not only the first: a later section's item is
+    /// still an open item.
+    #[test]
+    fn every_open_items_section_is_read() {
+        let body = "# Closure review\n\n## Open items\n\nNone.\n\n## Decision\n\nClose.\n\n\
+                    ## Open items\n\n1. the leftover item\n\n## Notes\n\nEnd.\n";
+        let items = closure_review_open_items(body).expect("a section exists");
+        assert!(
+            !closure_review_items_are_none(&items),
+            "the second section is open: {items:?}"
+        );
+        assert!(
+            items.iter().any(|item| item.contains("the leftover item")),
+            "the second section's item is read: {items:?}"
+        );
+    }
+
+    /// A subheading line inside the section carries content and is an open item.
+    #[test]
+    fn an_item_in_a_subheading_is_open() {
+        let body = "## Open items\n\n### The receipt is still missing\n\n## Decision\n\nClose.\n";
+        let items = closure_review_open_items(body).expect("the section is present");
+        assert!(
+            items
+                .iter()
+                .any(|item| item == "### The receipt is still missing")
         );
         assert!(!closure_review_items_are_none(&items));
     }

@@ -145,6 +145,19 @@ self_test() { # a fixture review with an open item fails; an explicit None. pass
     echo "FAIL: self-test — an explicit None. did not pass" >&2
     return 1
   }
+  # Strict parser: an empty section is not an explicit None., a comment line is an item, and
+  # every ## Open items section is read (a later section's item is still open).
+  printf '# Closure Review — E\n\n## Open items\n\n## Decision\n\nClose.\n' >"$tmp/E.md"
+  printf '# Closure Review — F\n\n## Open items\n\n<!-- owner: PM -->\n' >"$tmp/F.md"
+  printf '# Closure Review — G\n\n## Open items\n\nNone.\n\n## Decision\n\nClose.\n\n## Open items\n\n1. later item\n' >"$tmp/G.md"
+  for empty_key in E F G; do
+    fail=0
+    check_reviews "$tmp" "$empty_key" "" >/dev/null 2>&1
+    [ "$fail" -eq 1 ] || {
+      echo "FAIL: self-test — review $empty_key carried no explicit None. but did not red the gate" >&2
+      return 1
+    }
+  done
   fail="$before"
 
   # #2363 RETAG.1-3: the carrier is the item text, not the page id. A review re-staged under a

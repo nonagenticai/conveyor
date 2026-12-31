@@ -427,7 +427,6 @@ class ClaimOpenAcceptance(unittest.TestCase):
             "<p>None recorded.</p>",
             "<p>no open items</p>",
             "<p>&nbsp;None.&nbsp;</p>",
-            "",
         ):
             self.assertEqual(
                 ct.closure_review_open_items(closure_review_html(body)),
@@ -437,6 +436,29 @@ class ClaimOpenAcceptance(unittest.TestCase):
         self.assertEqual(
             ct.closure_review_open_items(closure_review_html("<ul><li>an item</li></ul>")),
             ["an item"],
+        )
+        # Strict parser: an empty section is not an explicit none.
+        self.assertNotEqual(
+            ct.closure_review_open_items(closure_review_html("")),
+            [],
+            "an empty Open items section is not none",
+        )
+        # A comment line inside the section is content, not a skipped line.
+        self.assertTrue(
+            ct.closure_review_open_items(closure_review_html("<!-- owner: PM -->")),
+            "a comment line is an open item",
+        )
+        # Every ## Open items section is read; a second section's item is open.
+        two = (
+            '<!doctype html><html><body><main class="doc-body">'
+            "<h2>Open items</h2><p>None.</p>"
+            "<h2>Notes</h2><p>Recorded.</p>"
+            "<h2>Open items</h2><ul><li>the leftover item</li></ul>"
+            "</main></body></html>"
+        )
+        self.assertEqual(
+            ct.closure_review_open_items(two),
+            ["the leftover item"],
         )
 
     def test_t12_fixture_false_green_before_refuse_after(self) -> None:
