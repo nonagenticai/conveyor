@@ -26,6 +26,10 @@
 //!   supplies approver kind, quorum and expiry; absent means one human decision (§5.4, D43).
 //!   A destructive tool is refused unless a named approver reviewed it and the policy names a
 //!   human — an auto policy is not a named approver.
+//! * **An approval is bound to the content it was requested for** — the gate records and shows
+//!   the [`PublicationContent`]; publication holds the draft row, compares the approved content
+//!   with the current one and refuses a difference by name. A gate that records no content
+//!   proves nothing and is refused too (conveyor#4624).
 //! * **The publishing job cannot widen its own ceiling** — every `tools.publish` call names the
 //!   authoring job's binding (`binding_required` when omitted, so the ceiling check cannot be
 //!   skipped); the draft's highest effect may not exceed that binding's `effect_ceiling`
@@ -60,6 +64,10 @@ use uuid::Uuid;
 
 use std::borrow::Cow;
 
+mod parameters;
+
+use self::parameters::Placement;
+use crate::ingest::{Expansion, TooLarge, VALUE_BYTES};
 use crate::invoke::{ActionError, HandlerCtx, InvokeOutcome, InvokeRequest};
 use crate::spec::{
     ActionKind, ActionSpec, AgentHints, AgentTier, Confirm, Effect, FieldError, HandlerRef,
@@ -123,6 +131,10 @@ fn authoring_store_error(
             "source_conflict",
             format!("destination {key:?} is registered with a different URL or kind"),
         ),
+        store::tool_authoring::ToolAuthoringStoreError::Event(error) => {
+            tracing::error!(%error, action, "announce a voided publication gate");
+            ActionError::internal()
+        }
         store::tool_authoring::ToolAuthoringStoreError::Database(error) => {
             tracing::error!(%error, action, "tool authoring store failure");
             ActionError::internal()
@@ -149,6 +161,8 @@ struct DraftOperation {
     key: String,
     method: Option<String>,
     path: Option<String>,
+    /// Where path and query parameters go; absent for an operation that declares none.
+    placement: Option<Placement>,
     mcp_tool: Option<String>,
     summary: String,
     input_schema: Value,
@@ -162,7 +176,7 @@ struct DraftOperation {
 
 impl DraftOperation {
     fn to_json(&self) -> Value {
-        json!({
+        let mut document = json!({
             "key": self.key,
             "method": self.method,
             "path": self.path,
@@ -175,7 +189,12 @@ impl DraftOperation {
             "timeout_secs": self.timeout_secs,
             "redact": self.redact,
             "egress": self.egress,
-        })
+        });
+        // Written only when present, so a draft without parameters keeps its content hash.
+        if let Some(placement) = &self.placement {
+            document["placement"] = json!(placement);
+        }
+        document
     }
 
     fn from_json(value: &Value) -> Option<Self> {
@@ -186,6 +205,10 @@ impl DraftOperation {
                 .and_then(Value::as_str)
                 .map(str::to_owned),
             path: value.get("path").and_then(Value::as_str).map(str::to_owned),
+            placement: match value.get("placement") {
+                None => None,
+                Some(placement) => Some(serde_json::from_value(placement.clone()).ok()?),
+            },
             mcp_tool: value
                 .get("mcp_tool")
                 .and_then(Value::as_str)
@@ -398,6 +421,33 @@ fn egress_admits(egress: &[String], host: &str) -> bool {
     egress.iter().any(|entry| entry == host)
 }
 
+/// What the first entry of an allowlist is refused for, as a finding's code and detail. An empty
+/// list stands for the registered host.
+fn egress_fault(egress: &[String], host: Option<&str>) -> Option<(&'static str, String)> {
+    // A finding repeats what it names for every operation, and a host has at most 253 characters.
+    let shown = |text: &str| text.chars().take(253).collect::<String>();
+    if egress.is_empty() {
+        let detail = "the operation names no allowed host".to_owned();
+        return host.is_none().then_some(("egress_wildcard", detail));
+    }
+    let admitted = host.is_none_or(|host| egress_admits(egress, host));
+    egress.iter().find_map(|entry| {
+        if entry.trim().is_empty() || entry.contains('*') {
+            let detail = format!("{:?} is not a concrete host", shown(entry));
+            Some(("egress_wildcard", detail))
+        } else if !admitted {
+            let host = shown(host.unwrap_or_default());
+            let detail = format!("the destination host {host:?} is not in the allowlist");
+            Some(("egress_destination_not_allowed", detail))
+        } else {
+            None
+        }
+    })
+}
+
+/// The methods an OpenAPI operation can name, exactly as a call sends them.
+const OPENAPI_METHODS: [&str; 5] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+
 /// Validate every operation and the source. Publication refuses on any finding; the
 /// `tool_authoring.validate` action reports the same list.
 fn validate_draft(toolkit: &DraftToolkit) -> (Vec<(String, Effect, String)>, Vec<Finding>) {
@@ -434,6 +484,8 @@ fn validate_draft(toolkit: &DraftToolkit) -> (Vec<(String, Effect, String)>, Vec
         });
     }
 
+    // Read once: every operation without an allowlist of its own shares this answer.
+    let shared_egress = egress_fault(&toolkit.egress, host.as_deref());
     let mut seen = std::collections::BTreeSet::new();
     for operation in &toolkit.operations {
         if !valid_key(&operation.key, "abcdefghijklmnopqrstuvwxyz") {
@@ -460,6 +512,31 @@ fn validate_draft(toolkit: &DraftToolkit) -> (Vec<(String, Effect, String)>, Vec
                         field: "operation".to_owned(),
                         code: "operation_incomplete".to_owned(),
                         detail: "an OpenAPI operation names a method and a path".to_owned(),
+                    });
+                }
+                if let Some(method) = operation.method.as_deref()
+                    && !OPENAPI_METHODS.contains(&method)
+                {
+                    findings.push(Finding {
+                        operation: Some(operation.key.clone()),
+                        field: "method".to_owned(),
+                        code: "method_invalid".to_owned(),
+                        detail: format!(
+                            "{method:?} is not one of {}, in capitals",
+                            OPENAPI_METHODS.join(", ")
+                        ),
+                    });
+                }
+                if let Some(fault) = operation
+                    .path
+                    .as_deref()
+                    .and_then(|path| parameters::path_fault(path, operation.placement.as_ref()))
+                {
+                    findings.push(Finding {
+                        operation: Some(operation.key.clone()),
+                        field: "path".to_owned(),
+                        code: "path_invalid".to_owned(),
+                        detail: fault,
                     });
                 }
             }
@@ -489,7 +566,12 @@ fn validate_draft(toolkit: &DraftToolkit) -> (Vec<(String, Effect, String)>, Vec
             }
         };
 
-        if !closed_object(&operation.input_schema) {
+        if !closed_object(&operation.input_schema)
+            || operation
+                .placement
+                .as_ref()
+                .is_some_and(|placement| !placement.body_is_closed(&operation.input_schema))
+        {
             findings.push(Finding {
                 operation: Some(operation.key.clone()),
                 field: "input_schema".to_owned(),
@@ -501,43 +583,18 @@ fn validate_draft(toolkit: &DraftToolkit) -> (Vec<(String, Effect, String)>, Vec
 
         // The operation's effective egress: its own declaration, else the source's, else the
         // registered host. A wildcard is never an allowlist.
-        let mut egress = if operation.egress.is_empty() {
-            toolkit.egress.clone()
+        let fault = if operation.egress.is_empty() {
+            shared_egress.clone()
         } else {
-            operation.egress.clone()
+            egress_fault(&operation.egress, host.as_deref())
         };
-        if egress.is_empty()
-            && let Some(host) = &host
-        {
-            egress.push(host.clone());
-        }
-        if egress.is_empty() {
+        if let Some((code, detail)) = fault {
             findings.push(Finding {
                 operation: Some(operation.key.clone()),
                 field: "egress".to_owned(),
-                code: "egress_wildcard".to_owned(),
-                detail: "the operation names no allowed host".to_owned(),
+                code: code.to_owned(),
+                detail,
             });
-        }
-        for entry in &egress {
-            if entry.trim().is_empty() || entry.contains('*') {
-                findings.push(Finding {
-                    operation: Some(operation.key.clone()),
-                    field: "egress".to_owned(),
-                    code: "egress_wildcard".to_owned(),
-                    detail: format!("{entry:?} is not a concrete host"),
-                });
-            } else if let Some(host) = &host
-                && !egress_admits(&egress, host)
-            {
-                findings.push(Finding {
-                    operation: Some(operation.key.clone()),
-                    field: "egress".to_owned(),
-                    code: "egress_destination_not_allowed".to_owned(),
-                    detail: format!("the destination host {host:?} is not in the allowlist"),
-                });
-                break;
-            }
         }
 
         resolved.push((operation.key.clone(), effect, idempotency));
@@ -691,19 +748,70 @@ fn empty_input_schema() -> Value {
     json!({"type": "object", "properties": {}, "additionalProperties": false})
 }
 
+/// `inherited` is what a call could not meet of the document's own security requirement.
 fn parse_operation(
     document: &Value,
+    inherited: Option<&str>,
+    item: &Value,
     path: &str,
     method: &str,
     operation: &Value,
+    expansion: &mut Expansion,
 ) -> Result<DraftOperation, ActionError> {
-    let operation = crate::ingest::resolve(operation, document, 0);
+    let operation = crate::ingest::resolve(operation, document, 0, expansion).map_err(too_large)?;
+    let at = format!("{method} {path}");
+    require_resolved(&at, &operation)?;
+    // A response that is not read would publish the tool without its output schema.
+    if let Some(responses) = operation.get("responses") {
+        require_resolved(&at, responses)?;
+        for (_, response) in responses.as_object().into_iter().flatten() {
+            require_resolved(&at, response)?;
+        }
+    }
     let operation_id = operation.get("operationId").and_then(Value::as_str);
     let key = operation_key(operation_id, method, path);
-    let input_schema = operation
-        .pointer("/requestBody/content/application~1json/schema")
-        .cloned()
-        .unwrap_or_else(empty_input_schema);
+    let unmet = match operation.get("security") {
+        Some(declared) => {
+            parameters::unmet_security(declared, document, expansion).map_err(too_large)?
+        }
+        None => inherited.map(str::to_owned),
+    };
+    if let Some(scheme) = unmet {
+        return Err(unsupported(
+            "openapi_security_unsupported",
+            format!("{method} {path}: the import cannot apply {scheme}"),
+        ));
+    }
+    let body = match operation.pointer("/requestBody/content/application~1json/schema") {
+        Some(schema) => Some(schema.clone()),
+        None if operation.get("requestBody").is_some() => {
+            return Err(unsupported(
+                "openapi_request_body_unsupported",
+                format!(
+                    "{method} {path}: the request body declares no application/json schema, and \
+                     the import cannot carry another body"
+                ),
+            ));
+        }
+        None => None,
+    };
+    // Every operation of the path item gets a copy of what they share.
+    let shared = item
+        .get("parameters")
+        .map(|parameters| crate::ingest::copy(parameters, expansion))
+        .transpose()
+        .map_err(too_large)?;
+    let (placement, input_schema) =
+        match Placement::import(shared.as_ref(), &operation, method, path, body.as_ref()) {
+            Ok(Some((placement, schema))) => (Some(placement), schema),
+            Ok(None) => (None, body.unwrap_or_else(empty_input_schema)),
+            Err((code, detail)) => {
+                return Err(unsupported(
+                    code,
+                    format!("{method} {path}: the import cannot carry {detail}"),
+                ));
+            }
+        };
     let output_schema = {
         let schema = crate::ingest::success_schema(&operation);
         if schema == json!({"type": "object"}) {
@@ -712,6 +820,17 @@ fn parse_operation(
             Some(schema)
         }
     };
+    // `resolve` stops at its depth guard and leaves the reference in place: a published schema
+    // that still points into the document is not a closed contract.
+    if let Some(reference) = std::iter::once(&input_schema)
+        .chain(output_schema.as_ref())
+        .find_map(remaining_ref)
+    {
+        return Err(unsupported(
+            "openapi_unresolved_ref",
+            format!("{method} {path}: the $ref {reference:?} is nested too deeply to resolve"),
+        ));
+    }
     let effect = operation
         .get("x-effect")
         .and_then(Value::as_str)
@@ -730,6 +849,7 @@ fn parse_operation(
         key,
         method: Some(method.to_ascii_uppercase()),
         path: Some(path.to_owned()),
+        placement,
         mcp_tool: None,
         summary: operation
             .get("summary")
@@ -746,28 +866,218 @@ fn parse_operation(
     })
 }
 
-/// The first OpenAPI 3.1 `$ref` that is **typed** — a reference carrying a sibling `type`.
-///
-/// JSON Schema 2020-12 (OpenAPI 3.1) permits `{"$ref": …, "type": …}`, but [`crate::ingest::resolve`]
-/// replaces the whole object with its target, dropping the sibling. Importing such a schema would
-/// publish a contract that differs from the document, so the import refuses with a typed error.
-fn typed_ref(value: &Value) -> Option<String> {
-    match value {
-        Value::Object(map) => {
-            if let Some(reference) = map.get("$ref").and_then(Value::as_str)
-                && map.contains_key("type")
-            {
-                return Some(reference.to_owned());
-            }
-            map.values().find_map(typed_ref)
+/// The typed refusal for a construct the import cannot carry (T15 design D8, acceptance 8): a
+/// document imports whole or is refused by name, never partially.
+fn unsupported(code: &str, detail: String) -> ActionError {
+    invalid("document.paths", code, detail)
+}
+
+/// The refusal for a document whose references expand past the bound.
+fn too_large(error: TooLarge) -> ActionError {
+    unsupported("openapi_too_large", error.to_string())
+}
+
+/// `$ref` siblings that annotate and never constrain; dropping one keeps the contract.
+const REF_ANNOTATIONS: [&str; 7] = [
+    "$ref",
+    "$comment",
+    "deprecated",
+    "description",
+    "example",
+    "summary",
+    "title",
+];
+
+/// The extensions [`parse_operation`] reads. Beside an operation's `$ref` they are members, not
+/// annotations: dropping one would change the tool.
+const READ_EXTENSIONS: [&str; 5] = [
+    "x-effect",
+    "x-egress",
+    "x-idempotency",
+    "x-redact",
+    "x-timeout-seconds",
+];
+
+/// Where in a path item a value stands: it decides which `$ref` siblings count.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Place {
+    PathItem,
+    Operation,
+    Other,
+}
+
+impl Place {
+    /// The place of the member `key`.
+    fn member(self, key: &str) -> Self {
+        let methods = [
+            "get", "put", "post", "delete", "options", "head", "patch", "trace", "query",
+        ];
+        if self == Self::PathItem && methods.contains(&key) {
+            Self::Operation
+        } else {
+            Self::Other
         }
-        Value::Array(items) => items.iter().find_map(typed_ref),
+    }
+}
+
+/// What [`RefCheck`] does next.
+enum Step<'a> {
+    Read(&'a Value, Place),
+    /// Everything the reference leads to has been read.
+    Leave(&'a str),
+}
+
+/// Reads every `$ref` a path item reaches, before [`crate::ingest::resolve`] rewrites the tree.
+///
+/// `resolve` replaces a `$ref` object with its target, keeps a reference it cannot follow and
+/// stops at a depth guard. Each of those would publish a contract that differs from the document,
+/// so the check refuses them: a constraining sibling, an unresolved target and a cycle. It follows
+/// each target, because a defect inside a referenced component is dropped just the same.
+///
+/// The steps are kept on the heap and counted against the document's [`Expansion`]: how long a
+/// chain of references is must not decide how much stack the server uses.
+struct RefCheck<'a> {
+    document: &'a Value,
+    /// OpenAPI 3.1 applies the siblings of a schema's `$ref`. In 3.0 that `$ref` is a Reference
+    /// Object, whose siblings are ignored by definition, so dropping them is faithful. A path
+    /// item or an operation is never a Reference Object: its siblings count in every version.
+    siblings_apply: bool,
+    /// The references already followed, with the place they were followed from.
+    checked: std::collections::BTreeSet<(&'a str, Place)>,
+}
+
+impl<'a> RefCheck<'a> {
+    fn path_item(
+        &mut self,
+        path: &str,
+        item: &'a Value,
+        expansion: &mut Expansion,
+    ) -> Result<(), ActionError> {
+        let document = self.document;
+        // The references being followed.
+        let mut open = std::collections::BTreeSet::new();
+        let mut steps = vec![Step::Read(item, Place::PathItem)];
+        while let Some(step) = steps.pop() {
+            let (value, place) = match step {
+                Step::Read(value, place) => (value, place),
+                Step::Leave(reference) => {
+                    open.remove(reference);
+                    continue;
+                }
+            };
+            let map = match value {
+                Value::Object(map) => map,
+                Value::Array(items) => {
+                    expansion
+                        .take(VALUE_BYTES * items.len())
+                        .map_err(too_large)?;
+                    steps.extend(
+                        items
+                            .iter()
+                            .rev()
+                            .map(|item| Step::Read(item, Place::Other)),
+                    );
+                    continue;
+                }
+                _ => continue,
+            };
+            let Some(reference) = map.get("$ref").and_then(Value::as_str) else {
+                expansion.take(VALUE_BYTES * map.len()).map_err(too_large)?;
+                steps.extend(
+                    map.iter()
+                        .rev()
+                        .map(|(key, nested)| Step::Read(nested, place.member(key))),
+                );
+                continue;
+            };
+            expansion
+                .take(VALUE_BYTES * map.len() + reference.len())
+                .map_err(too_large)?;
+            if map.contains_key("type") {
+                return Err(unsupported(
+                    "openapi_typed_ref",
+                    format!(
+                        "{path}: the OpenAPI 3.1 typed $ref {reference:?} carries a sibling \
+                         `type` and cannot be imported"
+                    ),
+                ));
+            }
+            let counts = |key: &str| {
+                if key.starts_with("x-") {
+                    place == Place::Operation && READ_EXTENSIONS.contains(&key)
+                } else {
+                    !REF_ANNOTATIONS.contains(&key)
+                }
+            };
+            if (self.siblings_apply || place != Place::Other)
+                && let Some(sibling) = map.keys().find(|key| counts(key.as_str()))
+            {
+                return Err(unsupported(
+                    "openapi_ref_sibling",
+                    format!(
+                        "{path}: the $ref {reference:?} carries a sibling {sibling:?} the import \
+                         would drop"
+                    ),
+                ));
+            }
+            if open.contains(reference) {
+                return Err(unsupported(
+                    "openapi_recursive_ref",
+                    format!("{path}: the $ref {reference:?} refers to itself"),
+                ));
+            }
+            if !self.checked.insert((reference, place)) {
+                continue;
+            }
+            let Some(target) = crate::ingest::pointer(document, reference) else {
+                return Err(unsupported(
+                    "openapi_unresolved_ref",
+                    format!("{path}: the $ref {reference:?} names nothing in this document"),
+                ));
+            };
+            open.insert(reference);
+            steps.push(Step::Leave(reference));
+            steps.push(Step::Read(target, place));
+        }
+        Ok(())
+    }
+}
+
+/// The first `$ref` still standing in a resolved schema.
+fn remaining_ref(value: &Value) -> Option<&str> {
+    match value {
+        Value::Object(map) => map
+            .get("$ref")
+            .and_then(Value::as_str)
+            .or_else(|| map.values().find_map(remaining_ref)),
+        Value::Array(items) => items.iter().find_map(remaining_ref),
         _ => None,
+    }
+}
+
+/// Refuses a value that is still a reference after `resolve`: its members were never read, so
+/// importing around it would drop them without a word.
+fn require_resolved(at: &str, value: &Value) -> Result<(), ActionError> {
+    match value.get("$ref").and_then(Value::as_str) {
+        None => Ok(()),
+        Some(reference) => Err(unsupported(
+            "openapi_unresolved_ref",
+            format!("{at}: the $ref {reference:?} is nested too deeply to resolve"),
+        )),
     }
 }
 
 /// Parse an OpenAPI 3.x document into draft operations.
 fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
+    parse_within(document, &mut Expansion::new())
+}
+
+/// Every step whose size the document decides counts against `expansion`. What the document says
+/// once for all operations is read once.
+fn parse_within(
+    document: &Value,
+    expansion: &mut Expansion,
+) -> Result<Vec<DraftOperation>, ActionError> {
     let version = document
         .get("openapi")
         .and_then(Value::as_str)
@@ -788,28 +1098,45 @@ fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
     };
     let mut operations = Vec::new();
     let mut keys = std::collections::BTreeSet::new();
+    let mut refs = RefCheck {
+        document,
+        siblings_apply: !version.starts_with("3.0"),
+        checked: std::collections::BTreeSet::new(),
+    };
+    let inherited = document
+        .get("security")
+        .map(|declared| parameters::unmet_security(declared, document, expansion))
+        .transpose()
+        .map_err(too_large)?
+        .flatten();
     for (path, raw_item) in paths {
-        let item = crate::ingest::resolve(raw_item, document, 0);
+        // The reference check reads the RAW path item: `resolve` replaces a `$ref` object with its
+        // target, so checking the resolved tree could never see the defects this refuses.
+        refs.path_item(path, raw_item, expansion)?;
+        let item = crate::ingest::resolve(raw_item, document, 0, expansion).map_err(too_large)?;
+        require_resolved(path, &item)?;
+        if let Some(method) = ["head", "options", "trace", "query", "additionalOperations"]
+            .into_iter()
+            .find(|method| item.get(method).is_some_and(Value::is_object))
+        {
+            return Err(unsupported(
+                "openapi_method_unsupported",
+                format!("{path}: the import cannot carry the {method:?} operation"),
+            ));
+        }
         for method in ["get", "post", "put", "patch", "delete"] {
             let Some(operation) = item.get(method).filter(|value| value.is_object()) else {
                 continue;
             };
-            // The typed-ref check reads the RAW operation: `resolve` replaces a `$ref` object
-            // with its target and drops the sibling `type`, so checking the resolved tree could
-            // never see the defect this refuses.
-            if let Some(raw_operation) = raw_item.get(method).filter(|value| value.is_object())
-                && let Some(reference) = typed_ref(raw_operation)
-            {
-                return Err(invalid(
-                    "document.paths",
-                    "openapi_typed_ref",
-                    format!(
-                        "{method} {path}: the OpenAPI 3.1 typed $ref {reference:?} carries a \
-                         sibling `type` and cannot be imported"
-                    ),
-                ));
-            }
-            let parsed = parse_operation(document, path, method, operation)?;
+            let parsed = parse_operation(
+                document,
+                inherited.as_deref(),
+                &item,
+                path,
+                method,
+                operation,
+                expansion,
+            )?;
             if !keys.insert(parsed.key.clone()) {
                 return Err(invalid(
                     "document.paths",
@@ -1272,6 +1599,17 @@ async fn toolkits_import_openapi(
         ));
     }
     let operations = parse_openapi(&input.document)?;
+    if operations
+        .iter()
+        .any(|operation| operation.placement.is_some())
+        && !reqwest::Url::parse(&base_url).is_ok_and(|url| parameters::plain_base(&url))
+    {
+        return Err(invalid(
+            "base_url",
+            "invalid_value",
+            "a destination whose operations have parameters carries no query or fragment",
+        ));
+    }
     check_alias(&mut *tx, ctx.tenant, input.credential_alias.as_deref()).await?;
     let egress = input
         .egress
@@ -1399,6 +1737,20 @@ async fn tool_authoring_draft(
             }
         };
     check_alias(&mut *tx, ctx.tenant, credential_alias.as_deref()).await?;
+    if source_kind == "openapi"
+        && let Some(operation) = input.operations.iter().find(|operation| {
+            operation
+                .path
+                .as_deref()
+                .is_some_and(|path| !path.starts_with('/'))
+        })
+    {
+        return Err(invalid(
+            &format!("operations.{}.path", operation.key),
+            "path_invalid",
+            "a path begins with a slash",
+        ));
+    }
     let operations = input
         .operations
         .into_iter()
@@ -1406,6 +1758,7 @@ async fn tool_authoring_draft(
             key: operation.key,
             method: operation.method,
             path: operation.path,
+            placement: None,
             mcp_tool: operation.mcp_tool,
             summary: operation.summary.unwrap_or_default(),
             input_schema: operation.input_schema,
@@ -1485,6 +1838,21 @@ async fn load_toolkit(
     Ok((draft, toolkit))
 }
 
+/// [`load_toolkit`] for an action that writes the draft back: the draft stays locked, so a
+/// change made in between is neither lost nor overlooked.
+async fn lock_toolkit(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    draft_id: Uuid,
+) -> Result<(store::tool_authoring::DraftRecord, DraftToolkit), ActionError> {
+    let draft = store::tool_authoring::draft_for_update_tx(&mut *tx, ctx.tenant, draft_id)
+        .await
+        .map_err(|error| authoring_store_error(error, "tool draft"))?
+        .ok_or_else(|| ActionError::resource_not_found("tool draft"))?;
+    let toolkit = DraftToolkit::from_meta(&draft.meta)?;
+    Ok((draft, toolkit))
+}
+
 /// Validate a draft: the closed schema, the effect/idempotency rules and the egress.
 #[crate::action(
     name = "tool_authoring.validate",
@@ -1523,7 +1891,7 @@ async fn tool_authoring_test(
     ctx: HandlerCtx,
     input: TestIn,
 ) -> Result<TestOut, ActionError> {
-    let (draft, toolkit) = load_toolkit(&mut *tx, &ctx, input.draft_id).await?;
+    let (draft, toolkit) = lock_toolkit(&mut *tx, &ctx, input.draft_id).await?;
     let (resolved, findings) = validate_draft(&toolkit);
     let mut checks = vec![TestCheck {
         check: "draft_validates".to_owned(),
@@ -1665,7 +2033,7 @@ async fn tool_authoring_review(
     ctx: HandlerCtx,
     input: ReviewIn,
 ) -> Result<ReviewOut, ActionError> {
-    let (draft, toolkit) = load_toolkit(&mut *tx, &ctx, input.draft_id).await?;
+    let (draft, toolkit) = lock_toolkit(&mut *tx, &ctx, input.draft_id).await?;
     if draft.status == "approved" {
         return Err(ActionError::new(
             409,
@@ -1768,6 +2136,456 @@ fn auto_publication_admits(policy: &ApprovalPolicy, max: Effect) -> bool {
     max.rank() <= allowed.rank()
 }
 
+/// How many operations and hosts a gate's description lists before it counts the rest.
+const DESCRIBED_ITEMS: usize = 20;
+
+/// The way forward every refused approval names.
+const REQUEST_A_NEW_GATE: &str =
+    "call tools.publish without approval_id to request a gate for the current content";
+
+/// The destination terms a published version calls with.
+///
+/// A registered source is immutable and wins over what the draft declares, so an approver is
+/// shown the registered terms wherever the publication would use them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SourceTerms {
+    kind: String,
+    key: String,
+    base_url: String,
+    auth_adapter: String,
+    credential_alias: Option<String>,
+    egress: Vec<String>,
+}
+
+impl SourceTerms {
+    fn registered(source: &store::tool_authoring::SourceRecord) -> Self {
+        Self {
+            kind: source.kind.clone(),
+            key: source.key.clone(),
+            base_url: source.base_url.trim_end_matches('/').to_owned(),
+            auth_adapter: source.auth_adapter.clone(),
+            credential_alias: source.credential_alias.clone(),
+            egress: strings(Some(&source.egress)),
+        }
+    }
+
+    fn declared(toolkit: &DraftToolkit) -> Self {
+        Self {
+            kind: toolkit.source_kind.clone(),
+            key: toolkit.source_key.clone(),
+            base_url: toolkit.base_url.trim_end_matches('/').to_owned(),
+            auth_adapter: toolkit.auth_adapter.clone(),
+            credential_alias: toolkit.credential_alias.clone(),
+            egress: source_egress(toolkit),
+        }
+    }
+}
+
+/// The terms the draft would publish with now: its registered source, the source already
+/// registered under its alias for the same URL, or the one publication will register.
+async fn source_terms_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    toolkit: &DraftToolkit,
+) -> Result<SourceTerms, ActionError> {
+    if let Some(source_id) = toolkit.source_id {
+        let source = store::tool_authoring::source_tx(&mut *tx, ctx.tenant, source_id)
+            .await
+            .map_err(|error| authoring_store_error(error, "tools.publish"))?
+            .ok_or_else(|| ActionError::resource_not_found("tool source"))?;
+        return Ok(SourceTerms::registered(&source));
+    }
+    let declared = SourceTerms::declared(toolkit);
+    let registered =
+        store::tool_authoring::source_by_key_tx(&mut *tx, ctx.tenant, &toolkit.source_key)
+            .await
+            .map_err(|error| authoring_store_error(error, "tools.publish"))?
+            .map(|source| SourceTerms::registered(&source))
+            // Another URL or kind under this alias is refused as `source_conflict` below.
+            .filter(|terms| terms.kind == declared.kind && terms.base_url == declared.base_url);
+    Ok(registered.unwrap_or(declared))
+}
+
+/// Everything an approver of a publication relies on: the whole draft, the destination it will
+/// use, each operation's resolved effect and idempotency, and a destructive tool's named
+/// approver. That name is shown and compared as text; who may decide is the policy's question.
+/// The value behind a credential alias is not part of it; the alias is.
+struct PublicationContent<'a> {
+    toolkit: &'a DraftToolkit,
+    source: SourceTerms,
+    resolved: &'a [(String, Effect, String)],
+    named_approver: Option<&'a str>,
+}
+
+impl PublicationContent<'_> {
+    fn hash(&self) -> String {
+        conveyor_domain::compare::content_hash(&json!({
+            "draft_content_hash": draft_content_hash_of(self.toolkit),
+            "source": {
+                "kind": self.source.kind,
+                "key": self.source.key,
+                "base_url": self.source.base_url,
+                "auth_adapter": self.source.auth_adapter,
+                "credential_alias": self.source.credential_alias,
+                "egress": self.source.egress,
+            },
+            "operations": self.resolved.iter().map(|(key, effect, idempotency)| json!({
+                "key": key,
+                "effect": effect.as_str(),
+                "idempotency": idempotency,
+            })).collect::<Vec<_>>(),
+            "named_approver": self.named_approver,
+        }))
+    }
+
+    /// What the approver reads. Values an author typed are quoted and escaped, so none of them
+    /// can pass for another term. The counts per effect and per method come before any list and
+    /// before the first value an author typed, so neither the number of operations nor the
+    /// length of a name can hide one. In a list `DELETE` comes first, then the highest effect.
+    fn describe(&self, hash: &str) -> String {
+        let max = max_effect(self.resolved);
+        let declared: std::collections::BTreeMap<&str, &DraftOperation> = self
+            .toolkit
+            .operations
+            .iter()
+            .map(|operation| (operation.key.as_str(), operation))
+            .collect();
+        let mut operations: Vec<(&DraftOperation, Effect)> = self
+            .resolved
+            .iter()
+            .filter_map(|(key, effect, _)| Some((*declared.get(key.as_str())?, *effect)))
+            .collect();
+        operations.sort_by_key(|(operation, effect)| {
+            (
+                called_method(operation) != "DELETE",
+                std::cmp::Reverse(effect.rank()),
+            )
+        });
+        let mut shown = Vec::with_capacity(operations.len());
+        let mut writing_reads = Vec::new();
+        let mut effects = Vec::with_capacity(operations.len());
+        let mut methods = Vec::with_capacity(operations.len());
+        for (operation, effect) in operations {
+            let method = called_method(operation);
+            shown.push(described_operation(operation, effect));
+            if effect == Effect::Read && operation.mcp_tool.is_none() && method != "GET" {
+                writing_reads.push(format!("{:?} ({method:?})", operation.key));
+            }
+            effects.push(effect.as_str());
+            methods.push(method);
+        }
+        let attention = if writing_reads.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " Attention: {} operation(s) count as read but use a writing method: {}.",
+                writing_reads.len(),
+                listed(&writing_reads)
+            )
+        };
+        let hosts: Vec<String> = self
+            .source
+            .egress
+            .iter()
+            .map(|host| format!("{host:?}"))
+            .collect();
+        let credential = match &self.source.credential_alias {
+            Some(alias) => format!("{alias:?}"),
+            None => "none".to_owned(),
+        };
+        let mut text = format!(
+            "Publish {} operation(s); highest effect: {}; by effect: {}; by method: {}; \
+             content {hash}.{attention} Toolkit {:?}. Destination {:?} ({}) at {:?}; \
+             authentication: {:?}; credential alias: {credential}; allowed hosts: {}. \
+             Operations: {}.",
+            shown.len(),
+            max.as_str(),
+            counted(&effects),
+            counted(&methods),
+            self.toolkit.key,
+            self.source.key,
+            self.source.kind,
+            self.source.base_url,
+            self.source.auth_adapter,
+            listed(&hosts),
+            listed(&shown),
+        );
+        if let Some(name) = self.named_approver {
+            text.push_str(&format!(" Named approver: {name:?}."));
+        }
+        text
+    }
+}
+
+/// The HTTP method an operation calls, or `MCP` for a tool of an MCP server. A gate describes
+/// a draft without findings, so the method is one of [`OPENAPI_METHODS`].
+fn called_method(operation: &DraftOperation) -> &str {
+    if operation.mcp_tool.is_some() {
+        return "MCP";
+    }
+    operation.method.as_deref().unwrap_or("none")
+}
+
+/// How often each value occurs, in the order the values first occur: `DELETE 1, POST 25`.
+fn counted(values: &[&str]) -> String {
+    let mut counts: Vec<(&str, usize)> = Vec::new();
+    for &value in values {
+        match counts.iter_mut().find(|(known, _)| *known == value) {
+            Some((_, count)) => *count += 1,
+            None => counts.push((value, 1)),
+        }
+    }
+    counts
+        .iter()
+        .map(|(value, count)| format!("{value} {count}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// One operation as its approver reads it: the call it makes, and whether it carries
+/// parameters, a body and redacted fields. The draft holds their full terms.
+fn described_operation(operation: &DraftOperation, effect: Effect) -> String {
+    let properties = operation
+        .input_schema
+        .get("properties")
+        .and_then(Value::as_object)
+        .map_or(0, serde_json::Map::len);
+    let (call, parameters, body) = match (&operation.mcp_tool, &operation.placement) {
+        (Some(tool), _) => (format!("MCP tool {tool:?}"), properties, false),
+        (None, placement) => {
+            let method = operation.method.as_deref().unwrap_or_default();
+            let path = operation.path.as_deref().unwrap_or_default();
+            let (parameters, body) = match placement {
+                Some(placement) => (placement.parameter_count(), placement.has_body()),
+                // Without a placement the whole input is the query or the body.
+                None if matches!(method, "GET" | "DELETE") => (properties, false),
+                None => (0, properties > 0),
+            };
+            (format!("{method:?} {path:?}"), parameters, body)
+        }
+    };
+    let declared = match operation.effect.as_deref() {
+        None | Some("") => ", not declared",
+        Some(_) => "",
+    };
+    format!(
+        "{:?} ({}{declared}; {call}; parameters: {parameters}; body: {}; redacted fields: {})",
+        operation.key,
+        effect.as_str(),
+        if body { "yes" } else { "no" },
+        operation.redact.len()
+    )
+}
+
+fn listed(items: &[String]) -> String {
+    let shown = items
+        .iter()
+        .take(DESCRIBED_ITEMS)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(", ");
+    if items.len() <= DESCRIBED_ITEMS {
+        return shown;
+    }
+    format!(
+        "{shown} [list cut off: {DESCRIBED_ITEMS} of {} shown, the draft holds them all]",
+        items.len()
+    )
+}
+
+/// The gate must record exactly the content it is used for now.
+pub(crate) fn require_approved_content(
+    record: &store::approval::ApprovalRecord,
+    content_hash: &str,
+    way_forward: &str,
+) -> Result<(), ActionError> {
+    let id = record.approval.id;
+    match record.meta.get("content_hash").and_then(Value::as_str) {
+        Some(approved) if approved == content_hash => Ok(()),
+        Some(_) => Err(ActionError::new(
+            409,
+            "approval_content_changed",
+            format!("approval {id} was requested for other content; {way_forward}"),
+        )),
+        None => Err(ActionError::new(
+            409,
+            "approval_content_unproven",
+            format!("approval {id} records no content; {way_forward}"),
+        )),
+    }
+}
+
+/// Whether the requester decided their own gate (§5.4). D77's one-person tenant is the one
+/// exception, and the decision writer records it on the decision itself.
+pub(crate) fn is_self_decision(
+    record: &store::approval::ApprovalRecord,
+    decision: &store::approval::ApprovalDecisionRecord,
+) -> bool {
+    let sole_holder = decision
+        .via
+        .as_ref()
+        .and_then(|via| via.get("sole_holder_waiver"))
+        .and_then(Value::as_bool);
+    record.requested_by == Some(decision.approver_id) && sole_holder != Some(true)
+}
+
+/// Whether the decision was taken under a delegation document instead of by its own approver.
+fn is_delegated(decision: &store::approval::ApprovalDecisionRecord) -> bool {
+    decision
+        .via
+        .as_ref()
+        .and_then(|via| via.get("delegation_ref"))
+        .is_some_and(|reference| !reference.is_null())
+}
+
+/// Whether a meeting recorded the decision: the position of a seat, not an approver's own
+/// answer to this gate.
+fn is_by_meeting(decision: &store::approval::ApprovalDecisionRecord) -> bool {
+    decision
+        .via
+        .as_ref()
+        .and_then(|via| via.get("surface"))
+        .and_then(Value::as_str)
+        == Some("meeting")
+}
+
+/// Whether persons decided the gate. Every rule here that needs a person asks this, and the
+/// store alone decides who counts as one.
+pub(crate) async fn decided_by_persons_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    approval_id: Uuid,
+) -> Result<bool, ActionError> {
+    store::approval::approved_by_persons_tx(&mut *tx, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read who decided the gate");
+            ActionError::internal()
+        })
+}
+
+/// A gate that only persons other than its requester may have decided.
+///
+/// Changing who approves a publication rests on this: the setting would otherwise be decided by
+/// the kind of approver it admits.
+pub(crate) async fn require_decided_by_other_persons_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    action: &str,
+    approval_id: Uuid,
+) -> Result<store::approval::ApprovalRecord, ActionError> {
+    let read_failed = |error: store::ApprovalStoreError| {
+        tracing::error!(%error, action, "read the gate and its decisions");
+        ActionError::internal()
+    };
+    let record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, approval_id)
+        .await
+        .map_err(read_failed)?
+        .ok_or_else(|| ActionError::resource_not_found("approval"))?;
+    let decisions =
+        store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[approval_id])
+            .await
+            .map_err(read_failed)?;
+    let not_their_own = decisions.iter().any(|decision| {
+        decision.decision == "approve"
+            && (is_self_decision(&record, decision) || is_by_meeting(decision))
+    });
+    if not_their_own || !decided_by_persons_tx(&mut *tx, ctx, approval_id).await? {
+        return Err(ActionError::new(
+            403,
+            "person_decision_required",
+            format!(
+                "approval {approval_id} does not authorise {action}: a person other than the \
+                 requester must approve this change with approvals.decide; request a new gate"
+            ),
+        ));
+    }
+    Ok(record)
+}
+
+/// The gate's quorum, counted again at publication from the recorded decisions.
+///
+/// Only a decision its approver took directly counts. A meeting's does not. A delegated one
+/// counts only when its document covers this gate and draft; a document has no way to state
+/// that today, so none counts.
+///
+/// People decide by default. The tenant's policy for this gate may admit one more kind of
+/// approver (D43, D50); the policy is the current one, so a kind it no longer names no longer
+/// counts. Persons alone or the admitted kind alone reach the quorum, not both together.
+///
+/// For a destructive tool only persons' decisions count.
+async fn require_counted_quorum_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    record: &store::approval::ApprovalRecord,
+    policy: &ApprovalPolicy,
+) -> Result<(), ActionError> {
+    let id = record.approval.id;
+    let refuse = |code: &'static str, reason: &str| {
+        ActionError::new(
+            403,
+            code,
+            format!("approval {id} does not count: {reason}; {REQUEST_A_NEW_GATE}"),
+        )
+    };
+    let mut decisions =
+        store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[id])
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read the publication gate's decisions");
+                ActionError::internal()
+            })?;
+    decisions.retain(|decision| decision.decision == "approve");
+    let required = usize::from(record.approval.required_decisions);
+    if decisions
+        .iter()
+        .any(|decision| is_self_decision(record, decision))
+    {
+        return Err(refuse(
+            "approval_quorum_missing",
+            "the requester decided their own gate",
+        ));
+    }
+    let by_meeting = decisions.iter().any(is_by_meeting);
+    let delegated = decisions.iter().any(is_delegated);
+    decisions.retain(|decision| !is_by_meeting(decision) && !is_delegated(decision));
+    if decisions.len() < required && by_meeting {
+        return Err(refuse(
+            "meeting_decision_not_counted",
+            "a meeting recorded a decision, and a publication counts only what an approver \
+             decides with approvals.decide",
+        ));
+    }
+    if decisions.len() < required && delegated {
+        return Err(refuse(
+            "delegation_not_covering",
+            "a decision was delegated, and its document does not state that it covers this gate",
+        ));
+    }
+    if decisions.len() < required {
+        return Err(refuse(
+            "approval_quorum_missing",
+            "an approving decision is missing",
+        ));
+    }
+    let admitted_kind = match policy.approver_kind {
+        ApproverKind::Human | ApproverKind::Auto => None,
+        kind => Some(kind.as_str()),
+    };
+    let by_admitted_kind = decisions
+        .iter()
+        .filter(|decision| Some(decision.decided_by_kind.as_str()) == admitted_kind)
+        .count();
+    if by_admitted_kind < required && !decided_by_persons_tx(&mut *tx, ctx, id).await? {
+        return Err(refuse(
+            "approver_kind_not_admitted",
+            "neither persons nor the one other kind of approver that the tenant's policy names \
+             reached the quorum alone",
+        ));
+    }
+    Ok(())
+}
+
 /// Publish a validated draft behind the tenant's publication gate.
 #[crate::action(
     name = "tools.publish",
@@ -1785,7 +2603,8 @@ async fn tool_authoring_publish(
     ctx: HandlerCtx,
     input: PublishIn,
 ) -> Result<PublishOut, ActionError> {
-    let (draft, toolkit) = load_toolkit(&mut *tx, &ctx, input.draft_id).await?;
+    // The draft stays locked to the end, so what is compared with the approval is published.
+    let (draft, toolkit) = lock_toolkit(&mut *tx, &ctx, input.draft_id).await?;
 
     let (resolved, findings) = validate_draft(&toolkit);
     if !findings.is_empty() {
@@ -1864,6 +2683,14 @@ async fn tool_authoring_publish(
         });
     }
 
+    if draft.status == "archived" {
+        return Err(ActionError::new(
+            409,
+            "draft_rejected",
+            "the last review rejected this draft; tool_authoring.review records an approving one",
+        ));
+    }
+
     let policy = policy_of(
         store::approval_policy::get(&mut *tx, ctx.tenant, PUBLISH_GATE)
             .await
@@ -1875,14 +2702,14 @@ async fn tool_authoring_publish(
     let (required_decisions, expires_at) = publication_policy(&policy)?;
 
     // P2.3 — a destructive tool needs a named approver, and an auto/waived policy is not one.
+    let named_approver = draft
+        .meta
+        .pointer("/review/named_approver")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty() && max == Effect::Destructive);
     if max == Effect::Destructive {
-        let named = draft
-            .meta
-            .pointer("/review/named_approver")
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .is_some_and(|value| !value.is_empty());
-        if !named {
+        if named_approver.is_none() {
             return Err(ActionError::new(
                 422,
                 "approver_required",
@@ -1900,11 +2727,20 @@ async fn tool_authoring_publish(
         }
     }
 
+    let content = PublicationContent {
+        toolkit: &toolkit,
+        source: source_terms_tx(&mut *tx, &ctx, &toolkit).await?,
+        resolved: &resolved,
+        named_approver,
+    };
+    let approved_content_hash = content.hash();
     let gate_meta = json!({
         "target": draft.id.to_string(),
         "draft_id": draft.id.to_string(),
         "toolkit_key": toolkit.key,
         "max_effect": max.as_str(),
+        "content_hash": approved_content_hash,
+        "description": content.describe(&approved_content_hash),
     });
     // A caller that names a decided gate is continuing a request; the gate must be THIS
     // draft's publication gate, whatever its status. A caller that names none is asking for
@@ -1948,14 +2784,46 @@ async fn tool_authoring_publish(
             required_decisions,
             Some(ctx.actor_id),
             expires_at,
+            &approved_content_hash,
             &gate_meta,
         )
         .await
         .map_err(|error| authoring_store_error(error, "tools.publish"))?,
     };
 
+    if matches!(
+        record.approval.status,
+        conveyor_domain::ApprovalStatus::Rejected
+            | conveyor_domain::ApprovalStatus::Expired
+            | conveyor_domain::ApprovalStatus::Voided
+    ) {
+        return Err(ActionError::new(
+            403,
+            "approval_not_approved",
+            format!(
+                "the publication gate is {}; {REQUEST_A_NEW_GATE}",
+                record.approval.status.as_str()
+            ),
+        ));
+    }
+    // An approval publishes one version. A repeat of that publication answered `unchanged` above.
+    if let Some(published) = record.meta.get("published").filter(|used| !used.is_null()) {
+        return Err(ActionError::new(
+            409,
+            "approval_already_used",
+            format!(
+                "approval {} published version {} of this toolkit; {REQUEST_A_NEW_GATE}",
+                record.approval.id,
+                published.get("toolkit_version").unwrap_or(&Value::Null)
+            ),
+        ));
+    }
+    // Before any decision is relied on or taken: the rule below decides this content or none.
+    require_approved_content(&record, &approved_content_hash, REQUEST_A_NEW_GATE)?;
+
     // The earned auto path: only a non-destructive draft inside the policy's terms, and the
     // decision row says `rule` because a policy has no principal.
+    let mut decided_by_policy = false;
     if record.approval.status == conveyor_domain::ApprovalStatus::Pending
         && max != Effect::Destructive
         && auto_publication_admits(&policy, max)
@@ -1975,27 +2843,13 @@ async fn tool_authoring_publish(
         )
         .await
         .map_err(|error| authoring_store_error(error, "tools.publish"))?;
+        decided_by_policy = true;
         record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, record.approval.id)
             .await
             .map_err(|_| ActionError::internal())?
             .ok_or_else(ActionError::internal)?;
     }
 
-    if matches!(
-        record.approval.status,
-        conveyor_domain::ApprovalStatus::Rejected
-            | conveyor_domain::ApprovalStatus::Expired
-            | conveyor_domain::ApprovalStatus::Voided
-    ) {
-        return Err(ActionError::new(
-            403,
-            "approval_not_approved",
-            format!(
-                "the publication gate is {}; a new draft is needed",
-                record.approval.status.as_str()
-            ),
-        ));
-    }
     if record.approval.status != conveyor_domain::ApprovalStatus::Approved {
         return Ok(PublishOut {
             draft_id: draft.id,
@@ -2010,6 +2864,11 @@ async fn tool_authoring_publish(
             content_hash: None,
             max_effect: max.as_str().to_owned(),
         });
+    }
+
+    // The policy's own decision was taken above, in this transaction and for this content.
+    if !decided_by_policy {
+        require_counted_quorum_tx(&mut *tx, &ctx, &record, &policy).await?;
     }
 
     // ── the version ───────────────────────────────────────────────────────────────────
@@ -2039,6 +2898,14 @@ async fn tool_authoring_publish(
             .map_err(|error| authoring_store_error(error, "tools.publish"))?
         }
     };
+    // A concurrent registration of the same alias may have won since the terms were read.
+    if SourceTerms::registered(&source) != content.source {
+        return Err(ActionError::new(
+            409,
+            "approval_content_changed",
+            format!("the destination was registered with other terms; {REQUEST_A_NEW_GATE}"),
+        ));
+    }
     let version =
         store::tool_authoring::latest_toolkit_version_tx(&mut *tx, ctx.tenant, &toolkit.key)
             .await
@@ -2199,9 +3066,11 @@ async fn tool_authoring_publish(
 /// operation's list, so the union is concrete and covers every call the version can make.
 fn source_egress(toolkit: &DraftToolkit) -> Vec<String> {
     let mut hosts: Vec<String> = toolkit.egress.clone();
+    let mut listed: std::collections::BTreeSet<&str> =
+        toolkit.egress.iter().map(String::as_str).collect();
     for operation in &toolkit.operations {
         for entry in &operation.egress {
-            if !hosts.contains(entry) {
+            if listed.insert(entry) {
                 hosts.push(entry.clone());
             }
         }
@@ -2218,11 +3087,16 @@ fn destination_json(operation: &DraftOperation) -> Value {
     if let Some(mcp_tool) = &operation.mcp_tool {
         json!({"kind": "mcp", "mcp_tool": mcp_tool})
     } else {
-        json!({
+        let mut destination = json!({
             "kind": "openapi",
             "method": operation.method,
             "path": operation.path,
-        })
+        });
+        // Written only when present, so a tool without parameters keeps its published hash.
+        if let Some(placement) = &operation.placement {
+            destination["placement"] = json!(placement);
+        }
+        destination
     }
 }
 
@@ -2486,6 +3360,7 @@ async fn toolkits_discover_mcp(
             key,
             method: None,
             path: None,
+            placement: None,
             mcp_tool: Some(tool.name.to_string()),
             summary: tool.description.as_deref().unwrap_or_default().to_owned(),
             input_schema: Value::Object((*tool.input_schema).clone()),
@@ -2823,25 +3698,77 @@ pub(crate) async fn invoke_destination(
                 .get("path")
                 .and_then(Value::as_str)
                 .unwrap_or("/");
-            let url = format!("{}{}", source.base_url.trim_end_matches('/'), path);
-            let client = reqwest::Client::new();
-            let mut request = match method {
-                "GET" => client.get(&url).query(&query_pairs(&call.arguments)),
-                "DELETE" => client.delete(&url).query(&query_pairs(&call.arguments)),
-                "PUT" => client.put(&url).json(&call.arguments),
-                "PATCH" => client.patch(&url).json(&call.arguments),
-                _ => client.post(&url).json(&call.arguments),
+            let misconfigured = |detail: &str| ActionError::new(500, "tool_misconfigured", detail);
+            let placed = match call.destination.get("placement") {
+                None => None,
+                Some(placement) => Some(
+                    Placement::deserialize(placement)
+                        .ok()
+                        .zip(reqwest::Method::from_bytes(method.as_bytes()).ok())
+                        .ok_or_else(|| {
+                            misconfigured("the published parameter placement cannot be read")
+                        })?,
+                ),
+            };
+            let (url, body) = match &placed {
+                Some((placement, _)) => placement.request(&base, path, &call.arguments)?,
+                None => {
+                    let url = format!("{}{path}", source.base_url.trim_end_matches('/'));
+                    let url = reqwest::Url::parse(&url).map_err(|_| {
+                        misconfigured("the registered URL and the published path form no URL")
+                    })?;
+                    (url, None)
+                }
+            };
+            on_registered_destination(&base, &url)?;
+            // An earlier version could publish a path whose parameters nothing fills.
+            if placed.is_none() && path.contains(['{', '}']) {
+                return Err(misconfigured(
+                    "the published path names a parameter the tool does not place; import and \
+                     publish its document again",
+                ));
+            }
+            let client = destination_client()?;
+            let mut request = if let Some((_, method)) = placed {
+                let request = client.request(method, url);
+                match body {
+                    Some(body) => request.json(&body),
+                    None => request,
+                }
+            } else {
+                match method {
+                    "GET" => client.get(url).query(&query_pairs(&call.arguments)?),
+                    "DELETE" => client.delete(url).query(&query_pairs(&call.arguments)?),
+                    "PUT" => client.put(url).json(&call.arguments),
+                    "PATCH" => client.patch(url).json(&call.arguments),
+                    _ => client.post(url).json(&call.arguments),
+                }
             };
             request = request.header(crate::invoke::TENANT_HEADER, ctx.tenant.to_string());
             if let Some(token) = &token {
                 request = request.bearer_auth(token);
             }
             let response = request.send().await.map_err(|error| {
-                tracing::warn!(%error, %url, "the registered destination call failed");
+                // The URL holds the caller's values, and the transport error repeats it.
+                let redirected = error.is_redirect();
+                let error = error.without_url();
+                tracing::warn!(
+                    %error,
+                    %host,
+                    toolkit = %call.toolkit_key,
+                    tool = %call.tool_key,
+                    "the registered destination call failed"
+                );
                 ActionError::new(
                     502,
                     "tool_backend_error",
-                    format!("the destination {host} did not answer"),
+                    if redirected {
+                        format!(
+                            "the destination {host} answered with a redirect that is not followed"
+                        )
+                    } else {
+                        format!("the destination {host} did not answer")
+                    },
                 )
             })?;
             let status = response.status().as_u16();
@@ -2872,21 +3799,70 @@ pub(crate) async fn invoke_destination(
     }
 }
 
-fn query_pairs(arguments: &Value) -> Vec<(String, String)> {
-    arguments
-        .as_object()
-        .map(|object| {
-            object
-                .iter()
-                .filter_map(|(key, value)| match value {
-                    Value::String(text) => Some((key.clone(), text.clone())),
-                    Value::Number(number) => Some((key.clone(), number.to_string())),
-                    Value::Bool(flag) => Some((key.clone(), flag.to_string())),
-                    _ => None,
-                })
-                .collect()
+/// The URL that is sent keeps the scheme, host, port and user of the registered one and stays
+/// below its path.
+///
+/// The allowlist reads the registered URL. This reads the URL of the request, whatever version
+/// stored its path.
+fn on_registered_destination(base: &reqwest::Url, url: &reqwest::Url) -> Result<(), ActionError> {
+    let user = |url: &reqwest::Url| (url.username().to_owned(), url.password().map(str::to_owned));
+    if url.origin() == base.origin()
+        && user(url) == user(base)
+        && parameters::stays_below(base, url)
+    {
+        return Ok(());
+    }
+    Err(ActionError::new(
+        403,
+        "tool_egress_forbidden",
+        "the published path does not stay below the registered URL",
+    ))
+}
+
+/// The client of one destination call.
+///
+/// It follows a redirect inside the origin that was called and refuses any other: the egress
+/// allowlist admitted that origin only, and the next request would carry the tenant, the
+/// arguments and possibly the credential.
+fn destination_client() -> Result<reqwest::Client, ActionError> {
+    let same_origin = reqwest::redirect::Policy::custom(|attempt| {
+        let called = attempt.previous().last().map(reqwest::Url::origin);
+        if called == Some(attempt.url().origin()) {
+            reqwest::redirect::Policy::default().redirect(attempt)
+        } else {
+            attempt.error("a redirect to another origin")
+        }
+    });
+    reqwest::Client::builder()
+        .redirect(same_origin)
+        .build()
+        .map_err(|error| {
+            tracing::error!(%error, "build the destination client");
+            ActionError::internal()
         })
-        .unwrap_or_default()
+}
+
+/// The input of a call without a placement as a query. A null is left out. A list or an object
+/// has no written form here, and an earlier version could publish a tool that takes one.
+fn query_pairs(arguments: &Value) -> Result<Vec<(String, String)>, ActionError> {
+    let mut pairs = Vec::new();
+    for (key, value) in arguments.as_object().into_iter().flatten() {
+        let text = match value {
+            Value::Null => continue,
+            Value::String(text) => text.clone(),
+            Value::Number(number) => number.to_string(),
+            Value::Bool(flag) => flag.to_string(),
+            Value::Array(_) | Value::Object(_) => {
+                return Err(invalid(
+                    key,
+                    "invalid_type",
+                    "this tool sends its input as a query, which carries no list or object",
+                ));
+            }
+        };
+        pairs.push((key.clone(), text));
+    }
+    Ok(pairs)
 }
 
 #[cfg(test)]
@@ -2898,6 +3874,7 @@ mod tests {
             key: key.to_owned(),
             method: Some("POST".to_owned()),
             path: Some("/things".to_owned()),
+            placement: None,
             mcp_tool: None,
             summary: String::new(),
             input_schema: json!({
@@ -2973,6 +3950,21 @@ mod tests {
         assert_eq!(operation_key(Some("1st"), "get", "/x"), "op_1st");
     }
 
+    /// The hash was computed outside this code, over the document `main@a65a3e9d06` writes: a
+    /// draft that was already tested or published must keep its identity.
+    #[test]
+    fn a_draft_without_parameters_keeps_its_content_hash() {
+        let toolkit = toolkit(vec![operation("a.b", None, None)]);
+        assert_eq!(
+            draft_content_hash_of(&toolkit),
+            "5247db5cc93da29d64678448336a5eb69685b0076577a0455f7dc6b817846df2"
+        );
+        assert_eq!(
+            destination_json(&toolkit.operations[0]),
+            json!({"kind": "openapi", "method": "POST", "path": "/things"})
+        );
+    }
+
     #[test]
     fn an_openapi_document_parses_into_draft_operations() {
         let document = json!({
@@ -3016,5 +4008,371 @@ mod tests {
         assert_eq!(operations[0].method.as_deref(), Some("POST"));
         assert!(operations[0].effect.is_none());
         assert!(operations[0].output_schema.is_some());
+    }
+
+    /// One `POST /x` whose JSON body is `schema`, over `components`.
+    fn one_operation(version: &str, schema: Value, components: Value) -> Value {
+        json!({
+            "openapi": version,
+            "paths": {"/x": {"post": {
+                "operationId": "x",
+                "requestBody": {"content": {"application/json": {"schema": schema}}},
+                "responses": {"200": {"description": "ok"}}
+            }}},
+            "components": components
+        })
+    }
+
+    fn refusal(document: &Value) -> String {
+        let error = parse_openapi(document).expect_err("the document is refused");
+        error.errors[0].code.clone()
+    }
+
+    /// @verify=OAPAR.21
+    #[test]
+    fn a_path_item_or_operation_behind_too_many_references_is_refused() {
+        const LINKS: usize = 100;
+        let ok = json!({"200": {"description": "ok"}});
+        let operation = json!({"operationId": "x", "x-effect": "destructive", "responses": ok});
+        // `links` references that end in `target`.
+        let chain = |links: usize, target: &Value| {
+            let mut chain = serde_json::Map::new();
+            for link in 0..links {
+                let next = json!({"$ref": format!("#/components/x-chain/L{}", link + 1)});
+                chain.insert(format!("L{link}"), next);
+            }
+            chain.insert(format!("L{links}"), target.clone());
+            json!({"x-chain": chain})
+        };
+        let first = json!({"$ref": "#/components/x-chain/L0"});
+        for (item, target) in [
+            (first.clone(), json!({"post": operation})),
+            (json!({"post": first}), operation.clone()),
+            (
+                json!({"post": {"operationId": "x", "responses": first}}),
+                ok.clone(),
+            ),
+            (
+                json!({"post": {"operationId": "x", "responses": {"200": first}}}),
+                json!({"description": "ok"}),
+            ),
+        ] {
+            let document = |links: usize| {
+                json!({
+                    "openapi": "3.1.0",
+                    // The import stays possible without `/x`.
+                    "paths": {"/good": {"get": {"operationId": "good", "responses": ok}}, "/x": item},
+                    "components": chain(links, &target)
+                })
+            };
+            assert_eq!(
+                refusal(&document(LINKS)),
+                "openapi_unresolved_ref",
+                "{item}"
+            );
+            let operations = parse_openapi(&document(3)).expect("a short chain imports");
+            assert_eq!(operations.len(), 2, "{item}");
+        }
+    }
+
+    #[test]
+    fn a_ref_the_import_would_rewrite_is_refused_wherever_it_sits() {
+        let nested = |property: Value| {
+            json!({"schemas": {
+                "Body": {
+                    "type": "object",
+                    "properties": {"m": property},
+                    "additionalProperties": false
+                },
+                "M": {"type": "string"}
+            }})
+        };
+        let body = json!({"$ref": "#/components/schemas/Body"});
+        for (property, code) in [
+            (
+                json!({"$ref": "#/components/schemas/M", "type": "string"}),
+                "openapi_typed_ref",
+            ),
+            (
+                json!({"$ref": "#/components/schemas/M", "maxLength": 3}),
+                "openapi_ref_sibling",
+            ),
+            (
+                json!({"$ref": "https://example.com/s.json#/M"}),
+                "openapi_unresolved_ref",
+            ),
+            (
+                json!({"$ref": "#/components/schemas/Absent"}),
+                "openapi_unresolved_ref",
+            ),
+            (
+                json!({"$ref": "#/components/schemas/Body"}),
+                "openapi_recursive_ref",
+            ),
+        ] {
+            let document = one_operation("3.1.0", body.clone(), nested(property.clone()));
+            assert_eq!(refusal(&document), code, "{property}");
+        }
+    }
+
+    #[test]
+    fn a_plain_ref_still_imports_resolved() {
+        let components = json!({"schemas": {
+            "Body": {
+                "type": "object",
+                "properties": {
+                    "a": {"$ref": "#/components/schemas/M", "description": "annotated"},
+                    "b": {"$ref": "#/components/schemas/M"}
+                },
+                "additionalProperties": false
+            },
+            "M": {"type": "string"}
+        }});
+        let body = json!({"$ref": "#/components/schemas/Body"});
+        let operations =
+            parse_openapi(&one_operation("3.1.0", body, components)).expect("the document parses");
+        let schema = &operations[0].input_schema;
+        assert_eq!(schema["properties"]["a"]["type"], "string", "{schema}");
+        assert_eq!(schema["properties"]["b"]["type"], "string", "{schema}");
+
+        // OpenAPI 3.0 ignores a constraining sibling by definition, so dropping it is faithful.
+        let sibling = json!({"schemas": {"M": {
+            "type": "object", "properties": {}, "additionalProperties": false
+        }}});
+        let body = json!({"$ref": "#/components/schemas/M", "maxProperties": 3});
+        assert_eq!(
+            parse_openapi(&one_operation("3.0.3", body, sibling))
+                .expect("a 3.0 sibling is ignored")
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn an_operation_the_import_would_drop_is_refused() {
+        let good = json!({"get": {"operationId": "good", "responses": {}}});
+        let parameter = |location: &str, name: &str, required: bool| {
+            json!({"get": {
+                "operationId": "read",
+                "parameters": [{"name": name, "in": location, "required": required}],
+                "responses": {}
+            }})
+        };
+        for (path, item, code) in [
+            (
+                "/lost",
+                json!({"$ref": "https://example.com/paths.json#/lost"}),
+                "openapi_unresolved_ref",
+            ),
+            (
+                "/lost",
+                json!({"head": {"operationId": "lost", "responses": {}}}),
+                "openapi_method_unsupported",
+            ),
+            (
+                "/items",
+                parameter("cookie", "session", true),
+                "openapi_parameter_unsupported",
+            ),
+            (
+                "/items",
+                parameter("header", "X-Region", true),
+                "openapi_parameter_unsupported",
+            ),
+            (
+                "/upload",
+                json!({"post": {
+                    "operationId": "upload",
+                    "requestBody": {"content": {"multipart/form-data": {"schema": {}}}},
+                    "responses": {}
+                }}),
+                "openapi_request_body_unsupported",
+            ),
+        ] {
+            let mut paths = serde_json::Map::new();
+            paths.insert("/good".to_owned(), good.clone());
+            paths.insert(path.to_owned(), item);
+            let document = json!({"openapi": "3.1.0", "paths": paths});
+            assert_eq!(refusal(&document), code, "{document}");
+        }
+
+        // The dispatcher sends the tenant header itself, and an optional header may be left out.
+        for (name, required) in [("x-tenant-id", true), ("X-Region", false)] {
+            let document = json!({
+                "openapi": "3.1.0",
+                "paths": {"/items": parameter("header", name, required)}
+            });
+            assert_eq!(
+                parse_openapi(&document).expect("imports").len(),
+                1,
+                "{name}"
+            );
+        }
+    }
+
+    /// A document whose `count` operations share its own security list.
+    fn secured(count: usize, security: Value, schemes: Value) -> Value {
+        let paths: serde_json::Map<String, Value> = (0..count)
+            .map(|index| {
+                let operation = json!({
+                    "operationId": format!("call_{index}"),
+                    "responses": {"200": {"description": "ok"}}
+                });
+                (format!("/x{index}"), json!({"get": operation}))
+            })
+            .collect();
+        json!({
+            "openapi": "3.1.0",
+            "paths": paths,
+            "security": security,
+            "components": {"securitySchemes": schemes}
+        })
+    }
+
+    /// @verify=OAPAR.15
+    #[test]
+    fn security_requirements_are_read_within_the_bound() {
+        let schemes = json!({
+            "basic": {"type": "http", "scheme": "basic"},
+            "bearer": {"type": "http", "scheme": "bearer"}
+        });
+        let list = |length: usize| {
+            let mut alternatives = vec![json!({"basic": []}); length];
+            alternatives.push(json!({"bearer": []}));
+            Value::Array(alternatives)
+        };
+        let spent = |count: usize, length: usize| {
+            let mut expansion = Expansion::new();
+            let document = secured(count, list(length), schemes.clone());
+            let operations = parse_within(&document, &mut expansion).expect("the document parses");
+            assert_eq!(operations.len(), count);
+            expansion.spent()
+        };
+        // The document's own list is counted, and once however many operations share it.
+        let one = spent(1, 1_000) - spent(1, 0);
+        assert!(one >= 1_000 * VALUE_BYTES, "{one}");
+        assert_eq!(spent(50, 1_000) - spent(50, 0), one);
+
+        // It holds until an operation replaces it.
+        let mut replaced = secured(1, json!([{"basic": []}]), schemes.clone());
+        assert_eq!(refusal(&replaced), "openapi_security_unsupported");
+        replaced["paths"]["/x0"]["get"]["security"] = json!([]);
+        assert_eq!(parse_openapi(&replaced).expect("imports").len(), 1);
+
+        // An operation's own list counts too, with the references its schemes follow.
+        let name = "s".repeat(200 * 1024);
+        let mut schemes = serde_json::Map::new();
+        schemes.insert(name.clone(), json!({"type": "http", "scheme": "basic"}));
+        let target = format!("#/components/securitySchemes/{name}");
+        schemes.insert("linked".to_owned(), json!({"$ref": target}));
+        let own = |length: usize| {
+            let mut document = secured(1, json!([]), json!(schemes));
+            document["paths"]["/x0"]["get"]["security"] =
+                Value::Array(vec![json!({"linked": []}); length]);
+            refusal(&document)
+        };
+        assert_eq!(own(1), "openapi_security_unsupported");
+        assert_eq!(own(1_000), "openapi_too_large");
+    }
+
+    /// @verify=OAPAR.16
+    #[test]
+    fn what_operations_share_counts_for_each_of_them() {
+        let document = |methods: &[&str]| {
+            let mut item = json!({"parameters": [{
+                "name": "q",
+                "in": "query",
+                "description": "d".repeat(24 * 1024 * 1024),
+                "schema": {"type": "string"}
+            }]});
+            for method in methods {
+                item[*method] = json!({
+                    "operationId": method,
+                    "responses": {"200": {"description": "ok"}}
+                });
+            }
+            json!({"openapi": "3.1.0", "paths": {"/x": item}})
+        };
+        assert_eq!(
+            parse_openapi(&document(&["get"])).expect("imports").len(),
+            1
+        );
+        let every = document(&["get", "post", "put", "patch", "delete"]);
+        assert_eq!(refusal(&every), "openapi_too_large");
+    }
+
+    #[test]
+    fn a_shared_allowlist_gives_each_operation_one_finding() {
+        let mut shared = toolkit(vec![
+            operation("one", None, None),
+            operation("two", None, None),
+        ]);
+        let faults = |shared: &DraftToolkit| -> Vec<(Option<String>, String)> {
+            validate_draft(shared)
+                .1
+                .into_iter()
+                .filter(|finding| finding.field == "egress")
+                .map(|finding| (finding.operation, finding.code))
+                .collect()
+        };
+        for (egress, code) in [
+            (vec!["*.example.com", "*"], "egress_wildcard"),
+            (vec!["other.example.com"], "egress_destination_not_allowed"),
+        ] {
+            shared.egress = egress.into_iter().map(str::to_owned).collect();
+            for operation in &mut shared.operations {
+                operation.egress.clear();
+            }
+            assert_eq!(
+                faults(&shared),
+                [
+                    (Some("one".to_owned()), code.to_owned()),
+                    (Some("two".to_owned()), code.to_owned())
+                ]
+            );
+        }
+        shared.egress.clear();
+        assert!(faults(&shared).is_empty(), "the registered host stands in");
+    }
+
+    /// Runs in a process of its own, so a stack that runs out ends that process and not this one.
+    ///
+    /// @verify=OAPAR.9
+    #[test]
+    fn a_long_chain_of_references_is_answered() {
+        const CHILD: &str = "CONVEYOR_TEST_REFERENCE_CHAIN";
+        const NAME: &str = "tool_authoring::tests::a_long_chain_of_references_is_answered";
+        const LINKS: usize = 50_000;
+        if std::env::var_os(CHILD).is_none() {
+            let child = std::process::Command::new(std::env::current_exe().expect("this binary"))
+                .args(["--exact", NAME])
+                .env(CHILD, "1")
+                .output()
+                .expect("start the child");
+            let printed = String::from_utf8_lossy(&child.stdout);
+            assert!(
+                child.status.success() && printed.contains("1 passed"),
+                "the child ended with {}: {printed}",
+                child.status
+            );
+            return;
+        }
+        // The stack of a server worker.
+        std::thread::Builder::new()
+            .stack_size(2 * 1024 * 1024)
+            .spawn(|| {
+                let mut schemas = serde_json::Map::new();
+                for link in 0..LINKS {
+                    let next = format!("#/components/schemas/S{}", link + 1);
+                    schemas.insert(format!("S{link}"), json!({"allOf": [{"$ref": next}]}));
+                }
+                schemas.insert(format!("S{LINKS}"), json!({"type": "string"}));
+                let body = json!({"$ref": "#/components/schemas/S0"});
+                let document = one_operation("3.1.0", body, json!({"schemas": schemas}));
+                assert_eq!(refusal(&document), "openapi_unresolved_ref");
+            })
+            .expect("start the thread")
+            .join()
+            .expect("the document is answered");
     }
 }

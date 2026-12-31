@@ -169,7 +169,7 @@
           "crates/actions/tests/documents_compose_gate.rs::a_declared_generated_draft_cannot_attach_a_card",
           "crates/actions/tests/documents_compose_gate.rs::a_person_authored_output_may_attach"
         ],
-        "output_digest": "sha256:e0c525fca0c849c1ca54b4cbad7c3c7f5c3508cbde5d45bb20216fa5c95a259c",
+        "output_digest": "sha256:87ed07ade9b54339964393080bc002d0e17df8afed538d2ed4f83de601780814",
         "schema": "gate-content/v1",
         "script": "scripts/check-t2-decision-ladder-gate.py",
         "snapshot": {
@@ -179,7 +179,7 @@
         "source_files": {
           "crates/actions/src/board/projects.rs": "sha256:493241709a9d90f426a120f830d2c30d0c7bb33f1713d21766e962791b0ea417",
           "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
-          "crates/actions/src/control/approvals.rs": "sha256:4b82e977187c458485eadda38fddd77169f969212dc223df178c7fe546a85389",
+          "crates/actions/src/control/approvals.rs": "sha256:f764996b0a2e525683233d5236a92fc4d3dd70934c4366661a777959c6b26217",
           "crates/actions/src/control/run_create.rs": "sha256:f96e9e0a478d5079e7d66a888453897221a3dbf3fb6b6adbd17f9622fca8a6d8",
           "crates/actions/src/decision_case.rs": "sha256:e220e018cef60a99e93ae5f0a66632a65abad2f1bdd32da885d709582cd8a211",
           "crates/actions/src/documents/actions.rs": "sha256:62f1c8d1044ae9564981485c92fa0933cca46fabdfdb34541229ff067c4a7f7a",
@@ -237,7 +237,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t2-decision-ladder-gate: evidence at 8c85bf39f806e0936d52648ca2e48471ef39fa3c covers all 22 named tests\n"
+      "stdout": "t2-decision-ladder-gate: evidence at c925462baf00fa928145ae9c11003f78a9b390b8 covers all 22 named tests\n"
     },
     {
       "check": "benefit_baseline",

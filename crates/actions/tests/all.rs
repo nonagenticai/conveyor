@@ -669,6 +669,8 @@ mod named_verbs_u2;
 mod narration;
 #[path = "openapi31.rs"]
 mod openapi31;
+#[path = "openapi_parameters.rs"]
+mod openapi_parameters;
 #[path = "ops.rs"]
 mod ops;
 #[path = "ops_dependencies.rs"]
@@ -1079,6 +1081,8 @@ mod tool_progress;
 mod tool_promotion;
 #[path = "tool_provenance.rs"]
 mod tool_provenance;
+#[path = "tool_publication_approval.rs"]
+mod tool_publication_approval;
 #[path = "tool_publish_idempotency.rs"]
 mod tool_publish_idempotency;
 #[path = "tool_spend_budget.rs"]

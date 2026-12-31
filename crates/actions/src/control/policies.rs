@@ -18,8 +18,9 @@ use chrono::Utc;
 use conveyor_domain::development::{ApproverKind, AutoMergeConditions};
 use conveyor_store as store;
 use conveyor_store::approval_policy::{ApprovalPolicy, ApprovalRequirement, SelfApproval};
-use serde_json::json;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::Effect;
@@ -148,26 +149,114 @@ async fn approval_policies_get(
     Ok(ApprovalPolicyOut::from(&policy))
 }
 
-/// `approval_policies.set` — record this tenant's decision about one action.
-///
-/// A write that waives a gate or names an `auto` approver is itself gated: the caller must name
-/// an approved `approval_policies.set` gate for exactly this action (SPEC_V2 §6.4 / §9.3, D34).
-#[crate::action(
-    name = "approval_policies.set",
-    version = 1,
-    kind = "internal",
-    scopes = ["approvals:write"],
-    idempotent = false,
-    timeout_ms = 30000,
-    effect = "write",
-    confirm = "none",
-    tenancy = "tenant"
-)]
-async fn approval_policies_set(
+/// The actions whose approver a tenant hands to something other than a person only with a
+/// person's approval first (owner decision 2026-12-30). A tenant keeps the choice (D43, D50).
+const PERSON_CHANGED: [&str; 1] = [crate::tool_authoring::PUBLISH_GATE];
+
+/// Whether `policy` hands a PERSON_CHANGED action to something other than a person.
+fn hands_over(policy: &ApprovalPolicy) -> bool {
+    PERSON_CHANGED.contains(&policy.action.as_str())
+        && (policy.approval == ApprovalRequirement::Waived
+            || policy.approver_kind != ApproverKind::Human)
+}
+
+/// One change of who decides, as its approver is shown it and as it is compared when it is made.
+pub(super) struct PolicyChange {
+    pub(super) action: String,
+    pub(super) content_hash: String,
+    /// Every term before and after the change.
+    pub(super) terms: Value,
+    pub(super) description: String,
+}
+
+/// The change from the stored policy to `policy`.
+async fn policy_change_tx(
     tx: &mut PgConnection,
-    ctx: HandlerCtx,
-    input: ApprovalPolicySetIn,
-) -> Result<ApprovalPolicyOut, ActionError> {
+    ctx: &HandlerCtx,
+    policy: &ApprovalPolicy,
+) -> Result<PolicyChange, ActionError> {
+    let stored = store::approval_policy::stored_or_default(&mut *tx, ctx.tenant, &policy.action)
+        .await
+        .map_err(|error| policy_error(error, "approval_policies.set"))?;
+    let terms = |policy: &ApprovalPolicy| {
+        json!({
+            "approval": policy.approval.as_str(),
+            "self_approval": policy.self_approval.as_str(),
+            "approver_kind": policy.approver_kind.as_str(),
+            "conditions": policy.conditions,
+            "expires_at": policy.expires_at,
+            "required_decisions": policy.required_decisions,
+        })
+    };
+    // The terms a person weighs come first; the free-form conditions last, as JSON.
+    let read = |policy: &ApprovalPolicy| {
+        format!(
+            "approver {}; approval {}; decisions {}; requester may decide: {}; expires {}; \
+             conditions {}",
+            policy.approver_kind.as_str(),
+            policy.approval.as_str(),
+            policy.required_decisions,
+            if policy.self_approval == SelfApproval::Allowed {
+                "yes, in a one-person tenant"
+            } else {
+                "no"
+            },
+            policy
+                .expires_at
+                .map_or_else(|| "never".to_owned(), |at| at.to_rfc3339()),
+            policy.conditions,
+        )
+    };
+    let terms = json!({"before": terms(&stored), "after": terms(policy)});
+    let content_hash = conveyor_domain::compare::content_hash(&json!({
+        "tenant": ctx.tenant.as_uuid(),
+        "action": policy.action,
+        "terms": terms,
+    }));
+    Ok(PolicyChange {
+        action: policy.action.clone(),
+        description: format!(
+            "Change who approves {:?}; change {content_hash}. New policy: {}. Policy it \
+             replaces: {}.",
+            policy.action,
+            read(policy),
+            read(&stored),
+        ),
+        content_hash,
+        terms,
+    })
+}
+
+/// The change a gate for `approval_policies.set` is requested for, when a person must approve
+/// it. `None` for a policy of any other action, which keeps the request rules it had.
+pub(super) async fn requested_change_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: &Value,
+) -> Result<Option<PolicyChange>, ActionError> {
+    let named = input.get("action").and_then(Value::as_str);
+    if !named.is_some_and(|action| PERSON_CHANGED.contains(&action)) {
+        return Ok(None);
+    }
+    let input: ApprovalPolicySetIn = serde_json::from_value(input.clone())
+        .map_err(|error| invalid("input", "invalid_value", error.to_string()))?;
+    let policy = requested_policy(input)?;
+    if !hands_over(&policy) {
+        return Err(invalid(
+            "input",
+            "invalid_value",
+            "naming a person as the approver needs no approval; call approval_policies.set",
+        ));
+    }
+    policy_change_tx(&mut *tx, ctx, &policy).await.map(Some)
+}
+
+/// The way forward every refused approval of such a change names.
+const REQUEST_THE_CHANGE: &str = "request a gate with approvals.request, naming the action \
+                                  approval_policies.set and the input of this call";
+
+/// The policy a call asks for, with every rule that needs no stored state applied.
+fn requested_policy(input: ApprovalPolicySetIn) -> Result<ApprovalPolicy, ActionError> {
     // A project gate (`pm::open_gate`'s names) is policy data even though no registry action
     // carries it. It has its own narrower contract below; the action path is unchanged.
     let gate_policy = is_gate_policy(&input.action);
@@ -415,34 +504,110 @@ async fn approval_policies_set(
             "an auto policy is one rule decision; the quorum is 1",
         ));
     }
-    // §6.4 / D34: the policy change is itself a gated change. Both a waiver and an auto policy
-    // reach this point, so no `approvals:write` holder can switch a gate off — or hand it to the
-    // rule engine — behind a plain write. The approval is opened by the tenant's governance path
-    // (`approvals.request`, gate `approval_policies.set`) and its target is the action this
-    // policy governs, so an approval for one gate can never authorise another.
-    if approval == ApprovalRequirement::Waived || approver_kind == ApproverKind::Auto {
-        super::approvals::require_approval_tx(
-            &mut *tx,
-            &ctx,
-            "approval_policies.set",
-            input.action.as_str(),
-            ctx.approval_id,
-        )
-        .await?;
-    }
-    let policy = ApprovalPolicy {
-        action: input.action.clone(),
+    Ok(ApprovalPolicy {
+        action: input.action,
         approval,
         self_approval,
         approver_kind,
         conditions,
         expires_at: input.expires_at,
         required_decisions,
-    };
+    })
+}
+
+/// `approval_policies.set` — record this tenant's decision about one action.
+///
+/// A write that waives a gate or names an `auto` approver is itself gated: the caller must name
+/// an approved `approval_policies.set` gate for exactly this action (SPEC_V2 §6.4 / §9.3, D34).
+/// For `tools.publish` that gate names the exact change, a person approved it, and it counts once.
+#[crate::action(
+    name = "approval_policies.set",
+    version = 1,
+    kind = "internal",
+    scopes = ["approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn approval_policies_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ApprovalPolicySetIn,
+) -> Result<ApprovalPolicyOut, ActionError> {
+    let policy = requested_policy(input)?;
+    // The stored policy is compared below, so it stays as read until this change is made.
+    store::approval_policy::lock_tx(&mut *tx, ctx.tenant, &policy.action)
+        .await
+        .map_err(|error| policy_error(error, "approval_policies.set"))?;
+    // §6.4 / D34: the policy change is itself a gated change. Both a waiver and an auto policy
+    // reach this point, so no `approvals:write` holder can switch a gate off — or hand it to the
+    // rule engine — behind a plain write. The approval is opened by the tenant's governance path
+    // (`approvals.request`, gate `approval_policies.set`) and its target is the action this
+    // policy governs, so an approval for one gate can never authorise another.
+    //
+    // For a PERSON_CHANGED action every approver other than a person takes this path: a person
+    // approved exactly this change of exactly this stored policy, and it is made once. Naming a
+    // person again needs no approval.
+    if policy.approval == ApprovalRequirement::Waived
+        || policy.approver_kind == ApproverKind::Auto
+        || hands_over(&policy)
+    {
+        let approval_id = super::approvals::require_approval_tx(
+            &mut *tx,
+            &ctx,
+            "approval_policies.set",
+            policy.action.as_str(),
+            ctx.approval_id,
+        )
+        .await?;
+        if hands_over(&policy) {
+            require_approved_change_tx(&mut *tx, &ctx, &policy, approval_id).await?;
+        }
+    }
     store::approval_policy::set(&mut *tx, ctx.tenant, &policy, Some(ctx.actor_id))
         .await
         .map_err(|error| policy_error(error, "approval_policies.set"))?;
     Ok(ApprovalPolicyOut::from(&policy))
+}
+
+/// The approval covers this change, persons decided it, and it was not used before. Any refusal
+/// rolls the use back with the transaction.
+async fn require_approved_change_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    policy: &ApprovalPolicy,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    let change = policy_change_tx(&mut *tx, ctx, policy).await?;
+    let first_use = store::approval_policy::use_change_approval_tx(
+        &mut *tx,
+        ctx.tenant,
+        approval_id,
+        &json!({"content_hash": change.content_hash, "by": ctx.actor_id}),
+    )
+    .await
+    .map_err(|error| policy_error(error, "approval_policies.set"))?;
+    if !first_use {
+        return Err(ActionError::new(
+            409,
+            "approval_already_used",
+            format!("approval {approval_id} already changed this policy; {REQUEST_THE_CHANGE}"),
+        ));
+    }
+    let record = crate::tool_authoring::require_decided_by_other_persons_tx(
+        &mut *tx,
+        ctx,
+        "approval_policies.set",
+        approval_id,
+    )
+    .await?;
+    crate::tool_authoring::require_approved_content(
+        &record,
+        &change.content_hash,
+        REQUEST_THE_CHANGE,
+    )
 }
 
 /// A policy store failure is never a client error except for the vocabulary the action already

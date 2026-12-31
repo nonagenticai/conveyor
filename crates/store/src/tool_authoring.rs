@@ -15,6 +15,10 @@
 //!   the draft validates, the authoring job's binding ceiling admits its effect, and the
 //!   publication gate (default: one human decision) approves. The gate row receives the
 //!   published version in its `meta.published`, which is the audit P2.2 asserts.
+//! * **the gate's content** — a gate records the hash of the content it asks about in
+//!   `meta.content_hash`. A pending gate is voided when its draft changes and replaced when
+//!   publication is requested for other content, so one open question always names what would
+//!   be published (conveyor#4624).
 //! * **promotion** — the platform-catalogue request, which only a development project with an
 //!   approved review gate may open (§11.5).
 //!
@@ -39,6 +43,9 @@ pub const PUBLISH_GATE: &str = "tools.publish";
 /// The `approval.kind` a publication gate carries (the one index that keeps it single).
 pub const GATE_KIND: &str = "authoring";
 
+/// Why a pending publication gate was withdrawn.
+const VOID_REASON: &str = "draft_content_changed";
+
 /// Why a tool-authoring store operation failed.
 #[derive(Debug, thiserror::Error)]
 pub enum ToolAuthoringStoreError {
@@ -54,6 +61,9 @@ pub enum ToolAuthoringStoreError {
         /// The conflicting source key.
         key: String,
     },
+    /// The withdrawal of a pending gate could not be announced.
+    #[error("announce a voided publication gate: {0}")]
+    Event(#[from] crate::OutboxError),
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -92,6 +102,16 @@ pub struct DraftRecord {
 }
 
 const DRAFT_COLUMNS: &str = "id, key, title, body, status, version, meta, created_at, updated_at";
+
+/// The members of a draft's `meta` that are its publishable content. The review, the recorded
+/// replays and the publication are bookkeeping beside it.
+const CONTENT_MEMBERS: [&str; 4] = ["toolkit", "source", "source_id", "operations"];
+
+/// Whether an update of a draft (`$5` its new meta, `$7` [`CONTENT_MEMBERS`]) replaces rejected
+/// content with the same content. Compared in the database, where both sides are `jsonb`.
+const STILL_REJECTED: &str = "(status = 'archived' AND NOT EXISTS (
+    SELECT 1 FROM unnest($7::text[]) AS member
+     WHERE meta -> member IS DISTINCT FROM $5::jsonb -> member))";
 
 /// A draft to create or replace.
 pub struct NewDraft<'a> {
@@ -156,13 +176,18 @@ async fn write_draft_revision(
 ///
 /// A published draft (`status='approved'`) is refused: publication is immutable, and a changed
 /// contract is a new draft (a new key, or the next toolkit version under a fresh draft).
+///
+/// A pending publication gate asks about the content it was opened for. When the replacement
+/// changes that content the gate is voided in this transaction; the same content keeps it.
+/// A rejection follows the same rule: the same content stays rejected, with its review, until a
+/// review approves it.
 pub async fn upsert_draft_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     draft: &NewDraft<'_>,
 ) -> Result<DraftRecord, ToolAuthoringStoreError> {
-    let existing: Option<(Uuid, String, i64)> = sqlx::query_as(
-        "SELECT id, status, version FROM governed_asset
+    let existing: Option<(Uuid, String, i64, Value)> = sqlx::query_as(
+        "SELECT id, status, version, meta FROM governed_asset
           WHERE tenant_id = $1 AND kind = $2 AND key = $3
             FOR UPDATE",
     )
@@ -191,15 +216,18 @@ pub async fn upsert_draft_tx(
             write_draft_revision(&mut *conn, tenant, &record, "created", draft.author_id).await?;
             record
         }
-        Some((id, status, version)) => {
+        Some((id, status, version, previous)) => {
             if status == "approved" {
                 return Err(ToolAuthoringStoreError::DraftPublished);
             }
             let version = version + 1;
             let sql = format!(
                 "UPDATE governed_asset
-                    SET title = $3, body = $4, meta = $5, status = 'draft', version = $6,
-                        updated_at = now()
+                    SET title = $3, body = $4, version = $6, updated_at = now(),
+                        status = CASE WHEN {STILL_REJECTED} THEN status ELSE 'draft' END,
+                        meta = CASE WHEN {STILL_REJECTED}
+                                    THEN $5::jsonb || jsonb_build_object('review', meta -> 'review')
+                                    ELSE $5::jsonb END
                   WHERE tenant_id = $1 AND id = $2
                   RETURNING {DRAFT_COLUMNS}"
             );
@@ -210,9 +238,17 @@ pub async fn upsert_draft_tx(
                 .bind(draft.body)
                 .bind(&draft.meta)
                 .bind(version)
+                .bind(CONTENT_MEMBERS.as_slice())
                 .fetch_one(&mut *conn)
                 .await?;
             write_draft_revision(&mut *conn, tenant, &record, "updated", draft.author_id).await?;
+            // Both values come back from the database, so equal content compares equal.
+            if CONTENT_MEMBERS
+                .iter()
+                .any(|member| previous.get(member) != record.meta.get(member))
+            {
+                void_publication_gates_tx(&mut *conn, tenant, id, None).await?;
+            }
             record
         }
     };
@@ -228,6 +264,30 @@ pub async fn draft_tx(
     let sql = format!(
         "SELECT {DRAFT_COLUMNS} FROM governed_asset
           WHERE tenant_id = $1 AND kind = $2 AND id = $3"
+    );
+    let record: Option<DraftRecord> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(DRAFT_KIND)
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(record)
+}
+
+/// One draft by id, locked until the transaction ends.
+///
+/// Publication reads through this: a draft change waits for the publication to finish and the
+/// other way round, so the content that is compared with the approval is the content published.
+/// The lock order is draft, then approval, here and in [`upsert_draft_tx`].
+pub async fn draft_for_update_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<DraftRecord>, ToolAuthoringStoreError> {
+    let sql = format!(
+        "SELECT {DRAFT_COLUMNS} FROM governed_asset
+          WHERE tenant_id = $1 AND kind = $2 AND id = $3
+            FOR UPDATE"
     );
     let record: Option<DraftRecord> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
@@ -694,7 +754,62 @@ pub async fn pending_publication_gate_tx(
     }
 }
 
-/// Open (or return) the publication gate for one draft.
+/// Void the draft's pending publication gates, except one that records the content `keep`.
+///
+/// The write is status-guarded: a gate decided a moment earlier stays as decided, and
+/// publication compares its recorded content. Each voided gate is announced as
+/// `approval.voided`, like every other withdrawn gate.
+async fn void_publication_gates_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    draft_id: Uuid,
+    keep: Option<&str>,
+) -> Result<(), ToolAuthoringStoreError> {
+    let voided: Vec<Uuid> = sqlx::query_scalar(
+        "UPDATE approval
+            SET status = 'voided', version = version + 1, updated_at = now(),
+                meta = meta || jsonb_build_object('void_reason', $6::text)
+          WHERE tenant_id = $1 AND kind = $2 AND gate = $3 AND status = 'pending'
+            AND meta ->> 'draft_id' = $4
+            AND ($5::text IS NULL OR meta ->> 'content_hash' IS DISTINCT FROM $5)
+          RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(GATE_KIND)
+    .bind(PUBLISH_GATE)
+    .bind(draft_id.to_string())
+    .bind(keep)
+    .bind(VOID_REASON)
+    .fetch_all(&mut *conn)
+    .await?;
+    for approval_id in voided {
+        crate::outbox::append_occurrence(
+            &mut *conn,
+            tenant,
+            &crate::NewEvent {
+                topic: format!("approval:{approval_id}"),
+                event_type: "approval.voided".to_owned(),
+                aggregate_type: "approval".to_owned(),
+                aggregate_id: approval_id,
+                payload: json!({
+                    "approval_id": approval_id,
+                    "draft_id": draft_id,
+                    "reason": VOID_REASON,
+                }),
+                correlation_id: None,
+                causation_id: None,
+            },
+        )
+        .await?;
+    }
+    Ok(())
+}
+
+/// Open (or return) the publication gate for one draft's current content.
+///
+/// `content_hash` is the content the gate asks about. A pending gate that records it is
+/// returned; one that records other content, or none, is voided and a new gate is opened.
+#[allow(clippy::too_many_arguments)]
 pub async fn request_publication_gate_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -702,8 +817,10 @@ pub async fn request_publication_gate_tx(
     required_decisions: u16,
     requested_by: Option<Uuid>,
     expires_at: Option<DateTime<Utc>>,
+    content_hash: &str,
     meta: &Value,
 ) -> Result<(crate::approval::ApprovalRecord, bool), ToolAuthoringStoreError> {
+    void_publication_gates_tx(&mut *conn, tenant, draft_id, Some(content_hash)).await?;
     if let Some(existing) = pending_publication_gate_tx(&mut *conn, tenant, draft_id).await? {
         return Ok((existing, false));
     }
