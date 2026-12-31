@@ -1031,7 +1031,10 @@ async fn ask_for_type_tx(
     let card_type =
         store::board::get_card_type_by_code_tx(&mut *tx, ctx.tenant, START_CARD_TYPE_CODE)
             .await
-            .map_err(|error| store_error(error, ctx.action))?;
+            .map_err(|error| {
+                tracing::error!(%error, "projects.start: read the start card type");
+                ActionError::internal()
+            })?;
     let runnable = process.is_some_and(|process| {
         process.card_type_id.is_none()
             || process.card_type_id == card_type.map(|card_type| card_type.id)
