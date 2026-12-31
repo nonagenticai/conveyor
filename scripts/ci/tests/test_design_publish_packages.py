@@ -37,6 +37,7 @@ _SPEC.loader.exec_module(audit)
 
 SHA256 = re.compile(r"[0-9a-f]{64}")
 PAGE_FIELDS = audit.PAGE_FIELDS
+SUBSTANTIVE_WORDS = 120  # the whole visible page, with its frame of 50 to 70 words
 
 
 def package_output_problems(
@@ -62,8 +63,8 @@ def package_output_problems(
             )
         for field in audit.disagreements(entry, page):
             problems.append(f"{name}: the page and the index disagree on {field}")
-        if len(audit.visible_text(page).split()) < audit.SUBSTANTIVE_WORDS:
-            problems.append(f"{name}: the page has fewer than {audit.SUBSTANTIVE_WORDS} words")
+        if len(audit.visible_text(page).split()) < SUBSTANTIVE_WORDS:
+            problems.append(f"{name}: the page has fewer than {SUBSTANTIVE_WORDS} words")
     return problems
 
 

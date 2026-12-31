@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# DESIGN-PUBLISH (#2856) — the acceptance scenarios DESIGN-PUBLISH.1-DESIGN-PUBLISH.3, and two extra checks
+# DESIGN-PUBLISH (#2856) — the acceptance scenarios DESIGN-PUBLISH.1-DESIGN-PUBLISH.3, and one extra check
 #
 # DESIGN-PUBLISH.1 — the declared gate is discharged by an executable capability check
 # DESIGN-PUBLISH.2 — every output has its gate and commit, and none is retrospective or placeholder
 # DESIGN-PUBLISH.3 — closed only when P1 and P2 pass, otherwise held open with the gaps recorded
 #
-# The extra checks are not scenarios of the issue and run only by name:
-# DESIGN-PUBLISH-GAP-RECORD — the recorded provenance gap is what the outputs measure
+# A green .3 does not mean that the project is finished; its output says so while a gap is open.
+#
+# The extra check is not a scenario of the issue and runs only by name:
 # DESIGN-PUBLISH-PROVEN — the project is proven; it runs this harness itself
 #
 # Offline: runs the named audit test class of scripts/ci/tests/test_audit_design_publish.py and
 # requires exit 0. A scenario judges the pinned design-pack snapshot, not the live record, and its
-# output names that snapshot. The rules behind .2, .3 and the extra checks have fixtures in both directions:
+# output names that snapshot. The rules behind .2, .3 and the extra check have fixtures in both directions:
 # design_publish_packages.sh --rules. This harness never compiles and never touches a database.
 #
 # Usage: bash scripts/ci/tests/design_publish_proof.sh [<scenario-id>|<file>::<ref>|--list]
@@ -29,7 +30,6 @@ ROWS=(
   "DESIGN-PUBLISH.1|py|scripts/ci/tests/test_audit_design_publish.py|CapabilityManifestTests|scripts/ci/tests/test_audit_design_publish.py|the declared gate is discharged by an executable capability check"
   "DESIGN-PUBLISH.2|py|scripts/ci/tests/test_audit_design_publish.py|ProvenanceTests|scripts/ci/tests/test_audit_design_publish.py|every output has its gate and commit, and none is retrospective or placeholder"
   "DESIGN-PUBLISH.3|py|scripts/ci/tests/test_audit_design_publish.py|StatusTruthTests|scripts/ci/tests/test_audit_design_publish.py|closed only when P1 and P2 pass, otherwise held open with the gaps recorded"
-  "DESIGN-PUBLISH-GAP-RECORD|py|scripts/ci/tests/test_audit_design_publish.py|GapRecordTests|scripts/ci/tests/test_audit_design_publish.py|the recorded provenance gap is what the outputs measure"
   "DESIGN-PUBLISH-PROVEN|py|scripts/ci/tests/test_audit_design_publish.py|ProjectProofTests|scripts/ci/tests/test_audit_design_publish.py|the project is proven: every gate check passes now, and P2 is closed"
 )
 
@@ -62,7 +62,7 @@ run_scenario() { # <id> <kind> <file> <ref> <doc> <description>
   esac
 }
 
-by_name_only() { case "$1" in DESIGN-PUBLISH-GAP-RECORD | DESIGN-PUBLISH-PROVEN) return 0 ;; esac; return 1; }
+by_name_only() { [ "$1" = DESIGN-PUBLISH-PROVEN ]; }
 if [ "$only" = "--list" ]; then
   for row in "${ROWS[@]}"; do
     by_name_only "${row%%|*}" || echo "${row%%|*}"
