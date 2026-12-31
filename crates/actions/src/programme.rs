@@ -371,12 +371,14 @@ fn closure_review_open_items(body: &str) -> Option<Vec<String>> {
     }
     let mut statement = None;
     let mut items = Vec::new();
-    for (_, lines) in sections {
+    for (kind, lines) in sections {
         let lines = logical_lines(&lines);
         if lines.is_empty() {
             items.push(EMPTY_OPEN_ITEMS.to_owned());
         } else if closure_review_items_are_none(&lines) {
             statement = lines.into_iter().next();
+        } else if kind == OpenItemsHeading::Discharge {
+            items.extend(discharge_unresolved_items(&lines));
         } else {
             items.extend(lines);
         }
@@ -1723,23 +1725,23 @@ pub(crate) async fn assert_project_can_close(
                 ));
             }
         }
-        let review_bodies = counted_closure_review_bodies(&mut *tx, tenant, project_id).await?;
-        let review_bodies: Vec<&str> = review_bodies.iter().map(String::as_str).collect();
-        for kind in REGISTER_KINDS {
-            let satisfied = registers
-                .iter()
-                .any(|row| row.kind == kind && register_row_satisfies(row));
-            if !satisfied && !closure_review_states_no_register_rows(&review_bodies, kind) {
-                return Err(ActionError::new(
-                    409,
-                    "closure_register_unstated",
-                    format!(
-                        "project {} has no {kind} register row with text; the closure review \
-                         must state explicitly that there were none for {kind}",
-                        project.key
-                    ),
-                ));
-            }
+        let missing: Vec<&str> = REGISTER_KINDS
+            .into_iter()
+            .filter(|kind| {
+                !registers
+                    .iter()
+                    .any(|row| row.kind == *kind && register_row_satisfies(row))
+            })
+            .collect();
+        if !missing.is_empty() {
+            return Err(ActionError::new(
+                409,
+                "closure_register_missing",
+                format!(
+                    "the project's registers are incomplete (missing: {})",
+                    missing.join(", ")
+                ),
+            ));
         }
     }
     Ok(())
@@ -2190,7 +2192,9 @@ fn register_row_is_open(row: &spine_store::RegisterRecord) -> bool {
 /// #4725: a title-only row is a stub). An archived or retired row is history and does not.
 fn register_row_satisfies(row: &spine_store::RegisterRecord) -> bool {
     let status = row.status.trim().to_ascii_lowercase();
-    !register_row_is_open(row) && !matches!(status.as_str(), "archived" | "retired")
+    !row.body.trim().is_empty()
+        && !register_row_is_open(row)
+        && !matches!(status.as_str(), "archived" | "retired")
 }
 
 /// Whether the mandatory artefact set does not bind this project.
