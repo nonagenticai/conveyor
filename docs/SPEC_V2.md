@@ -878,15 +878,23 @@ attempt, the artifact's digest, and per scenario the test and its review. It ref
 
 - The commit is on the default branch of the one repository the card's project is linked to, and at most 20 commits
   behind it.
+- That repository is on the tenant's list `settings.ci_evidence.github_repository_ids`, GitHub's numeric ids. Any project
+  may link any repository, so the link proves nothing about whose CI it is. Only a person who is an admin of the tenant
+  may change the list. It is empty until then, and the gate reads it again.
+- The commit contains every merged pull request of that repository, as conveyor synced them, whose text holds the full id
+  of the work package. Without one the result is refused: nothing then shows which commits hold the work. The test is in
+  its file on that commit.
 - GitHub itself says that the record's run, and each run that executed the tests, belongs to that repository, workflow,
   event and commit, and that its latest attempt succeeded.
 - The record binds the scenario's `@verify` id to the card's work package, by a reviewed test that ran (`executed`) and
-  passed. A test that only reads source code or a saved receipt never counts.
+  passed. A test that only reads source code or a saved receipt never counts. Neither does a shell script: it prints its
+  own verdict, and the code it tests can print the same.
 - That test is the one the card's spec names, in the tag `@test=<file>::<test>` beside the scenario's `@verify` tag. It
   is written as the acceptance manifest names the test, without any `@`. An `@verify` id alone proves nothing: it can
   sit on a test of something else.
 - No other work package relies on that test. A record row that names two packages, or a test that rows of two
-  packages name, proves neither. The gate also refuses a test on which an approved gate of another card rests.
+  packages name, proves neither. The gate also refuses a test on which an approved gate of another card rests; approvals
+  that rest on the same test run one after the other, so two at the same time cannot both pass.
 - The card's spec is the version the run pinned, and was written after the project's repository link. The
   record's run and each run that executed the tests started after that spec was written, in the attempt that is read.
 - That attempt ran every job itself and made every test result itself. A rerun of only the failed jobs keeps the others'
@@ -910,7 +918,11 @@ unchanged by this: a cited run, step or certificate is an assertion.
 
 **What the approver sees.** Every item of `meta.evidence` that names a scenario states its `basis`: `run by CI on the
 default branch`, `run by a runner job`, `stated by an agent, not run`, `declared by a step, not proven by a run` or `a
-certificate over the scenario's text, not run`.
+certificate over the scenario's text, not run`. A CI result also shows the repository's name, the commit, the merged pull
+requests, the time of the run, that the review was `not checked`, and a failure of the same test on the newest later
+commit that has a record. Each item says whether the card records a maker. The writer of every decision refuses the
+requester, the card's assignee and its creator; when the card records neither of the last two, the gate says that
+conveyor cannot tell whether the approver is independent.
 
 **Limits of a CI result.**
 
@@ -919,7 +931,10 @@ certificate over the scenario's text, not run`.
 - Scenarios of one card that are recorded by different steps may be proven on different commits. The gate's evidence
   shows the commit of each scenario to the approver.
 - The review entry's `reviewed_by` is free text that its author writes; nothing checks that somebody else read the
-  test. The gate shows it to the approver as `reviewed_by_unchecked`.
+  test. It has no weight, and the gate shows it to the approver as `reviewed_by_unchecked`.
+- Whoever can merge into a repository on the list can write a test that passes without testing anything, and a pull
+  request text that names a package it does not deliver. The list says whom the tenant trusts with that.
+- A later failure is looked for when the result is recorded, not when the gate is approved.
 - Two tests with the same content under two names count as two tests.
 - A CI result shows that the reviewed test passed on that commit; the review, not the gate, judges that the test covers
   the scenario. The artifact is kept for 90 days, so an older commit can no longer be recorded.

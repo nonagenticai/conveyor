@@ -258,6 +258,13 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
     require_evidence: true,
     scenario_evidence: [{ scenario: "the-first-delivery", run_id: run.id }],
   });
+  // #4596: the approver reads that nobody ran this scenario; the run only declares it.
+  await page.goto("/approvals");
+  const pending = page.locator(`[data-approval="${gate.id}"]`);
+  await expect(pending.getByTestId("approval-evidence")).toContainText(
+    "the-first-delivery: declared by a step, not proven by a run",
+  );
+  await expect(pending.getByTestId("approval-maker")).toContainText("Maker recorded");
   recordReviewerAgentApproval(gate.id);
   await decideAsReviewer(request, "approvals.decide", gate.id);
 

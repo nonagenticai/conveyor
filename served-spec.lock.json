@@ -346,7 +346,7 @@
     "POST /api/actions/channels.policy_set/invocations": "b6663771042d8b0fbacb43836eae2dc92dfea8287168aaf8b2e910969c64a84b",
     "POST /api/actions/channels.test/invocations": "be258442401376c0b2f4bde916a905c888cea18220426e51b0e0a8ce0aa6c1e6",
     "POST /api/actions/channels.unbind/invocations": "4568e41e502f38910cf1e50ef65b239037860e551664ef17355dc190f9286b94",
-    "POST /api/actions/ci.scenario_attestation/invocations": "563d971284797a78300897a0c4095d81094eee55a3cc3a570866bdd3a87ceabf",
+    "POST /api/actions/ci.scenario_attestation/invocations": "0c9cf636611874035a87c429bd29fc98e8cd2ed75efb07d4d56bca38e100e917",
     "POST /api/actions/coach.escalate/invocations": "f4839f2f88500534ac8f800264b0c693146c55166cf7bd93d51a535278056601",
     "POST /api/actions/coach.interrupt/invocations": "06284e6aa327409e61f61f6c3cbf0dbccc4a744a509d366d596a5dfddd126d22",
     "POST /api/actions/coach.list/invocations": "95b6eecd974ca0ec002dbbb162b7de4b341359164838e5e87498b0a61e37c8c5",

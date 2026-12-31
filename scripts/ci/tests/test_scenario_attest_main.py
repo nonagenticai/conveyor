@@ -273,7 +273,7 @@ class Case(unittest.TestCase):
 class ATMAIN_1(Case):
     """A test that ran and passed is recorded as executed."""
 
-    def test_rust_browser_python_and_script(self) -> None:
+    def test_rust_browser_and_python(self) -> None:
         self.manifest(
             {
                 "R.1": f"{RUST}::moves_a_card",
@@ -281,7 +281,6 @@ class ATMAIN_1(Case):
                 "W.1": WEB,
                 "P.1": "scripts/ci/tests/test_rule.py::Rule",
                 "P.2": "scripts/ci/tests/test_rule.py::Rule.test_a_good_record_passes",
-                "H.1": "scripts/ci/tests/feature.sh::H.1",
             }
         )
         api = Stub(
@@ -495,20 +494,13 @@ class ATMAIN_4(Case):
         skipped = case("@verify=W.1 x", "<skipped/>", "board.spec.ts")
         self.assertRefused(self.build(Stub(rust, skipped))["W.1"], "not-run", "skipped")
 
-    def test_python_and_script_results(self) -> None:
+    def test_python_results(self) -> None:
         words = {
             "P.Broken": "test_two failed", "P.Skipped": "was skipped", "P.Half": "test_two skipped",
             "P.Expected": "failed as expected", "P.Empty": "ran no test", "P.Partial": "test_one failed",
-            "P.Missing": "has no valid entry", "H.2": "exited 1 without a clean",
-            "H.3": "exited 0 without a clean", "H.4": "exited 0 without a clean",
+            "P.Missing": "has no valid entry",
         }
-        self.manifest(
-            {
-                name: f"scripts/ci/tests/test_rule.py::{name[2:]}" if name[0] == "P"
-                else f"scripts/ci/tests/feature.sh::{name}"
-                for name in words
-            }
-        )
+        self.manifest({name: f"scripts/ci/tests/test_rule.py::{name[2:]}" for name in words})
         for row in self.build(Stub(case("x"))).values():
             with self.subTest(row["id"]):
                 self.assertFalse(row["passed"], row)
@@ -549,11 +541,14 @@ class ATMAIN_5(Case):
         self.manifest({"X": ""}, command="bash scripts/ci/tests/greps.sh X", wp=None)
         self.assertRefused(self.build(Stub(case("x")))["X"], "source-seam", "names no `test`")
 
-    def test_a_reviewed_script_rewritten_to_only_print_ok_stops_counting(self) -> None:
-        self.manifest({"H.1": "scripts/ci/tests/feature.sh::H.1"})
-        self.assertTrue(self.build(Stub(case("x")))["H.1"]["passed"])
-        self.write("scripts/ci/tests/feature.sh", 'echo "ok: $1"\n')
-        self.assertRefused(self.build(Stub(case("x")))["H.1"], "unreviewed", "has no valid entry")
+    def test_a_reviewed_python_test_rewritten_to_test_nothing_stops_counting(self) -> None:
+        self.manifest({"P.1": "scripts/ci/tests/test_rule.py::Rule"})
+        self.assertTrue(self.build(Stub(case("x")))["P.1"]["passed"])
+        self.write(
+            "scripts/ci/tests/test_rule.py",
+            "import unittest\nclass Rule(unittest.TestCase):\n    def test_one(self):\n        pass\n",
+        )
+        self.assertRefused(self.build(Stub(case("x")))["P.1"], "unreviewed", "has no valid entry")
 
     def test_a_script_never_proves_a_scenario(self) -> None:
         """What a script prints can come from the code it tests, so a clean `ok: <id>` is no proof."""
@@ -675,16 +670,15 @@ class ATMAIN_13(Case):
             with self.subTest(body):
                 self.assertEqual(self.build(Stub(case("board::attack")))["R.1"]["passed"], not found)
 
-    def test_a_script_or_python_test_that_says_so_is_refused(self) -> None:
+    def test_a_python_test_that_says_so_is_refused(self) -> None:
         for target in ("", " >&2"):
-            self.write("scripts/ci/tests/quiet.sh", f'echo "skipped: no database"{target}\necho "ok: $1"\n')
             stream = "sys.stderr" if target else "sys.stdout"
             self.write(
                 "scripts/ci/tests/test_quiet.py",
                 "import sys, unittest\nclass Quiet(unittest.TestCase):\n    def test_one(self):\n"
                 f"        print('skipped: no database', file={stream})\n",
             )
-            names = {"H.7": "scripts/ci/tests/quiet.sh::H.7", "P.7": "scripts/ci/tests/test_quiet.py::Quiet"}
+            names = {"P.7": "scripts/ci/tests/test_quiet.py::Quiet"}
             self.review({name: {"reason": "runs it"} for name in names.values()})
             self.manifest(names)
             for row in self.build(Stub(case("x"))).values():
@@ -1385,10 +1379,14 @@ class ATMAIN_17(Case):
         self.assertEqual(given[0], 10)
         self.assertLess(given[1], 9.9)
 
-    def test_a_script_that_leaves_a_process_behind_is_stopped_in_time(self) -> None:
-        self.write("scripts/ci/tests/hang.sh", 'sleep 30 &\nsleep 30\necho "ok: $1"\n')
-        self.review({"scripts/ci/tests/hang.sh::S.1": {"reason": "hangs"}})
-        self.manifest({"S.1": "scripts/ci/tests/hang.sh::S.1"})
+    def test_a_test_that_leaves_a_process_behind_is_stopped_in_time(self) -> None:
+        self.write(
+            "scripts/ci/tests/test_hang.py",
+            "import subprocess, time, unittest\nclass Hang(unittest.TestCase):\n    def test_one(self):\n"
+            "        subprocess.Popen(['sleep', '30'])\n        time.sleep(30)\n",
+        )
+        self.review({"scripts/ci/tests/test_hang.py::Hang": {"reason": "hangs", "ids": ["S.1"]}})
+        self.manifest({"S.1": "scripts/ci/tests/test_hang.py::Hang"})
         for limit in ("EXEC_TIMEOUT", "EXEC_BUDGET"):
             with self.subTest(limit):
                 self.limited("EXEC_TIMEOUT", 120)
@@ -1400,7 +1398,7 @@ class ATMAIN_17(Case):
 
     def test_nothing_starts_after_the_budget(self) -> None:
         self.limited("EXEC_BUDGET", 0)
-        self.manifest({"H.1": "scripts/ci/tests/feature.sh::H.1", "P.1": "scripts/ci/tests/test_rule.py::Rule"})
+        self.manifest({"P.1": "scripts/ci/tests/test_rule.py::Rule"})
         for row in self.build(Stub(case("x"))).values():
             self.assertRefused(row, "not-run", "was used up")
 

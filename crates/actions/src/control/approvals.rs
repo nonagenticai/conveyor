@@ -922,6 +922,11 @@ async fn approvals_request(
     ci_evidence::describe_tx(&mut *tx, ctx.tenant, &mut scenario)
         .await
         .map_err(|error| store_error(error, "approvals.request"))?;
+    if gate == CARD_DONE_GATE
+        && let (false, Some(card_id)) = (scenario.is_empty(), input.card_id)
+    {
+        name_the_maker(&mut *tx, ctx.tenant, card_id, &mut scenario).await?;
+    }
     evidence.extend(scenario);
     if !evidence.is_empty() {
         meta.insert("evidence".to_owned(), Value::Array(evidence));
@@ -1831,12 +1836,17 @@ async fn ensure_ci_evidence_proves(
     if record.approval.gate != CARD_DONE_GATE {
         return Ok(());
     }
-    let items: Vec<ScenarioEvidenceIn> = record
+    let evidence = record
         .meta
         .get("evidence")
         .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    ci_evidence::lock_tests_tx(&mut *conn, tenant, evidence)
+        .await
+        .map_err(|error| store_error(error, "approvals.decide"))?;
+    let items: Vec<ScenarioEvidenceIn> = evidence
+        .iter()
         .filter(|item| item.get(ci_evidence::RESULTS).is_some())
         .filter_map(|item| {
             let scenario = store::work_package_spec::evidence_scenario(item)?.to_owned();
@@ -1862,6 +1872,30 @@ async fn ensure_ci_evidence_proves(
             }
             error
         })
+}
+
+/// Tell the approver whether the card records who made the work.
+///
+/// The store refuses the recorded maker's own approval. A card that records nobody passes that rule
+/// unseen, so the gate says that nothing is known about the approver's independence.
+async fn name_the_maker(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    evidence: &mut [Value],
+) -> Result<(), ActionError> {
+    let recorded = store::approval::card_records_maker_tx(conn, tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?;
+    let maker = if recorded {
+        "recorded: the maker cannot approve this card"
+    } else {
+        "not recorded: conveyor cannot say that the approver is independent of the maker"
+    };
+    for item in evidence.iter_mut().filter_map(Value::as_object_mut) {
+        item.insert("maker".to_owned(), Value::from(maker));
+    }
+    Ok(())
 }
 
 /// The run or step a gate request cites for one scenario.

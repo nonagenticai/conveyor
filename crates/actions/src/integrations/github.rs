@@ -1997,7 +1997,7 @@ fn encode_path(path: &str) -> String {
 }
 
 /// Percent-encode one component, keeping RFC 3986's unreserved set and `/` (query refs and paths).
-fn encode_component(value: &str) -> String {
+pub(crate) fn encode_component(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for byte in value.bytes() {
         match byte {

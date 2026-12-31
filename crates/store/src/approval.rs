@@ -1316,6 +1316,24 @@ async fn card_gate_context_tx(
     .await
 }
 
+/// Whether the card records a maker (its assignee or creator), whom [`record_decision_tx`] keeps
+/// from approving its close gate. Without one that rule excludes nobody but the requester.
+pub async fn card_records_maker_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM card
+                         WHERE tenant_id = $1 AND id = $2
+                           AND (assignee_id IS NOT NULL OR created_by IS NOT NULL))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_one(&mut *conn)
+    .await
+}
+
 async fn card_gate_decisions_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

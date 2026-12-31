@@ -12,6 +12,11 @@
 //! packages name, prove neither ([`only_this_package`]); a test that already closed one card does
 //! not close another ([`closed_another_tx`]).
 //!
+//! A project may link any repository, so the link does not make its CI believable. Only a repository
+//! on the tenant's own list does ([`trusted_repositories_tx`]), which an admin sets and which is
+//! empty until then. The commit must also hold the work it is a proof of: every merged pull request
+//! that names the package, and the test itself ([`holds_the_work`], [`holds_the_test`]).
+//!
 //! The caller chooses only the commit. The card, the scenarios, the work package and the
 //! repository all come from the step this action runs in, so a workflow cannot point it at
 //! another card's result. Everything about the run is read from GitHub again; the record is
@@ -60,6 +65,80 @@ const MAX_BEHIND: u64 = 20;
 /// 2026-12-30: only a test that ran the feature counts).
 fn class_counts(class: &str) -> bool {
     class == "executed"
+}
+
+/// The key of the tenant's settings that holds [`TrustedCi`].
+pub(crate) const SETTINGS_KEY: &str = "ci_evidence";
+
+/// `tenant.settings.ci_evidence`: whose CI the tenant believes.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TrustedCi {
+    /// GitHub's numeric repository ids. A name can move to somebody else; an id cannot.
+    github_repository_ids: Vec<std::num::NonZeroU64>,
+}
+
+/// Refuse a change of the trusted repositories by anybody but a person who is an admin.
+///
+/// `tenants:write` alone is not enough: the machine role holds it too, and whoever may name the
+/// source of a proof can make the proof. A list that cannot be read is refused here, so that a typing
+/// error does not silently become an empty list.
+pub(crate) fn ensure_may_set(
+    ctx: &HandlerCtx,
+    current: &Value,
+    wanted: &Value,
+) -> Result<(), ActionError> {
+    let wanted = wanted.get(SETTINGS_KEY);
+    if current.get(SETTINGS_KEY) == wanted {
+        return Ok(());
+    }
+    let person = ctx.actor_kind == "user" && ctx.channel.is_none();
+    if !person || ctx.role != conveyor_auth::Role::Admin {
+        return Err(ActionError::new(
+            403,
+            "ci_evidence_admin_required",
+            format!(
+                "`settings.{SETTINGS_KEY}` names the repositories whose CI counts as proof: only a \
+                 person who is an admin of the tenant may change it"
+            ),
+        ));
+    }
+    match wanted.map(|list| serde_json::from_value::<TrustedCi>(list.clone())) {
+        None | Some(Ok(_)) => Ok(()),
+        Some(Err(error)) => Err(refused(
+            "ci_evidence_setting_invalid",
+            format!(
+                "`settings.{SETTINGS_KEY}` must be {{\"github_repository_ids\": [<GitHub's numeric \
+                 repository id>, ...]}}: {error}"
+            ),
+        )),
+    }
+}
+
+/// The repositories whose CI the tenant believes. No setting, or one that cannot be read, is none.
+async fn trusted_repositories_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<u64>, sqlx::Error> {
+    let row = store::actions::tenant_get(conn, tenant).await?;
+    Ok(row
+        .and_then(|row| row.settings.get(SETTINGS_KEY).cloned())
+        .and_then(|list| serde_json::from_value::<TrustedCi>(list).ok())
+        .unwrap_or_default()
+        .github_repository_ids
+        .into_iter()
+        .map(u64::from)
+        .collect())
+}
+
+/// Whether `test` is a shell script, which writes its own verdict.
+///
+/// The code it tests can print `ok: <id>` as well, so the verdict does not show that the test
+/// passed. Such a test needs a result that the tested code cannot write.
+fn is_shell_test(test: &str) -> bool {
+    test.split("::")
+        .next()
+        .is_some_and(|file| file.trim_end().ends_with(".sh"))
 }
 
 /// Whether `test` is the one the card's spec names for the scenario.
@@ -210,8 +289,32 @@ pub struct ScenarioAttestationOut {
     pub artifact_digest: String,
     /// The runs that executed the tests.
     pub sources: Vec<AttestationSource>,
+    /// The merged pull requests that name the work package, all contained in the commit.
+    pub merged_work: Vec<MergedWork>,
     /// The result of every scenario the step names.
     pub scenarios: Vec<ScenarioResult>,
+}
+
+/// One merged pull request of the work package.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MergedWork {
+    /// Its number.
+    pub pull_request: i64,
+    /// The commit that merged it.
+    pub merge_commit: String,
+}
+
+/// A failure of the same test on a later commit of the default branch.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NewerFailure {
+    /// The later commit.
+    pub commit: String,
+    /// The producer's GitHub Actions run for it.
+    pub ci_run_id: u64,
+    /// The producer's note on that result.
+    pub detail: String,
 }
 
 /// One scenario and the test that proves it.
@@ -236,6 +339,10 @@ pub struct ScenarioResult {
     pub description_sha256: String,
     /// The review entry that admitted the test.
     pub review: Value,
+    /// Set when the test failed on the newest later commit that has a record. It does not undo the
+    /// result; the approver must see it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failed_on_newer_commit: Option<NewerFailure>,
 }
 
 fn attestation_input() -> schemars::Schema {
@@ -413,6 +520,10 @@ struct Subject {
     scenarios: Vec<conveyor_domain::work_package_spec::Scenario>,
     work_package_id: Uuid,
     repository: store::repository::RepositoryRecord,
+    /// The merged pull requests of the repository that name the work package.
+    merged_work: Vec<store::work_package_lineage::PullRequestFact>,
+    /// The repositories whose CI the tenant believes.
+    trusted: Vec<u64>,
     /// The step has waited for GitHub long enough.
     outage_spent: bool,
 }
@@ -525,7 +636,19 @@ async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject
             format!("the card belongs to {} work packages, not one", nodes.len()),
         ));
     };
-    let repository = linked_repository_tx(conn, ctx.tenant, *project_id, spec_written_at).await?;
+    let repository =
+        linked_repository_tx(&mut *conn, ctx.tenant, *project_id, spec_written_at).await?;
+    let merged_work = store::work_package_lineage::merged_pull_requests_naming_tx(
+        &mut *conn,
+        ctx.tenant,
+        repository.id,
+        *work_package_id,
+    )
+    .await
+    .map_err(database)?;
+    let trusted = trusted_repositories_tx(conn, ctx.tenant)
+        .await
+        .map_err(database)?;
     Ok(Subject {
         step_id,
         run_id,
@@ -535,6 +658,8 @@ async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject
         scenarios,
         work_package_id: *work_package_id,
         repository,
+        merged_work,
+        trusted,
         outage_spent: step.outage_spent,
     })
 }
@@ -675,6 +800,17 @@ async fn read_ci(
         )
         .into());
     }
+    if !subject.trusted.contains(&repo_id) {
+        return Err(refused(
+            "ci_evidence_repository_not_trusted",
+            format!(
+                "{full_name} (GitHub repository {repo_id}) is not on the tenant's list of \
+                 repositories whose CI counts as proof: an admin of the tenant adds {repo_id} to \
+                 `settings.{SETTINGS_KEY}.github_repository_ids` with tenants.update_settings"
+            ),
+        )
+        .into());
+    }
     let resolved = github
         .commit_sha(repo, commit)
         .await
@@ -707,6 +843,7 @@ async fn read_ci(
         )
         .into());
     }
+    let merged_work = holds_the_work(github, repo, subject, commit).await?;
 
     let producer = producer_run(github, repo, repo_id, default_branch, commit).await?;
     let jobs = jobs_of(github, repo, &producer).await?;
@@ -803,7 +940,16 @@ async fn read_ci(
         )
         .into());
     }
-    let scenarios = results(&record.scenarios, subject)?;
+    let mut scenarios = results(&record.scenarios, subject)?;
+    for result in &scenarios {
+        holds_the_test(github, repo, commit, &result.test).await?;
+    }
+    let newer = newest_later_record(github, repo, default_branch, &producer).await?;
+    for result in &mut scenarios {
+        result.failed_on_newer_commit = newer
+            .as_ref()
+            .and_then(|(run_id, record)| failure_of(&result.test, *run_id, record));
+    }
     Ok(ScenarioAttestationOut {
         schema: OUTPUT_SCHEMA.to_owned(),
         card_id: subject.card_id,
@@ -822,8 +968,174 @@ async fn read_ci(
         artifact_id,
         artifact_digest,
         sources,
+        merged_work,
         scenarios,
     })
+}
+
+/// The package's merged pull requests, all of which `commit` must contain.
+///
+/// Without them a test could pass on a commit that never had the work, or only a part of it.
+async fn holds_the_work(
+    github: &GitHub,
+    repo: &RepoRef,
+    subject: &Subject,
+    commit: &str,
+) -> Result<Vec<MergedWork>, Stop> {
+    let package = subject.work_package_id;
+    if subject.merged_work.is_empty() {
+        return Err(refused(
+            "ci_evidence_work_not_recorded",
+            format!(
+                "conveyor knows no merged pull request of {} that names work package {package} in \
+                 its text, so nothing shows which commits hold the work: put the full id in the \
+                 text of the pull request that merged it, and sync the repository's pull requests",
+                repo.slug()
+            ),
+        )
+        .into());
+    }
+    let mut held = Vec::with_capacity(subject.merged_work.len());
+    for work in &subject.merged_work {
+        let merge = work.merge_commit_sha.as_deref().unwrap_or_default();
+        // An unknown merge commit is an answer about the work, not about the credential.
+        let status = if full_sha(merge) {
+            match github.compare(repo, merge, commit).await {
+                Err(GitHubError::NotFound { .. }) => String::new(),
+                answer => answer.map_err(|error| Needs::Contents.stop(error))?,
+            }
+        } else {
+            String::new()
+        };
+        if !matches!(status.as_str(), "ahead" | "identical") {
+            return Err(refused(
+                "ci_evidence_commit_without_work",
+                format!(
+                    "commit {commit} does not contain pull request #{} of work package {package}, \
+                     merged as {merge:?}: record the result of a commit that does",
+                    work.number
+                ),
+            )
+            .into());
+        }
+        held.push(MergedWork {
+            pull_request: work.number,
+            merge_commit: merge.to_owned(),
+        });
+    }
+    Ok(held)
+}
+
+/// Refuse a test that is not in its file on `commit`.
+async fn holds_the_test(
+    github: &GitHub,
+    repo: &RepoRef,
+    commit: &str,
+    test: &str,
+) -> Result<(), Stop> {
+    let (file, name) = test.split_once("::").unwrap_or((test, ""));
+    let content = match github.file_at(repo, file, Some(commit)).await {
+        Ok(found) => String::from_utf8_lossy(&found.content).into_owned(),
+        Err(GitHubError::NotFound { .. }) => String::new(),
+        Err(error) => return Err(Needs::Contents.stop(error)),
+    };
+    if defines(file, name, &content) {
+        return Ok(());
+    }
+    Err(refused(
+        "ci_evidence_test_not_in_commit",
+        format!("{file} on commit {commit} holds no test {name:?}"),
+    )
+    .into())
+}
+
+/// Whether a test file defines the test: a Rust function, a Python class and method, or the text of
+/// a browser test's name.
+fn defines(file: &str, name: &str, content: &str) -> bool {
+    let last = name.rsplit("::").next().unwrap_or_default();
+    if last.is_empty() {
+        return false;
+    }
+    if file.ends_with(".rs") {
+        return content.contains(&format!("fn {last}("));
+    }
+    if file.ends_with(".py") {
+        let (class, method) = last.split_once('.').unwrap_or((last, ""));
+        let held = |keyword: &str, name: &str| {
+            content.lines().any(|line| {
+                line.trim_start()
+                    .strip_prefix(keyword)
+                    .and_then(|rest| rest.strip_prefix(name))
+                    .is_some_and(|rest| rest.starts_with(['(', ':']))
+            })
+        };
+        return held("class ", class) && (method.is_empty() || held("def ", method));
+    }
+    content.contains(last)
+}
+
+/// The newest record of a commit after the one `run` is for, with its run id.
+///
+/// It is shown to the approver and never decides, so a record that cannot be read is passed over.
+async fn newest_later_record(
+    github: &GitHub,
+    repo: &RepoRef,
+    default_branch: &str,
+    run: &AttestationSource,
+) -> Result<Option<(u64, record::Record)>, Stop> {
+    const LOOKED_AT: usize = 5;
+    let branch = crate::integrations::github::encode_component(default_branch);
+    let listed = read(
+        github,
+        repo,
+        &format!(
+            "/actions/workflows/{}/runs?branch={branch}&event=push&status=completed&per_page=20",
+            record::WORKFLOW_FILE
+        ),
+        "workflow",
+    )
+    .await?;
+    let mut later: Vec<&Value> = items(&listed, "/workflow_runs")
+        .iter()
+        .filter(|seen| {
+            number(seen, "/id") > run.run_id
+                && text(seen, "/path") == record::WORKFLOW
+                && text(seen, "/event") == "push"
+                && text(seen, "/head_branch") == default_branch
+        })
+        .collect();
+    later.sort_by_key(|seen| std::cmp::Reverse(number(seen, "/id")));
+    for seen in later.into_iter().take(LOOKED_AT) {
+        let commit = text(seen, "/head_sha");
+        let candidate = AttestationSource {
+            run_id: number(seen, "/id"),
+            ..run.clone()
+        };
+        let bytes = match download(github, repo, &candidate, commit).await {
+            Ok((_, _, bytes)) => bytes,
+            Err(Stop::Refused(_)) => continue,
+            Err(outage) => return Err(outage),
+        };
+        if let Ok(record) = parse(&bytes)
+            && record.commit == commit
+        {
+            return Ok(Some((candidate.run_id, record)));
+        }
+    }
+    Ok(None)
+}
+
+/// The failure of `test` in a later record.
+fn failure_of(test: &str, run_id: u64, record: &record::Record) -> Option<NewerFailure> {
+    record
+        .scenarios
+        .iter()
+        .find(|row| row.test.as_deref() == Some(test) && !row.passed)
+        .map(|row| NewerFailure {
+            commit: record.commit.clone(),
+            ci_run_id: run_id,
+            detail: row.detail.clone(),
+        })
 }
 
 /// The jobs of a run's attempt.
@@ -1005,6 +1317,15 @@ fn result(
             format!("the record names no reviewed test for {verify}"),
         ));
     };
+    if is_shell_test(&test) {
+        return Err(refused(
+            "ci_evidence_shell_test",
+            format!(
+                "{verify} is tested by the shell script {test}, whose result the tested code could \
+                 print itself: bind a Rust, Python or browser test"
+            ),
+        ));
+    }
     if !is_named_test(scenario, &test) {
         return Err(refused(
             "ci_evidence_other_test",
@@ -1024,6 +1345,7 @@ fn result(
         manifest: row.manifest.clone(),
         description_sha256: row.description_sha256.clone(),
         review,
+        failed_on_newer_commit: None,
     })
 }
 
@@ -1356,6 +1678,8 @@ pub(crate) enum Verdict {
     Altered,
     /// The test already closed another card.
     Shared,
+    /// The tenant does not believe this repository's CI, or no longer does.
+    Untrusted,
 }
 
 impl Verdict {
@@ -1376,6 +1700,10 @@ impl Verdict {
                 "the step's CI result is of a test that already closed another card, and each work \
                  package needs a test of its own"
             }
+            Self::Untrusted => {
+                "the step's CI result is of a repository that is not on the tenant's list of \
+                 repositories whose CI counts as proof"
+            }
         }
     }
 }
@@ -1386,6 +1714,37 @@ pub(crate) const RESULTS: &str = "ci_results";
 /// One test of one repository, as an approved gate's evidence stores it.
 fn tested(repository: &Value, test: &str) -> Value {
     serde_json::json!({"github_repository_id": repository, "test": test})
+}
+
+/// Let the approvals that rest on the same tests run one after the other.
+///
+/// Two of them at once would each see no other approved gate in [`closed_another_tx`]. The lock
+/// lasts until the transaction ends, so whoever comes second reads what the first one decided. The
+/// order is fixed, so two gates that share several tests cannot wait for each other.
+pub(crate) async fn lock_tests_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    evidence: &[Value],
+) -> Result<(), sqlx::Error> {
+    let tests: std::collections::BTreeSet<String> = evidence
+        .iter()
+        .flat_map(|item| items(item, "/ci_results"))
+        .map(|result| {
+            format!(
+                "ci-evidence/{}/{}/{}",
+                tenant.as_uuid(),
+                number(result, "/github_repository_id"),
+                text(result, "/test")
+            )
+        })
+        .collect();
+    for test in tests {
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+            .bind(test)
+            .execute(&mut *conn)
+            .await?;
+    }
+    Ok(())
 }
 
 /// Whether an approved gate of another card rests on this test.
@@ -1413,12 +1772,12 @@ async fn closed_another_tx(
     .await
 }
 
-/// Show the approver which commit a cited CI result is for, when it was tested, and who the
-/// review entry says read the test.
+/// Show the approver whose CI a cited result is from, which commit and merged work it is for, when it
+/// was tested, whether the test failed later, and who the review entry says read the test.
 ///
 /// The default branch can move on after a result was recorded, and the result stays valid, so
 /// whoever accepts the work must see its age. `reviewed_by` is free text in the repository that
-/// nothing checks, so the approver must see it too. [`closed_another_tx`] reads the stored tests.
+/// its own maker may write. It has no weight here, and the approver is told that nobody checked it. [`closed_another_tx`] reads the stored tests.
 pub(crate) async fn describe_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1451,10 +1810,16 @@ pub(crate) async fn describe_tx(
                     .find(|result| text(result, "/scenario") == key)
                     .unwrap_or(&Value::Null);
                 let mut shown = tested(&output["github_repository_id"], text(result, "/test"));
+                shown["github_repository"] = output["github_repository"].clone();
                 shown["commit"] = output["commit"].clone();
+                shown["merged_work"] = output["merged_work"].clone();
                 shown["ci_run_id"] = output["ci_run_id"].clone();
                 shown["ci_run_started_at"] = output["ci_run_started_at"].clone();
+                shown["review"] = Value::from("not checked");
                 shown["reviewed_by_unchecked"] = result["review"]["reviewed_by"].clone();
+                if let Some(failure) = result.get("failed_on_newer_commit") {
+                    shown["failed_on_newer_commit"] = failure.clone();
+                }
                 shown
             })
             .collect();
@@ -1488,7 +1853,8 @@ pub(crate) async fn judge_tx(
         && proof.github_repository_id > 0
         && proof.ci_run_id > 0
         && proof.ci_run_attempt > 0
-        && proof.artifact_id > 0;
+        && proof.artifact_id > 0
+        && !proof.merged_work.is_empty();
     if !complete {
         return Ok(Verdict::NoRecord);
     }
@@ -1499,7 +1865,7 @@ pub(crate) async fn judge_tx(
     let (Some(result), None) = (named.next(), named.next()) else {
         return Ok(Verdict::Elsewhere);
     };
-    if !class_counts(&result.evidence_class) || !result.passed {
+    if !class_counts(&result.evidence_class) || !result.passed || is_shell_test(&result.test) {
         return Ok(Verdict::NoRecord);
     }
     let (spec_version, packages): (Option<i64>, Vec<Uuid>) = sqlx::query_as(
@@ -1522,6 +1888,12 @@ pub(crate) async fn judge_tx(
         return Ok(Verdict::Elsewhere);
     }
     let repository = proof.github_repository_id;
+    if !trusted_repositories_tx(&mut *conn, tenant)
+        .await?
+        .contains(&repository)
+    {
+        return Ok(Verdict::Untrusted);
+    }
     let shared = closed_another_tx(conn, tenant, card_id, repository, &result.test).await?;
     Ok(if shared {
         Verdict::Shared

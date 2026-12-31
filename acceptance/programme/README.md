@@ -23,7 +23,7 @@ A `[[scenario]]` row names its proof in `test`. Keep `command`: `scripts/ci/scen
 | Rust | `crates/<crate>/tests/<file>.rs::<fn>`, or `crates/<crate>/src/<file>.rs::<module>::<fn>` |
 | Browser | `apps/web/e2e/<file>.spec.ts::@verify=<id>`, with that tag in exactly one test title |
 | Python | `scripts/ci/tests/test_<x>.py::<Class>` or `::<Class>.<method>`, a `unittest` class |
-| Script | `scripts/ci/tests/<x>.sh::<id>`, which exits 0 and prints `ok: <id>` |
+| Script | none: a script prints its own result, and the code it tests can print the same, so it never counts |
 
 On every push to `main`, `scenario-attest-main.yml` records which of these ran and passed for that
 commit. A row passes only when its evidence class is `executed`. An id may be declared once across
@@ -33,7 +33,7 @@ A test that returns early is reported as passed. It is refused when its output s
 `skipping` or `NOT RUN`, or when a Rust test body holds `return;` or `return Ok(());`. Only the
 reviewer can see the rest: another form such as `return Default::default()` or `return Ok(value)`, a
 test whose checks stand inside an `if` that was false, and any silent early end in a helper or in a
-browser, script or Python test.
+browser or Python test.
 
 **Nobody is told when there is no record.** If the queue run failed, its files expired or the evidence
 was refused, this commit has no record. The workflow run says why, but it is not a required check and
