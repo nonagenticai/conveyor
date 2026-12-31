@@ -1725,19 +1725,23 @@ pub struct ClosureDocumentRef {
     pub updated_at: String,
 }
 
+/// One document row's closure-reference columns.
+#[derive(sqlx::FromRow)]
+struct ClosureDocumentRow {
+    id: Uuid,
+    version: i64,
+    content_hash: Option<String>,
+    published_at: Option<chrono::DateTime<chrono::Utc>>,
+    updated_at: chrono::DateTime<chrono::Utc>,
+}
+
 /// A document row's closure-reference fields, in RFC 3339 for the decision's `via`.
 pub async fn closure_document_ref_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
 ) -> Result<Option<ClosureDocumentRef>, sqlx::Error> {
-    let row: Option<(
-        Uuid,
-        i64,
-        Option<String>,
-        Option<chrono::DateTime<chrono::Utc>>,
-        chrono::DateTime<chrono::Utc>,
-    )> = sqlx::query_as(
+    let row: Option<ClosureDocumentRow> = sqlx::query_as(
         "SELECT id, version, content_hash, published_at, updated_at
            FROM document
           WHERE tenant_id = $1 AND id = $2",
@@ -1746,15 +1750,16 @@ pub async fn closure_document_ref_tx(
     .bind(id)
     .fetch_optional(&mut *conn)
     .await?;
-    Ok(row.map(
-        |(id, revision, content_hash, published_at, updated_at)| ClosureDocumentRef {
-            id,
-            revision,
-            content_hash: content_hash.unwrap_or_default(),
-            published_at: published_at.map(|at| at.to_rfc3339()).unwrap_or_default(),
-            updated_at: updated_at.to_rfc3339(),
-        },
-    ))
+    Ok(row.map(|row| ClosureDocumentRef {
+        id: row.id,
+        revision: row.version,
+        content_hash: row.content_hash.unwrap_or_default(),
+        published_at: row
+            .published_at
+            .map(|at| at.to_rfc3339())
+            .unwrap_or_default(),
+        updated_at: row.updated_at.to_rfc3339(),
+    }))
 }
 
 /// The newest published, active `closure-review` document of a project, with its current

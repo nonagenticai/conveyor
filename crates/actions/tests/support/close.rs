@@ -726,13 +726,15 @@ pub async fn approve_closure_gate(pg: &super::Pg, seeded: &super::Seeded, projec
     .await
     .expect("insert the closure gate");
     // The decision names the closure-review document and revision it saw, when it already exists.
-    let document: Option<(
-        Uuid,
-        i64,
-        Option<String>,
-        chrono::DateTime<chrono::Utc>,
-        chrono::DateTime<chrono::Utc>,
-    )> = sqlx::query_as(
+    #[derive(sqlx::FromRow)]
+    struct ClosureReviewRow {
+        id: Uuid,
+        version: i64,
+        content_hash: Option<String>,
+        published_at: chrono::DateTime<chrono::Utc>,
+        updated_at: chrono::DateTime<chrono::Utc>,
+    }
+    let document: Option<ClosureReviewRow> = sqlx::query_as(
         "SELECT id, version, content_hash, published_at, updated_at FROM document
           WHERE tenant_id = $1 AND project_id = $2::uuid AND category = 'closure-review'
             AND published_at IS NOT NULL AND status = 'active'
@@ -744,14 +746,14 @@ pub async fn approve_closure_gate(pg: &super::Pg, seeded: &super::Seeded, projec
     .await
     .expect("the project's published closure review");
     let via = match document {
-        Some((document_id, revision, content_hash, published_at, updated_at)) => json!({
+        Some(row) => json!({
             "channel": "web",
             "closure_document": {
-                "id": document_id.to_string(),
-                "revision": revision,
-                "content_hash": content_hash.unwrap_or_default(),
-                "published_at": published_at.to_rfc3339(),
-                "updated_at": updated_at.to_rfc3339(),
+                "id": row.id.to_string(),
+                "revision": row.version,
+                "content_hash": row.content_hash.unwrap_or_default(),
+                "published_at": row.published_at.to_rfc3339(),
+                "updated_at": row.updated_at.to_rfc3339(),
             },
         }),
         None => json!({"channel": "web"}),

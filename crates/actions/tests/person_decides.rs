@@ -714,13 +714,15 @@ async fn record_closure(pg: &support::Pg, project: &str, gate: Uuid, case: &Clos
             .await
             .expect("insert the account")
         };
-        let (document_id, revision, content_hash, published_at, updated_at): (
-            Uuid,
-            i64,
-            Option<String>,
-            chrono::DateTime<chrono::Utc>,
-            chrono::DateTime<chrono::Utc>,
-        ) = sqlx::query_as(
+        #[derive(sqlx::FromRow)]
+        struct ClosureReviewRow {
+            id: Uuid,
+            version: i64,
+            content_hash: Option<String>,
+            published_at: chrono::DateTime<chrono::Utc>,
+            updated_at: chrono::DateTime<chrono::Utc>,
+        }
+        let document: ClosureReviewRow = sqlx::query_as(
             "SELECT d.id, d.version, d.content_hash, d.published_at, d.updated_at
                FROM document d
               WHERE d.tenant_id = (SELECT tenant_id FROM approval WHERE id = $1)
@@ -734,11 +736,11 @@ async fn record_closure(pg: &support::Pg, project: &str, gate: Uuid, case: &Clos
         .await
         .expect("the project's published closure review");
         let closure_document = json!({
-            "id": document_id.to_string(),
-            "revision": revision,
-            "content_hash": content_hash.unwrap_or_default(),
-            "published_at": published_at.to_rfc3339(),
-            "updated_at": updated_at.to_rfc3339(),
+            "id": document.id.to_string(),
+            "revision": document.version,
+            "content_hash": document.content_hash.unwrap_or_default(),
+            "published_at": document.published_at.to_rfc3339(),
+            "updated_at": document.updated_at.to_rfc3339(),
         });
         let via = if decision.delegation {
             json!({"channel": "internal", "delegation_ref": Uuid::now_v7(),

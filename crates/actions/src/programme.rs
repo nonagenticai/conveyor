@@ -993,7 +993,6 @@ async fn assert_closure_decision_document_current_tx(
             tracing::error!(%error, "close gate: read the closure decisions' documents");
             ActionError::internal()
         })?;
-    let mut saw_document = false;
     for decision in decisions
         .iter()
         .filter(|decision| decision.decision == "approve")
@@ -1053,12 +1052,10 @@ async fn assert_closure_decision_document_current_tx(
                 ),
             ));
         }
-        saw_document = true;
     }
     // The approvals.decide path always records the closure-review document it saw; a decision
     // written directly (a legacy row or a test fixture) carries none and predates the tie, so
     // only a decision that names a document is judged against the document's current state.
-    let _ = saw_document;
     Ok(())
 }
 
