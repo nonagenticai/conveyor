@@ -44,6 +44,10 @@ pub struct Config {
     /// for. A decision from a sender not named here is refused (S06 §7 / W2).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub senders: BTreeMap<String, Uuid>,
+    /// The senders allowed to drive ANY command on this binding. `Some([])` admits nobody;
+    /// when absent, the keys of `senders` are the allow-list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allowed_senders: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -108,6 +112,7 @@ fn parse(body: &[u8], _config: &Value) -> Option<Inbound> {
             structured: Some(json!({ "action": action, "input": input })),
             idempotency_key,
             request_id: None,
+            callback: false,
         });
     }
     Some(Inbound {
@@ -116,6 +121,7 @@ fn parse(body: &[u8], _config: &Value) -> Option<Inbound> {
         structured: None,
         idempotency_key,
         request_id: None,
+        callback: false,
     })
     .filter(|inbound| {
         inbound
@@ -131,6 +137,21 @@ fn sender_principal(config: &Value, sender_ref: Option<&str>) -> Option<Uuid> {
     let config = parse_config(config).ok()?;
     let sender_ref = sender_ref?;
     config.senders.get(sender_ref).copied()
+}
+
+/// Whether the sender is on the binding's allow-list. `allowed_senders` when present (an
+/// explicit empty list admits nobody); otherwise the keys of the legacy `senders` map.
+fn sender_allowed(config: &Value, sender_ref: Option<&str>) -> bool {
+    let Ok(config) = parse_config(config) else {
+        return false;
+    };
+    let Some(sender_ref) = sender_ref else {
+        return false;
+    };
+    match &config.allowed_senders {
+        Some(allowed) => allowed.iter().any(|entry| entry == sender_ref),
+        None => config.senders.contains_key(sender_ref),
+    }
 }
 
 fn send(request: SendRequest) -> SendFuture {
@@ -248,6 +269,7 @@ pub const SPEC: ConnectorSpec = ConnectorSpec {
     authenticate,
     parse,
     sender_principal,
+    sender_allowed,
     send,
 };
 
