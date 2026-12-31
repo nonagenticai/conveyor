@@ -14,6 +14,7 @@ use axum::body::Body;
 use axum::http::Request;
 use chrono::{DateTime, Duration, Utc};
 use conveyor_licenses::config::Config;
+use conveyor_licenses::metrics::tenant_subject::clear_subject_refusals;
 use conveyor_licenses::router;
 use conveyor_licenses::state::AppState;
 use sqlx::PgPool;
@@ -659,6 +660,7 @@ async fn expiry_fault_is_isolated() {
 
 #[tokio::test]
 async fn both_collectors_down_without_a_database() {
+    clear_subject_refusals();
     let text = scrape(router::router(router::test_state())).await;
     assert_eq!(
         samples(&text, "nonagentic_license_expiry_collector_up"),
@@ -820,6 +822,7 @@ async fn tenant_families() {
 
 #[tokio::test]
 async fn tenant_fault_is_isolated() {
+    clear_subject_refusals();
     let db = migrated().await;
     let seed = seed_base(&db.pool).await;
     token_with_lifetime(&db.pool, seed.license, Duration::days(90)).await;

@@ -97,6 +97,13 @@ const RESOLVE_REASON_MAX: usize = 500;
 const EVIDENCE_REF_MAX: usize = 200;
 const EVIDENCE_REFS_MAX: usize = 16;
 
+/// The transport limit of the intake route. The longest request its field rules accept is about
+/// 115 KB, with every character written as a JSON escape.
+pub const MAX_INTAKE_BODY_BYTES: usize = 128 * 1024;
+
+/// The transport limit of the decision route, whose body is an action and a user id.
+pub const MAX_DECISION_BODY_BYTES: usize = 4 * 1024;
+
 // ── service-token doors ─────────────────────────────────────────────────────────────────────
 
 #[derive(Clone, Copy)]
@@ -410,6 +417,40 @@ async fn verify_door(
     let token = conveyor_auth::bearer(headers)
         .ok_or_else(|| ApiError::unauthorized("A bearer token is required."))?;
     state.signup.verify(door, token).await
+}
+
+/// The caller of the intake door, settled before the request body is read.
+pub struct IntakeCaller(ServiceCaller);
+
+impl FromRequestParts<AppState> for IntakeCaller {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        ensure_signup_enabled(&state.config)?;
+        verify_door(state, &parts.headers, SignupDoor::Intake)
+            .await
+            .map(Self)
+    }
+}
+
+/// The caller of the decision door, settled before the request body is read.
+pub struct DeciderCaller(ServiceCaller);
+
+impl FromRequestParts<AppState> for DeciderCaller {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        ensure_signup_enabled(&state.config)?;
+        verify_door(state, &parts.headers, SignupDoor::Decider)
+            .await
+            .map(Self)
+    }
 }
 
 fn steps_not_ok(row: &SignupRow) -> Vec<StepNotOkView> {
@@ -2253,11 +2294,9 @@ fn validate_multi_line(
 )]
 pub async fn intake(
     State(state): State<AppState>,
-    headers: HeaderMap,
+    IntakeCaller(caller): IntakeCaller,
     body: Bytes,
 ) -> Result<(StatusCode, Json<SignupIntakeResponse>), ApiError> {
-    ensure_signup_enabled(&state.config)?;
-    let caller = verify_door(&state, &headers, SignupDoor::Intake).await?;
     let parsed: IntakeBody = parse_json_body(&body)?;
 
     let email = validate_email(parsed.email.as_deref())?;
@@ -2333,12 +2372,10 @@ pub async fn intake(
 )]
 pub async fn telegram_decision(
     State(state): State<AppState>,
-    headers: HeaderMap,
     Path(id): Path<Uuid>,
+    DeciderCaller(caller): DeciderCaller,
     body: Bytes,
 ) -> Result<(StatusCode, Json<TelegramDecisionResponse>), ApiError> {
-    ensure_signup_enabled(&state.config)?;
-    let caller = verify_door(&state, &headers, SignupDoor::Decider).await?;
     let parsed: TelegramDecisionBody = parse_json_body(&body)?;
     let action = match parsed.action.as_deref().map(str::trim) {
         Some(value) if value == "approve" || value == "reject" => value.to_owned(),

@@ -23,16 +23,17 @@ ALLGREEN/build 3 the rollback).
 
 | Job | Trigger | What it is |
 |---|---|---|
-| `classify` | every run | path classifier on `ubuntu-latest` with the pinned toolchain and a visible fail-closed fallback: `docs_only`, `generated_only`, `design_needed`, `lean_needed`, `image_needed`, `game_touch`, `service_matrix`, the fail-closed shard plan (`shard_plan`, `shard_of`, `shard_matrix`, `shard_plan_matrix`, `shard_packages`), and on push to `main` `merge_proven`. On `merge_group` it classifies `docs_only` from the real queued diff (base-branch merge-base..`MQ_HEAD`, adding `docs/evidence/*` to the docs-only/generated-only paths); a docs-only queue entry emits the `shard-plan (docs-only)` plan (`shard_plan=docs-only`, `shard_of=4`) and skips `shard-plan`; an unreadable diff, unowned path or CI path keeps the full plan |
+| `classify` | every run | path classifier on `ubuntu-latest` with the pinned toolchain and a visible fail-closed fallback: `docs_only`, `generated_only`, `lean_needed`, `image_needed`, `game_touch`, `service_matrix`, the fail-closed shard plan (`shard_plan`, `shard_of`, `shard_matrix`, `shard_plan_matrix`, `shard_packages`), and on push to `main` `merge_proven`. On `merge_group` it classifies `docs_only` from the real queued diff (base-branch merge-base..`MQ_HEAD`, adding `docs/evidence/*` to the docs-only/generated-only paths); a docs-only queue entry emits the `shard-plan (docs-only)` plan (`shard_plan=docs-only`, `shard_of=4`) and skips `shard-plan`; an unreadable diff, unowned path or CI path keeps the full plan |
 | `shard-plan` | every non-push run except a docs-only `merge_group` | emits the `shard-plan (<full\|affected:N\|docs-only>)` marker and validates the plan; a docs-only queue entry still reports the skipped marker from its matrix |
 | `checks-early` | same events as `checks-fast` (`pull_request`, `merge_group`, unproven `push`; skipped on the docs-only/generated-only paths and on a proven push to `main`) | cheap fast-fail gate (#2804, U1): `cargo fmt` and the six offline shard/gate fixtures (including #2805 U4 affected selection) on `ubuntu-latest` with the pinned toolchain; gates `checks-shard` and `checks-merge` |
-| `checks-fast` | `pull_request` and `merge_group` (skipped on the docs-only/generated-only paths and on a proven push to `main`) | always-on static gate: clippy, audit, contract fixtures, `check-skills.py`, the guard tests |
+| `checks-fast` | `pull_request` and `merge_group` (skipped on the docs-only/generated-only paths and on a proven push to `main`) | always-on static gate: audit, contract fixtures, `check-skills.py`, the guard tests; compiles nothing |
+| `checks-lint` | same events as `checks-fast`, in parallel | clippy `-D warnings` and the served-spec lock (#4584); not a required context of its own: `checks` is red unless it succeeded or classify designed the skip, and `merge_proven.py` requires it |
 | `checks-shard` | `pull_request` and `merge_group` (skipped on docs-only/generated-only runs) | runtime-balanced package/target shards via `scripts/ci/shard_packages.py` (measured nextest weights from run 50806429469, measured max/min 1.02), sized by classify's fail-closed affected plan (`affected:N` legs or `full` four); each builds and runs only its assigned package/target group; needs `checks-early` and the validated plan marker |
 | `checks-doc` | `pull_request` and `merge_group` (skipped on docs-only/generated-only runs) | workspace doctests `cargo test --doc --locked` in their own job, taking doctests out of the shard legs; required by `checks-merge` and `checks` |
 | `checks-merge` | `merge_group` only | thin aggregate over the planned `checks-shard` legs and `checks-doc` for the queued tree; accepts a docs-only skip only with the valid `shard-plan (docs-only)` marker, and names a failed `checks-early` and a bad/missing/unowned/CI-path plan marker |
 | `checks` | `pull_request`, `merge_group` and `push: main` (with `always()`) | the required aggregate naming the verdict of the early/fast gates, shards/doctests/merge aggregate, policy, contract and attestation; a docs-only `merge_group` reports without shards only with the valid docs-only marker |
 | `policy` | all events (skipped by design on a proven push to `main`) | one job carrying lint, `dco` (step `id: dco`), evidence-ratchet and delivery-governance; `dco` reaches the required `checks` context through `policy`, not as a standalone required context |
-| `design-precheck`, `design-data`, `design-pack` | path-gated on `design_needed` | fast subset; then parallel `design-data (1..3)` partitions of the DATA list; the required `design-pack` context aggregates the data sub-jobs and fails if a needed sub-job is not green |
+| design-pack core invariants | `bash scripts/ci/design-pack.sh --core` | the PR-path design-pack data jobs were removed in conveyor#4578; the offline core invariants (coverage schema, standards generation, action registry consistency) stay runnable with `--core`, and `build_pack` still materialises the pack for the image/release path |
 | `web` (`web-gate`), `walk` (`walk-gate`) | path-gated sibling workflows | one always-reporting gate job per workflow now folds classify (and walk census) with the suite; the gate outputs (`ui`/`walk`, `merge_proven`) and required context names are preserved; both suites skip on a proven push to `main` and the gate cites the same-SHA proof (#2852, U5) |
 | `board.yml`, `delivery.yml`, `queue-alarm.yml` | non-required workflows | their `pull_request` triggers carry `paths:` filters; required-context workflows are never path-filtered so a required job always reports |
 | `lean-model` | path-gated on `lean_needed` | advisory |
@@ -73,8 +74,8 @@ push to a `wp/**` branch runs only the free `preflight.yml` trigger, and a same-
 
 **No local Rust compilation.** The compile/lint verdict is `preflight.yml`: it runs
 automatically on a push to `issue/**`, `lane/**`, `slice/**`, `wp/**` (the free GitHub-hosted compile
-loop; it writes no required status and runs fmt + clippy only, no tests and no service images
-— docs/scripts-only diffs exit 0 without compiling; #3332), or `gh workflow run preflight.yml
+loop; it writes no required status and runs fmt + clippy only, on every diff, no tests and no
+service images; #3332), or `gh workflow run preflight.yml
 --ref <branch>`. `wp/**` is the preflight trigger for work-package branches (owner direction
 2026-12-27, ADR 0043; landed in #3832). Read one
 bounded conclusion (≤10 min). `~/.claude/scripts/cargo-guard.py` is
@@ -105,7 +106,7 @@ On a push to `main`, `classify` asks `scripts/ci/merge_proven.py --repo <owner/n
 <sha>` whether the same SHA was proven green in a `merge_group` run (fail-closed: every classic
 required context, the plan marker's planned shards exactly — full four or `affected:N`, plus the
 sibling `web`/`walk` merge_group runs). When
-`merge_proven=true`, `checks-fast`, `policy`, `design-pack`, `design-precheck`, `secret-scan`
+`merge_proven=true`, `checks-fast`, `checks-lint`, `policy`, `secret-scan`
 and `no-private-refs` are skipped, and the heavy `web` and `walk` suites (and the walk `census`)
 are skipped too — their `web-gate`/`walk-gate` gates pass citing the same-SHA merge-group
 proof (#2852, U5); `merge-verdict` remains the independent second opinion and `checks` names it.
@@ -125,17 +126,16 @@ at the group head instead of N cumulative full suites; live ruleset 27178695 was
 ALLGREEN/build 3 by #2964, so those are the recorded rollback values and the live change is
 deferred while the queue is non-empty. The live required contexts
 come from classic branch protection on
-`main` (nine contexts: `no-private-refs`, `image`, `secret-scan`, `service-image`, `walk-gate`,
-`web-gate`, `design-pack`, `checks-fast` and `checks`).
+`main` (eight contexts: `checks`, `checks-fast`, `no-private-refs`, `secret-scan`, `image`,
+`service-image`, `web-gate` and `walk-gate`).
 
 Required-check topology (2026-12 audit finding 7; owner decision 5 — document it, change no
-protection and no workflow): "nine required" must not be read as "the queue enforces nine".
+protection and no workflow): "required" must not be read as "the queue enforces each one".
 On `merge_group` refs `image` and `service-image` are designed skips (`merge_proven.py`
 `DESIGNED_SKIP`; job-level `github.event_name != 'merge_group'`) and GitHub counts a skip as a
-pass, so the queue-effective set on the ci run is five: `no-private-refs`, `secret-scan`,
-`design-pack` (only when classify says `design_needed`), `checks-fast` and `checks`.
-`web-gate` and `walk-gate` are enforced in their sibling `web`/`walk` `merge_group` runs at the
-same SHA. Image builds still gate on `pull_request` refs (when classify says `image_needed`) and
+pass, so the queue-effective set on the ci run is four: `no-private-refs`, `secret-scan`,
+`checks-fast` and `checks`. `web-gate` and `walk-gate` are enforced in their sibling `web`/`walk`
+`merge_group` runs at the same SHA. Image builds still gate on `pull_request` refs (when classify says `image_needed`) and
 on push-to-`main` — that is where the image verdict is really produced.
 
 The queue grows one cumulative `merge_group` tree per entry. The queue ref

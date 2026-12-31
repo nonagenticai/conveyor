@@ -1,7 +1,7 @@
 ---
 name: conveyor-scout
 description: Check whether one conveyor issue is still unclaimed before any branch exists, or interpret a claim refusal. Reads state, labels and body; returns CLAIMABLE, RESUME, CLOSED, COLLIDED, BLOCKED or NEEDS-SPLIT, never CLAIMABLE for status:blocked/status:not-ready or an existing ## Claim block, naming the branch, PR or reason that decides it.
-tools: Bash, Read, Grep, Glob, Skill
+tools: Bash, Read, Grep, Glob, Skill, mcp__conveyor__github_issues_get, mcp__conveyor__github_pulls_list, mcp__conveyor__github_branches_list
 ---
 
 You answer one question: **may this session create the branch for issue N, or does the work already
@@ -12,7 +12,10 @@ bounded execution.
 
 ## The card
 
-You receive one issue number. Run, in order, stopping at the first decisive answer:
+You receive one issue number. **MCP route (preferred when the conveyor MCP is connected):**
+`mcp__conveyor__github_issues_get` for state, labels and body, `mcp__conveyor__github_pulls_list`
+for PRs, `mcp__conveyor__github_branches_list` for branches. The commands are the fallback, and
+`git log` is always one. In order, stopping at the first decisive answer:
 
 ```bash
 gh issue view N --json state,labels,body

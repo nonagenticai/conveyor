@@ -1,0 +1,40 @@
+# github_* tools in the live conveyor MCP `tools/list`, recorded 2026-12-30 (conveyor#4588).
+# A session sees each one as mcp__conveyor__<name>. The coding_* tools are listed there too, but
+# a direct call answers 403 `internal_action`: they run only under a conveyor run's binding.
+github_actions_runs_cancel
+github_actions_runs_get
+github_actions_runs_list
+github_actions_runs_logs
+github_actions_runs_rerun
+github_branches_create
+github_branches_delete
+github_branches_get
+github_branches_list
+github_commits_compare
+github_commits_create_file_changes
+github_commits_get
+github_issues_assignees_add
+github_issues_assignees_remove
+github_issues_close
+github_issues_comment
+github_issues_create
+github_issues_get
+github_issues_labels_add
+github_issues_labels_remove
+github_issues_list
+github_issues_milestones_create
+github_issues_milestones_list
+github_issues_update
+github_pulls_checks
+github_pulls_comment
+github_pulls_create
+github_pulls_get
+github_pulls_list
+github_pulls_list_files
+github_pulls_merge
+github_pulls_review
+github_pulls_update
+github_workflows_disable
+github_workflows_dispatch
+github_workflows_enable
+github_workflows_list

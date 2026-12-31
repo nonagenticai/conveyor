@@ -6,13 +6,13 @@
 #   bash scripts/ci/served-spec-lock.sh --self-test                 # the refusal fixture (a stub binary; no compile)
 #   bash scripts/ci/served-spec-lock.sh --list                      # print the command; run nothing
 #
-# ⛔ ONE SOURCE. `ci-public.yml`'s `checks-fast` job, `scripts/ci/gate-affected.sh` and
+# ⛔ ONE SOURCE. `ci-public.yml`'s `checks-lint` job, `scripts/ci/gate-affected.sh` and
 # `scripts/ci/gate.sh` all call this file. Do not type `--print-openapi --write-lock` into a
 # workflow: the 2026-11-30 red-wave was a CI check the local gate did not run.
 #
 # ⛔ THIS SCRIPT NEVER COMPILES. It runs an ALREADY-BUILT conveyor binary. A lane with no
 # local compile regenerates the lock one of two ways:
-#   * download the `served-spec-lock` artifact that `checks-fast` uploads when the lock is
+#   * download the `served-spec-lock` artifact that `checks-lint` uploads when the lock is
 #     stale (`gh run download <run-id> -n served-spec-lock --dir .`) and commit the file; or
 #   * run `--write` against a conveyor binary CI built (a `cargo-guard build` is the owner's
 #     sanctioned interactive route, never a gate).
