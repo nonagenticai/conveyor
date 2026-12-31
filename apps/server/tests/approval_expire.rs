@@ -486,3 +486,90 @@ async fn an_unanswered_coach_ask_goes_to_the_owner() {
         "no interruption about the coach's own ask"
     );
 }
+
+/// `@verify=COACHHO.37` (#4593) — the worker's pull that names one card takes that card, also when
+/// another card waits in front of it and there is room for one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pull_that_names_a_card_takes_only_that_card() {
+    let db = common::TestDb::fresh().await;
+    let fixture = seed(&db).await;
+    let first = seed_card(&db, &fixture).await;
+    sqlx::query(
+        "INSERT INTO catalogue_entry (tenant_id, kind, code, label, meta)
+         VALUES ($1, 'project_type', 'delivery', 'Delivery', $2)
+         ON CONFLICT (tenant_id, kind, code) DO UPDATE SET meta = excluded.meta",
+    )
+    .bind(fixture.tenant_id)
+    .bind(json!({"matrix": {"feature": {"intake": ["active"], "active": ["active"]}}}))
+    .execute(&db.super_pool)
+    .await
+    .expect("the card type may go from intake to active");
+    let (board, active): (Uuid, Uuid) = sqlx::query_as(
+        "UPDATE list SET wip_limit = 1 WHERE tenant_id = $1 AND kind = 'active'
+         RETURNING board_id, id",
+    )
+    .bind(fixture.tenant_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("room for one card");
+    let intake: Uuid = sqlx::query_scalar(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         VALUES ($1, $2, 'Intake', 2, 'intake') RETURNING id",
+    )
+    .bind(fixture.tenant_id)
+    .bind(board)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the intake lane");
+    sqlx::query("UPDATE card SET list_id = $2 WHERE id = $1")
+        .bind(first)
+        .bind(intake)
+        .execute(&db.super_pool)
+        .await
+        .expect("the first card waits");
+    let named: Uuid = sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+         SELECT tenant_id, board_id, list_id, card_type_id, 'Named', 2 FROM card WHERE id = $1
+         RETURNING id",
+    )
+    .bind(first)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the named card waits behind it");
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job (tenant_id, kind, dedupe_key, payload)
+         VALUES ($1, 'wip.pull', 'wip.pull:named', $2) RETURNING id",
+    )
+    .bind(fixture.tenant_id)
+    .bind(json!({"board_id": board, "card_id": named}))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the pull of one card");
+
+    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db).await;
+    common::wait_for("the pull to finish", Duration::from_secs(30), || async {
+        sqlx::query_scalar::<_, String>("SELECT status FROM job WHERE id = $1")
+            .bind(job)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the job")
+            == "succeeded"
+    })
+    .await;
+
+    let lane = |card: Uuid| {
+        sqlx::query_scalar::<_, Uuid>("SELECT list_id FROM card WHERE id = $1")
+            .bind(card)
+            .fetch_one(&db.super_pool)
+    };
+    assert_eq!(
+        lane(named).await.expect("the named card"),
+        active,
+        "the named card is pulled"
+    );
+    assert_eq!(
+        lane(first).await.expect("the first card"),
+        intake,
+        "the other card keeps its place"
+    );
+}

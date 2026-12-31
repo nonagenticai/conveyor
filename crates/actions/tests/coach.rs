@@ -3493,12 +3493,12 @@ async fn a_repull_of_a_card_in_intake_asks_a_person() {
 
 // ── #4593 — what the answer to a question does ────────────────────────────────────────────
 
-/// Answer a question as the signed-in person.
+/// Answer a question as a second person: whoever asked may not answer.
 async fn answers(running: &support::Running, approval: Uuid, decision: &str) -> (u16, Value) {
     running
         .invoke(
             "approvals.decide",
-            TOKEN,
+            support::REVIEWER,
             json!({"approval_id": approval, "decision": decision, "note": "decided"}),
             None,
             None,
@@ -3606,7 +3606,7 @@ async fn a_no_holds_the_card_until_a_person_starts_it() {
         "the person's own start"
     );
     let refusal = conveyor_store::coach::dispatch_refusal_tx(
-        &mut *pg.super_pool.acquire().await.expect("connection"),
+        &mut pg.super_pool.acquire().await.expect("connection"),
         seeded.tenant,
         Uuid::parse_str(&card).expect("card"),
     )

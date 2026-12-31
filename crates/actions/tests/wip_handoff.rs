@@ -584,6 +584,10 @@ async fn a_card_answered_no_stays_in_intake() {
     let (_project, board, intake, active) = project_board_and_lanes(&running).await;
     let held = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;
     let free = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;
+    for card in [&held, &free] {
+        let (status, spec) = put_spec(&running, card, ready_dor()).await;
+        assert_eq!(status, 200, "{spec}");
+    }
     // The project's own start card may wait in intake too; one slot is left for these two.
     sqlx::query(
         "UPDATE card SET archived_at = now()
@@ -694,6 +698,8 @@ async fn every_start_of_a_card_respects_the_coach_question() {
 
     for action in ["runs.create", "cards.assign", "workflow_runs.start"] {
         let card = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;
+        let (status, spec) = put_spec(&running, &card, ready_dor()).await;
+        assert_eq!(status, 200, "{spec}");
         let view = cards_get(&running, &card).await;
         let version = output(&view)["card"]["version"].as_i64().expect("version");
         let input = match action {
@@ -793,6 +799,8 @@ async fn a_held_start_card_does_not_stop_the_board() {
     let question = open_question(&pg, seeded.tenant, &start_card.to_string()).await;
     answer(&running, question, "reject").await;
     let card = create_card(&running, &board, &intake, "delivery", Some(&binding)).await;
+    let (status, spec) = put_spec(&running, &card, ready_dor()).await;
+    assert_eq!(status, 200, "{spec}");
 
     wip_pull(&pg, seeded.tenant, &board).await;
     assert_eq!(card_lane(&pg, seeded.tenant_id, &card).await, "active");
