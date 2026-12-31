@@ -1965,7 +1965,7 @@ async fn every_non_retired_tranche_is_work_authorised() {
     );
 
     // Paused and stopped tranches refuse activation and work authorisation as well.
-    for (number, state) in [(18u32, "paused"), (19u32, "stopped")] {
+    for (number, state) in [(18i32, "paused"), (19i32, "stopped")] {
         let id = tranche(&pg, seeded.tenant_id, programme, number, state).await;
         let project: Uuid = sqlx::query_scalar(
             "INSERT INTO project (tenant_id, key, name, status, programme_id, tranche_id, project_type_code)

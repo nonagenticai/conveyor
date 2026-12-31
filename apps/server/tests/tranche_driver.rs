@@ -930,7 +930,7 @@ async fn the_driver_caps_auto_starts_per_pass_and_only_starts_the_authorised_clo
     let started: Vec<&str> = closure
         .starts
         .iter()
-        .map(|start| start.keyas_str())
+        .map(|start| start.key.as_str())
         .collect();
     assert_eq!(
         started.len(),
@@ -992,7 +992,7 @@ async fn the_driver_caps_auto_starts_per_pass_and_only_starts_the_authorised_clo
     let started: Vec<&str> = closure
         .starts
         .iter()
-        .map(|start| start.keyas_str())
+        .map(|start| start.key.as_str())
         .collect();
     assert_eq!(started, vec!["CHARLIE", "DELTA"]);
     assert_eq!(fixture.runs_for(third).await, 1);
