@@ -233,6 +233,9 @@ struct GithubRequestIn {
     /// File changes for `commits_create_file_changes`.
     #[serde(default)]
     changes: Option<Vec<GithubFileChangeIn>>,
+    /// Head the branch must still have for `commits_create_file_changes`; `409` when it moved.
+    #[serde(default)]
+    expected_head_sha: Option<String>,
     /// Workflow dispatch inputs.
     #[serde(default)]
     inputs: Option<BTreeMap<String, String>>,

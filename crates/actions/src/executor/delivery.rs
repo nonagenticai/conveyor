@@ -264,12 +264,22 @@ struct Delivery<'a> {
     spec_version: i64,
     /// How many positions the authoring phase took before the chain; 0 when it did not run.
     offset: i32,
+    /// The toolchain the chain's own jobs use, when it is not the coding service's default.
+    profile: Option<String>,
 }
 
 impl Delivery<'_> {
     /// The run's step position of the chain's step `position`.
     fn at(&self, position: i32) -> i32 {
         self.offset + position
+    }
+
+    /// Name the toolchain in a job's request.
+    fn with_profile(&self, mut request: Value) -> Value {
+        if let Some(profile) = &self.profile {
+            request["input"]["profile"] = json!(profile);
+        }
+        request
     }
 }
 
@@ -321,6 +331,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             authoring::Authored::Written(change) => {
                 ctx.body.push_str(&format!("\n{}\n", change.evidence));
                 written = Some(change.commit);
+                ctx.profile = change.profile;
             }
         }
         ctx.offset = authoring::SPAN;
@@ -604,6 +615,7 @@ async fn prepare(request: RunRequest<'_>) -> Result<Prepared<'_>, Stop> {
         scenario_keys: run_record.scenario_keys.clone(),
         spec_version,
         offset: 0,
+        profile: None,
     };
 
     let steps = load_steps(pool, tenant, run_id).await?;
@@ -706,6 +718,14 @@ async fn chain(
                 .await
                 {
                     Ok(body) => body,
+                    Err(error) if error.is_in_flight_conflict() => {
+                        return Err(still_running(
+                            &ctx,
+                            STEP_WORKSPACE,
+                            "coding_workspaces.create",
+                        )
+                        .await);
+                    }
                     Err(error) if error.status >= 500 => {
                         return Err(Stop::Retry(ExecutorFailure::retryable(format!(
                             "coding_workspaces.create: {}: {}",
@@ -819,7 +839,7 @@ async fn chain(
     {
         Some(id) => id,
         None => {
-            let input = json!({
+            let input = ctx.with_profile(json!({
                 "kind": "check",
                 "input": {
                     "source": {
@@ -829,7 +849,7 @@ async fn chain(
                     },
                 },
                 "idempotency_key": format!("{}:implement", ctx.run_id),
-            });
+            }));
             start_step(
                 &ctx,
                 STEP_IMPLEMENT_CREATE,
@@ -915,7 +935,7 @@ async fn chain(
         match recorded_id(&ctx, &steps, STEP_TEST_CREATE, "coding_jobs.create (test)").await? {
             Some(id) => id,
             None => {
-                let input = json!({
+                let input = ctx.with_profile(json!({
                     "kind": "test",
                     "input": {
                         "source": {
@@ -925,7 +945,7 @@ async fn chain(
                         },
                     },
                     "idempotency_key": format!("{}:test", ctx.run_id),
-                });
+                }));
                 start_step(
                     &ctx,
                     STEP_TEST_CREATE,
@@ -1553,8 +1573,17 @@ async fn call_as(
     Ok(internal_output(&outcome.body).clone())
 }
 
+/// Another dispatch of this run makes the same call and has not heard back, or died before it
+/// did. The call is neither made twice nor given up: the queue comes back, and by then the
+/// engine answers what the first one got or lets this one make it.
+async fn still_running(ctx: &Delivery<'_>, position: i32, action: &str) -> Stop {
+    let detail = format!("{action} is still running for this step");
+    defer_step(ctx, position, detail).await
+}
+
 /// Invoke the action a step names. A 5xx is an outage (the step stays `running` and the queue
-/// retries); a typed refusal finishes the step and the run `failed`.
+/// retries), a call still in flight is waited for ([`still_running`]), and a typed refusal
+/// finishes the step and the run `failed`.
 async fn step_action(
     ctx: &Delivery<'_>,
     position: i32,
@@ -1565,6 +1594,9 @@ async fn step_action(
     let request_id = format!("delivery:{}:{}:{action}", ctx.run_id, ctx.at(position));
     match call_action(ctx, action, input, idempotency_key, &request_id).await {
         Ok(body) => Ok(body),
+        Err(error) if error.is_in_flight_conflict() => {
+            Err(still_running(ctx, position, action).await)
+        }
         Err(error) if error.status >= 500 => Err(Stop::Retry(ExecutorFailure::retryable(format!(
             "{action}: {}: {}",
             error.code, error.detail

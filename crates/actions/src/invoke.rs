@@ -1451,6 +1451,15 @@ pub async fn invoke_bound(
     invoke(pool, registry, tenant, request).await
 }
 
+/// The actions that write their own `inference_call` row, so their tool cost is not added twice.
+pub(crate) fn usage_capturing_actions(registry: &Registry) -> Vec<String> {
+    registry
+        .iter()
+        .filter(|spec| spec.captures_usage)
+        .map(|spec| spec.name.to_string())
+        .collect()
+}
+
 /// The SPEC's typed budget refusal: nothing was dispatched, so nothing is charged.
 fn budget_exceeded(detail: String) -> ActionError {
     ActionError::new(429, "tool_budget_exceeded", detail)
@@ -1650,11 +1659,7 @@ async fn enforce_run_budget(
     tenant: TenantId,
     run_id: Uuid,
 ) -> Result<(), ActionError> {
-    let captured: Vec<String> = registry
-        .iter()
-        .filter(|spec| spec.captures_usage)
-        .map(|spec| spec.name.to_string())
-        .collect();
+    let captured = usage_capturing_actions(registry);
     let mut tx = store::begin_scoped_read_only(pool, tenant)
         .await
         .map_err(|error| {

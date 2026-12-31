@@ -267,6 +267,9 @@ pub(crate) struct RunTrace<'a> {
     pub context_call_id: Option<Uuid>,
     /// The one coding workspace every brokered tool call is held to, whatever id the model names.
     pub workspace_id: Option<&'a str>,
+    /// The longest answer one model call may give. When set, a call whose highest possible cost
+    /// does not fit in what is left of the run's budget is refused before it is made.
+    pub max_answer_tokens: Option<u32>,
 }
 
 /// The one coding workspace an authoring step may work in, and the tools it may use there.
@@ -275,6 +278,8 @@ pub(crate) struct PinnedWorkspace<'a> {
     pub id: &'a str,
     /// The canonical names of the tools offered to the model; every one takes the id as `id`.
     pub tools: &'a [&'a str],
+    /// The longest answer one model call may give ([`RunTrace::max_answer_tokens`]).
+    pub max_answer_tokens: u32,
 }
 
 /// The declared action. Its handler refuses (see the module docs); the loop runs in the executor.
@@ -1942,6 +1947,13 @@ pub(crate) async fn drive(
                 if !tools.is_empty() {
                     input["tools"] = json!(tools);
                 }
+                if let Some(max_tokens) = run.max_answer_tokens {
+                    input["max_tokens"] = json!(max_tokens);
+                    Box::pin(super::spend::reserve(
+                        pool, tenant, run.run_id, &input, max_tokens,
+                    ))
+                    .await?;
+                }
                 let call = Box::pin(invoke(
                     pool,
                     registry(),
@@ -2176,6 +2188,7 @@ pub async fn run_step(
         app_key,
         context_call_id,
         workspace_id: None,
+        max_answer_tokens: None,
     };
     drive(pool, tenant, &trace, config).await
 }
@@ -2216,6 +2229,7 @@ pub async fn run_release_step(
         app_key,
         context_call_id,
         workspace_id: None,
+        max_answer_tokens: None,
     };
     drive(pool, tenant, &trace, config).await
 }
@@ -2279,6 +2293,7 @@ pub(crate) async fn run_authoring_step(
         app_key,
         context_call_id,
         workspace_id: Some(workspace.id),
+        max_answer_tokens: Some(workspace.max_answer_tokens),
     };
     drive(pool, tenant, &trace, config).await
 }

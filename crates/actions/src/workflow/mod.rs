@@ -16,6 +16,7 @@ pub mod actions;
 pub mod agent;
 pub mod node;
 pub mod runs;
+pub(crate) mod spend;
 pub mod trace;
 pub mod views;
 

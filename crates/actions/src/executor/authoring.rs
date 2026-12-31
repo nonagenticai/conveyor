@@ -5,9 +5,9 @@
 //! only when the run's frozen release enables `coding.workspace_apply`. Without that grant the
 //! chain is unchanged. Each round is one slot of [`SLOT`] step positions: a coding workspace made
 //! from the lane, one `agent.run`, then lint, test and analyze jobs pinned to the workspace
-//! revision the agent left. A change that passes all three is committed to the lane by this
-//! executor; the chain then opens a fresh workspace from the lane and judges it as it judges any
-//! other change.
+//! revision the agent left, after a format job tidied it. A change that passes is committed to the
+//! lane by this executor; the chain then opens a fresh workspace from the lane and judges it as it
+//! judges any other change.
 //!
 //! **Who decides what.** The model edits files and says whether it is done or has a question. The
 //! executor decides whether the change passed, which branch it is pushed to and when to stop. The
@@ -18,8 +18,16 @@
 //! output are data. They reach the model as one JSON document marked as data, and no part of the
 //! commit message, the branch or the paths comes from the model without a check.
 //!
-//! **One push.** The commit carries the run id and a digest of its content. A dispatch that lost
-//! the push's answer finds that commit at the head of the lane and adopts it.
+//! **What the change may not do** is in [`guard`]: touch a file that decides how the repository is
+//! checked, touch a build file the package does not name, or weaken the tests.
+//!
+//! **One push, over nobody.** The commit names the head it was built on, and the coding service
+//! refuses it when the lane has another one; a service that cannot do that is not used. The commit
+//! carries the run id and a digest of its content, so a dispatch that lost the push's answer finds
+//! that commit at the head of the lane and adopts it.
+//!
+//! **What a pass is worth.** The jobs run the change's own code, so a pass is the change speaking
+//! for itself. The pull request says so and names the repository's own CI as the proof.
 //!
 //! **The workspace is always closed.** A workspace is found from its create row and closed by the
 //! one function [`close_left_workspaces`]: before a question is put to a person, after the push,
@@ -29,26 +37,39 @@ use base64::Engine as _;
 
 use super::*;
 use crate::workflow::agent::{PinnedWorkspace, run_authoring_step};
+use crate::workflow::spend::{BUDGET_REACHED, MODEL_UNPRICED};
+
+#[path = "authoring/guard.rs"]
+mod guard;
+
+use guard::{Package, REMOVES_TESTS, plain};
+
+/// The positions before the first slot: the tests of the untouched lane are counted once.
+const LEAD: i32 = 5;
+const LEAD_TEST_CREATE: i32 = 1;
+const LEAD_TEST_POLL: i32 = 2;
 
 /// The step positions one slot spans.
-const SLOT: i32 = 10;
+const SLOT: i32 = 15;
 const SLOT_WORKSPACE: i32 = 1;
 const SLOT_AGENT: i32 = 2;
-const SLOT_LINT_CREATE: i32 = 3;
-const SLOT_TEST_CREATE: i32 = 4;
-const SLOT_ANALYZE_CREATE: i32 = 5;
-const SLOT_LINT_POLL: i32 = 6;
-const SLOT_TEST_POLL: i32 = 7;
-const SLOT_ANALYZE_POLL: i32 = 8;
-const SLOT_QUESTION: i32 = 9;
-const SLOT_CLOSE: i32 = 10;
+const SLOT_FORMAT_CREATE: i32 = 3;
+const SLOT_FORMAT_POLL: i32 = 4;
+const SLOT_LINT_CREATE: i32 = 5;
+const SLOT_TEST_CREATE: i32 = 6;
+const SLOT_ANALYZE_CREATE: i32 = 7;
+const SLOT_LINT_POLL: i32 = 8;
+const SLOT_TEST_POLL: i32 = 9;
+const SLOT_ANALYZE_POLL: i32 = 10;
+const SLOT_QUESTION: i32 = 11;
+const SLOT_CLOSE: i32 = 12;
 
 /// How often the agent may write before the run stops.
 const MAX_ROUNDS: usize = 3;
 /// How many questions the agent may put to a person.
 const MAX_QUESTIONS: usize = 2;
 /// The push, after the last slot.
-const STEP_PUSH: i32 = SLOT * (MAX_ROUNDS + MAX_QUESTIONS) as i32 + 1;
+const STEP_PUSH: i32 = LEAD + SLOT * (MAX_ROUNDS + MAX_QUESTIONS) as i32 + 1;
 /// The positions the phase owns; the chain's own steps follow at this offset.
 pub(super) const SPAN: i32 = STEP_PUSH + SLOT - 1;
 
@@ -105,6 +126,29 @@ const MAX_CHANGE_BYTES: usize = 768 * 1024;
 const MAX_REPORT_CHARS: usize = 6_000;
 const MAX_QUESTION_CHARS: usize = 2_000;
 
+/// The longest answer one model call may give. With the prompt's length it bounds what a call
+/// can cost.
+const MAX_ANSWER_TOKENS: u32 = 8_192;
+
+/// How the coding service says that it refuses a commit when the branch has another head than the
+/// one the commit names.
+const GUARDED_PUSH: &str = "commits_create_file_changes.expected_head_sha";
+
+/// The code analysis the change gets.
+const FAMILIES: [&str; 3] = ["structure", "complexity", "duplication"];
+
+/// The toolchains the coding service checks with, each with the files at the repository's root
+/// that show it. The first that matches is used.
+const TOOLCHAINS: [(&str, &[&str]); 7] = [
+    ("rust", &["Cargo.toml"]),
+    ("go", &["go.mod"]),
+    ("python", &["pyproject.toml"]),
+    ("js", &["package.json"]),
+    ("java", &["pom.xml", "build.gradle", "build.gradle.kts"]),
+    ("csharp", &[".sln", ".csproj"]),
+    ("c", &["CMakeLists.txt", "Makefile"]),
+];
+
 /// The loop outcomes that end a round without ending the run.
 const ROUND_LIMITS: [&str; 5] = [
     "agent.turn_limit",
@@ -117,7 +161,10 @@ const ROUND_LIMITS: [&str; 5] = [
 const INSTRUCTIONS: &str = "Write the change that satisfies the work package below, in the \
 repository your tools open. Read the relevant code first. Use the symbol and impact tools to find \
 what a change affects. Make the smallest change that satisfies every scenario, and add or extend \
-tests that would fail without it. Do not weaken, skip or delete existing tests.\n\n\
+tests that would fail without it. Do not weaken, skip, rename or delete existing tests. Do not \
+change continuous integration, hooks, tool configuration or agent instructions; change a build \
+file, such as Cargo.toml or package.json, only when the work package names it. A change that does \
+any of this is refused as a whole.\n\n\
 You edit files only. Linting, tests and code analysis run after you finish, and their reports come \
 back to you if something fails.\n\n\
 If the work package can be read in more than one way that matters, or lacks something you need, do \
@@ -141,8 +188,10 @@ pub(super) enum Authored {
 pub(super) struct Written {
     /// The commit the lane points at.
     pub(super) commit: String,
-    /// One line for the pull request body: what was checked before the push.
+    /// What the reviewer must know, for the pull request body.
     pub(super) evidence: String,
+    /// The toolchain the change was checked with, when it is not the coding service's default.
+    pub(super) profile: Option<String>,
 }
 
 /// Whether the release asks conveyor's agent to write the change.
@@ -169,24 +218,40 @@ enum Round {
     Done {
         revision: i64,
         paths: Vec<String>,
+        /// The toolchains the repository shows after the round, the one used first.
+        toolchains: Vec<String>,
     },
     Question(String),
     /// The round produced nothing that can be checked; the reason goes to the next one.
     Unfinished(String),
 }
 
-/// What the three jobs said about one revision.
+/// How many tests a job ran and skipped.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Count {
+    ran: u64,
+    skipped: u64,
+}
+
+/// What the jobs said about one revision.
 struct Checked {
+    /// The revision they judged: the agent's, or the formatter's on top of it.
+    revision: i64,
     /// The failure reports; empty when the change passed.
     failures: Vec<String>,
-    tests: u64,
+    tests: Count,
     findings: u64,
+    /// The checks that could not be done here.
+    unavailable: Vec<String>,
+    toolchains: Vec<String>,
 }
 
 /// The files of the change, as the workspace's diff names them.
 struct Changes {
     written: Vec<String>,
     removed: Vec<String>,
+    /// How the change weakens the tests; empty unless the package permits it.
+    weakened: Vec<String>,
 }
 
 impl Changes {
@@ -267,6 +332,26 @@ async fn write_change(
         return Ok(Authored::Written(written));
     }
 
+    // Before anything is opened or paid for: a service that cannot refuse a commit on a moved
+    // head could overwrite somebody else's.
+    if !guards_the_push(ctx).await? {
+        return Err(refuse(
+            ctx,
+            None,
+            "delivery_push_unguarded",
+            "the coding service does not say that it refuses a commit when somebody else pushed \
+             first, so the agent does not write",
+        )
+        .await);
+    }
+    let package = Package::new(&[
+        &ctx.title,
+        &spec.story_persona,
+        &spec.story_action,
+        &spec.story_benefit,
+        &spec.feature,
+    ]);
+
     let mut open: Option<Workspace> = None;
     let mut answers: Vec<Answer> = Vec::new();
     let mut feedback: Vec<String> = Vec::new();
@@ -279,9 +364,10 @@ async fn write_change(
             Some(workspace) => workspace,
             None => open_workspace(ctx, slot, steps).await?,
         };
+        let before = Box::pin(count_before(ctx, &workspace, steps)).await?;
         let request = request(spec, &ctx.title, &answers, &feedback);
         let round = Box::pin(agent_round(
-            ctx, anatomy, agent_id, slot, &workspace, &request, steps,
+            ctx, anatomy, agent_id, slot, &workspace, &package, &request, steps,
         ))
         .await?;
         match round {
@@ -305,13 +391,32 @@ async fn write_change(
                 feedback = vec![reason];
                 open = Some(workspace);
             }
-            Round::Done { revision, paths } => {
+            Round::Done {
+                revision,
+                paths,
+                toolchains,
+            } => {
                 rounds += 1;
-                let checked =
-                    Box::pin(check(ctx, slot, &workspace, revision, &paths, steps)).await?;
+                let checked = Box::pin(check(
+                    ctx, slot, &workspace, revision, &paths, toolchains, steps,
+                ))
+                .await?;
                 if checked.failures.is_empty() {
+                    let fewer = before
+                        .as_ref()
+                        .is_ok_and(|before| fewer_tests(*before, checked.tests));
+                    if fewer && !package.may_remove_tests() {
+                        let detail = format!(
+                            "tests before the change: {}; after it: {}. Nothing was pushed; a \
+                             package that removes tests says {REMOVES_TESTS}",
+                            counted(&before),
+                            counted(&Ok(checked.tests))
+                        );
+                        return Err(refuse(ctx, None, "delivery_tests_weakened", &detail).await);
+                    }
                     let written =
-                        Box::pin(push(ctx, &workspace, revision, rounds, &checked)).await?;
+                        Box::pin(push(ctx, &workspace, &package, rounds, &before, &checked))
+                            .await?;
                     close_left_workspaces(ctx.pool, ctx.tenant, ctx.app_key, ctx.run_id).await?;
                     return Ok(Authored::Written(written));
                 }
@@ -328,7 +433,36 @@ async fn write_change(
 }
 
 const fn position(slot: i32, step: i32) -> i32 {
-    slot * SLOT + step
+    LEAD + slot * SLOT + step
+}
+
+/// Whether fewer tests run, or more are skipped, than before.
+const fn fewer_tests(before: Count, after: Count) -> bool {
+    after.ran < before.ran || after.skipped > before.skipped
+}
+
+/// A count as the reviewer reads it.
+fn counted(count: &Result<Count, String>) -> String {
+    match count {
+        Ok(count) => format!("{} ran, {} skipped", count.ran, count.skipped),
+        Err(reason) => format!("not counted ({})", plain(reason)),
+    }
+}
+
+/// Whether the coding service says it can refuse a commit on a moved head.
+async fn guards_the_push(ctx: &Delivery<'_>) -> Result<bool, Stop> {
+    let action = "coding_capabilities.get";
+    let request_id = format!("delivery:{}:{action}", ctx.run_id);
+    match call_action(ctx, action, json!({}), None, &request_id).await {
+        Ok(body) => Ok(strings(&body, "github_gateway_features")
+            .iter()
+            .any(|feature| feature == GUARDED_PUSH)),
+        Err(error) if error.status >= 500 => Err(retry(action, &error)),
+        Err(error) => {
+            tracing::warn!(run = %ctx.run_id, code = error.code, "read the coding capabilities");
+            Ok(false)
+        }
+    }
 }
 
 async fn refuse(ctx: &Delivery<'_>, position: Option<i32>, class: &str, detail: &str) -> Stop {
@@ -367,36 +501,6 @@ fn lane_is_own(lane: &str, project_key: &str) -> bool {
                     .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
                 && !rest.contains("..")
         })
-}
-
-/// Why the agent may not change `path`, when it may not: the path is not a plain repository path,
-/// or the file decides how the repository is checked, reviewed or worked on.
-fn refused_path(path: &str) -> Option<&'static str> {
-    let plain = !path.is_empty()
-        && path.len() <= 512
-        && !path.contains('\\')
-        && !path.chars().any(char::is_control)
-        && path
-            .split('/')
-            .all(|part| !part.is_empty() && part != "." && part != "..");
-    if !plain {
-        return Some("is not a plain repository path");
-    }
-    let guarded = path.to_ascii_lowercase().split('/').any(|part| {
-        matches!(
-            part,
-            ".git"
-                | ".github"
-                | ".githooks"
-                | ".claude"
-                | ".gitmodules"
-                | ".gitattributes"
-                | "codeowners"
-                | "claude.md"
-                | "agents.md"
-        )
-    });
-    guarded.then_some("controls how this repository is checked or reviewed")
 }
 
 /// The first `max` characters of `text`, saying so when some were dropped.
@@ -479,9 +583,10 @@ async fn open_workspace(
                     finish_step(ctx, at, "succeeded", &body).await?;
                     body
                 }
-                Err(error) if error.status >= 500 || error.is_in_flight_conflict() => {
-                    return Err(retry(action, &error));
+                Err(error) if error.is_in_flight_conflict() => {
+                    return Err(still_running(ctx, at, action).await);
                 }
+                Err(error) if error.status >= 500 => return Err(retry(action, &error)),
                 Err(error) if coding_workspace_not_found(&error) => {
                     let detail = format!(
                         "the lane branch {} does not exist in {}; push it before the run",
@@ -523,13 +628,150 @@ fn retry(action: &str, error: &ActionError) -> Stop {
     )))
 }
 
+/// How many tests the lane runs and skips before the agent touches it, or why that is not known.
+async fn count_before(
+    ctx: &Delivery<'_>,
+    workspace: &Workspace,
+    steps: &BTreeMap<i32, RunStepRow>,
+) -> Result<Result<Count, String>, Stop> {
+    let at = LEAD_TEST_POLL;
+    let record = match succeeded_output(steps, at) {
+        Some(output) => output.clone(),
+        None => {
+            let id = match recorded_id(ctx, steps, LEAD_TEST_CREATE, "coding_jobs.create").await? {
+                Some(id) => Some(id),
+                None => {
+                    let found = toolchains(ctx, LEAD_TEST_CREATE, workspace).await?;
+                    match found.first() {
+                        Some(profile) => {
+                            let input = job_input(workspace, workspace.revision, profile);
+                            let job = ("test", "base:test".to_owned());
+                            Some(create_job(ctx, steps, LEAD_TEST_CREATE, job, input).await?)
+                        }
+                        None => None,
+                    }
+                }
+            };
+            match id {
+                Some(id) => job_report(ctx, "test", at, &id, steps).await?,
+                None => {
+                    let record = json!({"status": "not_run"});
+                    start_step(ctx, at, "coding_jobs.get", &json!({}), Vec::new()).await?;
+                    finish_step(ctx, at, "succeeded", &record).await?;
+                    record
+                }
+            }
+        }
+    };
+    Ok(count_in(&record).ok_or_else(|| match job_status(&record) {
+        Some("not_run") | None => "the branch has no toolchain that is supported".to_owned(),
+        Some(status) => format!("the test job ended {status} without a report"),
+    }))
+}
+
+/// The count a recorded report holds, when its job counted.
+fn count_in(record: &Value) -> Option<Count> {
+    let number = |key: &str| record.get(key).and_then(Value::as_u64);
+    Some(Count {
+        ran: number("tests")?,
+        skipped: number("skipped")?,
+    })
+}
+
+/// The toolchains the workspace's root shows, in [`TOOLCHAINS`] order.
+async fn toolchains(
+    ctx: &Delivery<'_>,
+    at: i32,
+    workspace: &Workspace,
+) -> Result<Vec<String>, Stop> {
+    let include: Vec<String> = TOOLCHAINS
+        .iter()
+        .flat_map(|(_, markers)| *markers)
+        .map(|marker| {
+            let any = if marker.starts_with('.') { "*" } else { "" };
+            format!("{any}{marker}")
+        })
+        .collect();
+    let input = json!({"id": workspace.id, "include": include});
+    let tree = step_action(ctx, at, "coding_workspaces.tree", input, None).await?;
+    let Some(entries) = tree_entries(&tree) else {
+        return Err(unreadable(ctx, at, "coding_workspaces.tree lists no entries").await);
+    };
+    let root: Vec<&str> = entries
+        .iter()
+        .filter_map(|entry| entry.get("path").and_then(Value::as_str))
+        .filter(|path| !path.contains('/'))
+        .collect();
+    Ok(toolchains_of(&root))
+}
+
+fn toolchains_of(root: &[&str]) -> Vec<String> {
+    TOOLCHAINS
+        .iter()
+        .filter(|(_, markers)| {
+            markers.iter().any(|marker| {
+                root.iter()
+                    .any(|file| file == marker || marker.starts_with('.') && file.ends_with(marker))
+            })
+        })
+        .map(|(profile, _)| (*profile).to_owned())
+        .collect()
+}
+
+fn tree_entries(tree: &Value) -> Option<&Vec<Value>> {
+    tree.get("entries")
+        .or_else(|| tree.get("files"))
+        .and_then(Value::as_array)
+}
+
+/// A job's input over one revision. The service's default toolchain is left out, as a runner
+/// older than the setting expects.
+fn job_input(workspace: &Workspace, revision: i64, profile: &str) -> Value {
+    let mut input = json!({
+        "source": {"kind": "workspace", "id": workspace.id, "revision": revision},
+    });
+    if profile != "rust" {
+        input["profile"] = json!(profile);
+    }
+    input
+}
+
+/// Create one job, or find the one an earlier dispatch created. `name` is its place in the run.
+async fn create_job(
+    ctx: &Delivery<'_>,
+    steps: &BTreeMap<i32, RunStepRow>,
+    at: i32,
+    (kind, name): (&str, String),
+    input: Value,
+) -> Result<String, Stop> {
+    if let Some(id) = recorded_id(ctx, steps, at, "coding_jobs.create").await? {
+        return Ok(id);
+    }
+    let input = json!({
+        "kind": kind,
+        "input": input,
+        "idempotency_key": format!("{}:author:{name}", ctx.run_id),
+    });
+    start_step(ctx, at, "coding_jobs.create", &input, Vec::new()).await?;
+    let key = Some(step_key(ctx, at));
+    let body = step_action(ctx, at, "coding_jobs.create", input, key).await?;
+    let Some(id) = doc_id(&body) else {
+        let detail = format!("coding_jobs.create ({kind}) answered without an id");
+        return Err(unreadable(ctx, at, &detail).await);
+    };
+    finish_step(ctx, at, "succeeded", &body).await?;
+    Ok(id)
+}
+
 /// One `agent.run` in the workspace, and what it left there.
+#[allow(clippy::too_many_arguments)]
 async fn agent_round(
     ctx: &Delivery<'_>,
     anatomy: &ReleaseAnatomy,
     agent_id: Uuid,
     slot: i32,
     workspace: &Workspace,
+    package: &Package,
     request: &str,
     steps: &BTreeMap<i32, RunStepRow>,
 ) -> Result<Round, Stop> {
@@ -568,6 +810,7 @@ async fn agent_round(
         &PinnedWorkspace {
             id: &workspace.id,
             tools: &AGENT_TOOLS,
+            max_answer_tokens: MAX_ANSWER_TOKENS,
         },
     ))
     .await;
@@ -591,8 +834,15 @@ async fn agent_round(
             tracing::info!(run = %ctx.run_id, "delivery: the run ended while the agent was writing");
             return Err(Stop::Finished);
         }
-        Err(error) if error.status >= 500 || error.is_in_flight_conflict() => {
-            return Err(retry("agent.run", &error));
+        Err(error) if error.is_in_flight_conflict() => {
+            return Err(still_running(ctx, at, "agent.run").await);
+        }
+        Err(error) if error.status >= 500 => return Err(retry("agent.run", &error)),
+        Err(error) if matches!(error.code, BUDGET_REACHED | "tool_budget_exceeded") => {
+            return Err(refuse(ctx, Some(at), BUDGET_REACHED, &error.detail).await);
+        }
+        Err(error) if error.code == MODEL_UNPRICED => {
+            return Err(refuse(ctx, Some(at), MODEL_UNPRICED, &error.detail).await);
         }
         Err(error) if ROUND_LIMITS.contains(&error.code) => Err(Round::Unfinished(format!(
             "the round ended early: {}",
@@ -607,17 +857,26 @@ async fn agent_round(
         Ok(summary) => {
             record["summary"] = json!(summary);
             let revision = current_revision(ctx, at, workspace).await?;
-            let paths = changes(ctx, at, workspace).await?.paths();
+            let paths = changes(ctx, at, workspace, package).await?.paths();
             if revision == workspace.revision || paths.is_empty() {
                 Round::Unfinished("the round ended as done, but no file changed".to_owned())
             } else {
-                Round::Done { revision, paths }
+                Round::Done {
+                    revision,
+                    paths,
+                    toolchains: toolchains(ctx, at, workspace).await?,
+                }
             }
         }
         Err(round) => round,
     };
     match &round {
-        Round::Done { revision, paths } => {
+        Round::Done {
+            revision,
+            paths,
+            toolchains,
+        } => {
+            record["toolchains"] = json!(toolchains);
             record["outcome"] = json!("done");
             record["revision"] = json!(revision);
             record["paths"] = json!(paths);
@@ -657,6 +916,7 @@ fn recorded_round(output: &Value) -> Option<Round> {
         "done" => Some(Round::Done {
             revision: output.get("revision").and_then(Value::as_i64)?,
             paths: strings(output, "paths"),
+            toolchains: strings(output, "toolchains"),
         }),
         "question" => text("question").map(Round::Question),
         "unfinished" => text("reason").map(Round::Unfinished),
@@ -686,16 +946,22 @@ async fn current_revision(ctx: &Delivery<'_>, at: i32, workspace: &Workspace) ->
     }
 }
 
-/// The files the workspace changed, refused when one of them may not be changed or there are too
-/// many.
-async fn changes(ctx: &Delivery<'_>, at: i32, workspace: &Workspace) -> Result<Changes, Stop> {
+/// The files the workspace changed, refused when one of them may not be changed, when there are
+/// too many, or when the change weakens the tests and the package does not permit that.
+async fn changes(
+    ctx: &Delivery<'_>,
+    at: i32,
+    workspace: &Workspace,
+    package: &Package,
+) -> Result<Changes, Stop> {
     let input = json!({"id": workspace.id});
     let body = step_action(ctx, at, "coding_workspaces.diff", input, None).await?;
     let mut written = strings(&body, "added");
     written.extend(strings(&body, "modified"));
-    let changes = Changes {
+    let mut changes = Changes {
         written,
         removed: strings(&body, "removed"),
+        weakened: Vec::new(),
     };
     let paths = changes.paths();
     // The lists are the change; a count that disagrees means some of it is not listed.
@@ -709,7 +975,7 @@ async fn changes(ctx: &Delivery<'_>, at: i32, workspace: &Workspace) -> Result<C
     }
     if let Some((path, why)) = paths
         .iter()
-        .find_map(|path| refused_path(path).map(|why| (path, why)))
+        .find_map(|path| package.refused_path(path).map(|why| (path, why)))
     {
         let detail = format!("the agent changed {path:?}, which {why}; nothing was pushed");
         return Err(refuse(ctx, Some(at), "delivery_change_refused", &detail).await);
@@ -721,95 +987,184 @@ async fn changes(ctx: &Delivery<'_>, at: i32, workspace: &Workspace) -> Result<C
         );
         return Err(refuse(ctx, Some(at), "delivery_change_too_large", &detail).await);
     }
+    let text = body.get("diff").and_then(Value::as_str);
+    let whole = body.get("truncated").and_then(Value::as_bool) == Some(false);
+    let Some(text) = text.filter(|_| whole) else {
+        let detail = "the change is too large to look through for removed tests; split the work \
+                      package";
+        return Err(refuse(ctx, Some(at), "delivery_change_too_large", detail).await);
+    };
+    changes.weakened = guard::weakened(text, &changes.removed);
+    if !changes.weakened.is_empty() && !package.may_remove_tests() {
+        let detail = format!(
+            "{}. Nothing was pushed; a package that removes tests says {REMOVES_TESTS}",
+            clip(&changes.weakened.join("; "), MAX_QUESTION_CHARS)
+        );
+        return Err(refuse(ctx, Some(at), "delivery_tests_weakened", &detail).await);
+    }
     Ok(changes)
 }
 
-/// Lint, test and analyze the exact revision the agent left.
+/// Format the revision the agent left, then lint, test and analyze the result.
 async fn check(
     ctx: &Delivery<'_>,
     slot: i32,
     workspace: &Workspace,
     revision: i64,
     paths: &[String],
+    toolchains: Vec<String>,
     steps: &BTreeMap<i32, RunStepRow>,
 ) -> Result<Checked, Stop> {
-    let source = json!({"kind": "workspace", "id": workspace.id, "revision": revision});
+    let mut checked = Checked {
+        revision,
+        failures: Vec::new(),
+        tests: Count { ran: 0, skipped: 0 },
+        findings: 0,
+        unavailable: Vec::new(),
+        toolchains,
+    };
+    let Some(profile) = checked.toolchains.first().cloned() else {
+        checked.failures.push(
+            "nothing at the root of the repository shows how it is built, so it cannot be linted \
+             or tested"
+                .to_owned(),
+        );
+        return Ok(checked);
+    };
+    checked.revision = format(ctx, slot, workspace, revision, paths, &profile, steps).await?;
+    let input = job_input(workspace, checked.revision, &profile);
+    let mut analyze = input.clone();
     // Scoped to the changed files: the report is about this change, not the whole repository.
-    let analyze = json!({
-        "source": source,
-        "analyze": {
-            "families": ["structure", "complexity", "duplication"],
-            "scope": {"include": paths.iter().map(|path| glob_literal(path)).collect::<Vec<_>>()},
-        },
-    });
+    analyze["analyze"] = json!({"families": FAMILIES, "scope": {"include": globs(paths)}});
     let jobs = [
-        (
-            "lint",
-            SLOT_LINT_CREATE,
-            SLOT_LINT_POLL,
-            json!({"source": source}),
-        ),
-        (
-            "test",
-            SLOT_TEST_CREATE,
-            SLOT_TEST_POLL,
-            json!({"source": source}),
-        ),
+        ("lint", SLOT_LINT_CREATE, SLOT_LINT_POLL, input.clone()),
+        ("test", SLOT_TEST_CREATE, SLOT_TEST_POLL, input),
         ("analyze", SLOT_ANALYZE_CREATE, SLOT_ANALYZE_POLL, analyze),
     ];
     let mut ids = Vec::with_capacity(jobs.len());
     for (kind, create, poll, input) in jobs {
-        let at = position(slot, create);
-        let id = match recorded_id(ctx, steps, at, "coding_jobs.create").await? {
-            Some(id) => id,
-            None => {
-                let input = json!({
-                    "kind": kind,
-                    "input": input,
-                    "idempotency_key": format!("{}:author:{slot}:{kind}", ctx.run_id),
-                });
-                start_step(ctx, at, "coding_jobs.create", &input, Vec::new()).await?;
-                let key = Some(step_key(ctx, at));
-                let body = step_action(ctx, at, "coding_jobs.create", input, key).await?;
-                let Some(id) = doc_id(&body) else {
-                    let detail = format!("coding_jobs.create ({kind}) answered without an id");
-                    return Err(unreadable(ctx, at, &detail).await);
-                };
-                finish_step(ctx, at, "succeeded", &body).await?;
-                id
-            }
-        };
+        let job = (kind, format!("{slot}:{kind}"));
+        let id = create_job(ctx, steps, position(slot, create), job, input).await?;
         ids.push((kind, position(slot, poll), id));
     }
-    let mut checked = Checked {
-        failures: Vec::new(),
-        tests: 0,
-        findings: 0,
-    };
     for (kind, at, id) in ids {
         let report = job_report(ctx, kind, at, &id, steps).await?;
-        let status = job_status(&report).unwrap_or_default().to_owned();
-        let count = |key: &str| report.get(key).and_then(Value::as_u64).unwrap_or(0);
-        match status.as_str() {
-            "succeeded" if kind == "test" && count("tests") == 0 => checked
-                .failures
-                .push("test: the job ran no tests, so nothing is proven".to_owned()),
+        let text = |key: &str| report.get(key).and_then(Value::as_str);
+        let status = text("status").unwrap_or_default();
+        let details = text("report").unwrap_or_default();
+        let unavailable = strings(&report, "unavailable");
+        match status {
             "succeeded" => {
-                checked.tests += count("tests");
-                checked.findings += count("findings");
+                if let Some(why) = text("contradiction") {
+                    checked.failures.push(format!(
+                        "{kind}: the job says succeeded, but {why}: {details}"
+                    ));
+                }
+                if kind == "test" {
+                    match count_in(&report) {
+                        Some(count) if count.ran > 0 => checked.tests = count,
+                        _ => checked
+                            .failures
+                            .push("test: the job ran no tests, so nothing is proven".to_owned()),
+                    }
+                }
+                checked.findings += report.get("findings").and_then(Value::as_u64).unwrap_or(0);
             }
-            "failed" | "timed_out" => checked.failures.push(format!(
-                "{kind} {status}: {}",
-                report.get("report").and_then(Value::as_str).unwrap_or("")
-            )),
+            "failed" | "timed_out" => checked.failures.push(format!("{kind} {status}: {details}")),
+            // The language has no such analysis: no edit repairs that, and the reviewer is told.
+            "unsupported" if kind == "analyze" => {
+                if unavailable.is_empty() {
+                    checked
+                        .unavailable
+                        .extend(FAMILIES.iter().map(|family| (*family).to_owned()));
+                }
+            }
             // Cancelled, unsupported or unknown: no edit repairs it, and it is not a pass.
             other => {
                 let detail = format!("the {kind} job {id} ended {other}; the change is unchecked");
                 return Err(refuse(ctx, None, "delivery_check_unavailable", &detail).await);
             }
         }
+        checked.unavailable.extend(unavailable);
     }
     Ok(checked)
+}
+
+/// Let the repository's formatter tidy the changed files, and answer the revision to check.
+///
+/// Layout is not worth one of the agent's rounds. A formatter that is missing or fails changes
+/// nothing; the lint job then says what is wrong.
+async fn format(
+    ctx: &Delivery<'_>,
+    slot: i32,
+    workspace: &Workspace,
+    revision: i64,
+    paths: &[String],
+    profile: &str,
+    steps: &BTreeMap<i32, RunStepRow>,
+) -> Result<i64, Stop> {
+    let at = position(slot, SLOT_FORMAT_POLL);
+    if let Some(output) = succeeded_output(steps, at) {
+        return match output.get("revision").and_then(Value::as_i64) {
+            Some(revision) => Ok(revision),
+            None => Err(unreadable(ctx, at, "the recorded format names no revision").await),
+        };
+    }
+    let mut input = job_input(workspace, revision, profile);
+    input["options"] = json!({"paths": {"include": globs(paths)}});
+    let job = ("format", format!("{slot}:format"));
+    let create = position(slot, SLOT_FORMAT_CREATE);
+    let id = create_job(ctx, steps, create, job, input).await?;
+    let body = finished_job(ctx, "format", at, &id).await?;
+    let status = job_status(&body).unwrap_or_default();
+    // Only files of the change: the formatter has no say over the rest of the repository.
+    let ops: Vec<Value> = body
+        .pointer("/result/files")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|_| status == "succeeded")
+        .filter_map(|file| {
+            let text = |key: &str| file.get(key).and_then(Value::as_str);
+            let path = text("path").filter(|path| paths.iter().any(|own| own == path))?;
+            Some(json!({
+                "op": "write",
+                "path": path,
+                "base64": text("data")?,
+                "encoding": text("encoding")?,
+            }))
+        })
+        .collect();
+    let files = ops.len();
+    let formatted = if ops.is_empty() {
+        revision
+    } else {
+        let action = "coding_workspaces.apply";
+        let input = json!({"id": workspace.id, "expected_revision": revision, "ops": ops});
+        let request_id = format!("delivery:{}:{at}:{action}", ctx.run_id);
+        let key = Some(format!("{}:apply", step_key(ctx, at)));
+        match call_action(ctx, action, input, key, &request_id).await {
+            Ok(body) => match workspace_revision(&body) {
+                Some(revision) => revision,
+                None => return Err(unreadable(ctx, at, "the apply names no revision").await),
+            },
+            Err(error) if error.is_in_flight_conflict() => {
+                return Err(still_running(ctx, at, action).await);
+            }
+            Err(error) if error.status >= 500 => return Err(retry(action, &error)),
+            // Refused. The agent has ended, so a later revision is this step's own, made by a
+            // dispatch that lost the answer; otherwise the files stay as the agent wrote them.
+            Err(_) => current_revision(ctx, at, workspace).await?,
+        }
+    };
+    let record = json!({"id": id, "status": status, "files": files, "revision": formatted});
+    finish_step(ctx, at, "succeeded", &record).await?;
+    Ok(formatted)
+}
+
+/// The paths as globs that match only themselves.
+fn globs(paths: &[String]) -> Vec<String> {
+    paths.iter().map(|path| glob_literal(path)).collect()
 }
 
 /// A path as a glob that matches only itself.
@@ -822,7 +1177,7 @@ fn glob_literal(path: &str) -> String {
         .collect()
 }
 
-/// One finished job as `{id, status, tests, findings, report}`; a job still running defers.
+/// One finished job as the reviewer and the next round need it; a job still running defers.
 async fn job_report(
     ctx: &Delivery<'_>,
     kind: &str,
@@ -833,6 +1188,13 @@ async fn job_report(
     if let Some(output) = succeeded_output(steps, at) {
         return Ok(output.clone());
     }
+    let report = read_report(kind, id, &finished_job(ctx, kind, at, id).await?);
+    finish_step(ctx, at, "succeeded", &report).await?;
+    Ok(report)
+}
+
+/// The job's document once it ended, with its step row open.
+async fn finished_job(ctx: &Delivery<'_>, kind: &str, at: i32, id: &str) -> Result<Value, Stop> {
     let input = json!({"id": id});
     start_step(ctx, at, "coding_jobs.get", &input, Vec::new()).await?;
     let body = step_action(ctx, at, "coding_jobs.get", input, None).await?;
@@ -844,21 +1206,65 @@ async fn job_report(
         let detail = format!("coding job {id} ({kind}) is still {status}");
         return Err(defer_step(ctx, at, detail).await);
     }
-    let checks = body.pointer("/result/checks").and_then(Value::as_array);
-    let findings: u64 = checks
+    Ok(body)
+}
+
+/// What a finished job proves: its status, its counts, and where the two disagree.
+fn read_report(kind: &str, id: &str, body: &Value) -> Value {
+    let checks: Vec<&Value> = body
+        .pointer("/result/checks")
+        .and_then(Value::as_array)
         .into_iter()
         .flatten()
+        .collect();
+    let of =
+        |check: &Value, status: &str| check.get("status").and_then(Value::as_str) == Some(status);
+    let name = |check: &Value| {
+        let name = check.get("name").and_then(Value::as_str).unwrap_or(kind);
+        name.strip_prefix("analysis:").unwrap_or(name).to_owned()
+    };
+    let findings: u64 = checks
+        .iter()
         .filter_map(|check| check.pointer("/findings/count").and_then(Value::as_u64))
         .sum();
-    let report = json!({
-        "id": id,
-        "status": status,
-        "tests": executed_test_count(&body).unwrap_or(0),
-        "findings": findings,
-        "report": clip(&report_text(&body), MAX_REPORT_CHARS),
+    let sum = |key: &str| {
+        let reports = body.pointer("/result/tests").and_then(Value::as_array)?;
+        Some(
+            reports
+                .iter()
+                .filter_map(|report| report.get(key).and_then(Value::as_u64))
+                .sum::<u64>(),
+        )
+    };
+    let broken = checks.iter().find(|check| {
+        let exit = check.get("exit_code").and_then(Value::as_i64).unwrap_or(0);
+        of(check, "failed") || (exit != 0 && !of(check, "unavailable"))
     });
-    finish_step(ctx, at, "succeeded", &report).await?;
-    Ok(report)
+    // An analysis may be missing for the language; a lint or test job without one passed check
+    // has shown nothing.
+    let contradiction = if let Some(check) = broken {
+        Some(format!("its check {} did not pass", name(check)))
+    } else if sum("failed").unwrap_or(0) > 0 {
+        Some("its report counts failed tests".to_owned())
+    } else if kind != "analyze" && !checks.iter().any(|check| of(check, "passed")) {
+        Some("it reports no check that passed".to_owned())
+    } else {
+        None
+    };
+    json!({
+        "id": id,
+        "status": job_status(body),
+        "tests": executed_test_count(body),
+        "skipped": sum("skipped"),
+        "findings": findings,
+        "unavailable": checks
+            .iter()
+            .filter(|check| of(check, "unavailable"))
+            .map(|check| name(check))
+            .collect::<Vec<_>>(),
+        "contradiction": contradiction,
+        "report": clip(&report_text(body), MAX_REPORT_CHARS),
+    })
 }
 
 /// What a job's result says, for the next round and for the reviewer.
@@ -896,15 +1302,17 @@ fn report_text(body: &Value) -> String {
 async fn push(
     ctx: &Delivery<'_>,
     workspace: &Workspace,
-    revision: i64,
+    package: &Package,
     rounds: usize,
+    before: &Result<Count, String>,
     checked: &Checked,
 ) -> Result<Written, Stop> {
+    let revision = checked.revision;
     let at = STEP_PUSH;
     let action = "github.commits_create_file_changes";
     let input = json!({"branch": ctx.lane, "base_commit": workspace.base_commit});
     start_step(ctx, at, action, &input, Vec::new()).await?;
-    let changes = changes(ctx, at, workspace).await?;
+    let changes = changes(ctx, at, workspace, package).await?;
     let files = read_files(ctx, at, workspace, &changes).await?;
     // Read after the content: an edit between the jobs and here would show as another revision.
     let now = current_revision(ctx, at, workspace).await?;
@@ -941,8 +1349,9 @@ async fn push(
             "branch": ctx.lane,
             "message": message,
             "changes": files,
+            "expected_head_sha": workspace.base_commit,
         });
-        step_action(ctx, at, action, input, Some(step_key(ctx, at))).await?;
+        commit_on_head(ctx, at, workspace, input).await?;
         lane_head(ctx, at).await?
     } else {
         // The lane moved. Either an earlier dispatch pushed this change and lost the answer, or
@@ -964,25 +1373,146 @@ async fn push(
         "base_commit": workspace.base_commit,
         "branch": ctx.lane,
         "paths": changes.paths(),
+        "build_files": changes
+            .paths()
+            .into_iter()
+            .filter(|path| guard::is_build_file(path))
+            .collect::<Vec<_>>(),
+        "weakened": changes.weakened,
+        "fewer_tests": before
+            .as_ref()
+            .is_ok_and(|before| fewer_tests(*before, checked.tests)),
         "rounds": rounds,
-        "tests": checked.tests,
+        "tests_before": counted(before),
+        "tests_after": counted(&Ok(checked.tests)),
         "findings": checked.findings,
+        "unavailable": checked.unavailable,
+        "toolchains": checked.toolchains,
     });
     finish_step(ctx, at, "succeeded", &record).await?;
     recorded_push(&record).ok_or(Stop::Finished)
 }
 
+/// Send the commit with the head it was built on.
+///
+/// Answers when the lane may hold it. A refusal because the lane has another head also answers:
+/// the caller reads the lane again and tells its own commit from somebody else's.
+async fn commit_on_head(
+    ctx: &Delivery<'_>,
+    at: i32,
+    workspace: &Workspace,
+    input: Value,
+) -> Result<(), Stop> {
+    let action = "github.commits_create_file_changes";
+    let request_id = format!("delivery:{}:{at}:{action}", ctx.run_id);
+    let key = Some(step_key(ctx, at));
+    let error = match call_action(ctx, action, input, key, &request_id).await {
+        Ok(body) => {
+            // A service that ignores the head says nothing about it.
+            let compared = body.get("expected_head_sha").and_then(Value::as_str);
+            if compared.is_some_and(|sha| sha.eq_ignore_ascii_case(&workspace.base_commit)) {
+                return Ok(());
+            }
+            let detail = format!(
+                "{action} did not confirm that it compared the head of {} with {}; look at the \
+                 branch before it is used",
+                ctx.lane, workspace.base_commit
+            );
+            return Err(refuse(ctx, Some(at), "delivery_push_unguarded", &detail).await);
+        }
+        Err(error) => error,
+    };
+    if error.is_in_flight_conflict() {
+        return Err(still_running(ctx, at, action).await);
+    }
+    if error.status >= 500 {
+        return Err(retry(action, &error));
+    }
+    // The external action layer keeps the upstream status and drops its text.
+    let conflict = error.detail.contains("with 409 (");
+    if conflict
+        && !lane_head(ctx, at)
+            .await?
+            .eq_ignore_ascii_case(&workspace.base_commit)
+    {
+        return Ok(());
+    }
+    let detail = format!("{action}: {}: {}", error.code, error.detail);
+    Err(refuse(ctx, Some(at), "delivery_action_refused", &detail).await)
+}
+
 fn recorded_push(output: &Value) -> Option<Written> {
     let count = |key: &str| output.get(key).and_then(Value::as_u64).unwrap_or(0);
+    let said = |key: &str| {
+        let text = output.get(key).and_then(Value::as_str);
+        text.unwrap_or("not counted").to_owned()
+    };
+    let listed = |key: &str| {
+        let items = strings(output, key);
+        items.iter().map(|item| plain(item)).collect::<Vec<_>>()
+    };
+    let mut lines = vec![
+        format!(
+            "Written by conveyor's agent in {} round(s). What it showed before the push:\n",
+            count("rounds")
+        ),
+        format!(
+            "- Tests before the change: {}. Tests after it: {}.",
+            said("tests_before"),
+            said("tests_after")
+        ),
+    ];
+    let weakened = listed("weakened");
+    if !weakened.is_empty() {
+        lines.push(format!(
+            "- **Tests removed or skipped**, which the package permits with `{REMOVES_TESTS}`: {}.",
+            weakened.join("; ")
+        ));
+    } else if output.get("fewer_tests").and_then(Value::as_bool) == Some(true) {
+        lines.push(format!(
+            "- **Fewer tests run**, which the package permits with `{REMOVES_TESTS}`."
+        ));
+    }
+    let build = listed("build_files");
+    if !build.is_empty() {
+        lines.push(format!(
+            "- **Build files changed**, because the package names them. They decide what the \
+             tests run, so read them first: `{}`.",
+            build.join("`, `")
+        ));
+    }
+    lines.push(format!(
+        "- Lint passed. Code analysis reported {} finding(s) in the changed files.",
+        count("findings")
+    ));
+    let unavailable = listed("unavailable");
+    if !unavailable.is_empty() {
+        lines.push(format!(
+            "- Not supported here, so not analysed: {}.",
+            unavailable.join(", ")
+        ));
+    }
+    let toolchains = listed("toolchains");
+    if let Some((used, others)) = toolchains.split_first()
+        && !others.is_empty()
+    {
+        lines.push(format!(
+            "- Checked as {used} only. The repository also has, unchecked: {}.",
+            others.join(", ")
+        ));
+    }
+    lines.push(
+        "- These checks ran the change's own code. The independent proof is this repository's own \
+         CI on this pull request."
+            .to_owned(),
+    );
     Some(Written {
         commit: output.get("commit").and_then(Value::as_str)?.to_owned(),
-        evidence: format!(
-            "Written by conveyor's agent in {} round(s). Before the push, lint passed, {} tests \
-             ran and passed, and code analysis reported {} finding(s) in the changed files.",
-            count("rounds"),
-            count("tests"),
-            count("findings")
-        ),
+        evidence: lines.join("\n"),
+        profile: strings(output, "toolchains")
+            .into_iter()
+            .next()
+            .filter(|profile| profile != "rust"),
     })
 }
 
@@ -1078,15 +1608,11 @@ async fn read_files(
     for path in &changes.written {
         let input = json!({"id": workspace.id, "prefix": path});
         let tree = step_action(ctx, at, "coding_workspaces.tree", input, None).await?;
-        let entry = tree
-            .get("entries")
-            .or_else(|| tree.get("files"))
-            .and_then(Value::as_array)
-            .and_then(|entries| {
-                entries
-                    .iter()
-                    .find(|entry| entry.get("path").and_then(Value::as_str) == Some(path))
-            });
+        let entry = tree_entries(&tree).and_then(|entries| {
+            entries
+                .iter()
+                .find(|entry| entry.get("path").and_then(Value::as_str) == Some(path))
+        });
         let flag = |key: &str| {
             entry
                 .and_then(|entry| entry.get(key))
@@ -1149,6 +1675,12 @@ async fn read_file(
             return Err(unreadable(ctx, at, &detail).await);
         }
     }
+}
+
+/// Who may answer the agent's question: a person, for now. The one place that decides it, so a
+/// tenant's setting can take over here.
+fn may_answer(decided_by_kind: &str) -> bool {
+    decided_by_kind == "human"
 }
 
 /// Put the agent's question to a person, or read the answer they gave.
@@ -1265,10 +1797,9 @@ async fn ask(
                     .await
                     .map_err(db)?;
             tx.commit().await.map_err(db)?;
-            // A person answers. A rule or another agent that approved the gate did not.
             let answer = decisions
                 .into_iter()
-                .rfind(|decision| decision.decided_by_kind == "human")
+                .rfind(|decision| may_answer(&decision.decided_by_kind))
                 .map(|decision| decision.note.trim().to_owned())
                 .filter(|note| !note.is_empty());
             let Some(answer) = answer else {
@@ -1390,25 +1921,44 @@ mod tests {
     }
 
     #[test]
-    fn guarded_and_irregular_paths_are_refused() {
-        for path in ["src/lib.rs", "docs/a b.md", "app/[id].tsx", ".gitignore"] {
-            assert_eq!(refused_path(path), None, "{path}");
-        }
-        for path in [
-            ".github/workflows/ci.yml",
-            ".GitHub/workflows/ci.yml",
-            "pkg/.claude/settings.json",
-            "docs/CODEOWNERS",
-            "CLAUDE.md",
-            ".git/config",
-            "../outside",
-            "/etc/passwd",
-            "a//b",
-            "a\nb",
-            "",
+    fn the_root_shows_the_toolchain() {
+        assert_eq!(toolchains_of(&["Cargo.toml", "README.md"]), ["rust"]);
+        assert_eq!(
+            toolchains_of(&["Makefile", "package.json", "pyproject.toml"]),
+            ["python", "js", "c"]
+        );
+        assert_eq!(toolchains_of(&["App.sln"]), ["csharp"]);
+        assert!(toolchains_of(&["README.md"]).is_empty());
+    }
+
+    #[test]
+    fn a_pass_needs_the_status_and_the_report() {
+        let read = |kind: &str, result: Value| {
+            read_report(kind, "j", &json!({"status": "succeeded", "result": result}))
+        };
+        let passed = json!([{"name": "x", "status": "passed", "exit_code": 0}]);
+        let good = read(
+            "test",
+            json!({"checks": passed, "tests": [{"total": 5, "failed": 0, "skipped": 2}]}),
+        );
+        assert_eq!(good["contradiction"], Value::Null);
+        assert_eq!(count_in(&good), Some(Count { ran: 3, skipped: 2 }));
+        for result in [
+            json!({"checks": []}),
+            json!({"checks": passed, "tests": [{"total": 5, "failed": 1}]}),
+            json!({"checks": [{"name": "x", "status": "passed", "exit_code": 1}]}),
+            json!({"checks": [{"name": "x", "status": "failed"}]}),
         ] {
-            assert!(refused_path(path).is_some(), "{path:?}");
+            assert!(
+                read("test", result.clone())["contradiction"].is_string(),
+                "{result}"
+            );
         }
+        let missing = json!([{"name": "analysis:structure", "status": "unavailable"}]);
+        let analysis = read("analyze", json!({"checks": missing}));
+        assert_eq!(analysis["contradiction"], Value::Null);
+        assert_eq!(analysis["unavailable"], json!(["structure"]));
+        assert_eq!(count_in(&analysis), None);
     }
 
     #[test]

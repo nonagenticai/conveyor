@@ -85,7 +85,7 @@ const READ_OPS: [&str; 15] = [
 ];
 
 /// Every member of the gateway's `GithubRequest` (and nothing else).
-const REQUEST_FIELDS: [&str; 37] = [
+const REQUEST_FIELDS: [&str; 38] = [
     "op",
     "repo",
     "issue_number",
@@ -123,6 +123,7 @@ const REQUEST_FIELDS: [&str; 37] = [
     "changes",
     "inputs",
     "enable_debug_logging",
+    "expected_head_sha",
 ];
 
 fn required_fields(op: &str) -> &'static [&'static str] {

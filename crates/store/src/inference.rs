@@ -906,6 +906,50 @@ pub async fn run_budget_tx(
     })
 }
 
+/// What one more model call may cost at most on `model`; `usd` is `None` when it has no price.
+#[derive(Clone, Debug, PartialEq, Eq, sqlx::FromRow)]
+pub struct CallCeiling {
+    /// The model.
+    pub model: String,
+    /// The highest cost in USD, at the ledger's own formula.
+    pub usd: Option<Decimal>,
+}
+
+/// The highest cost of a call with `prompt_tokens` in and `answer_tokens` out: on the model that
+/// is asked, and on every model that already answered this run.
+///
+/// The ledger prices a call by the model that served it, which the caller does not choose. A
+/// router that answered from another model once may do so again, so each of them counts.
+pub async fn call_ceilings_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    model: &str,
+    prompt_tokens: i64,
+    answer_tokens: i64,
+) -> Result<Vec<CallCeiling>, InferenceStoreError> {
+    Ok(sqlx::query_as(
+        "SELECT m.model,
+                (p.input_usd_per_1m * $4::numeric + p.output_usd_per_1m * $5::numeric)
+                    / 1000000 AS usd
+           FROM (SELECT $3::text AS model
+                 UNION
+                 SELECT coalesce(ic.served_model, ic.model)
+                   FROM inference_call ic
+                  WHERE ic.tenant_id = $1 AND ic.run_id = $2
+                    AND ic.outcome = 'ok' AND ic.usage_unit IS NULL) m
+           LEFT JOIN commercial_price p ON p.model = m.model AND p.unit = 'token'
+          ORDER BY m.model",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(model)
+    .bind(prompt_tokens)
+    .bind(answer_tokens)
+    .fetch_all(conn)
+    .await?)
+}
+
 /// A job binding's declared spend authority: what may spend, and up to how much.
 ///
 /// The ceiling is the same pair [`run_budget_tx`] resolves — the binding's `meta.limits` override
