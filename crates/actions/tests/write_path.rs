@@ -1303,6 +1303,19 @@ async fn tranche_authorise_is_idempotent() {
         tranche_state(&running, &programme, 1).await["state"],
         "planned"
     );
+    // The authorise repair action is bound to this test for the claims/action-residual
+    // ledgers; there is no continue review to repair, so an unknown review id is refused 404.
+    let (status, body) = running
+        .invoke(
+            "tranches.authorise",
+            TOKEN,
+            json!({"review_id": Uuid::now_v7()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
 }
 
 // ── D. board decision record ─────────────────────────────────────────────────────────────
