@@ -202,6 +202,16 @@ pub fn session_key() -> Option<(String, String)> {
     })
 }
 
+/// Who the viewer's own local state belongs to: the tenant and person, or an empty string for a
+/// guest. `None` while the session is not settled (booting, choosing a tenant, or failed).
+pub(crate) fn owner() -> Option<String> {
+    match with(|rt| rt.status) {
+        Status::SignedIn => session_key().map(|(tenant, person)| format!("{tenant}/{person}")),
+        Status::SignedOut | Status::NoWorkspace => Some(String::new()),
+        Status::Booting | Status::TenantRequired | Status::Error => None,
+    }
+}
+
 /// The single-flight refresh state (see `REFRESH`).
 #[derive(Default)]
 struct RefreshFlight {

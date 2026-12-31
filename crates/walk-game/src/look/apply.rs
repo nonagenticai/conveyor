@@ -137,6 +137,8 @@ pub fn upgrade_textures(
             && floor.reflectance != 0.36
         {
             floor.reflectance = 0.36;
+            // The scan's chips read as pebbles at walking height; repeat it tighter.
+            floor.uv_transform = bevy::math::Affine2::from_scale(Vec2::splat(1.7));
         }
     }
     if let Some(set) = library.plaster.as_mut()

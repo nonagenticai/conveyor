@@ -29,7 +29,7 @@ use bevy::input::ButtonState;
 use bevy::input::keyboard::KeyboardInput;
 
 use crate::model::building::Building;
-use crate::model::prefs::{PREFS_KEY, Prefs};
+use crate::model::prefs::{Handover, PREFS_KEY, Prefs, handover};
 use crate::model::round::Round;
 use crate::platform::runtime;
 use crate::ui::render::widgets::modal::{self, ModalStack};
@@ -69,9 +69,8 @@ impl Plugin for ShellPlugin {
             .add_systems(Update, portfolio::sync)
             .init_resource::<Round>()
             .add_systems(Startup, restore_round)
-            .add_systems(Last, save_round)
             .add_systems(Update, restore_viewpoint)
-            .add_systems(Last, save_viewpoint)
+            .add_systems(Last, (follow_owner, save_round, save_viewpoint).chain())
             .init_resource::<lab::LabState>()
             .init_resource::<inbox::InboxPanel>()
             .init_resource::<journal::JournalPanelState>()
@@ -89,7 +88,8 @@ impl Plugin for ShellPlugin {
                 (
                     hud::sync,
                     hud::sync_prompt,
-                    hud::mission::sync,
+                    // The card lives in the layout `hud::sync` replaces.
+                    hud::mission::sync.after(hud::sync),
                     hud::sync_clock,
                     settings::sync,
                     settings::repaint,
@@ -332,6 +332,7 @@ pub(crate) fn toggle_lab(
 }
 
 const ROUND_KEY: &str = "walk.round.v1";
+const ROUND_OWNER_KEY: &str = "walk.round.owner";
 
 /// Whether the saved viewpoint has been restored once; the save half stays dormant until then
 /// so the boot defaults never overwrite the stored prefs.
@@ -349,7 +350,8 @@ fn restore_viewpoint(
         return;
     }
     ready.0 = true;
-    let prefs = Prefs::parse(&runtime::storage_get(PREFS_KEY));
+    let prefs =
+        Prefs::parse(&runtime::storage_get(PREFS_KEY)).for_owner(runtime::owner().as_deref());
     if let Some(title) = &prefs.role {
         role::set_role(title, &building.0);
     }
@@ -372,7 +374,11 @@ fn save_viewpoint(
     if !ready.0 {
         return;
     }
+    let Some(owner) = runtime::owner() else {
+        return;
+    };
     let prefs = Prefs {
+        owner,
         role: role::assumed_title(),
         floor: Some(active.level),
         room: selection.room.clone(),
@@ -388,6 +394,35 @@ fn restore_round(building: Res<BuildingData>, mut round: ResMut<Round>) {
     if let Some(saved) = Round::restore(&runtime::session_get(ROUND_KEY), &building.0) {
         *round = saved;
     }
+}
+
+/// Drops the assumed role, the round and the wall scope when somebody else's session settles,
+/// so nothing one tenant's player chose is shown to, or saved for, the next.
+fn follow_owner(mut round: ResMut<Round>, mut kept: Local<Option<String>>) {
+    let Some(now) = runtime::owner() else {
+        return;
+    };
+    if kept.as_deref() == Some(now.as_str()) {
+        return;
+    }
+    // On the first settled session only the stored round has an owner to compare:
+    // `restore_viewpoint` checks the role, and a deep link's wall scope is the visitor's own.
+    let before = if let Some(before) = kept.take() {
+        role::clear_role();
+        let mut route = runtime::route_now();
+        // Signing in keeps the scope the link named; leaving a tenant drops it.
+        if !before.is_empty() && route.scope.take().is_some() {
+            runtime::write_route(route);
+        }
+        before
+    } else {
+        runtime::session_get(ROUND_OWNER_KEY)
+    };
+    if handover(&before, Some(&now)) == Handover::Clear {
+        *round = Round::default();
+    }
+    runtime::session_set(ROUND_OWNER_KEY, &now);
+    *kept = Some(now);
 }
 
 fn save_round(round: Res<Round>) {

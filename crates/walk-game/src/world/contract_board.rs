@@ -29,6 +29,8 @@ use crate::ui::render::focus::UiKey;
 use crate::ui::render::widgets::modal::ModalStack;
 
 const HINT: &str = "E  Open Contract 813";
+/// How close to the stand a walk must end to count as a visit.
+const ARRIVAL: f32 = 0.45;
 /// The board's centre above the slab.
 const CENTRE: f32 = 1.33;
 /// Customer home, domain modelling and the engineering team.
@@ -222,7 +224,7 @@ pub(super) fn offer(
 ) {
     let position = avatar.single().ok().map(|pose| pose.translation.xz());
     let forward = (Quat::from_rotation_y(boom.yaw) * Vec3::NEG_Z).xz();
-    let near = active.level == HOME
+    let free = active.level == HOME
         && !boards.is_empty()
         && !capture.blocked
         && stack.top().is_none()
@@ -231,8 +233,8 @@ pub(super) fn offer(
         && prompt.speaking.is_none()
         && prompt.nearby.is_none()
         && (prompt.hint.is_empty() || prompt.station_target.is_some())
-        && position.is_some_and(reads_board)
-        && (!boom.first_person || forward.dot(board_normal()) < -0.5);
+        && position.is_some_and(reads_board);
+    let near = free && (!boom.first_person || forward.dot(board_normal()) < -0.5);
     if visit.near != near {
         visit.near = near;
     }
@@ -242,11 +244,14 @@ pub(super) fn offer(
             prompt.hint = HINT.into();
         }
     }
-    let arrived = visit.approaching && walk.target(active.level).is_none();
-    if arrived {
+    // A cancelled walk also has no target left: only reaching the stand counts, whichever way
+    // a first-person visitor faces.
+    let ended = visit.approaching && walk.target(active.level).is_none();
+    let arrived = ended && position.is_some_and(|at| at.distance(board_stand()) < ARRIVAL);
+    if ended {
         visit.approaching = false;
     }
-    if (visit.open || arrived) && near {
+    if (visit.open && near) || (arrived && free) {
         // The HUD's Demo button owns opening the sample contract.
         if let Some((entity, _)) = keys.iter().find(|(_, key)| key.0 == "hud.demo") {
             commands.trigger(Activate { entity });

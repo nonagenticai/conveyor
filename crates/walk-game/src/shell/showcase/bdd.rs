@@ -424,7 +424,7 @@ impl Board<'_, '_, '_> {
                 Node {
                     position_type: PositionType::Absolute,
                     right: px(if self.compact { 6. } else { -12. }),
-                    bottom: px(25.),
+                    bottom: px(38.),
                     padding: UiRect::axes(px(6.), px(1.)),
                     border: UiRect::all(px(2.5)),
                     border_radius: BorderRadius::all(px(3.)),
