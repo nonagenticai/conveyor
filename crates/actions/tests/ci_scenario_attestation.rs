@@ -1248,6 +1248,10 @@ async fn only_an_admin_changes_the_trusted_repositories() {
         );
         asked.role = role;
         asked.actor_kind = kind.to_owned();
+        // A machine comes in over the engine's own road; every other one is a person's.
+        if kind != "user" {
+            asked.authority = Authority::Internal;
+        }
         asked.precondition = Some(Precondition::Version(version));
         call(pg, seeded, asked).await
     };
@@ -1506,8 +1510,9 @@ async fn the_review_is_shown_as_unchecked_and_no_maker_approves() {
         let refused = call(pg, seeded, request(person, "approvals.decide", input))
             .await
             .expect_err("the maker and the requester cannot approve");
+        let requester = refused.detail.contains("the requester cannot decide");
         assert!(
-            ["card_done_builder_cannot_decide", "requester_cannot_decide"].contains(&refused.code),
+            requester || refused.code == "card_done_builder_cannot_decide",
             "{}: {}",
             refused.code,
             refused.detail

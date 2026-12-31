@@ -327,6 +327,9 @@ pub struct SucceededStep {
     pub output: Option<Value>,
     /// The scenario keys the step declared it verifies.
     pub scenario_keys: Vec<String>,
+    /// The step row's version (`run_step.version`): 1 until `runs.checkpoints_edit` replaces the
+    /// recorded output, so any other value means the output is not what the step wrote.
+    pub version: i64,
     /// The hash of the output the step wrote (`run_step.output_hash`). An edit does not move it.
     pub output_hash: Option<String>,
     /// The executor kind pinned on the step's run, when the run executed under a binding.
@@ -348,7 +351,8 @@ pub async fn succeeded_steps_for_card_tx(
     card_id: Uuid,
 ) -> Result<Vec<SucceededStep>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT s.id AS step_id, s.run_id, s.action, s.output, s.scenario_keys, s.output_hash,
+        "SELECT s.id AS step_id, s.run_id, s.action, s.output, s.scenario_keys, s.version,
+                s.output_hash,
                 r.executor_kind AS run_executor_kind,
                 r.job_binding_id AS run_job_binding_id
            FROM run_step s
