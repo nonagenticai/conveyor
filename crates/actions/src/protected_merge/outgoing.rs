@@ -467,8 +467,11 @@ fn inside(
             if let Some(op) = &op {
                 gateway_document(object, op, class, pointer, on_gateway, out);
             }
-            if class.is_none() {
-                general_document(object, carrier, out);
+            // Only the gateway's own body is closed: its `query` is a search and its `path` a file.
+            // A gateway operation named anywhere else says nothing about the fields beside it.
+            let gateway_body = on_gateway && pointer.is_empty() && class.is_some();
+            if !gateway_body {
+                general_document(object, class.is_some(), carrier, out);
             }
             for (key, child) in object {
                 let key = key.replace('~', "~0").replace('/', "~1");
@@ -512,33 +515,50 @@ fn gateway_document(
     });
 }
 
-/// A document that carries a GraphQL mutation, another HTTP request, or the choice of a general
-/// tool.
-fn general_document(object: &Map<String, Value>, carrier: &[String], out: &mut Vec<Found>) {
-    fn text<'a>(object: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
+/// A document that carries a GraphQL mutation, other HTTP requests, or the choice of a general
+/// tool. `op_is_classed` is whether [`gateway_document`] already judged its `op`.
+///
+/// A name can occur in several spellings, and any of them may be the one the receiver reads, so
+/// every one counts.
+fn general_document(
+    object: &Map<String, Value>,
+    op_is_classed: bool,
+    carrier: &[String],
+    out: &mut Vec<Found>,
+) {
+    /// The text members whose name is `key` in any spelling, each with the name it has.
+    fn texts<'a>(object: &'a Map<String, Value>, key: &str) -> Vec<(&'a str, &'a str)> {
         object
             .iter()
-            .find(|(name, _)| squashed(name) == key)
-            .and_then(|(_, value)| value.as_str())
+            .filter(|(name, _)| squashed(name) == key)
+            .filter_map(|(name, value)| Some((name.as_str(), value.as_str()?)))
+            .collect()
     }
-    let method = text(object, "method").or_else(|| text(object, "httpmethod"));
-    let carried = DOCUMENTS
+    let document = DOCUMENTS
         .iter()
-        .find_map(|key| mutation(text(object, key)?))
-        .or_else(|| {
-            ADDRESSES
-                .iter()
-                .find_map(|key| address(method, text(object, key)?))
-        });
-    if let Some(found) = carried {
+        .flat_map(|key| texts(object, key))
+        .find_map(|(_, text)| mutation(text));
+    if let Some(found) = document {
+        // It names no repository, so nothing else in the document can be judged more strictly.
         out.push(found);
         return;
     }
+    let mut methods: Vec<Option<&str>> = ["method", "httpmethod"]
+        .iter()
+        .flat_map(|key| texts(object, key))
+        .map(|(_, method)| Some(method))
+        .collect();
+    if methods.is_empty() {
+        methods.push(None);
+    }
+    for (_, text) in ADDRESSES.iter().flat_map(|key| texts(object, key)) {
+        out.extend(methods.iter().find_map(|method| address(*method, text)));
+    }
     let mut fields = Vec::new();
-    for key in SELECTORS {
-        let Some(choice) = text(object, key) else {
+    for (name, choice) in SELECTORS.iter().flat_map(|key| texts(object, key)) {
+        if op_is_classed && name == "op" {
             continue;
-        };
+        }
         if fields.is_empty() {
             collect_fields(&Value::Object(object.clone()), &mut fields);
         }
@@ -965,6 +985,95 @@ mod tests {
                 vec![],
                 "{document}"
             );
+        }
+    }
+
+    /// @verify=PROTMERGE.16 — a gateway operation beside it does not hide a document.
+    #[test]
+    fn a_gateway_operation_does_not_hide_a_document() {
+        const MUTATION: &str = "mutation { mergePullRequest(input: {}) { clientMutationId } }";
+        let merge = unpinned("GraphQL mergePullRequest".to_owned(), None);
+        let elsewhere = "https://api.test/graphql";
+        let gateway = "https://coding.test/api/github";
+        for body in [
+            json!({"op": "pulls_get", "query": MUTATION}),
+            json!({"op": " Pulls_Get ", "query": MUTATION}),
+            json!({"op": ["pulls_get"], "query": MUTATION}),
+            json!({"op": "code_search", "repo": "a/b", "graphql": MUTATION}),
+            json!([{"op": "pulls_list"}, {"op": "pulls_get", "query": MUTATION}]),
+            json!({"op": "pulls_get", "input": {"op": "pulls_get", "query": MUTATION}}),
+            json!({"Query": "{ viewer { login } }", "query": MUTATION}),
+            json!({"Query": 1, "query": MUTATION}),
+        ] {
+            let want = vec![merge.clone()];
+            assert_eq!(request("POST", elsewhere, body.clone()), want, "{body}");
+            assert_eq!(in_tool("run", &body), want, "{body}");
+        }
+        // Below the gateway's own body, a document is not the gateway's either.
+        for body in [
+            json!({"op": "pulls_get", "input": {"op": "pulls_get", "query": MUTATION}}),
+            json!({"input": {"op": "pulls_get", "query": MUTATION}}),
+            json!([{"op": "pulls_get", "query": MUTATION}]),
+        ] {
+            let want = vec![merge.clone()];
+            assert_eq!(request("POST", gateway, body.clone()), want, "{body}");
+            assert_eq!(in_tool("github_call", &body), want, "{body}");
+        }
+        // The gateway's own body holds a search text and a file path, and neither is sent on.
+        for body in [
+            json!({"op": "code_search", "repo": "a/b", "query": MUTATION}),
+            json!({"op": "repo_contents", "repo": "a/b", "path": "repos/a/b/pulls/7/merge"}),
+            json!({"op": "issues_comment", "repo": "a/b", "issue_number": 7, "body": MUTATION}),
+        ] {
+            assert_eq!(request("POST", gateway, body.clone()), vec![], "{body}");
+            assert_eq!(in_tool("github_call", &body), vec![], "{body}");
+        }
+    }
+
+    /// @verify=PROTMERGE.15 — every address, method and choice in a document is read.
+    #[test]
+    fn a_gateway_operation_does_not_hide_a_request() {
+        let site = Some("acme/site".to_owned());
+        let route = "/repos/acme/site/pulls/7/merge";
+        for body in [
+            json!({"op": "pulls_get", "method": "PUT", "path": route}),
+            json!({"op": "pulls_get", "url": format!("https://api.github.com{route}")}),
+            json!({"Method": "GET", "method": "PUT", "path": route}),
+            json!({"op": "pulls_get", "action": "merge_pull_request", "repo": "acme/site"}),
+            json!({"op": "pulls_get", "Op": "pulls_merge", "repo": "acme/site", "pull_number": 7}),
+        ] {
+            let found = in_tool("run", &body);
+            assert_eq!(found.len(), 1, "{body}: {found:?}");
+            assert_eq!(found[0].repo, site, "{body}");
+            assert_eq!(found[0].kind, Kind::Unpinned, "{body}");
+        }
+        // One address does not stand in for another.
+        let two = json!({"endpoint": "/repos/acme/other/pulls/1/merge", "url": route});
+        let repos: Vec<_> = in_tool("run", &two)
+            .into_iter()
+            .map(|found| found.repo)
+            .collect();
+        assert_eq!(repos, vec![Some("acme/other".to_owned()), site]);
+
+        // A gateway request that another service carries is judged by its operation alone, so its
+        // merge can still be pinned.
+        let jobs = "https://coding.test/api/jobs";
+        let carried = |op: &str| json!({"input": {"op": op, "repo": "a/b", "pull_number": 7}});
+        let found = request("POST", jobs, carried("pulls_merge"));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].kind, pull(7, "/input"));
+        for (_, ops) in GATEWAY
+            .iter()
+            .filter(|(class, _)| *class == Gateway::Harmless)
+        {
+            for op in *ops {
+                let body = carried(op);
+                assert_eq!(request("POST", jobs, body.clone()), vec![], "{op}");
+                assert_eq!(in_tool("run", &body), vec![], "{op}");
+                let gateway = "https://coding.test/api/github";
+                assert_eq!(request("POST", gateway, body["input"].clone()), vec![]);
+                assert_eq!(in_tool("github_call", &body["input"]), vec![], "{op}");
+            }
         }
     }
 

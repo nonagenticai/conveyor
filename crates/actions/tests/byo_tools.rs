@@ -764,8 +764,11 @@ async fn a_registered_mcp_tool_cannot_merge_a_protected_change() {
     };
     let plain = |repo: &str| json!({"owner": "acme", "repo": repo, "pull_number": 7});
     let gateway = |op: &str| json!({"op": op, "repo": "acme/site", "pull_number": 7});
+    const MUTATION: &str = "mutation { mergePullRequest(input: {}) { clientMutationId } }";
+    let document = |op: &str| json!({"op": op, "repo": "acme/site", "query": MUTATION});
 
     for (tool, input, name) in [
+        ("run_query", document("pulls_get"), "mergePullRequest"),
         ("merge_pull_request", plain("site"), "merge_pull_request"),
         (
             "merge_pull_request",
@@ -792,6 +795,7 @@ async fn a_registered_mcp_tool_cannot_merge_a_protected_change() {
         ("merge_pull_request", plain("other")),
         ("merge_contacts", json!({"ids": [1, 2]})),
         ("github_call", gateway("pulls_get")),
+        ("github_call", document("code_search")),
     ] {
         let (status, called) = call(tool, input.clone()).await;
         assert_eq!(status, 200, "{tool}: {called}");

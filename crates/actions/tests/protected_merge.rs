@@ -795,6 +795,13 @@ async fn a_merge_without_a_checked_head_is_refused_by_name() {
             graphql("mergePullRequest"),
             "mergePullRequest",
         ),
+        // Naming a gateway operation does not make it a request of the gateway.
+        (
+            "POST",
+            "/graphql",
+            json!({"op": "pulls_get", "query": graphql("mergePullRequest")["query"]}),
+            "mergePullRequest",
+        ),
         (
             "POST",
             "/repos/acme/site/merges",
@@ -831,6 +838,11 @@ async fn a_merge_without_a_checked_head_is_refused_by_name() {
     for (method, path, input) in [
         ("GET", "/repos/acme/site/pulls/7", json!({})),
         ("POST", GATEWAY, op("pulls_get", SITE)),
+        (
+            "POST",
+            GATEWAY,
+            json!({"op": "code_search", "repo": SITE, "query": graphql("mergePullRequest")["query"]}),
+        ),
         ("POST", GATEWAY, op("pulls_merge_queue_dequeue", SITE)),
         (
             "POST",
