@@ -335,11 +335,61 @@ async fn an_agent_account_is_not_the_distinct_approver() {
     assert_eq!(deciders, vec![person]);
 }
 
+/// conveyor#4616: an account on the agent-operated registration is not the distinct approver,
+/// although its row says `human` and it is the older member.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_operated_account_is_not_the_distinct_approver() {
+    let db = common::TestDb::fresh().await;
+    let f = fixture_with_members(&db, "retire-operated", false).await;
+    let tenant = TenantId::from_uuid(f.tenant).expect("tenant id");
+    let seeded = card(
+        &db,
+        &f,
+        "Seeded card",
+        json!({"seed_name": "Seeded card"}),
+        None,
+    )
+    .await;
+    let operated = conveyor_store::approval::agent_operated_account_ids()
+        .expect("the registration parses")
+        .into_iter()
+        .min()
+        .expect("the registration names an account");
+    member_as(&db, f.tenant, operated, "Operated by an agent", "human").await;
+    let error = run(&db.super_pool, tenant, "conveyor")
+        .await
+        .expect_err("an agent-operated account is not a second person");
+    assert!(
+        matches!(error, RetireError::NoDistinctApprover(_)),
+        "{error}"
+    );
+
+    let person = member(&db, f.tenant, "A person", "human").await;
+    let report = run(&db.super_pool, tenant, "conveyor")
+        .await
+        .expect("a person decides");
+    assert_eq!(report.archived, 1);
+    assert!(archived(&db, seeded).await.1, "the card is archived");
+    let deciders: Vec<Uuid> =
+        sqlx::query_scalar("SELECT approver_id FROM approval_decision WHERE tenant_id = $1")
+            .bind(f.tenant)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("read the deciders");
+    assert_eq!(deciders, vec![person]);
+}
+
 /// An admin of `tenant` whose account is registered as `kind`.
 async fn member(db: &common::TestDb, tenant: Uuid, name: &str, kind: &str) -> Uuid {
+    member_as(db, tenant, Uuid::now_v7(), name, kind).await
+}
+
+/// [`member`] with a given account id.
+async fn member_as(db: &common::TestDb, tenant: Uuid, id: Uuid, name: &str, kind: &str) -> Uuid {
     let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO app_user (display_name, kind) VALUES ($1, $2) RETURNING id",
+        "INSERT INTO app_user (id, display_name, kind) VALUES ($1, $2, $3) RETURNING id",
     )
+    .bind(id)
     .bind(name)
     .bind(kind)
     .fetch_one(&db.super_pool)

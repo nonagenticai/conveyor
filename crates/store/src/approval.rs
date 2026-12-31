@@ -1712,6 +1712,12 @@ pub fn account_id_is_agent_operated(user_id: Uuid) -> Result<bool, String> {
     Ok(agent_operated_accounts()?.contains(&user_id))
 }
 
+/// The ids registered as operated by AI agents or automated tests, for a query that selects a
+/// person. A malformed registration file fails closed, as above.
+pub fn agent_operated_account_ids() -> Result<Vec<Uuid>, String> {
+    Ok(agent_operated_accounts()?.iter().copied().collect())
+}
+
 /// Refuse a `closure` gate whose `meta` does not name the closure asset it authorises.
 fn refuse_closure_gate_without_asset(gate: &str, meta: &Value) -> Result<(), ApprovalStoreError> {
     let named = meta

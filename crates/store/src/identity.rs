@@ -231,7 +231,8 @@ pub async fn actor_capability_agents_tx(
 }
 
 /// The first active person in `tenant` other than `excluded` — the distinct approver §5.4
-/// requires. An account registered as an agent or service is not a person. `None` means the
+/// requires. An account registered as an agent or service, or on the agent-operated
+/// registration, is not a person (the rule of `approval::account_is_person_tx`). `None` means the
 /// tenant has no second person, and the caller must report that rather than relaxing the
 /// exclusion (ledger v1-w4b-4).
 pub async fn tenant_actor_excluding(
@@ -239,18 +240,21 @@ pub async fn tenant_actor_excluding(
     tenant: TenantId,
     excluded: Uuid,
 ) -> Result<Option<Uuid>, sqlx::Error> {
+    let agent_operated =
+        crate::approval::agent_operated_account_ids().map_err(sqlx::Error::Protocol)?;
     let mut tx = begin_scoped(pool, tenant).await?;
     let id: Option<Uuid> = sqlx::query_scalar(
         "SELECT m.user_id
            FROM membership m
            JOIN app_user u ON u.id = m.user_id
           WHERE m.tenant_id = $1 AND m.user_id <> $2 AND u.status = 'active'
-            AND u.kind = 'human'
+            AND u.kind = 'human' AND m.user_id <> ALL($3)
           ORDER BY (m.role = 'admin') DESC, m.created_at, m.id
           LIMIT 1",
     )
     .bind(tenant.as_uuid())
     .bind(excluded)
+    .bind(agent_operated)
     .fetch_optional(&mut *tx)
     .await?;
     tx.commit().await?;
