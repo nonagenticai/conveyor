@@ -2051,7 +2051,23 @@ fn one_value_projects_three_identical_hashes() {
             "MCP tool hash for {}",
             spec.name
         );
-        assert_eq!(tool["inputSchema"], spec.input_schema());
+        assert_eq!(
+            tool["inputSchema"],
+            conveyor_actions::mcp::tool_input_schema(spec)
+        );
+        // The tool adds one argument to the action's own schema, and only where an approval is
+        // bound to a target (@verify=DECIDE.13).
+        let mut own = tool["inputSchema"].clone();
+        let named = own["properties"]
+            .as_object_mut()
+            .and_then(|properties| properties.remove("_approval_id"));
+        assert_eq!(
+            named.is_some(),
+            spec.approval_target.is_some(),
+            "{}",
+            spec.name
+        );
+        assert_eq!(own, spec.input_schema(), "{}", spec.name);
         assert_eq!(
             tool["outputSchema"],
             conveyor_actions::mcp::tool_output_schema(&spec.output_schema()),

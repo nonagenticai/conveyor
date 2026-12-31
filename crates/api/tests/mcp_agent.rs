@@ -7,7 +7,8 @@
 //!    `_meta.operation` on each tool definition — the key the agent's importer names an
 //!    operation from (`mcp_import.rs:199-211`), so a tool without it is invisible to `agent`.
 //! 2. **One task end to end.** Create a project, read its progress, pose an approval with a
-//!    description, decide it as the agent, be refused the close — with `decided_by_kind='agent'`
+//!    description, decide it as the agent, be refused the close, and carry
+//!    out the close a person approved — with `decided_by_kind='agent'`
 //!    recorded in SQL and the description persisted in `approval.meta`.
 //!
 //! Claim boundary: this file proves the CONVEYOR side. It does not run the `agent` app (its
@@ -273,6 +274,39 @@ async fn scopes_are_the_agent_allowlist_and_admin_and_viewer_bracket_it() {
     dev.shutdown().await;
 }
 
+/// An approval that a person decided. This server authenticates licences only, so the person's
+/// own decision is written here instead of being taken in the web interface.
+async fn approved_by_a_person(
+    pg: &support::Pg,
+    tenant: Uuid,
+    person: Uuid,
+    gate: &str,
+    target: &str,
+) -> Uuid {
+    let approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, $2, 'gate', 'approved', 1, $3) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(gate)
+    .bind(json!({"target": target}))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the approval");
+    sqlx::query(
+        "INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, decided_by_kind)
+         VALUES ($1, $2, $3, 'approve', 'human')",
+    )
+    .bind(tenant)
+    .bind(approval)
+    .bind(person)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the person's decision");
+    approval
+}
+
 /// @verify=AGENTDECIDE.1 — two agent-kind licence principals, provisioned by the sanctioned
 /// `machine-principal ensure --kind agent` path, decide a gate over /mcp: the decision records
 /// `decided_by_kind='agent'` with the decider's licence principal, and the requester's own
@@ -498,7 +532,7 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
         )
         .await;
     assert_eq!(refused["isError"], true, "{refused}");
-    // A call over `/mcp` names no approval, so the gate asks for one.
+    // The call names no approval, so the gate asks for one.
     assert_eq!(
         refused["structuredContent"]["type"], "approval_required",
         "{refused}"
@@ -507,6 +541,71 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
         .call("projects_get", json!({"id": project_id}), None)
         .await;
     assert_ne!(
+        after["structuredContent"]["output"]["project"]["status"], "closed",
+        "{after}"
+    );
+
+    // 6. A person approves, and the agent carries it out by naming that approval
+    // (@verify=DECIDE.13). An approval for another project or another action does not count.
+    let other = Uuid::now_v7();
+    for (gate, target, code) in [
+        (
+            "projects.close",
+            format!("project/{other}/close"),
+            "approval_wrong_target",
+        ),
+        (
+            "projects.delete",
+            format!("project/{project_id}/close"),
+            "approval_wrong_action",
+        ),
+    ] {
+        let named =
+            approved_by_a_person(&pg, seeded.tenant_id, seeded.user_id, gate, &target).await;
+        let refused = mcp
+            .call(
+                "projects_close",
+                json!({"id": project_id, "_approval_id": named}),
+                None,
+            )
+            .await;
+        assert_eq!(
+            refused["structuredContent"]["type"], code,
+            "{gate} {target}: {refused}"
+        );
+    }
+    let malformed = mcp
+        .call(
+            "projects_close",
+            json!({"id": project_id, "_approval_id": "the approval"}),
+            None,
+        )
+        .await;
+    assert_eq!(malformed["isError"], true, "{malformed}");
+    assert_eq!(
+        malformed["structuredContent"]["errors"][0]["field"], "_approval_id",
+        "{malformed}"
+    );
+    let approved = approved_by_a_person(
+        &pg,
+        seeded.tenant_id,
+        seeded.user_id,
+        "projects.close",
+        &format!("project/{project_id}/close"),
+    )
+    .await;
+    let closed = mcp
+        .call(
+            "projects_close",
+            json!({"id": project_id, "reason": "the task is done", "_approval_id": approved}),
+            None,
+        )
+        .await;
+    assert_eq!(closed["isError"], false, "{closed}");
+    let after = mcp
+        .call("projects_get", json!({"id": project_id}), None)
+        .await;
+    assert_eq!(
         after["structuredContent"]["output"]["project"]["status"], "closed",
         "{after}"
     );

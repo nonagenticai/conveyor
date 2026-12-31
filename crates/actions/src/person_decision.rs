@@ -296,13 +296,15 @@ async fn closed_over_mcp(
         }
         // The handler asks for the closure approval of every project that has a closure gate or a
         // programme. For the remaining ones a policy waiver would let a person's session close
-        // the project with nobody's approval. A machine does not get that waiver.
+        // the project with nobody's approval, so the call has to name one that persons decided. A
+        // machine does not get that waiver.
         "projects.close" if matches!(request.authority, Authority::Surface(_)) => {
             let Some(project) = id("id") else {
                 return Ok(false);
             };
             let mut tx = scoped(pool, tenant).await?;
-            let closed = closes_without_approval_tx(&mut tx, tenant, project).await;
+            let closed =
+                closes_without_approval_tx(&mut tx, tenant, project, request.approval_id).await;
             let _ = tx.rollback().await;
             closed
         }
@@ -373,10 +375,17 @@ async fn reserved_agenda_item_tx(
     }
 }
 
+/// The target a `projects.close` approval names, as the action itself computes it.
+fn close_target(project_id: Uuid) -> Option<String> {
+    let spec = crate::registry::registry().get("projects.close")?;
+    (spec.approval_target?.compute)(&serde_json::json!({ "id": project_id })).ok()
+}
+
 async fn closes_without_approval_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
+    approval_id: Option<Uuid>,
 ) -> Result<bool, ActionError> {
     if !store::approval_policy::waives(&mut *conn, tenant, "projects.close")
         .await
@@ -391,6 +400,21 @@ async fn closes_without_approval_tx(
         return Ok(false);
     };
     if project.programme_id.is_some() {
+        return Ok(false);
+    }
+    // Under the waiver the gate reads no approval, so a named one is judged here. The handler
+    // still refuses one that is older than the project's last reopening or scope baseline.
+    if let Some(approval_id) = approval_id
+        && let Some(record) = store::approval::get_approval_tx(&mut *conn, tenant, approval_id)
+            .await
+            .map_err(|error| internal(error, "read the named approval"))?
+        && record.approval.gate == "projects.close"
+        && record.approval.status == conveyor_domain::ApprovalStatus::Approved
+        && record.meta.get("target").and_then(Value::as_str) == close_target(project_id).as_deref()
+        && store::approval::approved_by_persons_tx(&mut *conn, tenant, approval_id)
+            .await
+            .map_err(|error| internal(error, "read who approved"))?
+    {
         return Ok(false);
     }
     let since = crate::programme::reopened_at(&project);

@@ -110,6 +110,60 @@ pub fn tool_output_schema(output: &Value) -> Value {
     schema
 }
 
+/// The reserved argument that names an approved approval, beside `_version`.
+///
+/// It is `approval_id` of the HTTP invocation body: a property of the call, taken out before the
+/// input is validated. The gate and the handler judge it exactly as they do over HTTP.
+pub const APPROVAL_ARGUMENT: &str = "_approval_id";
+
+/// Take [`APPROVAL_ARGUMENT`] out of a tool call's arguments. A value that is not a uuid is refused
+/// rather than dropped: the caller meant to name an approval.
+fn take_approval_id(arguments: &mut Value) -> Result<Option<uuid::Uuid>, ActionError> {
+    let Some(raw) = arguments
+        .as_object_mut()
+        .and_then(|object| object.remove(APPROVAL_ARGUMENT))
+    else {
+        return Ok(None);
+    };
+    if raw.is_null() {
+        return Ok(None);
+    }
+    raw.as_str()
+        .and_then(|text| uuid::Uuid::parse_str(text).ok())
+        .map(Some)
+        .ok_or_else(|| {
+            ActionError::invalid_input(vec![crate::spec::FieldError {
+                field: APPROVAL_ARGUMENT.to_owned(),
+                code: "invalid_uuid".to_owned(),
+                detail: "_approval_id must be the uuid of an approved approval".to_owned(),
+            }])
+        })
+}
+
+/// The input schema a tool serves: the action's own, plus [`APPROVAL_ARGUMENT`] on an action that
+/// is approved per target.
+pub fn tool_input_schema(spec: &ActionSpec) -> Value {
+    let mut schema = spec.input_schema();
+    if spec.approval_target.is_some()
+        && let Some(object) = schema.as_object_mut()
+        && let Some(properties) = object
+            .entry("properties")
+            .or_insert_with(|| json!({}))
+            .as_object_mut()
+    {
+        properties.insert(
+            APPROVAL_ARGUMENT.to_owned(),
+            json!({
+                "type": "string",
+                "format": "uuid",
+                "description": "The approved approval that authorises this call. It must have been \
+                                opened for this action and this target.",
+            }),
+        );
+    }
+    schema
+}
+
 /// One MCP tool, projected from an [`ActionSpec`] (the same value the OpenAPI operation is
 /// built from).
 pub fn tool_json(spec: &ActionSpec) -> Value {
@@ -122,7 +176,7 @@ pub fn tool_json(spec: &ActionSpec) -> Value {
             spec.kind.as_str(),
             spec.effect.as_str()
         ),
-        "inputSchema": spec.input_schema(),
+        "inputSchema": tool_input_schema(spec),
         "outputSchema": tool_output_schema(&output),
         "annotations": {
             "readOnlyHint": spec.effect.as_str() == "read",
@@ -377,17 +431,21 @@ impl ServerHandler for McpServer {
             ));
         }
 
-        let input = request
+        let mut input = request
             .arguments
             .map(Value::Object)
             .unwrap_or_else(|| json!({}));
+        let (approval_id, malformed) = match take_approval_id(&mut input) {
+            Ok(approval_id) => (approval_id, None),
+            Err(error) => (None, Some(error)),
+        };
         let invoke_request = InvokeRequest {
             credential_alias: None,
             action: action_name,
             input,
             precondition: None,
             idempotency_key: idempotency_key_of(&context),
-            approval_id: None,
+            approval_id,
             actor_id: session.principal.user_id.as_uuid(),
             actor_kind: session.principal.kind.as_actor_kind().to_owned(),
             role: session.role,
@@ -415,17 +473,20 @@ impl ServerHandler for McpServer {
             }),
         };
 
-        let (status, body) =
-            match invoke(&self.deps.pool, registry(), session.tenant, invoke_request).await {
-                Ok(outcome) => (outcome.status, outcome.body),
-                Err(error) => {
-                    let instance = route_path.clone();
-                    (
-                        error.status,
-                        error.problem(Some(&instance), request_id_of(&context).as_deref()),
-                    )
-                }
-            };
+        let outcome = match malformed {
+            Some(error) => Err(error),
+            None => invoke(&self.deps.pool, registry(), session.tenant, invoke_request).await,
+        };
+        let (status, body) = match outcome {
+            Ok(outcome) => (outcome.status, outcome.body),
+            Err(error) => {
+                let instance = route_path.clone();
+                (
+                    error.status,
+                    error.problem(Some(&instance), request_id_of(&context).as_deref()),
+                )
+            }
+        };
         let text = serde_json::to_string(&body).unwrap_or_default();
         // S06c: a task-capable action's successful call is the task's START. The task id is
         // the run the action created; a failed call stays an ordinary error result, so the
@@ -519,17 +580,24 @@ pub async fn mcp_tool_body(
     pool: &PgPool,
     spec: &ActionSpec,
     session: &Session,
-    arguments: Value,
+    mut arguments: Value,
     request_id: Option<String>,
     app_key: String,
 ) -> (u16, Value) {
+    let approval_id = match take_approval_id(&mut arguments) {
+        Ok(approval_id) => approval_id,
+        Err(error) => {
+            let instance = spec.route_path();
+            return (error.status, error.problem(Some(&instance), None));
+        }
+    };
     let request = InvokeRequest {
         credential_alias: None,
         action: spec.name.to_string(),
         input: arguments,
         precondition: None,
         idempotency_key: None,
-        approval_id: None,
+        approval_id,
         actor_id: session.principal.user_id.as_uuid(),
         actor_kind: session.principal.kind.as_actor_kind().to_owned(),
         role: session.role,
