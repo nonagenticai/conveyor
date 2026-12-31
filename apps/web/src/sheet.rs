@@ -879,6 +879,7 @@ pub fn ActionSheet(
                         <summary>"JSON fallback"</summary>
                         <textarea
                             class="mono"
+                            aria-label="Request JSON"
                             prop:value=move || fallback_text.get()
                             on:input=move |event| {
                                 use_fallback.set(true);

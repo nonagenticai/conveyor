@@ -52,7 +52,8 @@ async function projectTypes(request: APIRequestContext): Promise<ProjectType[]> 
 async function visibleFieldNames(sheet: Locator): Promise<string[]> {
   return sheet.locator("input, select, textarea").evaluateAll((controls) =>
     controls
-      .filter((control) => (control as HTMLElement).offsetParent !== null)
+      // Not `offsetParent`: a control in a closed <details> keeps one although nobody sees it.
+      .filter((control) => control.checkVisibility())
       .map((control) => {
         const field = control as HTMLInputElement;
         const label = field.labels?.[0]?.querySelector(".label") ?? field.labels?.[0];

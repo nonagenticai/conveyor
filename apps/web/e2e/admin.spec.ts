@@ -222,8 +222,9 @@ test("the console finds an action and invokes it through its schema sheet", asyn
   page,
   request,
 }) => {
+  const programmeName = `e2e console ${Date.now()}`;
   const programme = await invoke<{ id: string }>(request, "programmes.create", {
-    name: `e2e console ${Date.now()}`,
+    name: programmeName,
   });
 
   await page.goto("/settings/admin");
@@ -237,15 +238,15 @@ test("the console finds an action and invokes it through its schema sheet", asyn
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("heading", { name: "benefits.list" })).toBeVisible();
   // The typed form is the action's describe schema, not a free-form JSON box: the required
-  // `programme_id` renders as a labelled field, and the value it collects is what is invoked.
-  const programmeField = sheet
-    .locator("label.form-row")
-    .filter({ hasText: /programme/i })
-    .locator("input");
-  await expect(programmeField).toBeVisible();
-  await programmeField.fill(programme.id);
+  // `programme_id` renders as a choice of programme names (#4711), and its id is what is sent.
+  const programmeField = sheet.getByRole("combobox", { name: /programme/i });
+  await expect(programmeField).toBeEnabled({ timeout: 20_000 });
+  await programmeField.selectOption({ label: programmeName });
 
+  const sent = page.waitForRequest((call) => call.url().includes("/benefits.list/invocations"));
   await sheet.getByRole("button", { name: "Invoke" }).click();
+  const body = (await sent).postDataJSON() as { input: Record<string, unknown> };
+  expect(body.input.programme_id).toBe(programme.id);
   await expect(page.locator(".palette-result").last()).toContainText("ok");
   await expect(page.locator(".problem")).toHaveCount(0);
 });
