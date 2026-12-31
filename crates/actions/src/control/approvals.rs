@@ -351,7 +351,7 @@ async fn approvals_decide(
                             ActionError::internal()
                         })?;
                     }
-                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id).await?;
+                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id, None).await?;
                 }
                 _ => {}
             }
@@ -459,7 +459,7 @@ async fn approvals_decide(
                     }
                 }
                 ApprovalStatus::Rejected => {
-                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id).await?;
+                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id, None).await?;
                 }
                 _ => {}
             }
@@ -483,7 +483,9 @@ async fn approvals_decide(
                     }
                 }
                 ApprovalStatus::Rejected => {
-                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id).await?;
+                    let class = crate::executor::rework::rejection_class(&approval.gate);
+                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id, Some(class))
+                        .await?;
                 }
                 _ => {}
             }
@@ -501,7 +503,7 @@ async fn approvals_decide(
                     settle_run(&mut *tx, ctx.tenant, run_id, RunStatus::Running).await?;
                 }
                 ApprovalStatus::Rejected => {
-                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id).await?;
+                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id, None).await?;
                 }
                 _ => {}
             }
@@ -2548,6 +2550,30 @@ async fn settle_run(
     }
 }
 
+/// Cancel a delivery run with the class that says what was rejected, and queue the handler that
+/// has it reworked or tells the coach. `Ok(false)` as in [`settle_run`].
+async fn cancel_with_class(
+    conn: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    run_id: Uuid,
+    class: &str,
+) -> Result<bool, ActionError> {
+    match store::run::cancel_run_tx(&mut *conn, tenant, run_id, class).await {
+        Ok(Some(_)) => {}
+        Ok(None) | Err(store::RunStoreError::Illegal(_) | store::RunStoreError::RunAbandoned) => {
+            return Ok(false);
+        }
+        Err(error) => {
+            tracing::error!(%error, "cancel the run behind a rejected delivery gate");
+            return Err(ActionError::internal());
+        }
+    }
+    store::run::enqueue_run_failed_trigger_tx(conn, tenant, run_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.decide"))?;
+    Ok(true)
+}
+
 /// A rejection withdraws the run: the gate was its only blocker and the domain has no
 /// `waiting_approval → failed` edge, so the run is cancelled and announced on its own topic.
 ///
@@ -2560,8 +2586,13 @@ async fn cancel_run_for_rejection(
     ctx: &HandlerCtx,
     run_id: Uuid,
     approval_id: Uuid,
+    class: Option<&str>,
 ) -> Result<(), ActionError> {
-    if settle_run(conn, ctx.tenant, run_id, RunStatus::Cancelled).await? {
+    let cancelled = match class {
+        Some(class) => cancel_with_class(conn, ctx.tenant, run_id, class).await?,
+        None => settle_run(conn, ctx.tenant, run_id, RunStatus::Cancelled).await?,
+    };
+    if cancelled {
         emit_run_event(
             conn,
             ctx,

@@ -134,7 +134,7 @@ use crate::registry::registry;
 use crate::sources::IntegrationSources;
 use crate::spec::{Effect, admitted_by};
 
-use super::{ExecutorFailure, RunExecutor, RunRequest, finish_failed, finish_succeeded};
+use super::{ExecutorFailure, RunExecutor, RunRequest, finish_failed, finish_succeeded, rework};
 
 #[path = "authoring.rs"]
 pub(super) mod authoring;
@@ -311,6 +311,8 @@ struct Prepared<'a> {
     agent_id: Option<Uuid>,
     spec: WorkPackageSpecRecord,
     steps: BTreeMap<i32, RunStepRow>,
+    /// The run takes the agent's change back instead of delivering one.
+    undo: bool,
 }
 
 /// Prepare, let the agent write when the release asks for it, then run the chain. The three are
@@ -323,7 +325,12 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         agent_id,
         spec,
         mut steps,
+        undo,
     } = Box::pin(prepare(request)).await?;
+    if undo {
+        Box::pin(authoring::undo(&ctx, &anatomy, agent_id, &steps)).await?;
+        return finish_delivered(&ctx).await;
+    }
     let mut written = None;
     if authoring::requested(&anatomy) {
         match authoring::author(&ctx, &anatomy, agent_id, &spec, &steps).await? {
@@ -618,6 +625,25 @@ async fn prepare(request: RunRequest<'_>) -> Result<Prepared<'_>, Stop> {
         profile: None,
     };
 
+    // Anything but a plain yes or no could start the opposite of what was meant.
+    let undo = match run_record.inputs.pointer("/delivery/undo") {
+        None | Some(Value::Bool(false)) => false,
+        Some(Value::Bool(true)) => true,
+        Some(other) => {
+            let detail = format!("inputs.delivery.undo must be true or false, not {other}");
+            return Err(refuse_run(
+                pool,
+                tenant,
+                app_key,
+                run_id,
+                None,
+                "delivery_input_invalid",
+                &detail,
+            )
+            .await);
+        }
+    };
+
     let steps = load_steps(pool, tenant, run_id).await?;
     if let Some(row) = steps.values().find(|row| row.status == "failed") {
         let detail = row
@@ -642,6 +668,7 @@ async fn prepare(request: RunRequest<'_>) -> Result<Prepared<'_>, Stop> {
         agent_id: binding.capability_agent_id,
         spec,
         steps,
+        undo,
     })
 }
 
@@ -1109,7 +1136,28 @@ async fn chain(
                     // recorded). Adopt that open pull request instead of failing; refuse only
                     // when none matches the head, base and head sha.
                     match adopt_open_pull(&ctx, &workspace_commit).await? {
-                        Some(adopted) => adopted,
+                        Some(adopted) => {
+                            // It was opened for an earlier version of the agent's change, so its
+                            // text says what that version showed.
+                            if written.is_some() {
+                                let input = json!({
+                                    "op": "pulls_update",
+                                    "repo": ctx.repo,
+                                    "pull_number": pull_number(&adopted),
+                                    "body": ctx.body,
+                                });
+                                let key = format!("{}:body", step_key(&ctx, STEP_PULL_REQUEST));
+                                step_action(
+                                    &ctx,
+                                    STEP_PULL_REQUEST,
+                                    "github.pulls_update",
+                                    input,
+                                    Some(key),
+                                )
+                                .await?;
+                            }
+                            adopted
+                        }
                         None => {
                             let detail =
                                 format!("github.pulls_create: {}: {}", error.code, error.detail);
@@ -1366,6 +1414,11 @@ async fn chain(
         finish_step(&ctx, STEP_RECEIPT, "succeeded", &receipt).await?;
     }
 
+    finish_delivered(&ctx).await
+}
+
+/// End the run as succeeded.
+async fn finish_delivered(ctx: &Delivery<'_>) -> Result<(), Stop> {
     let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
         .await
         .map_err(db)?;
@@ -1853,27 +1906,36 @@ async fn adopt_open_pull(
             .await
             .map_err(db)?;
     tx.commit().await.map_err(db)?;
-    Ok(pulls
+    let (at_commit, elsewhere): (Vec<_>, Vec<_>) = pulls
         .into_iter()
-        .find(|pull| {
+        .filter(|pull| {
             pull.state == "open"
                 && !pull.merged
                 && pull.head_ref == ctx.lane
                 && pull.base_ref == ctx.base
-                && pull.head_sha.eq_ignore_ascii_case(workspace_commit)
         })
-        .map(|pull| {
-            json!({
-                "number": pull.number,
-                "html_url": pull.html_url,
-                "url": pull.html_url,
-                "state": pull.state,
-                "merged": pull.merged,
-                "head": {"sha": pull.head_sha, "ref": pull.head_ref},
-                "base": {"ref": pull.base_ref},
-                "adopted": true,
-            })
-        }))
+        .partition(|pull| pull.head_sha.eq_ignore_ascii_case(workspace_commit));
+    // The agent pushed moments ago; GitHub's list may still show the pull request's earlier head.
+    if at_commit.is_empty()
+        && !elsewhere.is_empty()
+        && ctx.offset > 0
+        && authoring::lane_is_at(ctx, STEP_PULL_REQUEST, workspace_commit).await?
+    {
+        let detail = format!("GitHub does not show {workspace_commit} on the pull request yet");
+        return Err(defer_step(ctx, STEP_PULL_REQUEST, detail).await);
+    }
+    Ok(at_commit.into_iter().next().map(|pull| {
+        json!({
+            "number": pull.number,
+            "html_url": pull.html_url,
+            "url": pull.html_url,
+            "state": pull.state,
+            "merged": pull.merged,
+            "head": {"sha": pull.head_sha, "ref": pull.head_ref},
+            "base": {"ref": pull.base_ref},
+            "adopted": true,
+        })
+    }))
 }
 
 /// Read CI again at the pull request head just before the merge.
@@ -1922,7 +1984,7 @@ async fn recheck_ci_at_merge(
                 .await);
             }
             HeadChecks::Red(names) => (
-                "delivery_ci_red",
+                rework::CI_RED,
                 format!("the GitHub checks at {sha} failed before the merge: {names}"),
             ),
             HeadChecks::Absent(names) => {
@@ -2054,7 +2116,7 @@ async fn green_check(
                 .await);
             }
             HeadChecks::Red(names) => (
-                "delivery_ci_red",
+                rework::CI_RED,
                 format!("the GitHub checks at {sha} failed: {names}"),
             ),
             HeadChecks::Absent(names) if !seen_absent => {

@@ -19,6 +19,7 @@ pub mod evidence_bridge;
 pub mod internal_agent;
 pub mod procedure;
 mod resume;
+pub(crate) mod rework;
 
 pub use resume::resume_run;
 
@@ -218,10 +219,10 @@ pub(crate) async fn finish_failed(
     )
     .await
     .map_err(|error| ExecutorFailure::retryable(error.detail))?;
-    if let Err(error) = store::run::enqueue_run_failed_trigger_tx(&mut *conn, tenant, run_id).await
-    {
-        tracing::warn!(%error, run = %run_id, "run.execute: enqueue the err.card trigger");
-    }
+    // Part of the finish: a run may not end failed while nobody is told.
+    store::run::enqueue_run_failed_trigger_tx(&mut *conn, tenant, run_id)
+        .await
+        .map_err(|error| ExecutorFailure::retryable(format!("enqueue err.card: {error}")))?;
     // S7.2 (CD-5.3): a failed run that answers a board question writes its failure answer into
     // the asking conversation in the same finish transaction, so a pre-dispatch refusal leaves
     // no question hanging silently. Missing or malformed links are a quiet no-op.

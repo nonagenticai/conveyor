@@ -28,6 +28,44 @@ const PRIVATE: [&str; 11] = [
     "apikey",
 ];
 
+/// The words with a hyphen that a reason uses. Another one is as likely the name of a machine.
+const HYPHENATED: [&str; 12] = [
+    "fast-forward",
+    "non-fast-forward",
+    "read-only",
+    "up-to-date",
+    "pre-receive",
+    "sign-off",
+    "signed-off",
+    "non-empty",
+    "rate-limited",
+    "two-factor",
+    "re-run",
+    "force-push",
+];
+/// After one of these a machine is named.
+const NAMES_NEXT: [&str; 15] = [
+    "host", "hostname", "server", "node", "machine", "proxy", "upstream", "peer", "reach",
+    "resolve", "contact", "lookup", "dial", "endpoint", "domain",
+];
+/// After one of these, "to", "with", "from" or "by" names a machine.
+const JOINS: [&str; 8] = [
+    "connect",
+    "connected",
+    "connecting",
+    "connection",
+    "tunnel",
+    "route",
+    "request",
+    "refused",
+];
+/// The words that may follow without being a name.
+const NO_NAME: [&str; 26] = [
+    "the", "a", "an", "is", "was", "are", "has", "had", "did", "does", "to", "not", "in", "on",
+    "of", "for", "and", "or", "error", "github", "cannot", "could", "returned", "answered",
+    "closed", "timed",
+];
+
 /// The refusal's code: lower-case words joined by `_`, or nothing.
 pub(crate) fn code(body: &[u8]) -> Option<String> {
     let body: Value = serde_json::from_slice(body).ok()?;
@@ -63,8 +101,24 @@ fn clean(message: &str) -> Option<String> {
         return None;
     }
     let mut reason = String::new();
+    // The two words before, to see whether the next one names a machine.
+    let (mut last, mut before) = (String::new(), String::new());
     for word in message.lines().next()?.split_whitespace() {
-        let word = if is_prose(word) { word } else { "[…]" };
+        let bare = core(word).to_lowercase();
+        let joined = matches!(last.as_str(), "to" | "with" | "from" | "by");
+        let named = NAMES_NEXT.contains(&last.as_str())
+            || (joined
+                && (JOINS.contains(&before.as_str()) || NAMES_NEXT.contains(&before.as_str())));
+        let hidden = named && !NO_NAME.contains(&bare.as_str());
+        // An article keeps the place: "reach the runner" names a machine as "reach runner" does.
+        if !matches!(bare.as_str(), "the" | "a" | "an") {
+            before = std::mem::replace(&mut last, bare);
+        }
+        let word = if is_prose(word) && !hidden {
+            word
+        } else {
+            "[…]"
+        };
         if reason.chars().count() + word.chars().count() + 1 > MAX_REASON {
             break;
         }
@@ -80,15 +134,20 @@ fn clean(message: &str) -> Option<String> {
     reason.chars().any(char::is_alphabetic).then_some(reason)
 }
 
+fn core(word: &str) -> &str {
+    word.trim_matches(['.', ',', ';', ':', '(', ')', '"', '\'', '`', '!', '?'])
+}
+
 /// A word of letters, or a short number, with the punctuation of a sentence around it. Addresses,
 /// paths, identifiers and keys mix letters with digits or signs and are none of these.
 fn is_prose(word: &str) -> bool {
-    let core = word.trim_matches(['.', ',', ';', ':', '(', ')', '"', '\'', '`', '!', '?']);
+    let core = core(word);
     let letters = core
         .chars()
         .all(|c| c.is_ascii_alphabetic() || matches!(c, '-' | '\''));
+    let hyphens = !core.contains('-') || HYPHENATED.contains(&core.to_lowercase().as_str());
     let number = core.len() <= 4 && core.chars().all(|c| c.is_ascii_digit());
-    core.len() <= MAX_WORD && (letters || number)
+    core.len() <= MAX_WORD && ((letters && hyphens) || number)
 }
 
 #[cfg(test)]
@@ -135,6 +194,33 @@ mod tests {
             said("refused", "a/b c/d is not allowed").as_deref(),
             Some("refused: […] is not allowed")
         );
+    }
+
+    #[test]
+    fn the_names_of_machines_are_left_out() {
+        for (hidden, message) in [
+            ("build-runner", "the job on build-runner failed"),
+            ("alpha", "cannot reach alpha now"),
+            ("alpha", "could not resolve host alpha"),
+            ("alpha", "failed to connect to alpha today"),
+            ("alpha", "connection refused by alpha"),
+            ("alpha", "cannot reach the alpha now"),
+            ("alpha", "upstream: alpha answered nothing"),
+        ] {
+            let shown = said("refused", message).expect("a code");
+            assert!(!shown.contains(hidden), "{shown}");
+        }
+        for message in [
+            "the server returned an error",
+            "the request from GitHub is not signed",
+            "a non-fast-forward push to the branch",
+        ] {
+            let shown = said("refused", message);
+            assert_eq!(
+                shown.as_deref(),
+                Some(format!("refused: {message}").as_str())
+            );
+        }
     }
 
     #[test]

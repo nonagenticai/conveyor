@@ -2420,7 +2420,9 @@ pub async fn enqueue_run_failed_trigger_tx(
         &format!("err.card:{run_id}"),
         payload,
         None,
-        1,
+        // Each of the handler's steps replays under its own key, so a repeat adds nothing; one
+        // attempt would leave a failed run unseen after a single outage.
+        5,
     )
     .await
 }

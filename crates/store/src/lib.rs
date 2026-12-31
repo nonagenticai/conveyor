@@ -124,6 +124,8 @@ pub mod data_governance;
 // data incidents — no stored metric table (D37).
 pub mod data_quality;
 pub mod delivery;
+// conveyor#4713: what earlier delivery runs of a work package left for the next one.
+pub mod delivery_rework;
 pub mod document;
 pub mod eval;
 pub mod feedback;

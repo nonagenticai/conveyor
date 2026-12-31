@@ -27,6 +27,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::executor::rework::{self, Rework};
 use crate::invoke::{ActionError, Authority, HandlerCtx, InvokeRequest, invoke};
 use crate::registry::registry;
 
@@ -577,6 +578,9 @@ fn project_start_refusal_code(error: &ActionError) -> Option<&'static str> {
 ///
 /// A matrix refusal of the move is a real answer (not every card type may enter waiting); it is
 /// logged and the comment/coach still run. A transport failure is returned so the job retries.
+///
+/// A delivery run whose change got a finding is first reworked ([`crate::executor::rework`]):
+/// then a new run and a comment are all that happens.
 pub async fn err_card(
     pool: &PgPool,
     app_key: &str,
@@ -605,9 +609,15 @@ pub async fn err_card(
         tracing::warn!(%run_id, "err.card: the run no longer exists; nothing to do");
         return Ok(ErrCardOutcome::default());
     };
-    // Only a failed run has an err.card. A stale payload that names a live or succeeded run
-    // must not move a card out from under it.
-    if run.status != RunStatus::Failed {
+    // Only a failed run has an err.card, or a delivery run whose change or question was rejected:
+    // that one is cancelled with a class of its own. A stale payload that names a live or
+    // succeeded run must not move a card out from under it.
+    let class = run.error_class.clone();
+    let rejected = run.status == RunStatus::Cancelled
+        && class
+            .as_deref()
+            .is_some_and(|class| class.starts_with("delivery_"));
+    if run.status != RunStatus::Failed && !rejected {
         tx.commit().await.map_err(|error| {
             tracing::error!(%error, "err.card: close the read transaction");
             ActionError::internal()
@@ -642,14 +652,7 @@ pub async fn err_card(
     };
     let waiting = store::list::list_of_kind_tx(&mut tx, tenant, card.board_id, ListKind::Waiting)
         .await
-        .map_err(|error| list_error(error, action))?
-        .ok_or_else(|| {
-            ActionError::new(
-                409,
-                "no_waiting_lane",
-                "the card's board has no waiting lane to block it in",
-            )
-        })?;
+        .map_err(|error| list_error(error, action))?;
     // The root slot. In the ordinary case the failed run is terminal, so this is `None`; a
     // redelivery after this handler started the coach sees the coach and skips it.
     let live = store::run::live_run_for_card_tx(&mut tx, tenant, card_id)
@@ -759,9 +762,44 @@ pub async fn err_card(
         ..ErrCardOutcome::default()
     };
 
+    // A finding on the agent's own change is repaired by a new run before anybody is asked
+    // (conveyor#4713). The card stays where the work is.
+    let ended = match &class {
+        Some(class) => format!("run {run_id} failed ({class})"),
+        None => format!("run {run_id} failed"),
+    };
+    let rework = if outcome.coach_skipped {
+        Rework::None
+    } else {
+        Box::pin(rework::start(
+            pool,
+            app_key,
+            tenant,
+            card_id,
+            run_id,
+            class.as_deref(),
+        ))
+        .await?
+    };
+    if let Rework::Started {
+        run_id: next,
+        number,
+    } = rework
+    {
+        let limit = rework::MAX_REWORKS;
+        let body = format!("{ended}; rework {number} of {limit} started as run {next}");
+        comment(pool, app_key, tenant, card_id, body, "comment", run_id).await?;
+        outcome.commented = true;
+        return Ok(outcome);
+    }
+
     // (a) The card enters the waiting lane. A card already there is the replay case: moving it
-    // again would be a no-op at best and a matrix refusal at worst.
-    if card.list_id != waiting.list.id {
+    // again would be a no-op at best and a matrix refusal at worst. A board without that lane
+    // still gets the comment and the coach.
+    if waiting.is_none() {
+        tracing::warn!(%run_id, %card_id, "err.card: the board has no waiting lane");
+    }
+    if let Some(waiting) = waiting.filter(|waiting| card.list_id != waiting.list.id) {
         let mut version = card.version.get();
         for attempt in 0..2 {
             let request = service_request(
@@ -807,14 +845,15 @@ pub async fn err_card(
     }
 
     // (b) One sentence naming the failed run.
-    let body = format!("[{ERR_CARD_COMMENT_MARKER}] run {run_id} failed");
-    let request = service_request(
-        app_key,
-        "cards.comment",
-        json!({ "id": card_id, "body": body }),
-        format!("err.card:comment:{run_id}"),
-    );
-    invoke(pool, registry(), tenant, request).await?;
+    let after = match rework {
+        Rework::Exhausted => format!(
+            " after {} reworks; it is not tried again by itself",
+            rework::MAX_REWORKS
+        ),
+        _ => String::new(),
+    };
+    let body = format!("[{ERR_CARD_COMMENT_MARKER}] {ended}{after}");
+    comment(pool, app_key, tenant, card_id, body, "comment", run_id).await?;
     outcome.commented = true;
 
     // (c) The coach, through the one admission path (T4). `coach.interrupt` creates the coach
@@ -847,7 +886,19 @@ pub async fn err_card(
                     );
                     return Ok(outcome);
                 }
-                None => return Err(error),
+                // Nobody looks after the failure now, so the card says that too. The error is
+                // still returned: the job is tried again and then stays visible as failed.
+                None => {
+                    if error.status < 500 {
+                        let body = format!(
+                            "[{ERR_CARD_COMMENT_MARKER}] no coach could be started for run \
+                             {run_id} ({}); a person must look at it",
+                            error.code
+                        );
+                        comment(pool, app_key, tenant, card_id, body, "no-coach", run_id).await?;
+                    }
+                    return Err(error);
+                }
             },
         };
         let output = started.body.get("output").cloned().unwrap_or(Value::Null);
@@ -875,6 +926,26 @@ pub async fn err_card(
     }
 
     Ok(outcome)
+}
+
+/// Put `body` on the card, once per run and `what`.
+async fn comment(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+    card_id: Uuid,
+    body: String,
+    what: &str,
+    run_id: Uuid,
+) -> Result<(), ActionError> {
+    let request = service_request(
+        app_key,
+        "cards.comment",
+        json!({ "id": card_id, "body": body }),
+        format!("err.card:{what}:{run_id}"),
+    );
+    invoke(pool, registry(), tenant, request).await?;
+    Ok(())
 }
 
 /// The card's lane and version, read in its own scoped transaction.
