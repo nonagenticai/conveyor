@@ -826,22 +826,40 @@ async fn the_reservations_of_one_tenant_leave_room_for_another() {
     let long = Duration::from_secs(600);
     state.memory = Arc::new(RequestMemory::default().with_reservation(long));
     let memory = state.memory.clone();
-    let requests: Vec<_> = (0..4)
-        .map(|_| {
+    let (more, open): (Vec<_>, Vec<_>) = (0..4)
+        .map(|_| tokio::sync::mpsc::channel::<Bytes>(1))
+        .unzip();
+    let requests: Vec<_> = open
+        .into_iter()
+        .map(|parts| {
             let state = state.clone();
+            let parts = tokio_stream::wrappers::ReceiverStream::new(parts).map(Ok::<_, Infallible>);
             tokio::spawn(async move {
                 let mut headers = ALICE.to_vec();
                 headers.push(("content-length", "104857600"));
                 let path = "/api/actions/documents.create/invocations";
-                watched_body::post(&state, path, &headers, unfinished(1).0).await
+                watched_body::post(&state, path, &headers, Body::from_stream(parts)).await
             })
         })
         .collect();
+    for upload in &more {
+        let part = Bytes::from_static(b" ");
+        upload.send(part).await.expect("a part");
+    }
     // One has all that a tenant may reserve, and the others claim what has arrived.
     let claimed = 16 * MIB + 3 + 3 * FLOOR;
     wait_until(&memory, "with four uploads", |used| used == claimed).await;
     let other = Holder::Tenant(Uuid::from_u128(1));
     assert!(memory.hold(Pool::General, other, 512 * MIB).is_some());
+    // Each goes on, and what it claims grows by what arrives.
+    for upload in &more {
+        let part = Bytes::from(vec![b' '; 2 * MIB]);
+        upload.send(part).await.expect("the upload goes on");
+    }
+    wait_until(&memory, "with more of each", |used| {
+        used >= claimed + 4 * 2 * MIB - 3 * FLOOR
+    })
+    .await;
     for request in requests {
         assert!(!request.is_finished(), "an upload without a reservation");
         request.abort();
@@ -862,7 +880,64 @@ async fn a_client_that_is_still_sending_gets_the_early_answer() {
     let answer: Value = response.json().await.expect("a problem");
     assert_eq!(answer["type"], "payload_too_large", "{answer}");
 
-    let _held = fixture.fill();
+    let held = fixture.fill();
     let response = fixture.post(INVOKE, "dev:alice", " ".repeat(8 * MIB)).await;
     assert_overloaded(response).await;
+
+    // Here the room runs out while the body arrives, because its length is not declared.
+    drop(held);
+    let _held = fixture.hold(&[(Pool::General, 1, 512), (Pool::General, 2, 125)]);
+    let mut socket = tokio::net::TcpStream::connect(fixture.running.addr)
+        .await
+        .expect("connect");
+    let head = format!(
+        "POST {INVOKE} HTTP/1.1\r\nhost: conveyor\r\nauthorization: Bearer dev:alice\r\n\
+         content-type: application/json\r\ntransfer-encoding: chunked\r\n\
+         connection: close\r\n\r\n"
+    );
+    socket.write_all(head.as_bytes()).await.expect("the head");
+    let part = format!("{MIB:x}\r\n{}\r\n", " ".repeat(MIB));
+    for _ in 0..12 {
+        let sent = socket.write_all(part.as_bytes()).await;
+        sent.expect("the connection stays open");
+    }
+    socket.write_all(b"0\r\n\r\n").await.expect("the end");
+    let mut answer = String::new();
+    tokio::time::timeout(Duration::from_secs(20), socket.read_to_string(&mut answer))
+        .await
+        .expect("answered in time")
+        .expect("the answer");
+    assert!(answer.starts_with("HTTP/1.1 503"), "{answer}");
+    assert!(answer.contains("overloaded"), "{answer}");
+}
+
+/// What a refused body has claimed is free before its client has stopped sending.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_body_claims_nothing_while_it_goes_on() {
+    let fixture = fixture().await;
+    let state = fixture.running.state.clone();
+    let _held = fixture.hold(&[(Pool::General, 1, 512), (Pool::General, 2, 125)]);
+    let before = fixture.used();
+    let (part, parts) = tokio::sync::mpsc::channel::<Bytes>(1);
+    let parts = tokio_stream::wrappers::ReceiverStream::new(parts).map(Ok::<_, Infallible>);
+    let request = tokio::spawn(async move {
+        watched_body::post(&state, INVOKE, &ALICE, Body::from_stream(parts)).await
+    });
+    // The first two fit, and the third does not.
+    for _ in 0..2 {
+        let bytes = Bytes::from(vec![b' '; MIB + MIB / 4]);
+        part.send(bytes).await.expect("the body arrives");
+    }
+    fixture
+        .wait_for("with a part of the body", |used| used > before + 2 * MIB)
+        .await;
+    let bytes = Bytes::from(vec![b' '; MIB]);
+    part.send(bytes).await.expect("the body arrives");
+    fixture
+        .wait_for("while the body goes on", |used| used == before)
+        .await;
+    assert!(!request.is_finished(), "the rest is still read");
+    drop(part);
+    let (status, answer) = request.await.expect("the request ends");
+    assert_eq!(status, 503, "{answer}");
 }

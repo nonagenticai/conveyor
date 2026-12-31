@@ -70,9 +70,9 @@ const READ_GRACE: Duration = Duration::from_secs(60);
 /// The slowest average pace of a body past [`READ_GRACE`], in bytes per second: 1 Mbit/s.
 const READ_PACE: usize = 128 * KIB;
 
-/// How long the body of a request that is refused before it is read may go on. It is read and
-/// thrown away, because a client that is still sending would find the connection closed instead of
-/// the answer. Nothing is claimed for it.
+/// How long the body of a request that is refused for its size or for want of room may go on. The
+/// rest of it is read and thrown away, because a client that is still sending would find the
+/// connection closed instead of the answer. Nothing is claimed for it.
 const DISCARD_TIME: Duration = Duration::from_secs(10);
 
 /// How long such a body may stay silent. A client that waits for the answer gets it then.
@@ -325,6 +325,8 @@ struct ClaimState {
     reservation: Option<Reservation>,
     /// Why reading the body was stopped.
     stop: Option<Stop>,
+    /// The rest of a body that was stopped while its client is still sending ([`discard`]).
+    rest: Option<BodyDataStream>,
 }
 
 /// The part of a claim that is ahead of its body.
@@ -359,14 +361,22 @@ enum Stop {
 /// The refusal of a request that needs more than its holder's whole share.
 const TOO_LARGE: &str = "the request takes more memory than one request may take";
 
-impl Drop for Held {
-    fn drop(&mut self) {
-        let state = self.state.get_mut().unwrap_or_else(PoisonError::into_inner);
+impl Held {
+    /// Give back all that is booked.
+    fn release(&self) {
+        let mut state = lock(&self.state);
         let mut books = lock(&self.memory.books);
-        if let Some(reservation) = &state.reservation {
+        if let Some(reservation) = state.reservation.take() {
             books.unreserve(self.home, state.holder, reservation.ahead);
         }
         books.remove(state.pool, state.holder, state.bytes);
+        state.bytes = 0;
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        self.release();
     }
 }
 
@@ -386,6 +396,7 @@ impl Claim {
                 declared: None,
                 reservation: None,
                 stop: None,
+                rest: None,
             }),
         }))
     }
@@ -610,40 +621,37 @@ struct ClaimedBody {
     /// Wakes the reader when the reservation ends.
     reservation: Option<Pin<Box<Sleep>>>,
     waiting: bool,
-    /// The client sends its body without waiting for a go-ahead.
+    /// The client sends its body: it does not wait for a go-ahead, or has had it.
     sending: bool,
-    refused: Option<Refused>,
-}
-
-/// A request that is refused before its body is read, and how long the rest is thrown away.
-struct Refused {
-    stop: Stop,
-    end: Pin<Box<Sleep>>,
-    silence: Pin<Box<Sleep>>,
 }
 
 impl ClaimedBody {
-    /// Throw away what still arrives of a refused body, and then say why it is refused.
-    fn discard(&mut self, context: &mut Context<'_>) -> Poll<BoxError> {
-        let Some(Refused { stop, end, silence }) = &mut self.refused else {
-            return Poll::Pending;
-        };
-        let stop = *stop;
-        while self.sending && end.as_mut().poll(context).is_pending() {
-            match Pin::new(&mut self.body).poll_next(context) {
-                Poll::Ready(Some(Ok(_))) => silence
-                    .as_mut()
-                    .reset(tokio::time::Instant::now() + DISCARD_PAUSE),
-                Poll::Ready(_) => break,
-                Poll::Pending => {
-                    if silence.as_mut().poll(context).is_ready() {
-                        break;
-                    }
-                    return Poll::Pending;
-                }
-            }
+    /// Refuse the body. The handler hears of it now and lets go of what it has read; the rest of
+    /// the body is left to [`claim_bodies`].
+    fn refuse(&mut self, stop: Stop) -> BoxError {
+        if self.sending {
+            let rest = std::mem::replace(&mut self.body, Body::empty().into_data_stream());
+            lock(&self.claim.0.state).rest = Some(rest);
         }
-        Poll::Ready(self.claim.stop(stop))
+        self.claim.stop(stop)
+    }
+}
+
+/// Read what still arrives of a refused body and throw it away, for a limited time.
+async fn discard(mut rest: BodyDataStream) {
+    let end = tokio::time::Instant::now() + DISCARD_TIME;
+    loop {
+        let now = tokio::time::Instant::now();
+        let silence = end.min(now + DISCARD_PAUSE);
+        let part = std::future::poll_fn(|context| Pin::new(&mut rest).poll_next(context));
+        if now >= end
+            || !matches!(
+                tokio::time::timeout_at(silence, part).await,
+                Ok(Some(Ok(_)))
+            )
+        {
+            return;
+        }
     }
 }
 
@@ -658,15 +666,7 @@ impl Stream for ClaimedBody {
             .pause
             .get_or_insert_with(|| Box::pin(tokio::time::sleep(limit)));
         if first && let Err(stop) = this.claim.begin() {
-            let after = |time| Box::pin(tokio::time::sleep(time));
-            this.refused = Some(Refused {
-                stop,
-                end: after(DISCARD_TIME),
-                silence: after(DISCARD_PAUSE),
-            });
-        }
-        if this.refused.is_some() {
-            return this.discard(context).map(|error| Some(Err(error)));
+            return Poll::Ready(Some(Err(this.refuse(stop))));
         }
         if let Some(until) = this.claim.reserved_until() {
             let until = tokio::time::Instant::from(until);
@@ -694,9 +694,11 @@ impl Stream for ClaimedBody {
         this.waiting = false;
         Poll::Ready(part.map(|part| -> Self::Item {
             let bytes = part?;
+            this.sending = true;
             match this.claim.arrived(bytes.len()) {
                 Ok(()) => Ok(bytes),
-                Err(stop) => Err(this.claim.stop(stop)),
+                Err(Stop::TooSlow) => Err(this.claim.stop(Stop::TooSlow)),
+                Err(stop) => Err(this.refuse(stop)),
             }
         }))
     }
@@ -731,14 +733,18 @@ pub(crate) async fn claim_bodies(
             reservation: None,
             waiting: false,
             sending,
-            refused: None,
         })
     });
     let response = next.run(request).await;
-    let (stop, limit) = {
-        let state = lock(&claim.0.state);
-        (state.stop, state.limit.clone())
+    let (stop, limit, rest) = {
+        let mut state = lock(&claim.0.state);
+        (state.stop, state.limit.clone(), state.rest.take())
     };
+    if let Some(rest) = rest {
+        // The handler has ended, so what it had read is gone.
+        claim.0.release();
+        discard(rest).await;
+    }
     match stop {
         // The handler saw a body that broke off; this is why.
         Some(Stop::NoRoom) => ApiError::overloaded().into_response(),

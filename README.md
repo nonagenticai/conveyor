@@ -270,8 +270,9 @@ the report of an output or a result after `403`, `408`, `5xx` or a lost connecti
 
 A caller whose credential is checked gets the `503` before the body is read, when the declared length
 needs more than 1 MiB of memory and that is not free. Other requests get it while the body arrives.
-A body that is refused before it is read is thrown away for up to 10 seconds, so that a client that
-is still sending gets the answer. One that sends for longer can find the connection closed.
+The rest of a body that gets `413`, or `503` or `422` for want of memory, is thrown away for up to
+10 seconds, so that a client that is still sending gets the answer. One that sends for longer can
+find the connection closed.
 
 An ordinary JSON body may have 16 MiB and an MCP message 4 MiB. One `documents.create` call carries
 a new file of at most 10 MiB, or 120 MiB for a video or ZIP file; `CONVEYOR_DOCUMENT_CREATE_MAX_MIB`
