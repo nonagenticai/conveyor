@@ -52,13 +52,12 @@
     },
     {
       "id": "T2.1",
-      "status": "failed",
-      "exit": 1,
+      "status": "passed",
+      "exit": 0,
       "command": "bash scripts/ci/tests/t2_decision_ladder_proof.sh T2.1",
       "scenario_keys": [
         "T2.1"
-      ],
-      "detail": "FAIL: T2.1 \u2014 scripts/ci/tests/test_audit_t2.py T2Acceptance.test_t2_1_capability_check_discharges_declared_gate exited non-zero: FAILED (failures=1)"
+      ]
     },
     {
       "id": "T2.2",
@@ -79,8 +78,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-31T16:40:31Z",
-  "source_sha": "94a301f8a0b900477686f13a84c051616c3d4a0d",
+  "recorded_at": "2026-12-31T17:27:16Z",
+  "source_sha": "d4ac0aa3a555fef4bedc55d770d7b72c4b4dc228",
   "scenario_files": {
     "acceptance/programme/T2.toml": "sha256:3dc92730b8c1e6d6faf49d84c4cd808b4b1e656e882920b7942e382e94851cb9",
     "scripts/programme-record.py": "sha256:14ea97a30cbfe996a6798bab48a0758baf99550c5a1af34a49dedaa6dbdc02b1",
