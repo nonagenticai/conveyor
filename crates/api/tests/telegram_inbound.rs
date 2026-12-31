@@ -441,3 +441,180 @@ async fn a_callback_query_is_a_clean_no_op_and_obeys_the_allow_list() {
     assert_eq!(status, 200);
     let _ = fixture.tenant;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_webhook_binding_enforces_allowed_senders() {
+    let pg = support::Pg::fresh().await;
+    let stub = stub().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("seed the catalogue");
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "hook-in",
+        b"in-token",
+        "tenant",
+    )
+    .await
+    .expect("incoming secret");
+    let binding = conveyor_store::channel::upsert_binding_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::channel::NewChannelBinding {
+            channel_kind: "webhook".to_owned(),
+            route_key: "default".to_owned(),
+            config: json!({
+                "endpoint_url": stub.base,
+                "incoming_secret": "hook-in",
+                "senders": {
+                    "alice": seeded.user_id,
+                    "bob": seeded.user_id
+                },
+                "allowed_senders": ["alice"]
+            }),
+            active: true,
+        },
+    )
+    .await
+    .expect("bind webhook");
+    conveyor_store::channel::ensure_service_account_tx(&mut tx, seeded.tenant, "webhook")
+        .await
+        .expect("provision webhook identity");
+    tx.commit().await.expect("commit");
+    let served = serve(&pg).await;
+
+    let post_webhook = |sender: &'static str, text: &'static str| {
+        let url = format!("{}/api/channels/{}/inbound", served.base, binding.id);
+        let client = reqwest::Client::new();
+        async move {
+            let response = client
+                .post(url)
+                .header("authorization", "Bearer in-token")
+                .json(&json!({"id": "evt", "sender": sender, "text": text}))
+                .send()
+                .await
+                .expect("inbound request");
+            response.status().as_u16()
+        }
+    };
+
+    // bob is in `senders` (the legacy fallback would allow him) but not in `allowed_senders`.
+    assert_eq!(post_webhook("bob", "create Bob project").await, 200);
+    let reply = stub
+        .bodies
+        .lock()
+        .expect("bodies")
+        .last()
+        .and_then(|body| body.get("text"))
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    assert!(
+        reply.contains("channel_sender_not_allowed"),
+        "the webhook refusal reached the gateway: {reply:?}"
+    );
+    let projects: i64 = sqlx::query_scalar("SELECT count(*) FROM project WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count projects");
+    assert_eq!(projects, 0, "bob created nothing");
+
+    // alice is on the allow-list and the command runs.
+    assert_eq!(post_webhook("alice", "create Alice project").await, 200);
+    let projects: i64 = sqlx::query_scalar("SELECT count(*) FROM project WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count projects");
+    assert_eq!(projects, 1, "alice's allowed command ran");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn inactive_and_unsupported_bindings_answer_like_a_wrong_secret() {
+    let pg = support::Pg::fresh().await;
+    let fixture = fixture(&pg, json!(["99"])).await;
+    let served = serve(&pg).await;
+
+    let (_, wrong_body) = post(
+        &served,
+        fixture.binding_id,
+        Some("wrong"),
+        message_from(1, 99, "/help"),
+    )
+    .await;
+
+    // Inactive binding: 200 no-op before, now the same 401 as a wrong secret.
+    let (_, binding) = conveyor_store::channel::find_binding_by_id(&pg.owner, fixture.binding_id)
+        .await
+        .expect("read binding")
+        .expect("binding exists");
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, fixture.tenant)
+        .await
+        .expect("scope");
+    conveyor_store::channel::upsert_binding_tx(
+        &mut tx,
+        fixture.tenant,
+        &conveyor_store::channel::NewChannelBinding {
+            channel_kind: "telegram".to_owned(),
+            route_key: binding.route_key.clone(),
+            config: binding.config.clone(),
+            active: false,
+        },
+    )
+    .await
+    .expect("deactivate binding");
+    tx.commit().await.expect("commit");
+    let (status, body) = post(
+        &served,
+        fixture.binding_id,
+        Some(INCOMING_VALUE),
+        message_from(2, 99, "/help"),
+    )
+    .await;
+    assert_eq!(status, 401, "{body}");
+    assert_eq!(body["type"], wrong_body["type"]);
+    assert_eq!(body["detail"], wrong_body["detail"]);
+
+    // A receive-less kind (`web`) and an unknown kind both answer the same 401.
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, fixture.tenant)
+        .await
+        .expect("scope");
+    let web = conveyor_store::channel::upsert_binding_tx(
+        &mut tx,
+        fixture.tenant,
+        &conveyor_store::channel::NewChannelBinding {
+            channel_kind: "web".to_owned(),
+            route_key: "default".to_owned(),
+            config: json!({}),
+            active: true,
+        },
+    )
+    .await
+    .expect("bind web");
+    let mystery = conveyor_store::channel::upsert_binding_tx(
+        &mut tx,
+        fixture.tenant,
+        &conveyor_store::channel::NewChannelBinding {
+            channel_kind: "mystery".to_owned(),
+            route_key: "default".to_owned(),
+            config: json!({}),
+            active: true,
+        },
+    )
+    .await
+    .expect("bind unknown kind");
+    tx.commit().await.expect("commit");
+
+    for id in [web.id, mystery.id] {
+        let (status, body) = post(&served, id, None, json!({"update_id": 3})).await;
+        assert_eq!(status, 401, "{body}");
+        assert_eq!(body["type"], wrong_body["type"]);
+        assert_eq!(body["detail"], wrong_body["detail"]);
+    }
+}

@@ -172,6 +172,7 @@ async fn channels_bind(
     // A Telegram binding proves its bot token with `getMe` and records the bot id as
     // `external_id`; the unique index on (telegram, external_id) then keeps one active binding
     // per bot across every tenant.
+    let mut telegram_bot_id: Option<String> = None;
     if spec.kind == conveyor_domain::channel::TELEGRAM {
         let telegram = connectors::telegram::parse_config(&config).map_err(|detail| {
             invalid(
@@ -209,6 +210,7 @@ async fn channels_bind(
             .await
             .map_err(|error| telegram_error(action, "telegram_bot_invalid", error))?;
         config["external_id"] = json!(identity.id);
+        telegram_bot_id = Some(identity.id);
     }
     if spec.capabilities.identity == connectors::Identity::Provisioned {
         store::channel::ensure_service_account_tx(&mut *tx, ctx.tenant, spec.kind)
@@ -226,7 +228,15 @@ async fn channels_bind(
         },
     )
     .await
-    .map_err(|error| channel_error(error, action))?;
+    .map_err(|error| {
+        if let store::ChannelStoreError::Database(database) = &error
+            && let Some(bot_id) = telegram_bot_id.as_deref()
+            && let Some(named) = telegram_bot_conflict(database, action, bot_id)
+        {
+            return named;
+        }
+        channel_error(error, action)
+    })?;
     binding_admin_out(&mut *tx, ctx.tenant, &binding).await
 }
 
@@ -516,7 +526,14 @@ async fn channels_webhook_repair(
         },
     )
     .await
-    .map_err(|error| channel_error(error, action))?;
+    .map_err(|error| {
+        if let store::ChannelStoreError::Database(database) = &error
+            && let Some(named) = telegram_bot_conflict(database, action, &identity.id)
+        {
+            return named;
+        }
+        channel_error(error, action)
+    })?;
 
     let incoming_secret = secrets
         .get(&telegram.incoming_secret)
@@ -529,22 +546,18 @@ async fn channels_webhook_repair(
             format!("{action}: {reason}"),
         )
     })?;
-    let public_base = telegram
+    let raw_public_base = telegram
         .public_base_url
         .as_deref()
         .unwrap_or(connectors::telegram::DEFAULT_PUBLIC_BASE);
-    if !conveyor_auth::url::is_secure_service_url(public_base) {
-        return Err(ActionError::new(
+    let public_base = validate_public_base_url(raw_public_base).map_err(|reason| {
+        ActionError::new(
             422,
             "channel_public_base_invalid",
-            format!("{action}: the public base URL must be https"),
-        ));
-    }
-    let webhook_url = format!(
-        "{}{}",
-        public_base.trim_end_matches('/'),
-        inbound_url(updated.id)
-    );
+            format!("{action}: {reason}"),
+        )
+    })?;
+    let webhook_url = format!("{public_base}{}", inbound_url(updated.id));
     telegram_set_webhook(api_base, &token, &webhook_url, &incoming_secret)
         .await
         .map_err(|error| telegram_error(action, "telegram_webhook_invalid", error))?;
@@ -591,6 +604,52 @@ fn validate_webhook_secret(secret: &str) -> Result<(), String> {
         );
     }
     Ok(())
+}
+
+/// A Telegram binding's public base URL must be an `https` origin only: no userinfo, path,
+/// query or fragment, and no loopback or in-cluster host. The webhook URL is built by
+/// concatenating the origin with `/api/channels/{id}/inbound`, so anything else would produce a
+/// malformed or unreachable webhook.
+fn validate_public_base_url(raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim();
+    let url = reqwest::Url::parse(trimmed)
+        .map_err(|error| format!("the public base URL is not a valid URL: {error}"))?;
+    if url.scheme() != "https" {
+        return Err("the public base URL must be an https origin".to_owned());
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err("the public base URL must not carry userinfo".to_owned());
+    }
+    if url.query().is_some() {
+        return Err("the public base URL must not carry a query string".to_owned());
+    }
+    if url.fragment().is_some() {
+        return Err("the public base URL must not carry a fragment".to_owned());
+    }
+    if url.path() != "/" && !url.path().is_empty() {
+        return Err("the public base URL must be an origin with no path".to_owned());
+    }
+    let Some(host) = url.host_str() else {
+        return Err("the public base URL must name a host".to_owned());
+    };
+    let host_bare = host
+        .strip_prefix('[')
+        .and_then(|host| host.strip_suffix(']'))
+        .unwrap_or(host);
+    let host_lower = host_bare.trim_end_matches('.').to_ascii_lowercase();
+    let loopback = host_lower == "localhost"
+        || host_lower
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|address| address.is_loopback());
+    let in_cluster = host_lower == "svc"
+        || host_lower.ends_with(".svc")
+        || host_lower.ends_with(".svc.cluster.local");
+    if loopback || in_cluster {
+        return Err(
+            "the public base URL must be a public host, not loopback or in-cluster".to_owned(),
+        );
+    }
+    Ok(trimmed.trim_end_matches('/').to_owned())
 }
 
 /// The admin projection of one binding, including secret presence (never a value).
@@ -926,6 +985,24 @@ fn store_error(error: sqlx::Error, action: &str) -> ActionError {
     }
     tracing::error!(%error, action, "store failure");
     ActionError::internal()
+}
+
+/// The global Telegram-bot uniqueness index (migration 0339).
+const TELEGRAM_BOT_UNIQUENESS_INDEX: &str = "channel_binding_telegram_bot_uniqueness";
+
+/// Map a violation of the global Telegram-bot index to a named 409 that names the bot id.
+fn telegram_bot_conflict(error: &sqlx::Error, action: &str, bot_id: &str) -> Option<ActionError> {
+    let database = error.as_database_error()?;
+    if database.is_unique_violation()
+        && database.constraint() == Some(TELEGRAM_BOT_UNIQUENESS_INDEX)
+    {
+        return Some(ActionError::new(
+            409,
+            "telegram_bot_already_bound",
+            format!("{action}: Telegram bot {bot_id} is already bound to another active binding"),
+        ));
+    }
+    None
 }
 
 /// The command help text for a channel authority; used by the inbound route.
@@ -1378,5 +1455,63 @@ mod tests {
             !error.contains("bot-token"),
             "the refusal must not echo the token"
         );
+    }
+
+    #[test]
+    fn the_webhook_secret_and_public_base_validators_are_strict() {
+        let max = "b".repeat(256);
+        let too_long = "a".repeat(257);
+        for valid in [
+            "0123456789abcdef",          // exactly 16
+            "A-Z_a-z-0-9_-secret-token", // allowed charset
+            max.as_str(),
+        ] {
+            assert!(validate_webhook_secret(valid).is_ok(), "{valid:?}");
+        }
+        for invalid in [
+            "",
+            "short",
+            "0123456789abcde",
+            "0123456789abcdef!",
+            "has space in secret",
+            too_long.as_str(),
+        ] {
+            assert!(validate_webhook_secret(invalid).is_err(), "{invalid:?}");
+        }
+
+        assert_eq!(
+            validate_public_base_url("https://conveyor.nonagentic.ai").expect("valid"),
+            "https://conveyor.nonagentic.ai"
+        );
+        assert_eq!(
+            validate_public_base_url("https://conveyor.example.test/").expect("valid"),
+            "https://conveyor.example.test"
+        );
+        assert_eq!(
+            validate_public_base_url("https://conveyor.example.test:8443").expect("valid"),
+            "https://conveyor.example.test:8443"
+        );
+        for invalid in [
+            "http://conveyor.example.test",
+            "http://127.0.0.1:8080",
+            "https://127.0.0.1",
+            "https://[::1]",
+            "https://localhost",
+            "https://conveyor.svc",
+            "https://conveyor.nonagentic.svc.cluster.local",
+            "https://conveyor.example.test/api",
+            "https://conveyor.example.test/path/",
+            "https://conveyor.example.test/?x=1",
+            "https://conveyor.example.test/#frag",
+            "https://user:pass@conveyor.example.test",
+            "https://user@conveyor.example.test",
+            "conveyor.example.test",
+            "ftp://conveyor.example.test",
+        ] {
+            assert!(
+                validate_public_base_url(invalid).is_err(),
+                "{invalid:?} must be refused"
+            );
+        }
     }
 }

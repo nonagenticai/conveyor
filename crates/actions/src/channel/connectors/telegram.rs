@@ -591,5 +591,43 @@ mod tests {
             1,
             "a business refusal is not retried"
         );
+
+        // A retry_after above the 30 s cap is returned as a retryable failure without sleeping.
+        let (base, seen) = send_stub(vec![
+            (
+                429,
+                json!({
+                    "ok": false,
+                    "description": "Too Many Requests: retry after 31",
+                    "parameters": {"retry_after": 31}
+                }),
+            ),
+            (200, json!({"ok": true})),
+        ])
+        .await;
+        let started = std::time::Instant::now();
+        let outcome = crate::control::channels::send_telegram_message(
+            &base,
+            "123:token",
+            "42",
+            None,
+            "hello",
+        )
+        .await;
+        assert!(
+            !outcome.ok,
+            "an oversized retry_after is not retried inline"
+        );
+        assert_eq!(outcome.status_code, Some(429));
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(2),
+            "the send did not sleep for the oversized retry_after: {:?}",
+            started.elapsed()
+        );
+        assert_eq!(
+            seen.lock().expect("bodies").len(),
+            1,
+            "no immediate retry for an oversized retry_after"
+        );
     }
 }

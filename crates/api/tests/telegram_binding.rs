@@ -114,6 +114,38 @@ fn telegram_config(api_base: &str, public_base: &str, token_secret: &str, incomi
     })
 }
 
+/// Create the two telegram secrets and bind the default route for `tenant_id`.
+async fn seed_and_bind(
+    running: &support::Running,
+    tenant_id: Uuid,
+    api_base: &str,
+    public_base: &str,
+    incoming: &str,
+) -> String {
+    create_secret(running, "dev:alice", "bot-token", "123:token").await;
+    create_secret(running, "dev:alice", "incoming", incoming).await;
+    let (status, body) = running
+        .invoke(
+            "channels.bind",
+            "dev:alice",
+            json!({
+                "tenant_id": tenant_id,
+                "channel_kind": "telegram",
+                "route_key": "default",
+                "config": telegram_config(api_base, public_base, "bot-token", "incoming")
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    body["output"]["id"]
+        .as_str()
+        .expect("binding id")
+        .to_owned()
+}
+
 /// @verify=TGCH.9
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn binding_learns_its_bot_identity_and_cannot_share_it() {
@@ -178,7 +210,7 @@ async fn binding_learns_its_bot_identity_and_cannot_share_it() {
         "getMe bot id stored on the binding"
     );
 
-    // A second tenant binding the same bot is refused globally (409).
+    // A second tenant binding the same bot is refused globally (409), naming the bot.
     let (status, body) = running
         .invoke(
             "channels.bind",
@@ -195,6 +227,17 @@ async fn binding_learns_its_bot_identity_and_cannot_share_it() {
         )
         .await;
     assert_eq!(status, 409, "{body}");
+    assert_eq!(
+        body["type"], "telegram_bot_already_bound",
+        "the conflict is named, not a generic tenant duplicate: {body}"
+    );
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&BOT_ID.to_string()),
+        "the conflict names the bot id: {body}"
+    );
 }
 
 /// @verify=TGCH.10
@@ -207,29 +250,14 @@ async fn webhook_repair_registers_the_binding_and_reports_health() {
 
     let incoming = "inbound-secret-0123456789";
     assert!(incoming.chars().count() >= 16);
-    create_secret(&running, "dev:alice", "bot-token", "123:token").await;
-    create_secret(&running, "dev:alice", "incoming", incoming).await;
-
-    let (status, body) = running
-        .invoke(
-            "channels.bind",
-            "dev:alice",
-            json!({
-                "tenant_id": alice.tenant_id,
-                "channel_kind": "telegram",
-                "route_key": "default",
-                "config": telegram_config(&stub.base, "https://conveyor.example.test", "bot-token", "incoming")
-            }),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{body}");
-    let binding_id = body["output"]["id"]
-        .as_str()
-        .expect("binding id")
-        .to_owned();
+    let binding_id = seed_and_bind(
+        &running,
+        alice.tenant_id,
+        &stub.base,
+        "https://conveyor.example.test",
+        incoming,
+    )
+    .await;
 
     let (status, body) = running
         .invoke(
@@ -261,4 +289,301 @@ async fn webhook_repair_registers_the_binding_and_reports_health() {
         json!(["message", "callback_query"])
     );
     let _: Uuid = Uuid::parse_str(&binding_id).expect("uuid binding id");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn webhook_repair_rejects_a_short_or_malformed_incoming_secret() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = bot_stub().await;
+    let running = support::Running::start(&pg).await;
+
+    let binding_id = seed_and_bind(
+        &running,
+        alice.tenant_id,
+        &stub.base,
+        "https://conveyor.example.test",
+        "short",
+    )
+    .await;
+    let (status, body) = running
+        .invoke(
+            "channels.webhook_repair",
+            "dev:alice",
+            json!({"binding_id": binding_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "telegram_webhook_secret_invalid", "{body}");
+
+    // A malformed (space/punctuation) value is refused the same way.
+    create_secret(
+        &running,
+        "dev:alice",
+        "bad-incoming",
+        "bad secret value!0123",
+    )
+    .await;
+    let (status, body) = running
+        .invoke(
+            "channels.bind",
+            "dev:alice",
+            json!({
+                "tenant_id": alice.tenant_id,
+                "channel_kind": "telegram",
+                "route_key": "default",
+                "config": telegram_config(
+                    &stub.base,
+                    "https://conveyor.example.test",
+                    "bot-token",
+                    "bad-incoming"
+                )
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "channels.webhook_repair",
+            "dev:alice",
+            json!({"binding_id": binding_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "telegram_webhook_secret_invalid", "{body}");
+    assert!(
+        stub.set_webhooks.lock().expect("webhooks").is_empty(),
+        "no setWebhook was attempted with an invalid secret"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn webhook_repair_rejects_a_non_https_or_non_origin_public_base() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = bot_stub().await;
+    let running = support::Running::start(&pg).await;
+
+    let binding_id = seed_and_bind(
+        &running,
+        alice.tenant_id,
+        &stub.base,
+        "https://conveyor.example.test",
+        "inbound-secret-0123456789",
+    )
+    .await;
+    for bad in [
+        "http://127.0.0.1:8080",
+        "https://127.0.0.1",
+        "https://conveyor.svc.cluster.local",
+        "https://conveyor.example.test/base",
+        "https://conveyor.example.test/?x=1",
+        "https://user:pass@conveyor.example.test",
+    ] {
+        let (status, body) = running
+            .invoke(
+                "channels.bind",
+                "dev:alice",
+                json!({
+                    "tenant_id": alice.tenant_id,
+                    "channel_kind": "telegram",
+                    "route_key": "default",
+                    "config": telegram_config(
+                        &stub.base,
+                        bad,
+                        "bot-token",
+                        "incoming"
+                    )
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{bad}: {body}");
+        let (status, body) = running
+            .invoke(
+                "channels.webhook_repair",
+                "dev:alice",
+                json!({"binding_id": binding_id}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "{bad}: {body}");
+        assert_eq!(body["type"], "channel_public_base_invalid", "{bad}: {body}");
+    }
+    assert!(
+        stub.set_webhooks.lock().expect("webhooks").is_empty(),
+        "no setWebhook was attempted with a bad public base"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn webhook_repair_refuses_a_foreign_tenant() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let _bob = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let stub = bot_stub().await;
+    let running = support::Running::start(&pg).await;
+
+    let binding_id = seed_and_bind(
+        &running,
+        alice.tenant_id,
+        &stub.base,
+        "https://conveyor.example.test",
+        "inbound-secret-0123456789",
+    )
+    .await;
+    let (status, body) = running
+        .invoke(
+            "channels.webhook_repair",
+            "dev:bob",
+            json!({"binding_id": binding_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
+    assert!(
+        stub.set_webhooks.lock().expect("webhooks").is_empty(),
+        "another tenant cannot register this binding"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn webhook_repair_reports_a_bot_identity_mismatch() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = bot_stub().await;
+    let running = support::Running::start(&pg).await;
+
+    let binding_id = seed_and_bind(
+        &running,
+        alice.tenant_id,
+        &stub.base,
+        "https://conveyor.example.test",
+        "inbound-secret-0123456789",
+    )
+    .await;
+    let binding_uuid = Uuid::parse_str(&binding_id).expect("uuid");
+    let (_, mut binding) = conveyor_store::channel::find_binding_by_id(&pg.owner, binding_uuid)
+        .await
+        .expect("read binding")
+        .expect("binding exists");
+    binding.config["external_id"] = json!("999");
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, alice.tenant)
+        .await
+        .expect("scope");
+    conveyor_store::channel::upsert_binding_tx(
+        &mut tx,
+        alice.tenant,
+        &conveyor_store::channel::NewChannelBinding {
+            channel_kind: "telegram".to_owned(),
+            route_key: "default".to_owned(),
+            config: binding.config,
+            active: true,
+        },
+    )
+    .await
+    .expect("rebind with a mismatched identity");
+    tx.commit().await.expect("commit");
+
+    let (status, body) = running
+        .invoke(
+            "channels.webhook_repair",
+            "dev:alice",
+            json!({"binding_id": binding_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "telegram_bot_mismatch", "{body}");
+    assert!(
+        stub.set_webhooks.lock().expect("webhooks").is_empty(),
+        "no setWebhook for a mismatched bot identity"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn webhook_repair_refuses_to_take_another_bindings_bot() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let bob = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let stub = bot_stub().await;
+    let running = support::Running::start(&pg).await;
+
+    // Tenant A owns the bot.
+    let _ = seed_and_bind(
+        &running,
+        alice.tenant_id,
+        &stub.base,
+        "https://conveyor.example.test",
+        "inbound-secret-0123456789",
+    )
+    .await;
+    // Tenant B has a binding with no external_id yet (as a legacy binding would), using a token
+    // for the same bot; repair must fail on the global index, naming the bot.
+    create_secret(&running, "dev:bob", "bob-bot-token", "456:token").await;
+    create_secret(&running, "dev:bob", "incoming", "inbound-secret-0123456789").await;
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, bob.tenant)
+        .await
+        .expect("scope");
+    let binding = conveyor_store::channel::upsert_binding_tx(
+        &mut tx,
+        bob.tenant,
+        &conveyor_store::channel::NewChannelBinding {
+            channel_kind: "telegram".to_owned(),
+            route_key: "default".to_owned(),
+            config: json!({
+                "chat_id": "42",
+                "bot_token_secret": "bob-bot-token",
+                "incoming_secret": "incoming",
+                "api_base": stub.base,
+                "public_base_url": "https://conveyor.example.test",
+                "allowed_user_ids": ["99"]
+            }),
+            active: true,
+        },
+    )
+    .await
+    .expect("bind tenant B");
+    tx.commit().await.expect("commit");
+
+    let (status, body) = running
+        .invoke(
+            "channels.webhook_repair",
+            "dev:bob",
+            json!({"binding_id": binding.id.to_string()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "telegram_bot_already_bound", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&BOT_ID.to_string()),
+        "the conflict names the bot id: {body}"
+    );
+    assert!(
+        stub.set_webhooks.lock().expect("webhooks").is_empty(),
+        "no setWebhook for a bot already bound elsewhere"
+    );
 }
