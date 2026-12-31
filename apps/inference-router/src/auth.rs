@@ -272,8 +272,10 @@ pub fn names_another_tenant(headers: &HeaderMap, caller_tenant: Option<&str>) ->
 ///
 /// Honouring a delegation moves a bill onto a tenant the caller merely named, so it requires an
 /// **introspected** subject on the fleet allowlist. Everything else lands on the caller's own
-/// tenant: dropped, never refused (this service is meter-and-allow; a billing bug must not become
-/// an outage), and never forged.
+/// tenant: dropped, never refused HERE (this service is meter-and-allow; a billing bug must not
+/// become an outage), and never forged. A call that spends a paid-only add-on is the exception:
+/// admission refuses it when the header names another tenant, dropped or honoured (see
+/// [`names_another_tenant`]).
 pub fn effective_tenant(
     header_value: Option<&str>,
     vouched_subject: Option<&str>,

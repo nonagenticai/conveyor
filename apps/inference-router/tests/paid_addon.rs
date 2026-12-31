@@ -1493,6 +1493,12 @@ async fn a_paid_call_for_another_tenant_has_no_active_budget() {
                         answer.body["detail"]["error"]["reason"], "no_active_budget",
                         "{case}"
                     );
+                    let message = answer.body["detail"]["error"]["message"]
+                        .as_str()
+                        .expect("message");
+                    assert!(message.starts_with("X-Effective-Tenant-Id"), "{case}");
+                    assert!(!message.contains("exhausted"), "{case}");
+                    assert!(!message.contains(named), "the value is not echoed: {case}");
                 }
             }
             assert!(gate.calls().is_empty(), "nothing is reserved anywhere");

@@ -216,14 +216,13 @@ pub async fn create_chat_completion(
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
     let gate = match admit_budget(&state, &headers, &identity, tenant, &request).await {
         Ok(gate) => gate,
-        Err(gate) => {
+        Err(refusal) => {
             crate::metrics::record_unrouted("budget");
             crate::metrics::record_router_pre_dispatch(
                 "buffered",
                 "budget_refused",
                 pre_dispatch_started.elapsed(),
             );
-            let refusal = budget_refusal(&gate);
             refusal.log(&request.model, effective.tenant_id.as_deref(), None);
             return refusal.into_response();
         }
@@ -400,19 +399,22 @@ async fn admit_budget(
     identity: &CallerIdentity,
     tenant: &str,
     request: &ChatCompletionRequest,
-) -> Result<crate::billing::GateDecision, crate::billing::GateDecision> {
+) -> Result<crate::billing::GateDecision, Refusal> {
     let estimated = estimate_tokens(request);
     if let Some(scope) = budget_scope(state.config(), request) {
-        let addon = identity
-            .active_paid_addon()
-            .filter(|_| !auth::names_another_tenant(headers, identity.tenant_id.as_deref()));
-        let (Some(_), Some(license_id)) = (addon, identity.license_id.as_deref()) else {
-            return Err(crate::billing::GateDecision {
-                reason: crate::billing::GateReason::NoActiveBudget,
-                reservation_id: None,
-                remaining_tokens: Some(0),
-                cap_tokens: None,
-            });
+        let no_budget = crate::billing::GateDecision {
+            reason: crate::billing::GateReason::NoActiveBudget,
+            reservation_id: None,
+            remaining_tokens: Some(0),
+            cap_tokens: None,
+        };
+        if auth::names_another_tenant(headers, identity.tenant_id.as_deref()) {
+            return Err(budget_refusal(&no_budget, OTHER_TENANT_REFUSED));
+        }
+        let (Some(_), Some(license_id)) =
+            (identity.active_paid_addon(), identity.license_id.as_deref())
+        else {
+            return Err(budget_refusal(&no_budget, BUDGET_EXHAUSTED));
         };
         let scope = crate::billing::PaidScope { scope, license_id };
         let gate = state
@@ -423,26 +425,31 @@ async fn admit_budget(
         return if gate.reason == crate::billing::GateReason::Ok {
             Ok(gate)
         } else {
-            Err(gate)
+            Err(budget_refusal(&gate, BUDGET_EXHAUSTED))
         };
     }
     let gate = state.deps().budget.reserve(tenant, estimated).await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
-        return Err(gate);
+        return Err(budget_refusal(&gate, BUDGET_EXHAUSTED));
     }
     Ok(gate)
 }
 
+const BUDGET_EXHAUSTED: &str = "token budget exhausted for this tenant; the request was refused \
+                                before any provider was called";
+const OTHER_TENANT_REFUSED: &str = "X-Effective-Tenant-Id names another tenant, and a paid call \
+                                    can only spend the paid-only add-on of the licence's own \
+                                    tenant; the request was refused before any provider was called";
+
 /// The measured 429 body: FastAPI wraps the detail, and the detail carries the numbers so the
 /// caller can see how far over its cap it is rather than having to ask an operator.
-fn budget_refusal(decision: &crate::billing::GateDecision) -> Refusal {
+fn budget_refusal(decision: &crate::billing::GateDecision, message: &str) -> Refusal {
     Refusal {
         status: StatusCode::TOO_MANY_REQUESTS,
         body: serde_json::json!({
             "detail": {
                 "error": {
-                    "message": "token budget exhausted for this tenant; the request was refused \
-                                before any provider was called",
+                    "message": message,
                     "type": "budget_exceeded",
                     "reason": decision.reason.as_str(),
                     "remaining_tokens": decision.remaining_tokens,
@@ -1318,14 +1325,13 @@ async fn stream_completion(
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
     let gate = match admit_budget(&state, &headers, &identity, tenant, &request).await {
         Ok(gate) => gate,
-        Err(gate) => {
+        Err(refusal) => {
             crate::metrics::record_unrouted("budget");
             crate::metrics::record_router_pre_dispatch(
                 "stream",
                 "budget_refused",
                 pre_dispatch_started.elapsed(),
             );
-            let refusal = budget_refusal(&gate);
             refusal.log(&request.model, effective.tenant_id.as_deref(), None);
             return refusal.into_response();
         }
@@ -2583,6 +2589,10 @@ mod tests {
         )
         .await
         .expect_err("no licence, no paid budget");
-        assert_eq!(refused.reason, crate::billing::GateReason::NoActiveBudget);
+        assert_eq!(refused.status, axum::http::StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(
+            refused.body["detail"]["error"]["reason"],
+            "no_active_budget"
+        );
     }
 }
