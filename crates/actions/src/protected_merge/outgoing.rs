@@ -342,6 +342,13 @@ const PULLS: &[&str] = &[
 ];
 const MERGED_INTO: &[&str] = &["auto", "branch", "branches", "queue"];
 
+/// What tools do with a pull request that puts nothing on its base branch.
+const PULL_OPERATIONS: &[&str] = &[
+    "add", "approve", "assign", "close", "comment", "convert", "create", "dismiss", "draft",
+    "edit", "label", "lock", "mark", "open", "ready", "remove", "reopen", "reply", "request",
+    "resolve", "review", "submit", "unassign", "unlock", "update",
+];
+
 /// Words that make a phrase with `merge` in it something else: a read, or the undoing of a merge.
 const NOT_A_MERGE: &[&str] = &[
     "abort",
@@ -1690,15 +1697,21 @@ fn unseen(part: &str) -> bool {
     part.contains(['$', '}'])
 }
 
+/// Whether a branch or file is one that a command line does not show: `gh` also fills in `:branch`,
+/// and reads `@name` from a file.
+fn is_unseen_name(name: &str) -> bool {
+    unseen(name) || name.contains(':') || name.starts_with('@')
+}
+
 /// `found` without the branches and files that the command line does not show.
 fn shown(mut found: Found) -> Found {
     if let Kind::Branch { branches, paths } = &mut found.kind {
-        if branches.iter().any(|branch| unseen(branch)) {
+        if branches.iter().any(|branch| is_unseen_name(branch)) {
             branches.clear();
         }
         if paths
             .as_ref()
-            .is_some_and(|paths| paths.iter().any(|path| unseen(path)))
+            .is_some_and(|paths| paths.iter().any(|path| is_unseen_name(path)))
         {
             *paths = None;
         }
@@ -2020,7 +2033,7 @@ fn phrase_merges(phrase: &[String], on_a_pull: bool) -> bool {
     let accepts = on_a_pull && words.first() == Some(&"accept");
     let Some(verb) = words
         .iter()
-        .position(|word| matches!(*word, "merge" | "automerge" | "enqueue"))
+        .position(|word| matches!(*word, "merge" | "automerge" | "enqueue" | "land"))
         .or(accepts.then_some(0))
     else {
         return false;
@@ -2038,6 +2051,7 @@ fn phrase_merges(phrase: &[String], on_a_pull: bool) -> bool {
     match words[verb] {
         // Much else is put in a queue.
         "enqueue" => pull || (on_a_pull && words.len() == 1),
+        "land" => pull || on_a_pull,
         "merge" => pull || on_a_pull || words.iter().any(|word| MERGED_INTO.contains(word)),
         _ => true,
     }
@@ -2095,7 +2109,14 @@ fn phrase_writes(phrase: &[String]) -> Option<Writes> {
         {
             None
         }
-        None => matches!(phrase[verb].as_str(), "commit" | "push").then_some(Writes::Files),
+        None => {
+            let alone = phrase.len() == 1
+                && matches!(
+                    phrase[verb].as_str(),
+                    "append" | "edit" | "insert" | "overwrite" | "replace" | "rewrite" | "write"
+                );
+            (alone || matches!(phrase[verb].as_str(), "commit" | "push")).then_some(Writes::Files)
+        }
         Some(object) if FILE_OBJECTS.contains(&object) => Some(Writes::Files),
         // A new branch takes nothing from the one it starts at.
         Some(object) if BRANCH_OBJECTS.contains(&object) => {
@@ -2190,9 +2211,21 @@ fn in_doubt(tool: &str) -> bool {
         .filter(|word| !matches!(word.as_str(), "trigger" | "write"))
         .last();
     let another_thing = object.is_some_and(|word| OTHER_THINGS.contains(&word.as_str()));
-    let a_pull = !files && has_any(&words, PULLS);
+    let steps = words.split(|word| matches!(word.as_str(), "and" | "or" | "then"));
+    // `create_and_ship_pull_request` does something else as well.
+    let a_pull = !files
+        && has_any(&words, PULLS)
+        && steps.clone().all(|step| {
+            has_any(step, PULL_OPERATIONS) || reads(step.first()) || reads(step.last())
+        });
+    // `search_and_replace` starts as a read.
+    let then_writes = steps.skip(1).filter_map(|step| step.first()).any(|word| {
+        WRITE_VERBS.contains(&word.as_str())
+            || matches!(word.as_str(), "deploy" | "land" | "publish" | "ship")
+    });
+    let only_reads = !then_writes && (reads(words.first()) || reads(words.last()));
     let a_new_branch = has_any(&words, &["create"]) && has_any(&words, BRANCH_OBJECTS);
-    !(reads(words.first()) || reads(words.last()) || another_thing || a_pull || a_new_branch)
+    !(only_reads || another_thing || a_pull || a_new_branch)
 }
 
 /// Every text in `value`, at any depth, with the name it stands under. A set of files can be an
@@ -3676,6 +3709,7 @@ mod tests {
         for tool in [
             "land_pull_request",
             "ship_pull_request",
+            "create_and_ship_pull_request",
             "squash_pull_request",
         ] {
             let found = in_tool(server, tool, &pull);

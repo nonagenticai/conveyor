@@ -298,8 +298,9 @@ fn stored_repository(address: &str) -> Stored {
     }
 }
 
-/// The gate sets that may protect the repository `wanted`: those stored under its name, or else
-/// every one that protects something. Nothing is asked of GitHub here.
+/// The gate sets that may protect the repository `wanted`: every one that protects something, those
+/// stored under its name first. One that is stored under its name does not rule out another that is
+/// stored under an older or newer name. Nothing is asked of GitHub here.
 async fn candidates_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -332,9 +333,7 @@ async fn candidates_tx(
     let named = |stored: &RepoRef| {
         wanted.is_some_and(|wanted| stored.slug().eq_ignore_ascii_case(&wanted.slug()))
     };
-    if armed.iter().any(|(_, stored, _)| named(stored)) {
-        armed.retain(|(_, stored, _)| named(stored));
-    }
+    armed.sort_by_key(|(_, stored, _)| !named(stored));
     let mut candidates = Vec::new();
     for (repository_id, stored, patterns) in armed {
         let record = store::repository::get_repository_tx(&mut *conn, tenant, repository_id)
@@ -376,7 +375,8 @@ async fn identified(
                 format!(
                     "{} has protected paths, and it could not be established whether {} is the \
                      same repository under another name ({detail}); give {0} a credential that can read \
-                     it (`repositories.update`), or register it again under its current address",
+                     it (`repositories.update`), or register it again under its current address and \
+                     remove this one (`repositories.delete`)",
                     candidate.stored.slug(),
                     wanted.slug(),
                 ),
