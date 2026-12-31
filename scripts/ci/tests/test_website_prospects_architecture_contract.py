@@ -67,7 +67,9 @@ PROJECT_KEY = "WEBSITE-PROSPECTS"
 REQUIREMENT = "RQ-13"
 PACKAGE_KINDS = ("work_package", "deliverable")
 OPEN_STATUSES = ("open", "accepted")
-FAILING_REVIEW_LEVELS = ("non_conformant", "irrelevant")
+#: the migration's CHECK vocabulary (migrations/0054_architecture.sql: irrelevant, consistent,
+#: compliant, conformant, fully_conformant, non_conformant) — only the passing subset is accepted.
+PASSING_REVIEW_LEVELS = ("consistent", "compliant", "conformant", "fully_conformant")
 READBACK_SCHEMA = "architecture-contract-scope-readback/v1"
 
 
@@ -81,13 +83,6 @@ def _parse_timestamp(value):
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=datetime.timezone.utc)
     return parsed
-
-
-def _sort_timestamp(value):
-    parsed = _parse_timestamp(value)
-    return parsed if parsed is not None else datetime.datetime.min.replace(
-        tzinfo=datetime.timezone.utc
-    )
 
 
 def _of_project(rows, project_id):
@@ -130,8 +125,8 @@ def record_problems(
     when given, is the set of published document ids a review's delegation_ref must belong to.
     """
     problems: list[str] = []
+    raw_reviews = [row for row in reviews if isinstance(row, dict)]
     contracts = _of_project(contracts, project_id)
-    reviews = _of_project(reviews, project_id)
     baselines = _of_project(baselines, project_id)
     wbs = _of_project(wbs, project_id)
     approvals = [row for row in approvals if isinstance(row, dict)]
@@ -163,6 +158,12 @@ def record_problems(
                     f"contract {contract_id} approval {approval_id} is not in the recorded approvals"
                 )
             else:
+                approval_project = approval.get("project_id")
+                if approval_project is not None and str(approval_project) != str(project_id):
+                    problems.append(
+                        f"contract {contract_id} approval {approval_id} belongs to project "
+                        f"{approval_project}, not {project_id}"
+                    )
                 meta = approval.get("meta") or {}
                 if str(approval.get("gate") or "") != "architecture_board":
                     problems.append(
@@ -191,11 +192,30 @@ def record_problems(
         elif requester and str(approver) == str(requester):
             problems.append(f"contract {contract_id} was approved by its requester ({approver})")
 
-        # The Phase-G compliance review of the live contract: a passing level under a
-        # delegation_ref that is present (and published when the published index is given).
-        contract_reviews = [
-            row for row in reviews if str(row.get("contract_id") or "") == contract_id
+        # The Phase-G compliance review of the live contract: exactly one review per
+        # (tenant, project, contract), a passing level only (the migration's passing subset),
+        # a reviewer other than the contract's requester, and a delegation_ref that is present
+        # (and published when the published index is given).
+        contract_reviews_all = [
+            row for row in raw_reviews if str(row.get("contract_id") or "") == contract_id
         ]
+        for review in contract_reviews_all:
+            review_project = review.get("project_id")
+            if review_project is not None and str(review_project) != str(project_id):
+                problems.append(
+                    f"review {review.get('id')} for contract {contract_id} belongs to project "
+                    f"{review_project}, not {project_id}"
+                )
+        contract_reviews = [
+            row
+            for row in contract_reviews_all
+            if row.get("project_id") is None or str(row.get("project_id")) == str(project_id)
+        ]
+        if len(contract_reviews) > 1:
+            problems.append(
+                f"{len(contract_reviews)} Phase-G compliance reviews for contract {contract_id}, "
+                "expected exactly one (reviews are unique per tenant, project, contract)"
+            )
         if not contract_reviews:
             problems.append(f"contract {contract_id} has no Phase-G compliance review")
         else:
@@ -204,9 +224,23 @@ def record_problems(
             for review in contract_reviews:
                 review_id = str(review.get("id") or "?")
                 level = str(review.get("level") or "")
-                reference = str((review.get("evidence") or {}).get("delegation_ref") or "")
-                if level in FAILING_REVIEW_LEVELS:
-                    reasons.append(f"review {review_id} level is {level}")
+                evidence = review.get("evidence") or {}
+                reference = str(evidence.get("delegation_ref") or "")
+                reviewer = review.get("reviewed_by") or evidence.get("reviewer")
+                if level not in PASSING_REVIEW_LEVELS:
+                    reasons.append(
+                        f"review {review_id} level is {level!r}, not a passing Phase-G level "
+                        f"({', '.join(PASSING_REVIEW_LEVELS)})"
+                    )
+                    continue
+                if not reviewer:
+                    reasons.append(f"review {review_id} names no reviewer")
+                    continue
+                if requester and str(reviewer) == str(requester):
+                    reasons.append(
+                        f"review {review_id} is a self-review by the contract requester "
+                        f"({reviewer})"
+                    )
                     continue
                 if not reference:
                     reasons.append(f"review {review_id} cites no delegation_ref")
@@ -233,10 +267,33 @@ def record_problems(
         problems.append(f"no approved scope baseline for {project_id}")
         return problems
 
-    baseline = max(scopes, key=lambda row: _sort_timestamp(row.get("taken_at")))
+    # Every approved scope baseline must carry a taken_at — a baseline without one is refused
+    # by id, never silently sorted to the bottom and ignored.
+    for row in scopes:
+        if _parse_timestamp(row.get("taken_at")) is None:
+            problems.append(
+                f"approved scope baseline {row.get('id')} carries no taken_at"
+            )
+    timestamped = [
+        row for row in scopes if _parse_timestamp(row.get("taken_at")) is not None
+    ]
+    if not timestamped:
+        problems.append(f"no approved scope baseline carries a taken_at for {project_id}")
+        return problems
+    latest_stamp = max(_parse_timestamp(row.get("taken_at")) for row in timestamped)
+    latest_candidates = [
+        row
+        for row in timestamped
+        if _parse_timestamp(row.get("taken_at")) == latest_stamp
+    ]
+    if len(latest_candidates) > 1:
+        names = ", ".join(sorted(str(row.get("id") or "") for row in latest_candidates))
+        problems.append(
+            f"{len(latest_candidates)} approved scope baselines share the latest taken_at "
+            f"{latest_stamp.isoformat()}: {names}"
+        )
+    baseline = max(latest_candidates, key=lambda row: str(row.get("id") or ""))
     baseline_id = str(baseline.get("id") or "")
-    if not baseline.get("taken_at"):
-        problems.append(f"scope baseline {baseline_id} carries no taken_at")
     taken_by = baseline.get("taken_by")
     if not taken_by:
         problems.append(f"scope baseline {baseline_id} carries no taken_by")
@@ -294,9 +351,11 @@ def record_problems(
     if not isinstance(body, dict):
         problems.append(f"contract {contract_id} body is not an object")
         return problems
-    if requirement not in json.dumps(body):
+    requirements = body.get("requirements")
+    if not isinstance(requirements, list) or requirement not in requirements:
         problems.append(
-            f"contract {contract_id} body does not name requirement {requirement}"
+            f"contract {contract_id} body requirements {requirements!r} does not name "
+            f"requirement {requirement} exactly"
         )
     declared_baseline = (body.get("evidence") or {}).get("scope_baseline")
     if str(declared_baseline or "") != baseline_id:
@@ -565,7 +624,7 @@ def make_record(project_id: str = PROJECT, requirement: str = REQUIREMENT) -> di
         "id": "rv-1", "contract_id": CONTRACT_ID, "project_id": project_id,
         "level": "compliant", "reviewed_at": "2026-12-29T14:00:04Z",
         "reviewed_by": "user-approver", "version": 1,
-        "evidence": {"delegation_ref": DELEGATION_ID},
+        "evidence": {"delegation_ref": DELEGATION_ID, "reviewer": "user-approver"},
     }
     baseline = {
         "id": BASELINE_ID, "project_id": project_id, "kind": "scope",
@@ -654,6 +713,10 @@ class ArchitectureContractAndScope(unittest.TestCase):
                 lambda r: r["approvals"][0].update(gate="closure"),
                 "not architecture_board",
             ),
+            "approval belongs to another project": (
+                lambda r: r["approvals"][0].update(project_id="another-project"),
+                "belongs to project",
+            ),
             "requester-approved contract": (
                 lambda r: r["contracts"][0].update(
                     approved_by=r["contracts"][0]["requested_by"]
@@ -680,6 +743,37 @@ class ArchitectureContractAndScope(unittest.TestCase):
                 lambda r: r["reviews"][0].update(level="irrelevant"),
                 "irrelevant",
             ),
+            "review level bogus": (
+                lambda r: r["reviews"][0].update(level="bogus"),
+                "not a passing Phase-G level",
+            ),
+            "review level empty": (
+                lambda r: r["reviews"][0].update(level=""),
+                "not a passing Phase-G level",
+            ),
+            "review self-approved by the requester": (
+                lambda r: r["reviews"][0].update(
+                    reviewed_by=r["contracts"][0]["requested_by"]
+                ),
+                "self-review",
+            ),
+            "review names no reviewer": (
+                lambda r: (
+                    r["reviews"][0].update(reviewed_by=None),
+                    r["reviews"][0]["evidence"].pop("reviewer", None),
+                ),
+                "names no reviewer",
+            ),
+            "review from another project": (
+                lambda r: r["reviews"][0].update(project_id="another-project"),
+                "belongs to project",
+            ),
+            "two reviews for the same contract": (
+                lambda r: r["reviews"].append(
+                    {**copy.deepcopy(r["reviews"][0]), "id": "rv-2"}
+                ),
+                "expected exactly one",
+            ),
             "review without delegation": (
                 lambda r: r["reviews"][0]["evidence"].update(delegation_ref=None),
                 "cites no delegation_ref",
@@ -697,6 +791,22 @@ class ArchitectureContractAndScope(unittest.TestCase):
             "baseline unfrozen": (
                 lambda r: r["baselines"][0]["snapshot"].update(frozen=False),
                 "not frozen",
+            ),
+            "approved baseline lacks taken_at": (
+                lambda r: r["baselines"][0].update(taken_at=None),
+                "carries no taken_at",
+            ),
+            "older approved baseline lacks taken_at": (
+                lambda r: r["baselines"].append(
+                    {**copy.deepcopy(r["baselines"][0]), "id": "bl-old", "taken_at": None}
+                ),
+                "bl-old",
+            ),
+            "two approved baselines share the latest taken_at": (
+                lambda r: r["baselines"].append(
+                    {**copy.deepcopy(r["baselines"][0]), "id": "bl-tie"}
+                ),
+                "share the latest taken_at",
             ),
             "baseline lacking a package": (
                 lambda r: r["baselines"][0]["snapshot"].update(
@@ -727,6 +837,24 @@ class ArchitectureContractAndScope(unittest.TestCase):
             "contract body omits requirement": (
                 lambda r: r["contracts"][0]["body"].update(requirements=[]),
                 "does not name requirement",
+            ),
+            "contract requirement is a prefix (RQ-130)": (
+                lambda r: r["contracts"][0]["body"].update(requirements=["RQ-130"]),
+                "does not name requirement RQ-13 exactly",
+            ),
+            "requirement only mentioned in another text field": (
+                lambda r: (
+                    r["contracts"][0]["body"].update(requirements=[], note="RQ-13"),
+                ),
+                "does not name requirement RQ-13 exactly",
+            ),
+            "contract requirements missing": (
+                lambda r: r["contracts"][0]["body"].pop("requirements", None),
+                "does not name requirement RQ-13 exactly",
+            ),
+            "contract requirements is not a list": (
+                lambda r: r["contracts"][0]["body"].update(requirements="RQ-13"),
+                "does not name requirement RQ-13 exactly",
             ),
             "contract scope_baseline is not the approved baseline": (
                 lambda r: r["contracts"][0]["body"]["evidence"].update(
