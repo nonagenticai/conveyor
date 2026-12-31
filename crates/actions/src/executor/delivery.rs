@@ -117,6 +117,7 @@ use conveyor_domain::{ApprovalStatus, RunStatus, TenantId};
 use conveyor_store as store;
 use conveyor_store::github_channel::GithubCheckRunFact;
 use conveyor_store::repository::RepositoryRecord;
+use conveyor_store::work_package_spec::WorkPackageSpecRecord;
 use conveyor_store::workflow::run::{NewWorkflowStep, RunStepRow};
 use conveyor_workflow::trace::hash_value;
 use serde_json::{Value, json};
@@ -293,7 +294,47 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
     }
 }
 
+/// Everything a dispatch needs, read and checked before any external call.
+struct Prepared<'a> {
+    ctx: Delivery<'a>,
+    anatomy: ReleaseAnatomy,
+    agent_id: Option<Uuid>,
+    spec: WorkPackageSpecRecord,
+    steps: BTreeMap<i32, RunStepRow>,
+}
+
+/// Prepare, let the agent write when the release asks for it, then run the chain. The three are
+/// separate boxed futures: the agent's loop runs deep and must not sit on top of the chain's
+/// state.
 async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
+    let Prepared {
+        mut ctx,
+        anatomy,
+        agent_id,
+        spec,
+        mut steps,
+    } = Box::pin(prepare(request)).await?;
+    let mut written = None;
+    if authoring::requested(&anatomy) {
+        match authoring::author(&ctx, &anatomy, agent_id, &spec, &steps).await? {
+            authoring::Authored::Parked => return Ok(()),
+            authoring::Authored::Written(change) => {
+                ctx.body.push_str(&format!("\n{}\n", change.evidence));
+                written = Some(change.commit);
+            }
+        }
+        ctx.offset = authoring::SPAN;
+        steps = steps
+            .into_iter()
+            .filter(|(position, _)| *position > authoring::SPAN)
+            .map(|(position, row)| (position - authoring::SPAN, row))
+            .collect();
+    }
+    Box::pin(chain(ctx, steps, written)).await
+}
+
+/// Read the run's facts and refuse, before any external call, a run that cannot be delivered.
+async fn prepare(request: RunRequest<'_>) -> Result<Prepared<'_>, Stop> {
     let RunRequest {
         pool,
         tenant,
@@ -541,7 +582,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         spec.story_action.trim(),
         spec.story_benefit.trim()
     );
-    let mut ctx = Delivery {
+    let ctx = Delivery {
         pool,
         tenant,
         app_key,
@@ -565,7 +606,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         offset: 0,
     };
 
-    let mut steps = load_steps(pool, tenant, run_id).await?;
+    let steps = load_steps(pool, tenant, run_id).await?;
     if let Some(row) = steps.values().find(|row| row.status == "failed") {
         let detail = row
             .error
@@ -583,25 +624,22 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         .await);
     }
 
-    // ── 0. conveyor's own agent writes the change, when the release asks for it ──────────────
-    let mut written = None;
-    if authoring::requested(&anatomy) {
-        let agent = binding.capability_agent_id;
-        match authoring::author(&ctx, &anatomy, agent, &spec, &steps).await? {
-            authoring::Authored::Parked => return Ok(()),
-            authoring::Authored::Written(change) => {
-                ctx.body.push_str(&format!("\n{}\n", change.evidence));
-                written = Some(change.commit);
-            }
-        }
-        ctx.offset = authoring::SPAN;
-        steps = steps
-            .into_iter()
-            .filter(|(position, _)| *position > authoring::SPAN)
-            .map(|(position, row)| (position - authoring::SPAN, row))
-            .collect();
-    }
+    Ok(Prepared {
+        ctx,
+        anatomy,
+        agent_id: binding.capability_agent_id,
+        spec,
+        steps,
+    })
+}
 
+/// The chain: check, test, pull request, gates and merge of the commit on the lane. `written` is
+/// the commit the agent pushed in this run, when it wrote the change.
+async fn chain(
+    ctx: Delivery<'_>,
+    steps: BTreeMap<i32, RunStepRow>,
+    written: Option<String>,
+) -> Result<(), Stop> {
     // ── 1. a workspace on the lane, the change the PR will merge (ADR 0044) ─────────────────
     // The workspace's `base_commit` (the lane commit it was made from) is kept for the
     // pull-request step, which refuses a PR head that is not that commit (`delivery_head_moved`),

@@ -26,7 +26,6 @@
 //! after a refusal, and on the next dispatch of a run that ended elsewhere (a cancelled run).
 
 use base64::Engine as _;
-use conveyor_store::work_package_spec::WorkPackageSpecRecord;
 
 use super::*;
 use crate::workflow::agent::{PinnedWorkspace, run_authoring_step};

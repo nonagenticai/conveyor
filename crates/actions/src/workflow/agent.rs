@@ -1942,7 +1942,7 @@ pub(crate) async fn drive(
                 if !tools.is_empty() {
                     input["tools"] = json!(tools);
                 }
-                let call = invoke(
+                let call = Box::pin(invoke(
                     pool,
                     registry(),
                     tenant,
@@ -1985,7 +1985,7 @@ pub(crate) async fn drive(
                             benchmark_case_id,
                         }),
                     },
-                );
+                ));
                 let outcome = tokio::time::timeout(remaining, call)
                     .await
                     .map_err(|_| budget_spent(started, cap_ms))??;
@@ -2027,7 +2027,7 @@ pub(crate) async fn drive(
                         ),
                         None => (call.name.clone(), call.arguments.clone()),
                     };
-                    let invocation = invoke(
+                    let invocation = Box::pin(invoke(
                         pool,
                         registry(),
                         tenant,
@@ -2066,7 +2066,7 @@ pub(crate) async fn drive(
                                 benchmark_case_id,
                             }),
                         },
-                    );
+                    ));
                     let outcome = match tokio::time::timeout(remaining, invocation).await {
                         Ok(result) => result,
                         Err(_) => return Err(budget_spent(started, cap_ms)),
