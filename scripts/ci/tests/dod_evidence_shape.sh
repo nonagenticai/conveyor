@@ -14,8 +14,10 @@
 # pack required). The fixture project passes all nine gates, so only the row under test varies:
 #   accepted evidence -> exit 0 and nine PASS verdicts;
 #   refused evidence  -> exactly the blocking exit 1 (#4677 UNLOCK.4), with the expected G3 verdict
-#                        and detail. A crash, a usage error or a wrong exit code is never a refusal;
-#                        DODEV.1 proves that with evaluators that crash or misreport.
+#                        and detail, the other eight gates PASS, a summary that counts the verdicts,
+#                        and no other word on stderr. A crash, a usage error, a wrong exit code or a
+#                        false verdict elsewhere is never a refusal; DODEV.1 proves that with
+#                        evaluators that crash or misreport.
 #
 # Usage: bash scripts/ci/tests/dod_evidence_shape.sh [DODEV.1|DODEV.2|DODEV.3|DODEV.4|all]
 set -uo pipefail
@@ -39,6 +41,7 @@ import json
 import subprocess
 import sys
 import uuid
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(sys.argv[1]).resolve()
@@ -173,12 +176,19 @@ def snapshot(
 
 
 def run_snapshot(
-    name: str, want: str, repo_root: Path = ROOT, evaluator: Path = EVAL, **kwargs
+    name: str,
+    want: str,
+    repo_root: Path = ROOT,
+    evaluator: Path = EVAL,
+    also: dict[str, str] | None = None,
+    **kwargs,
 ) -> str:
     """Evaluate one snapshot; require the G3 verdict `want` and the exit code it stands for.
 
-    Returns the G3 detail. PASS needs exit 0 with all nine gates PASS; FAIL or UNKNOWN needs the
-    blocking exit, no traceback, and the evaluator naming G3 as a blocking gate.
+    Returns the G3 detail. PASS needs exit 0; FAIL or UNKNOWN needs the blocking exit. Every other
+    gate must PASS, except those `also` names with their verdict (a projection G3 reads and another
+    gate reads too). The summary must count the verdicts, and stderr must hold one line per
+    blocking gate and nothing else, so a crash note cannot hide beside a report.
     """
     proc = run_eval(snapshot(TMP / name, **kwargs), repo_root=repo_root, evaluator=evaluator)
     said = f"{proc.stdout[:300]}{proc.stderr[-600:]}"
@@ -189,20 +199,33 @@ def run_snapshot(
         f"{name}: evaluator exit {proc.returncode}, expected {code} for G3 {want}: {said}",
     )
     try:
-        gates = json.loads(proc.stdout)["projects"][KEY]["gates"]
+        project = json.loads(proc.stdout)["projects"][KEY]
+        gates = project["gates"]
     except (json.JSONDecodeError, KeyError, TypeError):
         fail(f"{name}: evaluator did not print the project's gates: {said}")
     require(sorted(gates) == GATES, f"{name}: evaluator printed gates {sorted(gates)}")
     verdict, detail = str(gates["G3"].get("verdict")), str(gates["G3"].get("detail"))
     require(verdict == want, f"{name}: expected G3 {want} ({RULE}), got {verdict}: {detail}")
-    others = {gate: row["verdict"] for gate, row in gates.items() if gate != "G3"}
-    if want == "PASS":
-        require(set(others.values()) == {"PASS"}, f"{name}: not all nine gates PASS: {others}")
-    else:
-        require(
-            f"FAILED {KEY} G3 {want}" in proc.stderr,
-            f"{name}: the evaluator did not name G3 as a blocking gate: {said}",
-        )
+    verdicts = {gate: str(row.get("verdict")) for gate, row in gates.items()}
+    expected = {gate: "PASS" for gate in GATES} | {"G3": want} | (also or {})
+    require(verdicts == expected, f"{name}: gate verdicts {verdicts}, expected {expected}")
+    counts = {verdict: n for verdict, n in project.get("summary", {}).items() if n}
+    require(
+        counts == dict(Counter(verdicts.values())),
+        f"{name}: the summary {counts} does not count the verdicts {verdicts}",
+    )
+    blocking = [gate for gate in GATES if verdicts[gate] != "PASS"]
+    said_lines = proc.stderr.splitlines()
+    named = [
+        gate
+        for line in said_lines
+        for gate in blocking
+        if line.startswith(f"nine_gate_evaluator: FAILED {KEY} {gate} {verdicts[gate]}: ")
+    ]
+    require(
+        named == blocking and len(said_lines) == len(blocking),
+        f"{name}: stderr is not one line per blocking gate {blocking}: {said}",
+    )
     return detail
 
 
@@ -344,7 +367,12 @@ if CASE == "DODEV.1":
     for name in ("run_steps", "runs", "cards", "wbs_nodes"):
         for how in ("absent", "null"):
             detail = run_snapshot(
-                f"no-{name}-{how}", "UNKNOWN", dod_evidence=cite(run="run-1"), **{how: (name,)}
+                f"no-{name}-{how}",
+                "UNKNOWN",
+                # G6 reads the accepted deliverables from the same projection.
+                also={"G6": "FAIL"} if name == "wbs_nodes" else None,
+                dod_evidence=cite(run="run-1"),
+                **{how: (name,)},
             )
             require(
                 f"the snapshot carries no {name} projection" in detail,
@@ -475,6 +503,46 @@ spec.loader.exec_module(evaluator)
         expect_absent,
         dod_evidence=cite(run="run-1"),
     )
+    # A report that is right about G3 and wrong elsewhere is not a refusal either.
+    def misreport(edit: str) -> str:
+        return (
+            broken
+            + "real = evaluator.evaluate\n"
+            + "def evaluate(*args, **kwargs):\n"
+            + "    doc, code = real(*args, **kwargs)\n"
+            + f"    project = doc['projects'][{KEY!r}]\n"
+            + f"    {edit}\n"
+            + "    return doc, code\n"
+            + "evaluator.evaluate = evaluate\nsys.exit(evaluator.main())\n"
+        )
+
+    expect_harness_red(
+        "false-fail-on-g7",
+        "gate verdicts",
+        misreport("project['gates']['G7']['verdict'] = 'FAIL'"),
+        refused,
+        **forged,
+    )
+    for check_name, check, kwargs in (
+        ("refused", refused, forged),
+        ("valid", expect_absent, dict(dod_evidence=cite(run="run-1"))),
+    ):
+        expect_harness_red(
+            f"false-summary-{check_name}",
+            "does not count the verdicts",
+            misreport("project['summary'] = {'PASS': 7, 'FAIL': 2, 'UNKNOWN': 0}"),
+            check,
+            **kwargs,
+        )
+        expect_harness_red(
+            f"crash-note-{check_name}",
+            "stderr is not one line per blocking gate",
+            broken
+            + "code = evaluator.main()\n"
+            + "print('thread main crashed', file=sys.stderr)\nsys.exit(code)\n",
+            check,
+            **kwargs,
+        )
     expect_harness_red(
         "silent-exit-1", "did not print the project's gates", "raise SystemExit(1)\n", refused, **forged
     )
@@ -550,7 +618,11 @@ elif CASE == "DODEV.2":
     )
     for value in (False, None, "false", "true", 1):
         expect_refused(
-            f"verified-{value!r}", "is not verified", dod_evidence=cite(run="run-1"), verified=value
+            # No quotes in the name: it is a directory, and the fixture's `gh` reads it in a shell.
+            f"verified-{type(value).__name__}-{value}",
+            "is not verified",
+            dod_evidence=cite(run="run-1"),
+            verified=value,
         )
 
 elif CASE == "DODEV.3":
