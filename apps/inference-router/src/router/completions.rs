@@ -214,7 +214,7 @@ pub async fn create_chat_completion(
     // The pre-spend gate is at ADMISSION: every path that can spend money passes through here
     // first, including the failover attempts and the (future) canary forward.
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
-    let gate = match admit_budget(&state, &identity, tenant, &request).await {
+    let gate = match admit_budget(&state, &headers, &identity, tenant, &request).await {
         Ok(gate) => gate,
         Err(gate) => {
             crate::metrics::record_unrouted("budget");
@@ -391,19 +391,22 @@ fn budget_scope(
 /// With `paid_addon_required`, a paid tier (`large`, `extra-large`) reserves from the licence's
 /// own active paid-only add-on, and only an allowed reservation lets it through: no add-on, a
 /// refusal, a billing outage and a gate that is off all refuse it, in every gate mode. It never
-/// falls back to the shared budget. Local tiers, and every tier when the setting is off, reserve
-/// from the shared budget.
+/// falls back to the shared budget. The add-on is the licence's own, so a call that names another
+/// tenant has none. Local tiers, and every tier when the setting is off, reserve from the shared
+/// budget.
 async fn admit_budget(
     state: &AppState,
+    headers: &HeaderMap,
     identity: &CallerIdentity,
     tenant: &str,
     request: &ChatCompletionRequest,
 ) -> Result<crate::billing::GateDecision, crate::billing::GateDecision> {
     let estimated = estimate_tokens(request);
     if let Some(scope) = budget_scope(state.config(), request) {
-        let (Some(_), Some(license_id)) =
-            (identity.active_paid_addon(), identity.license_id.as_deref())
-        else {
+        let addon = identity
+            .active_paid_addon()
+            .filter(|_| !auth::names_another_tenant(headers, identity.tenant_id.as_deref()));
+        let (Some(_), Some(license_id)) = (addon, identity.license_id.as_deref()) else {
             return Err(crate::billing::GateDecision {
                 reason: crate::billing::GateReason::NoActiveBudget,
                 reservation_id: None,
@@ -1313,7 +1316,7 @@ async fn stream_completion(
         return refusal.into_response();
     }
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
-    let gate = match admit_budget(&state, &identity, tenant, &request).await {
+    let gate = match admit_budget(&state, &headers, &identity, tenant, &request).await {
         Ok(gate) => gate,
         Err(gate) => {
             crate::metrics::record_unrouted("budget");
@@ -2571,9 +2574,15 @@ mod tests {
             "messages": [{"role": "user", "content": "hi"}]
         }))
         .expect("request");
-        let refused = super::admit_budget(&state, &identity, "tenant", &request)
-            .await
-            .expect_err("no licence, no paid budget");
+        let refused = super::admit_budget(
+            &state,
+            &axum::http::HeaderMap::new(),
+            &identity,
+            "tenant",
+            &request,
+        )
+        .await
+        .expect_err("no licence, no paid budget");
         assert_eq!(refused.reason, crate::billing::GateReason::NoActiveBudget);
     }
 }

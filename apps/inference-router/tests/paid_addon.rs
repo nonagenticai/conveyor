@@ -255,7 +255,10 @@ impl BudgetGate for RecordingGate {
 
 /// The four tiers on four providers, as in `tier_routing.rs`. Every provider also answers to the
 /// alias `house` and sits in the default chain, so a local request has a paid provider to spill to.
-fn catalog(small: &Stub, medium: &Stub, large: &Stub, extra_large: &Stub) -> Catalog {
+fn catalog(fleet: &Fleet) -> Catalog {
+    let paid = fleet.paid_enabled;
+    // An alias is only shared while two enabled providers declare it.
+    let shared = if paid { "house" } else { "" };
     Catalog::from_yaml(&format!(
         r#"
 providers:
@@ -281,7 +284,7 @@ providers:
       medium: local-llm
       house: local-llm
   - name: vendor-flash
-    enabled: true
+    enabled: {paid}
     protocol: openai
     endpoint: http://{}/v1
     model: vendor-flash-model
@@ -291,7 +294,7 @@ providers:
       large: vendor-flash-model
       house: vendor-flash-model
   - name: vendor-pro
-    enabled: true
+    enabled: {paid}
     protocol: openai
     endpoint: http://{}/v1
     model: vendor-pro-model
@@ -301,10 +304,10 @@ providers:
       extra-large: vendor-pro-model
       house: vendor-pro-model
 no_failover_aliases: [large, extra-large]
-shared_aliases: [house]
+shared_aliases: [{shared}]
 default_chain: [pgx-local, vendor-flash, vendor-pro]
 "#,
-        small.address, medium.address, large.address, extra_large.address
+        fleet.small.address, fleet.medium.address, fleet.large.address, fleet.extra_large.address
     ))
     .expect("tier catalog")
 }
@@ -317,6 +320,8 @@ struct Fleet {
     medium: Stub,
     large: Stub,
     extra_large: Stub,
+    /// False when neither paid tier has an enabled owner.
+    paid_enabled: bool,
 }
 
 impl Fleet {
@@ -326,6 +331,7 @@ impl Fleet {
             medium: start_provider().await,
             large: start_provider().await,
             extra_large: start_provider().await,
+            paid_enabled: true,
         }
     }
 
@@ -356,11 +362,7 @@ impl Fleet {
             _ => settings.get(key).map(|value| (*value).to_owned()),
         })
         .expect("config");
-        let router = RouterService::new(
-            catalog(&self.small, &self.medium, &self.large, &self.extra_large),
-            Duration::from_millis(50),
-        )
-        .expect("router");
+        let router = RouterService::new(catalog(self), Duration::from_millis(50)).expect("router");
         let admin = Arc::new(AdminVerifier::from_config(&config, Arc::new(SlotJwks)));
         let deps = AppDeps {
             budget,
@@ -1230,7 +1232,7 @@ async fn by_default_no_tenant_has_access_to_a_paid_tier() {
 #[derive(Clone, Copy)]
 enum Reply {
     Answer(u16, &'static str),
-    /// Later than the gate waits.
+    /// Later than the gate waits, for a shared reserve too.
     Late,
 }
 
@@ -1243,6 +1245,9 @@ async fn scripted_billing(reply: Reply) -> (String, Arc<Mutex<usize>>) {
     ) -> Response {
         if body.get("scope").is_none() {
             *shared.lock().expect("shared") += 1;
+            if matches!(reply, Reply::Late) {
+                tokio::time::sleep(Duration::from_secs(30)).await;
+            }
             return Json(json!({"data": {"allowed": true}})).into_response();
         }
         match reply {
@@ -1262,9 +1267,9 @@ async fn scripted_billing(reply: Reply) -> (String, Arc<Mutex<usize>>) {
     (format!("http://{}", serve(app).await), shared)
 }
 
-fn http_gate(base: String, breaker_threshold: u32) -> Arc<HttpBudgetGate> {
+fn http_gate(base: String, breaker_threshold: u32, mode: GateMode) -> Arc<HttpBudgetGate> {
     Arc::new(
-        HttpBudgetGate::new(base, Duration::from_millis(500), 60, GateMode::Enforce)
+        HttpBudgetGate::new(base, Duration::from_millis(500), 60, mode)
             .expect("gate")
             .with_breaker(breaker_threshold, Duration::from_secs(60)),
     )
@@ -1338,7 +1343,7 @@ async fn only_an_allowed_reservation_lets_a_paid_call_through() {
         let (base, _) = scripted_billing(reply).await;
         let state = fleet.state_with(
             licences,
-            http_gate(base, 0),
+            http_gate(base, 0, GateMode::Enforce),
             Arc::new(NoopCostSink),
             &[REQUIRED],
         );
@@ -1352,7 +1357,7 @@ async fn only_an_allowed_reservation_lets_a_paid_call_through() {
     // Nobody listens. A shared call keeps failing open, until and after the breaker opens.
     let state = fleet.state_with(
         licences,
-        http_gate("http://127.0.0.1:1".to_owned(), 3),
+        http_gate("http://127.0.0.1:1".to_owned(), 3, GateMode::Enforce),
         Arc::new(NoopCostSink),
         &[REQUIRED],
     );
@@ -1388,7 +1393,7 @@ async fn a_rejected_paid_reserve_does_not_open_the_breaker() {
         Reply::Answer(429, r#"{"detail": {"reason": "redis_unavailable"}}"#),
     ] {
         let (base, shared) = scripted_billing(reply).await;
-        let gate = http_gate(base, 2);
+        let gate = http_gate(base, 2, GateMode::Enforce);
         let scope = PaidScope {
             scope: "paid_only",
             license_id: LICENSE_A,
@@ -1401,4 +1406,176 @@ async fn a_rejected_paid_reserve_does_not_open_the_breaker() {
         assert_eq!(gate.reserve(TENANT, 1).await.reason, GateReason::Ok);
         assert_eq!(*shared.lock().expect("shared"), 1);
     }
+}
+
+/// In `shadow` a shared call is never refused; a paid one still needs its allowed reservation.
+#[tokio::test]
+async fn a_shadow_gate_refuses_paid_calls_and_lets_shared_calls_through() {
+    let fleet = Fleet::start().await;
+    let licences = two_licences().await;
+    for (reply, reason) in [
+        (
+            Some(Reply::Answer(
+                429,
+                r#"{"detail": {"reason": "over_budget", "scope": "paid_only"}}"#,
+            )),
+            "over_budget",
+        ),
+        (
+            Some(Reply::Answer(
+                429,
+                r#"{"detail": {"reason": "no_active_budget", "scope": "paid_only"}}"#,
+            )),
+            "no_active_budget",
+        ),
+        (Some(Reply::Answer(503, "{}")), "bad_status"),
+        (Some(Reply::Late), "timeout"),
+        // Nobody listens.
+        (None, "transport"),
+    ] {
+        let base = match reply {
+            Some(reply) => scripted_billing(reply).await.0,
+            None => "http://127.0.0.1:1".to_owned(),
+        };
+        let state = fleet.state_with(
+            licences,
+            http_gate(base, 0, GateMode::Shadow),
+            Arc::new(NoopCostSink),
+            &[REQUIRED, ("INFERENCE_ROUTER_BUDGET_GATE_MODE", "shadow")],
+        );
+        assert_eq!(state.config().budget_gate_mode, GateMode::Shadow);
+        assert_paid_refused(&state, reason, reason).await;
+        for stream in [false, true] {
+            let local = ask_with(&state, &caller(TOKEN_A), "medium", stream).await;
+            assert_eq!(local.status, StatusCode::OK, "{reason}: {}", local.text);
+        }
+    }
+    assert!(fleet.large.models().is_empty(), "no paid provider dialled");
+}
+
+/// The add-on is the licence's own: naming another tenant, vouched or not, buys nothing.
+#[tokio::test]
+async fn a_paid_call_for_another_tenant_has_no_active_budget() {
+    const SUBJECT: &str = "8382f0b3-c082-4f97-8d47-120ce5a18e05";
+    const OTHER_TENANT: &str = "00000000-0000-4000-8000-0000000000b2";
+    let fleet = Fleet::start().await;
+    let mut payload = licence_payload(
+        TENANT,
+        LICENSE_A,
+        &[LARGE_ENTITLEMENT],
+        json!([paid_addon(5000, 1000, true)]),
+    );
+    payload["subject_id"] = json!(SUBJECT);
+    let licences = start_licences(vec![(TOKEN_A.to_owned(), payload)]).await;
+    let naming = |tenant: &str| {
+        let mut headers = caller(TOKEN_A);
+        headers.push(("x-effective-tenant-id", tenant.to_owned()));
+        headers
+    };
+
+    for (delegates, local_tenant) in [(SUBJECT, OTHER_TENANT), ("", TENANT)] {
+        for mode in ["enforce", "shadow"] {
+            let gate = Arc::new(RecordingGate::new());
+            let settings = [
+                REQUIRED,
+                ("AUTH_DELEGATING_SUBJECTS", delegates),
+                ("INFERENCE_ROUTER_BUDGET_GATE_MODE", mode),
+            ];
+            let state = fleet.state_with(licences, gate.clone(), Arc::new(NoopCostSink), &settings);
+            for stream in [false, true] {
+                for named in [OTHER_TENANT, "not-a-tenant"] {
+                    let answer = ask_with(&state, &naming(named), "large", stream).await;
+                    let case = format!(
+                        "{delegates} {mode} {named} stream={stream}: {}",
+                        answer.text
+                    );
+                    assert_eq!(answer.status, StatusCode::TOO_MANY_REQUESTS, "{case}");
+                    assert_eq!(
+                        answer.body["detail"]["error"]["reason"], "no_active_budget",
+                        "{case}"
+                    );
+                }
+            }
+            assert!(gate.calls().is_empty(), "nothing is reserved anywhere");
+            assert!(fleet.large.models().is_empty(), "no paid provider dialled");
+
+            // A local call keeps the delegation rules it had.
+            let local = ask_with(&state, &naming(OTHER_TENANT), "medium", false).await;
+            assert_eq!(local.status, StatusCode::OK, "{}", local.text);
+            assert_eq!(gate.shared_calls()[0].tenant, local_tenant);
+        }
+    }
+
+    // Naming your own tenant is not a delegation.
+    let gate = Arc::new(RecordingGate::new());
+    let state = fleet.state(licences, gate.clone());
+    let own = ask_with(&state, &naming(&TENANT.to_uppercase()), "large", false).await;
+    assert_eq!(own.status, StatusCode::OK, "{}", own.text);
+    assert_eq!(gate.paid_calls().len(), 1);
+    assert!(gate.shared_calls().is_empty());
+}
+
+/// With both paid providers disabled in the catalog a paid tier has no owner: nobody is served by
+/// a paid provider or by a silent substitute, and local models are unaffected.
+#[tokio::test]
+async fn paid_tiers_without_an_enabled_owner_serve_nobody() {
+    let mut fleet = Fleet::start().await;
+    fleet.paid_enabled = false;
+    let licences = start_licences(vec![
+        (
+            TOKEN_A.to_owned(),
+            licence_payload(TENANT, LICENSE_A, &[], json!([])),
+        ),
+        (
+            TOKEN_B.to_owned(),
+            licence_payload(
+                TENANT,
+                LICENSE_B,
+                &[LARGE_ENTITLEMENT, EXTRA_LARGE_ENTITLEMENT],
+                json!([paid_addon(5000, 1000, true)]),
+            ),
+        ),
+    ])
+    .await;
+    let (forbidden, gone) = (StatusCode::FORBIDDEN, StatusCode::SERVICE_UNAVAILABLE);
+    let (missing, unknown) = (StatusCode::NOT_FOUND, StatusCode::BAD_REQUEST);
+    for settings in [vec![], vec![REQUIRED]] {
+        let gate = Arc::new(RecordingGate::new());
+        let state = fleet.state_with(licences, gate.clone(), Arc::new(NoopCostSink), &settings);
+        assert_eq!(state.config().paid_addon_required, !settings.is_empty());
+        for stream in [false, true] {
+            for (token, model, pin, status) in [
+                (TOKEN_A, "large", None, forbidden),
+                (TOKEN_A, "extra-large", None, forbidden),
+                (TOKEN_A, "claude-opus-5-6", None, forbidden),
+                (TOKEN_A, "claude-fable-5-2", None, forbidden),
+                (TOKEN_A, "vendor-flash-model", None, missing),
+                (TOKEN_A, "vendor-pro-model", None, missing),
+                (TOKEN_A, "medium", Some("vendor-flash"), unknown),
+                (TOKEN_A, "medium", Some("vendor-pro"), unknown),
+                // Even a licence that has everything.
+                (TOKEN_B, "large", None, gone),
+                (TOKEN_B, "extra-large", None, gone),
+                (TOKEN_B, "claude-opus-5-6", None, gone),
+                (TOKEN_B, "large", Some("vendor-flash"), unknown),
+            ] {
+                let mut headers = caller(token);
+                headers.extend(pin.map(|provider: &str| ("x-provider", provider.to_owned())));
+                let answer = ask_with(&state, &headers, model, stream).await;
+                assert_eq!(
+                    answer.status, status,
+                    "{settings:?} {model} pin={pin:?} stream={stream}: {}",
+                    answer.text
+                );
+            }
+            for model in ["small", "medium", "house"] {
+                let local = ask_with(&state, &caller(TOKEN_A), model, stream).await;
+                assert_eq!(local.status, StatusCode::OK, "{model}: {}", local.text);
+            }
+        }
+        // The setting decides which budget a paid name may ask, whoever owns the tier.
+        assert_eq!(gate.paid_calls().is_empty(), settings.is_empty());
+    }
+    assert!(fleet.large.models().is_empty());
+    assert!(fleet.extra_large.models().is_empty());
 }

@@ -257,6 +257,17 @@ pub fn has_commercial_access(
         && proven_tenant(identity, tenant)
 }
 
+/// Whether `X-Effective-Tenant-Id` names anyone but the caller's own tenant, vouched or not. An
+/// unreadable value counts: it does not name the caller.
+pub fn names_another_tenant(headers: &HeaderMap, caller_tenant: Option<&str>) -> bool {
+    headers.get("x-effective-tenant-id").is_some_and(|value| {
+        value.to_str().map_or(true, |asserted| {
+            !asserted.trim().is_empty()
+                && caller_tenant.is_none_or(|caller| !is_own_tenant(asserted, caller))
+        })
+    })
+}
+
 /// Resolve the tenant a request is FOR — the reference's `effective_delegation`, in one place.
 ///
 /// Honouring a delegation moves a bill onto a tenant the caller merely named, so it requires an

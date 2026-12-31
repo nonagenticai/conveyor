@@ -53,7 +53,9 @@ There is no cross-replica limiter.
     says why: `no_active_budget` (also when billing does not confirm the scope), `over_budget`,
     `tenant_archived`, or a billing fault such as `timeout`, `bad_status` or `circuit_open`. With
     `INFERENCE_ROUTER_BUDGET_GATE_MODE=off` nothing is reserved, so every paid call is refused
-    (`disabled`). A 4xx on a paid reserve does not count towards the breaker.
+    (`disabled`). A 4xx on a paid reserve does not count towards the breaker. The add-on belongs to
+    the licence's own tenant: a paid call whose `X-Effective-Tenant-Id` names anyone else, vouched
+    or not, is a `no_active_budget`.
 - `INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY` and `INFERENCE_ROUTER_LAYA_MIN_MARGIN` (default 0)
   make the shadow classifier record an abstain (metric plus `abstain_*` in the shadow row's error
   field) instead of a level. Routing never reads Laya.
