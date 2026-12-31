@@ -103,6 +103,74 @@ const TOOL_CORROBORATING_CRITERIA: [(&str, &str); 2] = [
     ),
 ];
 
+/// The gate's two questions and their choice keys (#4621). The gate asks what kind of work the
+/// request is and how hard it is, sends the last user message as `request` and the system prompt
+/// as `assistant_role`; anything that is not clearly easy work stays on the normal route.
+pub const WORK_KIND_QUESTION_ID: &str = "work_kind";
+pub const DIFFICULTY_QUESTION_ID: &str = "difficulty";
+pub const WORK_KIND_ANSWER_CHOICE: &str = "answer";
+pub const WORK_KIND_REASONING_CHOICE: &str = "reasoning";
+pub const WORK_KIND_EXTERNAL_CHOICE: &str = "external";
+pub const DIFFICULTY_EASY_CHOICE: &str = "easy";
+pub const DIFFICULTY_HARD_CHOICE: &str = "hard";
+pub const DIFFICULTY_UNCLEAR_CHOICE: &str = "unclear";
+/// Rubric version of the gate's question set.
+pub const GATE_RUBRIC_VERSION: &str = "laya_gate_work_kind_difficulty_v1";
+
+const WORK_KIND_INSTRUCTIONS: &str = "What kind of work does answering the final user message require? Judge the task and conversation context, not wording or length.";
+const WORK_KIND_CRITERIA: [(&str, &str); 3] = [
+    (
+        WORK_KIND_ANSWER_CHOICE,
+        "a direct reply or simple language task (translation, rewriting, extraction, short summary, basic fact); no external data, tools, or multi-step reasoning",
+    ),
+    (
+        WORK_KIND_REASONING_CHOICE,
+        "code, maths, planning or multi-step reasoning",
+    ),
+    (
+        WORK_KIND_EXTERNAL_CHOICE,
+        "external or live data, tools, private documents, or actions",
+    ),
+];
+
+const DIFFICULTY_INSTRUCTIONS: &str = "How hard is the final user message for a small local model?";
+const DIFFICULTY_CRITERIA: [(&str, &str); 3] = [
+    (
+        DIFFICULTY_EASY_CHOICE,
+        "a small local model can answer it correctly in one short reply",
+    ),
+    (DIFFICULTY_HARD_CHOICE, "it needs a primary reasoning model"),
+    (
+        DIFFICULTY_UNCLEAR_CHOICE,
+        "the request is ambiguous or the work is not clear enough to say",
+    ),
+];
+
+/// The bounded named fields the gate sends to the classifier: the last user message as
+/// `request` and the system prompt as `assistant_role`, with their truncation facts.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct GateRequestFields {
+    pub request: String,
+    pub assistant_role: String,
+    pub chars: usize,
+    pub tokens: usize,
+    pub dropped_tokens: usize,
+    pub truncated: bool,
+}
+
+/// The gate's parsed two-question answer. `work_kind` says what kind of work it is and
+/// `difficulty` how hard it is.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GateAnswer {
+    pub work_kind: QuestionAnswer,
+    pub difficulty: QuestionAnswer,
+    pub model: String,
+    pub state_tokens: Option<i64>,
+    pub state_tokens_used: Option<i64>,
+    pub state_tokens_dropped: Option<i64>,
+    pub truncated: bool,
+}
+
 /// The Jev endpoint below the configured base URL.
 pub const SYSTEMONE_PATH: &str = "/v1/systemone";
 
@@ -406,8 +474,8 @@ impl LayaClient {
         self.classify_for(TrafficClass::ToolFreeShort, state).await
     }
 
-    /// One classify call asking the question set for `traffic_class` (tool-bearing gets the
-    /// tool-specific rubric).
+    /// One classify call asking the legacy observation question set for `traffic_class`
+    /// (tool-bearing gets the tool-specific rubric).
     pub async fn classify_for(
         &self,
         traffic_class: TrafficClass,
@@ -419,7 +487,7 @@ impl LayaClient {
         if !self.breaker.allow() {
             return Err(LayaError::BreakerOpen);
         }
-        let result = self.classify_inner(token, traffic_class, state).await;
+        let result = self.classify_legacy_call(token, traffic_class, state).await;
         match &result {
             Ok(_) => self.breaker.record_success(),
             Err(error) if !matches!(error, LayaError::NoToken) => self.breaker.record_failure(),
@@ -428,19 +496,18 @@ impl LayaClient {
         result
     }
 
-    /// One synchronous gate call bounded by a single wall-clock budget, asking the question set
-    /// for `traffic_class`.
+    /// One synchronous gate call bounded by a single wall-clock budget, asking the gate's
+    /// `work_kind` and `difficulty` questions about the named `request`/`assistant_role` fields.
     ///
     /// The permit wait and the classify call share one `budget`. A permit timeout, a closed pool
     /// or an already-spent budget returns `Saturated` without touching the circuit breaker: Laya
     /// was never dialled. Only a wrapper timeout after the permit was held (or a real classify
-    /// failure recorded by [`Self::classify_for`]) counts as a breaker failure.
+    /// failure) counts as a breaker failure.
     pub async fn classify_within_for(
         &self,
-        traffic_class: TrafficClass,
-        state: &str,
+        input: &GateRequestFields,
         budget: Duration,
-    ) -> Result<(LayaAnswer, Duration), LayaError> {
+    ) -> Result<(GateAnswer, Duration), LayaError> {
         let started = Instant::now();
         let deadline = tokio::time::Instant::now() + budget;
         let permit = match tokio::time::timeout_at(
@@ -457,33 +524,66 @@ impl LayaClient {
             drop(permit);
             return Err(LayaError::Saturated);
         }
-        let outcome =
-            tokio::time::timeout(remaining, self.classify_for(traffic_class, state)).await;
+        let outcome = tokio::time::timeout(remaining, self.classify_gate_call(input)).await;
         let elapsed = started.elapsed();
         drop(permit);
         match outcome {
             Ok(result) => result.map(|answer| (answer, elapsed)),
             Err(_) => {
-                // The wrapper timeout dropped `classify_for` before it could record its own
-                // failure; the call had dialled Laya, so this is one breaker failure.
+                // The wrapper timeout dropped the call before it could record its own failure;
+                // the call had dialled Laya, so this is one breaker failure.
                 self.breaker.record_failure();
                 Err(LayaError::Timeout)
             }
         }
     }
 
-    async fn classify_inner(
+    async fn classify_legacy_call(
         &self,
         token: &LicenceToken,
         traffic_class: TrafficClass,
         state: &str,
     ) -> Result<LayaAnswer, LayaError> {
         let body = request_body_for(&self.model, state, traffic_class);
+        let value = self.send_systemone(token, &body).await?;
+        let mut answer = parse_answer(&value)?;
+        if answer.model.is_empty() {
+            answer.model = self.model.clone();
+        }
+        Ok(answer)
+    }
+
+    async fn classify_gate_call(&self, input: &GateRequestFields) -> Result<GateAnswer, LayaError> {
+        let Some(token) = self.token.as_ref() else {
+            return Err(LayaError::NoToken);
+        };
+        if !self.breaker.allow() {
+            return Err(LayaError::BreakerOpen);
+        }
+        let body = gate_request_body(&self.model, input);
+        let result: Result<GateAnswer, LayaError> = async {
+            let value = self.send_systemone(token, &body).await?;
+            let mut answer = parse_gate_answer(&value)?;
+            if answer.model.is_empty() {
+                answer.model = self.model.clone();
+            }
+            Ok(answer)
+        }
+        .await;
+        match &result {
+            Ok(_) => self.breaker.record_success(),
+            Err(error) if !matches!(error, LayaError::NoToken) => self.breaker.record_failure(),
+            Err(_) => {}
+        }
+        result
+    }
+
+    async fn send_systemone(&self, token: &LicenceToken, body: &Value) -> Result<Value, LayaError> {
         let response = self
             .http
             .post(&self.url)
             .bearer_auth(token.expose())
-            .json(&body)
+            .json(body)
             .send()
             .await
             .map_err(|error| {
@@ -499,18 +599,13 @@ impl LayaClient {
         }
         // A timeout while reading the body is the same failure class as a connect/read timeout,
         // not `invalid_body` (which is reserved for a completed 2xx body that does not parse).
-        let value: Value = response.json().await.map_err(|error| {
+        response.json().await.map_err(|error| {
             if error.is_timeout() {
                 LayaError::Timeout
             } else {
                 LayaError::InvalidBody
             }
-        })?;
-        let mut answer = parse_answer(&value)?;
-        if answer.model.is_empty() {
-            answer.model = self.model.clone();
-        }
-        Ok(answer)
+        })
     }
 }
 
@@ -561,6 +656,136 @@ pub fn request_body_for(model: &str, state: &str, traffic_class: TrafficClass) -
                 "criteria": Value::Object(corr_criteria),
             }
         }
+    })
+}
+
+/// Build the gate's named classifier fields from `request`: the last user message as `request`
+/// and the joined system prompt as `assistant_role`, bounded to the classifier budget. Returns
+/// `None` when the request has no user text. `truncated` is true when either field had to be cut.
+pub fn build_gate_fields(
+    request: &ChatCompletionRequest,
+    max_chars: usize,
+    max_tokens: usize,
+) -> Option<GateRequestFields> {
+    let budget = max_chars
+        .min(max_tokens.saturating_mul(4))
+        .min(STATE_TOTAL_CHARS);
+    if budget == 0 {
+        return None;
+    }
+    let last_user = request.messages.iter().rposition(|message| {
+        message.role == Role::User && message_text(&message.content).is_some()
+    })?;
+    let current = message_text(&request.messages[last_user].content)?;
+    let assistant_role = request
+        .messages
+        .iter()
+        .filter(|message| message.role == Role::System)
+        .filter_map(|message| message_text(&message.content))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let request_len = current.chars().count();
+    let role_len = assistant_role.chars().count();
+    let request_budget = request_len.min(budget);
+    let role_budget = role_len.min(budget - request_budget);
+    let kept_request = head_tail(&current, request_budget);
+    let kept_role = head_tail(&assistant_role, role_budget);
+    let chars = kept_request.chars().count() + kept_role.chars().count();
+    let dropped_chars = request_len.saturating_add(role_len).saturating_sub(chars);
+    Some(GateRequestFields {
+        request: kept_request,
+        assistant_role: kept_role,
+        chars,
+        tokens: token_estimate(chars),
+        dropped_tokens: token_estimate(dropped_chars),
+        truncated: dropped_chars > 0,
+    })
+}
+
+/// The classifier request body for the gate: named `request` and `assistant_role` fields and
+/// the `work_kind` and `difficulty` questions.
+pub fn gate_request_body(model: &str, fields: &GateRequestFields) -> Value {
+    let mut work_kind_criteria = serde_json::Map::new();
+    for (key, value) in WORK_KIND_CRITERIA {
+        work_kind_criteria.insert(key.to_owned(), json!(value));
+    }
+    let mut difficulty_criteria = serde_json::Map::new();
+    for (key, value) in DIFFICULTY_CRITERIA {
+        difficulty_criteria.insert(key.to_owned(), json!(value));
+    }
+    json!({
+        "model": model,
+        "request": &fields.request,
+        "assistant_role": &fields.assistant_role,
+        "questions": {
+            WORK_KIND_QUESTION_ID: {
+                "type": "choice",
+                "instructions": WORK_KIND_INSTRUCTIONS,
+                "criteria": Value::Object(work_kind_criteria),
+            },
+            DIFFICULTY_QUESTION_ID: {
+                "type": "choice",
+                "instructions": DIFFICULTY_INSTRUCTIONS,
+                "criteria": Value::Object(difficulty_criteria),
+            }
+        }
+    })
+}
+
+/// Parse the gate's two-question answer (`work_kind` and `difficulty`).
+pub fn parse_gate_answer(value: &Value) -> Result<GateAnswer, LayaError> {
+    let work_kind = parse_choice_answer(
+        value,
+        WORK_KIND_QUESTION_ID,
+        &[
+            WORK_KIND_ANSWER_CHOICE,
+            WORK_KIND_REASONING_CHOICE,
+            WORK_KIND_EXTERNAL_CHOICE,
+        ],
+    )?;
+    let difficulty = parse_choice_answer(
+        value,
+        DIFFICULTY_QUESTION_ID,
+        &[
+            DIFFICULTY_EASY_CHOICE,
+            DIFFICULTY_HARD_CHOICE,
+            DIFFICULTY_UNCLEAR_CHOICE,
+        ],
+    )?;
+    let usage = value.get("usage");
+    let state_tokens = usage
+        .and_then(|usage| usage.get("state_tokens"))
+        .and_then(Value::as_i64)
+        .or_else(|| value.get("state_tokens").and_then(Value::as_i64));
+    let state_tokens_used = usage
+        .and_then(|usage| usage.get("state_tokens_used"))
+        .and_then(Value::as_i64)
+        .or_else(|| value.get("state_tokens_used").and_then(Value::as_i64));
+    let state_tokens_dropped = usage
+        .and_then(|usage| usage.get("state_tokens_dropped"))
+        .and_then(Value::as_i64)
+        .or_else(|| value.get("state_tokens_dropped").and_then(Value::as_i64));
+    let truncated = value
+        .get("truncated")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+        || usage
+            .and_then(|usage| usage.get("truncated"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        || state_tokens_dropped.is_some_and(|dropped| dropped > 0);
+    Ok(GateAnswer {
+        work_kind,
+        difficulty,
+        model: value
+            .get("model")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        state_tokens,
+        state_tokens_used,
+        state_tokens_dropped,
+        truncated,
     })
 }
 

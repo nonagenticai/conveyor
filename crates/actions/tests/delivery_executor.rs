@@ -1873,8 +1873,33 @@ async fn a_test_job_that_executed_zero_tests_fails_the_run() {
     );
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_check_that_turns_red_or_moves_after_the_gate_blocks_the_merge() {
+#[test]
+fn a_check_that_turns_red_or_moves_after_the_gate_blocks_the_merge() {
+    // The delivery executor's future chains the registry-wide request path and the executor
+    // dispatch; in a debug build those frames exceed tokio's 2 MiB default worker stack (the
+    // same overflow `run_journey` in `crates/api/tests/acceptance_journey.rs` and
+    // `parity_http_mcp` raise the stack for). Run the test on an explicit 16 MiB thread and
+    // runtime stack.
+    const STACK_BYTES: usize = 16 * 1024 * 1024;
+    std::thread::Builder::new()
+        .name("a_check_that_turns_red_or_moves_after_the_gate_blocks_the_merge".to_owned())
+        .stack_size(STACK_BYTES)
+        .spawn(|| {
+            let runtime = tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(2)
+                .thread_stack_size(STACK_BYTES)
+                .enable_all()
+                .build()
+                .expect("delivery executor runtime");
+            runtime
+                .block_on(a_check_that_turns_red_or_moves_after_the_gate_blocks_the_merge_body());
+        })
+        .expect("delivery executor thread")
+        .join()
+        .expect("delivery executor thread");
+}
+
+async fn a_check_that_turns_red_or_moves_after_the_gate_blocks_the_merge_body() {
     let _serial = SERIAL.lock().await;
     // Green at gate time, red at merge time: the merge re-reads CI at the head and refuses.
     let h = fixture().await;

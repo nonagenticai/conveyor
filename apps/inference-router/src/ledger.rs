@@ -731,6 +731,47 @@ pub async fn insert_shadow(pool: &PgPool, row: &ShadowRow) -> Result<(), sqlx::E
     .map(|_| ())
 }
 
+/// One evaluated Laya gate decision shaped for `inference_laya_decision` (migration 0028).
+///
+/// Stores the bounded decision reason, the classifier scores when the classifier ran, the model
+/// the caller requested and the delay the gate added. Never carries request text.
+#[derive(Debug, Clone, Default)]
+pub struct DecisionRow {
+    pub tenant_id: Uuid,
+    pub request_sha256: String,
+    pub traffic_class: String,
+    pub policy_version: i64,
+    pub mode: String,
+    pub route_small: bool,
+    pub reason: String,
+    pub requested_model: String,
+    pub added_delay_ms: i32,
+    pub scores: Option<Value>,
+}
+
+/// Insert one evaluated gate decision. The caller logs a failure; it never fails the request.
+pub async fn insert_decision(pool: &PgPool, row: &DecisionRow) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO inference_laya_decision (
+            tenant_id, request_sha256, traffic_class, policy_version, mode,
+            route_small, reason, requested_model, added_delay_ms, scores
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
+    )
+    .bind(row.tenant_id)
+    .bind(&row.request_sha256)
+    .bind(&row.traffic_class)
+    .bind(row.policy_version)
+    .bind(&row.mode)
+    .bind(row.route_small)
+    .bind(&row.reason)
+    .bind(&row.requested_model)
+    .bind(row.added_delay_ms)
+    .bind(&row.scores)
+    .execute(pool)
+    .await
+    .map(|_| ())
+}
+
 /// Delete shadow and quality rows older than `retention_days`; policy history is kept. Returns
 /// `(shadow_deleted, quality_deleted)` and records the purge counters.
 pub async fn purge_laya_retention(

@@ -202,6 +202,10 @@ async fn chat_stub(State(stub): State<CountingStub>, Json(body): Json<Value>) ->
 /// @verify=IRDEF.7
 #[tokio::test]
 async fn byo_hostname_resolving_to_loopback_is_refused_at_connect() {
+    // The one integration binary runs in a single process under the work-package test runner; an
+    // earlier hatch test in the same process may have enabled the debug-only loopback hatch.
+    #[cfg(debug_assertions)]
+    provider::disallow_loopback_targets_for_tests();
     let hits = Arc::new(AtomicUsize::new(0));
     let app = Router::new()
         .route("/v1/chat/completions", post(chat_stub))

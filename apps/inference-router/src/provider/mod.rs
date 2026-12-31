@@ -90,6 +90,14 @@ pub fn set_loopback_targets_allowed_for_tests(allowed: bool) -> bool {
     ALLOW_LOOPBACK_FOR_TESTS.swap(allowed, std::sync::atomic::Ordering::SeqCst)
 }
 
+/// Undo the test-only hatch so a test that asserts literal loopback refusal is not affected by
+/// another test in the same process that enabled it.
+#[cfg(any(test, debug_assertions))]
+#[doc(hidden)]
+pub fn disallow_loopback_targets_for_tests() {
+    ALLOW_LOOPBACK_FOR_TESTS.store(false, std::sync::atomic::Ordering::SeqCst);
+}
+
 fn loopback_targets_allowed_for_tests() -> bool {
     #[cfg(any(test, debug_assertions))]
     {
