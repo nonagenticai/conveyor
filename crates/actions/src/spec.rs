@@ -11,7 +11,7 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use conveyor_auth::{Role, Session};
 use conveyor_domain::organisation::SideEffect;
@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::runtime::{Handle, RuntimeFlavor};
-use tokio::sync::Semaphore;
+use tokio::sync::{Semaphore, SemaphorePermit};
 
 pub use schemars::Schema;
 
@@ -686,46 +686,112 @@ pub struct FieldError {
 /// outside the runtime's workers, so that a process with one worker thread keeps answering, and
 /// waits for [`LARGE`].
 pub fn validate_input(schema: &Value, value: &Value) -> Vec<FieldError> {
-    let small = checked(schema, value, SMALL_WORK);
-    if !small.exhausted {
-        return small.errors;
-    }
-    drop(small);
-    validate_large(schema, value)
+    LARGE.validate_input(schema, value)
 }
 
-/// [`validate_input`] for a request. A large validation without one of the [`LARGE_PLACES`] is
-/// refused with a `503` that names when to come back; a small one is always answered.
+/// [`validate_input`] for a request. A large validation without a place in [`LARGE`] is refused
+/// with a `503` that names when to come back; a small one is always answered.
 pub fn validate_request(schema: &Value, value: &Value) -> Result<Vec<FieldError>, ActionError> {
-    let small = checked(schema, value, SMALL_WORK);
-    if !small.exhausted {
-        return Ok(small.errors);
-    }
-    drop(small);
-    let Ok(_place) = LARGE_PLACES.try_acquire() else {
-        let mut error = ActionError::new(
-            503,
-            "validation_busy",
-            "too many large inputs are being checked; try again shortly",
-        );
-        error.retry_after_secs = Some(5);
-        return Err(error);
-    };
-    Ok(validate_large(schema, value))
+    LARGE.validate_request(schema, value)
 }
 
-/// A validation with the whole budget, outside the runtime's workers, once it is its turn.
-fn validate_large(schema: &Value, value: &Value) -> Vec<FieldError> {
-    let large = || {
-        let _turn = LARGE.lock().unwrap_or_else(PoisonError::into_inner);
-        validate_now(schema, value)
-    };
-    // `block_in_place` panics on a runtime that has only the current thread.
-    match Handle::try_current() {
-        Ok(runtime) if runtime.runtime_flavor() == RuntimeFlavor::MultiThread => {
-            tokio::task::block_in_place(large)
+/// The large validations of this process.
+static LARGE: LargeValidations = LargeValidations::idle();
+
+/// Large validations that take turns. The process has one of these; a test has its own, so that
+/// what it holds does not touch the other tests of its process.
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct LargeValidations {
+    /// Held by the one that runs. The others wait outside the runtime's workers. A validation
+    /// invokes nothing, awaits nothing and takes no other lock, so its holder always ends.
+    turn: Mutex<()>,
+    /// One place for each one of a request that runs or waits.
+    places: Semaphore,
+}
+
+/// No large validation runs while this is held.
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct Turn<'a> {
+    _turn: MutexGuard<'a, ()>,
+}
+
+/// No large validation of a request gets a place while this is held.
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct Places<'a> {
+    _places: SemaphorePermit<'a>,
+}
+
+impl LargeValidations {
+    /// None runs and every place is free.
+    pub const fn idle() -> Self {
+        Self {
+            turn: Mutex::new(()),
+            places: Semaphore::const_new(MAX_LARGE),
         }
-        _ => large(),
+    }
+
+    /// Take the turn, once the validation that has it has ended.
+    pub fn hold_turn(&self) -> Turn<'_> {
+        Turn {
+            _turn: self.turn.lock().unwrap_or_else(PoisonError::into_inner),
+        }
+    }
+
+    /// Take every place, or `None` when a request has one.
+    pub fn hold_places(&self) -> Option<Places<'_>> {
+        let places = self.places.try_acquire_many(MAX_LARGE as u32);
+        places.ok().map(|places| Places { _places: places })
+    }
+
+    /// [`validate_input`], taking turns here.
+    pub fn validate_input(&self, schema: &Value, value: &Value) -> Vec<FieldError> {
+        let small = checked(schema, value, SMALL_WORK);
+        if !small.exhausted {
+            return small.errors;
+        }
+        drop(small);
+        self.validate_large(schema, value)
+    }
+
+    /// [`validate_request`], with a place here.
+    pub fn validate_request(
+        &self,
+        schema: &Value,
+        value: &Value,
+    ) -> Result<Vec<FieldError>, ActionError> {
+        let small = checked(schema, value, SMALL_WORK);
+        if !small.exhausted {
+            return Ok(small.errors);
+        }
+        drop(small);
+        let Ok(_place) = self.places.try_acquire() else {
+            let mut error = ActionError::new(
+                503,
+                "validation_busy",
+                "too many large inputs are being checked; try again shortly",
+            );
+            error.retry_after_secs = Some(5);
+            return Err(error);
+        };
+        Ok(self.validate_large(schema, value))
+    }
+
+    /// A validation with the whole budget, outside the runtime's workers, once it is its turn.
+    fn validate_large(&self, schema: &Value, value: &Value) -> Vec<FieldError> {
+        let large = || {
+            let _turn = self.hold_turn();
+            validate_now(schema, value)
+        };
+        // `block_in_place` panics on a runtime that has only the current thread.
+        match Handle::try_current() {
+            Ok(runtime) if runtime.runtime_flavor() == RuntimeFlavor::MultiThread => {
+                tokio::task::block_in_place(large)
+            }
+            _ => large(),
+        }
     }
 }
 
@@ -734,50 +800,10 @@ fn validate_now(schema: &Value, value: &Value) -> Vec<FieldError> {
     checked(schema, value, MAX_WORK).errors
 }
 
-/// Held by the one large validation that runs in this process. The others wait outside the
-/// runtime's workers. A validation invokes nothing, awaits nothing and takes no other lock, so
-/// its holder always ends.
-static LARGE: Mutex<()> = Mutex::new(());
-
 /// The most large validations of requests that run or wait at once. A waiting one holds a thread,
 /// and in some callers a database connection, of which a process has
 /// `conveyor_store::MAX_CONNECTIONS`.
 const MAX_LARGE: usize = 5;
-
-/// One place for each large validation of a request that runs or waits.
-static LARGE_PLACES: Semaphore = Semaphore::const_new(MAX_LARGE);
-
-/// Holds on the large validations of this process, for the integration tests of what a request gets
-/// while they are taken.
-#[doc(hidden)]
-pub mod large_validations {
-    use std::sync::{MutexGuard, PoisonError};
-
-    use tokio::sync::SemaphorePermit;
-
-    /// No large validation runs while this is held; the ones that have a place wait.
-    pub struct Turn {
-        _turn: MutexGuard<'static, ()>,
-    }
-
-    /// No large validation of a request gets a place while this is held.
-    pub struct Places {
-        _places: SemaphorePermit<'static>,
-    }
-
-    /// Take the turn, once the validation that has it has ended.
-    pub fn hold_turn() -> Turn {
-        Turn {
-            _turn: super::LARGE.lock().unwrap_or_else(PoisonError::into_inner),
-        }
-    }
-
-    /// Take every place, or `None` when a request has one.
-    pub fn hold_places() -> Option<Places> {
-        let places = super::LARGE_PLACES.try_acquire_many(super::MAX_LARGE as u32);
-        places.ok().map(|places| Places { _places: places })
-    }
-}
 
 const _: () = assert!(MAX_LARGE * 2 <= conveyor_store::MAX_CONNECTIONS as usize);
 
@@ -1954,7 +1980,7 @@ mod tests {
 
     #[test]
     fn a_small_validation_does_not_wait_for_a_large_one() {
-        let turn = LARGE.lock().unwrap_or_else(PoisonError::into_inner);
+        let turn = LARGE.hold_turn();
         assert_eq!(
             validate_input(&json!({"type": "string"}), &json!(1)).len(),
             1

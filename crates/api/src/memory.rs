@@ -5,11 +5,11 @@
 //! waits. Without room the answer is `503` with `Retry-After`, so requests cannot hold room while
 //! waiting for more of it.
 //!
-//! A request that declares its length is judged on it before its body is read: a length over the
-//! limit of the route is refused, and for a caller whose credential is checked the claim is raised
-//! at once to what a body of that length takes. That is a reservation, never a proof: what arrives
-//! is still counted, a claim only grows to the larger of the two, and a body that arrives slowly
-//! loses its reservation and goes on by what has arrived.
+//! A request that declares its length is judged on it before its body is read. A length over the
+//! limit of the route is refused. For a caller whose credential is checked, so is a length whose
+//! memory does not fit now, and a part of that memory is reserved ahead of the body
+//! ([`Pool::ahead`]). A reservation is never a proof: what arrives is still counted, and a body
+//! that arrives slowly loses its reservation and goes on by what has arrived.
 //!
 //! The claim is released when its last [`Claim`] is dropped, however the request ends: the
 //! middleware holds one until the response is ready, a queued invocation takes one along, and an
@@ -70,6 +70,14 @@ const READ_GRACE: Duration = Duration::from_secs(60);
 /// The slowest average pace of a body past [`READ_GRACE`], in bytes per second: 1 Mbit/s.
 const READ_PACE: usize = 128 * KIB;
 
+/// How long the body of a request that is refused before it is read may go on. It is read and
+/// thrown away, because a client that is still sending would find the connection closed instead of
+/// the answer. Nothing is claimed for it.
+const DISCARD_TIME: Duration = Duration::from_secs(10);
+
+/// How long such a body may stay silent. A client that waits for the answer gets it then.
+const DISCARD_PAUSE: Duration = Duration::from_secs(2);
+
 /// How long a body keeps its reservation, before the time its size earns it.
 const RESERVED_GRACE: Duration = Duration::from_secs(10);
 
@@ -94,7 +102,7 @@ pub enum Pool {
 
 impl Pool {
     /// The most this pool holds.
-    fn size(self) -> usize {
+    const fn size(self) -> usize {
         match self {
             // Two of the largest workbooks fit: each is claimed at about 250 MiB.
             Self::General => 640 * MIB,
@@ -114,6 +122,17 @@ impl Pool {
             (Self::Jobs, _) => 64 * MIB,
             (Self::Control, _) => MIB,
         }
+    }
+
+    /// The most that all bodies together reserve of it before they arrive; one holder reserves half
+    /// of that. A body without a reservation is not refused for it, and claims as it arrives.
+    ///
+    /// Of [`Pool::General`] that is 32 MiB, and 16 MiB for one tenant. With one tenant at its whole
+    /// share, the unknown callers at theirs and every reservation taken, 640 - 512 - 32 - 32 = 64
+    /// MiB are left, and the largest ordinary body takes 3 * 16 = 48 MiB. So reservations never
+    /// keep out another tenant's ordinary request; bodies that have arrived still can.
+    const fn ahead(self) -> usize {
+        self.size() / 20
     }
 
     /// The pool of a request, by its path.
@@ -147,37 +166,80 @@ pub enum Holder {
     Tenant(Uuid),
 }
 
+/// The largest body of an ordinary JSON route.
+pub(crate) const ORDINARY_BODY_BYTES: usize = 16 * MIB;
+
+/// What [`Pool::ahead`] promises, for the two pools whose bodies are large enough to reserve.
+const _: () = {
+    let ordinary = ORDINARY_BODY_BYTES * TEXT_COPIES;
+    let general = Pool::General;
+    let taken = general.share(Holder::Platform) + general.share(Holder::Unknown) + general.ahead();
+    assert!(taken + ordinary <= general.size());
+    let jobs = Pool::Jobs;
+    assert!(jobs.share(Holder::Platform) + jobs.ahead() + ordinary <= jobs.size());
+};
+
 /// What is claimed, by pool and holder.
 #[derive(Debug, Default)]
-struct Books(HashMap<(Pool, Holder), usize>);
+struct Books {
+    claimed: HashMap<(Pool, Holder), usize>,
+    /// The part of it that is reserved for bytes that have not arrived.
+    ahead: HashMap<(Pool, Holder), usize>,
+}
+
+fn sum(entries: &HashMap<(Pool, Holder), usize>, pool: Pool) -> usize {
+    entries
+        .iter()
+        .filter(|((booked, _), _)| *booked == pool)
+        .map(|(_, bytes)| bytes)
+        .sum()
+}
+
+fn subtract(entries: &mut HashMap<(Pool, Holder), usize>, key: (Pool, Holder), bytes: usize) {
+    if let Some(held) = entries.get_mut(&key) {
+        *held = held.saturating_sub(bytes);
+        if *held == 0 {
+            entries.remove(&key);
+        }
+    }
+}
 
 impl Books {
     fn used(&self, pool: Pool) -> usize {
-        self.0
-            .iter()
-            .filter(|((booked, _), _)| *booked == pool)
-            .map(|(_, bytes)| bytes)
-            .sum()
+        sum(&self.claimed, pool)
     }
 
     fn fits(&self, pool: Pool, holder: Holder, bytes: usize) -> bool {
-        let held = self.0.get(&(pool, holder)).copied().unwrap_or(0);
+        let held = self.claimed.get(&(pool, holder)).copied().unwrap_or(0);
         held + bytes <= pool.share(holder) && self.used(pool) + bytes <= pool.size()
     }
 
     fn add(&mut self, pool: Pool, holder: Holder, bytes: usize) {
         if bytes > 0 {
-            *self.0.entry((pool, holder)).or_default() += bytes;
+            *self.claimed.entry((pool, holder)).or_default() += bytes;
         }
     }
 
     fn remove(&mut self, pool: Pool, holder: Holder, bytes: usize) {
-        if let Some(held) = self.0.get_mut(&(pool, holder)) {
-            *held = held.saturating_sub(bytes);
-            if *held == 0 {
-                self.0.remove(&(pool, holder));
-            }
+        subtract(&mut self.claimed, (pool, holder), bytes);
+    }
+
+    /// Reserve as much of `need` as [`Pool::ahead`] leaves to `holder`, and say how much that is.
+    /// A rest that is only worth a small claim is not reserved.
+    fn reserve(&mut self, pool: Pool, holder: Holder, need: usize) -> usize {
+        let held = self.ahead.get(&(pool, holder)).copied().unwrap_or(0);
+        let own = (pool.ahead() / 2).saturating_sub(held);
+        let all = pool.ahead().saturating_sub(sum(&self.ahead, pool));
+        let ahead = need.min(own).min(all);
+        if ahead <= SMALL_BYTES {
+            return 0;
         }
+        *self.ahead.entry((pool, holder)).or_default() += ahead;
+        ahead
+    }
+
+    fn unreserve(&mut self, pool: Pool, holder: Holder, bytes: usize) {
+        subtract(&mut self.ahead, (pool, holder), bytes);
     }
 }
 
@@ -259,10 +321,21 @@ struct ClaimState {
     limit: Option<BodyLimit>,
     /// The length the request declares. It may be wrong.
     declared: Option<usize>,
-    /// The claim covers the declared length, ahead of the body.
-    reserved: bool,
+    /// The claim covers bytes that have not arrived.
+    reservation: Option<Reservation>,
     /// Why reading the body was stopped.
     stop: Option<Stop>,
+}
+
+/// The part of a claim that is ahead of its body.
+#[derive(Debug)]
+struct Reservation {
+    /// The length the request declares.
+    declared: usize,
+    /// How often its route holds the bytes.
+    copies: usize,
+    /// What is reserved now for bytes that have not arrived.
+    ahead: usize,
 }
 
 impl ClaimState {
@@ -289,7 +362,11 @@ const TOO_LARGE: &str = "the request takes more memory than one request may take
 impl Drop for Held {
     fn drop(&mut self) {
         let state = self.state.get_mut().unwrap_or_else(PoisonError::into_inner);
-        lock(&self.memory.books).remove(state.pool, state.holder, state.bytes);
+        let mut books = lock(&self.memory.books);
+        if let Some(reservation) = &state.reservation {
+            books.unreserve(self.home, state.holder, reservation.ahead);
+        }
+        books.remove(state.pool, state.holder, state.bytes);
     }
 }
 
@@ -307,7 +384,7 @@ impl Claim {
                 started: None,
                 limit: None,
                 declared: None,
-                reserved: false,
+                reservation: None,
                 stop: None,
             }),
         }))
@@ -352,38 +429,49 @@ impl Claim {
 
     /// Start to read the body: judge its declared length, before any of it is read.
     ///
-    /// Callers whose credential is not checked share one small part of the pool, so a length that
-    /// one of them only declares reserves nothing. A small body over the limit is left to
-    /// [`Claim::arrived`]: it is read to the limit, and a client that is still sending it then gets
-    /// the answer instead of a closed connection.
+    /// The whole need has to fit now, but only a part of it is booked ahead of the body, if any is
+    /// left. Callers whose credential is not checked share one small part of the pool, so a length
+    /// that one of them only declares is held against its limit and nothing else. The same goes
+    /// for a small body, which claims soon enough as it arrives.
     fn begin(&self) -> Result<(), Stop> {
-        let bytes = {
-            let mut state = lock(&self.0.state);
-            state.started = Some(Instant::now());
-            let (Some(limit), Some(declared)) = (&state.limit, state.declared) else {
-                return Ok(());
-            };
-            if declared > limit.bytes {
-                return if declared > SMALL_BYTES {
-                    Err(Stop::OverLimit)
-                } else {
-                    Ok(())
-                };
-            }
-            if state.holder == Holder::Unknown {
-                return Ok(());
-            }
-            declared.saturating_mul(limit.copies)
+        let mut guard = lock(&self.0.state);
+        let state = &mut *guard;
+        state.started = Some(Instant::now());
+        let (Some(limit), Some(declared)) = (&state.limit, state.declared) else {
+            return Ok(());
         };
-        self.grow(bytes)?;
-        lock(&self.0.state).reserved = true;
+        if declared > limit.bytes {
+            return Err(Stop::OverLimit);
+        }
+        let (home, holder, copies) = (self.0.home, state.holder, limit.copies);
+        let need = declared.saturating_mul(copies);
+        if holder == Holder::Unknown || need <= SMALL_BYTES {
+            return Ok(());
+        }
+        if need > home.share(holder) {
+            return Err(Stop::TooLarge);
+        }
+        let mut books = lock(&self.0.memory.books);
+        if !books.fits(home, holder, need) {
+            return Err(Stop::NoRoom);
+        }
+        let ahead = books.reserve(home, holder, need);
+        if ahead > 0 {
+            books.add(home, holder, ahead);
+            state.bytes = ahead;
+            state.reservation = Some(Reservation {
+                declared,
+                copies,
+                ahead,
+            });
+        }
         Ok(())
     }
 
     /// When the reservation ends, unless more of the body arrives before that.
     fn reserved_until(&self) -> Option<Instant> {
         let state = lock(&self.0.state);
-        let started = state.started.filter(|_| state.reserved)?;
+        let started = state.started.filter(|_| state.reservation.is_some())?;
         let earned = Duration::from_secs((state.body / RESERVED_PACE) as u64);
         Some(started + self.0.memory.reserved + earned)
     }
@@ -391,31 +479,54 @@ impl Claim {
     /// Lower the claim to what has arrived. The body goes on, and claims as it arrives.
     fn end_reservation(&self) {
         let mut state = lock(&self.0.state);
-        state.reserved = false;
+        let mut books = lock(&self.0.memory.books);
+        if let Some(reservation) = state.reservation.take() {
+            books.unreserve(self.0.home, state.holder, reservation.ahead);
+        }
         let bytes = state.arrived().max(FLOOR_BYTES).min(state.bytes);
-        lock(&self.0.memory.books).remove(state.pool, state.holder, state.bytes - bytes);
+        books.remove(state.pool, state.holder, state.bytes - bytes);
         state.bytes = bytes;
     }
 
     /// Claim room for a part of the body that has arrived, and check its size and its pace.
+    ///
+    /// Under a reservation the claim is what the arrived bytes will take, and the reservation on
+    /// top of that until the rest of the body needs less. When there is no room for it, the claim
+    /// of a body without a reservation is enough to go on.
     fn arrived(&self, bytes: usize) -> Result<(), Stop> {
-        let (booked, late) = {
-            let mut state = lock(&self.0.state);
+        let (booked, wanted, late) = {
+            let mut guard = lock(&self.0.state);
+            let state = &mut *guard;
             state.body = state.body.saturating_add(bytes);
             state.parts = state.parts.saturating_add(1);
-            let limit = state.limit.as_ref().map(|limit| limit.bytes);
-            if limit.is_some_and(|limit| state.body > limit) {
+            let (body, booked) = (state.body, state.arrived());
+            if state.limit.as_ref().is_some_and(|limit| body > limit.bytes) {
                 return Err(Stop::OverLimit);
             }
-            let earned = Duration::from_secs((state.body / READ_PACE) as u64);
-            (
-                state.arrived(),
-                state
-                    .started
-                    .is_some_and(|started| started.elapsed() > self.0.memory.grace + earned),
-            )
+            let mut wanted = booked;
+            if let Some(reservation) = &mut state.reservation {
+                let missing = reservation.declared.saturating_sub(body);
+                let ahead = reservation
+                    .ahead
+                    .min(missing.saturating_mul(reservation.copies));
+                lock(&self.0.memory.books).unreserve(
+                    self.0.home,
+                    state.holder,
+                    reservation.ahead - ahead,
+                );
+                reservation.ahead = ahead;
+                let arrived = body.saturating_mul(reservation.copies);
+                wanted = booked.max(arrived.saturating_add(ahead));
+            }
+            let earned = Duration::from_secs((body / READ_PACE) as u64);
+            let late = state
+                .started
+                .is_some_and(|started| started.elapsed() > self.0.memory.grace + earned);
+            (booked, wanted, late)
         };
-        self.grow(booked)?;
+        if self.grow(wanted).is_err() {
+            self.grow(booked)?;
+        }
         if late { Err(Stop::TooSlow) } else { Ok(()) }
     }
 
@@ -499,6 +610,41 @@ struct ClaimedBody {
     /// Wakes the reader when the reservation ends.
     reservation: Option<Pin<Box<Sleep>>>,
     waiting: bool,
+    /// The client sends its body without waiting for a go-ahead.
+    sending: bool,
+    refused: Option<Refused>,
+}
+
+/// A request that is refused before its body is read, and how long the rest is thrown away.
+struct Refused {
+    stop: Stop,
+    end: Pin<Box<Sleep>>,
+    silence: Pin<Box<Sleep>>,
+}
+
+impl ClaimedBody {
+    /// Throw away what still arrives of a refused body, and then say why it is refused.
+    fn discard(&mut self, context: &mut Context<'_>) -> Poll<BoxError> {
+        let Some(Refused { stop, end, silence }) = &mut self.refused else {
+            return Poll::Pending;
+        };
+        let stop = *stop;
+        while self.sending && end.as_mut().poll(context).is_pending() {
+            match Pin::new(&mut self.body).poll_next(context) {
+                Poll::Ready(Some(Ok(_))) => silence
+                    .as_mut()
+                    .reset(tokio::time::Instant::now() + DISCARD_PAUSE),
+                Poll::Ready(_) => break,
+                Poll::Pending => {
+                    if silence.as_mut().poll(context).is_ready() {
+                        break;
+                    }
+                    return Poll::Pending;
+                }
+            }
+        }
+        Poll::Ready(self.claim.stop(stop))
+    }
 }
 
 impl Stream for ClaimedBody {
@@ -512,7 +658,15 @@ impl Stream for ClaimedBody {
             .pause
             .get_or_insert_with(|| Box::pin(tokio::time::sleep(limit)));
         if first && let Err(stop) = this.claim.begin() {
-            return Poll::Ready(Some(Err(this.claim.stop(stop))));
+            let after = |time| Box::pin(tokio::time::sleep(time));
+            this.refused = Some(Refused {
+                stop,
+                end: after(DISCARD_TIME),
+                silence: after(DISCARD_PAUSE),
+            });
+        }
+        if this.refused.is_some() {
+            return this.discard(context).map(|error| Some(Err(error)));
         }
         if let Some(until) = this.claim.reserved_until() {
             let until = tokio::time::Instant::from(until);
@@ -563,6 +717,7 @@ pub(crate) async fn claim_bodies(
         .get(header::CONTENT_LENGTH)
         .and_then(|length| length.to_str().ok())
         .and_then(|length| length.parse().ok());
+    let sending = !request.headers().contains_key(header::EXPECT);
     request.extensions_mut().insert(claim.clone());
     let reader = claim.clone();
     let request = request.map(|body| {
@@ -575,6 +730,8 @@ pub(crate) async fn claim_bodies(
             pause: None,
             reservation: None,
             waiting: false,
+            sending,
+            refused: None,
         })
     });
     let response = next.run(request).await;
@@ -753,7 +910,7 @@ mod tests {
         assert_eq!(memory.used(Pool::General), 10 * MIB);
         drop(clone);
         assert_eq!(memory.used(Pool::General), 0);
-        assert!(lock(&memory.books).0.is_empty());
+        assert!(lock(&memory.books).claimed.is_empty());
     }
 
     #[test]
@@ -844,6 +1001,53 @@ mod tests {
             assert_eq!(memory.used(Pool::General), MIB + PART_BYTES, "{holder:?}");
         }
         assert_eq!(memory.used(Pool::General), 0);
+    }
+
+    fn declared(memory: &Arc<RequestMemory>, holder: Holder, bytes: usize) -> Claim {
+        let claim = Claim::new(memory.clone(), Pool::General);
+        claim.attribute(holder);
+        let mut state = lock(&claim.0.state);
+        state.limit = Some(BodyLimit::create(CreateLimit::DEFAULT));
+        state.declared = Some(bytes);
+        drop(state);
+        claim
+    }
+
+    /// Whatever is declared, one tenant reserves 16 MiB and all together 32 MiB, and a body without
+    /// a reservation goes on.
+    #[test]
+    fn reservations_leave_the_others_their_room() {
+        let memory = Arc::new(RequestMemory::default());
+        let claims: Vec<Claim> = (0..12)
+            .map(|n| declared(&memory, tenant(n / 3), 100 * MIB))
+            .collect();
+        for claim in &claims {
+            assert!(claim.begin().is_ok());
+        }
+        assert_eq!(memory.used(Pool::General), 32 * MIB);
+        assert!(claims[11].arrived(1).is_ok());
+        let _unknown = memory.hold(Pool::General, Holder::Unknown, 32 * MIB);
+        let whole = memory.hold(Pool::General, tenant(8), 512 * MIB);
+        let ordinary = memory.hold(Pool::General, tenant(9), 48 * MIB);
+        assert!(whole.is_some() && ordinary.is_some());
+        drop(claims);
+        assert!(lock(&memory.books).ahead.is_empty());
+    }
+
+    /// The reservation moves ahead of the body, and at its end the claim is what the call takes.
+    #[test]
+    fn the_largest_upload_fits_behind_its_reservation() {
+        let memory = Arc::new(RequestMemory::default());
+        let length = CreateLimit::DEFAULT.body_bytes();
+        let claim = declared(&memory, tenant(1), length);
+        assert!(claim.begin().is_ok());
+        assert_eq!(memory.used(Pool::General), 16 * MIB);
+        assert!(claim.arrived(MIB).is_ok());
+        assert_eq!(memory.used(Pool::General), 19 * MIB);
+        assert!(claim.arrived(length - MIB).is_ok());
+        assert_eq!(memory.used(Pool::General), 3 * length);
+        assert!(lock(&memory.books).ahead.is_empty());
+        assert!(claim.grow(3 * length + MIB).is_ok());
     }
 
     /// Neither its text nor one copy of its values passes the share; together they do.

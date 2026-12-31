@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use axum::body::{Body, Bytes};
+use conveyor_actions::spec::LargeValidations;
 use conveyor_api::memory::{Claim, Holder, Pool, RequestMemory};
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -564,11 +565,13 @@ async fn a_request_is_answered_while_a_large_validation_runs() {
     input.push(json!(1));
     let input = Value::Array(input);
     // It has started, and cannot end before the turn is free: how long it takes does not matter.
-    let turn = conveyor_actions::spec::large_validations::hold_turn();
+    // The turn is this test's own, so no other test waits for it.
+    static VALIDATIONS: LargeValidations = LargeValidations::idle();
+    let turn = VALIDATIONS.hold_turn();
     let (started, start) = tokio::sync::oneshot::channel();
     let validation = tokio::spawn(async move {
         started.send(()).expect("the test waits");
-        conveyor_actions::validate_input(&schema, &input)
+        VALIDATIONS.validate_input(&schema, &input)
     });
     start.await.expect("the validation starts");
     let health = reqwest::get(format!("{}/health", fixture.running.base()));
@@ -790,17 +793,76 @@ async fn a_declared_length_is_claimed_once_and_what_arrives_is_counted() {
 async fn a_slow_body_gives_its_reservation_back() {
     let fixture = fixture().await;
     let mut state = fixture.running.state.clone();
-    let short = Duration::from_millis(200);
-    state.memory = Arc::new(RequestMemory::default().with_reservation(short));
+    let time = Duration::from_secs(5);
+    state.memory = Arc::new(RequestMemory::default().with_reservation(time));
     let memory = state.memory.clone();
+    let (part, parts) = tokio::sync::mpsc::channel::<Bytes>(1);
+    let parts = tokio_stream::wrappers::ReceiverStream::new(parts).map(Ok::<_, Infallible>);
     let request = tokio::spawn(async move {
         let mut headers = ALICE.to_vec();
         headers.push(("content-length", "4194304"));
-        watched_body::post(&state, INVOKE, &headers, unfinished(1).0).await
+        watched_body::post(&state, INVOKE, &headers, Body::from_stream(parts)).await
     });
-    // The first claim of this request is the whole reservation, so this is what is left of it.
+    part.send(Bytes::from_static(b" ")).await.expect("a part");
+    wait_until(&memory, "with the reservation", |used| used == 12 * MIB).await;
     wait_until(&memory, "after the reservation", |used| used == FLOOR).await;
     assert!(!request.is_finished(), "the body may go on");
-    request.abort();
-    wait_until(&memory, "after the request", |used| used == 0).await;
+
+    let more = Bytes::from(vec![b' '; MIB]);
+    part.send(more).await.expect("the body goes on");
+    let arrived = 1 + MIB + 2 * 96;
+    wait_until(&memory, "with more of the body", |used| used == arrived).await;
+    drop(part);
+    let (status, answer) = request.await.expect("the request ends");
+    assert_eq!(status, 422, "{answer}");
+    assert_eq!(used(&memory), 0);
+}
+
+/// @verify=REQMEM.28
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_reservations_of_one_tenant_leave_room_for_another() {
+    let fixture = fixture().await;
+    let mut state = fixture.running.state.clone();
+    let long = Duration::from_secs(600);
+    state.memory = Arc::new(RequestMemory::default().with_reservation(long));
+    let memory = state.memory.clone();
+    let requests: Vec<_> = (0..4)
+        .map(|_| {
+            let state = state.clone();
+            tokio::spawn(async move {
+                let mut headers = ALICE.to_vec();
+                headers.push(("content-length", "104857600"));
+                let path = "/api/actions/documents.create/invocations";
+                watched_body::post(&state, path, &headers, unfinished(1).0).await
+            })
+        })
+        .collect();
+    // One has all that a tenant may reserve, and the others claim what has arrived.
+    let claimed = 16 * MIB + 3 + 3 * FLOOR;
+    wait_until(&memory, "with four uploads", |used| used == claimed).await;
+    let other = Holder::Tenant(Uuid::from_u128(1));
+    assert!(memory.hold(Pool::General, other, 512 * MIB).is_some());
+    for request in requests {
+        assert!(!request.is_finished(), "an upload without a reservation");
+        request.abort();
+    }
+    wait_until(&memory, "after the uploads", |used| used == 0).await;
+}
+
+/// The client sends its whole body before it reads the answer.
+///
+/// @verify=REQMEM.29
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_client_that_is_still_sending_gets_the_early_answer() {
+    let fixture = fixture().await;
+    let response = fixture
+        .post(INVOKE, "dev:alice", " ".repeat(16 * MIB + 1))
+        .await;
+    assert_eq!(response.status().as_u16(), 413);
+    let answer: Value = response.json().await.expect("a problem");
+    assert_eq!(answer["type"], "payload_too_large", "{answer}");
+
+    let _held = fixture.fill();
+    let response = fixture.post(INVOKE, "dev:alice", " ".repeat(8 * MIB)).await;
+    assert_overloaded(response).await;
 }

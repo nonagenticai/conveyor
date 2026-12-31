@@ -315,7 +315,7 @@ pub fn app(state: AppState) -> Router {
         // transport envelope, not a rule — `documents.create` still enforces the 10 MiB byte cap, and this
         // only makes sure the request reaches it.
         .layer(middleware::from_fn_with_state(
-            BodyLimit::json(16 * 1024 * 1024),
+            BodyLimit::json(memory::ORDINARY_BODY_BYTES),
             limit_body,
         ))
         // Every body claims memory while it is read, whichever route reads it.

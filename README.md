@@ -254,15 +254,24 @@ defaults and may be omitted. The exact chapter fields (`source`, `seconds`, `nar
 
 ## Request limits
 
-Every refusal is an RFC 9457 problem document. Nothing is sent again automatically: the caller
-decides.
+A refusal is an RFC 9457 problem document, with two exceptions. An MCP message with too many values
+gets `400` with a JSON-RPC error. A channel update that cannot be read is acknowledged with `200`,
+so that its platform does not send it again.
+
+The web app sends nothing again by itself. The media runner does, for up to two minutes: it repeats
+the report of an output or a result after `403`, `408`, `5xx` or a lost connection.
 
 | Answer | When | What to do |
 |---|---|---|
-| `413` | The body is over the limit of its route, or a file is over the cap of its type; the text names the limit. A declared `Content-Length` over the limit is refused before the body is read, unless the body is small (1 MiB) | Send less |
+| `413` | The body is over the limit of its route, or a file is over the cap of its type; the text names the limit. A declared `Content-Length` over the limit is refused before the body is read | Send less |
 | `503` with `Retry-After` | There is no room for the request now (`overloaded`), or no place to check a large input (`validation_busy`) | Send the same request again after that time |
 | `408` | The body stopped arriving, or arrives too slowly | Send the request again |
 | `422` | A JSON body holds too many values, is nested too deeply, or needs more memory than one request may take | Send less |
+
+A caller whose credential is checked gets the `503` before the body is read, when the declared length
+needs more than 1 MiB of memory and that is not free. Other requests get it while the body arrives.
+A body that is refused before it is read is thrown away for up to 10 seconds, so that a client that
+is still sending gets the answer. One that sends for longer can find the connection closed.
 
 An ordinary JSON body may have 16 MiB and an MCP message 4 MiB. One `documents.create` call carries
 a new file of at most 10 MiB, or 120 MiB for a video or ZIP file; `CONVEYOR_DOCUMENT_CREATE_MAX_MIB`
