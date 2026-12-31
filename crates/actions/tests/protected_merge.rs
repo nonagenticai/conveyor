@@ -244,7 +244,7 @@ pub(crate) async fn protect(pg: &support::Pg, tenant: TenantId, slug: &str, prot
     let secret = store::secret::create_secret_tx(
         &mut tx,
         tenant,
-        "github.protected",
+        &format!("github.protected.{slug}"),
         b"test-delivery-token",
         "tenant",
     )
@@ -1270,6 +1270,32 @@ async fn a_renamed_repository_keeps_its_protection() {
         assert!(detail.contains("repositories.update"), "{detail}");
         assert_eq!(f.stub.take_writes(), vec![], "nothing was merged");
     }
+}
+
+/// @verify=PROTMERGE.24 — a repository that is stored under two of its names keeps both lists,
+/// whichever name a merge uses.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn two_names_of_one_repository_keep_both_lists() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("migrations/9.sql")]).await;
+    protect(&f.pg, f.seeded.tenant, "acme/web", json!(["guides/**"])).await;
+    f.stub
+        .set(|state| state.renamed = vec![(SITE.to_owned(), "acme/web".to_owned())]);
+    let merge = |repo: &str| {
+        let input = json!({"op": "pulls_merge", "repo": repo, "pull_number": 7});
+        f.call(ALICE, "github.pulls_merge", input)
+    };
+    for changed in ["migrations/9.sql", "guides/a.md"] {
+        f.stub.set(|state| state.files = vec![file(changed)]);
+        for repo in [SITE, "acme/web"] {
+            f.expect_protected(&merge(repo).await, &[changed]);
+        }
+    }
+    // Two repositories keep to their own list.
+    f.stub.set(|state| state.renamed = Vec::new());
+    let (status, merged) = merge(SITE).await;
+    assert_eq!(status, 200, "{merged}");
+    f.expect_protected(&merge("acme/web").await, &["guides/a.md"]);
 }
 
 /// @verify=PROTMERGE.25 — a branch GitHub protects is as closed to a direct write as the default one.

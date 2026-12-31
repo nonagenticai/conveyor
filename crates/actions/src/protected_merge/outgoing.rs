@@ -3631,6 +3631,73 @@ mod tests {
         }
     }
 
+    /// @verify=PROTMERGE.15 — a name that `gh` fills in, or reads from a file, is not shown.
+    #[test]
+    fn a_branch_that_gh_fills_in_is_not_taken_literally() {
+        for (command, paths) in [
+            (
+                "gh api -X PATCH repos/acme/site/git/refs/heads/:branch -f sha=1 -F force=true",
+                None,
+            ),
+            (
+                "gh api -X PUT repos/acme/site/contents/migrations/9.sql -F branch=:branch",
+                Some("migrations/9.sql"),
+            ),
+            (
+                "gh api -X PUT repos/acme/site/contents/migrations/9.sql -F branch=@branch.txt",
+                Some("migrations/9.sql"),
+            ),
+        ] {
+            let found = in_tool("", "execute_command", &json!({"command": command}));
+            let kind = Kind::Branch {
+                branches: vec![],
+                paths: paths.map(|path| vec![path.to_owned()]),
+            };
+            assert_eq!(found.len(), 1, "{command}: {found:?}");
+            assert_eq!(found[0].kind, kind, "{command}");
+        }
+    }
+
+    /// @verify=PROTMERGE.27 — one word that reads, or that names a pull request, does not say what
+    /// an unknown tool does.
+    #[test]
+    fn each_step_of_an_unknown_tool_is_judged() {
+        let server = "mine https://api.githubcopilot.com/mcp/";
+        let arguments = json!({"owner": "acme", "repo": "site", "branch": "main",
+            "path": "migrations/9.sql", "search": "a", "replace": "b"});
+        for tool in [
+            "search_and_replace",
+            "find_and_replace",
+            "get_and_transform_then_save",
+        ] {
+            assert_eq!(in_tool(server, tool, &arguments).len(), 1, "{tool}");
+        }
+        let pull = json!({"owner": "acme", "repo": "site", "pull_number": 7, "base": "main"});
+        for tool in [
+            "land_pull_request",
+            "ship_pull_request",
+            "squash_pull_request",
+        ] {
+            let found = in_tool(server, tool, &pull);
+            assert_eq!(found.len(), 1, "{tool}: {found:?}");
+        }
+        for tool in [
+            "get_pull_request",
+            "pull_request_read",
+            "create_pull_request",
+            "update_pull_request",
+            "update_pull_request_branch",
+            "request_pull_request_reviewers",
+            "create_and_submit_pull_request_review",
+            "pull_request_review_write",
+            "search_pull_requests",
+            "get_commit",
+            "search_code",
+        ] {
+            assert_eq!(in_tool(server, tool, &pull), vec![], "{tool}");
+        }
+    }
+
     /// @verify=PROTMERGE.18 — a name with several steps merges when one of them does.
     #[test]
     fn a_later_step_that_merges_is_recognised() {
