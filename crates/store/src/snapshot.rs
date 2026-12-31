@@ -833,7 +833,7 @@ pub async fn snapshot_tx(
     let project_baselines = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id, t.taken_at, t.id), '[]'::jsonb) FROM (
-             SELECT b.id, b.project_id, b.kind, b.snapshot, b.taken_at, b.taken_by,
+             SELECT b.id, b.project_id, b.kind, b.change_id, b.snapshot, b.taken_at, b.taken_by,
                     ub.display_name AS taken_by_name, b.approved_by,
                     ua.display_name AS approved_by_name, b.version, b.created_at
                FROM project_baseline b

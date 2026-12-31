@@ -429,6 +429,30 @@ pub async fn get_project_tx(
     Ok(row.map(Into::into))
 }
 
+/// [`get_project_tx`] that also holds the row until the transaction ends, so what the caller
+/// checks still stands when it writes.
+///
+/// The lock is the one the caller's own `UPDATE` takes: a concurrent status change waits for it
+/// (or is waited for, and its result is what this read returns), while an insert that only
+/// references the project does not.
+pub async fn lock_project_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<Project>, sqlx::Error> {
+    let row: Option<ProjectRow> = sqlx::query_as(
+        "SELECT id, key, name, description, status, programme_id, portfolio_id,
+                project_type_code, phase_code, owner_user_id, repo_url, meta, version, parent_project_id
+           FROM project WHERE tenant_id = $1 AND id = $2
+            FOR NO KEY UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row.map(Into::into))
+}
+
 /// Read one project by its tenant-unique key inside the caller's scoped transaction.
 ///
 /// A caller that names a project by a key it computes (never by an id it was given) needs the

@@ -756,14 +756,28 @@ async fn approvals_request(
             .map_err(|error| {
                 tracing::error!(%error, "approvals.request: read the change");
                 ActionError::internal()
-            })?;
+            })?
+            .filter(|row| row.kind == "change");
         covers = change
-            .filter(|row| row.kind == "change")
+            .as_ref()
             .map(|row| store::spine::change_requested_coverage(&row.meta))
             .unwrap_or_default();
         if !covers.is_empty() {
             let text = description.unwrap_or_else(|| format!("Approve change {change_id}"));
-            description = Some(store::spine::change_gate_description(&text, &covers));
+            description = Some(
+                store::spine::change_gate_description_tx(
+                    &mut *tx,
+                    ctx.tenant,
+                    change.and_then(|row| row.project_id),
+                    &text,
+                    &covers,
+                )
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "approvals.request: describe the change");
+                    ActionError::internal()
+                })?,
+            );
         }
     }
 

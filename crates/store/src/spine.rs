@@ -3557,27 +3557,105 @@ pub async fn approved_changes_tx(
 /// The `meta` key under which a `change` gate freezes the node ids it asks to cover.
 pub const REQUESTED_COVERAGE: &str = "requested_covers_node_ids";
 
-/// The node ids a change row names in `meta.covers_node_ids`, in their recorded order.
-pub fn change_requested_coverage(meta: &Value) -> Vec<String> {
-    meta.get("covers_node_ids")
+/// The node ids a change row names in `meta.covers_node_ids`, each once, in their recorded order.
+/// A row written before the field was checked may hold other text; only its ids are read, so
+/// nothing else reaches the gate.
+pub fn change_requested_coverage(meta: &Value) -> Vec<Uuid> {
+    let mut ids: Vec<Uuid> = Vec::new();
+    for id in meta
+        .get("covers_node_ids")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
         .filter_map(Value::as_str)
-        .map(str::to_owned)
-        .collect()
+        .filter_map(|raw| raw.trim().parse::<Uuid>().ok())
+    {
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    ids
 }
 
-/// The question a `change` gate puts to its approver: its own text, then the node ids the
-/// approval would cover. A change that names none keeps the text alone.
-pub fn change_gate_description(text: &str, covers: &[String]) -> String {
-    if covers.is_empty() {
-        return text.to_owned();
+/// How much of a node's title a `change` gate shows; the id identifies the node.
+const SHOWN_TITLE_CHARS: usize = 80;
+
+/// A title as a quoted string on one line. Quotes inside it are escaped, line breaks become
+/// spaces and characters that reorder or hide text are dropped, so it cannot read as the gate's
+/// own words.
+fn quoted_title(title: &str) -> String {
+    let visible: String = title
+        .chars()
+        .map(|c| if c.is_whitespace() { ' ' } else { c })
+        .filter(|c| {
+            !c.is_control()
+                && !matches!(c, '\u{ad}' | '\u{61c}' | '\u{200b}'..='\u{200f}'
+                    | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
+        })
+        .collect();
+    let line = visible.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut shown: String = line.chars().take(SHOWN_TITLE_CHARS).collect();
+    if shown.len() < line.len() {
+        shown.push('…');
     }
-    format!(
-        "{text}. The approval covers these work package and deliverable ids: {}",
-        covers.join(", ")
+    Value::String(shown).to_string()
+}
+
+/// The question a `change` gate puts to its approver: its own text, then one line for each node
+/// id the approval would cover, with the kind and title the project's plan holds for it — or the
+/// newest baseline that does, for a node since removed. A change that names no id keeps the text
+/// alone.
+pub async fn change_gate_description_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    text: &str,
+    covers: &[Uuid],
+) -> Result<String, sqlx::Error> {
+    if covers.is_empty() {
+        return Ok(text.to_owned());
+    }
+    let nodes: Vec<(Uuid, String, String, bool)> = sqlx::query_as(
+        "SELECT id, kind, title, true FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2 AND id = ANY($3)
+         UNION ALL
+         (SELECT DISTINCT ON (asked.id) asked.id, COALESCE(node->>'kind', 'node'),
+                 COALESCE(node->>'title', ''), false
+            FROM unnest($3::uuid[]) AS asked(id)
+            JOIN project_baseline b ON b.tenant_id = $1 AND b.project_id = $2
+           CROSS JOIN LATERAL jsonb_path_query(b.snapshot, '$.wbs[*]') AS node
+           WHERE node->>'id' = asked.id::text
+           ORDER BY asked.id, b.taken_at DESC, b.id DESC)",
     )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(covers)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut shown = format!(
+        "{text}. The approval covers these work package and deliverable ids; the quoted titles \
+         are the project's own:"
+    );
+    for id in covers {
+        // A node still in the plan answers before a baseline that also froze it.
+        let node = nodes
+            .iter()
+            .filter(|node| node.0 == *id)
+            .max_by_key(|node| node.3);
+        shown.push_str(&match node {
+            Some((_, kind, title, current)) => format!(
+                "\n- {id}: {kind} {}{}",
+                quoted_title(title),
+                if *current {
+                    ""
+                } else {
+                    ", no longer in the plan"
+                }
+            ),
+            None => format!("\n- {id}: not in this project's plan"),
+        });
+    }
+    Ok(shown)
 }
 
 /// Record on an approved `change` gate the node ids it asked its approver to cover: the ones

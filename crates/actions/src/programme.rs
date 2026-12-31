@@ -208,8 +208,7 @@ pub(crate) async fn assert_inception_published(
 ///   count, and a project with no such review is refused `closure_review_stale`;
 /// * the strict parser is [`closure_review_open_items`] / [`closure_review_items_are_none`].
 ///
-/// The refusal names the review and the first unresolved item; it writes nothing. A closed project
-/// is already decided, so its caller's own status refusal stands (see [`is_already_closed`]).
+/// The refusal names the review and the first unresolved item; it writes nothing.
 pub(crate) async fn assert_closure_reviews_carry_no_open_items(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -222,9 +221,6 @@ pub(crate) async fn assert_closure_reviews_carry_no_open_items(
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("project"))?;
-    if is_already_closed(&project) {
-        return Ok(());
-    }
     let since = reopened_at(&project)?;
     let reviews = document_store::published_bodies_with_published_at_tx(
         &mut *tx,
@@ -1280,12 +1276,6 @@ pub(crate) async fn assert_close_approval_current(
     }
 }
 
-/// Whether the project's close is already decided. The rules anchor #4725 added skip such a
-/// project, so its caller's own status refusal stands; no writer closes it again.
-fn is_already_closed(project: &Project) -> bool {
-    matches!(project.status.as_str(), "closed" | "archived")
-}
-
 /// The one close gate every writer that reaches `closed` calls.
 ///
 /// A bare standalone project keeps the #302 output gate only: the MSP and TOGAF obligations
@@ -1298,6 +1288,9 @@ fn is_already_closed(project: &Project) -> bool {
 /// board-approved delivery contract and its Phase-G compliance review (or an active waiver) all
 /// exist. A closure decision older than the latest approved scope baseline is stale and does not
 /// count (conveyor#4608). The refusal writes nothing; the caller checks before its update.
+///
+/// Every rule binds whatever the project's status: a caller refuses a project that is already
+/// closed or archived before it asks the gate (anchor #4725).
 pub(crate) async fn assert_project_can_close(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -1410,11 +1403,8 @@ pub(crate) async fn assert_project_can_close(
              or SRO decision, not a rule, agent or self-approved waiver",
         ));
     }
-    // conveyor#4608: the decision must be about the current scope. A terminal project is already
-    // decided, so its caller's own status refusal stands.
-    if !is_already_closed(&project)
-        && let Some(stale) = stale_close_approval(&mut *tx, tenant, &project, gate_id).await?
-    {
+    // conveyor#4608: the decision must be about the current scope.
+    if let Some(stale) = stale_close_approval(&mut *tx, tenant, &project, gate_id).await? {
         return Err(stale.refusal("closure"));
     }
     let asset_id = gate
@@ -1541,9 +1531,7 @@ pub(crate) async fn assert_project_can_close(
         })?;
     // H6 (anchor #4725): a clean review may have no findings, but it must list what was checked
     // with its evidence; only an empty review is refused.
-    if !is_already_closed(&project)
-        && compliance_review_is_empty(&review.findings, &review.evidence)
-    {
+    if compliance_review_is_empty(&review.findings, &review.evidence) {
         return Err(ActionError::new(
             409,
             "closure_review_empty",
@@ -1611,9 +1599,8 @@ pub(crate) async fn assert_project_can_close(
         // H4 (anchor #4725): for each approved baseline kind the frozen plan must hold at least
         // one work package and one deliverable; an empty plan is not a baseline. An empty
         // register snapshot is not a failure.
-        let decided = is_already_closed(&project);
         for (kind, record) in &approved_baselines {
-            if !decided && let Some(gap) = baseline_plan_gap(&record.snapshot) {
+            if let Some(gap) = baseline_plan_gap(&record.snapshot) {
                 return Err(ActionError::new(
                     409,
                     "closure_baseline_empty",
@@ -1649,9 +1636,6 @@ pub(crate) async fn assert_project_can_close(
                 "closure_deliverable_missing",
                 "the project has no accepted deliverable",
             ));
-        }
-        if decided {
-            return Ok(());
         }
         for (kind, code) in [
             ("work_package", "closure_work_package_open"),
@@ -1809,10 +1793,7 @@ async fn assert_mandatory_artefacts(
         serde_json::from_str(OUTPUT_STANDARD).expect("seed/output-standard.json is valid JSON");
     // H8 (anchor #4725): a non-exempt programme project must have an output class; a track
     // without one is refused by name (assigning the classes is record work, not code).
-    if !is_already_closed(project)
-        && project.programme_id.is_some()
-        && class_for(&standard, project).is_none()
-    {
+    if project.programme_id.is_some() && class_for(&standard, project).is_none() {
         let track = project
             .meta
             .get("track")
@@ -1863,11 +1844,7 @@ async fn assert_mandatory_artefacts(
             }
             latest_approved.entry(row.kind.clone()).or_insert(row);
         }
-        if is_already_closed(project) {
-            if rows.is_empty() {
-                missing.push("project-baseline".to_owned());
-            }
-        } else if latest_approved.is_empty() {
+        if latest_approved.is_empty() {
             missing.push("project-baseline".to_owned());
         } else {
             for (kind, row) in &latest_approved {

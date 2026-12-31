@@ -1246,13 +1246,25 @@ async fn pm_close(
     input: PmCloseIn,
 ) -> Result<HandlerOutput<PmCloseOut>, ActionError> {
     assert_pm(&mut *tx, ctx.tenant, input.job_binding_id).await?;
-    let project = store::project::get_project_tx(&mut *tx, ctx.tenant, input.project_id)
+    // The row stays locked until the close is written: the project the gate judges is the
+    // project that closes, and a reopening cannot commit in between (anchor #4725).
+    let project = store::project::lock_project_tx(&mut *tx, ctx.tenant, input.project_id)
         .await
         .map_err(|error| {
             tracing::error!(%error, "pm.close: read project");
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("project"))?;
+    if matches!(project.status.as_str(), "closed" | "archived") {
+        return Err(ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "project {} is {}; only an open project can be closed",
+                project.id, project.status
+            ),
+        ));
+    }
     let since = crate::programme::reopened_at(&project)?;
     let (gate_id, _gate_status) = latest_gate_tx(
         &mut *tx, ctx.tenant, project.id, "closure", since,
@@ -1294,9 +1306,7 @@ async fn pm_close(
     // the approved closure asset, the charter, the baseline and (for a delivery project) the
     // board-approved live contract and its Phase-G review.
     crate::programme::assert_project_can_close(&mut *tx, ctx.tenant, input.project_id).await?;
-    if !matches!(project.status.as_str(), "closed" | "archived") {
-        crate::programme::assert_close_approval_current(&mut *tx, &ctx, &project).await?;
-    }
+    crate::programme::assert_close_approval_current(&mut *tx, &ctx, &project).await?;
     let closed = store::project::close_project_tx(
         &mut *tx,
         ctx.tenant,
@@ -1750,6 +1760,18 @@ async fn changes_request(
         tracing::error!(%error, "changes.request: insert");
         ActionError::internal()
     })?;
+    let description = store::spine::change_gate_description_tx(
+        &mut *tx,
+        ctx.tenant,
+        Some(input.project_id),
+        &format!("Approve change {}", change.id),
+        &covers,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "changes.request: describe the gate");
+        ActionError::internal()
+    })?;
     let approval_id = open_gate(
         &mut *tx,
         &ctx,
@@ -1759,10 +1781,7 @@ async fn changes_request(
         None,
         json!({
             "change_id": change.id.to_string(),
-            "description": store::spine::change_gate_description(
-                &format!("Approve change {}", change.id),
-                &covers,
-            ),
+            "description": description,
             (store::spine::REQUESTED_COVERAGE): covers,
             "evidence": evidence,
         }),
