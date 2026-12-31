@@ -3748,6 +3748,23 @@ async fn a_yes_after_a_change_asks_again() {
     }
 }
 
+/// Add an intake lane to the fixture board.
+async fn intake_lane(pg: &support::Pg, seeded: &support::Seeded, board: Uuid) -> Uuid {
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let intake = conveyor_store::list::insert_list_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::list::NewList::new(board, "Intake", Decimal::from(2), ListKind::Intake),
+    )
+    .await
+    .expect("the intake lane")
+    .id;
+    tx.commit().await.expect("commit the intake lane");
+    intake
+}
+
 /// `@verify=COACHHO.32` — a yes about a card in intake queues the pull of that card, once. A card
 /// that changes before the pull reaches it is asked about again.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -3770,18 +3787,7 @@ async fn a_yes_about_an_intake_card_queues_its_pull() {
     .await
     .expect("the card type's matrix");
     conveyor_actions::board::matrix::clear_cache_for(seeded.tenant);
-    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
-        .await
-        .expect("scoped tx");
-    let intake = conveyor_store::list::insert_list_tx(
-        &mut tx,
-        seeded.tenant,
-        &conveyor_store::list::NewList::new(board_id, "Intake", Decimal::from(2), ListKind::Intake),
-    )
-    .await
-    .expect("the intake lane")
-    .id;
-    tx.commit().await.expect("commit the intake lane");
+    let intake = intake_lane(&pg, &seeded, board_id).await;
 
     let mut asked = Vec::new();
     for name in ["pulled after the yes", "changed after the yes"] {
@@ -3832,6 +3838,261 @@ async fn a_yes_about_an_intake_card_queues_its_pull() {
     assert_eq!(outcome["state"], json!("lapsed"), "{outcome}");
     let gates = pending_gates(&pg, &seeded, card).await;
     assert_eq!(gates.len(), 1, "asked again: {gates:?}");
+}
+
+/// `@verify=COACHHO.38` — a yes about a project's start card starts that card's own process: no pull
+/// starts work on a start card.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_yes_about_a_start_card_starts_its_process() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, _active, _waiting) = board_lanes(&pg, &seeded).await;
+    let intake = intake_lane(&pg, &seeded, Uuid::parse_str(&board).expect("board")).await;
+    let code = "project_start_request_analysis";
+    sqlx::query(
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, $2, 'Start')
+         ON CONFLICT (tenant_id, code) DO NOTHING",
+    )
+    .bind(seeded.tenant_id)
+    .bind(code)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the start card's type");
+    let card = create_card(&running, &board, &intake.to_string(), code, "the start").await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    ask(&pg, &seeded, &running, interruption).await;
+    let question = pending_gates(&pg, &seeded, &card).await[0].0;
+    let (status, body) = answers(&running, question, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        root_runs_for(&pg, &seeded, &card, FAILING_KEY).await,
+        2,
+        "the yes started the card's process"
+    );
+    let outcome = outcome_of(&pg, &seeded, question).await;
+    assert_eq!(outcome["state"], json!("started"), "{outcome}");
+}
+
+/// `@verify=COACHHO.39` — a yes counts for the state the question was asked in. When another run of
+/// the card has ended since, nothing starts and a person is asked again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_yes_after_another_run_ended_asks_again() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "done meanwhile").await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, PUBLISHING_KEY).await;
+    let other = start(&running, &card, HOLD_KEY, json!({})).await;
+    ask(&pg, &seeded, &running, interruption).await;
+    let question = pending_gates(&pg, &seeded, &card).await[0].0;
+    let ended = sqlx::query(
+        "UPDATE run SET status = 'succeeded', started_at = coalesce(started_at, now()),
+                finished_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&other).expect("run id"))
+    .execute(&pg.super_pool)
+    .await
+    .expect("the other run ends");
+    assert_eq!(ended.rows_affected(), 1);
+
+    let (status, body) = answers(&running, question, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        root_runs_for(&pg, &seeded, &card, PUBLISHING_KEY).await,
+        1,
+        "nothing starts"
+    );
+    let outcome = outcome_of(&pg, &seeded, question).await;
+    assert_eq!(outcome["state"], json!("lapsed"), "{outcome}");
+    assert_eq!(pending_gates(&pg, &seeded, &card).await.len(), 1);
+}
+
+/// `@verify=COACHHO.40` — a yes covers the processes the asked process calls. When one of them has a
+/// new version, nothing starts and a person is asked again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_yes_covers_the_called_processes() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let sop = publish_sop(&running, "coach.test.calling").await;
+    let key = "coach-test.calling";
+    let call = json!({
+        "kind": "call",
+        "child_process_key": HOLD_KEY,
+        "input_template": {"id": "{{card.id}}"},
+    });
+    publish_failing_before(&running, key, &sop, call).await;
+    let card = create_card(&running, &board, &active, "feature", "calls another").await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, key).await;
+    ask(&pg, &seeded, &running, interruption).await;
+    let question = pending_gates(&pg, &seeded, &card).await[0].0;
+    publish_process(
+        &running,
+        HOLD_KEY,
+        "cards.get",
+        &sop,
+        json!({"id": MISSING_CARD}),
+    )
+    .await;
+
+    let (status, body) = answers(&running, question, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(root_runs_for(&pg, &seeded, &card, key).await, 1, "no start");
+    let outcome = outcome_of(&pg, &seeded, question).await;
+    assert_eq!(outcome["state"], json!("lapsed"), "{outcome}");
+    assert_eq!(outcome["changed"], json!(["process"]), "{outcome}");
+}
+
+/// Make a call the way the assistant does in a person's conversation: that person's identity, with
+/// the assistant recorded as the caller.
+async fn assistant_calls(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    person: Uuid,
+    action: &str,
+    input: Value,
+) -> Result<(), conveyor_actions::ActionError> {
+    conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        conveyor_actions::InvokeRequest {
+            credential_alias: None,
+            action: action.to_owned(),
+            input,
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: person,
+            actor_kind: "user".to_owned(),
+            role: conveyor_auth::Role::Admin,
+            policy: Default::default(),
+            authority: conveyor_actions::Authority::Role,
+            request_id: Some(format!("rid-assistant-{action}")),
+            trace_id: None,
+            depth: 0,
+            app_key: APP_KEY.to_owned(),
+            usage: Some(conveyor_actions::UsageContext {
+                caller_kind: conveyor_domain::inference::CallerKind::Copilot,
+                run_id: None,
+                run_step_id: None,
+                conversation_turn_id: None,
+                eval_run_id: None,
+                benchmark_case_id: None,
+                call_role: None,
+                prompt_ref: None,
+                prompt_version: None,
+                prompt_sha256: None,
+                correlation_id: None,
+            }),
+        },
+    )
+    .await
+    .map(|_| ())
+}
+
+/// `@verify=COACHHO.41` — a person answers and releases in their own name: the assistant in that
+/// person's conversation does neither.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_assistant_does_not_answer_for_a_person() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let person: Uuid = sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = $1")
+        .bind(support::REVIEWER)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the second person");
+    let (card, _, class, detail) =
+        confident_retry(&pg, &seeded, &running, (&board, &active), PUBLISHING_KEY).await;
+    assert_eq!(class, "ask", "{detail}");
+    let question = pending_gates(&pg, &seeded, &card).await[0].0;
+
+    let refused = assistant_calls(
+        &pg,
+        &seeded,
+        person,
+        "approvals.decide",
+        json!({"approval_id": question, "decision": "approve", "note": "go on"}),
+    )
+    .await
+    .expect_err("the assistant's yes");
+    assert_eq!(refused.code, "human_only_gate", "{}", refused.detail);
+    assert_eq!(pending_gates(&pg, &seeded, &card).await.len(), 1);
+
+    let (status, body) = answers(&running, question, "reject").await;
+    assert_eq!(status, 200, "{body}");
+    let refused = assistant_calls(
+        &pg,
+        &seeded,
+        person,
+        "process_runs.start",
+        json!({"card_id": card, "process_key": PUBLISHING_KEY, "inputs": {}}),
+    )
+    .await
+    .expect_err("the assistant's start of held work");
+    assert_eq!(refused.code, "coach_answered_no", "{}", refused.detail);
+    assert_eq!(
+        root_runs_for(&pg, &seeded, &card, PUBLISHING_KEY).await,
+        1,
+        "only the failed run"
+    );
+}
+
+/// `@verify=COACHHO.42` — two questions about one card in intake that were both answered yes are
+/// both settled by the one pull.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_pull_settles_every_yes_about_the_card() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, _active, _waiting) = board_lanes(&pg, &seeded).await;
+    let board_id = Uuid::parse_str(&board).expect("board");
+    sqlx::query(
+        "UPDATE catalogue_entry
+            SET meta = jsonb_set(meta, '{matrix,feature,intake}', '[\"active\"]'::jsonb)
+          WHERE tenant_id = $1 AND kind = 'project_type' AND code = 'coach_fixture'",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the card type's matrix");
+    conveyor_actions::board::matrix::clear_cache_for(seeded.tenant);
+    let intake = intake_lane(&pg, &seeded, board_id).await;
+    let card = create_card(
+        &running,
+        &board,
+        &intake.to_string(),
+        "feature",
+        "asked twice",
+    )
+    .await;
+    let mut interruptions = Vec::new();
+    for key in [FAILING_KEY, FAILING_TWICE_KEY] {
+        interruptions.push(interrupted_by(&pg, &seeded, &running, &card, key).await);
+    }
+    let mut questions = Vec::new();
+    for interruption in interruptions {
+        ask(&pg, &seeded, &running, interruption).await;
+        let question = pending_gates(&pg, &seeded, &card).await[0].0;
+        let (status, body) = answers(&running, question, "approve").await;
+        assert_eq!(status, 200, "{body}");
+        questions.push(question);
+    }
+
+    conveyor_actions::board::pull::wip_pull(&pg.runtime, APP_KEY, seeded.tenant, board_id)
+        .await
+        .expect("wip.pull");
+    assert_ne!(
+        card_lane(&pg, &seeded, &card).await,
+        intake,
+        "it was pulled"
+    );
+    for question in questions {
+        let outcome = outcome_of(&pg, &seeded, question).await;
+        assert_eq!(outcome["state"], json!("started"), "{outcome}");
+    }
 }
 
 /// `@verify=COACHHO.33` — a yes about a delivery run that failed starts that delivery again, once.
