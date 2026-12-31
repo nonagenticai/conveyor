@@ -406,17 +406,49 @@ async fn bulk_pull_cards(
     template
 }
 
-async fn approve_card_done(pg: &support::Pg, seeded: &support::Seeded, card: &str) {
-    sqlx::query(
-        "INSERT INTO approval (tenant_id, card_id, gate, kind, status, meta)
-         VALUES ($1, $2, 'card_done', 'card_dod', 'approved',
-                 '{\"evidence\": [\"finished for the automatic-pull test\"]}'::jsonb)",
-    )
-    .bind(seeded.tenant_id)
-    .bind(Uuid::parse_str(card).expect("the card id"))
-    .execute(&pg.super_pool)
-    .await
-    .expect("the approved card_done gate");
+/// Approve the card's Definition-of-Done gate through the product actions: `dev:alice`
+/// requests the `card_done` gate with a waiver reason, the distinct `dev:reviewer` approves it.
+async fn approve_card_done(running: &support::Running, card: &str) {
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "gate": "card_done",
+                "kind": "card_dod",
+                "require_evidence": true,
+                "evidence_waiver_reason": "the acceptance was verified by inspection",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        status == 200 || status == 201,
+        "open the card_done gate: {status} {body}"
+    );
+    let approval = body["output"]["id"]
+        .as_str()
+        .or_else(|| body["id"].as_str())
+        .unwrap_or_else(|| panic!("approval id: {body}"))
+        .to_owned();
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({
+                "approval_id": approval,
+                "decision": "approve",
+                "note": "the Definition of Done is met",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approve the card_done gate: {decided}");
 }
 
 async fn move_card(running: &support::Running, card: &str, list: &str) {
@@ -588,17 +620,8 @@ async fn finishing_one_card_pulls_exactly_one_more() {
     let _first = bulk_pull_cards(&running, &pg, &seeded, &board, &intake).await;
     let first = pull_pg(&pg, &seeded, &board).await;
     assert_eq!(first.moved, 3, "the default fills the lane: {first:?}");
-    let one_active: Uuid = sqlx::query_scalar(
-        "SELECT id FROM card
-          WHERE tenant_id = $1 AND list_id = $2 AND archived_at IS NULL
-          ORDER BY position, id LIMIT 1",
-    )
-    .bind(seeded.tenant_id)
-    .bind(Uuid::parse_str(&active).expect("active uuid"))
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("an active card");
-    approve_card_done(&pg, &seeded, &one_active.to_string()).await;
+    let one_active = oldest_active(&pg, &seeded, &active).await;
+    approve_card_done(&running, &one_active.to_string()).await;
     move_card(&running, &one_active.to_string(), &done).await;
 
     let next = pull_pg(&pg, &seeded, &board).await;
@@ -607,6 +630,31 @@ async fn finishing_one_card_pulls_exactly_one_more() {
         "finishing one card pulls exactly one: {next:?}"
     );
     assert_eq!(active_pull_cards(&pg, &seeded, &active).await, 3);
+
+    // A second finished card pulls exactly one more, never two.
+    let second = oldest_active(&pg, &seeded, &active).await;
+    approve_card_done(&running, &second.to_string()).await;
+    move_card(&running, &second.to_string(), &done).await;
+    let again = pull_pg(&pg, &seeded, &board).await;
+    assert_eq!(
+        again.moved, 1,
+        "finishing a second card pulls exactly one: {again:?}"
+    );
+    assert_eq!(active_pull_cards(&pg, &seeded, &active).await, 3);
     let none = pull_pg(&pg, &seeded, &board).await;
     assert_eq!(none.moved, 0, "the lane is full again: {none:?}");
+}
+
+/// The oldest live card in the active lane.
+async fn oldest_active(pg: &support::Pg, seeded: &support::Seeded, active: &str) -> Uuid {
+    sqlx::query_scalar(
+        "SELECT id FROM card
+          WHERE tenant_id = $1 AND list_id = $2 AND archived_at IS NULL
+          ORDER BY position, id LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(active).expect("active uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("an active card")
 }

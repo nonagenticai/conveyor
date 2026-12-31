@@ -2083,8 +2083,43 @@ async fn terminal_close_ignores_retired_successor_tranches() {
 async fn review_tranche_after_reset_authorises_the_successor() {
     let (pg, running, seeded, programme, delegation) = review_fixture().await;
     let tenant = seeded.tenant_id;
-    let reviewed = tranche(&pg, tenant, programme, 0, "closed").await;
+    // A planned tranche cannot be reopened: the refusal is behaviour of its own.
+    let reviewed = tranche(&pg, tenant, programme, 0, "planned").await;
     let successor = tranche(&pg, tenant, programme, 1, "planned").await;
+    let gate = gate_approval(
+        &pg,
+        seeded.tenant_id,
+        TRANCHE_REOPEN_GATE,
+        "approved",
+        &reviewed.to_string(),
+        Some(("approve", "human")),
+    )
+    .await;
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        reopen_request(
+            seeded.user_id,
+            reviewed,
+            gate,
+            Some("planned"),
+            "a planned tranche cannot be reopened",
+            None,
+        ),
+    )
+    .await
+    .expect_err("a planned tranche cannot be reopened");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "tranche_not_reopenable", "{}", refused.detail);
+
+    // A tranche that carries its earlier continue review is reopened to planned for its new round.
+    sqlx::query("UPDATE programme_tranche SET state = 'closed' WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant)
+        .bind(reviewed)
+        .execute(&pg.super_pool)
+        .await
+        .expect("mark the tranche closed for its earlier review");
     let _earlier = complete_continue_review(&pg, &running, &seeded, programme, reviewed).await;
     reopen(&pg, &seeded, reviewed, "planned").await;
     let before_row = tranche_row(&pg, tenant, reviewed).await;
