@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Programme remediation decision — 2026-12-25 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="decision" data-provenance-version="1" data-provenance-hash="13f3d7a37e530d44a82b9d06d0a2ae00070506ef56bcfb456dd18287f169dfc2" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b46c-8aa4-7547-b69e-8dbb56eb83a2" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>decision</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>13f3d7a37e530d44a82b9d06d0a2ae00070506ef56bcfb456dd18287f169dfc2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b46c-8aa4-7547-b69e-8dbb56eb83a2</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>Programme remediation decision — 2026-12-25</h1>
+<ul>
+<li>Issue: #3721</li>
+<li>Owner: owner (conveyor programme owner)</li>
+<li>Recorded: 2026-12-25</li>
+<li>Baseline: <code>origin/main@ec11d5bb4a542c250a3e7f92a4a9a685fcd77f99</code>; 2026-12-25 evidence audit over live
+snapshot <code>generated_at</code> <code>2026-12-25T11:08:50Z</code>, <code>git_sha</code> <code>9881ea20ab</code>; report
+<code>[redacted-path] ledger </code>/tmp/programme-status-2026-12-25/final-ledger.json`.</li>
+<li>Status: recorded by the owner; the pending operator acts below are not yet executed. The live
+acts are listed with the governed path each one needs.</li>
+</ul>
+<h2>Context</h2>
+<h2>Why</h2>
+<p>The 2026-12-25 evidence audit measured the <code>conveyor buildout</code> programme against its own proof
+rules: <strong>1 of 83 projects FULLY DONE (T15), 0 of 54 work packages proven</strong>; 43 claimed done with
+at least one gate failing, 29 in flight, 5 blocked, 1 not started, 1 superseded, 3 non-programme
+rows. 16 of 18 tranches are marked closed while 51 of 61 projects inside them are open; every
+review for tranches 0–13 was recorded 2026-12-21 in a 2m47s burst; 174 of 203 dependency edges
+have an unclosed prerequisite; 71 of 83 projects have no work package and 9 WBS phases belong to
+an unregistered project; 0 of 3,311 run steps carry scenario keys; 2,164 of 2,167 PROVEN output
+claims are page-existence checks. The U5 retro-rework built the record around gates that accept
+paperwork — file-shape and prose checks, page existence, reviews written after closure.</p>
+<h2>Decision</h2>
+<h2>Decisions</h2>
+<h3>R1 — Baseline of record</h3>
+<ul>
+<li>Owner: owner (2026-12-25)</li>
+<li>Decision: the 2026-12-25 evidence audit is the programme status baseline of record. No label,
+closure row, review or studio figure that contradicts it is evidence of progress.</li>
+</ul>
+<h3>R2 — The nine-gate done standard</h3>
+<ul>
+<li>Owner: owner (2026-12-25)</li>
+<li>Decision: a project is <strong>FULLY DONE</strong> only when independently verified at a current live
+snapshot (<code>generated_at</code> + <code>git_sha</code>) against these nine gates; everything failing any gate is
+open.</li>
+</ul>
+<ol>
+<li><strong>G1 Scope baseline approved</strong> — covers every requirement/ADR/benefit/declared output it owns;
+every declared output has ≥1 work package; every work package has a BDD spec (story, Gherkin
+<code>@verify</code> per scenario, INVEST DoR, per-scenario DoD) and typed dependency edges; coverage is
+machine-checked.</li>
+<li><strong>G2 Acceptance manifest green</strong> at the snapshot <code>git_sha</code> with behavioural checks: every
+scenario has an executed run whose <code>scenario_keys</code> carry its <code>@verify</code> id; a live surface has
+a live-probe receipt; code has the CI conclusion at the merge SHA; no file-existence or
+file-shape check counts as acceptance.</li>
+<li><strong>G3 Work packages accepted</strong> with verified per-scenario DoD; evidence exists on <code>origin/main</code>;
+every scenario run is green.</li>
+<li><strong>G4 Claims PROVEN</strong> in the regenerated ledger; no page-existence proof counted.</li>
+<li><strong>G5 Conformance clean</strong> — 0 P0/P1 gaps attributable, fresh read-only audit.</li>
+<li><strong>G6 Closure truth</strong> — published closure review <code>Open items: None</code>, closure gate approved by a
+distinct approver, no open closure item, no open card or run.</li>
+<li><strong>G7 Merge-SHA CI green</strong> for the implementation commits.</li>
+<li><strong>G8 Order</strong> — every <code>needs</code> prerequisite FULLY DONE; project in the authorised active tranche;
+tranche review recorded before the tranche state moved.</li>
+<li><strong>G9 Benefit measurement</strong> — recorded for every benefit the project's outputs contribute to.</li>
+</ol>
+<h3>R3 — Supersession of the conflicting 2026-12-22 decisions</h3>
+<ul>
+<li>Owner: owner (2026-12-25)</li>
+<li>Decision: the 2026-12-22 programme-governance decisions
+<code>docs/plans/programme-governance-decisions-2026-12-22.md</code> <strong>D1</strong> (tranche 15 review = continue)
+and <strong>D2</strong> (tranches 16 and 17 authorised) are superseded wherever they conflict with this
+record: under the remediation tranches 15 and 17 do not stay authorised ahead of the sequence,
+and the sequence restarts at tranche 0. The rest of the 2026-12-22 record remains history and
+is not edited.</li>
+</ul>
+<h3>R4 — Closure evidence void</h3>
+<ul>
+<li>Owner: owner (2026-12-25)</li>
+<li>Decision: the 16 tranche reviews recorded 2026-12-21 for tranches 0–13 (one 2m47s burst) and
+the tranche-1 placeholder document id are void as closure and authorisation evidence. They are
+kept as history, never deleted; each tranche gets a real review when its remediation completes.</li>
+</ul>
+<h3>R5 — Reset the record to what is proven</h3>
+<ul>
+<li>Owner: owner (2026-12-25)</li>
+<li>Decision: the live record is reset to proven state by governed acts (history forward-only):
+the 16 closed tranches and the two authorised tranches return to the remediation sequence
+(tranche 0 authorised first); the 10 closed projects are reopened unless they clear the nine
+gates; accepted WBS nodes are re-adjudicated (the 4 PLATFORM narrative-evidence work packages,
+the 6 <code>/tmp</code>-evidence deliverables and the P0 bare-UUID deliverable return to <code>open</code>); the 9
+orphan WBS phase nodes are assigned or cancelled; the two probe rows are archived as
+non-programme; the CODING-DRILL/BLOG-PROGRAMME membership swap is fixed to match the project
+row and ADR 0035; the claims ledger, closure ledger, design-pack snapshot and progress record
+are regenerated from live evidence.</li>
+</ul>
+<h3>R6 — One active tranche, in dependency order from tranche 0</h3>
+<ul>
+<li>Owner: owner (2026-12-25)</li>
+<li>Decision: remediation runs tranche by tranche in numeric order from <strong>tranche 0</strong> (which
+respects all 203 dependency edges), within a tranche by <code>needs</code>. Only the active tranche is
+authorised; no new programme unit is opened outside it; work already in flight elsewhere is
+salvage material for its tranche and earns no acceptance before its turn.</li>
+</ul>
+<h3>R7 — Re-establish the scope before execution</h3>
+<ul>
+<li>Owner: owner (2026-12-25)</li>
+<li>Decision: before any execution in a tranche, every project in it re-baselines its scope from
+its requirement sources — outcome and boundary, declared outputs, work packages (user story,
+Gherkin <code>@verify</code> scenarios, INVEST DoR, per-scenario DoD, WSJF inputs, typed edges, trace to
+requirement/benefit ids) — with machine-checked coverage and a recorded reconciliation
+(salvage / gap / blocked on a decision). The baseline is approved by a distinct approver
+before execution starts.</li>
+</ul>
+<h3>R8 — Repair the gates before the first tranche gate</h3>
+<ul>
+<li>Owner: owner (2026-12-25)</li>
+<li>Decision: the proof gates are repaired before the first tranche gate: behavioural acceptance
+checks (scenario run keyed by <code>@verify</code>, live probe receipt, CI at merge SHA, scope coverage);
+sequencing conformance rules (closed tranche with open projects, authorisation without a
+review, prerequisite not done, accepted WBS without verified DoD); claims PROVEN only by a
+probe that proves the claim; the studio completion metric computed from verified evidence; the
+tranche exit enforced by <code>scripts/check-tranche-exit.py</code>.</li>
+</ul>
+<h3>R9 — No deferrals</h3>
+<ul>
+<li>Owner: owner (2026-12-25)</li>
+<li>Decision: <code>docs/decisions/0012-no-deferrals.md</code> stands. No waiver, <code>[[allow]]</code> or dated
+residual is a disposition; a claim that cannot be proven on a surviving system is corrected to
+what the system can prove. A receipt is fresh only at the snapshot <code>git_sha</code>.</li>
+</ul>
+<h2>Consequences</h2>
+<h2>Pending operator acts</h2>
+<ul>
+<li><strong>No governed action reopens a tranche.</strong> The live registry has no <code>tranches.reopen</code>;
+<code>tranches.update</code> edits plan fields only and carries no <code>state</code> field; <code>tranches.review</code>
+refuses a closed tranche (<code>tranche_not_reviewable</code>); <code>tranches.resume</code> moves only <code>paused</code> →
+<code>in_review</code>. A governed tranche reopen/reset action or an approved change request is required
+before the R5 tranche reset can be recorded through the engine. Direct database writes are out
+of scope.</li>
+<li><strong>Conformance-baseline acceptance.</strong> New P0/P1 conformance rules will fire on the existing
+record; the strict conformance gate (<code>scripts/ci/conformance-gate.sh</code>, record
+<code>docs/evidence/conformance-baseline-blocker.json</code> from #3002) fails on any new or worsened
+P0/P1 gap outside the accepted baseline. The owner's acceptance of the remediation baseline for
+the measured snapshot (or closure of the gaps) is required before the strict gate can pass at
+the repaired standard. <strong>Resolved 2026-12-25 (#3731):</strong> the conformance-baseline acceptance was
+executed for the superseding 2026-12-25 snapshot (<code>docs/evidence/conformance-baseline.json</code>,
+52 P0/P1 gaps accepted: 17 P0, 35 P1) and the <code>conformance-baseline-blocker.json</code> record was
+withdrawn.</li>
+<li><strong>Project reopen and WBS reset</strong> act through <code>projects.reopen</code>, <code>wbs.update</code> and
+<code>projects.programme_meta</code>; every act carries this record as its <code>decision_ref</code> and is read back
+before it is reported.</li>
+</ul>
+<h2>Evidence</h2>
+<p>The owner-recorded 2026-12-25 remediation decision (issue #3721) is the recorded decision; this document is its engine-recorded copy used as the <code>decision_ref</code> for the U2 programme record reset. Baseline: <code>origin/main@ec11d5bb4a542c250a3e7f92a4a9a685fcd77f99</code>; 2026-12-25 evidence audit over live snapshot <code>generated_at</code> <code>2026-12-25T11:08:50Z</code>, <code>git_sha</code> <code>9881ea20ab</code>; report <code>[redacted-path] ledger </code>/tmp/programme-status-2026-12-25/final-ledger.json`.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>conveyor output · published 2026-12-29T11:45:22.347708+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
