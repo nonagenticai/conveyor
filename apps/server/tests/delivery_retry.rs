@@ -158,11 +158,21 @@ async fn scoped(
 /// One message and one delivery on `channel_kind`, with its `delivery.send` job — the shape
 /// `messages.send` commits.
 async fn seed_delivery(db: &common::TestDb, fixture: &Fixture, channel_kind: &str) -> (Uuid, Uuid) {
+    seed_delivery_of(db, fixture, channel_kind, "hello").await
+}
+
+/// [`seed_delivery`] of a given text.
+async fn seed_delivery_of(
+    db: &common::TestDb,
+    fixture: &Fixture,
+    channel_kind: &str,
+    text: &str,
+) -> (Uuid, Uuid) {
     let mut tx = scoped(db, fixture.tenant).await;
     let message = store::delivery::insert_message_tx(
         &mut tx,
         fixture.tenant,
-        &store::delivery::NewMessage::new(channel_kind, "hello"),
+        &store::delivery::NewMessage::new(channel_kind, text),
     )
     .await
     .expect("insert the message");
@@ -445,6 +455,105 @@ async fn a_failing_telegram_transport_exhausts_the_budget_and_the_backoff_grows(
     assert!(
         last_error.contains("telegram api"),
         "the Bot API failure is recorded on the row: {last_error}"
+    );
+}
+
+/// #4725 — a question that needs several messages and stops after the first is sent again from its
+/// beginning: a message may arrive twice, none is missing, and the way to decide comes last.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_long_question_that_stopped_halfway_is_sent_again_from_its_beginning() {
+    use std::sync::{Arc, Mutex};
+
+    use axum::http::StatusCode;
+
+    let approval = Uuid::now_v7();
+    let mut description = "Approve change 1. The approval covers these ids:".to_owned();
+    for _ in 0..150 {
+        description.push_str(&format!("\n- {}: deliverable", Uuid::now_v7()));
+    }
+    let question = store::interaction::interaction_text(&store::interaction::PendingApproval {
+        id: approval,
+        gate: "change".to_owned(),
+        kind: "pm".to_owned(),
+        eval_id: None,
+        card_id: None,
+        requested_by: None,
+        description: Some(description),
+        proposed_answer: None,
+        requires_answer: false,
+    });
+
+    // The stub takes the first message and fails every try at the second; then it takes all.
+    let state = Arc::new(Mutex::new((0_usize, Vec::<String>::new())));
+    let app = axum::Router::new().fallback(axum::routing::any({
+        let state = state.clone();
+        move |axum::Json(body): axum::Json<serde_json::Value>| {
+            let state = state.clone();
+            async move {
+                let mut state = state.lock().expect("stub lock");
+                state.0 += 1;
+                if (2..=1 + conveyor_actions::control::channels::TELEGRAM_SEND_ATTEMPTS)
+                    .contains(&state.0)
+                {
+                    return StatusCode::INTERNAL_SERVER_ERROR;
+                }
+                state
+                    .1
+                    .push(body["text"].as_str().unwrap_or_default().to_owned());
+                StatusCode::OK
+            }
+        }
+    }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the telegram stub");
+    let stub = format!("http://{}", listener.local_addr().expect("stub address"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+
+    let db = common::TestDb::fresh().await;
+    let fixture = seed(&db).await;
+    seed_telegram_binding(&db, &fixture, &stub).await;
+    let (_, delivery_id) = seed_delivery_of(&db, &fixture, "telegram", &question).await;
+    let _worker = WorkerChild::spawn_telegram(&db).await;
+
+    wait_for(
+        "the first attempt to end",
+        Duration::from_secs(30),
+        || async {
+            let (state, attempts, _) = delivery_state(&db, delivery_id).await;
+            let job = send_job(&db, delivery_id).await;
+            state == "delivered"
+                || (attempts == 1
+                    && job.is_some_and(|(status, run_after)| {
+                        status == "pending" && run_after > Utc::now()
+                    }))
+        },
+    )
+    .await;
+    let first = state.lock().expect("stub lock").1.concat();
+    assert_eq!(
+        delivery_state(&db, delivery_id).await.0,
+        "sent",
+        "a question with a missing part is not delivered"
+    );
+    assert!(question.starts_with(&first) && first.len() < question.len());
+    assert!(
+        !first.contains(&format!("approve {approval}")),
+        "no way to decide under a partial question: {first}"
+    );
+
+    make_due(&db, delivery_id).await;
+    wait_for(
+        "the question to be delivered",
+        Duration::from_secs(30),
+        || async { delivery_state(&db, delivery_id).await.0 == "delivered" },
+    )
+    .await;
+    assert!(
+        state.lock().expect("stub lock").1.concat() == format!("{first}{question}"),
+        "the second attempt sends the whole question"
     );
 }
 

@@ -1,9 +1,8 @@
-//! #4725 — a question longer than a channel takes still reaches its approver.
+//! #4725 — a question longer than a channel takes still reaches its approver in full.
 //!
 //! Telegram refuses a text over 4096 characters, and a refused message is one the approver never
-//! sees. The adapter shortens the text it sends, says so where it cannot be missed, and keeps the
-//! line that explains how to answer; the recorded message and the other channels keep the full
-//! text.
+//! sees. A longer text goes out as several messages, in order. The line that says how to decide is
+//! the end of the text, so a delivery that stops halfway has not offered a decision yet.
 
 use std::sync::{Arc, Mutex};
 
@@ -18,35 +17,67 @@ use uuid::Uuid;
 /// The Bot API's limit, counted here in UTF-16 code units: never fewer than the characters.
 const TELEGRAM_LIMIT: usize = 4096;
 
-type Seen = Arc<Mutex<Vec<String>>>;
+/// What the stub does with the requests it gets, counted from zero.
+struct Stub {
+    limit: usize,
+    /// The requests it refuses, each with its status.
+    refusals: Vec<(usize, u16)>,
+    requests: usize,
+    /// The texts it accepted, in order.
+    seen: Vec<String>,
+}
 
 fn units(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
 async fn receive(
-    State((seen, limit)): State<(Seen, usize)>,
+    State(stub): State<Arc<Mutex<Stub>>>,
     Json(body): Json<Value>,
 ) -> (StatusCode, Json<Value>) {
+    let mut stub = stub.lock().expect("stub lock");
+    let request = stub.requests;
+    stub.requests += 1;
+    if let Some((_, status)) = stub.refusals.iter().find(|(index, _)| *index == request) {
+        return (
+            StatusCode::from_u16(*status).expect("a status"),
+            Json(json!({"ok": false, "description": "refused by the stub"})),
+        );
+    }
     let text = body["text"].as_str().unwrap_or_default().to_owned();
-    if units(&text) > limit {
+    if units(&text) > stub.limit {
         return (
             StatusCode::BAD_REQUEST,
             Json(json!({"ok": false, "description": "Bad Request: message is too long"})),
         );
     }
-    seen.lock().expect("stub lock").push(text);
+    stub.seen.push(text);
     (StatusCode::OK, Json(json!({"ok": true})))
 }
 
 /// Send `text` through the connector to a stub that refuses more than `limit`; the outcome and
 /// the texts it accepted.
 async fn send(kind: &str, limit: usize, text: &str) -> (SendOutcome, Vec<String>) {
-    let seen: Seen = Arc::new(Mutex::new(Vec::new()));
+    send_refusing(kind, limit, text, Vec::new()).await
+}
+
+/// [`send`] to a stub that also refuses the numbered requests.
+async fn send_refusing(
+    kind: &str,
+    limit: usize,
+    text: &str,
+    refusals: Vec<(usize, u16)>,
+) -> (SendOutcome, Vec<String>) {
+    let stub = Arc::new(Mutex::new(Stub {
+        limit,
+        refusals,
+        requests: 0,
+        seen: Vec::new(),
+    }));
     let app = Router::new()
         .route("/", post(receive))
         .route("/{bot}/sendMessage", post(receive))
-        .with_state((seen.clone(), limit));
+        .with_state(stub.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind the stub");
@@ -71,7 +102,7 @@ async fn send(kind: &str, limit: usize, text: &str) -> (SendOutcome, Vec<String>
     })
     .await;
     task.abort();
-    let texts = seen.lock().expect("stub lock").clone();
+    let texts = stub.lock().expect("stub lock").seen.clone();
     (outcome, texts)
 }
 
@@ -97,50 +128,87 @@ fn change_question(count: usize, requires_answer: bool) -> String {
     })
 }
 
+/// Every message fits, and together they are the text: nothing lost, added or out of order.
+fn assert_complete(sent: &[String], full: &str) {
+    assert!(
+        sent.len() > 1,
+        "a long text takes several messages: {sent:?}"
+    );
+    for message in sent {
+        assert!(units(message) <= TELEGRAM_LIMIT, "{}", units(message));
+        assert!(!message.contains("INCOMPLETE"), "{message}");
+    }
+    assert!(
+        sent.concat() == full,
+        "the messages are the whole text: {sent:?}"
+    );
+}
+
+/// Whether the text shows a command that decides the question.
+fn offers_a_decision(received: &str, question: &str) -> bool {
+    let id = question.split(' ').nth(1).expect("the approval's id");
+    ["approve", "reject", "answer"]
+        .iter()
+        .any(|word| received.contains(&format!("{word} {id}")))
+}
+
 #[tokio::test]
-async fn a_long_change_gate_reaches_telegram_and_says_how_many_ids_it_leaves_out() {
-    const COUNT: usize = 120;
+async fn a_long_change_gate_reaches_telegram_complete_over_several_messages() {
     for requires_answer in [false, true] {
-        let full = change_question(COUNT, requires_answer);
-        assert!(units(&full) > TELEGRAM_LIMIT);
+        let full = change_question(120, requires_answer);
+        assert!(units(&full) > 2 * TELEGRAM_LIMIT);
         let (outcome, sent) = send("telegram", TELEGRAM_LIMIT, &full).await;
         assert!(outcome.ok, "the approver is asked: {outcome:?}");
-        let sent = sent.first().expect("one message");
-
-        let full_lines: Vec<&str> = full.lines().collect();
-        let lines: Vec<&str> = sent.lines().collect();
-        assert_eq!(lines.first(), full_lines.first(), "it names the approval");
-        assert_eq!(
-            lines.last(),
-            full_lines.last(),
-            "it says how to answer, unchanged"
-        );
-        let shown: Vec<&str> = lines
-            .iter()
-            .copied()
-            .filter(|line| line.starts_with("- "))
-            .collect();
-        assert!(!shown.is_empty() && shown.len() < COUNT, "{sent}");
-        assert_eq!(
-            shown,
-            full_lines[2..2 + shown.len()],
-            "the ids shown are whole lines, in their order"
-        );
-        let notice = format!(
-            "INCOMPLETE MESSAGE: {} of {COUNT} ids are not shown here. Read the full list in \
-             the app before you decide.",
-            COUNT - shown.len()
-        );
-        assert_eq!(lines[1], notice, "it says so before the ids: {sent}");
-        assert_eq!(
-            lines[lines.len() - 2],
-            notice,
-            "and again directly before the answer line: {sent}"
-        );
+        assert_complete(&sent, &full);
     }
 }
 
-/// One emoji may be many UTF-16 units and several characters; none is cut in two.
+/// A send may stop after any message. What arrived is the start of the text, and it shows a way
+/// to decide only under the complete question. The sizes put the last break inside the question
+/// and inside the line that says how to decide.
+#[tokio::test]
+async fn a_send_that_stops_halfway_offers_no_decision_under_a_partial_question() {
+    for requires_answer in [false, true] {
+        for count in (48..=56).chain([120]) {
+            let full = change_question(count, requires_answer);
+            let (question, answer_line) = full.rsplit_once('\n').expect("the answer line");
+            assert!(offers_a_decision(answer_line, question));
+            assert!(!offers_a_decision(question, question));
+            let mut stop = 0;
+            loop {
+                let (outcome, sent) =
+                    send_refusing("telegram", TELEGRAM_LIMIT, &full, vec![(stop, 400)]).await;
+                let received = sent.concat();
+                assert!(
+                    !offers_a_decision(&received, question) || received.starts_with(question),
+                    "{count} ids: a way to decide stands under a partial question: {received}"
+                );
+                assert!(
+                    full.starts_with(&received),
+                    "{count} ids: what arrived is the start of the text: {received}"
+                );
+                if outcome.ok {
+                    assert!(received == full, "a send that succeeds is complete");
+                    break;
+                }
+                assert_eq!(sent.len(), stop, "nothing is sent after a refused message");
+                stop += 1;
+            }
+        }
+    }
+}
+
+/// A message that Telegram fails to take once is sent again before the next one.
+#[tokio::test]
+async fn a_message_refused_once_is_neither_lost_nor_overtaken() {
+    let full = change_question(120, false);
+    let (outcome, sent) = send_refusing("telegram", TELEGRAM_LIMIT, &full, vec![(1, 500)]).await;
+    assert!(outcome.ok, "{outcome:?}");
+    assert_complete(&sent, &full);
+}
+
+/// One emoji may be many UTF-16 units and several characters. A break falls at a blank where there
+/// is one, and never inside a character where there is none.
 #[tokio::test]
 async fn telegram_text_is_counted_in_utf16_units_and_never_cut_inside_a_character() {
     let family = "👨‍👩‍👧";
@@ -148,26 +216,19 @@ async fn telegram_text_is_counted_in_utf16_units_and_never_cut_inside_a_characte
     assert!(text.chars().count() < TELEGRAM_LIMIT && units(&text) > TELEGRAM_LIMIT);
     let (outcome, sent) = send("telegram", TELEGRAM_LIMIT, &text).await;
     assert!(outcome.ok, "{outcome:?}");
-    let sent = sent.first().expect("one message");
+    assert_complete(&sent, &text);
     assert!(
-        sent.starts_with(
-            "INCOMPLETE MESSAGE: part of the text is not shown here. Read the full text in the \
-             app."
-        ),
-        "{sent}"
+        sent.iter()
+            .flat_map(|message| message.split_whitespace())
+            .all(|word| word == family),
+        "every emoji is whole: {sent:?}"
     );
-    let shown: Vec<&str> = sent
-        .lines()
-        .find(|line| line.starts_with(family))
-        .expect("the start of the text")
-        .split(' ')
-        .collect();
-    assert!(shown.len() > 300, "most of what fits is shown: {sent}");
-    assert_eq!(shown.last(), Some(&"…"));
-    assert!(
-        shown[..shown.len() - 1].iter().all(|word| *word == family),
-        "every emoji is whole: {sent}"
-    );
+
+    // The odd first unit puts the limit inside a surrogate pair.
+    let unbroken = format!("a{}", "🚀".repeat(TELEGRAM_LIMIT));
+    let (outcome, sent) = send("telegram", TELEGRAM_LIMIT, &unbroken).await;
+    assert!(outcome.ok, "{outcome:?}");
+    assert_complete(&sent, &unbroken);
 }
 
 #[tokio::test]
