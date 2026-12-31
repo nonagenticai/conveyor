@@ -167,7 +167,7 @@ pub fn snapshot_command(
     command.arg(work.join("data"));
     command.arg("--outputs-dir").arg(work.join("docs"));
     if let Some(url) = database_url {
-        command.arg("--database-url").arg(url);
+        command.env("DATABASE_URL", url);
     }
     // The file inputs: the rework register is optional by flag (its absence publishes no rework
     // section). The committed issue registry was retired (conveyor#4369): the snapshot publishes
