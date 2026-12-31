@@ -42,12 +42,16 @@ async fn migrated() -> common::TestDb {
     db
 }
 
-fn gate_config(laya_url: &str) -> Config {
+fn gate_config(laya_url: &str, route_hint_small_max_tokens: &str) -> Config {
     let map: HashMap<String, String> = [
         ("INFERENCE_ROUTER_LAYA_MODE", "enforce"),
         ("INFERENCE_ROUTER_LAYA_URL", laya_url),
         ("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN", "test-licence-token"),
         ("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "5000"),
+        (
+            "INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS",
+            route_hint_small_max_tokens,
+        ),
     ]
     .into_iter()
     .map(|(key, value)| (key.to_owned(), value.to_owned()))
@@ -227,7 +231,7 @@ async fn an_evaluated_decision_is_stored() {
     let db = migrated().await;
     let normal = start_provider().await;
     let small = start_provider().await;
-    let mut policy = LayaPolicy::shadow_default(tenant(), TrafficClass::ToolFreeShort);
+    let mut policy = LayaPolicy::shadow_default(tenant(), TrafficClass::ToolFreeLong);
     policy.mode = PolicyMode::Enforce;
     policy.enabled = true;
     policy.small_safe_min_probability = 0.7;
@@ -239,7 +243,7 @@ async fn an_evaluated_decision_is_stored() {
     let cache = Arc::new(LayaPolicyCache::new());
     cache.replace_all(vec![policy]);
     let laya = start_laya(Duration::from_millis(10)).await;
-    let config = gate_config(&format!("http://{}", laya.address));
+    let config = gate_config(&format!("http://{}", laya.address), "8");
     let state = state_for(config, &db.pool, normal.address, small.address, cache);
 
     let canary = "canary-request-text-9f3a";
@@ -269,6 +273,7 @@ async fn an_evaluated_decision_is_stored() {
     assert_eq!(row["requested_model"], "stub-model");
     assert_eq!(row["policy_version"], json!(4));
     assert_eq!(row["mode"], "enforce");
+    assert_eq!(row["traffic_class"], "tool_free_long");
     assert_eq!(row["tenant_id"].as_str(), Some(TENANT));
     let expected_sha = sha_for(&body);
     assert_eq!(row["request_sha256"].as_str(), Some(expected_sha.as_str()));
@@ -320,7 +325,7 @@ async fn a_shadow_policy_records_without_delay() {
     cache.replace_all(vec![policy]);
     // A slow classifier: 1500 ms. The request must not wait for it.
     let laya = start_laya(Duration::from_millis(1500)).await;
-    let config = gate_config(&format!("http://{}", laya.address));
+    let config = gate_config(&format!("http://{}", laya.address), "1500");
     let state = state_for(config, &db.pool, normal.address, small.address, cache);
 
     let body = json!({

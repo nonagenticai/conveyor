@@ -8,7 +8,7 @@
 
 use crate::common;
 
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use axum::Router;
@@ -37,7 +37,7 @@ const UPSTREAM_400: &str =
 const P21_TENANT: &str = "00000000-0000-4000-8000-0000000000d1";
 const P23_TENANT: &str = "00000000-0000-4000-8000-0000000000d3";
 
-/// The one log buffer this test binary writes through; installed once, shared by every test.
+/// A log buffer captured for a single test on its own thread.
 #[derive(Clone, Default)]
 struct LogBuffer(Arc<Mutex<Vec<u8>>>);
 
@@ -81,19 +81,17 @@ fn refusal_lines(log: &LogBuffer, model: &str, tenant: &str) -> Vec<String> {
         .collect()
 }
 
-fn capture_log() -> LogBuffer {
-    static BUFFER: OnceLock<LogBuffer> = OnceLock::new();
-    BUFFER
-        .get_or_init(|| {
-            let buffer = LogBuffer::default();
-            let _ = tracing_subscriber::fmt()
-                .with_writer(buffer.clone())
-                .with_ansi(false)
-                .with_max_level(tracing::Level::WARN)
-                .try_init();
-            buffer
-        })
-        .clone()
+/// Capture WARN lines on this test's thread for its whole body. A thread-local subscriber keeps
+/// these tests independent of a global subscriber another module installed in the binary.
+fn capture_log() -> (LogBuffer, tracing::subscriber::DefaultGuard) {
+    let buffer = LogBuffer::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(buffer.clone())
+        .with_ansi(false)
+        .with_max_level(tracing::Level::WARN)
+        .finish();
+    let guard = tracing::subscriber::set_default(subscriber);
+    (buffer, guard)
 }
 
 #[derive(Default)]
@@ -744,7 +742,7 @@ async fn a_policy_routed_request_records_the_hop_it_took() {
 /// @verify=P2.2
 #[tokio::test]
 async fn a_policy_refusal_happens_before_anything_is_dialled_or_written() {
-    let log = capture_log();
+    let (log, _guard) = capture_log();
     let db = common::fresh().await;
     conveyor_inference_router::db::migrate(&db.pool)
         .await
@@ -785,7 +783,7 @@ async fn a_policy_refusal_happens_before_anything_is_dialled_or_written() {
 /// @verify=P2.1
 #[tokio::test]
 async fn a_pinned_upstream_400_logs_the_provider_and_its_message() {
-    let log = capture_log();
+    let (log, _guard) = capture_log();
     let address = bad_request_stub_provider().await;
     let catalog = Catalog::from_yaml(&format!(
         "providers:\n  - name: stub-refusing\n    enabled: true\n    customer_eligible: true\n    protocol: openai\n    endpoint: http://{address}/v1\n    model: p21-model\n    model_aliases:\n      p21-model: p21-model\ndefault_chain: [stub-refusing]\n"
@@ -836,7 +834,7 @@ async fn a_pinned_upstream_400_logs_the_provider_and_its_message() {
 /// @verify=P2.3
 #[tokio::test]
 async fn no_request_message_text_reaches_the_log() {
-    let log = capture_log();
+    let (log, _guard) = capture_log();
     let secret = "NEVER-LOG-SECRET-PROMPT-TEXT";
     let address = bad_request_stub_provider().await;
     let catalog = Catalog::from_yaml(&format!(

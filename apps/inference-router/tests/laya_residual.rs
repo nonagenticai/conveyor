@@ -960,7 +960,7 @@ async fn default_policy_updater_backs_off_on_quality_floor_breach() {
         "admin seed plus updater backoff are audited"
     );
     assert_eq!(history[0]["version"], 2);
-    assert_eq!(history[0]["mode"], "off");
+    assert_eq!(history[0]["mode"], "shadow");
     assert_eq!(history[0]["enabled"], json!(false));
     assert_eq!(history[0]["actor_kind"], "policy_updater");
     assert!(history[0]["actor_ref_hash"].is_null());
