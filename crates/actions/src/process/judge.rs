@@ -386,8 +386,7 @@ pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
         .and_then(Value::as_str)
         .is_none_or(|answer| answer.trim().is_empty());
     let stopped_on = calls.last().filter(|call| {
-        rule == CheckerRule::ToolsAccepted
-            && call.get("is_error").and_then(Value::as_bool) == Some(true)
+        rule == CheckerRule::Always && call.get("is_error").and_then(Value::as_bool) == Some(true)
     });
     let reason = match stopped_on {
         _ if blank => "the agent gave no answer".to_owned(),
