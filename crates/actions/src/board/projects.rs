@@ -572,7 +572,7 @@ async fn derive_intent_project_type_tx(
                 return Ok(IntentType::Unsure(decision.decision_id));
             }
             if decision.confidence.is_none() || decision.answer == "unavailable" {
-                return Err(type_question::outage());
+                return Err(type_question::outage(&decision));
             }
             return Err(crate::decision_case::refusal("project.type", &decision));
         }

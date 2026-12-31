@@ -99,13 +99,17 @@ pub(crate) fn is_unsure(decision: &crate::decision_case::CaseDecision) -> bool {
         && decision.answer != "unavailable"
 }
 
-/// The refusal of an idea while the decision model does not answer.
-pub(crate) fn outage() -> ActionError {
+/// The refusal of an idea while the decision model does not answer: what a person has to know, and
+/// the fail policy that refused, as every refused decision names it (RULESP4.2).
+pub(crate) fn outage(decision: &crate::decision_case::CaseDecision) -> ActionError {
     ActionError::new(
         503,
         "gate_unavailable",
-        "The service that recognises the kind of project is not answering right now. Nothing was \
-         created. Try again in a few minutes.",
+        format!(
+            "The service that recognises the kind of project is not answering right now. Nothing \
+             was created. Try again in a few minutes. (fail_policy={})",
+            decision.fail_policy
+        ),
     )
 }
 
