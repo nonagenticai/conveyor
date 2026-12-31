@@ -42,6 +42,7 @@ async fn one_level_and_a_dated_waiver() {
             "contract_id": contract,
             "level": "non_conformant",
             "delegation_ref": f.delegation,
+            "findings": [{ "finding": "a second assessment of the same contract" }],
         }),
         None,
     )
