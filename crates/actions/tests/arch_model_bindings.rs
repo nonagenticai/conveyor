@@ -95,10 +95,7 @@ fn repo_root() -> PathBuf {
 }
 
 fn active_capability_codes() -> Vec<String> {
-    (1..=10)
-        .chain(12..=22)
-        .map(|n| format!("C-{n:02}"))
-        .collect()
+    (1..=24).map(|n| format!("C-{n:02}")).collect()
 }
 
 async fn agent_fixture() -> (support::Pg, support::Running, support::Seeded) {
@@ -387,7 +384,7 @@ async fn insert_link(
     .expect("insert trace_link")
 }
 
-/// Seed the 21 active capabilities, 3 value streams, 14 stages, 7 COAs, 33 principles, one
+/// Seed the 24 active capabilities, 3 value streams, 14 stages, 7 COAs, 33 principles, one
 /// outcome and one goal, and bind every capability, value stream, campaign, benefit and
 /// strategy set to the model.
 async fn binding_fixture(pg: &support::Pg, seeded: &support::Seeded) -> BindingFixture {
@@ -440,8 +437,9 @@ async fn binding_fixture(pg: &support::Pg, seeded: &support::Seeded) -> BindingF
         .await;
         capability_elements.insert(code.clone(), element);
         let row: Uuid = sqlx::query_scalar(
-            "INSERT INTO capability (tenant_id, portfolio_id, code, label, status)
-             VALUES ($1, $2, $3, $4, 'active') RETURNING id",
+            "INSERT INTO capability (tenant_id, portfolio_id, code, label, status, meta)
+             VALUES ($1, $2, $3, $4, 'active', '{\"catalogue_id\": \"business\"}'::jsonb)
+             RETURNING id",
         )
         .bind(tenant)
         .bind(portfolio_id)
@@ -686,12 +684,12 @@ async fn cu6_every_binding_is_counted() {
     );
     assert_eq!(
         bindings["counts"]["capabilities_active"],
-        json!(21),
+        json!(24),
         "{trace}"
     );
     assert_eq!(
         bindings["counts"]["capabilities_bound"],
-        json!(21),
+        json!(24),
         "{trace}"
     );
     assert_eq!(
@@ -724,6 +722,53 @@ async fn cu6_every_binding_is_counted() {
         fixture.benefit_id,
         fixture.strategy_set_id,
     );
+}
+
+/// An active agent capability (no `meta.catalogue_id`) is not part of the business catalogue, so
+/// it is neither counted nor listed as unbound; a catalogue code outside the catalogue is missing.
+///
+/// @verify=ARCHPK.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cu6_agent_capabilities_are_outside_the_binding_check() {
+    let (pg, running, seeded) = agent_fixture().await;
+    let fixture = binding_fixture(&pg, &seeded).await;
+
+    sqlx::query(
+        "INSERT INTO capability (tenant_id, portfolio_id, code, label, status)
+         SELECT tenant_id, portfolio_id, 'binding.agent_probe', 'Agent probe', 'active'
+           FROM capability WHERE id = $1",
+    )
+    .bind(fixture.capability_rows["C-01"])
+    .execute(&pg.super_pool)
+    .await
+    .expect("agent capability row");
+    let trace = traceability(&running, fixture.model_id).await;
+    let bindings = &trace["bindings"];
+    assert_eq!(bindings["complete"], json!(true), "{trace}");
+    assert_eq!(
+        bindings["counts"]["capabilities_active"],
+        json!(24),
+        "{trace}"
+    );
+    assert_eq!(bindings["unbound"], json!([]), "{trace}");
+
+    // C-21 loses its catalogue id: the row no longer stands for the catalogue capability.
+    sqlx::query("UPDATE capability SET meta = meta - 'catalogue_id' WHERE id = $1")
+        .bind(fixture.capability_rows["C-21"])
+        .execute(&pg.super_pool)
+        .await
+        .expect("clear the C-21 catalogue id");
+    let trace = traceability(&running, fixture.model_id).await;
+    let bindings = &trace["bindings"];
+    assert_eq!(bindings["complete"], json!(false), "{trace}");
+    assert_eq!(
+        bindings["counts"]["capabilities_active"],
+        json!(23),
+        "{trace}"
+    );
+    let unbound = bindings["unbound"].as_array().expect("unbound array");
+    assert_eq!(unbound.len(), 1, "{trace}");
+    assert_eq!(unbound[0]["key"], json!("C-21"), "{trace}");
 }
 
 /// @verify=CU6.4
@@ -764,7 +809,7 @@ async fn cu6_capability_and_value_stream_rows_have_exactly_one_traces_link() {
     .await
     .expect("capability traces count");
     assert_eq!(
-        linked, 21,
+        linked, 24,
         "expected exactly one traces link per active capability"
     );
 
@@ -772,7 +817,7 @@ async fn cu6_capability_and_value_stream_rows_have_exactly_one_traces_link() {
     let bindings = &trace["bindings"];
     assert_eq!(
         bindings["counts"]["capabilities_bound"],
-        json!(21),
+        json!(24),
         "{trace}"
     );
     assert_eq!(
@@ -843,7 +888,7 @@ async fn cu6_element_counts_and_unique_keys_are_enforced() {
 
     let clean = traceability(&running, fixture.model_id).await;
     let counts = &clean["bindings"]["element_counts"];
-    assert_eq!(counts["capability"], json!(21), "{clean}");
+    assert_eq!(counts["capability"], json!(24), "{clean}");
     assert_eq!(counts["value_stream"], json!(3), "{clean}");
     assert_eq!(counts["stage"], json!(14), "{clean}");
     assert_eq!(counts["course_of_action"], json!(7), "{clean}");
@@ -866,12 +911,12 @@ async fn cu6_element_counts_and_unique_keys_are_enforced() {
     assert_eq!(bindings["complete"], json!(false), "{duplicate}");
     assert_eq!(
         bindings["element_counts"]["capability"],
-        json!(22),
+        json!(25),
         "{duplicate}"
     );
     assert_eq!(
         bindings["element_counts"]["capability_expected"],
-        json!(21),
+        json!(24),
         "{duplicate}"
     );
     let dupes = bindings["duplicates"].as_array().expect("duplicates array");

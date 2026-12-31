@@ -348,7 +348,8 @@ class DeclaredGateTests(unittest.TestCase):
         # Negative fixture for the manifest binding.
         original_manifest = module.MANIFEST
         with tempfile.TemporaryDirectory() as tmp:
-            text = MANIFEST.read_text(encoding="utf-8").replace(', "T3-pm-gate"]', "]")
+            # drop the check from the gate_checks list wherever it sits in the list
+            text = re.sub(r',\s*"T3-pm-gate"', "", MANIFEST.read_text(encoding="utf-8"), count=1)
             path = Path(tmp) / "T3.toml"
             path.write_text(text, encoding="utf-8")
             module.MANIFEST = path
@@ -359,15 +360,20 @@ class DeclaredGateTests(unittest.TestCase):
                 module.MANIFEST = original_manifest
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        self.assertEqual(receipt.get("verdict"), "green")
-        self.assertEqual(receipt.get("failures"), [])
+        # At the merged 2026-12-27T08:55Z snapshot the reset returned every tranche to planned,
+        # so the receipt re-probed at the snapshot is honestly red while the capability checks
+        # stay green.
+        self.assertEqual(receipt.get("verdict"), "red")
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertIn("T3-wsjf", failures)
+        self.assertIn("project_in_unauthorised_tranche:T3", failures)
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["T3-pm-gate"]["result"], "pass")
         self.assertEqual(
             by_id["T3-pm-gate"]["command"], "python3 -I scripts/check-t3-pm-gate.py"
         )
         self.assertIn("PASS project=T3", by_id["T3-pm-gate"]["stdout"])
-        self.assertEqual(by_id["gate"]["result"], "pass")
+        self.assertEqual(by_id["gate"]["result"], "fail")
         self.assertEqual(by_id["T3-project"]["result"], "pass")
         self.assertEqual(by_id["T3-contract"]["result"], "pass")
         self.assertEqual(by_id["T3-review"]["result"], "pass")
@@ -515,7 +521,12 @@ class StatusTruthTests(unittest.TestCase):
             and bool(assertions.get("every_t3_output_page_exists"))
             and bool(assertions.get("no_placeholder_or_todo_marker"))
         )
-        self.assertTrue(p1_pass)
+        # At the merged 2026-12-27T08:55Z snapshot the reset returned every tranche to planned,
+        # so the receipt re-probed at the snapshot is red (P1 not green); the row stays active
+        # with its gaps recorded.
+        self.assertFalse(p1_pass)
+        self.assertEqual(receipt.get("verdict"), "red")
+        self.assertIn("T3-wsjf", " ".join(receipt.get("failures") or []))
         self.assertFalse(p2_pass)
 
         self.assertEqual(readback.get("project_id"), PROJECT_ID)

@@ -1,0 +1,79 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "BLOG-PROGRAMME",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "BLOG-PROGRAMME.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.1",
+      "scenario_keys": [
+        "BLOG-PROGRAMME.1"
+      ]
+    },
+    {
+      "id": "BLOG-PROGRAMME.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.2",
+      "scenario_keys": [
+        "BLOG-PROGRAMME.2"
+      ]
+    },
+    {
+      "id": "BLOG-PROGRAMME.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.3",
+      "scenario_keys": [
+        "BLOG-PROGRAMME.3"
+      ]
+    },
+    {
+      "id": "svc-32.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.1",
+      "scenario_keys": [
+        "svc-32.1"
+      ]
+    },
+    {
+      "id": "svc-32.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.2",
+      "scenario_keys": [
+        "svc-32.2"
+      ]
+    },
+    {
+      "id": "svc-32.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.3",
+      "scenario_keys": [
+        "svc-32.3"
+      ]
+    },
+    {
+      "id": "svc-32.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.4",
+      "scenario_keys": [
+        "svc-32.4"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-29T05:54:46Z",
+  "source_sha": "6d95e7f3c97786b2181fb71a0d32cfd43419feb9",
+  "scenario_files": {
+    "acceptance/programme/BLOG-PROGRAMME.toml": "sha256:8c2bde0c085f321c3c31c22704467b50d7f39b6cf3bdf4106eaf61536e2fb174",
+    "scripts/check-blog-programme-gate.py": "sha256:e9ac0531ce885dc732177addc80f402e63969f91ca8e5ecda1b938affeaa04a7",
+    "scripts/ci/tests/blog_content_projects_acceptance_proof.sh": "sha256:91a0a3443fa09696e34cc63acda6333c216671ec5c13cfa5f2270c05d4da6a5d"
+  }
+}

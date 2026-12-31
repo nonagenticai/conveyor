@@ -1,0 +1,21 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-29T07:20:15.477295Z",
+ "decisions": [],
+ "description": "Publish the ARCH-BIZ project-wbs document for the project's closure package.",
+ "expires_at": null,
+ "gate": "documents.publish",
+ "id": "01a2c0ab-d25c-734b-a5a5-d78364ffcc61",
+ "kind": "gate",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "document/01a2c0a8-c969-77fc-b44d-73e6a6263316",
+ "version": 1
+}
+---ERR---

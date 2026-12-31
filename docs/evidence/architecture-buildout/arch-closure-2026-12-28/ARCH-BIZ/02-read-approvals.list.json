@@ -1,0 +1,36 @@
+{
+  "items": [
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:09:36.927476Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:09:43.462059Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the requester georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-BIZ charter asset 01a2bbb2-a707-7947-bf35-5502973ef2c1 records the project's charter and scope.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the charter for ARCH-BIZ",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a2bbb2-a811-7ca0-8ae4-04b502daa8ba",
+      "kind": "pm",
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    }
+  ]
+}

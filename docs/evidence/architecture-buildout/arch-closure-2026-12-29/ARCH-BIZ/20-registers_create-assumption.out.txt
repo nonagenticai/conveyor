@@ -1,0 +1,43 @@
+{
+ "action_owner_job_id": null,
+ "baseline_ref": null,
+ "body": "The approved frozen scope baseline 01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a of ARCH-BIZ lists the work packages and deliverable delivered by PR #4338; the T0 acceptance amends no baseline scope beyond it.",
+ "category": null,
+ "change_item_id": null,
+ "code": "ARCH-BIZ-A1",
+ "created_at": "2026-12-29T06:46:52.763887Z",
+ "expected_value": null,
+ "id": "01a2c08d-4315-7f22-9fbe-60a05ee1b3bc",
+ "impact": null,
+ "impact_after": null,
+ "kind": "assumption",
+ "lessons": null,
+ "links": {
+  "cards": [],
+  "decisions": [],
+  "requirements": []
+ },
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "owner_job_id": null,
+ "probability": null,
+ "probability_after": null,
+ "programme_id": null,
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "proximity_on": null,
+ "raised_by_job_id": null,
+ "raised_on": null,
+ "residual_note": null,
+ "resolution": null,
+ "resolved_on": null,
+ "response": null,
+ "response_category": null,
+ "review_at": null,
+ "severity": null,
+ "status": "open",
+ "title": "ARCH-BIZ delivery assumption: the approved scope baseline covers the T0 work packages and the deliverable",
+ "updated_at": "2026-12-29T06:46:52.763887Z",
+ "version": 1
+}
+---ERR---

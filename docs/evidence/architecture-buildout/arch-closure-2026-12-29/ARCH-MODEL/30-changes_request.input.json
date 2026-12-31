@@ -1,0 +1,12 @@
+{
+ "baseline_id": "01a2bbb5-e770-776e-acc0-33ba7eff8c23",
+ "body": "Accept the ARCH-MODEL T0 work packages and the deliverable against the approved scope baseline 01a2bbb5-e770-776e-acc0-33ba7eff8c23: the work is delivered by PR #4338 (merged), whose behavioural acceptance passes (ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6) at the merge commit. The change cites the baseline it amends because the baseline is approved and frozen.",
+ "impact": {
+  "cost": "no cost change",
+  "risk": "reduces delivery risk: the T0 work packages are accepted on evidence",
+  "schedule": "no schedule change; the work is complete at the PR merge",
+  "scope": "Accept the ARCH-MODEL T0 WBS work packages and the deliverable; no new scope is added beyond the approved baseline."
+ },
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "title": "Accept the ARCH-MODEL T0 work packages and record the deliverable (PR #4338)"
+}

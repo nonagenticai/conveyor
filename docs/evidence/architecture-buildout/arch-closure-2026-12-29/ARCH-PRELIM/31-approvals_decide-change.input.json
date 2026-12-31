@@ -1,0 +1,6 @@
+{
+ "approval_id": "01a2c08e-5147-710c-8417-add9e7074ba2",
+ "decision": "approve",
+ "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+ "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545) under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: Accept the ARCH-PRELIM T0 work packages and the deliverable against the approved scope baseline 01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd: the work is delivered by PR #4338 (merged), whose behavioural acceptance passes (ARCHPRELIM.1, ARCHPRELIM.2, ARCHPRELIM.3, ARCHPRELIM.4) at the merge commit. The change cites the baseline it amends because the baseline is approved and frozen."
+}

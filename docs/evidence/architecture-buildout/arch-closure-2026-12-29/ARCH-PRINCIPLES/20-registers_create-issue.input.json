@@ -1,0 +1,12 @@
+{
+ "body": "Before PR #4338 merged, the ARCH-PRINCIPLES WBS work packages carried no accepted evidence. The acceptance is recorded with the typed work_package_acceptance/v1 evidence (pr_number 4338, merge_sha, per-scenario results) after the merge.",
+ "code": "ARCH-PRINCIPLES-I1",
+ "kind": "issue",
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "review_at": "2027-01-15",
+ "status": "open",
+ "title": "ARCH-PRINCIPLES live record: the WBS work packages and deliverable are open until PR #4338 merges"
+}

@@ -7,7 +7,7 @@ project-key label, milestone `T<tranche>`; tasks nest under it as native sub-iss
 is one PR on branch `wp/<project-key>-<wp8>-<slug>`.
 
 This tool reads the A3 re-derived plan (`docs/plans/architecture/a3-remediation-plan.json`:
-80 projects, 294 `work_package` nodes, 3,155 typed `needs` edges) and, for every active
+85 projects, 310 `work_package` nodes) and, for every active
 work-package node, renders a deterministic anchor issue (title, labels, milestone, body). It
 discovers existing issues carrying a node's `wp:<uuid>` label, skips them (idempotent), plans
 creates for the rest, and only writes with `--apply`:
@@ -49,6 +49,9 @@ import time
 import unicodedata
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wp_titles  # noqa: E402  (the one readable title model)
+
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PLAN = "docs/plans/architecture/a3-remediation-plan.json"
 DEFAULT_SEED = "seed/programme.json"
@@ -60,6 +63,7 @@ WORK_PACKAGE_LABEL = "work-package"
 TASK_LABEL = "task"
 WP_LABEL_PREFIX = "wp:"
 PROJECT_LABEL_PREFIX = "project:"
+PROJECT_LABEL_MAX = 50
 SLUG_MAX = 48
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 WP_BRANCH_RE = re.compile(
@@ -74,6 +78,19 @@ TRANSIENT_RE = re.compile(
     r"HTTP 503|HTTP 504|timed out|connection reset",
     re.IGNORECASE,
 )
+
+def project_label(project_key: str) -> str:
+    """The GitHub project-key label for a project key.
+
+    GitHub caps label names at 50 characters; a longer key (the 51-character
+    BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING) is truncated deterministically with a
+    short digest so the label is stable and distinct.
+    """
+    if len(project_key) <= PROJECT_LABEL_MAX:
+        return project_key
+    digest = hashlib.sha256(project_key.encode("utf-8")).hexdigest()[:8]
+    return f"{project_key[: PROJECT_LABEL_MAX - 9].rstrip('-')}-{digest}"
+
 
 LABEL_STYLE = {
     WORK_PACKAGE_LABEL: (
@@ -274,7 +291,7 @@ def render_anchor(wp: dict, model: dict, seed: dict[str, dict]) -> dict:
     uuid = str(wp["id"])
     wp8 = uuid[:8]
     name = _wp_name(project_key, str(wp.get("title") or ""))
-    title = f"WP {wp8} {project_key} — {name}"
+    title = model["titles"].anchor_title(uuid)
     slug = _slugify(name)
     branch = f"wp/{project_key}-{wp8}-{slug}"
     if not WP_BRANCH_RE.match(branch):
@@ -293,7 +310,7 @@ def render_anchor(wp: dict, model: dict, seed: dict[str, dict]) -> dict:
                 "wp_uuid": target,
                 "wp8": target[:8],
                 "project_key": target_key,
-                "title": _wp_name(target_key, str(target_node.get("title") or target)),
+                "title": model["titles"].anchor_title(target),
             }
         )
     needs.sort(key=lambda row: (row["project_key"], row["wp8"]))
@@ -307,7 +324,7 @@ def render_anchor(wp: dict, model: dict, seed: dict[str, dict]) -> dict:
         "title": title,
         "branch": branch,
         "tranche": int(tranche),
-        "labels": [WORK_PACKAGE_LABEL, f"{WP_LABEL_PREFIX}{uuid}", project_key],
+        "labels": [WORK_PACKAGE_LABEL, f"{WP_LABEL_PREFIX}{uuid}", project_label(project_key)],
         "milestone": f"T{int(tranche)}",
         "needs": needs,
     }
@@ -451,8 +468,7 @@ def render_body(wp: dict, project: dict, geometry: dict, model: dict) -> str:
         lines.append("")
         for prerequisite in geometry["needs"]:
             lines.append(
-                f"- `wp:{prerequisite['wp_uuid']}` — WP {prerequisite['wp8']} "
-                f"{prerequisite['project_key']} — {prerequisite['title']}"
+                f"- `wp:{prerequisite['wp_uuid']}` — {prerequisite['title']}"
             )
     else:
         lines.append("None — this work package has no `needs` prerequisite in the A3 plan.")
@@ -477,6 +493,7 @@ def render_body(wp: dict, project: dict, geometry: dict, model: dict) -> str:
 def build_anchors(plan: dict, seed: dict[str, dict]) -> dict:
     """Render every work package and partition active vs retired-excluded."""
     model = validate_plan(plan)
+    model["titles"] = wp_titles.build_title_model(plan)
     model["benefit_schedule"] = plan.get("benefit_schedule") or []
     model["measured_at"] = plan.get("measured_at")
     active: list[dict] = []
@@ -516,9 +533,9 @@ def label_plan(active: list[dict], existing_labels: set[str]) -> list[dict]:
             )
     project_labels: dict[str, dict] = {}
     for anchor in active:
-        key = anchor["project_key"]
+        key = project_label(anchor["project_key"])
         if key not in existing_labels and key not in project_labels:
-            description = f"Programme project {key}"
+            description = f"Programme project {anchor['project_key']}"
             project_labels[key] = {
                 "name": key,
                 "color": PROJECT_LABEL_COLOR,
@@ -533,9 +550,7 @@ def label_plan(active: list[dict], existing_labels: set[str]) -> list[dict]:
                 {
                     "name": name,
                     "color": WP_LABEL_COLOR,
-                    "description": (
-                        f"WP {anchor['wp8']} {anchor['project_key']} — {anchor['name']}"[:100]
-                    ),
+                    "description": anchor["title"][:100],
                     "kind": "work_package",
                 }
             )
@@ -765,7 +780,7 @@ def plan_work(plan: dict, seed: dict[str, dict], existing: dict[str, dict], labe
         if anchor["milestone"] not in milestones:
             warnings.append(
                 f"milestone {anchor['milestone']} not found in {DEFAULT_REPO}; "
-                f"WP {anchor['wp8']} would be created without a milestone"
+                f"{anchor['title']} would be created without a milestone"
             )
     matched_boards = {
         anchor["project_key"]: match_board(boards, anchor, anchor.get("project_name") or "")
@@ -1072,8 +1087,7 @@ def dry_run(plan: dict, seed: dict[str, dict], repo: str, gh: Gh, json_out: bool
             )
         for anchor in planned["existing"]:
             print(
-                f"EXISTING WP {anchor['wp8']} {anchor['project_key']} "
-                f"-> issue #{anchor['issue_number']}"
+                f"EXISTING {anchor['title']} -> issue #{anchor['issue_number']}"
             )
         for warning in planned["warnings"]:
             print(f"WARN {warning}")
@@ -1135,7 +1149,7 @@ def check_report(plan: dict, seed: dict[str, dict], report: dict, plan_path: Pat
             required_labels = {
                 WORK_PACKAGE_LABEL,
                 f"{WP_LABEL_PREFIX}{uuid}",
-                expected["project_key"],
+                project_label(expected["project_key"]),
             }
             if not required_labels <= labels:
                 gaps.append(f"anchor {uuid} labels lack {sorted(required_labels - labels)}")

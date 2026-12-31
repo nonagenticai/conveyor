@@ -1,0 +1,299 @@
+{
+  "task": "Make CONVEYOR-STRATEGY published model metadata truthful via models.update (remove DRAFT/Not published wording) without changing graph or breaking publish",
+  "recorded_at_utc": "2026-12-26T21:50:45Z",
+  "tenant": "nonagentic",
+  "doctor": "conveyor doctor: OK — programme 'conveyor buildout' is active",
+  "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+  "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+  "source_contract": {
+    "ModelUpdateIn": "crates/actions/src/model/documents.rs:126 — fields id (Uuid), title Option<String>, description Option<String>, project_id/programme_id/portfolio_id Option<Option<Uuid>>, meta Option<Value>",
+    "models_update": "crates/actions/src/model/models.rs:186 — requires _version precondition (require_precondition_with against model_json); trims/rejects empty title; validates anchors; calls update_model_tx; returns ModelOut (latest_validation_run is None in this response)",
+    "update_model_tx": "crates/store/src/model.rs:378 — UPDATE model SET title/description/anchors/meta, version = version + 1, updated_at = now(); does NOT touch head_revision, published_revision_id, revision rows, graph tables, or model_validation_run rows",
+    "conclusion": "models.update changes metadata and version only; revision graph, published_revision_id, head_revision and latest_validation_run.content_hash are left intact"
+  },
+  "steps": {
+    "step1_models_get_before": {
+      "request": {
+        "action": "models.get",
+        "input": {
+          "id": "01a2ab48-538a-7352-9853-81191838d917"
+        }
+      },
+      "response": {
+        "created_at": "2026-12-25T03:39:33.335744Z",
+        "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+        "head_revision": 1,
+        "id": "01a2ab48-538a-7352-9853-81191838d917",
+        "language": "archimate",
+        "language_version": "3.2",
+        "latest_validation_run": {
+          "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+          "created_at": "2026-12-25T03:59:33.073454Z",
+          "findings": [],
+          "id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+          "ruleset": "conveyor-archimate-3.2-v1",
+          "ruleset_version": "2",
+          "status": "ok"
+        },
+        "meta": {
+          "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+          "phase_code": "b",
+          "plateau": "hld",
+          "project_key": "CONVEYOR-STRATEGY"
+        },
+        "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+        "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+        "title": "CONVEYOR-STRATEGY — DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+        "updated_at": "2026-12-26T21:34:31.142355Z",
+        "version": 2
+      },
+      "summary": {
+        "id": "01a2ab48-538a-7352-9853-81191838d917",
+        "title": "CONVEYOR-STRATEGY — DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+        "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+        "version": 2,
+        "head_revision": 1,
+        "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+        "updated_at": "2026-12-26T21:34:31.142355Z",
+        "created_at": "2026-12-25T03:39:33.335744Z",
+        "meta": {
+          "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+          "phase_code": "b",
+          "plateau": "hld",
+          "project_key": "CONVEYOR-STRATEGY"
+        },
+        "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+        "latest_validation_run": {
+          "id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+          "status": "ok",
+          "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+          "ruleset": "conveyor-archimate-3.2-v1",
+          "ruleset_version": "2",
+          "findings_count": 0,
+          "created_at": "2026-12-25T03:59:33.073454Z"
+        }
+      }
+    },
+    "step2_source_inspection_and_proposal": {
+      "source_files": [
+        "crates/actions/src/model/documents.rs",
+        "crates/actions/src/model/models.rs",
+        "crates/store/src/model.rs"
+      ],
+      "before_title": "CONVEYOR-STRATEGY — DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+      "proposed_title": "CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)",
+      "before_description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+      "proposed_description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+      "minimal_changes": [
+        "title: dropped \"DRAFT \"",
+        "description: \"(... model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164)\" -> \"(... the BA1.3 model-binding/DB half lands in WP-14 #3164)\"",
+        "description: \"the draft model carries 164 elements\" -> \"the model carries 164 elements\"",
+        "description: removed \" Not published.\"",
+        "kept: purpose, owner-decision references, 21 active capabilities / VS-01..VS-03 / ST-01..ST-14 / C-11/ST-14 deferred, WP-8 BA1.1/BA1.2, BR-39/BR-40, 164 elements / 318 relationships / 5 views, source paths"
+      ],
+      "graph_counts_before_verified": {
+        "elements": 164,
+        "relationships": 318,
+        "views": 5
+      }
+    },
+    "step3_models_update": {
+      "request": {
+        "action": "models.update",
+        "input": {
+          "id": "01a2ab48-538a-7352-9853-81191838d917",
+          "_version": 2,
+          "title": "CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)",
+          "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence."
+        }
+      },
+      "exit_code": 0,
+      "response": {
+        "created_at": "2026-12-25T03:39:33.335744Z",
+        "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+        "head_revision": 1,
+        "id": "01a2ab48-538a-7352-9853-81191838d917",
+        "language": "archimate",
+        "language_version": "3.2",
+        "meta": {
+          "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+          "phase_code": "b",
+          "plateau": "hld",
+          "project_key": "CONVEYOR-STRATEGY"
+        },
+        "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+        "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+        "title": "CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)",
+        "updated_at": "2026-12-26T21:50:45.959517Z",
+        "version": 3
+      },
+      "stderr": "Defaulted container \"conveyor\" out of: conveyor, design-pack-sync, ca-bundle (init), migrate (init), design-pack-seed (init)",
+      "refusal": null
+    },
+    "step4_readback": {
+      "models_get_after": {
+        "request": {
+          "action": "models.get",
+          "input": {
+            "id": "01a2ab48-538a-7352-9853-81191838d917"
+          }
+        },
+        "response": {
+          "created_at": "2026-12-25T03:39:33.335744Z",
+          "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+          "head_revision": 1,
+          "id": "01a2ab48-538a-7352-9853-81191838d917",
+          "language": "archimate",
+          "language_version": "3.2",
+          "latest_validation_run": {
+            "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+            "created_at": "2026-12-25T03:59:33.073454Z",
+            "findings": [],
+            "id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+            "ruleset": "conveyor-archimate-3.2-v1",
+            "ruleset_version": "2",
+            "status": "ok"
+          },
+          "meta": {
+            "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+            "phase_code": "b",
+            "plateau": "hld",
+            "project_key": "CONVEYOR-STRATEGY"
+          },
+          "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+          "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+          "title": "CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)",
+          "updated_at": "2026-12-26T21:50:45.959517Z",
+          "version": 3
+        },
+        "summary": {
+          "id": "01a2ab48-538a-7352-9853-81191838d917",
+          "title": "CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)",
+          "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+          "version": 3,
+          "head_revision": 1,
+          "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+          "updated_at": "2026-12-26T21:50:45.959517Z",
+          "created_at": "2026-12-25T03:39:33.335744Z",
+          "meta": {
+            "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+            "phase_code": "b",
+            "plateau": "hld",
+            "project_key": "CONVEYOR-STRATEGY"
+          },
+          "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+          "latest_validation_run": {
+            "id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+            "status": "ok",
+            "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+            "ruleset": "conveyor-archimate-3.2-v1",
+            "ruleset_version": "2",
+            "findings_count": 0,
+            "created_at": "2026-12-25T03:59:33.073454Z"
+          }
+        }
+      },
+      "models_list_arch_biz_after": {
+        "request": {
+          "action": "models.list",
+          "input": {
+            "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7"
+          }
+        },
+        "response": {
+          "items": [
+            {
+              "created_at": "2026-12-25T03:39:33.335744Z",
+              "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+              "head_revision": 1,
+              "id": "01a2ab48-538a-7352-9853-81191838d917",
+              "language": "archimate",
+              "language_version": "3.2",
+              "meta": {
+                "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+                "phase_code": "b",
+                "plateau": "hld",
+                "project_key": "CONVEYOR-STRATEGY"
+              },
+              "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+              "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+              "title": "CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)",
+              "updated_at": "2026-12-26T21:50:45.959517Z",
+              "version": 3
+            }
+          ]
+        },
+        "summary": [
+          {
+            "id": "01a2ab48-538a-7352-9853-81191838d917",
+            "title": "CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)",
+            "version": 3,
+            "head_revision": 1,
+            "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab"
+          }
+        ]
+      },
+      "graph_counts_after": {
+        "elements": 164,
+        "relationships": 318,
+        "views": 5
+      },
+      "relationship_pagination": {
+        "before_pages": 2,
+        "before_count": 318,
+        "after_pages": 2,
+        "after_count": 318
+      }
+    },
+    "step5_checks": {
+      "title_changed": true,
+      "description_changed": true,
+      "version_before": 2,
+      "version_after": 3,
+      "version_incremented_by_one": true,
+      "published_revision_id_unchanged": true,
+      "published_revision_id_matches_expected": true,
+      "head_revision_unchanged": true,
+      "content_hash_unchanged": true,
+      "content_hash_before": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+      "content_hash_after": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+      "content_hash_matches_brief_context": false,
+      "note_content_hash": "Live content_hash is ...51ed058c5 both before and after (unchanged). The brief context quoted ...51ed088c5; live value differs at the 3rd character from the end and is the authoritative value.",
+      "validation_status_ok": true,
+      "no_draft_wording_in_title": true,
+      "no_draft_or_not_published_wording_in_description": true,
+      "elements_count_unchanged": true,
+      "relationships_count_unchanged": true,
+      "views_count_unchanged": true,
+      "models_list_after_matches": true,
+      "_informational": {
+        "content_hash_matches_brief_context": false,
+        "brief_context_stated_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed088c5",
+        "live_content_hash_before_and_after": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+        "discrepancy": "Brief context quoted content_hash ending 088c5; live model latest_validation_run.content_hash is 02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5 (ends 058c5), identical before and after models.update. Live value is authoritative; hash unchanged."
+      }
+    }
+  },
+  "result": {
+    "status": "SUCCESS",
+    "before": {
+      "title": "CONVEYOR-STRATEGY — DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+      "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+      "version": 2,
+      "head_revision": 1,
+      "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+      "latest_validation_run_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5"
+    },
+    "after": {
+      "title": "CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)",
+      "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+      "version": 3,
+      "head_revision": 1,
+      "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+      "latest_validation_run_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5"
+    },
+    "all_checks_passed": true,
+    "checks_passed": "14/14",
+    "brief_context_discrepancy": "Brief context quoted content_hash ending 088c5; live model latest_validation_run.content_hash is 02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5 (ends 058c5), identical before and after models.update. Live value is authoritative; hash unchanged."
+  }
+}

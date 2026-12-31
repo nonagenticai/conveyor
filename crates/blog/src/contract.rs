@@ -1247,6 +1247,12 @@ fn visible_text(fragment: &str) -> String {
         .to_string()
 }
 
+/// The visible word count of an article fragment — the same normalisation the checker judges
+/// `words.range` against.
+pub fn visible_word_count(fragment: &str) -> u64 {
+    visible_text(fragment).split_whitespace().count() as u64
+}
+
 /// The homepage checker's `heading_label_problems` (§8.1): a heading phrased as the beat label is
 /// scaffolding, not the reader's question.
 ///

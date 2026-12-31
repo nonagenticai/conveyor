@@ -9,7 +9,7 @@ snapshot manifest that produced the pack — the same value a fresh snapshot now
 rewrites the matching page attribute. It never invents a gate, a hash, an owner or a commit that
 the manifest does not name; an entry that already carries a commit is left untouched.
 
-It is a build-pack step (`scripts/ci/build-design-pack.sh`), run after `build-docs.py` and before
+It is a build-pack step (`scripts/ci/build-design-pack.sh`), run before
 `publish-standards.sh` re-pins the manifest. Idempotent: a second run writes nothing.
 
 Usage:

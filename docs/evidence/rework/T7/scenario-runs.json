@@ -1,0 +1,53 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "T7",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "svc-30.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t7_svc_proof.sh svc-30.1",
+      "scenario_keys": [
+        "svc-30.1"
+      ]
+    },
+    {
+      "id": "svc-30.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t7_svc_proof.sh svc-30.2",
+      "scenario_keys": [
+        "svc-30.2"
+      ]
+    },
+    {
+      "id": "svc-30.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t7_svc_proof.sh svc-30.3",
+      "scenario_keys": [
+        "svc-30.3"
+      ]
+    },
+    {
+      "id": "svc-30.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t7_svc_proof.sh svc-30.4",
+      "scenario_keys": [
+        "svc-30.4"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T20:55:36Z",
+  "source_sha": "d42651b96bd2342223e32f47a276990c491e25c4",
+  "scenario_files": {
+    "acceptance/programme/T7.toml": "sha256:edc00c9fa765e9e8a0dfb0c87fad4e6f1c0b4538a4a72f69714e14edbfb45bfa",
+    "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
+    "scripts/check-t7-ops-gate.py": "sha256:2b3de33c3b1e21ada3ccfade8ae3e41190771fd9ee0168f25558675197de3149",
+    "scripts/ci/tests/t7_svc_proof.sh": "sha256:9be50ae586e354489c07a7cf65a8b4b31bd4dbbfdea5ea13603914e78c961abb"
+  }
+}

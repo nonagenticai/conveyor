@@ -1,0 +1,14 @@
+{
+ "created_at": "2026-12-29T12:38:11.019460Z",
+ "id": "01a2c1ce-e4ca-7f83-b175-e56e2268f112",
+ "kind": "realization",
+ "meta": {
+  "authoring_key": "brel-326"
+ },
+ "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+ "source_id": "01a2ab4f-d534-7349-8199-05e0260f12c9",
+ "target_id": "01a2c1ce-8164-7af7-bca4-59ad6026c402",
+ "updated_at": "2026-12-29T12:38:11.019460Z",
+ "version": 1
+}
+---ERR---

@@ -124,3 +124,122 @@ Feature: the projects registered by the 2026-12-27 owner decisions carry accepta
     When the A3 plan is read
     Then PROCESS-FLOW-PROBE-2026-12-24 is a traced project in tranche 8 under C-04
 ```
+
+## 5. OD-49 — REMED — Programme remediation (owner decision 2026-12-27)
+
+The owner's verbatim decision of 2026-12-27: **"record the REMED project as an owner decision"**.
+It approves the `REMED — Programme remediation` project proposed in PR #4225 (issue #4212,
+branch `issue/4212-remediation-pr-board-map`): tranche 0 (Foundations and work-package
+completion), capability C-04 (Work-package completion), requirement RQ-01, ADM phase g / plateau
+hld, and 11 work packages — one per open remediation PR stream (branch-model, lineage, board,
+titles, rulesets, studio, decisions-record, claude-setup, seed, wave2, reaudit) — with readable
+titles `T0 - Foundations and work-package completion - REMED - Programme remediation - WP<n> -
+<WPName> - <wp8>`.
+
+| Decision | Owner answer (2026-12-27) |
+|---|---|
+| `OD-49` | Record the REMED project as an owner decision — REMED — Programme remediation, tranche 0, C-04, 11 work packages |
+
+### Structural consequences applied (OD-49)
+
+- **A3 plan** (`docs/plans/architecture/a3-remediation-plan.json`): project `REMED` (id
+  `69eb632f-13e3-5e37-9197-aaf76909898d`, capability C-04, requirement RQ-01, benefits none,
+  declared outputs none — `output_class: none`, ADM phase g / plateau hld, mandatory artefact
+  `compliance_review`) in tranche 0; 2 phase nodes, 11 work packages (WP0–WP10) and 1 deliverable
+  node, ids allocated deterministically by the plan's uuid5 scheme (namespace
+  `41572027-0000-5000-8000-000000000001`, labels `project-REMED`, `phase-arch-REMED`,
+  `phase-delivery-REMED`, `wp-REMED-<stream>`, `deliverable-REMED`); scenarios REMED.1–REMED.11.
+- **A2 trace matrix** (`docs/plans/architecture/a2-trace-matrix.json`): project `REMED` in
+  `projects`, in C-04's `projects` / `primary_projects` / `model_delivered_by`, in RQ-01 / RQ-05 /
+  RQ-11 `projects` and in the C-04 trace rows; `scope.projects` 85 → 86.
+- **Capability model** (`docs/plans/architecture/capability-model.md`): `REMED` added to C-04's
+  Delivered-by column.
+- **Owner-direction register** (`docs/plans/owner-direction-register-2026-12-26.md`): row OD-49
+  (disposition `new-requirement`, CR-OD-49, capability C-04, project REMED, slot 0, confirm
+  `decided`); 49 rows (32 folded, 17 decided).
+
+| WP | Stream | WP name | Work-package id | Readable title |
+|---:|---|---|---|---|
+| WP0 | `branch-model` | Branch and merge hierarchy (ADR 0044) | `2cce8537-4a0d-5c0a-9510-be17b88edbeb` | `T0 - Foundations and work-package completion - REMED - Programme remediation - WP0 - Branch and merge hierarchy (ADR 0044) - 2cce8537` |
+| WP1 | `lineage` | Work-package PR lineage (ADR 0043) | `0f0df3f4-8283-598f-b18f-edad3e0e2b50` | `T0 - Foundations and work-package completion - REMED - Programme remediation - WP1 - Work-package PR lineage (ADR 0043) - 0f0df3f4` |
+| WP2 | `board` | Programme board and truth surface | `43873513-5cd2-5bf1-8c80-bf9f6b0dceca` | `T0 - Foundations and work-package completion - REMED - Programme remediation - WP2 - Programme board and truth surface - 43873513` |
+| WP3 | `titles` | Readable work-package and task titles | `1327bfd7-b9fb-59c3-bd07-19cd7a4df203` | `T0 - Foundations and work-package completion - REMED - Programme remediation - WP3 - Readable work-package and task titles - 1327bfd7` |
+| WP4 | `rulesets` | Merge-queue ruleset HEADGREEN | `57785091-e93e-5ecf-83f0-44f5239f76f3` | `T0 - Foundations and work-package completion - REMED - Programme remediation - WP4 - Merge-queue ruleset HEADGREEN - 57785091` |
+| WP5 | `studio` | Studio programme plan | `a1fbd666-fe7b-51cc-9408-9f396d47267a` | `T0 - Foundations and work-package completion - REMED - Programme remediation - WP5 - Studio programme plan - a1fbd666` |
+| WP6 | `decisions-record` | Owner decisions and A4 re-baseline record | `f4bf0a0d-02e2-5a84-8e11-522344c874ce` | `T0 - Foundations and work-package completion - REMED - Programme remediation - WP6 - Owner decisions and A4 re-baseline record - f4bf0a0d` |
+| WP7 | `claude-setup` | Claude Code setup | `84139457-47ab-5ce6-9025-16c1afe6ad05` | `T0 - Foundations and work-package completion - REMED - Programme remediation - WP7 - Claude Code setup - 84139457` |
+| WP8 | `seed` | Seed, ledger and issue registry | `f7daa35f-156b-5c1a-ae5b-9893143f19d0` | `T0 - Foundations and work-package completion - REMED - Programme remediation - WP8 - Seed, ledger and issue registry - f7daa35f` |
+| WP9 | `wave2` | Wave-2 acceptance truth | `c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e` | `T0 - Foundations and work-package completion - REMED - Programme remediation - WP9 - Wave-2 acceptance truth - c6b5e8f5` |
+| WP10 | `reaudit` | Re-audit of claimed and closed units | `73b28e9b-9740-5246-971e-34b84a695a86` | `T0 - Foundations and work-package completion - REMED - Programme remediation - WP10 - Re-audit of claimed and closed units - 73b28e9b` |
+
+### Scenarios for the REMED project (OD-49)
+
+```gherkin
+Feature: the REMED — Programme remediation work packages admitted by OD-49 (2026-12-27)
+
+  @verify=REMED.1
+  Scenario: WP0 — the branch and merge hierarchy work package (ADR 0044)
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the work package for the branch and merge hierarchy (ADR 0044) in tranche 0 under C-04
+
+  @verify=REMED.2
+  Scenario: WP1 — the work-package PR lineage work package (ADR 0043)
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the work package for the work-package PR lineage (ADR 0043) in tranche 0 under C-04
+
+  @verify=REMED.3
+  Scenario: WP2 — the programme board and truth surface work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the programme board and truth surface work package in tranche 0 under C-04
+
+  @verify=REMED.4
+  Scenario: WP3 — the readable work-package and task titles work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the readable work-package and task titles work package in tranche 0 under C-04
+
+  @verify=REMED.5
+  Scenario: WP4 — the merge-queue ruleset HEADGREEN work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the merge-queue ruleset HEADGREEN work package in tranche 0 under C-04
+
+  @verify=REMED.6
+  Scenario: WP5 — the studio programme plan work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the studio programme plan work package in tranche 0 under C-04
+
+  @verify=REMED.7
+  Scenario: WP6 — the owner decisions and A4 re-baseline record work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the owner decisions and A4 re-baseline record work package in tranche 0 under C-04
+
+  @verify=REMED.8
+  Scenario: WP7 — the Claude Code setup work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the Claude Code setup work package in tranche 0 under C-04
+
+  @verify=REMED.9
+  Scenario: WP8 — the seed, ledger and issue registry work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the seed, ledger and issue registry work package in tranche 0 under C-04
+
+  @verify=REMED.10
+  Scenario: WP9 — the wave-2 acceptance truth work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the wave-2 acceptance truth work package in tranche 0 under C-04
+
+  @verify=REMED.11
+  Scenario: WP10 — the re-audit of claimed and closed units work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the re-audit of claimed and closed units work package in tranche 0 under C-04
+```

@@ -1,0 +1,21 @@
+{
+ "action": "projects.close",
+ "description": "Close ARCH-BIZ after the T0 delivery and the live closure chain.",
+ "evidence": [
+  {
+   "id": "01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "projects.close",
+ "input": {
+  "id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+  "reason": "Close ARCH-BIZ after the T0 delivery (PR #4338)"
+ },
+ "kind": "action",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "proposed_input": {
+  "id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+  "reason": "Close ARCH-BIZ after the T0 delivery (PR #4338)"
+ }
+}

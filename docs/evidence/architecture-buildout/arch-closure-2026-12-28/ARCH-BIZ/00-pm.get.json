@@ -1,0 +1,122 @@
+{
+  "baselines": [],
+  "charter_asset_id": null,
+  "gates": [],
+  "project": {
+    "id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+    "key": "ARCH-BIZ",
+    "name": "ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate",
+    "status": "active",
+    "version": 4
+  },
+  "wbs": [
+    {
+      "id": "01a2b630-bd71-7b5b-bbfd-4d4195d1cd7d",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase preliminary"
+    },
+    {
+      "id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+      "kind": "milestone",
+      "status": "open",
+      "title": "M1 — Phase B business layer and strategy artefacts authored"
+    },
+    {
+      "id": "01a29286-336b-7d6a-871e-dc2119aa6e84",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P5.M1.1 — adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08) (#3111)"
+    },
+    {
+      "id": "01a29286-604c-7f58-9cf3-b108d442465a",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P5.M2.1 — apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects (#3137)"
+    },
+    {
+      "id": "01a2b630-bd8d-76b3-80d2-fdd94bb47aa0",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase a"
+    },
+    {
+      "id": "01a29285-2880-72a0-a252-d6ef135d87a8",
+      "kind": "milestone",
+      "status": "open",
+      "title": "M2 — Live ADM gate enforced and T9 closure findings delivered"
+    },
+    {
+      "id": "01a29286-3c13-7663-ad8c-d8e7940a02df",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P5.M1.2 — extend the profile with the plateau kind and transition/Implementation & Migration elements (Table B #7) (#3115)"
+    },
+    {
+      "id": "01a29286-690d-7b02-a1cf-599eed95b1bd",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P5.M2.2 — T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 (#3067)"
+    },
+    {
+      "id": "01a2b630-bda7-77d6-87b9-d88629ee72d9",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase b"
+    },
+    {
+      "id": "01a29286-451c-77cd-b3bb-10eb831f1d1d",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P5.M1.3 — author the adopted Table C strategy artefacts — BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates (#3116)"
+    },
+    {
+      "id": "01a2b630-bdc1-7ba8-9fcc-ecc0589fae16",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase c"
+    },
+    {
+      "id": "01a29286-4e4f-78a0-ba00-63b54840e628",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P5.M1.4 — author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08) (#3119)"
+    },
+    {
+      "id": "01a2b630-bdda-7d15-8953-66ff3aa6aa46",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase d"
+    },
+    {
+      "id": "01a29286-57bf-7520-8eb0-175910c847dc",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P5.M1.5 — author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05) (#3121)"
+    },
+    {
+      "id": "01a2b630-bdf3-7e23-bd30-e027729697f9",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase e"
+    },
+    {
+      "id": "01a2b630-be0d-7bf7-9ba8-31b5a36fa848",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase f"
+    },
+    {
+      "id": "01a2b630-be29-78a9-ae8b-4ffd567b05fb",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase g"
+    },
+    {
+      "id": "01a2b630-be42-7be3-a7ab-a383e349e59e",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase h"
+    }
+  ]
+}

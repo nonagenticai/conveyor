@@ -1,0 +1,110 @@
+{
+ "artifact_kind": "catalog",
+ "artifact_type_id": "01a1f2c1-1421-7aa2-9f15-39948d9a84ab",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdce-8687-7886-86ef-08d6220d688d",
+ "entries": [
+  {
+   "axis_a": "CON-05",
+   "axis_b": "",
+   "position": 0,
+   "value": {
+    "capabilities": [
+     "C-22"
+    ],
+    "name": "Tenant provisioning outside conveyor",
+    "objectives": [
+     "GO-01",
+     "GO-02",
+     "GO-12"
+    ],
+    "project": "ARCH-DATA",
+    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3"
+   }
+  },
+  {
+   "axis_a": "CON-07",
+   "axis_b": "",
+   "position": 1,
+   "value": {
+    "capabilities": [
+     "C-22",
+     "C-09",
+     "C-08"
+    ],
+    "name": "One service = one database = one database user",
+    "objectives": [
+     "GO-01",
+     "GO-02",
+     "GO-03",
+     "GO-05",
+     "GO-07",
+     "GO-12"
+    ],
+    "project": "ARCH-DATA",
+    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3"
+   }
+  },
+  {
+   "axis_a": "RQ-10",
+   "axis_b": "",
+   "position": 2,
+   "value": {
+    "capabilities": [
+     "C-07",
+     "C-22"
+    ],
+    "name": "Tenant policy rows over code",
+    "objectives": [
+     "GO-01",
+     "GO-02",
+     "GO-05",
+     "GO-06",
+     "GO-12"
+    ],
+    "project": "ARCH-DATA",
+    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3"
+   }
+  },
+  {
+   "axis_a": "RQ-14",
+   "axis_b": "",
+   "position": 3,
+   "value": {
+    "capabilities": [
+     "C-22",
+     "C-17"
+    ],
+    "name": "Tenant isolation structural",
+    "objectives": [
+     "GO-01",
+     "GO-02",
+     "GO-11",
+     "GO-12"
+    ],
+    "project": "ARCH-DATA",
+    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3"
+   }
+  }
+ ],
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "purpose": "The requirements the ARCH-DATA project traces, from the A2 trace matrix.",
+ "scope": "ARCH-DATA: CON-05, CON-07, RQ-10, RQ-14",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "title": "ARCH-DATA \u2014 Requirements Catalog (traced requirements)"
+}

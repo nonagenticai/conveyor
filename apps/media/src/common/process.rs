@@ -5,9 +5,11 @@
 //! must be killed rather than hold the job's deadline, and a failure must carry the tool's own last
 //! words instead of a bare exit code.
 
+use std::fs::OpenOptions;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::time::Duration;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tokio::process::Command;
 
@@ -66,31 +68,114 @@ impl Finished {
     }
 }
 
+/// One captured output stream, backed by a file rather than a pipe.
+///
+/// A pipe has an EOF that every process holding its write end must close. A headless Chrome CLI
+/// launch can leave its detached `chrome_crashpad_handler` holding the inherited write end after
+/// the browser itself exits, so `wait_with_output` blocks on a pipe that never reaches EOF until
+/// the 300 s ceiling fires — measured in CI shard 1 (`browser_record::recording_output_options_apply`).
+/// A file has no EOF dependency: the wait returns when the direct child exits and the bytes
+/// written so far are read back, whatever descendants are still around.
+struct CaptureFile {
+    path: PathBuf,
+    file: std::fs::File,
+}
+
+impl CaptureFile {
+    fn create(tag: &str) -> Result<Self, CapabilityError> {
+        static SEQUENCE: AtomicU64 = AtomicU64::new(0);
+        let sequence = SEQUENCE.fetch_add(1, Ordering::Relaxed);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or_default();
+        let name = format!(
+            "conveyor-tool-{tag}-{}-{sequence}-{nanos}.log",
+            std::process::id()
+        );
+        let mut directories = Vec::new();
+        if let Some(configured) = std::env::var("CONVEYOR_PROBE_SCRATCH_DIR")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+        {
+            directories.push(PathBuf::from(configured));
+        }
+        let temp = std::env::temp_dir();
+        if !directories.contains(&temp) {
+            directories.push(temp);
+        }
+        for candidate in ["/dev/shm", "/var/tmp"] {
+            let path = PathBuf::from(candidate);
+            if !directories.contains(&path) {
+                directories.push(path);
+            }
+        }
+        let mut tried = Vec::new();
+        for directory in directories {
+            let path = directory.join(&name);
+            match OpenOptions::new()
+                .create_new(true)
+                .read(true)
+                .write(true)
+                .open(&path)
+            {
+                Ok(file) => return Ok(Self { path, file }),
+                Err(error) => tried.push(format!("{path:?}: {error}")),
+            }
+        }
+        Err(CapabilityError::Failed(format!(
+            "cannot create the {tag} capture file (tried {})",
+            tried.join("; ")
+        )))
+    }
+
+    fn duplicate(&self, tag: &str) -> Result<std::fs::File, CapabilityError> {
+        self.file.try_clone().map_err(|error| {
+            CapabilityError::Failed(format!(
+                "cannot duplicate the {tag} capture file descriptor: {error}"
+            ))
+        })
+    }
+
+    fn read(&self) -> Vec<u8> {
+        std::fs::read(&self.path).unwrap_or_default()
+    }
+}
+
+impl Drop for CaptureFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
 /// Run `tool` with `args`, no shell, stdin closed, output captured, bounded by [`TOOL_TIMEOUT`].
 pub async fn run(tool: &str, args: &[String]) -> Result<Finished, CapabilityError> {
     let program = resolve(tool).unwrap_or_else(|| PathBuf::from(tool));
+    let stdout = CaptureFile::create("stdout")?;
+    let stderr = CaptureFile::create("stderr")?;
     let mut command = Command::new(&program);
     command
         .args(args)
         .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stdout(Stdio::from(stdout.duplicate("stdout")?))
+        .stderr(Stdio::from(stderr.duplicate("stderr")?))
         .kill_on_drop(true);
 
-    let child = command
+    let mut child = command
         .spawn()
         .map_err(|source| CapabilityError::ToolMissing {
             tool: tool.to_string(),
             source,
         })?;
-    let output = match tokio::time::timeout(TOOL_TIMEOUT, child.wait_with_output()).await {
-        Ok(Ok(output)) => output,
+    let status = match tokio::time::timeout(TOOL_TIMEOUT, child.wait()).await {
+        Ok(Ok(status)) => status,
         Ok(Err(error)) => {
             return Err(CapabilityError::Failed(format!(
                 "{tool} could not be waited on: {error}"
             )));
         }
         Err(_) => {
+            let _ = child.start_kill();
             return Err(CapabilityError::Failed(format!(
                 "{tool} exceeded its {}s ceiling and was killed",
                 TOOL_TIMEOUT.as_secs()
@@ -98,9 +183,9 @@ pub async fn run(tool: &str, args: &[String]) -> Result<Finished, CapabilityErro
         }
     };
     Ok(Finished {
-        status: output.status,
-        stdout: output.stdout,
-        stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+        status,
+        stdout: stdout.read(),
+        stderr: String::from_utf8_lossy(&stderr.read()).into_owned(),
     })
 }
 
@@ -223,5 +308,27 @@ mod tests {
     #[test]
     fn a_name_that_is_not_installed_is_not_available() {
         assert!(!available("conveyor-no-such-tool"));
+    }
+
+    /// A descendant that inherits the tool's streams must not hold the wait open: Chrome's
+    /// detached `chrome_crashpad_handler` does exactly this, and pipes turned it into a 300 s
+    /// timeout. The background `sleep` keeps the inherited streams open for 10 s; the run must
+    /// return as soon as `sh` itself exits and still carry its output.
+    #[tokio::test]
+    async fn a_descendant_holding_a_stream_does_not_hold_the_wait() {
+        let started = std::time::Instant::now();
+        let finished = run(
+            "sh",
+            &["-c".to_string(), "sleep 10 & echo done".to_string()],
+        )
+        .await
+        .expect("sh runs");
+        assert!(finished.ok(), "sh failed: {}", finished.tail());
+        assert_eq!(String::from_utf8_lossy(&finished.stdout).trim(), "done");
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "the wait held on the descendant holding the stream for {:?}",
+            started.elapsed()
+        );
     }
 }

@@ -7,8 +7,8 @@ WHY THIS EXISTS
 `--print-openapi --write-lock`. Every PR that changes the served OpenAPI must regenerate it, and
 until now that cost the session a full cargo build slot — five PRs were sitting in the merge queue
 on exactly this. Regenerating it needs the compiled server, so the only place a lock-red can be
-fixed without a session is a job that builds anyway: `.github/workflows/queue-alarm.yml`,
-whose `served-spec-lock` heal class is delegated to `scripts/ci/queue_heal.py`.
+fixed without a session is a heal job that builds anyway; its `served-spec-lock` heal
+class is delegated to `scripts/ci/queue_heal.py`.
 
 The lock CANNOT simply be deleted:
 
@@ -17,7 +17,7 @@ The lock CANNOT simply be deleted:
 
 WHAT THE CI CHECK IS (the comparison this script matches)
 
-`.github/workflows/ci-public.yml`, job `checks-fast`:
+`.github/workflows/ci-public.yml`, job `checks-lint`:
 
     - name: served-spec lock (a stale lock must not merge)
       run: cargo run --locked -q -p conveyor-server --bin conveyor -- --print-openapi --check-lock >/dev/null
@@ -51,7 +51,7 @@ starts a fresh `ci` run on the healed head.
   * The ref update uses `force: false`, so a concurrent push fails rather than being lost.
 
 Usage:
-    # the queue-alarm heal job (`scripts/ci/queue_heal.py`; build + push, App token):
+    # the heal job (`scripts/ci/queue_heal.py`; build + push, App token):
     python3 -I scripts/ci/served-spec-lock.py --event pull_request --repo OWNER/NAME \\
         --head-ref issue/123-slug --pr 123 --apply
 
@@ -103,7 +103,7 @@ DEFAULT_GENERATOR = (
     "--print-openapi --write-lock --lock-path"
 )
 
-# The exact CI gate command (checks-fast). Used only by `--check-lock` cross-verification.
+# The exact CI gate command (checks-lint). Used only by `--check-lock` cross-verification.
 CI_CHECK = [
     "cargo",
     "run",
@@ -262,8 +262,8 @@ def github_slug(url: str) -> str | None:
 def is_fork(root: Path, repo: str, head_ref: str) -> bool:
     """A head is a fork when the ref's remote does not point at the base `--repo`.
 
-    The queue-alarm heal checkout (driven by `scripts/ci/queue_heal.py`) uses the PR head
-    repository as `origin`, so a fork head is visible here without an API call.
+    The heal checkout (driven by `scripts/ci/queue_heal.py`) uses the PR head repository as
+    `origin`, so a fork head is visible here without an API call.
     """
     remote = remote_for_ref(root, head_ref)
     if remote is None:

@@ -3,7 +3,7 @@
 
 # @verify=ci-flow.group-once.1 an older generation proven covered by a newer head is selected; newest/current/non-ancestor/unreadable are not
 # @verify=ci-flow.group-once.2 dry-run cancels nothing; apply cancels only selected runs and exits non-zero on a failed cancel
-# @verify=ci-flow.group-once.3 queue-alarm.yml wires the sweep job for merge_group workflow_run events
+# @verify=ci-flow.group-once.3 the sweep helper selection contract
 # @verify=ci-flow.group-once.4 03-DELIVERY.md records the live HEADGREEN ruleset tuple, the sweep and one validation per group
 
 The fixtures are the recorded live shapes: `fixtures/queue_batch/merge_group_run.json` (the
@@ -530,6 +530,26 @@ class CLI(unittest.TestCase):
         self.assertIn("cancelled run 102", out)
         cancels = [c for c in self.calls() if "/cancel" in c]
         self.assertEqual(len(cancels), 2, cancels)
+
+
+class DeliveryRecord(unittest.TestCase):
+    """ci-flow.group-once.4: the CI budget records the live HEADGREEN/build-1 ruleset."""
+
+    def test_ci_budget_records_the_live_headgreen_build_one_ruleset(self):
+        doc = (ROOT / "docs/plans/03-DELIVERY.md").read_text(encoding="utf-8")
+        section = doc.split("## CI budget", 1)[1].split("\n## ", 1)[0]
+        for token in (
+            "Ruleset 27178695",
+            "**HEADGREEN**",
+            "`max_entries_to_build: 1`",
+            "2026-12-27",
+            "ADR-0043-5",
+            "rollback",
+            "ALLGREEN",
+            "`max_entries_to_build: 3`",
+        ):
+            self.assertIn(token, section)
+        self.assertNotIn("change is deferred while the queue is non-empty", section)
 
 
 if __name__ == "__main__":

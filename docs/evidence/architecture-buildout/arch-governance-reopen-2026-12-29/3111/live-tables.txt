@@ -1,0 +1,17 @@
+SET
+blog_artefact
+document
+raci_assignment
+research_search_strategy
+revision
+runner_artefact
+sales_document_template
+strategic_theme
+strategy_artefact
+strategy_artefact_claim
+strategy_brand_fact
+strategy_brand_fact_research
+strategy_brand_identity
+strategy_claim
+strategy_claim_research
+strategy_set

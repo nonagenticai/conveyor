@@ -51,6 +51,9 @@ if [ "$#" -ge 1 ] && [ -n "${1:-}" ]; then
 fi
 
 # ── offline self-test (no network) ───────────────────────────────────────────────────────────
+# The checker reads the Actions event payload (GITHUB_EVENT_PATH) in CI for the live PR metadata
+# and the open-PR list; this self-test is a fixture and must not inherit the runner's event.
+unset GITHUB_EVENT_PATH
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 fail=0

@@ -69,6 +69,9 @@ struct PortfolioData {
     /// The WSJF-ranked backlog: open, un-carded WBS deliverables read live from `wbs.list`.
     /// The score is the server's computed value, never a client-side guess. conveyor#2095 UI.7.
     backlog: Vec<BacklogRow>,
+    /// How many per-project `wbs.list` reads failed: their rows are omitted and the backlog
+    /// panel says so instead of presenting the partial list as complete.
+    backlog_errors: usize,
 }
 
 /// One materialisable WBS row, ranked by the score the server computes on read.
@@ -277,7 +280,7 @@ fn page<T: serde::de::DeserializeOwned>(
     value: serde_json::Value,
     what: &str,
 ) -> Result<Page<T>, ApiError> {
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
+    serde_json::from_value(value).map_err(|error| ApiError::schema(what, error.to_string()))
 }
 
 /// Every project page, not only the first: `/api/projects` is a keyset page and the portfolio
@@ -311,12 +314,10 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
     let projects = load_projects(&client).await?;
 
     let mut programmes = Vec::new();
-    if ctx.has_action("programmes.list")
-        && let Ok(rows) =
+    if ctx.has_action("programmes.list") {
+        programmes =
             read_all_items::<ProgrammeOut>(&client, "programmes.list", json!({ "limit": 200 }))
-                .await
-    {
-        programmes = rows;
+                .await?;
     }
 
     let mut spend = HashMap::new();
@@ -335,7 +336,7 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
             .invoke("inference_usage.report", input, InvokeOptions::default())
             .await?;
         let report: UsageReport = serde_json::from_value(invocation.output)
-            .map_err(|error| ApiError::Network(format!("usage report: {error}")))?;
+            .map_err(|error| ApiError::schema("usage report", error.to_string()))?;
         for row in report.rows {
             spend.insert(
                 row.bucket,
@@ -363,7 +364,7 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
             )
             .await?;
         let report: UsageReport = serde_json::from_value(invocation.output)
-            .map_err(|error| ApiError::Network(format!("usage report (programme): {error}")))?;
+            .map_err(|error| ApiError::schema("usage report (programme)", error.to_string()))?;
         programme_spend = Some(
             report
                 .rows
@@ -380,12 +381,10 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
     }
 
     let mut portfolios = Vec::new();
-    if ctx.has_action("portfolios.list")
-        && let Ok(rows) =
+    if ctx.has_action("portfolios.list") {
+        portfolios =
             read_all_items::<PortfolioOut>(&client, "portfolios.list", json!({ "limit": 200 }))
-                .await
-    {
-        portfolios = rows;
+                .await?;
     }
 
     // The in-flight set is a server read (#1454 P1): the client never derives it from the
@@ -399,7 +398,7 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
             Ok(invocation) => {
                 in_flight = Some(
                     serde_json::from_value::<InFlightView>(invocation.output)
-                        .map_err(|error| ApiError::Network(format!("in-flight: {error}")))?,
+                        .map_err(|error| ApiError::schema("in-flight", error.to_string()))?,
                 );
             }
             // A tenant with no portfolio row refuses the read (404). That is an empty set,
@@ -414,22 +413,30 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
     // the materialisable rows — an open deliverable with no card yet — enter the ranked backlog,
     // the same predicate `cadences.materialise` applies. No score and no row is invented here.
     let mut backlog = Vec::new();
+    let mut backlog_errors = 0usize;
     if ctx.has_action("wbs.list") {
         // One read per project, concurrent. The sequential loop cost one round-trip per project;
         // at the suite's tenant size it outlasted the portfolio screen's 10 s budget and reddened
         // the portfolio specs under load (measured 2026-12-12). One project's node read failing
-        // must not blank the destination: its rows are omitted, never invented.
+        // must not blank the destination: its rows are omitted, never invented, and the count
+        // of failed reads is shown on the backlog panel.
         let reads = projects.iter().map(|project| {
             let client = client.clone();
             let project_id = project.id.clone();
             async move {
-                let rows = read_all_rows(&client, "wbs.list", json!({ "project_id": project_id }))
-                    .await
-                    .unwrap_or_default();
+                let rows =
+                    read_all_rows(&client, "wbs.list", json!({ "project_id": project_id })).await;
                 (project_id, rows)
             }
         });
-        for (project_id, rows) in futures_util::future::join_all(reads).await {
+        for (project_id, result) in futures_util::future::join_all(reads).await {
+            let rows = match result {
+                Ok(rows) => rows,
+                Err(_) => {
+                    backlog_errors += 1;
+                    continue;
+                }
+            };
             for row in rows {
                 let carded = row
                     .get("card_id")
@@ -469,6 +476,7 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
         programme_spend,
         in_flight,
         backlog,
+        backlog_errors,
     })
 }
 
@@ -476,7 +484,7 @@ async fn load_delivery(ctx: AppCtx, id: &str) -> Result<DeliveryDetail, ApiError
     let client = ctx.client();
     let value = client.get(&format!("/api/projects/{id}")).await?;
     let view: ProjectView = serde_json::from_value(value)
-        .map_err(|error| ApiError::Network(format!("project: {error}")))?;
+        .map_err(|error| ApiError::schema("project", error.to_string()))?;
     let board = view.boards.first().cloned();
     let mut board_view = None;
     let mut cards = Vec::new();
@@ -484,7 +492,7 @@ async fn load_delivery(ctx: AppCtx, id: &str) -> Result<DeliveryDetail, ApiError
         let value = client.get(&format!("/api/boards/{}", board.id)).await?;
         board_view = Some(
             serde_json::from_value::<BoardView>(value)
-                .map_err(|error| ApiError::Network(format!("board: {error}")))?,
+                .map_err(|error| ApiError::schema("board", error.to_string()))?,
         );
         let mut cursor: Option<String> = None;
         let mut seen = HashSet::new();
@@ -831,6 +839,7 @@ fn PortfolioBody(
     let programme_spend = data.programme_spend;
     let in_flight = data.in_flight;
     let backlog = data.backlog;
+    let backlog_errors = data.backlog_errors;
     let scoped = scope.is_some();
     let in_flight_status: HashMap<String, String> = in_flight
         .as_ref()
@@ -961,6 +970,11 @@ fn PortfolioBody(
                         <div class="panel-head">
                             <h2>"WSJF backlog"</h2>
                         </div>
+                        {(backlog_errors > 0).then(|| view! {
+                            <p class="callout warn" role="alert" data-testid="portfolio-backlog-error">
+                                {format!("{backlog_errors} project read(s) failed; their WBS rows are omitted from the backlog.")}
+                            </p>
+                        })}
                         {if backlog_now.is_empty() {
                             view! {
                                 <p class="muted" data-testid="portfolio-wsjf-empty">
@@ -1810,7 +1824,7 @@ async fn load_l2_activity(
                 let mut times: Vec<DateTime<Utc>> = Vec::new();
                 let value = client.get(&format!("/api/projects/{id}")).await?;
                 let view = serde_json::from_value::<ProjectView>(value)
-                    .map_err(|error| ApiError::Network(format!("project: {error}")))?;
+                    .map_err(|error| ApiError::schema("project", error.to_string()))?;
                 for board in view.boards {
                     let value = client
                         .get(&format!("/api/boards/{}/cards?limit=200", board.id))
@@ -1822,10 +1836,11 @@ async fn load_l2_activity(
                             card.list_changed_at,
                             card.updated_at,
                             card.archived_at,
-                        ] {
-                            if let Some(at) = at {
-                                times.push(at);
-                            }
+                        ]
+                        .into_iter()
+                        .flatten()
+                        {
+                            times.push(at);
                         }
                     }
                 }
@@ -2991,7 +3006,7 @@ fn PortfolioDeliveryTab(
                 )
                 .await?;
             let page: Page<Value> = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("tranches: {error}")))?;
+                .map_err(|error| ApiError::schema("tranches", error.to_string()))?;
             Ok::<Vec<Value>, ApiError>(page.items)
         }
     });
@@ -3621,7 +3636,7 @@ fn DeliveryLevels(detail: DeliveryDetail, progress: Option<WorkProgress>) -> imp
             }
         })
         .collect();
-    l3_rows.sort_by(|left, right| left.start.cmp(&right.start));
+    l3_rows.sort_by_key(|left| left.start);
     let project_progress = progress
         .as_ref()
         .and_then(|work| work.project.get(&detail.project.id).cloned());
@@ -3887,19 +3902,6 @@ fn num_dash(row: &Value, key: &str) -> String {
 
 fn version_of(row: &Value) -> Option<i64> {
     row.get("version").and_then(Value::as_i64)
-}
-
-/// The record binding for a row: the `id` field and the action family's own id alias.
-fn row_binding(row: &Value, alias: &str) -> Option<RecordBinding> {
-    let id = dash(row, "id");
-    if id == "—" {
-        return None;
-    }
-    let version = version_of(row);
-    Some(RecordBinding {
-        fields: vec![("id".to_owned(), id.clone()), (alias.to_owned(), id)],
-        version: Signal::derive(move || version),
-    })
 }
 
 // ── the programme workspace ────────────────────────────────────────────────────────────────
@@ -5115,14 +5117,10 @@ async fn load_registers(
     .await?;
     let reads = project_ids.into_iter().map(|id| {
         let client = client.clone();
-        async move {
-            read_all_rows(&client, "registers.list", json!({ "project_id": id }))
-                .await
-                .unwrap_or_default()
-        }
+        async move { read_all_rows(&client, "registers.list", json!({ "project_id": id })).await }
     });
     for batch in futures_util::future::join_all(reads).await {
-        rows.extend(batch);
+        rows.extend(batch?);
     }
     Ok(rows)
 }
@@ -5279,6 +5277,9 @@ fn publishable_label(row: &Value) -> String {
 
 /// What `/projects/:project_id/wp/:card_id` renders: the L4 board from the tenant's own reads,
 /// or the honest missing / refusal / non-work-package state. No fixture, ever.
+// The loaded Board variant carries the whole board; it is constructed once per route load and
+// matched by reference, so boxing the payload would only add indirection at every use site.
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug)]
 enum BoardState {
     Missing(String),
@@ -5310,7 +5311,7 @@ async fn load_work_package_board(
     let client = ctx.client();
     let view: ProjectView = match client.get(&format!("/api/projects/{project_id}")).await {
         Ok(value) => serde_json::from_value(value)
-            .map_err(|error| ApiError::Network(format!("project: {error}")))?,
+            .map_err(|error| ApiError::schema("project", error.to_string()))?,
         Err(ApiError::NotFound(_)) => {
             return Ok(BoardState::Missing(
                 "No such project in this tenant.".to_owned(),
@@ -5324,7 +5325,7 @@ async fn load_work_package_board(
     for board in &view.boards {
         let board_view: BoardView =
             serde_json::from_value(client.get(&format!("/api/boards/{}", board.id)).await?)
-                .map_err(|error| ApiError::Network(format!("board: {error}")))?;
+                .map_err(|error| ApiError::schema("board", error.to_string()))?;
         for lane in &board_view.lists {
             lanes.insert(lane.list.id.clone(), lane.list.name.clone());
         }
@@ -5353,8 +5354,8 @@ async fn load_work_package_board(
         {
             Ok(invocation) => {
                 progress = serde_json::from_value::<InFlightView>(invocation.output)
-                    .ok()
-                    .and_then(|view| view.progress);
+                    .map_err(|error| ApiError::schema("portfolio.in_flight", error.to_string()))?
+                    .progress;
             }
             Err(ApiError::NotFound(_)) => {}
             Err(error) => return Err(error),
@@ -5365,9 +5366,7 @@ async fn load_work_package_board(
             .as_ref()
             .is_some_and(|work| work.card.contains_key(&card.id));
     if !linked && ctx.has_action("wbs.list") {
-        let rows = read_rows(&client, "wbs.list", json!({ "project_id": project_id }))
-            .await
-            .unwrap_or_default();
+        let rows = read_rows(&client, "wbs.list", json!({ "project_id": project_id })).await?;
         linked = rows.iter().any(|row| {
             text(row, "kind") == "work_package"
                 && row.get("card_id").and_then(Value::as_str) == Some(card.id.as_str())

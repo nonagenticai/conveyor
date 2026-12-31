@@ -17,7 +17,9 @@ use serde_json::{Value, json};
 use wasm_bindgen_futures::spawn_local;
 
 use crate::model::building::{LEVELS, Room};
-use crate::model::population::{Population, RecordReads, StationRecord, project_ids, reconcile};
+use crate::model::population::{
+    Population, RecordReads, StationRecord, dynamic_kind, project_ids, reconcile,
+};
 use crate::platform::runtime;
 use crate::world::{BuildingData, FloorStale, Selection};
 
@@ -163,11 +165,19 @@ fn dynamic_rooms(building: &crate::model::building::Building, level: u32) -> Vec
 /// reconciled whether or not anything changed: a room that vanished is cleared and a room
 /// that exists is re-marked so the sheet rebuilds for a station restored from the fragment
 /// after this population landed.
+///
+/// `session_clear` marks the empty apply a session or tenant change runs before the new
+/// population lands. It removes the previous tenant's stations but keeps a selection naming
+/// a dynamic station id (`<kind>:<record_id>`): on a reload the fragment's room is restored
+/// before sign-in completes, and the population apply that follows keeps the room when the
+/// station exists and clears it when it vanished, so a changed tenant still loses the old
+/// selection while the reload keeps its restored station.
 fn apply_population(
     building: &mut crate::model::building::Building,
     population: &Population,
     stale: &mut FloorStale,
     selection: &mut Selection,
+    session_clear: bool,
 ) {
     let before: Vec<Vec<Room>> = (0..LEVELS)
         .map(|level| dynamic_rooms(building, level))
@@ -181,6 +191,13 @@ fn apply_population(
     }
     match selection.room.clone() {
         Some(id) if building.rooms.iter().any(|room| room.id == id) => {
+            selection.room = Some(id);
+        }
+        // The session/tenant-change clear removes the previous tenant's stations before the
+        // new population lands; a dynamic station selection is left to the population apply
+        // to reconcile (kept when the station exists, cleared when it vanished), not cleared
+        // here. Authored-room clearing is unchanged.
+        Some(id) if session_clear && dynamic_kind(&id).is_some() => {
             selection.room = Some(id);
         }
         Some(_) => selection.room = None,
@@ -230,9 +247,10 @@ pub(crate) fn sync(
 
     if launch.0 {
         // A session or tenant change: the previous tenant's stations never stay on the floor.
+        // A selection naming a dynamic station id survives for the population reconcile.
         let mut cleared = Population::new();
         cleared.apply_stations(Vec::new());
-        apply_population(&mut building.0, &cleared, &mut stale, &mut selection);
+        apply_population(&mut building.0, &cleared, &mut stale, &mut selection, true);
     }
     if let Some((session, generation)) = launch.1 {
         start_fetch(session, generation);
@@ -250,5 +268,11 @@ pub(crate) fn sync(
     };
     let mut population = Population::new();
     population.apply_stations(stations);
-    apply_population(&mut building.0, &population, &mut stale, &mut selection);
+    apply_population(
+        &mut building.0,
+        &population,
+        &mut stale,
+        &mut selection,
+        false,
+    );
 }

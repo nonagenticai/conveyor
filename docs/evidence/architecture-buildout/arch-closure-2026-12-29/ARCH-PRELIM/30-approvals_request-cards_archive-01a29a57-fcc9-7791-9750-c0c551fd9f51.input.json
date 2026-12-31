@@ -1,0 +1,19 @@
+{
+ "action": "cards.archive",
+ "description": "Archive the open coach card 'Coach: Project start request analysis' (01a29a57-fcc9-7791-9750-c0c551fd9f51) on ARCH-PRELIM: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "cards.archive",
+ "input": {
+  "id": "01a29a57-fcc9-7791-9750-c0c551fd9f51"
+ },
+ "kind": "action",
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "proposed_input": {
+  "id": "01a29a57-fcc9-7791-9750-c0c551fd9f51"
+ }
+}

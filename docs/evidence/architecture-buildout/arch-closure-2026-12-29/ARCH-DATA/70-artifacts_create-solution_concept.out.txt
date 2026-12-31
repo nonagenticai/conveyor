@@ -1,0 +1,114 @@
+{
+ "artifact_kind": "diagram",
+ "artifact_type_id": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": null,
+ "document_id": "01a2c0a9-0b39-7775-8949-8bcec7fa3510",
+ "entries": [
+  {
+   "artifact_id": "01a2c0aa-eda1-72da-8fd1-2aaa045991dc",
+   "axis_a": "ARCH-DATA-outcome",
+   "axis_b": "solution-concept",
+   "id": "01a2c0aa-ede3-7f67-9053-10f406d0f109",
+   "position": 0,
+   "value": {
+    "statement": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio \u2014 delivers the Data architecture and ownership capability (C-22); gate: not recorded in seed"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-eda1-72da-8fd1-2aaa045991dc",
+   "axis_a": "C-07",
+   "axis_b": "capability",
+   "id": "01a2c0aa-ee10-717e-87c6-fe5a793d241c",
+   "position": 1,
+   "value": {
+    "domain": "measurement_data",
+    "name": "Measurement and improvement"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-eda1-72da-8fd1-2aaa045991dc",
+   "axis_a": "C-08",
+   "axis_b": "capability",
+   "id": "01a2c0aa-ee35-7074-b169-de18a67aa64f",
+   "position": 2,
+   "value": {
+    "domain": "platform_tools",
+    "name": "Tool governance"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-eda1-72da-8fd1-2aaa045991dc",
+   "axis_a": "C-09",
+   "axis_b": "capability",
+   "id": "01a2c0aa-ee4f-7f5c-9045-d293373b41b2",
+   "position": 3,
+   "value": {
+    "domain": "delivery_operations",
+    "name": "Software delivery"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-eda1-72da-8fd1-2aaa045991dc",
+   "axis_a": "C-17",
+   "axis_b": "capability",
+   "id": "01a2c0aa-ee6a-7c55-bb23-f5f49c87f332",
+   "position": 4,
+   "value": {
+    "domain": "platform_tools",
+    "name": "Agent integration"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-eda1-72da-8fd1-2aaa045991dc",
+   "axis_a": "C-22",
+   "axis_b": "capability",
+   "id": "01a2c0aa-ee85-7a46-a20b-654facea5c14",
+   "position": 5,
+   "value": {
+    "domain": "measurement_data",
+    "name": "Data architecture and ownership"
+   },
+   "version": 1
+  }
+ ],
+ "id": "01a2c0aa-eda1-72da-8fd1-2aaa045991dc",
+ "meta": {
+  "viewpoint": "solution-concept"
+ },
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "purpose": "The solution elements and capabilities of ARCH-DATA.",
+ "reviewed_at": null,
+ "reviewer_id": null,
+ "scope": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio \u2014 delivers the Data architecture and ownership capability (C-22); gate: not recorded in seed",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-DATA \u2014 Solution Concept",
+ "version": 1
+}
+---ERR---

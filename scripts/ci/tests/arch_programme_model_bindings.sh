@@ -38,9 +38,9 @@
 #                 (capabilities, value streams, campaigns, benefits, strategy sets) and reports
 #                 zero unbound active catalogue rows; `check-registry-invariants.py --check`
 #                 passes; `arch_model_bindings.rs::cu6_every_binding_is_counted` covers CU6.3.
-# @verify=CU6.4 the 21 active capability keys (C-01..C-10, C-12..C-22; C-11 excluded) and the 3
+# @verify=CU6.4 the 24 active capability keys (C-01..C-24) and the 3
 #                 value_stream keys (vs-01..vs-03) are checked for exactly one active `traces`
-#                 link per row↔element; element counts are 21 capability / 3 value_stream / 14
+#                 link per row↔element; element counts are 24 capability / 3 value_stream / 14
 #                 stage / 7 course_of_action / 33 principle; the model source carries those keys
 #                 uniquely; `arch_model_bindings.rs::cu6_capability_and_value_stream_rows_have_exactly_one_traces_link`
 #                 covers CU6.4.
@@ -49,7 +49,7 @@
 #                 DELETE) and `binding_report` writes no row; the negative fixture (unbound gap)
 #                 fails named; `arch_model_bindings.rs::cu6_missing_binding_is_listed_unbound`
 #                 covers CU6.5.
-# @verify=CU6.6 element counts are enforced as 21 active capability (C-11 excluded), 3
+# @verify=CU6.6 element counts are enforced as 24 active capability (C-01..C-24), 3
 #                 value_stream, 14 stage, 7 course_of_action and 33 principle keys, and
 #                 `model_element.meta.key` is unique per model with a duplicate canonical key
 #                 named; `arch_model_bindings.rs::cu6_element_counts_and_unique_keys_are_enforced`
@@ -382,12 +382,10 @@ elif tag == "CU6.3":
 elif tag == "CU6.4":
     require_test("CU6.4", "cu6_capability_and_value_stream_rows_have_exactly_one_traces_link")
     keys = model_keys()
-    active = [f"c-{n:02d}" for n in list(range(1, 11)) + list(range(12, 23))]
+    active = [f"c-{n:02d}" for n in range(1, 25)]
     for key in active:
         if key not in keys or keys[key].get("kind") != "capability":
             error(f"{MODEL} lacks active capability element {key}")
-    if "c-11" in keys:
-        error(f"{MODEL} carries deferred c-11")
     for key in ("vs-01", "vs-02", "vs-03"):
         if key not in keys or keys[key].get("kind") != "value_stream":
             error(f"{MODEL} lacks value_stream element {key}")
@@ -426,7 +424,7 @@ elif tag == "CU6.6":
         "principle": sum(1 for e in (model_source().get("elements") or [])
                          if e.get("kind") == "principle"),
     }
-    expected = {"capability": 21, "value_stream": 3, "stage": 14, "course_of_action": 7, "principle": 33}
+    expected = {"capability": 24, "value_stream": 3, "stage": 14, "course_of_action": 7, "principle": 33}
     for kind, want in expected.items():
         if counts[kind] != want:
             error(f"{MODEL} has {counts[kind]} {kind} elements, expected {want}")
@@ -435,7 +433,7 @@ elif tag == "CU6.6":
     raw_keys = [k for k in raw_keys if k]
     if len(raw_keys) != len(set(raw_keys)):
         error(f"{MODEL} has duplicate meta.key values")
-    for needle in ("ACTIVE_CAPABILITY_KEYS: [&str; 21]", "VALUE_STREAM_KEYS: [&str; 3]",
+    for needle in ("ACTIVE_CAPABILITY_KEYS: [&str; 24]", "VALUE_STREAM_KEYS: [&str; 3]",
                    "STAGE_KEYS: [&str; 14]", "COURSE_OF_ACTION_KEYS: [&str; 7]",
                    "PRINCIPLE_KEYS: [&str; 33]", "duplicate canonical key"):
         if needle not in tools_source:

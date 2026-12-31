@@ -14,10 +14,11 @@ use conveyor_domain::TenantId;
 use conveyor_store::architecture::{
     ArchitectureRule, ArchitectureStoreError, BoardDecider, BoardSubject, BodyPatch, NewBody,
     NewContract, active_architecture_board_problems_tx, approve_contract_tx, create_body_tx,
-    decide_board_tx, get_body_tx, get_contract_tx, list_bodies_tx, open_body_tx,
-    request_contract_tx, update_body_tx,
+    decide_board_sitting_tx, decide_board_tx, get_body_tx, get_contract_tx, list_bodies_tx,
+    open_board_sitting_tx, open_body_tx, request_contract_tx, update_body_tx,
 };
 use conveyor_store::begin_scoped;
+use conveyor_store::meetings::MeetingActor;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -692,6 +693,57 @@ async fn a_supersede_across_projects_is_refused_and_writes_neither_row() {
     tx.rollback().await.expect("rollback");
 }
 
+/// A replacement is a revision of the same instrument: another kind or another phase is refused
+/// and writes neither the retirement nor the new row.
+#[tokio::test]
+async fn a_supersede_across_kinds_or_phases_is_refused_and_writes_neither_row() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "contract-supersede-kind").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant");
+    let home = project(&db.super_pool, seeded.tenant).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let old = request_contract_tx(&mut tx, tenant, &contract(home, seeded.user))
+        .await
+        .expect("the project's delivery contract for phase f");
+
+    let mut other_kind = contract(home, seeded.user);
+    other_kind.kind = "statement_of_intent".to_owned();
+    let mut other_phase = contract(home, seeded.user);
+    other_phase.phase_code = "g".to_owned();
+    for (label, mut foreign) in [("kind", other_kind), ("phase", other_phase)] {
+        foreign.supersedes_id = Some(old.id);
+        let refused = request_contract_tx(&mut tx, tenant, &foreign).await;
+        assert!(
+            is_conflict(refused),
+            "a contract of another {label} may not supersede this one"
+        );
+        let unchanged = get_contract_tx(&mut tx, tenant, old.id)
+            .await
+            .expect("read the contract")
+            .expect("the contract");
+        assert_eq!(
+            (unchanged.status.as_str(), unchanged.version),
+            ("draft", 1),
+            "the refused {label} change retired the old contract"
+        );
+        assert!(
+            unchanged.superseded_by_id.is_none(),
+            "the refused {label} change wrote the reverse link: {unchanged:?}"
+        );
+    }
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM architecture_contract WHERE tenant_id = $1 AND project_id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(home)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count the project's contracts");
+    assert_eq!(rows, 1, "a refused supersede wrote a replacement row");
+    tx.rollback().await.expect("rollback");
+}
+
 #[tokio::test]
 async fn an_adopted_profile_needs_an_existing_board_decision() {
     let db = support::TestDb::fresh().await;
@@ -926,6 +978,112 @@ async fn no_active_architecture_board_is_a_stub() {
             Err(ArchitectureStoreError::Conflict { .. })
         ),
         "a stub board decided a subject: {subject_refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// v1-p81-4 (sitting path): an active row that is still a stub (empty commissioning
+/// authority, members and decision limits) cannot sit over a subject — the same commission
+/// the decision path requires holds for a sitting.
+#[tokio::test]
+async fn an_active_stub_board_cannot_sit() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "board-stub-sit").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant");
+    let project_id = project(&db.super_pool, seeded.tenant).await;
+    let stub: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', 'stub-sitting-board', 'Stub sitting board',
+                 'Decides the subject in a sitting.', '', '{}'::jsonb, '[]'::jsonb, 'active')
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the active stub board");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let contract = request_contract_tx(&mut tx, tenant, &contract(project_id, seeded.user))
+        .await
+        .expect("a draft contract");
+    let refused = open_board_sitting_tx(
+        &mut tx,
+        tenant,
+        MeetingActor {
+            id: seeded.user,
+            role: "programme architect",
+        },
+        stub,
+        "contract",
+        contract.id,
+        seeded.list,
+        &json!([]),
+    )
+    .await;
+    assert!(
+        matches!(&refused, Err(ArchitectureStoreError::Conflict { .. })),
+        "an active stub board opened a sitting: {refused:?}"
+    );
+    let meetings: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM meeting WHERE tenant_id = $1 AND convener_governance_body_id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(stub)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count the sittings");
+    assert_eq!(meetings, 0, "a refused sitting writes no meeting");
+    tx.rollback().await.expect("rollback");
+}
+
+/// v1-p81-4 (sitting decision path): a meeting convened by a stub (or retired) body cannot
+/// close its item — `board_sit_decide` requires an active, commissioned board.
+#[tokio::test]
+async fn a_stub_board_cannot_decide_its_sitting() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "board-stub-decide").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant");
+    let stub: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', 'stub-deciding-board', 'Stub deciding board',
+                 'Decides the subject in a sitting.', '', '{}'::jsonb, '[]'::jsonb, 'active')
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the active stub board");
+    let meeting_type: Uuid = sqlx::query_scalar(
+        "INSERT INTO meeting_type (tenant_id, key, name)
+         VALUES ($1, 'stub-deciding-board', 'Stub deciding board') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("a meeting type");
+    let meeting: Uuid = sqlx::query_scalar(
+        "INSERT INTO meeting
+            (tenant_id, card_id, convener_kind, convener_id, convener_governance_body_id,
+             meeting_type_id, meeting_type_version, status)
+         VALUES ($1, $2, 'governance_body', $3, $3, $4, 1, 'live') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.card)
+    .bind(stub)
+    .bind(meeting_type)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("a meeting convened by the stub body");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = decide_board_sitting_tx(&mut tx, tenant, stub, meeting, Uuid::now_v7()).await;
+    assert!(
+        matches!(&refused, Err(ArchitectureStoreError::Conflict { .. })),
+        "a stub board decided its sitting: {refused:?}"
     );
     tx.rollback().await.expect("rollback");
 }

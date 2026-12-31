@@ -378,7 +378,7 @@ async fn an_already_ingested_document_is_a_conflict() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn an_upstream_401_is_502_and_leaves_no_reference() {
+async fn an_upstream_401_is_401_and_leaves_no_reference() {
     let _guard = env_lock().lock().await;
     let pg = support::Pg::fresh().await;
     support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -398,8 +398,8 @@ async fn an_upstream_401_is_502_and_leaves_no_reference() {
             None,
         )
         .await;
-    assert_eq!(status, 502, "{body}");
-    assert_eq!(body["type"], "ingest_upstream_failed", "{body}");
+    assert_eq!(status, 401, "{body}");
+    assert_eq!(body["type"], "ingest_unauthorized", "{body}");
 
     let reference: Option<String> =
         sqlx::query_scalar("SELECT external_ref FROM document WHERE id = $1::uuid")

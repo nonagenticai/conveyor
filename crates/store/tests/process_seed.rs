@@ -508,6 +508,7 @@ async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two
             "documents.list",
             "cards.get",
             "cards.comment",
+            "verify.command",
             "tools.call"
         ]
     );

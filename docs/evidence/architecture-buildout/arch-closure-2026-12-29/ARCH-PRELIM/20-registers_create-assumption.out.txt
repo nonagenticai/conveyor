@@ -1,0 +1,43 @@
+{
+ "action_owner_job_id": null,
+ "baseline_ref": null,
+ "body": "The approved frozen scope baseline 01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd of ARCH-PRELIM lists the work packages and deliverable delivered by PR #4338; the T0 acceptance amends no baseline scope beyond it.",
+ "category": null,
+ "change_item_id": null,
+ "code": "ARCH-PRELIM-A1",
+ "created_at": "2026-12-29T06:47:21.029359Z",
+ "expected_value": null,
+ "id": "01a2c08d-b1a2-76fa-a88f-e8cd606ca5dc",
+ "impact": null,
+ "impact_after": null,
+ "kind": "assumption",
+ "lessons": null,
+ "links": {
+  "cards": [],
+  "decisions": [],
+  "requirements": []
+ },
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "owner_job_id": null,
+ "probability": null,
+ "probability_after": null,
+ "programme_id": null,
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "proximity_on": null,
+ "raised_by_job_id": null,
+ "raised_on": null,
+ "residual_note": null,
+ "resolution": null,
+ "resolved_on": null,
+ "response": null,
+ "response_category": null,
+ "review_at": null,
+ "severity": null,
+ "status": "open",
+ "title": "ARCH-PRELIM delivery assumption: the approved scope baseline covers the T0 work packages and the deliverable",
+ "updated_at": "2026-12-29T06:47:21.029359Z",
+ "version": 1
+}
+---ERR---

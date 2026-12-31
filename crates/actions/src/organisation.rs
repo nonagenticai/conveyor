@@ -693,6 +693,11 @@ fn executor_error(error: BindingError) -> ActionError {
             "missing_capability_agent",
             "an internal_agent binding must name a capability agent",
         ),
+        BindingError::MissingDeliveryAgent => invalid(
+            "capability_agent_id",
+            "missing_capability_agent",
+            "a delivery binding must name a capability agent",
+        ),
         BindingError::DuplicateKind(kind) => {
             tracing::error!(kind, "the executor registry refused a duplicate kind");
             ActionError::internal()
@@ -2145,6 +2150,132 @@ async fn organisation_layers_list(
     .await
     .map_err(|error| store_error(error, "organisation_layers.list"))?;
     Ok(rows.iter().map(layer_view).collect())
+}
+
+// ── programme-definition governance jobs (ADR 0043 / A4 gap, conveyor#3835) ────────────────
+
+/// One programme-definition job in `programme_definition_jobs.set`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProgrammeDefinitionJobIn {
+    /// Stable job key (`^[a-z][a-z0-9_]{1,63}$`).
+    pub key: String,
+    /// Display title.
+    pub title: String,
+    /// The job family.
+    #[serde(default)]
+    pub family: String,
+}
+
+/// `programme_definition_jobs.set` — record the programme-definition governance jobs.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProgrammeDefinitionJobsSetIn {
+    /// The jobs to record; each is upserted by its key in the `programme_governance` industry.
+    pub jobs: Vec<ProgrammeDefinitionJobIn>,
+}
+
+/// One programme-definition governance job as `programme_definition_jobs.set` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProgrammeDefinitionJobOut {
+    /// Row id.
+    pub id: String,
+    /// Stable job key.
+    pub key: String,
+    /// The industry (`programme_governance`).
+    pub industry_id: String,
+    /// The job family.
+    pub family: String,
+    /// Display title.
+    pub title: String,
+    /// `active`.
+    pub status: String,
+    /// The row version.
+    pub version: i64,
+}
+
+fn valid_programme_job_key(raw: &str) -> bool {
+    let mut chars = raw.chars();
+    match chars.next() {
+        Some(first) if first.is_ascii_lowercase() => {}
+        _ => return false,
+    }
+    (2..=64).contains(&raw.len())
+        && chars.all(|character| {
+            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '_'
+        })
+}
+
+/// Record the programme-definition governance jobs (idempotent upsert by key).
+#[crate::action(
+    name = "programme_definition_jobs.set",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn programme_definition_jobs_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProgrammeDefinitionJobsSetIn,
+) -> Result<Vec<ProgrammeDefinitionJobOut>, ActionError> {
+    if input.jobs.is_empty() {
+        return Err(invalid(
+            "jobs",
+            "required",
+            "at least one programme-definition job is required",
+        ));
+    }
+    let mut jobs: Vec<store::work_package_lineage::ProgrammeDefinitionJob> =
+        Vec::with_capacity(input.jobs.len());
+    for job in &input.jobs {
+        let key = job.key.trim();
+        let title = job.title.trim();
+        let family = job.family.trim();
+        if key.is_empty() {
+            return Err(invalid("jobs", "required", "a job key must not be empty"));
+        }
+        if !valid_programme_job_key(key) {
+            return Err(invalid(
+                "jobs",
+                "invalid_key",
+                format!("job key {key:?} must match ^[a-z][a-z0-9_]{{1,63}}$"),
+            ));
+        }
+        if title.is_empty() {
+            return Err(invalid("jobs", "required", "a job title must not be empty"));
+        }
+        if jobs.iter().any(|existing| existing.key == key) {
+            return Err(invalid(
+                "jobs",
+                "duplicate_job",
+                format!("job key {key:?} is named more than once"),
+            ));
+        }
+        jobs.push(store::work_package_lineage::ProgrammeDefinitionJob {
+            key: key.to_owned(),
+            title: title.to_owned(),
+            family: family.to_owned(),
+        });
+    }
+    let rows =
+        store::work_package_lineage::programme_definition_jobs_set_tx(&mut *tx, ctx.tenant, &jobs)
+            .await
+            .map_err(|error| store_error(error, ctx.action))?;
+    Ok(rows
+        .iter()
+        .map(|row| ProgrammeDefinitionJobOut {
+            id: row.id.to_string(),
+            key: row.job_key.clone(),
+            industry_id: row.industry_id.to_string(),
+            family: row.family.clone(),
+            title: row.title.clone(),
+            status: row.status.clone(),
+            version: row.version,
+        })
+        .collect())
 }
 
 // ── the §10.4 named job verbs (#2318) ───────────────────────────────────────────────────────

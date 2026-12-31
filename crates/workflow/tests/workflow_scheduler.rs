@@ -435,3 +435,152 @@ fn fan_out_runs_in_document_order_and_positions_are_execution_order() {
         "positions are execution order, not document order"
     );
 }
+
+/// The BLOG-B-023 review loop shape: a loop node `L` whose single body node `verify` may retry.
+fn loop_definition() -> Definition {
+    definition(json!({
+        "schema": 1,
+        "nodes": [
+            {"id": "L", "kind": "loop", "items": ["x", "y", "z"], "max_iterations": 5},
+            {"id": "verify", "kind": "action", "action": "cards.claim",
+             "on_error": "retry", "max_attempts": 3}
+        ],
+        "edges": [
+            {"from": "L", "to": "verify", "when": "each"},
+            {"from": "verify", "to": "L"}
+        ]
+    }))
+}
+
+/// A loop body row: `input` carries the 1-based iteration, as the scheduler records it.
+fn iteration_row(
+    position: u32,
+    node: &str,
+    attempt: u32,
+    status: RecordedStatus,
+    iteration: u32,
+) -> RecordedStep {
+    let mut step = row(position, node, attempt, status, json!({}));
+    step.input = json!({"iteration": iteration, "item": "x", "input": {}});
+    step
+}
+
+fn loop_row() -> RecordedStep {
+    row(
+        1,
+        "L",
+        1,
+        RecordedStatus::Succeeded,
+        json!({"items": 3, "foreach": ["x", "y", "z"]}),
+    )
+}
+
+/// Mirror the store's `ON CONFLICT (run_id, position, attempt) DO UPDATE`: a row for an existing
+/// `(position, attempt)` replaces it, exactly as `start_step_tx` does.
+fn persist_upsert(rows: &mut Vec<RecordedStep>, step: RecordedStep) {
+    if let Some(existing) = rows
+        .iter_mut()
+        .find(|row| row.position == step.position && row.attempt == step.attempt)
+    {
+        *existing = step;
+    } else {
+        rows.push(step);
+    }
+    rows.sort_by_key(|row| (row.position, row.attempt));
+}
+
+/// @verify=WLPOS.1
+#[test]
+fn a_resumed_loop_body_attempt_keeps_its_later_iteration_position() {
+    let definition = loop_definition();
+    let mut rows = vec![
+        loop_row(),
+        iteration_row(2, "verify", 1, RecordedStatus::Succeeded, 1),
+        iteration_row(3, "verify", 1, RecordedStatus::Succeeded, 2),
+        iteration_row(4, "verify", 1, RecordedStatus::Running, 3),
+    ];
+    let mut engine = Engine::resume(&definition, &rows).expect("the in-flight trace replays");
+    let positions = Positions::new(&rows);
+    let plan = conveyor_workflow::scheduler::plan(
+        &definition,
+        &mut engine,
+        Uuid::nil(),
+        &ctx(),
+        &positions,
+    )
+    .expect("plans the in-flight attempt");
+    let Plan::Poll(request) = plan else {
+        panic!("expected the in-flight attempt to be polled, got {plan:?}");
+    };
+    assert_eq!(request.node_id, "verify");
+    assert_eq!(request.attempt, 1);
+    assert_eq!(request.iteration, Some(3));
+    assert_eq!(
+        request.position, 4,
+        "the resumed attempt keeps iteration 3's position, not iteration 1's position 2"
+    );
+
+    let applied = conveyor_workflow::scheduler::apply(
+        &definition,
+        &mut engine,
+        &request,
+        HostResult::succeeded(json!({"iteration": 3})),
+    )
+    .expect("applies the polled outcome");
+    assert_eq!((applied.position, applied.attempt), (4, 1));
+    persist_upsert(&mut rows, applied);
+    let _ = Engine::resume(&definition, &rows)
+        .expect("the persisted trace must replay without TraceDiverged");
+    assert_eq!(
+        rows.iter()
+            .find(|row| row.position == 2)
+            .and_then(|row| row.input.get("iteration"))
+            .and_then(Value::as_u64),
+        Some(1),
+        "iteration 1's row keeps its iteration-1 input"
+    );
+}
+
+/// @verify=WLPOS.2
+#[test]
+fn a_loop_body_retry_uses_its_own_iteration_position() {
+    let definition = loop_definition();
+    let mut rows = vec![
+        loop_row(),
+        iteration_row(2, "verify", 1, RecordedStatus::Succeeded, 1),
+        iteration_row(3, "verify", 1, RecordedStatus::Succeeded, 2),
+        iteration_row(4, "verify", 1, RecordedStatus::Failed, 3),
+    ];
+    let mut engine = Engine::resume(&definition, &rows).expect("the failed trace replays");
+    let positions = Positions::new(&rows);
+    let plan = conveyor_workflow::scheduler::plan(
+        &definition,
+        &mut engine,
+        Uuid::nil(),
+        &ctx(),
+        &positions,
+    )
+    .expect("plans the retry");
+    let Plan::Execute(request) = plan else {
+        panic!("expected the retry attempt to execute, got {plan:?}");
+    };
+    assert_eq!(request.node_id, "verify");
+    assert_eq!(request.attempt, 2);
+    assert_eq!(request.iteration, Some(3));
+    assert_eq!(
+        request.position, 4,
+        "the retry reuses iteration 3's position, not iteration 1's position 2"
+    );
+
+    let applied = conveyor_workflow::scheduler::apply(
+        &definition,
+        &mut engine,
+        &request,
+        HostResult::succeeded(json!({"iteration": 3})),
+    )
+    .expect("applies the retry outcome");
+    assert_eq!((applied.position, applied.attempt), (4, 2));
+    persist_upsert(&mut rows, applied);
+    let _ = Engine::resume(&definition, &rows)
+        .expect("the persisted retry trace must replay without TraceDiverged");
+}

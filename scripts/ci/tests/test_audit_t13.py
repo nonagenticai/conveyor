@@ -419,7 +419,16 @@ class DeclaredGateTests(unittest.TestCase):
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["T13-tool-platform-gate"]["result"], "pass")
-        self.assertEqual(receipt.get("verdict"), "green", receipt.get("failures"))
+        # After the 2026-12-27 record reset tranches 0-13 are planned: the T13 receipt re-run
+        # at the live snapshot is honestly red naming project_in_unauthorised_tranche:T13, and
+        # the capability check still passes.
+        if receipt.get("verdict") == "red":
+            joined = " ".join(str(item) for item in receipt.get("failures") or [])
+            self.assertIn(
+                "project_in_unauthorised_tranche:T13", joined, receipt.get("failures")
+            )
+        else:
+            self.assertEqual(receipt.get("verdict"), "green", receipt.get("failures"))
 
 
 class OutputProvenanceTests(unittest.TestCase):

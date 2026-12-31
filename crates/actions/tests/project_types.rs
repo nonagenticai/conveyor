@@ -13,7 +13,7 @@
 
 use crate::support;
 
-use conveyor_actions::{InvokeRequest, invoke, registry};
+use conveyor_actions::{InvokeRequest, Precondition, invoke, registry};
 use conveyor_auth::Role;
 use conveyor_domain::TenantId;
 use serde_json::{Value, json};
@@ -47,6 +47,34 @@ async fn ok(pg: &support::Pg, tenant: TenantId, actor: Uuid, action: &str, input
         registry(),
         tenant,
         request(actor, action, input),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("{action} refused: {} — {}", error.code, error.detail));
+    outcome.body["output"].clone()
+}
+
+/// A request as an admin principal naming the row version it read (the `If-Match` a
+/// `cards.move` requires).
+fn request_version(actor: Uuid, action: &str, input: Value, version: i64) -> InvokeRequest {
+    InvokeRequest {
+        precondition: Some(Precondition::Version(version)),
+        ..request(actor, action, input)
+    }
+}
+
+async fn ok_version(
+    pg: &support::Pg,
+    tenant: TenantId,
+    actor: Uuid,
+    action: &str,
+    input: Value,
+    version: i64,
+) -> Value {
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        tenant,
+        request_version(actor, action, input, version),
     )
     .await
     .unwrap_or_else(|error| panic!("{action} refused: {} — {}", error.code, error.detail));
@@ -208,4 +236,157 @@ async fn each_spec_project_type_creates_with_phases_and_gates() {
             );
         }
     }
+}
+
+/// A chartered `development` project carries the `delivery` work-package card type in its
+/// project-type matrix: the card is born in intake, moves intake → active → waiting, and a
+/// transition the matrix does not list is still refused `card-move-not-allowed`.
+///
+/// The charter's project type is `development` (`development_projects.charter`), and the
+/// delivery drill's card type is `delivery` (SPEC_V2 §5.8's work-package marker) or a seeded
+/// `development_*` type. The catalogue declared only `project_start_request_analysis` there, so
+/// `cards.move` answered `409 card-move-not-allowed` ("the card's type has no rules in this
+/// project type's matrix") for every work-package card on a chartered board.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_development_project_moves_a_delivery_card_through_its_matrix() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    // The embedded catalogue export — the rows `migrate --seed` imports: the `delivery` card
+    // type, the `development` project type's card_types/matrix, and the `standard` board
+    // template the charter's board is built from.
+    conveyor_store::seed::seed_catalogue(&pg.runtime, Some("dev-a"))
+        .await
+        .expect("the embedded catalogue export imports");
+
+    let meta = type_row(&pg, alice.tenant_id, "development").await;
+    let card_types = meta["card_types"]
+        .as_array()
+        .expect("project_type/development meta.card_types")
+        .iter()
+        .filter_map(|row| row["code"].as_str())
+        .collect::<Vec<_>>();
+    assert!(
+        card_types.contains(&"delivery"),
+        "the development project type declares the delivery card type: {meta}"
+    );
+    assert!(
+        meta["matrix"].get("delivery").is_some(),
+        "the development project type's matrix has a delivery row: {meta}"
+    );
+
+    let chartered = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        json!({
+            "title": format!("Delivery card matrix {}", Uuid::now_v7().simple()),
+            "repo": "nonagenticai/conveyor",
+            "lane": format!("issue/80-matrix-{}", Uuid::now_v7().simple()),
+            "implementer_id": alice.user_id,
+            "acceptance_command": "cargo test -p conveyor-actions --test project_types",
+        }),
+    )
+    .await;
+    let project_id = chartered["project_id"]
+        .as_str()
+        .expect("the chartered project's ordinary project id");
+
+    let view = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "projects.get",
+        json!({"id": project_id}),
+    )
+    .await;
+    let board = view["boards"][0]["id"]
+        .as_str()
+        .expect("the chartered project's board")
+        .to_owned();
+    let board_view = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "boards.get",
+        json!({"id": board}),
+    )
+    .await;
+    let lane = |kind: &str| {
+        board_view["lists"]
+            .as_array()
+            .expect("the board's lanes")
+            .iter()
+            .find(|row| row["list"]["kind"] == kind)
+            .map(|row| row["list"]["id"].as_str().expect("a lane id").to_owned())
+            .unwrap_or_else(|| panic!("no {kind} lane in {board_view}"))
+    };
+    let (intake, active, waiting, done) = (
+        lane("intake"),
+        lane("active"),
+        lane("waiting"),
+        lane("done"),
+    );
+
+    // A `delivery` card enters a work lane only with a job binding (`422 card_unassigned`), so
+    // the card is born naming an active binding of this tenant.
+    let spine = support::kata::spine(&pg, &alice).await;
+    let created = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "cards.create",
+        json!({
+            "board_id": board,
+            "list_id": intake,
+            "name": format!("Delivery card {}", Uuid::now_v7().simple()),
+            "card_type_code": "delivery",
+            "job_binding_id": spine.binding_id,
+        }),
+    )
+    .await;
+    let card = created["id"].as_str().expect("the card id").to_owned();
+    let version = created["version"].as_i64().expect("the card version");
+
+    // The matrix's allowed flow: intake → active, then active → waiting.
+    let moved = ok_version(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "cards.move",
+        json!({"id": card, "list_id": active}),
+        version,
+    )
+    .await;
+    assert_eq!(moved["list_id"], json!(active), "{moved}");
+    let version = moved["version"].as_i64().expect("the moved card version");
+    let moved = ok_version(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "cards.move",
+        json!({"id": card, "list_id": waiting}),
+        version,
+    )
+    .await;
+    assert_eq!(moved["list_id"], json!(waiting), "{moved}");
+    let version = moved["version"].as_i64().expect("the waiting card version");
+
+    // The matrix's waiting row lists `active` and `archive` only: waiting → done is refused
+    // before any done gate runs, with the one matrix wire code.
+    let refusal = invoke(
+        &pg.runtime,
+        registry(),
+        alice.tenant,
+        request_version(
+            alice.user_id,
+            "cards.move",
+            json!({"id": card, "list_id": done}),
+            version,
+        ),
+    )
+    .await
+    .expect_err("waiting → done is not in the development matrix");
+    assert_eq!(refusal.status, 409, "{}", refusal.detail);
+    assert_eq!(refusal.code, "card-move-not-allowed", "{}", refusal.detail);
 }

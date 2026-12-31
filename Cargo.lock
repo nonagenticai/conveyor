@@ -5481,9 +5481,9 @@ dependencies = [
 
 [[package]]
 name = "leptos_router"
-version = "0.9.0-rc1"
+version = "0.9.0-rc2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "408d4e3a90136dddf54fcbaceb6f8d794981e565367cb6ba22312f77cff79b1e"
+checksum = "0d8908fef0383680ca9d752600f845e183292f5ac663f8a2547f034a7e0d1da6"
 dependencies = [
  "any_spawner",
  "either_of",
@@ -5505,9 +5505,9 @@ dependencies = [
 
 [[package]]
 name = "leptos_router_macro"
-version = "0.9.0-rc1"
+version = "0.9.0-rc2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3624db7adde10cc94d338b84035fd4d735fc7b9742143eece37fe735d351a791"
+checksum = "18641a103af376e4f76f8c6a66d61b329a2eaf5ae20f3850689b459ef270b203"
 dependencies = [
  "proc-macro2",
  "quote",

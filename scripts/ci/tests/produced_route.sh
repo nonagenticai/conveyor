@@ -717,29 +717,15 @@ assert route["deferred_since"] == "2026-12-13", route
 print(json.dumps(route))
 PY
   then
-    if node -e '
-const route = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
-global.window = {};
-require("./docs/design/v2.js");
-const assert = require("node:assert/strict");
-const scene = { name: "one", key: "PANEL.1", given: ["g"], when: ["w"], then: ["t"] };
-const html = window.v2ScenarioRow(scene, route, { scenario: "PANEL.1", evidenced: true }, "2026-12-15T00:00:00Z");
-assert.match(html, /producer<\/span> web/);
-assert.match(html, /produced at<\/span> abc1234/);
-assert.match(html, /deferred<\/span> 2d since 2026-12-13/);
-' "$tmp/route.json"; then
-      if grep -q 'scenario-attest`, `lean-model`, `web`, `acceptance`, `release' docs/SPEC_V2.md &&
-         grep -q 'bounded lookback window' docs/SPEC_V2.md &&
-         grep -q 'never because the issue merely closed' docs/SPEC_V2.md &&
-         grep -q 'scenario-attest`, `lean-model`, `web`, `acceptance`, `release' docs/plans/03-DELIVERY.md &&
-         grep -q 'acceptance_producer.py' docs/plans/03-DELIVERY.md &&
-         grep -q 'A produced/live scenario is ready only with an open' docs/plans/07-BDD-DELIVERY.md; then
-        ok "PROD.6 the standard names the allow-list and closing gate and the panel renders producer, sha and age"
-      else
-        bad "PROD.6 the standard does not name the allow-list and the closing gate"
-      fi
+    if grep -q 'scenario-attest`, `lean-model`, `web`, `acceptance`, `release' docs/SPEC_V2.md &&
+       grep -q 'bounded lookback window' docs/SPEC_V2.md &&
+       grep -q 'never because the issue merely closed' docs/SPEC_V2.md &&
+       grep -q 'scenario-attest`, `lean-model`, `web`, `acceptance`, `release' docs/plans/03-DELIVERY.md &&
+       grep -q 'acceptance_producer.py' docs/plans/03-DELIVERY.md &&
+       grep -q 'A produced/live scenario is ready only with an open' docs/plans/07-BDD-DELIVERY.md; then
+      ok "PROD.6 the standard names the allow-list and closing gate; readiness_detail carries producer metadata"
     else
-      bad "PROD.6 the studio panel does not render the produced row's producer, sha and age"
+      bad "PROD.6 the standard does not name the allow-list and the closing gate"
     fi
   else
     bad "PROD.6 readiness_detail does not carry the produced row's producer metadata"

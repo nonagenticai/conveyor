@@ -51,7 +51,7 @@ fn review_items_from_output(output: Value) -> Result<Vec<RunReviewItem>, ApiErro
             .unwrap_or(Value::Array(Vec::new()))
     };
     serde_json::from_value(items)
-        .map_err(|error| ApiError::Network(format!("review inbox: {error}")))
+        .map_err(|error| ApiError::schema("review inbox", error.to_string()))
 }
 
 fn or_dash(value: &str) -> String {
@@ -165,7 +165,7 @@ where
                         .await?
                         .output,
                 )
-                .map_err(|error| ApiError::Network(format!("run: {error}")))?;
+                .map_err(|error| ApiError::schema("run", error.to_string()))?;
                 let card_name = match run.run.card_id.clone() {
                     Some(card_id) => match client.get(&format!("/api/cards/{card_id}")).await {
                         Ok(value) => serde_json::from_value::<CardView>(value)
@@ -208,11 +208,11 @@ where
 fn parse_presence(value: Value) -> Result<Vec<PresenceItem>, ApiError> {
     if value.is_array() {
         serde_json::from_value(value)
-            .map_err(|error| ApiError::Network(format!("presence: {error}")))
+            .map_err(|error| ApiError::schema("presence", error.to_string()))
     } else {
         serde_json::from_value::<Page<PresenceItem>>(value)
             .map(|page| page.items)
-            .map_err(|error| ApiError::Network(format!("presence: {error}")))
+            .map_err(|error| ApiError::schema("presence", error.to_string()))
     }
 }
 
@@ -750,7 +750,7 @@ fn RunBody(
                                             <button
                                                 class="btn small"
                                                 data-testid="run-review-request"
-                                                disabled=move || review_busy()
+                                                disabled=review_busy
                                                 on:click=on_request
                                             >
                                                 "Request review"
@@ -853,7 +853,7 @@ fn RunBody(
                                                         aria-label="Dismissal reason"
                                                         placeholder="Why is this review dismissed?"
                                                         data-testid="run-review-reason"
-                                                        prop:value=move || review_reason()
+                                                        prop:value=review_reason
                                                         on:input=move |event| {
                                                             let id = state_run.get_value();
                                                             let value = event_target_value(&event);
@@ -866,7 +866,7 @@ fn RunBody(
                                                     <button
                                                         class="btn small"
                                                         data-testid="run-review-dismiss"
-                                                        disabled=move || review_busy()
+                                                        disabled=review_busy
                                                         on:click=on_dismiss
                                                     >
                                                         "Dismiss"
@@ -905,7 +905,7 @@ fn RunBody(
                         <textarea
                             rows="2"
                             placeholder="One message, up to 2,000 characters; applied at the next step or tool boundary"
-                            prop:value=move || nudge_message()
+                            prop:value=nudge_message
                             on:input=move |event| {
                                 let id = state_run.get_value();
                                 let value = event_target_value(&event);
@@ -922,7 +922,7 @@ fn RunBody(
                     </p>
                     <button
                         class="btn small"
-                        disabled=move || nudge_busy()
+                        disabled=nudge_busy
                         on:click=on_nudge
                     >
                         {move || if nudge_busy() { "Sending…" } else { "Nudge run" }}

@@ -173,6 +173,11 @@ pub enum ErrorClass {
     Permanent,
 }
 
+/// The [`ErrorInfo::code`] of a run the kernel stopped for exceeding its memory limit, and the
+/// prefix of the job error the dispatcher records when the whole pod died that way. It says "the
+/// machine the work ran on", never "the page under test".
+pub const MEMORY_KILLED: &str = "memory_killed";
+
 /// The failure detail carried by a `failed` result.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

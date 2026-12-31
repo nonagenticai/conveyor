@@ -1,0 +1,56 @@
+{
+ "acceptance": [
+  {
+   "criterion": "The architecture lives in the database: the per-tenant catalogue seed import is dropped, business_capability is dropped and refactored, the retired build-programme-seed.py is archived and no scripts run on retired artifacts, the trace meta column is added, DP-1\u2026DP-13 are folded into PF-1 v5 and the full capability catalogue is adopted with a GitHub issue.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3117 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (DBT.1, DBT.2, DBT.3, DBT.4) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3117.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3117\nGoal: The architecture lives in the database: the per-tenant catalogue seed import is dropped, business_capability is dropped and refactored, the retired build-programme-seed.py is archived and no scripts run on retired artifacts, the trace meta column is added, DP-1\u2026DP-13 are folded into PF-1 v5 and the full capability catalogue is adopted with a GitHub issue.\nUnit: DB-TRUTH \u00b7 Wave: 1 \u00b7 Project: ARCH-DATA \u00b7 Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=DBT.1 \u2014 bash scripts/ci/tests/db_not_seed_refactor.sh DBT.1\n- @verify=DBT.2 \u2014 bash scripts/ci/tests/db_not_seed_refactor.sh DBT.2\n- @verify=DBT.3 \u2014 bash scripts/ci/tests/db_not_seed_refactor.sh DBT.3\n- @verify=DBT.4 \u2014 bash scripts/ci/tests/db_not_seed_refactor.sh DBT.4\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19",
+ "business_value": 8,
+ "card_id": "01a29284-6584-7acc-aa80-86a64a0e4789",
+ "created_at": "2026-12-20T08:16:11.725790Z",
+ "evidence": [],
+ "id": "01a29285-cd84-7454-a61c-e1862ba04dd7",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3117",
+  "issues": [
+   "#3117"
+  ],
+  "milestone": "M1",
+  "primary_issue": "#3117",
+  "project_key": "ARCH-DATA",
+  "unit": "DB-TRUTH",
+  "verify_scenarios": [
+   "DBT.1",
+   "DBT.2",
+   "DBT.3",
+   "DBT.4"
+  ],
+  "wave": 1,
+  "wp_code": "P3.M1.2"
+ },
+ "parent_id": "01a29284-5131-7813-a75e-aaac584b8498",
+ "position": 2.0,
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "risk_reduction": 5,
+ "status": "open",
+ "time_criticality": 6,
+ "title": "P3.M1.2 \u2014 database-is-the-truth refactor \u2014 drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold DP-1\u2026DP-13 (R-02/R-04/R-12/R-14/R-15/R-16/R-17) (#3117)",
+ "updated_at": "2026-12-29T06:49:11.204369Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---

@@ -48,15 +48,15 @@ wt_a_path="$(cd "$tmp/wt-a" && pwd -P)"
 wt_a_sha="$(git -C "$tmp/wt-a" rev-parse HEAD)"
 
 mkdir -p "$tmp/repo/docs/design/data"
-cat > "$tmp/repo/docs/design/data/issues.json" <<'JSON'
-{"issues":[
+cat > "$tmp/repo/docs/design/data/programme.json" <<'JSON'
+{"issue_registry":{"issues":[
  {"number":10,"title":"ready work","state":"OPEN","labels":[{"name":"unit"},{"name":"status:ready"}],"body":"## Claim\n| Branch | `lane/a` |\n"},
  {"number":11,"title":"claimed reservation","state":"OPEN","labels":[{"name":"unit"},{"name":"status:claimed"}],"body":""},
  {"number":12,"title":"package: duplicate","state":"OPEN","labels":[{"name":"unit"}],"body":"absorbed #20 and #21"},
  {"number":13,"title":"pushed only claim","state":"OPEN","labels":[{"name":"unit"},{"name":"status:claimed"}],"body":""},
  {"number":20,"title":"one","state":"OPEN","labels":[{"name":"unit"}],"body":""},
  {"number":21,"title":"two","state":"OPEN","labels":[{"name":"unit"}],"body":""}
-]}
+]}}
 JSON
 before="$(git -C "$tmp/repo" status --porcelain; git -C "$tmp/repo" log -1 --format=%H)"
 
@@ -130,7 +130,7 @@ git -C "$tmp/clean" add README.md
 git -C "$tmp/clean" commit -q -m 'base'
 git -C "$tmp/clean" update-ref refs/remotes/origin/main HEAD
 mkdir -p "$tmp/clean/docs/design/data"
-printf '{"issues":[]}\n' > "$tmp/clean/docs/design/data/issues.json"
+printf '{"issue_registry":{"issues":[]}}\n' > "$tmp/clean/docs/design/data/programme.json"
 if python3 scripts/ci/lane_truth.py --repo "$tmp/clean" --check >/dev/null 2>&1; then
   echo "ok: LTR.1 --check exits 0 on a clean repository"
 else

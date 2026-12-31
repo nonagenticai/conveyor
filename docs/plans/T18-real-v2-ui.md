@@ -15,12 +15,18 @@ parity_ids: []
 
 Programme project: T18 · issue #559 (kickoff) and #562–#566 (the five sequenced delivery units).
 
-> **Measured status `planned`.** The prior closure was a re-certification shortcut: the declared
-> gate is not discharged by executable evidence (T18-coverage checks route+spec presence only;
-> 9 of 13 destination specs lack the empty/error/happy/refusal cases; procedures has no happy
-> publish path from the app; improve route-stubs `kata.adopt`; `adm.spec` asserts only the
-> phase-advance refusal). No tables, actions or modules are measured; open units #3045, #3141,
-> #3331.
+> **Measured status `built`** (the frontmatter and `seed/programme.json` agree;
+> `bash scripts/ci/tests/record_truth_refresh.sh RECORDTRUTH.1`). Measured 2026-12-28 at
+> `main@42b90472ee`: `apps/web/src/app.rs` declares 96 routes, including every §10.5 destination
+> (`/portfolio`, `/programme`, `/organisation`, `/procedures`, `/authoring`, `/plan`, `/improve`,
+> `/operations`, `/tools`, `/design/adm`, `/execution`); the app carries 80 screen modules and
+> 110 Playwright specs, with a destination spec present for each of `portfolio`, `programme`,
+> `organisation`, `procedures`, `authoring`, `plan`, `improve`, `operations`, `tools`, `adm` and
+> `execution`; `docs/evidence/v2-coverage.json` records 84 rows, all `exists`, generated from the
+> real routes and specs; `python3 scripts/build-v2-coverage.py --check` and
+> `python3 scripts/ci/tests/t18_capability.py` exit 0. The earlier open units #3045, #3141 and
+> #3331 are closed (2026-12-26); the current open T18 work packages are #4090–#4093 (T4 tranche,
+> WBS WP0–WP3).
 
 **Gate (SPEC_V2 §12 T18):** a signed-in tenant drives portfolio → programme → project → work
 package, organisation → release → binding, procedures intake → publish, tools call → ledger,

@@ -73,7 +73,7 @@
   "adoption_date": "2026-12-19",
   "approved_date": "2026-12-20",
   "snapshot": "docs/architecture/principles/catalogue.v5.json",
-  "snapshot_sha256": "fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238"
+  "snapshot_sha256": "5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0"
  },
  "v4": {
   "id": "01a26a20-e88e-71d6-87b4-8aaacace8015",
@@ -94,7 +94,7 @@
  },
  "snapshot": {
   "path": "docs/architecture/principles/catalogue.v5.json",
-  "sha256": "fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238",
+  "sha256": "5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0",
   "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
   "document_id": "01a2757c-9199-7578-9358-31365340f499"
  }

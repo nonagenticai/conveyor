@@ -115,7 +115,8 @@ fn drive(writer_run: &str, verifier_run: &str, pass_at: Option<u32>) -> Driven {
                         "source": "editor_row",
                         "evidence": "the transfer sentence was judged",
                         "reason": "the editor failed the transfer row",
-                        "failures_text": "- [editor_row] the transfer sentence was judged"
+                        "failures_text": "- [editor_row] the transfer sentence was judged",
+                        "word_budget_text": "not measured"
                     })])),
                 )
                 .expect("advance"),
@@ -946,6 +947,7 @@ fn sentence_map(sentence: &str, state: ClaimState) -> serde_json::Value {
             reason: None,
         }],
         slice_claim_ids: vec!["c000000000001".to_owned()],
+        verbatim_claims: "none".to_owned(),
     };
     serde_json::to_value(&map).expect("claim map serialises")
 }
@@ -1097,7 +1099,8 @@ fn drive_convergence_review(fix_succeeds: bool) -> ConvergenceRun {
                                 "evidence": sentence,
                                 "reason": reason
                             }],
-                            "failures_text": failures_text
+                            "failures_text": failures_text,
+                            "word_budget_text": "not measured"
                         });
                         let mut output = target.clone();
                         output["targets"] = json!([target]);
@@ -1168,7 +1171,7 @@ fn drive_convergence_review(fix_succeeds: bool) -> ConvergenceRun {
                             .filter(|beat| sections.beats.get(*beat) == next.beats.get(*beat))
                             .cloned()
                             .collect();
-                        let progressed = !changed.is_empty();
+                        let progressed = unchanged_beats.is_empty();
                         run.changed_beats.push((id.to_owned(), changed.clone()));
                         Ok(json!({
                             "sections": next,
@@ -1457,6 +1460,7 @@ fn split_plan_still_refuses_without_fixer() {
         slug: "convergence-review".to_owned(),
         sentences,
         slice_claim_ids: Vec::new(),
+        verbatim_claims: "none".to_owned(),
     };
     let map_value = serde_json::to_value(&map).expect("claim map json");
     let run_id = Uuid::now_v7();
@@ -1541,7 +1545,9 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
         "CITATION FIX RULE: when the failing evidence is a citation finding — Failure source is `check_finding` with a message like `lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule `sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span`",
         "you MUST put a proper citation marker for that exact source id in the `replacement` text; do not merely reword prose and never drop the source.",
         "Do not copy the file path into the marker",
-        "write \\{{cite:imai-gemba-kaizen, §2 The stream}}",
+        "Copy the exact source id and locator from the Dossier slice's declared [[source]] claim for that source",
+        "never hard-code or reuse a source id, URL or section example from these instructions or from memory",
+        "WORD BAND RULE",
         "Before returning, check that each [[source]] id in the Dossier slice appears at least once as a \\{{cite:...}} marker in the replacement.",
         "A \\{{claim:...}} marker is NOT a citation.",
         "NEVER derive a section citation from a repository-path claim",
@@ -1585,32 +1591,36 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
             .expect("user content")
             .to_owned()
     };
-    for (id, body, first40) in [
+    for (id, body, first40, claim_map) in [
         (
             "editor",
             "{{run.inputs.body}}",
             "{{steps.1.output.evidence.first_40_words}}",
+            "claim_map",
         ),
         (
             "editor1",
             "{{nodes.render1.output.body}}",
             "{{nodes.check1.output.evidence.first_40_words}}",
+            "claim_map1",
         ),
         (
             "editor2",
             "{{nodes.render2.output.body}}",
             "{{nodes.check2.output.evidence.first_40_words}}",
+            "claim_map2",
         ),
         (
             "editor3",
             "{{nodes.render3.output.body}}",
             "{{nodes.check3.output.evidence.first_40_words}}",
+            "claim_map3",
         ),
     ] {
         assert_eq!(system_of(id), EDITOR_SYSTEM, "{id} carries EDITOR_SYSTEM");
         let user = user_of(id);
         let expected_prefix = format!(
-            "Article: {body}. First 40 words: {first40}. Manifest sources: {{{{run.inputs.contract.sources}}}}. Evidence level: {{{{run.inputs.contract.evidence}}}}. RQ stances: {{{{run.inputs.contract.rqs}}}}. Published: {{{{run.inputs.contract.published}}}}. Dossier (capture metadata in [[artefact]] note): {{{{run.inputs.dossier_toml}}}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{{{run.inputs.contract.sources}}}}. Verify every declared source id listed there appears as a citation marker \\{{{{cite:<source-id>, ...}}}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."
+            "Article: {body}. First 40 words: {first40}. Manifest sources: {{{{run.inputs.contract.sources}}}}. Evidence level: {{{{run.inputs.contract.evidence}}}}. RQ stances: {{{{run.inputs.contract.rqs}}}}. Published: {{{{run.inputs.contract.published}}}}. Dossier (capture metadata in [[artefact]] note): {{{{run.inputs.dossier_toml}}}}. Sentences confirmed as attributed dossier claims (status_fidelity passes on these; 'none' when empty): {{{{nodes.{claim_map}.output.verbatim_claims}}}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{{{run.inputs.contract.sources}}}}. Verify every declared source id listed there appears as a citation marker \\{{{{cite:<source-id>, ...}}}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."
         );
         assert_eq!(user, expected_prefix, "{id} user prompt matches v11");
     }
@@ -1628,10 +1638,12 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
             "{id} user prompt binds attempt {attempt}/{loop_id}: {user}"
         );
         for marker in [
-            "If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker from the Dossier slice (e.g. \\{{cite:imai-gemba-kaizen, §2 The stream}}); rewording prose without a cite marker does not fix the finding.",
+            "If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker copied verbatim from the Dossier slice's declared claim for that source; rewording prose without a cite marker does not fix the finding.",
+            "Never hard-code or reuse a source id, URL or section example from these instructions or from memory",
             "Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Every source declared there must be cited.",
             "never write a § citation derived from that path",
-            "\\{{cite:imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/}}",
+            "with the exact URL string copied verbatim from the slice's declared claim when present",
+            "WORD BAND RULE: do not reduce the article below the series minimum word count",
         ] {
             assert!(
                 user.contains(marker),
@@ -1741,7 +1753,10 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
             .expect("seeded fixer system content");
         assert!(
             system.contains("CITATION FIX RULE")
-                && system.contains("write \\{{cite:imai-gemba-kaizen, §2 The stream}}"),
+                && system.contains(
+                    "Copy the exact source id and locator from the Dossier slice's declared [[source]] claim for that source"
+                )
+                && system.contains("WORD BAND RULE"),
             "the seeded {id} carries the citation fix rule: {system}"
         );
     }

@@ -977,3 +977,166 @@ async fn close_without_closure_review_is_unaffected() {
         "no review means no open-items refusal: {body}"
     );
 }
+
+/// @verify=B6B.1 — G6 closure truth (conveyor#4295): an open card on the project's board refuses
+/// the close with `409 closure_open_cards` naming the card; once the card is in the board's
+/// `done` lane the same close succeeds. The card is created through `cards.create`; the
+/// project's own start card (in intake) is excluded — see
+/// `a_project_whose_only_open_card_is_its_start_card_closes`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn close_refuses_an_open_card_and_allows_it_once_the_card_is_done() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let project_id: Uuid = project.parse().expect("the project uuid");
+    let (board, lane): (Uuid, Uuid) = sqlx::query_as(
+        "SELECT b.id, l.id
+           FROM board b
+           JOIN list l ON l.tenant_id = b.tenant_id AND l.board_id = b.id
+          WHERE b.tenant_id = $1 AND b.project_id = $2
+            AND l.kind NOT IN ('done', 'archive')
+          ORDER BY l.position
+          LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the project's board and a live lane");
+    let (status, created) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": board,
+                "list_id": lane,
+                "name": "Open delivery card",
+                "card_type_code": "feature"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let card_id = text(output(&created), "id");
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_open_cards", "{body}");
+    let detail = body["detail"].as_str().expect("a detail");
+    assert!(
+        detail.contains("Open delivery card") && detail.contains(&card_id),
+        "the refusal names the open card: {detail}"
+    );
+    assert_eq!(project_status(&running, &project).await, "active");
+
+    let done: Uuid = sqlx::query_scalar(
+        "SELECT id FROM list
+          WHERE tenant_id = $1 AND board_id = $2 AND kind = 'done'
+          ORDER BY position
+          LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the board's done lane");
+    sqlx::query(
+        "UPDATE card SET list_id = $3, prev_list_id = list_id, list_changed_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&card_id).expect("the card uuid"))
+    .bind(done)
+    .execute(&pg.super_pool)
+    .await
+    .expect("move the card to the done lane");
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(project_status(&running, &project).await, "closed");
+}
+
+/// @verify=B6B.2 — G6 closure truth (conveyor#4295): a live run of the project refuses the close
+/// with `409 closure_open_runs` naming the run and its status; once the run is terminal the same
+/// close succeeds.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn close_refuses_a_live_run_and_allows_it_once_the_run_finishes() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let project_id: Uuid = project.parse().expect("the project uuid");
+    let run_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'running') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert a live run");
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_open_runs", "{body}");
+    let detail = body["detail"].as_str().expect("a detail");
+    assert!(
+        detail.contains(&run_id.to_string()) && detail.contains("running"),
+        "the refusal names the live run and its status: {detail}"
+    );
+    assert_eq!(project_status(&running, &project).await, "active");
+
+    sqlx::query("UPDATE run SET status = 'succeeded' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(run_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("finish the run");
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(project_status(&running, &project).await, "closed");
+}
+
+/// @verify=B6B.3 — the project's own start card in intake does not block closure: `projects.create`
+/// creates it and the fixture publishes no start process, so it stays in intake with no run; the
+/// open-card rule excludes it (see `assert_no_open_work` in `crates/actions/src/programme.rs`). A
+/// clean project closes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_project_whose_only_open_card_is_its_start_card_closes() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let project_id: Uuid = project.parse().expect("the project uuid");
+    let (open_cards, start_cards): (i64, i64) = sqlx::query_as(
+        "SELECT count(*), count(*) FILTER (WHERE t.code = 'project_start_request_analysis')
+           FROM card c
+           JOIN list l ON l.tenant_id = c.tenant_id AND l.id = c.list_id
+           JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+          WHERE c.tenant_id = $1 AND b.project_id = $2
+            AND c.archived_at IS NULL AND l.kind NOT IN ('done', 'archive')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the project's open cards");
+    assert_eq!(
+        open_cards, 1,
+        "the fixture leaves exactly the start card open"
+    );
+    assert_eq!(start_cards, 1, "the one open card is the start card");
+    let live_runs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run
+          WHERE tenant_id = $1 AND project_id = $2
+            AND status IN ('queued', 'running', 'waiting_approval')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the project's live runs");
+    assert_eq!(live_runs, 0, "the fixture leaves no live run");
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(project_status(&running, &project).await, "closed");
+}

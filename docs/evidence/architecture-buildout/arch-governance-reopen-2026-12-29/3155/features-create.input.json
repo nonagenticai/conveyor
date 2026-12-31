@@ -1,0 +1,12 @@
+{
+  "tranche_id": "01a1e9e0-ced2-7769-b12f-f6fba0997914",
+  "key": "RUNWAY-ART16",
+  "name": "Remove the duplicate maturity assessment group and keep the assessment baseline unique",
+  "description": "Architecture runway enabler for the recorded ART.16 duplicate maturity group concern: keep one baseline maturity assessment group per stage.",
+  "enabler_kind": "architecture",
+  "meta": {
+    "concern": "ART.16",
+    "evidence": "docs/evidence/t9-live/duplicate-group-20261210T194219Z.json",
+    "recorded_at": "2026-12-10T19:42:19Z"
+  }
+}

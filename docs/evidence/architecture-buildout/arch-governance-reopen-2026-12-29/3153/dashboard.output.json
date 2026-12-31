@@ -1,0 +1,3059 @@
+{
+  "approvals_by_gate": [
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "architecture.artifacts_supersede",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 0,
+      "decided": 1,
+      "expired": 0,
+      "gate": "architecture.assessments_supersede",
+      "pending": 0,
+      "rejected": 1,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "architecture.phases_advance",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 336,
+      "decided": 336,
+      "expired": 0,
+      "gate": "architecture_board",
+      "pending": 0,
+      "rejected": 0,
+      "total": 336,
+      "voided": 0
+    },
+    {
+      "approved": 2,
+      "decided": 2,
+      "expired": 0,
+      "gate": "authoring.review",
+      "pending": 0,
+      "rejected": 0,
+      "total": 2,
+      "voided": 0
+    },
+    {
+      "approved": 190,
+      "decided": 190,
+      "expired": 0,
+      "gate": "baseline",
+      "pending": 0,
+      "rejected": 0,
+      "total": 190,
+      "voided": 0
+    },
+    {
+      "approved": 39,
+      "decided": 39,
+      "expired": 0,
+      "gate": "benefit_profile",
+      "pending": 0,
+      "rejected": 0,
+      "total": 39,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "benefits.realise",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 17,
+      "decided": 17,
+      "expired": 0,
+      "gate": "benefits.unlink",
+      "pending": 0,
+      "rejected": 0,
+      "total": 17,
+      "voided": 0
+    },
+    {
+      "approved": 0,
+      "decided": 11,
+      "expired": 0,
+      "gate": "blog.review",
+      "pending": 0,
+      "rejected": 11,
+      "total": 11,
+      "voided": 0
+    },
+    {
+      "approved": 28,
+      "decided": 28,
+      "expired": 0,
+      "gate": "cadences.approve_plan",
+      "pending": 0,
+      "rejected": 0,
+      "total": 28,
+      "voided": 0
+    },
+    {
+      "approved": 597,
+      "decided": 597,
+      "expired": 0,
+      "gate": "cadences.demo",
+      "pending": 0,
+      "rejected": 0,
+      "total": 597,
+      "voided": 0
+    },
+    {
+      "approved": 332,
+      "decided": 332,
+      "expired": 0,
+      "gate": "card_done",
+      "pending": 0,
+      "rejected": 0,
+      "total": 332,
+      "voided": 0
+    },
+    {
+      "approved": 77,
+      "decided": 78,
+      "expired": 0,
+      "gate": "cards.archive",
+      "pending": 0,
+      "rejected": 1,
+      "total": 78,
+      "voided": 0
+    },
+    {
+      "approved": 67,
+      "decided": 67,
+      "expired": 0,
+      "gate": "change",
+      "pending": 0,
+      "rejected": 0,
+      "total": 67,
+      "voided": 0
+    },
+    {
+      "approved": 81,
+      "decided": 81,
+      "expired": 0,
+      "gate": "charter",
+      "pending": 0,
+      "rejected": 0,
+      "total": 81,
+      "voided": 0
+    },
+    {
+      "approved": 76,
+      "decided": 76,
+      "expired": 0,
+      "gate": "closure",
+      "pending": 0,
+      "rejected": 0,
+      "total": 76,
+      "voided": 0
+    },
+    {
+      "approved": 13,
+      "decided": 13,
+      "expired": 0,
+      "gate": "coach.ask",
+      "pending": 0,
+      "rejected": 0,
+      "total": 13,
+      "voided": 0
+    },
+    {
+      "approved": 14,
+      "decided": 14,
+      "expired": 0,
+      "gate": "coach.escalation",
+      "pending": 0,
+      "rejected": 0,
+      "total": 14,
+      "voided": 0
+    },
+    {
+      "approved": 25,
+      "decided": 25,
+      "expired": 0,
+      "gate": "coach.kata",
+      "pending": 0,
+      "rejected": 0,
+      "total": 25,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "dev.gate_set_set",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 7,
+      "decided": 7,
+      "expired": 0,
+      "gate": "development_projects.deploy_gate",
+      "pending": 0,
+      "rejected": 0,
+      "total": 7,
+      "voided": 0
+    },
+    {
+      "approved": 8,
+      "decided": 8,
+      "expired": 0,
+      "gate": "development_projects.merge_gate",
+      "pending": 0,
+      "rejected": 0,
+      "total": 8,
+      "voided": 0
+    },
+    {
+      "approved": 8,
+      "decided": 8,
+      "expired": 0,
+      "gate": "development_projects.review",
+      "pending": 0,
+      "rejected": 0,
+      "total": 8,
+      "voided": 0
+    },
+    {
+      "approved": 5,
+      "decided": 5,
+      "expired": 0,
+      "gate": "documents.delete",
+      "pending": 0,
+      "rejected": 0,
+      "total": 5,
+      "voided": 0
+    },
+    {
+      "approved": 2800,
+      "decided": 2800,
+      "expired": 0,
+      "gate": "documents.publish",
+      "pending": 0,
+      "rejected": 0,
+      "total": 2800,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 3,
+      "expired": 0,
+      "gate": "e2e live gate",
+      "pending": 0,
+      "rejected": 2,
+      "total": 3,
+      "voided": 0
+    },
+    {
+      "approved": 0,
+      "decided": 0,
+      "expired": 1,
+      "gate": "evals.retire",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 6,
+      "decided": 6,
+      "expired": 0,
+      "gate": "human_approval",
+      "pending": 0,
+      "rejected": 0,
+      "total": 6,
+      "voided": 0
+    },
+    {
+      "approved": 6,
+      "decided": 6,
+      "expired": 0,
+      "gate": "job_bindings.create",
+      "pending": 0,
+      "rejected": 0,
+      "total": 6,
+      "voided": 0
+    },
+    {
+      "approved": 17,
+      "decided": 17,
+      "expired": 0,
+      "gate": "job_catalogue.update",
+      "pending": 0,
+      "rejected": 0,
+      "total": 17,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "meeting_minutes",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 2,
+      "decided": 2,
+      "expired": 0,
+      "gate": "meetings.minutes_publish",
+      "pending": 0,
+      "rejected": 0,
+      "total": 2,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "model_relationships.delete",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 8,
+      "decided": 8,
+      "expired": 0,
+      "gate": "model_views.delete",
+      "pending": 0,
+      "rejected": 0,
+      "total": 8,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "ops.host_restart_unit",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "ops.k8s_restart",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 6,
+      "decided": 6,
+      "expired": 0,
+      "gate": "ops.mitigate",
+      "pending": 0,
+      "rejected": 0,
+      "total": 6,
+      "voided": 0
+    },
+    {
+      "approved": 3,
+      "decided": 3,
+      "expired": 0,
+      "gate": "ops.restart",
+      "pending": 0,
+      "rejected": 0,
+      "total": 3,
+      "voided": 0
+    },
+    {
+      "approved": 2,
+      "decided": 2,
+      "expired": 0,
+      "gate": "ops.rollback",
+      "pending": 0,
+      "rejected": 0,
+      "total": 2,
+      "voided": 0
+    },
+    {
+      "approved": 44,
+      "decided": 44,
+      "expired": 0,
+      "gate": "procedures.publish",
+      "pending": 0,
+      "rejected": 0,
+      "total": 44,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "processes.publish",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "programme.release",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 94,
+      "decided": 99,
+      "expired": 0,
+      "gate": "projects.close",
+      "pending": 0,
+      "rejected": 5,
+      "total": 99,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "secrets.delete",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 4,
+      "decided": 4,
+      "expired": 0,
+      "gate": "secrets.rotate",
+      "pending": 0,
+      "rejected": 0,
+      "total": 4,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "strategy.brand_identity.approve",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 5,
+      "decided": 5,
+      "expired": 0,
+      "gate": "strategy.claim.approve",
+      "pending": 0,
+      "rejected": 0,
+      "total": 5,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "t19_live_gate_mcp",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 0,
+      "decided": 1,
+      "expired": 0,
+      "gate": "t19_live_gate_web",
+      "pending": 0,
+      "rejected": 1,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "t19_live_gate_web_v2",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 3,
+      "decided": 3,
+      "expired": 0,
+      "gate": "tasks.delete",
+      "pending": 0,
+      "rejected": 0,
+      "total": 3,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "test.gate",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 20,
+      "decided": 20,
+      "expired": 0,
+      "gate": "tranche.reopen",
+      "pending": 0,
+      "rejected": 0,
+      "total": 20,
+      "voided": 0
+    },
+    {
+      "approved": 1,
+      "decided": 1,
+      "expired": 0,
+      "gate": "tranche.resume",
+      "pending": 0,
+      "rejected": 0,
+      "total": 1,
+      "voided": 0
+    },
+    {
+      "approved": 19,
+      "decided": 19,
+      "expired": 0,
+      "gate": "tranches.review",
+      "pending": 0,
+      "rejected": 0,
+      "total": 19,
+      "voided": 0
+    }
+  ],
+  "board_decisions": [
+    {
+      "created_at": "2026-12-29T12:34:13.172888Z",
+      "decisions": [
+        {
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "approver_name": "conveyor-approver",
+          "created_at": "2026-12-29T12:34:13.172888+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2c1cb-438b-7a65-a050-0c8dadc7c628",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2c1cb-4350-773f-b223-89b50c097eff",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a2c1cb-3132-7949-aac4-8533df2058cc",
+        "evidence": {
+          "adopted_baseline": "P-BA-06 2026-12-19 (docs/plans/architecture/preliminary/governance-baseline.md §2)",
+          "charter_source": "docs/plans/architecture/preliminary/design-board-charter.md",
+          "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+          "owner_authorised": "2026-12-29 session: owner authorised the live acts (Design Board open and convene)"
+        },
+        "subject_id": null,
+        "subject_kind": "board"
+      },
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-29T12:34:13.172888Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-28T18:04:14.682936Z",
+      "decisions": [
+        {
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "approver_name": "conveyor-approver",
+          "created_at": "2026-12-28T18:04:14.682936+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2bdd3-0d64-7f2c-8b81-a5bcbc046646",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2bdd3-0d2a-7f88-97b3-78c534df8801",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/ARCH-BIZ.toml",
+          "charter_asset_id": "01a2bbb2-a707-7947-bf35-5502973ef2c1",
+          "charter_gate": "01a2bbb2-a811-7ca0-8ae4-04b502daa8ba",
+          "contract_id": "01a2bdd2-ff8d-7d06-859c-d35fb3459b3f",
+          "contract_kind": "delivery_contract",
+          "contract_version": 1,
+          "cost_baseline": "01a2bbb3-4567-7de8-aecd-10f9d61191f4",
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "note": "Architecture Board approves the delivery contract 01a2bdd2-ff8d-7d06-859c-d35fb3459b3f for ARCH-BIZ under the published standing delegation 01a2757e-5905-778d-bf46-25155d50a106: it supersedes the draft 01a2bdce-11e5-795c-954e-9cd8923dec1f that carried no approval; the contract declares the architecture.* enacting actions, the T0 delivery commitments and the compliance method.",
+          "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+          "project_key": "ARCH-BIZ",
+          "scenario_receipt": "docs/evidence/rework/ARCH-BIZ/scenario-runs.json",
+          "scenarios": [
+            "ARCHBIZ.1",
+            "ARCHBIZ.2",
+            "ARCHBIZ.3",
+            "ARCHBIZ.4"
+          ],
+          "schedule_baseline": "01a2bbb3-2216-7086-b11d-a9407d33d2a3",
+          "scope_baseline": "01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a",
+          "supersedes_id": "01a2bdce-11e5-795c-954e-9cd8923dec1f"
+        },
+        "subject_id": "01a2bdd2-ff8d-7d06-859c-d35fb3459b3f",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-28T18:04:14.682936Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-28T18:00:01.692462Z",
+      "decisions": [
+        {
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "approver_name": "conveyor-approver",
+          "created_at": "2026-12-28T18:00:01.692462+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2bdcf-3122-75b9-879f-123f07eab4d5",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2bdcf-30ed-7617-aebc-db19fd78ed1f",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/ARCH-PRINCIPLES.toml",
+          "charter_asset_id": "01a2bbb7-c28a-7424-8506-02f34b1adbff",
+          "charter_gate": "01a2bbb7-c3a5-7f68-8047-374f7adbca5f",
+          "contract_id": "01a2bdcf-21a3-783b-9ab5-6234bb79332d",
+          "contract_kind": "delivery_contract",
+          "contract_version": 1,
+          "cost_baseline": "01a2bbb8-2512-7cf4-a91c-627c2bb6b697",
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "note": "Architecture Board approves the delivery contract 01a2bdcf-21a3-783b-9ab5-6234bb79332d for ARCH-PRINCIPLES under the published standing delegation 01a2757e-5905-778d-bf46-25155d50a106: the contract declares the architecture.* enacting actions, the T0 delivery commitments and the compliance method, and the project's charter and scope/schedule/cost baselines are approved.",
+          "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+          "project_key": "ARCH-PRINCIPLES",
+          "scenario_receipt": "docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json",
+          "scenarios": [
+            "ARCHPRINCIPLES.1",
+            "ARCHPRINCIPLES.2",
+            "ARCHPRINCIPLES.3",
+            "ARCHPRINCIPLES.4"
+          ],
+          "schedule_baseline": "01a2bbb8-100b-7bf0-a9d0-9c427a59b3cf",
+          "scope_baseline": "01a2bbb7-fc26-7930-a601-bf5c3e547851"
+        },
+        "subject_id": "01a2bdcf-21a3-783b-9ab5-6234bb79332d",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-28T18:00:01.692462Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-28T17:59:42.176338Z",
+      "decisions": [
+        {
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "approver_name": "conveyor-approver",
+          "created_at": "2026-12-28T17:59:42.176338+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2bdce-e4e8-7f69-aab7-f64e1a6b8621",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2bdce-e4ac-77cd-b6d3-e533754150fb",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/ARCH-MODEL.toml",
+          "charter_asset_id": "01a2bbb5-b11d-7c4f-b062-f7bb9ec28667",
+          "charter_gate": "01a2bbb5-b233-71f4-9c2a-7edf9caa4ac6",
+          "contract_id": "01a2bdce-d5a1-78f8-9833-0d2bd545c344",
+          "contract_kind": "delivery_contract",
+          "contract_version": 1,
+          "cost_baseline": "01a2bbb6-1051-7ef1-84ae-46d1d2779f4e",
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "note": "Architecture Board approves the delivery contract 01a2bdce-d5a1-78f8-9833-0d2bd545c344 for ARCH-MODEL under the published standing delegation 01a2757e-5905-778d-bf46-25155d50a106: the contract declares the architecture.* enacting actions, the T0 delivery commitments and the compliance method, and the project's charter and scope/schedule/cost baselines are approved.",
+          "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+          "project_key": "ARCH-MODEL",
+          "scenario_receipt": "docs/evidence/rework/ARCH-MODEL/scenario-runs.json",
+          "scenarios": [
+            "ARCHMODEL.1",
+            "ARCHMODEL.2",
+            "ARCHMODEL.3",
+            "ARCHMODEL.4",
+            "ARCHMODEL.5",
+            "ARCHMODEL.6"
+          ],
+          "schedule_baseline": "01a2bbb5-fc48-796c-8353-45a651b88e70",
+          "scope_baseline": "01a2bbb5-e770-776e-acc0-33ba7eff8c23"
+        },
+        "subject_id": "01a2bdce-d5a1-78f8-9833-0d2bd545c344",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-28T17:59:42.176338Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-28T17:59:21.654242Z",
+      "decisions": [
+        {
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "approver_name": "conveyor-approver",
+          "created_at": "2026-12-28T17:59:21.654242+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2bdce-94c2-7121-8dbe-a8e84ca2bbae",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2bdce-948c-74ac-b72a-ee6975a8f48f",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/ARCH-DATA.toml",
+          "charter_asset_id": "01a2bbb4-cb86-7d8a-b0c0-78854340dc06",
+          "charter_gate": "01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97",
+          "contract_id": "01a2bdce-8687-7886-86ef-08d6220d688d",
+          "contract_kind": "delivery_contract",
+          "contract_version": 1,
+          "cost_baseline": "01a2bbb5-388a-7802-b4f5-0a801d5c84bd",
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "note": "Architecture Board approves the delivery contract 01a2bdce-8687-7886-86ef-08d6220d688d for ARCH-DATA under the published standing delegation 01a2757e-5905-778d-bf46-25155d50a106: the contract declares the architecture.* enacting actions, the T0 delivery commitments and the compliance method, and the project's charter and scope/schedule/cost baselines are approved.",
+          "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+          "project_key": "ARCH-DATA",
+          "scenario_receipt": "docs/evidence/rework/ARCH-DATA/scenario-runs.json",
+          "scenarios": [
+            "ARCHDATA.1",
+            "ARCHDATA.2",
+            "ARCHDATA.3",
+            "ARCHDATA.4",
+            "ARCHDATA.5"
+          ],
+          "schedule_baseline": "01a2bbb5-24e4-764a-a875-81902e24433f",
+          "scope_baseline": "01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2"
+        },
+        "subject_id": "01a2bdce-8687-7886-86ef-08d6220d688d",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-28T17:59:21.654242Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-28T08:15:52.052094Z",
+      "decisions": [
+        {
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "approver_name": "conveyor-approver",
+          "created_at": "2026-12-28T08:15:52.052094+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2bbb8-6095-71be-acde-bac634efd90a",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2bbb8-6054-79c0-8545-9340ab2092fe",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/ARCH-PRINCIPLES.toml",
+          "charter_asset_id": "01a2bbb7-c28a-7424-8506-02f34b1adbff",
+          "charter_gate": "01a2bbb7-c3a5-7f68-8047-374f7adbca5f",
+          "contract_id": "01a2b65a-cf52-71c9-8c50-31e84489f43a",
+          "contract_kind": "statement_of_architecture_work",
+          "contract_version": 1,
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "note": "Architecture Board approves the ARCH-PRINCIPLES statement_of_architecture_work draft 01a2b65a-cf52-71c9-8c50-31e84489f43a (phase preliminary) under the published standing delegation 01a2757e-5905-778d-bf46-25155d50a106, on the chartered project with its approved scope baseline and passing acceptance receipt.",
+          "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+          "project_key": "ARCH-PRINCIPLES",
+          "scenario_receipt": "docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json",
+          "scenarios": [
+            "ARCHPRINCIPLES.1",
+            "ARCHPRINCIPLES.2",
+            "ARCHPRINCIPLES.3",
+            "ARCHPRINCIPLES.4"
+          ],
+          "scope_baseline": "01a2bbb7-fc26-7930-a601-bf5c3e547851"
+        },
+        "subject_id": "01a2b65a-cf52-71c9-8c50-31e84489f43a",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-28T08:15:52.052094Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-28T08:14:31.587427Z",
+      "decisions": [
+        {
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "approver_name": "conveyor-approver",
+          "created_at": "2026-12-28T08:14:31.587427+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2bbb7-262d-7d25-9cb6-81b3f1ae125e",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2bbb7-25f7-7709-913d-89d217d4bd50",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/ARCH-PRELIM.toml",
+          "charter_asset_id": "01a2bbb6-8bf9-78ee-9164-062582658c78",
+          "charter_gate": "01a2bbb6-8d08-7357-b646-b3a65732c16d",
+          "contract_id": "01a2b65a-bcfe-75d6-95a9-64e409ee9872",
+          "contract_kind": "statement_of_architecture_work",
+          "contract_version": 1,
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "live_contracts": [
+            "01a2ab51-3d24-73b6-9fc9-53b2367a08f4",
+            "01a2ab51-01d4-7076-9b2f-655f40470ccb",
+            "01a2b151-c138-75b7-8c96-fa0fee57ac8e",
+            "01a2b151-f44d-7651-89b1-40d4f87680e6"
+          ],
+          "note": "Architecture Board approves the ARCH-PRELIM statement_of_architecture_work draft 01a2b65a-bcfe-75d6-95a9-64e409ee9872 (phase preliminary) under the published standing delegation 01a2757e-5905-778d-bf46-25155d50a106, on the chartered project with its approved scope baseline and passing acceptance receipt.",
+          "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+          "project_key": "ARCH-PRELIM",
+          "scenario_receipt": "docs/evidence/rework/ARCH-PRELIM/scenario-runs.json",
+          "scenarios": [
+            "ARCHPRELIM.1",
+            "ARCHPRELIM.2",
+            "ARCHPRELIM.3",
+            "ARCHPRELIM.4"
+          ],
+          "scope_baseline": "01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd"
+        },
+        "subject_id": "01a2b65a-bcfe-75d6-95a9-64e409ee9872",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-28T08:14:31.587427Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-28T08:13:30.646729Z",
+      "decisions": [
+        {
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "approver_name": "conveyor-approver",
+          "created_at": "2026-12-28T08:13:30.646729+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2bbb6-3821-78ad-8826-55b1d1996c79",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2bbb6-37e8-7cfa-bfb5-6d5e4ebe71e4",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/ARCH-MODEL.toml",
+          "charter_asset_id": "01a2bbb5-b11d-7c4f-b062-f7bb9ec28667",
+          "charter_gate": "01a2bbb5-b233-71f4-9c2a-7edf9caa4ac6",
+          "contract_id": "01a2b65a-a979-74f9-9901-3c96b2186b61",
+          "contract_kind": "statement_of_architecture_work",
+          "contract_version": 1,
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "note": "Architecture Board approves the ARCH-MODEL statement_of_architecture_work draft 01a2b65a-a979-74f9-9901-3c96b2186b61 (phase a) under the published standing delegation 01a2757e-5905-778d-bf46-25155d50a106, on the chartered project with its approved scope baseline and passing acceptance receipt.",
+          "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+          "project_key": "ARCH-MODEL",
+          "scenario_receipt": "docs/evidence/rework/ARCH-MODEL/scenario-runs.json",
+          "scenarios": [
+            "ARCHMODEL.1",
+            "ARCHMODEL.2",
+            "ARCHMODEL.3",
+            "ARCHMODEL.4",
+            "ARCHMODEL.5",
+            "ARCHMODEL.6"
+          ],
+          "scope_baseline": "01a2bbb5-e770-776e-acc0-33ba7eff8c23"
+        },
+        "subject_id": "01a2b65a-a979-74f9-9901-3c96b2186b61",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-28T08:13:30.646729Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-28T08:12:36.124663Z",
+      "decisions": [
+        {
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "approver_name": "conveyor-approver",
+          "created_at": "2026-12-28T08:12:36.124663+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2bbb5-632a-7706-bd4d-38f5d1ca68af",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2bbb5-62ef-76fa-9c73-b0af0b68b6ad",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/ARCH-DATA.toml",
+          "charter_asset_id": "01a2bbb4-cb86-7d8a-b0c0-78854340dc06",
+          "charter_gate": "01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97",
+          "contract_id": "01a2b65a-92f6-77ab-ab49-c9a7f39eaacb",
+          "contract_kind": "statement_of_architecture_work",
+          "contract_version": 1,
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "note": "Architecture Board approves the ARCH-DATA statement_of_architecture_work draft 01a2b65a-92f6-77ab-ab49-c9a7f39eaacb (phase c) under the published standing delegation 01a2757e-5905-778d-bf46-25155d50a106, on the chartered project with its approved scope baseline and passing acceptance receipt.",
+          "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+          "project_key": "ARCH-DATA",
+          "scenario_receipt": "docs/evidence/rework/ARCH-DATA/scenario-runs.json",
+          "scenarios": [
+            "ARCHDATA.1",
+            "ARCHDATA.2",
+            "ARCHDATA.3",
+            "ARCHDATA.4",
+            "ARCHDATA.5"
+          ],
+          "scope_baseline": "01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2"
+        },
+        "subject_id": "01a2b65a-92f6-77ab-ab49-c9a7f39eaacb",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-28T08:12:36.124663Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-28T08:10:36.354182Z",
+      "decisions": [
+        {
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "approver_name": "conveyor-approver",
+          "created_at": "2026-12-28T08:10:36.354182+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2bbb3-8f49-7c78-be98-162e9a12f3fc",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2bbb3-8f14-70f2-8667-684ef93cedc8",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/ARCH-BIZ.toml",
+          "charter_asset_id": "01a2bbb2-a707-7947-bf35-5502973ef2c1",
+          "charter_gate": "01a2bbb2-a811-7ca0-8ae4-04b502daa8ba",
+          "contract_id": "01a2b65a-76f8-77e2-9f3b-baf83ce988de",
+          "contract_kind": "statement_of_architecture_work",
+          "contract_version": 1,
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "note": "Architecture Board approves the ARCH-BIZ statement_of_architecture_work draft 01a2b65a-76f8-77e2-9f3b-baf83ce988de (phase b) under the published standing delegation 01a2757e-5905-778d-bf46-25155d50a106, on the chartered project with its approved scope baseline and passing acceptance receipt.",
+          "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+          "project_key": "ARCH-BIZ",
+          "scenario_receipt": "docs/evidence/rework/ARCH-BIZ/scenario-runs.json",
+          "scenarios": [
+            "ARCHBIZ.1",
+            "ARCHBIZ.2",
+            "ARCHBIZ.3",
+            "ARCHBIZ.4"
+          ],
+          "scope_baseline": "01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a"
+        },
+        "subject_id": "01a2b65a-76f8-77e2-9f3b-baf83ce988de",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-28T08:10:36.354182Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-26T21:34:41.678199Z",
+      "decisions": [
+        {
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "approver_name": "FR Test",
+          "created_at": "2026-12-26T21:34:41.678199+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2b447-01c5-781c-8a1e-d784557f174e",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b447-0191-79e9-a20d-cc15197420d1",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+          "package": "docs/evidence/architecture-buildout/live-acts-prepared-2026-12-23/ADM-B-GAP-04-conveyor-strategy-board-decide-model.json",
+          "project": "CONVEYOR-STRATEGY",
+          "revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+          "title": "CONVEYOR-STRATEGY — DRAFT Phase B business architecture (Business layer + Strategy reference slice)"
+        },
+        "subject_id": "01a2ab48-538a-7352-9853-81191838d917",
+        "subject_kind": "model"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-26T21:34:41.678199Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-26T08:22:42.035673Z",
+      "decisions": [
+        {
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "approver_name": "FR Test",
+          "created_at": "2026-12-26T08:22:42.035673+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2b171-ea04-7fa0-87bb-a410b3837e4c",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b171-e9cc-7998-b015-c817a29cbc9f",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "gap": "ADM-P-GAP-06",
+          "note": "tailored profile adds the e/f/g/h mandatory requirement sets from the seeded standard; replaces adopted conveyor-software-delivery v3 for future gates (get_adopted_profile_tx orders adopted_at DESC)",
+          "phase_set": [
+            "preliminary",
+            "a",
+            "b",
+            "c",
+            "d",
+            "e",
+            "f",
+            "g",
+            "h"
+          ],
+          "profile_key": "conveyor-software-delivery-v4"
+        },
+        "subject_id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+        "subject_kind": "adm_profile"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-26T08:22:42.035673Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-26T07:53:17.022027Z",
+      "decisions": [
+        {
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "approver_name": "FR Test",
+          "created_at": "2026-12-26T07:53:17.022027+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2b156-fb71-7769-b524-e315e12842ed",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b156-fb34-7a94-a012-1c29b2db2088",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "contract_id": "01a2b156-f3a0-7006-8613-cb590e8b17db",
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "kind": "statement_of_architecture_work",
+          "phase_code": "a",
+          "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+          "refactor_issue": 3312
+        },
+        "subject_id": "01a2b156-f3a0-7006-8613-cb590e8b17db",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-26T07:53:17.022027Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-26T07:52:22.886543Z",
+      "decisions": [
+        {
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "approver_name": "FR Test",
+          "created_at": "2026-12-26T07:52:22.886543+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2b156-27ed-7895-903d-768c6ade15cd",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b156-27ba-7e15-8bb4-079e01d9f2fb",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "contract_id": "01a2b156-1ff0-777c-8246-76de6109fe29",
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "kind": "statement_of_intent",
+          "phase_code": "a",
+          "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+          "refactor_issue": 3311
+        },
+        "subject_id": "01a2b156-1ff0-777c-8246-76de6109fe29",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-26T07:52:22.886543Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-26T07:51:53.353711Z",
+      "decisions": [
+        {
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "approver_name": "FR Test",
+          "created_at": "2026-12-26T07:51:53.353711+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2b155-b48a-7744-b3fe-f3345898d6fd",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b155-b455-7521-a20d-74c784641072",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "contract_id": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "kind": "delivery_contract",
+          "package": "docs/evidence/architecture-buildout/live-acts-prepared-2026-12-23",
+          "phase_code": "f",
+          "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+          "refactor_issue": 3315
+        },
+        "subject_id": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-26T07:51:53.353711Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-26T07:47:51.053558Z",
+      "decisions": [
+        {
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "approver_name": "FR Test",
+          "created_at": "2026-12-26T07:47:51.053558+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2b152-0226-7153-9d72-213004768af3",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b152-01f1-70e6-8c53-2c4032023e14",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "contract_id": "01a2b151-f44d-7651-89b1-40d4f87680e6",
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "gap": "ADM-G-GAP-05",
+          "kind": "statement_of_intent",
+          "phase_code": "g",
+          "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e"
+        },
+        "subject_id": "01a2b151-f44d-7651-89b1-40d4f87680e6",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-26T07:47:51.053558Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-26T07:47:37.914330Z",
+      "decisions": [
+        {
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "approver_name": "FR Test",
+          "created_at": "2026-12-26T07:47:37.91433+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2b151-cec1-7654-a337-970749aa3db3",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2b151-ce88-7987-b7f9-120a99927ae0",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "contract_id": "01a2b151-c138-75b7-8c96-fa0fee57ac8e",
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "gap": "ADM-F-GAP-04",
+          "kind": "delivery_contract",
+          "phase_code": "f",
+          "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e"
+        },
+        "subject_id": "01a2b151-c138-75b7-8c96-fa0fee57ac8e",
+        "subject_kind": "contract"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-26T07:47:37.914330Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-25T08:59:03.411786Z",
+      "decisions": [
+        {
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "approver_name": "FR Test",
+          "created_at": "2026-12-25T08:59:03.411786+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2ac6c-d73c-740e-9a50-4faf80a64dc4",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2ac6c-d702-75db-8211-7fa848242a57",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "content_hash": "f2eb045224e4599e543c808445c9c84f9bea9f7590d5b8b05f52f51c18883031",
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "model_id": "01a2ab51-d8f7-7e13-b522-4c76cce01a3c",
+          "revision_id": "01a2ab55-6e04-7a33-9b6e-9338e00c96de"
+        },
+        "subject_id": "01a2ab51-d8f7-7e13-b522-4c76cce01a3c",
+        "subject_kind": "model"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-25T08:59:03.411786Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-25T08:59:01.388348Z",
+      "decisions": [
+        {
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "approver_name": "FR Test",
+          "created_at": "2026-12-25T08:59:01.388348+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2ac6c-cf67-7f24-bda3-428e21d2ff37",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2ac6c-cf2e-7e42-acd8-1e58d63f0100",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "content_hash": "2bceed08d38296c53c455c6c8a67d997298763c6a242e79996098fc2e73f4308",
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+          "model_id": "01a2ab51-cb22-77fb-acf9-c52f017375ac",
+          "revision_id": "01a2ac6a-b5f5-77ed-9655-565bef4e873d"
+        },
+        "subject_id": "01a2ab51-cb22-77fb-acf9-c52f017375ac",
+        "subject_kind": "model"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-25T08:59:01.388348Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-25T08:58:54.337471Z",
+      "decisions": [
+        {
+          "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "approver_name": "FR Test",
+          "created_at": "2026-12-25T08:58:54.337471+00:00",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "id": "01a2ac6c-b392-74f1-b98f-2227c8d5d441",
+          "note": ""
+        }
+      ],
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2ac6c-b35e-7104-95d7-ca5d0ac91fce",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+        },
+        "subject_id": "01a2ac6c-9272-714d-8e8b-49b97dd226cc",
+        "subject_kind": "artifact"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_decisions": 1,
+      "status": "approved",
+      "updated_at": "2026-12-25T08:58:54.337471Z",
+      "version": 1
+    }
+  ],
+  "bodies": {
+    "by_status": {
+      "active": 3
+    },
+    "incomplete": [
+      "01a210c8-579b-7808-bc32-aef8899b0b7a"
+    ],
+    "items": [
+      {
+        "charter": "The board governs the conveyor programme's architecture. It adopts the principles catalogue and the tailored ADM profile, approves architecture contracts, and accepts or rejects waivers. It cannot approve a gate it requested and cannot waive a deviation it owns. It meets at each tranche review and on a contract request. Quorum: the chair. Every decision is recorded with the evidence it was taken on.",
+        "commissioning_authority": "The programme owner (the sponsor and decision-maker; P0's governance row)",
+        "decision_limits": {
+          "approves": [
+            "principles_catalog",
+            "adm_profile",
+            "architecture_contract",
+            "architecture_waiver"
+          ],
+          "cannot": [
+            "approve a gate it requested",
+            "waive a deviation it owns"
+          ],
+          "quorum": "the chair"
+        },
+        "id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "key": "conveyor-architecture-board",
+        "kind": "architecture_board",
+        "meeting_type_key": null,
+        "members": {
+          "chair": "programme owner",
+          "note": "positions, not persons; the programme architect position is held by the maintainer sessions under the owner's authority",
+          "positions": [
+            "programme architect",
+            "domain architect",
+            "delivery lead"
+          ]
+        },
+        "name": "Conveyor Architecture Board",
+        "status": "active",
+        "version": 2
+      },
+      {
+        "charter": "Decides the T19F live-gate subject in a sitting.",
+        "commissioning_authority": "",
+        "decision_limits": {},
+        "id": "01a210c8-579b-7808-bc32-aef8899b0b7a",
+        "key": "t19f-live-gate-board",
+        "kind": "architecture_board",
+        "meeting_type_key": "t19f_live_gate_forum",
+        "members": [],
+        "name": "T19F live-gate board",
+        "status": "active",
+        "version": 2
+      },
+      {
+        "charter": "The Design Board receives the Architecture Board's approved change, developed into a solution architecture and submitted before implementation. It reviews a Request for Architecture Work (the business request with its Lean Canvas) and owns solution design and delivery commitments on the delivery_contract.",
+        "commissioning_authority": "the programme owner (the sponsor and decision-maker; the owner adopted the governance baseline P-BA-06 on 2026-12-19 and commissioned the Design Board through the governed path, 2026-12-29)",
+        "decision_limits": {
+          "from_handoff": [
+            "review a Request for Architecture Work (contract kind request_for_architecture) with its Lean Canvas",
+            "own solution design and delivery commitments on the delivery_contract",
+            "receive the Architecture Board's approved change, developed into a solution architecture, before implementation"
+          ],
+          "quorum": "not set by the adopted §2 hand-off",
+          "sitting_rules": "not set by the adopted §2 hand-off"
+        },
+        "id": "01a2c1cb-3132-7949-aac4-8533df2058cc",
+        "key": "conveyor-design-board",
+        "kind": "design_board",
+        "meeting_type_key": "conveyor-design-board",
+        "members": [
+          {
+            "person": null,
+            "position": "programme architect",
+            "seat": "programme-architect"
+          },
+          {
+            "person": null,
+            "position": "solution architect",
+            "seat": "solution-architect"
+          },
+          {
+            "person": null,
+            "position": "delivery lead",
+            "seat": "delivery-lead"
+          }
+        ],
+        "name": "Design Board",
+        "status": "active",
+        "version": 2
+      }
+    ],
+    "total": 3
+  },
+  "commitments": {
+    "due_soon": 15,
+    "items": [
+      {
+        "due_on": "2026-11-25",
+        "kind": "meeting",
+        "status": "overdue",
+        "subject_id": "01a210c8-94ee-73ba-9147-88f2b4729ae0",
+        "subject_kind": "meeting",
+        "title": "T19F live-gate board sitting (t19f_live_gate_forum)"
+      },
+      {
+        "due_on": "2026-12-12",
+        "kind": "risk_review",
+        "status": "overdue",
+        "subject_id": "01a22d2a-37e4-78e8-a997-c11677dd13c8",
+        "subject_kind": "risk",
+        "title": "T12-R1 A blocker unmerged stops the harness compiling"
+      },
+      {
+        "due_on": "2026-12-12",
+        "kind": "risk_review",
+        "status": "overdue",
+        "subject_id": "01a22d2a-4481-7928-96d4-41a9e9818b4e",
+        "subject_kind": "risk",
+        "title": "T12-R2 The audit primitive is mistaken for coverage"
+      },
+      {
+        "due_on": "2026-12-31",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a2275c-e500-7d69-8f0c-9706aeca454a",
+        "subject_kind": "risk",
+        "title": "Usage evidence is incomplete, so a used operation could be dropped"
+      },
+      {
+        "due_on": "2026-12-31",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a227cc-8857-70be-ba35-d1ec90ae7565",
+        "subject_kind": "risk",
+        "title": "GEMBA-R1 Primacy is not decided; apps/web remains normative"
+      },
+      {
+        "due_on": "2026-12-31",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a227cc-8e47-7145-93c2-3d8ec3b488d7",
+        "subject_kind": "risk",
+        "title": "GEMBA-R2 The game host could leak an operator surface"
+      },
+      {
+        "due_on": "2027-01-15",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a22c6f-61a1-7535-ad4a-193aa70ce875",
+        "subject_kind": "risk",
+        "title": "T15-R1 OpenAPI 3.1 fidelity"
+      },
+      {
+        "due_on": "2027-01-15",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a22c6f-6d80-792c-b0ae-4f14c5327d8b",
+        "subject_kind": "risk",
+        "title": "T15-R2 A binding could widen the ceiling"
+      },
+      {
+        "due_on": "2027-01-15",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a22c6f-795e-746a-b03f-9e2c3da54556",
+        "subject_kind": "risk",
+        "title": "T15-R3 The tool-as-action namespace could leak"
+      },
+      {
+        "due_on": "2027-01-15",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a22c6f-8550-7825-8235-9ae66caab372",
+        "subject_kind": "risk",
+        "title": "T15-R4 MCP discovery could widen the bound subset"
+      },
+      {
+        "due_on": "2027-01-15",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a22c6f-911b-75c7-955a-ff569deea7ea",
+        "subject_kind": "risk",
+        "title": "T15-R5 A credential could reach the call ledger"
+      },
+      {
+        "due_on": "2027-01-15",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a22c6f-9d01-7132-a339-10ac71e42741",
+        "subject_kind": "risk",
+        "title": "T15-R6 The publication gate could be unconfigurable"
+      },
+      {
+        "due_on": "2027-01-15",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a2c08d-32ed-7cd9-96a1-41520eaf7d44",
+        "subject_kind": "risk",
+        "title": "ARCH-BIZ-R1 ARCH-BIZ T0 delivery risk: the WBS work packages wait on the merged PR and the closure gate on tranche 0 authorisation"
+      },
+      {
+        "due_on": "2027-01-15",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a2c08d-589f-7031-8383-e328202137a9",
+        "subject_kind": "risk",
+        "title": "ARCH-DATA-R1 ARCH-DATA T0 delivery risk: the WBS work packages wait on the merged PR and the closure gate on tranche 0 authorisation"
+      },
+      {
+        "due_on": "2027-01-15",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a2c08d-7cea-74a6-97fd-41cfd3ad2fd4",
+        "subject_kind": "risk",
+        "title": "ARCH-MODEL-R1 ARCH-MODEL T0 delivery risk: the WBS work packages wait on the merged PR and the closure gate on tranche 0 authorisation"
+      },
+      {
+        "due_on": "2027-01-15",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a2c08d-a209-7ebf-8dc7-a5aa3feef4bf",
+        "subject_kind": "risk",
+        "title": "ARCH-PRELIM-R1 ARCH-PRELIM T0 delivery risk: the WBS work packages wait on the merged PR and the closure gate on tranche 0 authorisation"
+      },
+      {
+        "due_on": "2027-01-15",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a2c08d-c7bc-7654-b969-c02fcba454f1",
+        "subject_kind": "risk",
+        "title": "ARCH-PRINCIPLES-R1 ARCH-PRINCIPLES T0 delivery risk: the WBS work packages wait on the merged PR and the closure gate on tranche 0 authorisation"
+      },
+      {
+        "due_on": "2027-01-15",
+        "kind": "risk_review",
+        "status": "due_soon",
+        "subject_id": "01a2c14e-b2b7-7699-ac2c-b3b1dffe7512",
+        "subject_kind": "risk",
+        "title": "T0-R1 T0 closure risk: the closure gate needs the live record complete (WBS acceptance, baselines, registers) before projects.close"
+      },
+      {
+        "due_on": "2027-01-31",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22220-5b1a-76e8-961c-9af58f47756b",
+        "subject_kind": "risk",
+        "title": "R-S04-01 A projection reads a second source and the four surfaces drift apart"
+      },
+      {
+        "due_on": "2027-01-31",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22220-624e-723c-a4be-4bdeca90e3cb",
+        "subject_kind": "risk",
+        "title": "R-S04-02 An approved imported action is executable by a tenant that should not see it"
+      },
+      {
+        "due_on": "2027-01-31",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2239f-ae8b-7a31-8a3a-8dea7acaaeae",
+        "subject_kind": "risk",
+        "title": "T14-R2 scientific_processor could be left scaled up or scaled without a receipt, consuming scarce host compute"
+      },
+      {
+        "due_on": "2027-01-31",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22400-bd91-757b-bba6-b6d79600758a",
+        "subject_kind": "risk",
+        "title": "T16-R2 The earlier close predates the tranche-4 authorisation, so the tranche-4 review may not accept the reconstructed record"
+      },
+      {
+        "due_on": "2027-01-31",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22410-0a1a-7a68-8e2a-ac2c7d99de65",
+        "subject_kind": "risk",
+        "title": "T4-R2 The acceptance run cannot reach the charter transport, so the governance gate fails at its first check"
+      },
+      {
+        "due_on": "2027-02-28",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b5a-bdb6-7976-b527-3716523fdac9",
+        "subject_kind": "risk",
+        "title": "S12-R1 A screen loses a state and still passes its suite"
+      },
+      {
+        "due_on": "2027-02-28",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b5a-c96d-7691-9b6e-4ff9662d7bb7",
+        "subject_kind": "risk",
+        "title": "S12-R2 A screen becomes a second store"
+      },
+      {
+        "due_on": "2027-02-28",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b5a-d5a2-79d6-aeeb-80182c89fc27",
+        "subject_kind": "risk",
+        "title": "S12-R3 A mocked suite green-lights a broken screen"
+      },
+      {
+        "due_on": "2027-02-28",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b67-535c-734c-940f-1c414aceceac",
+        "subject_kind": "risk",
+        "title": "T5-R1 A measurement names an instrument that has since changed"
+      },
+      {
+        "due_on": "2027-02-28",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b67-5fb1-7554-add4-ecafbdb955ef",
+        "subject_kind": "risk",
+        "title": "T5-R2 A systemic kata runs inside the tenant it coaches"
+      },
+      {
+        "due_on": "2027-02-28",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b67-6c10-7579-8453-b316a0730c25",
+        "subject_kind": "risk",
+        "title": "T5-R3 A schema drift is patched without an instrument"
+      },
+      {
+        "due_on": "2027-03-31",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2ae6b-f22b-7e3e-8b49-98a7aa2ce70b",
+        "subject_kind": "risk",
+        "title": "Project-level risks are tracked in the programme risk register (T1)"
+      },
+      {
+        "due_on": "2027-03-31",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2ae6c-0c4e-7bbe-b687-d7dd522d6e30",
+        "subject_kind": "risk",
+        "title": "Project-level risks are tracked in the programme risk register (T2)"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a1ffa9-032a-7792-98c3-a85aa9bad193",
+        "subject_kind": "risk",
+        "title": "V2 acceptance (#88/T12) remains open"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a1ffa9-1b48-7f8b-974a-c8d8e5366922",
+        "subject_kind": "risk",
+        "title": "The six benefit baselines are placeholders"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a1ffa9-3907-7c8d-a6c0-819281d6c050",
+        "subject_kind": "risk",
+        "title": "Tranches 5 and 10-13 cannot deliver on proposed projects"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220b-de51-774d-b428-c63c0bfadb47",
+        "subject_kind": "risk",
+        "title": "R1 Scope vs capacity: 538 packages + 480 artefacts + 13 tranches"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220b-e5e0-7121-a2c8-b224aff26b32",
+        "subject_kind": "risk",
+        "title": "R2 Record theatre: sections resolve thinly, registers look operated but are not"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220b-ee48-7b1e-8920-fabdab24e70d",
+        "subject_kind": "risk",
+        "title": "R3 Instrument self-deception: a check passes by construction"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220b-f5b4-78d2-be28-aae0afeee31a",
+        "subject_kind": "risk",
+        "title": "R4 Live transport/pool: SSH forward, branch binary, one writer"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220b-fd0a-779a-be48-e7513ed5d093",
+        "subject_kind": "risk",
+        "title": "R5 Shared binary/target race"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220c-04a8-7dcf-a58d-cc105cda13ed",
+        "subject_kind": "risk",
+        "title": "R6 Register staleness: allocation from an old snapshot"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220c-0b68-785c-8c71-563213193ec7",
+        "subject_kind": "risk",
+        "title": "R7 Provenance residual: historical service decisions"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220c-1190-75d3-862f-793b7fe7fc92",
+        "subject_kind": "risk",
+        "title": "R8 Standard completeness: a tailored profile omits a clause"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220c-1894-7fa1-a983-4de09eeda375",
+        "subject_kind": "risk",
+        "title": "R9 Peers/shared main: overlapping files and pending SPEC edits"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220c-1f12-712f-a94c-79cf3c6e4192",
+        "subject_kind": "risk",
+        "title": "R10 v1 quality unknown: the verdict may find real work"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220c-25f5-77e7-bab5-584edbcc2572",
+        "subject_kind": "risk",
+        "title": "R11 Nullable project_id: a consumer returns zero rows silently"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220c-2ca2-746f-88bd-7b2f2783afde",
+        "subject_kind": "risk",
+        "title": "R12 Seed quality: wrong statuses or duplicate ADR ids"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220c-3381-7f4e-867e-b03ee3fb4491",
+        "subject_kind": "risk",
+        "title": "R13 Evidence theatre: the plan claims progress it cannot read back"
+      },
+      {
+        "due_on": "2027-06-02",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2220c-39cc-74cc-9900-6674aea3cca0",
+        "subject_kind": "risk",
+        "title": "R14 CI/agent budget: an agent burst or a probe run"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22211-0256-7b7c-9720-542a4a196b94",
+        "subject_kind": "risk",
+        "title": "R15 V2 acceptance (#88/T12) remains open"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22211-0a1c-76fe-a7c0-67f6cc9f4b6c",
+        "subject_kind": "risk",
+        "title": "R16 The six benefit baselines are placeholders"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22211-1272-7232-b2d2-cd852d65c43b",
+        "subject_kind": "risk",
+        "title": "R17 Tranches 5 and 10-13 cannot deliver on proposed projects"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2221c-a0d3-787e-b484-8d0b8231b14f",
+        "subject_kind": "risk",
+        "title": "R-T13-1 The T13 catalogue actions and published toolkits are unbuilt: eleven of the design's twelve catalogue actions and both toolkits are absent"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2221c-a426-7138-9a9e-0aa9ccc65fc7",
+        "subject_kind": "risk",
+        "title": "R-T13-2 Job-facing storage is unproven: no action calls JobStorage; the round trip is in-process and the prompt proof is a static compile"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2221c-a800-7903-84ad-ba5e1ce3a037",
+        "subject_kind": "risk",
+        "title": "R-T13-3 The governed call path's guards stop at the handler boundary: direct external invocation remains possible, and the spend budget and rate limits are unenforced"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2221c-b67f-774e-a2fa-4809d6cc636f",
+        "subject_kind": "risk",
+        "title": "R-T3-1 A closure without the record could recur: T3 was reopened from a vacuous closure that had no baseline, contract or review"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22225-9650-73c7-882f-c35eeeb5c1c4",
+        "subject_kind": "risk",
+        "title": "R-T13-01 The approved destructive execution path is not proved — only its refusal is"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22225-9f0c-759b-9c62-28c5dd705b4b",
+        "subject_kind": "risk",
+        "title": "R-T13-02 The storage round trip falls back to the in-memory store, so live MinIO stays unproved"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22225-a740-7e3b-9797-4d99b5d504d3",
+        "subject_kind": "risk",
+        "title": "R-T13-03 The destination URL is process-global, so a parallel runner would produce false refusals"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2222c-b1d8-76cd-a28c-9856521b74d6",
+        "subject_kind": "risk",
+        "title": "R-T3-01 A gate can still be self-approved if the approver identity is reused"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2222c-b941-7889-8a80-e6929fb45b82",
+        "subject_kind": "risk",
+        "title": "R-T3-02 An in-place baseline edit would erase the agreed scope"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2222c-c065-76a0-96d2-f166365da6f1",
+        "subject_kind": "risk",
+        "title": "R-T3-03 The rework could drift into new scope"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2222c-c74e-7e93-9ce7-9bd67ed9ce44",
+        "subject_kind": "risk",
+        "title": "R-T3-04 The retrospective record cannot replay each PM run"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2239f-9fc2-7385-a870-b8df1b8af0e6",
+        "subject_kind": "risk",
+        "title": "T14-R1 The 2026-11-24 snapshot carried no gate receipt, so the built status was unproven until the live gate ran"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+        "subject_kind": "risk",
+        "title": "S05-R1 The six gate properties have no recorded run, so the built claim is unproven"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+        "subject_kind": "risk",
+        "title": "S05-R2 The plan frontmatter says planned while the project meta says built"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a223ec-9369-7350-b644-5e766bb38ab3",
+        "subject_kind": "risk",
+        "title": "S07-R1 The plan §7 functional gate has no recorded run"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a223ec-9969-7b60-83b0-88592a3068e5",
+        "subject_kind": "risk",
+        "title": "S07-R2 The §5.6 relevance targets have no measured eval numbers"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a223ec-9ebd-7130-bbc2-8bc86c794fad",
+        "subject_kind": "risk",
+        "title": "S07-R3 Both GIN indexes are dead if the trigram operators are not LEAKPROOF"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+        "subject_kind": "risk",
+        "title": "S09-R1 The seven gate properties a to g have no recorded run, so the built claim is unproven"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+        "subject_kind": "risk",
+        "title": "S09-R2 The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+        "subject_kind": "risk",
+        "title": "S09-R3 The strata_rag path contract is unresolved: /query versus /api/query"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a223f8-3d15-71ed-a7c4-5d60995340cd",
+        "subject_kind": "risk",
+        "title": "T10-R-01 The tranche-4 exit review is absent, so the tranche is reconciled unauthorised"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a223f8-4331-742f-b991-91d7b51eecfa",
+        "subject_kind": "risk",
+        "title": "T10-R-02 No benefit can claim realization while no benefit transition has been measured"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22400-b7de-7046-bbca-b634544ecaee",
+        "subject_kind": "risk",
+        "title": "T16-R1 The live T16 gate is not re-executed, so acceptance rests on the built flag and the approved artefacts rather than a fresh run"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22404-ea59-7191-b5dc-ef8b574593e5",
+        "subject_kind": "risk",
+        "title": "T18-R1 The stale V2 coverage record cannot be regenerated before the tranche-4 review"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22404-f043-7edc-8da2-cfbf76625489",
+        "subject_kind": "risk",
+        "title": "T18-R2 Tools and the architecture destination remain honest gates with no destination spec"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+        "subject_kind": "risk",
+        "title": "T19-R1 The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+        "subject_kind": "risk",
+        "title": "T19-R2 A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22410-0457-7b08-8d10-fbfbc1663393",
+        "subject_kind": "risk",
+        "title": "T4-R1 No sha-bound green run of the coach gate exists, so T4's acceptance is unproven"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22417-1010-7b1e-9a4a-4e3ea3224e16",
+        "subject_kind": "risk",
+        "title": "T9-R1 The plan fragment and the measured status are never reconciled"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22417-14f5-709e-b687-6ab2839067dd",
+        "subject_kind": "risk",
+        "title": "T9-R2 The phase gate's refusal is declared but has no measured runtime run"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22778-20f4-720c-b25e-6dd03cc1047a",
+        "subject_kind": "risk",
+        "title": "The dated samples cannot be re-measured, so a later reader cannot reproduce the counts"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22778-2be7-7c27-a6ce-9da58de8f069",
+        "subject_kind": "risk",
+        "title": "A used id that no later slice builds would break S14's 100 % gate"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22778-355c-7cb8-bc17-575c24ee9635",
+        "subject_kind": "risk",
+        "title": "A surface dropped by decision may still receive live traffic after sign-off"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22792-5834-7772-b00b-8ff7e75f8530",
+        "subject_kind": "risk",
+        "title": "The live public window is narrower than the committed pack"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22792-5f01-7b7a-bb7a-badb0b693078",
+        "subject_kind": "risk",
+        "title": "The 2026-11-25 acceptance record is red on the mandatory artefact standard"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2279c-3ab3-7be0-b157-4457151f3127",
+        "subject_kind": "risk",
+        "title": "The definition set is red on the mandatory artefact standard at the 2026-11-25 record"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2279c-428f-739f-96aa-1c8b2d7e62b2",
+        "subject_kind": "risk",
+        "title": "Benefit realisation is unproven until a transition is exercised end to end"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a227a6-3773-7131-8bd7-a154d01db578",
+        "subject_kind": "risk",
+        "title": "The organisation spine ships before any tenant uses it"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a227a6-3e0b-73c1-8da4-e09d3fb2f2f0",
+        "subject_kind": "risk",
+        "title": "Gates that cannot fail"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a227a6-4488-7070-a42b-f8b73e509c7a",
+        "subject_kind": "risk",
+        "title": "The decision trail drifts back into prompts"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a227a6-4b0b-7b52-a677-f46ae7a76f31",
+        "subject_kind": "risk",
+        "title": "Meeting theatre after the 2026-11-22 ruling"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a227ad-8795-79cc-a4ea-48b52187bcfd",
+        "subject_kind": "risk",
+        "title": "R-PLATFORM-01 The platform's dependency on a single CI node is a single point of failure for every tranche"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a227ad-8ea3-7ab8-b295-943df6c82c54",
+        "subject_kind": "risk",
+        "title": "R-PLATFORM-02 The standby has not been promoted in a drill, so the recovery path is documented but unproven"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2282c-e601-75ec-acfd-4e7a8c180fef",
+        "subject_kind": "risk",
+        "title": "S06-R1 The seven gate properties have no recorded run, so the built claim is unproven"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2282c-f1e6-7caa-b0eb-734d5c7756e6",
+        "subject_kind": "risk",
+        "title": "S06-R2 Issue #4 leaves a shared decision boundary and the Telegram sender identity unresolved"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22836-8a11-7a6b-8f31-2df3f14f2ae2",
+        "subject_kind": "risk",
+        "title": "S08-R1 The Archi 5.10 XMI round-trip is manual, so interoperability is not continuously proven"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22836-95e3-7849-8ae4-06c35dc1dd13",
+        "subject_kind": "risk",
+        "title": "S08-R2 The profiles were derived from an empty RM dataset, so consumer fit is argued rather than measured live"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22841-b298-7b0d-b751-68ea456b2d54",
+        "subject_kind": "risk",
+        "title": "S17-R1 The conveyor arm is refused until S18, so the comparison the programme ultimately wants is not yet measurable"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22841-be49-7a5a-87a2-b93c7a398797",
+        "subject_kind": "risk",
+        "title": "S17-R2 The live sandbox proof depends on the compute-1 grading node and a digest-pinned image"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22849-cca5-7e81-bfc5-9dc0f433f634",
+        "subject_kind": "risk",
+        "title": "T17-R1 The dependency order is refused at the draft attempt, not at publish"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22849-d8e5-7b85-baa1-ef8fa5f1668e",
+        "subject_kind": "risk",
+        "title": "T17-R2 The live procedure/policy ingestion is T16's capability, not T17's"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22852-4452-711d-9a53-9953a698ace3",
+        "subject_kind": "risk",
+        "title": "T7-R1 The live cluster proof is deploy-bound and was not run on this box"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22852-5050-7ca7-8a94-ac5f529f0651",
+        "subject_kind": "risk",
+        "title": "T7-R2 The deployed image predates the dual-control and zero-write fixes"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22863-f44b-700d-b994-15210acf3230",
+        "subject_kind": "risk",
+        "title": "S06b-R1 The deployed agent-app task is S14's gate, so the consumer path is proven locally only"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22863-fb1a-74b9-a138-2a08ba09e569",
+        "subject_kind": "risk",
+        "title": "S06b-R2 Licence introspection is on the request path, so a licences outage refuses every machine call"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22868-71d5-7064-a730-566e901bd53e",
+        "subject_kind": "risk",
+        "title": "S10-R1 The model boundary is external, so a router outage stops every turn"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22868-78bb-747d-bf81-b776b8031766",
+        "subject_kind": "risk",
+        "title": "S10-R2 Exactly-once execution depends on the claim lease and the idempotency key together"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22868-80d1-7d0c-9392-9060ed10fdea",
+        "subject_kind": "risk",
+        "title": "S10-R3 A sealed proposal input depends on the tenant key being available at execution"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22868-8831-7566-90f9-f3d284c15904",
+        "subject_kind": "risk",
+        "title": "S10-R4 The AG-UI adapter's live consumer is not proven by the golden-frame suite"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2286d-7a39-7b7f-a6e7-39b22da02ff2",
+        "subject_kind": "risk",
+        "title": "S11-R1 The plan's §7 two-process gate is the live acceptance and is not executed by this pack"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2286d-8199-710c-b3d6-f499f683c3a3",
+        "subject_kind": "risk",
+        "title": "S11-R2 The procedure seed is zero by decision, so no default process or SOP exists"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2286d-8827-7113-860a-115e7357b117",
+        "subject_kind": "risk",
+        "title": "S11-R3 The executor-scoping seam is unresolved until S15"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22872-28e6-7c75-9e52-eb6e92969297",
+        "subject_kind": "risk",
+        "title": "T19F-R1 The live gate's approval lookup does not page, so a busy record can hide the sitting's row"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22872-3031-7394-8e59-ecd04920293a",
+        "subject_kind": "risk",
+        "title": "T19F-R2 The live gate depends on the record the transport reaches, not on a hermetic fixture"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
+        "subject_kind": "risk",
+        "title": "S06c-R1 The live one-live-run property depends on a partial index, because the existing unique index does not dedupe nulls"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
+        "subject_kind": "risk",
+        "title": "S06c-R2 The reaper must skip project executions, and its correctness depends on that predicate"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
+        "subject_kind": "risk",
+        "title": "S06c-R3 The `failed` state must never reach the wire, which makes the terminal check ordering load-bearing"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22911-de1c-7121-99c0-606e3b97dd5c",
+        "subject_kind": "risk",
+        "title": "S15-R1 Cross-source dedupe on prune can delete a document two cards share"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22911-e465-7299-9f7b-eed7b8137261",
+        "subject_kind": "risk",
+        "title": "S15-R2 Seven actions of step 5 are still open, so the surface the gate names is partly unbuilt"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22911-eb58-7de3-9e93-6252ad391e21",
+        "subject_kind": "risk",
+        "title": "S15-R3 Pack-bound retrieval and the run-transactional memory write are unproved"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22918-e230-7ca5-a325-53ed1604d3da",
+        "subject_kind": "risk",
+        "title": "S16-R1 The live-router rehearsal is pending, so the field-for-field claim is proved on a stub"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22918-e9bc-7ce1-ba59-11586f6b041a",
+        "subject_kind": "risk",
+        "title": "S16-R2 Capture shares the call's transaction, so a database failure can roll back the ledger row"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22918-f211-78f6-b69d-01363f1339cd",
+        "subject_kind": "risk",
+        "title": "S16-R3 Join keys carry no foreign keys, so an orphaned row is possible and only the report catches it"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2292f-553c-7fbc-a1fb-d907aa78c5b3",
+        "subject_kind": "risk",
+        "title": "S06d-R1 The close sweep's notification half can lose a closure notice"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2292f-5ceb-7b03-9e9a-713f8df5ea93",
+        "subject_kind": "risk",
+        "title": "S06d-R2 A webhook sender can replay a command when a business refusal is read as a server failure"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a2292f-64ec-75b0-93c2-5379d5e46701",
+        "subject_kind": "risk",
+        "title": "S06d-R3 Migration 0038 lifts FORCE RLS on membership for the service-identity backfill"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22938-85a4-75c6-a431-0217c4a6a434",
+        "subject_kind": "risk",
+        "title": "S13-R1 The reusable workflow catalogue is unshipped, so the call step's workflow limb has no catalogue path"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22938-8d03-72bf-8b6f-0ecce502751e",
+        "subject_kind": "risk",
+        "title": "S13-R2 The bus delivery proof is CI-only in this environment, so a local green cannot carry it"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22938-9380-7a49-bf8a-e440175919ee",
+        "subject_kind": "risk",
+        "title": "S13-R3 The laya request shape is unpinned until the first live call"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22941-1c45-7205-83e1-081fd4adc585",
+        "subject_kind": "risk",
+        "title": "S19-R1 S16's inference ledger is planned and not built, so cost derivation has no source at the snapshot"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22941-2273-70d5-8c45-b362fd34f4f7",
+        "subject_kind": "risk",
+        "title": "S19-R2 A silently substituted served model invalidates every comparison and reads as signal"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22941-35af-783d-97e9-4df72a1e0db0",
+        "subject_kind": "risk",
+        "title": "S19-R3 Without the tick finaliser a run stays running forever after its last case"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22941-4f76-7349-b6bb-a77ae3060cec",
+        "subject_kind": "risk",
+        "title": "S19-R4 Case text is untrusted input and reaches a rendered frame"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b24-91f6-7647-8b27-06d26d4c869d",
+        "subject_kind": "risk",
+        "title": "S18-R1 A run that is not comparable is averaged into the trend and reads as signal"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b24-a428-7851-a82a-6f8524d70504",
+        "subject_kind": "risk",
+        "title": "S18-R2 The improvement job becomes a second state machine and holds a run"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b24-b368-7394-95bf-1be1f469f887",
+        "subject_kind": "risk",
+        "title": "S18-R3 A small win is noise: two byte-identical baseline runs differ by four instances"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b24-c271-7210-b1ca-d793613807b0",
+        "subject_kind": "risk",
+        "title": "S18-R4 A run without a pinned subject version measures nothing comparable"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b2e-d75a-7335-87f6-6f14d5d26d83",
+        "subject_kind": "risk",
+        "title": "S20-R1 A split redrawn by score destroys the held-out signal"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b2e-e61a-7991-bb79-1d97620ac686",
+        "subject_kind": "risk",
+        "title": "S20-R2 The analyzer reads test transcripts and the round overfits the number it reports"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b2e-f3fd-7a77-82bc-3511fb611740",
+        "subject_kind": "risk",
+        "title": "S20-R3 A change smaller than the noise floor makes keep or revert a coin flip"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b2f-0323-7352-afb9-565a738ea474",
+        "subject_kind": "risk",
+        "title": "S20-R4 A maintained spend counter would drift from the rows it counts"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b3c-0257-767d-9bf0-102fa7541ade",
+        "subject_kind": "risk",
+        "title": "S21-R1 A second prompt path could quietly drift from the one compiler"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b3c-1172-7b90-8f9b-3294b54272c4",
+        "subject_kind": "risk",
+        "title": "S21-R2 The live wire proof is blocked on the estate's licensed caller"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b3c-2022-774d-8729-db09f58b6d62",
+        "subject_kind": "risk",
+        "title": "S21-R3 Tenant-authored recipes widen the authoring and audit surface"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b9c-4f89-70f0-96b6-f36ef13bfa22",
+        "subject_kind": "risk",
+        "title": "S14-R1 The R0–R7 cutover receipts were never committed and cannot be reconstructed"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22b9c-5b75-76f6-a41f-ccb012038b3e",
+        "subject_kind": "risk",
+        "title": "S14-R2 A hidden path could still reach a legacy system after the decommission is claimed"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22ba5-cf31-7b6d-b549-404e6c6c6636",
+        "subject_kind": "risk",
+        "title": "T6-R1 A gate could exist in code and still be bypassed by a hand merge"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22ba5-daf8-7138-b479-f98a79187be4",
+        "subject_kind": "risk",
+        "title": "T6-R2 The rollback behaviour is proved for one migration boundary only"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22bb1-b335-7baa-8596-cd8edf6feeec",
+        "subject_kind": "risk",
+        "title": "T8-R1 A lesson could be promoted without its references being truly independent"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22d2a-50bc-77e0-8cef-d4380481e4bf",
+        "subject_kind": "risk",
+        "title": "T12-R3 No conveyor-side budget refusal"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22d2a-5cb5-7a98-b750-c8eb24840aa1",
+        "subject_kind": "risk",
+        "title": "T12-R4 The live halves wait on the deployment slice"
+      },
+      {
+        "due_on": "2027-06-07",
+        "kind": "risk_review",
+        "status": "upcoming",
+        "subject_id": "01a22d2a-6962-7096-a41f-ff0b1c496656",
+        "subject_kind": "risk",
+        "title": "T12-R5 Benefit attribution degrades to prose"
+      },
+      {
+        "due_on": "2027-06-30",
+        "kind": "waiver_reassessment",
+        "status": "completed",
+        "subject_id": "01a2c1cb-9f46-7610-80d2-ddb4c49a081a",
+        "subject_kind": "review_calendar",
+        "title": "Accept the unmeasured Phase-G conformance of the M2 delivery contract for a defined period while the compliance-review coverage gap (G-07) is closed; exercise the waiver/PDCA cycle live (conveyor#3153 P3). [act]"
+      }
+    ],
+    "overdue": 3,
+    "total": 154,
+    "upcoming": 135
+  },
+  "exceptions": {
+    "active": 0,
+    "closed": 0,
+    "expired": 0,
+    "expiring": 0,
+    "items": [],
+    "open": 0,
+    "rejected": 0,
+    "total": 0
+  },
+  "generated_on": "2026-12-29",
+  "pending_approvals": [],
+  "policies": {
+    "current": 0,
+    "due_soon": 0,
+    "items": [
+      {
+        "id": "approval_policy:baseline",
+        "key": "baseline",
+        "kind": "approval_policy",
+        "meta": {},
+        "name": "baseline",
+        "review_due": false,
+        "status": "required",
+        "version": 1
+      },
+      {
+        "id": "approval_policy:change",
+        "key": "change",
+        "kind": "approval_policy",
+        "meta": {},
+        "name": "change",
+        "review_due": false,
+        "status": "required",
+        "version": 1
+      },
+      {
+        "id": "approval_policy:charter",
+        "key": "charter",
+        "kind": "approval_policy",
+        "meta": {},
+        "name": "charter",
+        "review_due": false,
+        "status": "required",
+        "version": 1
+      },
+      {
+        "id": "approval_policy:closure",
+        "key": "closure",
+        "kind": "approval_policy",
+        "meta": {},
+        "name": "closure",
+        "review_due": false,
+        "status": "required",
+        "version": 1
+      },
+      {
+        "id": "approval_policy:design",
+        "key": "design",
+        "kind": "approval_policy",
+        "meta": {},
+        "name": "design",
+        "review_due": false,
+        "status": "required",
+        "version": 1
+      },
+      {
+        "id": "approval_policy:development_projects.deploy_gate",
+        "key": "development_projects.deploy_gate",
+        "kind": "approval_policy",
+        "meta": {},
+        "name": "development_projects.deploy_gate",
+        "review_due": false,
+        "status": "required",
+        "version": 1
+      },
+      {
+        "id": "approval_policy:development_projects.merge_gate",
+        "key": "development_projects.merge_gate",
+        "kind": "approval_policy",
+        "meta": {},
+        "name": "development_projects.merge_gate",
+        "review_due": false,
+        "status": "required",
+        "version": 1
+      },
+      {
+        "id": "approval_policy:development_projects.review",
+        "key": "development_projects.review",
+        "kind": "approval_policy",
+        "meta": {},
+        "name": "development_projects.review",
+        "review_due": false,
+        "status": "required",
+        "version": 1
+      },
+      {
+        "id": "approval_policy:ops.mitigate",
+        "key": "ops.mitigate",
+        "kind": "approval_policy",
+        "meta": {},
+        "name": "ops.mitigate",
+        "review_due": false,
+        "status": "required",
+        "version": 1
+      },
+      {
+        "id": "approval_policy:ops.restart",
+        "key": "ops.restart",
+        "kind": "approval_policy",
+        "meta": {},
+        "name": "ops.restart",
+        "review_due": false,
+        "status": "required",
+        "version": 1
+      },
+      {
+        "id": "approval_policy:projects.close",
+        "key": "projects.close",
+        "kind": "approval_policy",
+        "meta": {},
+        "name": "projects.close",
+        "review_due": false,
+        "status": "required",
+        "version": 1
+      },
+      {
+        "id": "approval_policy:tasks.delete",
+        "key": "tasks.delete",
+        "kind": "approval_policy",
+        "meta": {},
+        "name": "tasks.delete",
+        "review_due": false,
+        "status": "required",
+        "version": 1
+      },
+      {
+        "id": "decision_policy:01a1f369-779a-7a87-ab67-0c8fb6caba48",
+        "key": "01a1f369-779a-7a87-ab67-0c8fb6caba48",
+        "kind": "decision_policy",
+        "meta": {},
+        "name": "request.classify",
+        "review_due": false,
+        "status": "handover",
+        "version": 1
+      },
+      {
+        "id": "decision_policy:01a1f369-7f5a-75bf-96a6-290886a0491b",
+        "key": "01a1f369-7f5a-75bf-96a6-290886a0491b",
+        "kind": "decision_policy",
+        "meta": {},
+        "name": "project.type",
+        "review_due": false,
+        "status": "handover",
+        "version": 1
+      },
+      {
+        "id": "decision_policy:01a1f369-884a-7dd1-bb8c-037239ab4b07",
+        "key": "01a1f369-884a-7dd1-bb8c-037239ab4b07",
+        "kind": "decision_policy",
+        "meta": {},
+        "name": "routing.job",
+        "review_due": false,
+        "status": "handover",
+        "version": 1
+      },
+      {
+        "id": "decision_policy:01a1f369-8ffd-774a-9555-e5c80e3c05a6",
+        "key": "01a1f369-8ffd-774a-9555-e5c80e3c05a6",
+        "kind": "decision_policy",
+        "meta": {},
+        "name": "coach.triage",
+        "review_due": false,
+        "status": "handover",
+        "version": 1
+      },
+      {
+        "id": "decision_policy:01a1f369-9764-73d7-8610-15172bee4e40",
+        "key": "01a1f369-9764-73d7-8610-15172bee4e40",
+        "kind": "decision_policy",
+        "meta": {},
+        "name": "coach.remedy",
+        "review_due": false,
+        "status": "handover",
+        "version": 1
+      },
+      {
+        "id": "decision_policy:01a1f369-a2b9-78c4-bd84-9ffdda630463",
+        "key": "01a1f369-a2b9-78c4-bd84-9ffdda630463",
+        "kind": "decision_policy",
+        "meta": {},
+        "name": "ops.severity",
+        "review_due": false,
+        "status": "handover",
+        "version": 1
+      },
+      {
+        "id": "decision_policy:01a1f369-ac71-7136-a7a2-88a2a4e5cc61",
+        "key": "01a1f369-ac71-7136-a7a2-88a2a4e5cc61",
+        "kind": "decision_policy",
+        "meta": {},
+        "name": "gate.precheck",
+        "review_due": false,
+        "status": "handover",
+        "version": 1
+      },
+      {
+        "id": "decision_policy:01a1f369-b62a-7028-a744-cf345ace7047",
+        "key": "01a1f369-b62a-7028-a744-cf345ace7047",
+        "kind": "decision_policy",
+        "meta": {},
+        "name": "kata.candidate",
+        "review_due": false,
+        "status": "handover",
+        "version": 1
+      },
+      {
+        "id": "decision_policy:01a2a320-fb97-707a-876c-67684e7937c1",
+        "key": "01a2a320-fb97-707a-876c-67684e7937c1",
+        "kind": "decision_policy",
+        "meta": {
+          "question": "Which job or capability should route this work?"
+        },
+        "name": "job.route",
+        "review_due": false,
+        "status": "handover",
+        "version": 1
+      },
+      {
+        "id": "decision_policy:01a2a320-ff70-701e-be94-493aa12d86a2",
+        "key": "01a2a320-ff70-701e-be94-493aa12d86a2",
+        "kind": "decision_policy",
+        "meta": {
+          "question": "What severity is this incident?",
+          "severities": [
+            "sev1",
+            "sev2",
+            "sev3",
+            "sev4"
+          ]
+        },
+        "name": "ops.incident",
+        "review_due": false,
+        "status": "handover",
+        "version": 1
+      },
+      {
+        "id": "meeting_type:t19-live-gate",
+        "key": "t19-live-gate",
+        "kind": "meeting_type",
+        "meta": {},
+        "name": "T19 live gate",
+        "review_due": false,
+        "status": "active",
+        "version": 1
+      },
+      {
+        "id": "meeting_type:t19f_live_gate_forum",
+        "key": "t19f_live_gate_forum",
+        "kind": "meeting_type",
+        "meta": {},
+        "name": "T19F live-gate forum v2",
+        "review_due": false,
+        "status": "active",
+        "version": 2
+      }
+    ],
+    "missing_owner": 24,
+    "overdue": 0,
+    "total": 24,
+    "undated": 24
+  },
+  "raci": {
+    "accountable": 101,
+    "assignments": 387,
+    "coverage": 1.0,
+    "gaps": [],
+    "subjects": 101
+  },
+  "scope": {
+    "kind": "tenant"
+  },
+  "source": "governance.dashboard",
+  "unmeasured": {
+    "counts": {
+      "bodies_incomplete": 1,
+      "policies_undated": 24,
+      "policies_without_owner": 24
+    },
+    "metrics": {}
+  },
+  "waivers": {
+    "active": 0,
+    "closed": 1,
+    "expired": 0,
+    "expiring": 0,
+    "items": [
+      {
+        "id": "01a2c1cb-9f0e-74bb-8364-75ab8fa9caad",
+        "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "project_id": "01a260f9-567f-7bf9-a803-d62df315f434",
+        "reason": "Accept the unmeasured Phase-G conformance of the M2 delivery contract for a defined period while the compliance-review coverage gap (G-07) is closed; exercise the waiver/PDCA cycle live (conveyor#3153 P3).",
+        "reassessment_at": "2027-06-30T00:00:00Z",
+        "review_id": "01a2c1cb-8cbe-7880-bc06-7a7a6025ac60",
+        "status": "closed",
+        "version": 3
+      }
+    ],
+    "total": 1
+  }
+}

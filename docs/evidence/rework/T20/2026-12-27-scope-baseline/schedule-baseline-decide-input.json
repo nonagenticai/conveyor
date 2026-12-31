@@ -1,0 +1,6 @@
+{
+  "approval_id": "01a2b657-c844-7934-b46a-07bb2b878ccb",
+  "decision": "approve",
+  "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the T20 schedule baseline 01a2b657-c776-7602-abf9-70e2fccbf962 freezes the same WBS with an empty insert.",
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+}

@@ -49,7 +49,7 @@ struct AuditData {
 }
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
+    serde_json::from_value(value).map_err(|error| ApiError::schema(what, error.to_string()))
 }
 
 fn load(
@@ -983,7 +983,7 @@ fn CheckForm(processes: Vec<ProcessSummary>, notice: RwSignal<Option<String>>) -
                 .await
                 .and_then(|invocation| {
                     serde_json::from_value::<PromptCheck>(invocation.output)
-                        .map_err(|error| ApiError::Network(format!("check: {error}")))
+                        .map_err(|error| ApiError::schema("check", error.to_string()))
                 });
             result.set(Some(outcome));
             busy.set(false);

@@ -9,8 +9,8 @@ web UI.
 
 - Design and roadmap: <https://conveyor.nonagentic.ai/design/>
 - Studio (public progress record): <https://conveyor.nonagentic.ai/design/studio.html>
-- Programme progress (live-record dossier, 2026-12-16): [`docs/plans/PROGRAMME-PROGRESS.md`](docs/plans/PROGRAMME-PROGRESS.md) — rendered as `/design/docs/plans/PROGRAMME-PROGRESS.html`
-- Programme definition: [`docs/plans/P0-programme-definition.md`](docs/plans/P0-programme-definition.md) — rendered as `/design/docs/plans/P0-programme-definition.html`
+- Programme progress (live-record dossier, 2026-12-16): [`docs/plans/PROGRAMME-PROGRESS.md`](docs/plans/PROGRAMME-PROGRESS.md)
+- Programme definition: [`docs/plans/P0-programme-definition.md`](docs/plans/P0-programme-definition.md)
 - Product spec: `docs/SPEC.md`
 - Plan index and slice statuses: `docs/plans/00-INDEX.md`
 - Delivery protocol: `docs/plans/03-DELIVERY.md`
@@ -25,7 +25,9 @@ Behaviour changes start from a maintainer-triaged GitHub unit issue. The queue i
 `gh issue list --label unit --state open`. From 2026-12-27 (owner direction 2026-12-27, ADR 0043)
 new work is a work package = one PR: anchor issue `work-package` + `wp:<uuid>`, branch
 `wp/<project-key>-<wp8>-<slug>`, tasks as commits or nested issues; in-flight pre-2026-12-27 lanes
-keep the legacy one issue = one branch `issue/<n>-<slug>` = one PR. A
+keep the legacy one issue = one branch `issue/<n>-<slug>` = one PR. Superseded in part 2026-12-28
+(accepted 2026-12-29, ADR 0044): one project = one PR, its work packages are commits inside it and
+never get their own PR. A
 change that does not alter behaviour — a typo, a broken link, a docs clarification — can go straight
 to a pull request; see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 

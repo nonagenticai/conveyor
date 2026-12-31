@@ -1,0 +1,41 @@
+{
+ "artifact_kind": "diagram",
+ "artifact_type_id": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": null,
+ "document_id": "01a2c0a9-60d5-73a3-ab13-cdd58bce26a5",
+ "id": "01a2c0ab-4e5f-7e43-84fa-2d117a48cbe0",
+ "meta": {
+  "viewpoint": "solution-concept"
+ },
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "purpose": "The solution elements and capabilities of ARCH-MODEL.",
+ "reviewed_at": "2026-12-29T07:19:43.839302Z",
+ "reviewer_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "scope": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace \u2014 delivers the Strategy and motivation modelling capability (C-18); gate: not recorded in seed",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "approved",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-MODEL \u2014 Solution Concept",
+ "version": 2
+}
+---ERR---

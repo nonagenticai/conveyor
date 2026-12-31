@@ -13,6 +13,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::api::{ApiError, InvokeOptions};
+use crate::components::error_text;
 use crate::components::{Empty, ErrorPanel, Planned};
 use crate::screens::v2_data::read_all_items;
 use crate::state::AppCtx;
@@ -88,20 +89,6 @@ struct AttachedOut {
     attached_at: String,
 }
 
-/// A refusal's text; a 422's field errors are carried verbatim, not flattened to one line.
-fn error_text(error: &ApiError) -> String {
-    match error {
-        ApiError::Invalid { detail, errors } if !errors.is_empty() => {
-            let fields: Vec<String> = errors
-                .iter()
-                .map(|e| format!("{}: {} [{}]", e.field, e.detail, e.code))
-                .collect();
-            format!("{detail} · {}", fields.join(" · "))
-        }
-        other => other.to_string(),
-    }
-}
-
 fn short_id(id: &str) -> String {
     id.chars().take(8).collect()
 }
@@ -132,7 +119,7 @@ pub fn MusicPane() -> impl IntoView {
                 .invoke("music.list", json!({}), InvokeOptions::default())
                 .await?;
             let library: LibraryOut = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("music: {error}")))?;
+                .map_err(|error| ApiError::schema("music", error.to_string()))?;
             Ok(library.tracks)
         }
     });

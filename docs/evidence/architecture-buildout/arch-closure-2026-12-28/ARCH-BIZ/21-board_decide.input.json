@@ -1,0 +1,29 @@
+{
+ "body_id": "01a29282-aab7-7f01-a613-44711e60bc69",
+ "decision": "approved",
+ "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/ARCH-BIZ.toml",
+  "charter_asset_id": "01a2bbb2-a707-7947-bf35-5502973ef2c1",
+  "charter_gate": "01a2bbb2-a811-7ca0-8ae4-04b502daa8ba",
+  "contract_id": "01a2bdce-11e5-795c-954e-9cd8923dec1f",
+  "contract_kind": "delivery_contract",
+  "contract_version": 1,
+  "cost_baseline": "01a2bbb3-4567-7de8-aecd-10f9d61191f4",
+  "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+  "note": "Architecture Board approves the delivery contract 01a2bdce-11e5-795c-954e-9cd8923dec1f for ARCH-BIZ under the published standing delegation 01a2757e-5905-778d-bf46-25155d50a106: the contract declares the architecture.* enacting actions, the T0 delivery commitments and the compliance method, and the project's charter and scope/schedule/cost baselines are approved.",
+  "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+  "project_key": "ARCH-BIZ",
+  "scenario_receipt": "docs/evidence/rework/ARCH-BIZ/scenario-runs.json",
+  "scenarios": [
+   "ARCHBIZ.1",
+   "ARCHBIZ.2",
+   "ARCHBIZ.3",
+   "ARCHBIZ.4"
+  ],
+  "schedule_baseline": "01a2bbb3-2216-7086-b11d-a9407d33d2a3",
+  "scope_baseline": "01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a"
+ },
+ "subject_id": "01a2bdce-11e5-795c-954e-9cd8923dec1f",
+ "subject_kind": "contract"
+}

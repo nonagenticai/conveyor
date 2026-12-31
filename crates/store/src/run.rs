@@ -649,6 +649,80 @@ pub async fn set_run_plan_tx(
     Ok(())
 }
 
+/// The documented sentinel recorded in `run.started_by` when the system itself started the run
+/// — a nil/service actor such as `wip.pull`'s delivery admission, a workflow step or a process
+/// step — rather than a person or an agent principal.
+///
+/// Distinct from `NULL`, which means "no starter recorded" (a run row created before 0338, or a
+/// creation path that named no actor at all). `approval::record_decision_tx` and the meeting
+/// writer treat both as "no person to exclude" and refuse neither, so the marker is data, not
+/// a refusal: it lets an operator tell an intentionally system-started run from one that forgot
+/// to record its starter. The row it names is the global `app_user` sentinel
+/// `system:run-starter` (kind `service`, no membership, so it can never authenticate or decide
+/// anything), ensured by [`set_run_started_by_tx`] so `run_started_by_fk` holds.
+pub const SYSTEM_STARTER: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_51f5);
+
+/// The deterministic `app_user.oidc_subject` of the [`SYSTEM_STARTER`] sentinel row.
+const SYSTEM_STARTER_SUBJECT: &str = "system:run-starter";
+
+/// Whether `started_by` names the system-starter sentinel rather than a person or an agent.
+pub fn is_system_starter(started_by: Uuid) -> bool {
+    started_by == SYSTEM_STARTER
+}
+
+/// Record who started (created) a run: the `runs.create` / `cards.assign` actor.
+///
+/// The delivery executor opens the review and merge gates on the run with `requested_by` set to
+/// its own agent actor, so the gate's requester exclusion names no person. `approval::
+/// record_decision_tx` reads this column to refuse a decision on a run-scoped development gate
+/// by the run's starter (`gate_decider_is_starter`). Called in the creation transaction, so a
+/// run never exists without its starter.
+///
+/// A nil actor is the system itself: it records [`SYSTEM_STARTER`] explicitly rather than
+/// leaving `NULL` to pass silently. An agent principal records its own `app_user` id; the
+/// person behind the agent is not carried by `HandlerCtx` (an agent acts as its own principal,
+/// never a borrowed human), so that accountable person is not recorded on this path.
+pub async fn set_run_started_by_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    started_by: Uuid,
+) -> Result<(), RunStoreError> {
+    let started_by = if started_by.is_nil() {
+        SYSTEM_STARTER
+    } else {
+        started_by
+    };
+    if is_system_starter(started_by) {
+        // `app_user` has no tenant column and no RLS; the sentinel is one global service row
+        // shared by every tenant, written once and reused. No membership is granted.
+        sqlx::query(
+            "INSERT INTO app_user (id, oidc_subject, display_name, kind, status)
+             VALUES ($1, $2, 'System starter', 'service', 'active')
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(SYSTEM_STARTER)
+        .bind(SYSTEM_STARTER_SUBJECT)
+        .execute(&mut *conn)
+        .await?;
+    }
+    let updated: Option<Uuid> = sqlx::query_scalar(
+        "UPDATE run
+            SET started_by = $3, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(started_by)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if updated.is_none() {
+        return Err(RunStoreError::NotFound);
+    }
+    Ok(())
+}
+
 /// Record the external job reference a run's dispatched work returned (conveyor#2591 §5.3).
 ///
 /// Updates `run.external_ref` and `updated_at` when the tenant owns the run, without touching
@@ -1249,6 +1323,33 @@ pub async fn live_project_run_tx(
         .fetch_optional(&mut *conn)
         .await?;
     row.map(Run::try_from).transpose()
+}
+
+/// The live runs of one project: every run of the project in a non-terminal status (`queued`,
+/// `running` or `waiting_approval`), card-scoped or project-scoped, root or child.
+///
+/// The close gate's open-work rule (G6 closure truth, conveyor#4295): a project may not close
+/// while a run of the project is live. `live_project_run_tx` above is the card-less root-run
+/// read `projects.execute` uses; this one is the whole project, because a live card-scoped run
+/// (or a live child run) is still open work. The definition matches
+/// `scripts/build-programme-progress.py` (`open_runs`).
+pub async fn live_runs_for_project_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<(Uuid, String)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT id, status
+           FROM run
+          WHERE tenant_id = $1
+            AND project_id = $2
+            AND status IN ('queued', 'running', 'waiting_approval')
+          ORDER BY created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await
 }
 
 /// Create-or-return the project's live execution run (`card_id IS NULL`).

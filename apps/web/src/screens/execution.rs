@@ -27,7 +27,7 @@ async fn load_run(ctx: AppCtx, id: &str) -> Result<RunGet, ApiError> {
         .invoke("runs.get", json!({ "id": id }), InvokeOptions::default())
         .await?
         .output;
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("run: {error}")))
+    serde_json::from_value(value).map_err(|error| ApiError::schema("run", error.to_string()))
 }
 
 /// The run's tools ledger — the panel's version, credential alias and evidence.
@@ -40,13 +40,13 @@ async fn load_tool_calls(ctx: AppCtx, run_id: &str) -> Result<Vec<ToolCallOut>, 
     let mut seen = std::collections::HashSet::new();
     for _ in 0..50 {
         let mut page_input = json!({ "limit": 50 });
-        if let Some(next) = cursor.as_deref() {
-            if !next.is_empty() {
-                if !seen.insert(next.to_owned()) {
-                    break;
-                }
-                page_input["cursor"] = json!(next);
+        if let Some(next) = cursor.as_deref()
+            && !next.is_empty()
+        {
+            if !seen.insert(next.to_owned()) {
+                break;
             }
+            page_input["cursor"] = json!(next);
         }
         let value = client
             .invoke(
@@ -57,7 +57,7 @@ async fn load_tool_calls(ctx: AppCtx, run_id: &str) -> Result<Vec<ToolCallOut>, 
             .await?
             .output;
         let page: Page<ToolCallOut> = serde_json::from_value(value)
-            .map_err(|error| ApiError::Network(format!("tool calls: {error}")))?;
+            .map_err(|error| ApiError::schema("tool calls", error.to_string()))?;
         let Page { items, next_cursor } = page;
         all.extend(items);
         cursor = next_cursor;

@@ -151,6 +151,14 @@ fn send(request: SendRequest) -> SendFuture {
         let Some(token) = request.secrets.get(&config.bot_token_secret) else {
             return SendOutcome::failed(None, "the telegram bot token secret is missing");
         };
+        // The config may name any tenant secret, including the GitHub App credential.
+        if !conveyor_store::secret::is_raw_bearer(token) {
+            return SendOutcome::failed(
+                None,
+                "the telegram bot token secret is not a raw token; a JSON or PEM credential is \
+                 never sent",
+            );
+        }
         let api_base = config.api_base.as_deref().unwrap_or(DEFAULT_API_BASE);
         let outcome = crate::control::channels::send_telegram_message(
             api_base,
@@ -227,6 +235,23 @@ mod tests {
             "bot_token_secret": "telegram-token",
             "incoming_secret": "telegram-incoming",
         })
+    }
+
+    #[tokio::test]
+    async fn a_structured_bot_token_is_never_sent() {
+        let outcome = send(SendRequest {
+            config: config(),
+            secrets: BTreeMap::from([(
+                "telegram-token".to_owned(),
+                r#"{"app_id":1,"private_key_pem":"KEY_MARKER"}"#.to_owned(),
+            )]),
+            text: "hello".to_owned(),
+        })
+        .await;
+        assert!(!outcome.ok);
+        let error = outcome.error.expect("a reason");
+        assert!(error.contains("not a raw token"), "{error}");
+        assert!(!error.contains("KEY_MARKER"), "{error}");
     }
 
     #[test]

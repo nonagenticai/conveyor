@@ -115,10 +115,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "11 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b634-c9ca-7689-b7bd-3aa506b19896: every value input is zero, 01a2b634-c9e4-7ff6-9460-d2ef331f4673: every value input is zero, 01a2b634-c9fe-7f02-b894-c9f24e042ca9: every value input is zero, 01a2b634-ca18-76be-a4d8-edbb1dff47fd: every value input is zero, 01a2b634-ca31-7849-9b6f-4935145eddbe: every value input is zero, 01a2b634-ca4a-7ec6-9c2a-621400e5359d: every value input is zero, 01a2b634-ca64-74b4-a5a9-dc1b9254d187: every value input is zero, 01a2b634-ca7d-7d80-816a-7e106e46cfec: every value input is zero, 01a2b634-ca96-7dff-ad73-eeae329aa4c3: every value input is zero",
       "id": "S04-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -142,24 +142,78 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S04",
       "id": "S04-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S04 (P1)",
       "id": "S04-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-s04-registry-gate.py --self-test",
+      "content": {
+        "check_id": "S04-registry-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp",
+          "crates/actions/tests/external_actions.rs::the_external_fixtures_behave_exactly_as_the_plan_states",
+          "crates/actions/tests/registry.rs::the_registry_is_exactly_the_declared_set",
+          "crates/actions/tests/registry.rs::one_value_projects_three_identical_hashes",
+          "crates/actions/tests/duplicate.rs::an_injected_duplicate_makes_the_boot_gate_fail",
+          "crates/actions/tests/duplicate.rs::a_mcp_name_collision_is_refused",
+          "crates/actions/tests/duplicate.rs::a_name_outside_the_action_grammar_is_refused",
+          "crates/actions/tests/duplicate.rs::an_internal_action_without_a_handler_is_refused",
+          "crates/actions/tests/registry.rs::schema_invalid_input_is_rfc_9457_with_populated_errors_and_never_a_500",
+          "crates/actions/tests/idempotency.rs::one_key_two_posts_replay_and_write_one_invocation_and_one_row",
+          "crates/actions/tests/schema_contract.rs::the_lock_matches_the_served_document",
+          "crates/actions/src/lock.rs::a_field_rename_changes_the_operation_hash_and_names_it",
+          "crates/actions/tests/ingest_diff.rs::a_removed_field_is_breaking_while_the_approved_version_keeps_serving",
+          "crates/actions/tests/ingest_diff.rs::the_production_path_refuses_an_external_name_that_is_compiled"
+        ],
+        "output_digest": "sha256:5141aa2e3d6c3a51f19ebd982198367cf9741de591b72f052aedbdf00734a7e1",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s04-registry-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/src/lock.rs": "sha256:ff3e1cf75cd93bc1dc25edf1e4b18afc50113822453064b56044d6507709374f",
+          "crates/actions/tests/duplicate.rs": "sha256:563bead89c238cb7910f4b1a316f1e0960cf6ea44b55e79871b20c93567e59eb",
+          "crates/actions/tests/external_actions.rs": "sha256:7307bc92600c49e02f5535711fdb682d5bf59eb271b892c7fc0da70d800cf040",
+          "crates/actions/tests/idempotency.rs": "sha256:5fbac39c04f9b57cb6ad4ca65fb47d5b20e5d36cd8243097946b97504806c683",
+          "crates/actions/tests/ingest_diff.rs": "sha256:6c00d626c9ba0860fbea508c670287d93f7b7fe16b03b95ef8fc5b9af6b64ebd",
+          "crates/actions/tests/parity_http_mcp.rs": "sha256:e03f321650554a334b2753b368de0948b1a9f6065c215c6d239e1361d0f0edbe",
+          "crates/actions/tests/registry.rs": "sha256:39e297cfccccb2af5c1bc2a1c23fedceed0642e7b51117b743871a44aab22326",
+          "crates/actions/tests/schema_contract.rs": "sha256:e040e2252564b23d7d251241115e55754d972aa79cf744769c8531e45b576662"
+        },
+        "tests_passed": [
+          "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp",
+          "crates/actions/tests/external_actions.rs::the_external_fixtures_behave_exactly_as_the_plan_states",
+          "crates/actions/tests/registry.rs::the_registry_is_exactly_the_declared_set",
+          "crates/actions/tests/registry.rs::one_value_projects_three_identical_hashes",
+          "crates/actions/tests/duplicate.rs::an_injected_duplicate_makes_the_boot_gate_fail",
+          "crates/actions/tests/duplicate.rs::a_mcp_name_collision_is_refused",
+          "crates/actions/tests/duplicate.rs::a_name_outside_the_action_grammar_is_refused",
+          "crates/actions/tests/duplicate.rs::an_internal_action_without_a_handler_is_refused",
+          "crates/actions/tests/registry.rs::schema_invalid_input_is_rfc_9457_with_populated_errors_and_never_a_500",
+          "crates/actions/tests/idempotency.rs::one_key_two_posts_replay_and_write_one_invocation_and_one_row",
+          "crates/actions/tests/schema_contract.rs::the_lock_matches_the_served_document",
+          "crates/actions/src/lock.rs::a_field_rename_changes_the_operation_hash_and_names_it",
+          "crates/actions/tests/ingest_diff.rs::a_removed_field_is_breaking_while_the_approved_version_keeps_serving",
+          "crates/actions/tests/ingest_diff.rs::the_production_path_refuses_an_external_name_that_is_compiled"
+        ]
+      },
       "description": "the named tests exercise the declared gate clause by clause: 20 actions identical over HTTP and MCP \u2014 one value in three projections, duplicates fail closed, schema-invalid input returns RFC 9457 with populated `errors[]` and never a 500, an idempotent replay yields one `action_invocation`, and the lock catches drift while breaking ingest is refused",
       "detail": "exit 0",
       "exit": 0,
@@ -172,27 +226,42 @@
     },
     {
       "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S04-project, S04-baseline, S04-charter, S04-closure-outputs, S04-contract, S04-review, S04-closure-gate, S04-waivers, S04-pi-cadence, S04-pi-plan, S04-pi-objectives, S04-lessons, S04-wsjf, S04-demo-credits, S04-product, S04-artefact-standard, S04-rework, S04-registry-gate",
+      "detail": "the gate check 'S04-wsjf' did not pass; the gate check 'S04-artefact-standard' did not pass; the gate check 'S04-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S04-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-c9ca-7689-b7bd-3aa506b19896: every value input is zero, 01a2b634-c9e4-7ff6-9460-d2ef331f4673: every value input is zero, 01a2b634-c9fe-7f02-b894-c9f24e042ca9: every value input is zero, 01a2b634-ca18-76be-a4d8-edbb1dff47fd: every value input is zero, 01a2b634-ca31-7849-9b6f-4935145eddbe: every value input is zero, 01a2b634-ca4a-7ec6-9c2a-621400e5359d: every value input is zero, 01a2b634-ca64-74b4-a5a9-dc1b9254d187: every value input is zero, 01a2b634-ca7d-7d80-816a-7e106e46cfec: every value input is zero, 01a2b634-ca96-7dff-ad73-eeae329aa4c3: every value input is zero",
+    "S04-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S04",
+    "S04-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S04 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'S04-wsjf' did not pass; the gate check 'S04-artefact-standard' did not pass; the gate check 'S04-rework' did not pass"
+  ],
   "gate": "20 actions identical over HTTP and MCP \u2014 one value in three projections, duplicates fail closed, schema-invalid input returns RFC 9457 with populated `errors[]` and never a 500, an idempotent replay yields one `action_invocation`, and the lock catches drift while breaking ingest is refused",
-  "generated_at": "2026-12-16T22:31:35.084427+00:00",
+  "generated_at": "2026-12-28T18:52:53.980586+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S04.toml",
   "name": "Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest",
   "project": "S04",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

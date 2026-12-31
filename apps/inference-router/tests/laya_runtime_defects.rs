@@ -912,6 +912,17 @@ async fn pinned_and_policy_routed_beat_holdout_and_judge_skips_without_token() {
         "the unpinned, unrouted request is the holdout control arm"
     );
 
+    // A caller that names a tier gets that tier: the gate neither samples nor reroutes it.
+    for tier in ["small", "medium", "large", "extra-large", "tier-medium"] {
+        let mut named = request.clone();
+        named.model = tier.to_owned();
+        let named = evaluate_gate(&state, Some(TENANT), &named, None, false)
+            .await
+            .expect("the enforce policy evaluates");
+        assert_eq!(named.decision.reason, "pinned", "{tier}");
+        assert!(named.arm.is_none(), "{tier}");
+    }
+
     // Through the HTTP path a pinned request serves the pinned provider, records the pinned
     // gate reason, and spawns no quality sample (arm None).
     let pinned_body = chat_body("pinned http probe", Some(8));

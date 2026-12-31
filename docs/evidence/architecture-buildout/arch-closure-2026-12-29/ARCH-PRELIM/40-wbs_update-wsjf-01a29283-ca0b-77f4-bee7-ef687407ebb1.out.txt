@@ -1,0 +1,49 @@
+{
+ "acceptance": [
+  {
+   "criterion": "Work package P1.M1.1 (#3153) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Work package P1.M1.2 (#3154) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Work package P1.M1.3 (#3155) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Work package P1.M1.4 (#3156) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  }
+ ],
+ "body": "The architecture capability's Preliminary governance and capability baseline is established: a chartered Design Board, published governance procedures, enforced contract chain and waiver/PDCA calendar; a hardened maturity and skills surface; the RCDA procedure drafts published with an architecture runway backlog; and Claude Code harness skills with runtime agent-layer wiring for the Preliminary foundations. Delivers #3153, #3154, #3155 and #3156.",
+ "business_value": 6,
+ "card_id": null,
+ "created_at": "2026-12-20T08:13:59.962444Z",
+ "evidence": [],
+ "id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+ "job_size": 5,
+ "kind": "milestone",
+ "meta": {
+  "issues": [
+   "#3153",
+   "#3154",
+   "#3155",
+   "#3156"
+  ],
+  "milestone": "M1",
+  "project_key": "ARCH-PRELIM"
+ },
+ "parent_id": null,
+ "position": 1.0,
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "risk_reduction": 3,
+ "status": "open",
+ "time_criticality": 4,
+ "title": "M1 \u2014 Preliminary governance and capability baseline complete",
+ "updated_at": "2026-12-29T06:50:18.001294Z",
+ "version": 2,
+ "wsjf": 2.6
+}
+---ERR---

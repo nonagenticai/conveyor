@@ -2,7 +2,7 @@
 # Offline fixture matrix for the merge-queue latency unit (conveyor#3374).
 #
 # Usage: bash scripts/ci/tests/merge_queue_latency.sh [MQLAT.1|MQLAT.2|MQLAT.3|MQLAT.4|
-#        MQLAT.5|MQLAT.6|MQLAT.7|MQLAT.8|all]
+#        MQLAT.5|MQLAT.6|MQLAT.7|MQLAT.8|MQLAT-RES.1|MQLAT-RES.2|all]
 #
 # Scenarios:
 #   @verify=MQLAT.1 the latency report computes checks-build, shard and wall spans from a fixture
@@ -13,6 +13,9 @@
 #   @verify=MQLAT.6 the workflow consumes the balanced shard plan, never count:N/8 alone
 #   @verify=MQLAT.7 PR churn prints each removal's failing run/check, re-entries and total wait
 #   @verify=MQLAT.8 the arming path refuses while the head preflight run is red, no enqueue
+#   @verify=MQLAT-RES.1 the merge_group report prints wall, checks-build, all eight shards, slowest and tail
+#   @verify=MQLAT-RES.2 checks-build fits its budget: compile starts at classify, archive is
+#                       uploaded stored and the list does not re-extract it; no shard compiles
 #
 # No network, no clock, no git writes: every fixture is a temp file removed on exit.
 set -euo pipefail
@@ -20,7 +23,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 only="${1:-all}"
 case "$only" in
-  all|MQLAT.1|MQLAT.2|MQLAT.3|MQLAT.4|MQLAT.5|MQLAT.6|MQLAT.7|MQLAT.8) ;;
+  all|MQLAT.1|MQLAT.2|MQLAT.3|MQLAT.4|MQLAT.5|MQLAT.6|MQLAT.7|MQLAT.8|MQLAT-RES.1|MQLAT-RES.2) ;;
   *) echo "merge_queue_latency.sh: unknown scenario $only" >&2; exit 2 ;;
 esac
 wants() { [ "$only" = "all" ] || [ "$only" = "$1" ]; }
@@ -466,11 +469,13 @@ def gaps(text):
         "--tests \"$RUNNER_TEMP/nextest-list.json\"",
         "--weights scripts/ci/shard_runtimes.json",
         "--of 8 --out shard-plan.json",
-        "nextest list",
-        "--archive-file nextest-archive.tar.zst --message-format json",
+        "nextest list --locked --workspace --profile ci",
+        "--message-format json > \"$RUNNER_TEMP/nextest-list.json\"",
     ):
         if needle not in build:
             out.append(f"checks-build lacks {needle!r}")
+    if "nextest list \\\n            --archive-file" in build:
+        out.append("checks-build still extracts the archive to list tests (#4509)")
     if not re.search(r"name:\s*shard-plan\s*$", build, re.M) or "path: shard-plan.json" not in build:
         out.append("checks-build does not upload the shard-plan artifact")
     for needle in (
@@ -490,7 +495,7 @@ def gaps(text):
         out.append("checks-shard matrix is not classify's eight-shard matrix")
     if "matrix: ${{ fromJSON(needs.classify.outputs.shard_plan_matrix) }}" not in plan_job:
         out.append("shard-plan marker job matrix is not classify's")
-    if "needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build]" not in shard:
+    if "needs: [classify, policy, no-private-refs, checks-early, shard-plan, checks-build]" not in shard:
         out.append("checks-shard does not wait on checks-build")
     return out
 
@@ -740,6 +745,181 @@ SH
     echo "ok: MQLAT.8 the arming path refuses red/absent/unparseable preflight lookups, parses global -R repo flags, resolves implicit PRs in that repo and makes no merge-queue entry; a green head is allowed"
   else
     echo "FAIL: MQLAT.8 $gaps"
+    fail=1
+  fi
+fi
+
+# ── MQLAT-RES.1 ─────────────────────────────────────────────────────────────────────────────
+# #4509: after the refreshed shard weights (#4353) land, the next completed merge_group run is
+# measured with queue_latency.py and must print every piece of the report. The offline fixture
+# exercises the exact report shape of a balanced, post-change merge_group run.
+if wants MQLAT-RES.1; then
+  python3 -I - "$tmp/mqlat-res1.json" <<'PY'
+import json, sys
+from datetime import datetime, timedelta, timezone
+out = sys.argv[1]
+base = datetime(2026, 12, 30, 10, 0, 0, tzinfo=timezone.utc)
+def ts(seconds):
+    return (base + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+jobs = [
+    {"name": "classify", "started_at": ts(10), "completed_at": ts(43)},
+    {"name": "checks-build", "started_at": ts(46), "completed_at": ts(46 + 582)},
+]
+starts = 46 + 582 + 8
+durations = {1: 825, 2: 810, 3: 830, 4: 805, 5: 820, 6: 812, 7: 828, 8: 818}
+for shard in range(1, 9):
+    jobs.append({
+        "name": f"checks-shard ({shard})",
+        "started_at": ts(starts),
+        "completed_at": ts(starts + durations[shard]),
+    })
+jobs.append({"name": "checks-merge", "started_at": ts(starts + 830 + 8),
+             "completed_at": ts(starts + 830 + 14)})
+jobs.append({"name": "checks", "started_at": ts(starts + 830 + 20),
+             "completed_at": ts(starts + 830 + 29)})
+json.dump({
+    "id": "fixture-mqlat-res1",
+    "event": "merge_group",
+    "created_at": ts(0),
+    "updated_at": ts(starts + 830 + 29),
+    "jobs": jobs,
+}, open(out, "w"))
+PY
+  out="$(python3 -I "$QL" --fixture "$tmp/mqlat-res1.json" --budget-check \
+    --budget-checks-build 786 --budget-shard-tail 180 --budget-total 1500 2>&1)" && rc=0 || rc=$?
+  gaps=""
+  [ "$rc" -eq 0 ] || gaps+="within-budget fixture exited $rc: $out; "
+  for needle in \
+    "total_wall_s=1495" \
+    "checks_build_s=582" \
+    "shard=1 duration_s=825" \
+    "shard=2 duration_s=810" \
+    "shard=3 duration_s=830" \
+    "shard=4 duration_s=805" \
+    "shard=5 duration_s=820" \
+    "shard=6 duration_s=812" \
+    "shard=7 duration_s=828" \
+    "shard=8 duration_s=818" \
+    "slowest_shard=3" \
+    "median_shard_s=" \
+    "shard_tail_s=" \
+    "ok: budget"; do
+    case "$out" in
+      *"$needle"*) ;;
+      *) gaps+="missing '$needle'; " ;;
+    esac
+  done
+  if [ -z "$gaps" ]; then
+    echo "ok: MQLAT-RES.1 the merge_group report prints total_wall_s, checks_build_s, all eight shard durations, slowest shard, median and tail for a balanced post-change run"
+  else
+    echo "FAIL: MQLAT-RES.1 $gaps"
+    fail=1
+  fi
+fi
+
+# ── MQLAT-RES.2 ─────────────────────────────────────────────────────────────────────────────
+# #4509: checks-build fits its budget — the compile starts at classify's verdict (no cheap-gate
+# chain in front of it), uploads the already-compressed archive stored (compression-level 0),
+# lists tests from the workspace instead of re-extracting the archive, and the eight shards
+# still consume one archive and compile nothing.
+if wants MQLAT-RES.2; then
+  rc=0
+  python3 -I - "$WF" "$QL" "$tmp" <<'PY' || rc=$?
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+workflow_path, queue_latency, tmp = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+text = Path(workflow_path).read_text(encoding="utf-8")
+lines = text.splitlines()
+
+
+def job_block(name: str) -> str:
+    starts = [i for i, line in enumerate(lines) if line.rstrip() == f"  {name}:"]
+    if len(starts) != 1:
+        raise ValueError(f"expected one {name} job, found {len(starts)}")
+    start = starts[0]
+    end = next(
+        (i for i in range(start + 1, len(lines))
+         if re.match(r"^  [A-Za-z0-9_-]+:\s*$", lines[i])),
+        len(lines),
+    )
+    return "\n".join(lines[start:end])
+
+
+def active(block: str) -> str:
+    return "\n".join(line for line in block.splitlines() if not line.lstrip().startswith("#"))
+
+
+gaps = []
+build = job_block("checks-build")
+shard = job_block("checks-shard")
+build_code = active(build)
+shard_code = active(shard)
+
+needs = next((line.strip() for line in build.splitlines() if line.strip().startswith("needs:")), "")
+if needs != "needs: [classify]":
+    gaps.append(f"checks-build does not start at classify's verdict: {needs!r}")
+cond = next((line.strip() for line in build.splitlines() if line.strip().startswith("if:")), "")
+for clause in ("needs.policy.result", "needs.checks-early.result",
+               "needs.no-private-refs.result", "needs.design-precheck.result",
+               "needs.shard-plan.result"):
+    if clause in cond:
+        gaps.append(f"checks-build still waits on {clause}")
+for needle in (
+    "nextest archive --locked --profile ci",
+    "--archive-file nextest-archive.tar.zst",
+    "nextest list --locked --workspace --profile ci",
+    "compression-level: 0",
+    "name: nextest-archive",
+):
+    if needle not in build_code:
+        gaps.append(f"checks-build lacks {needle!r}")
+if "nextest list \\\n            --archive-file" in build_code:
+    gaps.append("checks-build re-extracts the archive to list its tests")
+for needle in ("--archive-file", "-E \"$filter_expr\"", "nextest run"):
+    if needle not in shard_code:
+        gaps.append(f"checks-shard lacks {needle!r}")
+if re.search(r"\bcargo\s+(?:build|test|nextest|archive)\b", shard_code):
+    gaps.append("checks-shard invokes a compiling cargo command")
+
+# Budget instrument: a checks-build below the 786 s budget passes; 800 s is refused naming it.
+import json
+from datetime import datetime, timedelta, timezone
+base = datetime(2026, 12, 30, 10, 0, 0, tzinfo=timezone.utc)
+def ts(seconds):
+    return (base + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+for cb, expected in ((582, 0), (800, 1)):
+    fixture = tmp / f"mqlat-res2-{cb}.json"
+    jobs = [{"name": "checks-build", "started_at": ts(0), "completed_at": ts(cb)}]
+    for s in range(1, 9):
+        jobs.append({"name": f"checks-shard ({s})", "started_at": ts(cb),
+                     "completed_at": ts(cb + 820)})
+    fixture.write_text(json.dumps({
+        "id": f"fixture-mqlat-res2-{cb}", "event": "merge_group", "created_at": ts(0),
+        "updated_at": ts(cb + 820), "jobs": jobs,
+    }), encoding="utf-8")
+    proc = subprocess.run(
+        [sys.executable, "-I", queue_latency, "--fixture", str(fixture), "--budget-check",
+         "--budget-checks-build", "786", "--budget-shard-tail", "180", "--budget-total", "1500"],
+        capture_output=True, text=True,
+    )
+    if (proc.returncode == 0) != (expected == 0):
+        gaps.append(f"checks-build {cb}s budget verdict exit {proc.returncode} != {expected}")
+    if expected == 1 and "checks-build" not in proc.stdout + proc.stderr:
+        gaps.append("over-budget checks-build output does not name checks-build")
+
+if gaps:
+    for gap in gaps:
+        print(f"FAIL: MQLAT-RES.2 {gap}", file=sys.stderr)
+    raise SystemExit(1)
+PY
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    echo "ok: MQLAT-RES.2 checks-build starts at classify, stores the compressed archive upload, lists tests without re-extracting it, stays below the 786 s budget and no shard compiles"
+  else
+    echo "FAIL: MQLAT-RES.2 checks-build contract or budget check failed"
     fail=1
   fi
 fi

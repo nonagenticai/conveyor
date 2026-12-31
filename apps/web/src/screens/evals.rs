@@ -70,7 +70,7 @@ const METRIC_BETTER: [&str; 2] = ["higher", "lower"];
 const GRADER_KINDS: [&str; 5] = ["programmatic", "pairwise", "rubric", "human", "none"];
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
+    serde_json::from_value(value).map_err(|error| ApiError::schema(what, error.to_string()))
 }
 
 /// `eval_versions.get` — the version's fields at the top level plus the metrics it froze.
@@ -2723,7 +2723,7 @@ fn ReportTab(
                     .await
                     .and_then(|invocation| {
                         serde_json::from_value::<EvalResultDetail>(invocation.output)
-                            .map_err(|error| ApiError::Network(format!("result detail: {error}")))
+                            .map_err(|error| ApiError::schema("result detail", error.to_string()))
                     });
                 if let Err(error) = &outcome {
                     notice.set(Some(error.to_string()));
@@ -3328,7 +3328,7 @@ fn ClimbTab(
                 .await
                 .and_then(|invocation| {
                     serde_json::from_value::<CompareOut>(invocation.output)
-                        .map_err(|error| ApiError::Network(format!("compare: {error}")))
+                        .map_err(|error| ApiError::schema("compare", error.to_string()))
                 });
             if let Err(error) = &outcome {
                 notice.set(Some(error.to_string()));
@@ -3444,7 +3444,7 @@ fn ClimbTab(
                                                         .await
                                                         .and_then(|invocation| {
                                                             serde_json::from_value::<EvalClimb>(invocation.output)
-                                                                .map_err(|error| ApiError::Network(format!("climb: {error}")))
+                                                                .map_err(|error| ApiError::schema("climb", error.to_string()))
                                                         });
                                                     if let Err(error) = &outcome { detail_notice.set(Some(error.to_string())); }
                                                     detail_signal.set(Some(outcome));

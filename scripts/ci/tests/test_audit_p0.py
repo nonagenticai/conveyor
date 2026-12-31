@@ -37,15 +37,15 @@ def ensure_design_pack() -> None:
 
     The scenario-attest job checks out only the head commit; docs/design/data and
     docs/design/docs are build outputs and absent there. Install the published
-    design-pack-data bundle so the assertions read the real index and pages instead
+    pinned design-pack bundle (docs/evidence/design-pack-snapshot-pin.json) so the assertions read the real index and pages instead
     of failing on a missing build artefact.
     """
     pack = ROOT / "docs" / "design"
     if (pack / "docs" / "outputs.js").is_file() and (pack / "data" / "manifest.json").is_file():
         return
-    installer = ROOT / "scripts" / "ci" / "install-design-pack-data.sh"
+    installer = ROOT / "scripts" / "ci" / "install-design-pack-pin.sh"
     completed = subprocess.run(
-        ["bash", str(installer), "refs/heads/design-pack-data"],
+        ["bash", str(installer)],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -71,6 +71,43 @@ TEST_PINS = ROOT / "docs" / "evidence" / "rework" / "P0" / "test-pins.json"
 PACK = ROOT / "docs" / "design"
 OUTPUTS_JS = PACK / "docs" / "outputs.js"
 CHECK_OUTPUTS = PACK / "scripts" / "check-outputs.cjs"
+PLAN = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
+# The three P0 work packages the project board carries (ADR 0043): each names its requirement,
+# its declared output and the scenarios this module tags. The delivery of the project is the
+# delivery of these three work packages.
+P0_WORK_PACKAGES = {
+    "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542": {
+        "output": "P0:architecture-design",
+        "output_kind": "architecture-design",
+        "requirement": "CON-06",
+        "anchor": 3938,
+    },
+    "a6073943-4277-5e84-b339-f63f6db9f28b": {
+        "output": "P0:vision",
+        "output_kind": "vision",
+        "requirement": "CON-06",
+        "anchor": 3939,
+    },
+    "12725b2a-d560-5044-adff-8bff7bacd54e": {
+        "output": "P0:blueprint",
+        "output_kind": "blueprint",
+        "requirement": "RQ-13",
+        "anchor": 3940,
+    },
+}
+P0_SCENARIOS = ("P0.1", "P0.2", "P0.3")
+
+
+def p0_work_packages() -> dict:
+    """The P0 work_package nodes of the A3 plan, keyed by id."""
+    plan = json.loads(PLAN.read_text(encoding="utf-8"))
+    return {
+        str(node.get("id")): node
+        for node in plan.get("wbs_nodes") or []
+        if isinstance(node, dict)
+        and node.get("kind") == "work_package"
+        and str(node.get("project_id")) == P0_ID
+    }
 FORBIDDEN_OWNERS = {"fr test", "conveyor-e2e"}
 PLACEHOLDER = re.compile(
     r"\b(TODO|TBD|FIXME|COMING SOON|lorem ipsum|to be (?:written|completed|filled|authored))\b",
@@ -83,6 +120,9 @@ def load_by_path(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     sys.dont_write_bytecode = True
+    # Register before exec: dataclasses resolves the module via sys.modules while the class
+    # body runs (Python <= 3.14 raises AttributeError on a module absent from sys.modules).
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
 
@@ -301,7 +341,8 @@ class DeclaredGateTests(unittest.TestCase):
         # Negative fixture for the manifest binding: dropping the check from gate_checks reds it.
         original_manifest = module.MANIFEST
         with tempfile.TemporaryDirectory() as tmp:
-            text = MANIFEST.read_text(encoding="utf-8").replace(', "P0-definition-set-gate"]', "]")
+            # drop the check from the gate_checks list wherever it sits in the list
+            text = re.sub(r',\s*"P0-definition-set-gate"', "", MANIFEST.read_text(encoding="utf-8"), count=1)
             path = Path(tmp) / "P0.toml"
             path.write_text(text, encoding="utf-8")
             module.MANIFEST = path
@@ -361,23 +402,42 @@ class DeclaredGateTests(unittest.TestCase):
             any("P0-definition-set-gate" in failure for failure in receipt.get("failures") or []),
             receipt.get("failures"),
         )
-        # The Phase-G review delegation was repaired live (fresh-snapshot receipt): the review
-        # passes and the remaining red is the open rework packages (recorded honestly).
+        # At the fresh snapshot 0233ef455d the receipt is honestly red: the fresh design data
+        # leaves P0's WBS nodes without WSJF inputs, has no accepted deliverable to demo, and
+        # keeps the open project_in_unauthorised_tranche:P0 package (artefact-standard and
+        # rework); the live charter command check also needs the transport key. The Phase-G
+        # review and the capability check itself stay green.
         self.assertEqual(by_id["P0-review"]["result"], "pass")
-        self.assertTrue(receipt.get("failures"), "the red receipt must record its remaining gaps")
+        self.assertEqual(receipt.get("verdict"), "red")
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertTrue(failures, "the red receipt must record its remaining gaps")
         self.assertFalse(
             any("P0-review" in failure for failure in receipt["failures"]),
             receipt["failures"],
         )
+        self.assertIn("project_in_unauthorised_tranche:P0", failures)
+        self.assertIn("P0-wsjf", failures)
         self.assertTrue(
-            any("std-safe-epic-p0" in failure for failure in receipt["failures"]),
-            receipt["failures"],
-        )
-        self.assertTrue(
-            receipt["snapshot"]["path"].startswith("retained-snapshot/"),
+            receipt["snapshot"]["path"].startswith("docs/design/data"),
             receipt["snapshot"],
         )
         self.assertTrue(receipt["snapshot"].get("git_sha"))
+
+        # The three P0 work packages are declared by the A3 plan with their requirement, their
+        # declared output and their requirement and declared output; the project is declared `no behavioural scenario yet` (its scenario rows are administrative audit rows), so its work packages carry no behavioural scenario trace — the delivery identity of the
+        # project board (ADR 0043).
+        nodes = p0_work_packages()
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        project = next(p for p in plan["projects"] if p["key"] == "P0")
+        self.assertEqual(project.get("scenario_status"), "no behavioural scenario yet")
+        self.assertEqual(project.get("scenario_ids"), [])
+        self.assertEqual(set(nodes), set(P0_WORK_PACKAGES))
+        for wp_id, expected in P0_WORK_PACKAGES.items():
+            node = nodes[wp_id]
+            self.assertEqual(node.get("outputs"), [expected["output"]], wp_id)
+            self.assertEqual(node.get("requirements"), [expected["requirement"]], wp_id)
+            self.assertEqual(node.get("scenarios"), [], wp_id)
+            self.assertIn(node.get("status"), ("open", "accepted"), wp_id)
 
 
 class OutputProvenanceTests(unittest.TestCase):
@@ -502,6 +562,30 @@ class OutputProvenanceTests(unittest.TestCase):
                     }
                 self.assertEqual(set(problems) - expected, set(), entry_id)
 
+        # Every P0 work package's declared output is published in the materialised pack with
+        # its real gate, commit and owner and a substantive page: the deliverable exists and
+        # passes the same provenance rule.
+        index = parse_outputs_index(OUTPUTS_JS.read_text(encoding="utf-8"))
+        published: dict[str, list[dict]] = {}
+        for entry in index.get("outputs") or []:
+            if entry.get("project_id") != P0_ID:
+                continue
+            kind = (entry.get("provenance") or {}).get("kind")
+            published.setdefault(str(kind), []).append(entry)
+        for wp_id, expected in P0_WORK_PACKAGES.items():
+            entries = published.get(expected["output_kind"]) or []
+            self.assertTrue(entries, f"{wp_id}: no published {expected['output']}")
+            good = []
+            for entry in entries:
+                page_path = PACK / entry["path"]
+                self.assertTrue(page_path.is_file(), entry["id"])
+                page = page_path.read_text(encoding="utf-8", errors="replace")
+                if evaluate_output(entry, page) == []:
+                    good.append(entry["id"])
+            self.assertTrue(
+                good, f"{wp_id}: no published {expected['output']} carries gate, commit and owner"
+            )
+
 
 class StatusTruthTests(unittest.TestCase):
     def test_live_status_matches_measured_delivery(self) -> None:
@@ -557,15 +641,68 @@ class StatusTruthTests(unittest.TestCase):
             self.assertIn("provenance", reason)
             self.assertIn("p0-review", reason)
         self.assertEqual(checks.get("P0-review", {}).get("result"), "pass")
-        self.assertTrue(receipt.get("failures"), "the red receipt must record its remaining gaps")
-        self.assertFalse(
-            any("P0-review" in failure for failure in receipt["failures"]),
-            receipt["failures"],
+        # At the fresh snapshot 0233ef455d the receipt is honestly red (see DeclaredGateTests):
+        # the open project_in_unauthorised_tranche:P0 package and the WSJF gap stay recorded.
+        self.assertEqual(receipt.get("verdict"), "red")
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertIn("project_in_unauthorised_tranche:P0", failures)
+        self.assertIn("P0-wsjf", failures)
+
+        # ADR 0043 acceptance: a work_package_acceptance/v1 record for each P0 work package is
+        # admitted only with a merged PR that names it, that PR's merge SHA and a passing
+        # receipt for every P0 scenario at that SHA; a failed or stale receipt is refused.
+        lineage = load_by_path(
+            "work_package_lineage", ROOT / "scripts" / "ci" / "work_package_lineage.py"
         )
-        self.assertTrue(
-            any("std-safe-epic-p0" in failure for failure in receipt["failures"]),
-            receipt["failures"],
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        open_record = copy.deepcopy(plan)
+        for node in open_record.get("wbs_nodes") or []:
+            if isinstance(node, dict) and node.get("kind") == "work_package":
+                node["status"] = "open"
+        merge_sha = "a" * 40
+        scenarios = "\n".join(
+            f"  @verify={sid}\n  Scenario: s{sid}\n    Given a\n    When b\n    Then c"
+            for sid in P0_SCENARIOS
         )
+        pr_body = "Closes #3938\n\n## Acceptance criteria\n\n```gherkin\nFeature: f\n" + scenarios + "\n```\n"
+        for wp_id, expected in P0_WORK_PACKAGES.items():
+            pr = {
+                "number": 3938,
+                "state": "MERGED",
+                "merged_at": "2026-12-28T00:00:00Z",
+                "merge_commit_sha": merge_sha,
+                "labels": [f"wp:{wp_id}"],
+                "head_ref": f"wp/P0-{wp_id[:8]}-p0-delivery",
+                "body": pr_body,
+            }
+            acceptance = {
+                "work_package_id": wp_id,
+                "status": "accepted",
+                "evidence": {
+                    "pr_number": 3938,
+                    "merge_sha": merge_sha,
+                    "scenarios": {
+                        sid: {"result": "pass", "sha": merge_sha} for sid in P0_SCENARIOS
+                    },
+                },
+            }
+            verdict = lineage.acceptance_verdict(open_record, acceptance, [pr], None)
+            self.assertTrue(verdict["ready"], (wp_id, verdict["gaps"]))
+            failed = copy.deepcopy(acceptance)
+            failed["evidence"]["scenarios"]["P0.2"]["result"] = "fail"
+            self.assertFalse(
+                lineage.acceptance_verdict(open_record, failed, [pr], None)["ready"], wp_id
+            )
+            stale = copy.deepcopy(acceptance)
+            stale["evidence"]["scenarios"]["P0.3"]["sha"] = "b" * 40
+            self.assertFalse(
+                lineage.acceptance_verdict(open_record, stale, [pr], None)["ready"], wp_id
+            )
+            unmerged = dict(pr, state="OPEN", merged_at=None)
+            self.assertFalse(
+                lineage.acceptance_verdict(open_record, acceptance, [unmerged], None)["ready"],
+                wp_id,
+            )
 
 
 if __name__ == "__main__":

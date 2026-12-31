@@ -13,6 +13,7 @@ repository state and negatively on a fixture that must be refused.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import importlib.util
 import json
@@ -31,15 +32,15 @@ def ensure_design_pack() -> None:
 
     The scenario-attest job checks out only the head commit; docs/design/data and
     docs/design/docs are build outputs and absent there. Install the published
-    design-pack-data bundle so the assertions read the real index and pages instead
+    pinned design-pack bundle (docs/evidence/design-pack-snapshot-pin.json) so the assertions read the real index and pages instead
     of failing on a missing build artefact.
     """
     pack = ROOT / "docs" / "design"
     if (pack / "docs" / "outputs.js").is_file() and (pack / "data" / "manifest.json").is_file():
         return
-    installer = ROOT / "scripts" / "ci" / "install-design-pack-data.sh"
+    installer = ROOT / "scripts" / "ci" / "install-design-pack-pin.sh"
     completed = subprocess.run(
-        ["bash", str(installer), "refs/heads/design-pack-data"],
+        ["bash", str(installer)],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -103,7 +104,12 @@ class CapabilityManifestTests(unittest.TestCase):
         project = manifest.get("project", {})
         self.assertEqual(project.get("key"), KEY)
         self.assertTrue(str(project.get("gate") or "").strip())
-        self.assertEqual(project.get("gate_checks"), ["BLOG-PROGRAMME-capability-gate"])
+        # T0 delivery (#4339): the manifest declares evidence_class behavioural and the full
+        # gate-check set (including scope coverage); the capability gate is one of its checks.
+        gate_checks = project.get("gate_checks") or []
+        self.assertIn("BLOG-PROGRAMME-capability-gate", gate_checks)
+        self.assertIn("BLOG-PROGRAMME-scope-coverage", gate_checks)
+        self.assertEqual(project.get("evidence_class"), "behavioural")
         check = next(r for r in manifest["check"] if r.get("id") == "BLOG-PROGRAMME-capability-gate")
         self.assertEqual(check.get("kind"), "command")
         self.assertIn("scripts/check-", check.get("command", ""))
@@ -131,10 +137,20 @@ class CapabilityManifestTests(unittest.TestCase):
         required, detail = verifier.gate_problem(manifest, {"status": "active"}, [])
         self.assertTrue(required)
         self.assertIn("did not run", detail)
+        # The capability-gate receipt alone discharges the capability-gate check; the extended
+        # manifest gate also requires the snapshot checks (scope coverage among them), which
+        # this receipt does not carry.
+        capability_only = {
+            "project": {**project, "gate_checks": ["BLOG-PROGRAMME-capability-gate"]},
+            "check": manifest["check"],
+        }
         self.assertEqual(
-            verifier.gate_problem(manifest, {"status": "active"}, receipt.get("checks", [])),
+            verifier.gate_problem(capability_only, {"status": "active"}, receipt.get("checks", [])),
             (True, None),
         )
+        required, detail = verifier.gate_problem(manifest, {"status": "active"}, receipt.get("checks", []))
+        self.assertTrue(required)
+        self.assertIn("BLOG-PROGRAMME-scope-coverage", detail)
 
 
 class ProvenanceGapTests(unittest.TestCase):
@@ -248,6 +264,198 @@ class PinRegistryTests(unittest.TestCase):
                 module.self_test()
             self.assertIn(f"{relative} changed since it was pinned", str(caught.exception))
         self.assertEqual(json.loads(PINS.read_text(encoding="utf-8")), original)
+
+
+PLAN = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
+PROOF = "scripts/ci/tests/blog_content_projects_acceptance_proof.sh"
+# The tranche-0 work packages of the two projects: each names its declared output and its
+# anchor issue. The 13 CONTENT rows are behavioural; for BLOG-PROGRAMME only svc-32.1-4 are
+# behavioural plan scenarios (BLOG-PROGRAMME.1-3 are administrative audit rows).
+PROJECT_ACCEPTANCE = {
+    "BLOG-PROGRAMME": {
+        "project_id": PROJECT_ID,
+        "scenarios": (
+            "BLOG-PROGRAMME.1",
+            "BLOG-PROGRAMME.2",
+            "BLOG-PROGRAMME.3",
+            "svc-32.1",
+            "svc-32.2",
+            "svc-32.3",
+            "svc-32.4",
+        ),
+        # BLOG-PROGRAMME.1-3 are administrative audit rows (test_audit_blog_programme.py); the
+        # plan counts only the manifest's behavioural product scenarios.
+        "plan_scenarios": ("svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"),
+        "work_packages": {
+            "14dd8deb-0164-57fe-9386-81ba4cd792a3": {
+                "output": "BLOG-PROGRAMME:architecture-design",
+                "anchor": 3879,
+            },
+            "e2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f": {
+                "output": "BLOG-PROGRAMME:project-brief",
+                "anchor": 3880,
+            },
+            "f1c8094c-a9c8-5220-86ba-12cfd4d057eb": {
+                "output": "BLOG-PROGRAMME:evidence",
+                "anchor": 3881,
+            },
+            "15a7ec2d-ac73-5925-bc0b-34ef82b96281": {
+                "output": "BLOG-PROGRAMME:inception-analysis",
+                "anchor": 3882,
+            },
+        },
+    },
+    "CONTENT": {
+        "project_id": "01a289d0-b16c-77b5-adc0-faad7e8b5ead",
+        "scenarios": tuple(f"CONTENT.{index}" for index in range(1, 14)),
+        "work_packages": {
+            "95abe964-c573-5ab7-82dc-0ce7861ac834": {
+                "output": "CONTENT:architecture-design",
+                "anchor": 3896,
+            },
+            "ca41a0f6-a36f-5175-b795-5b0462f8a493": {
+                "output": "CONTENT:project-brief",
+                "anchor": 3897,
+            },
+            "0fffd312-8f43-57a7-803b-d28da9d4a8e7": {
+                "output": "CONTENT:inception-analysis",
+                "anchor": 3898,
+            },
+        },
+    },
+}
+
+
+def load_lineage():
+    spec = importlib.util.spec_from_file_location(
+        "work_package_lineage", ROOT / "scripts" / "ci" / "work_package_lineage.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    # Register before exec: dataclasses resolves the module via sys.modules while the class
+    # body runs (Python <= 3.14 raises AttributeError on a module absent from sys.modules).
+    sys.modules["work_package_lineage"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+class PlanAcceptanceTests(unittest.TestCase):
+    def test_work_packages_accepted_with_behavioural_evidence(self):
+        """The A3 plan records every BLOG-PROGRAMME and CONTENT work package accepted."""
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        for key, expected in PROJECT_ACCEPTANCE.items():
+            nodes = {
+                str(node.get("id")): node
+                for node in plan.get("wbs_nodes") or []
+                if isinstance(node, dict)
+                and node.get("kind") == "work_package"
+                and str(node.get("project_id")) == expected["project_id"]
+            }
+            self.assertEqual(set(nodes), set(expected["work_packages"]), key)
+            manifest = load_toml(ROOT / "acceptance" / "programme" / f"{key}.toml")
+            declared = tuple(str(row["id"]) for row in manifest.get("scenario") or [])
+            self.assertEqual(declared, expected["scenarios"], key)
+            receipt = json.loads(
+                (ROOT / "docs" / "evidence" / "rework" / key / "scenario-runs.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            self.assertEqual(receipt.get("schema"), "scenario-runs/v1", key)
+            self.assertEqual(receipt.get("project"), key)
+            self.assertRegex(str(receipt.get("source_sha") or ""), r"^[0-9a-f]{40}$")
+            self.assertRegex(
+                str((receipt.get("snapshot") or {}).get("git_sha") or ""), r"^[0-9a-f]{40}$"
+            )
+            runs = receipt.get("runs") or []
+            self.assertEqual(len(runs), len(declared), key)
+            passed = set()
+            for run in runs:
+                self.assertEqual(run.get("status"), "passed", (key, run.get("id")))
+                self.assertEqual(run.get("exit"), 0, (key, run.get("id")))
+                passed.update(str(item) for item in run.get("scenario_keys") or [])
+            self.assertEqual(passed, set(declared), key)
+            for wp_id, wp in expected["work_packages"].items():
+                node = nodes[wp_id]
+                self.assertEqual(node.get("status"), "accepted", wp_id)
+                self.assertEqual(node.get("outputs"), [wp["output"]], wp_id)
+                self.assertEqual(
+                set(node.get("scenarios") or []), set(expected.get("plan_scenarios", declared)), wp_id
+            )
+                acceptance = node.get("acceptance")
+                self.assertIsInstance(acceptance, list, wp_id)
+                self.assertEqual(len(acceptance), 1, wp_id)
+                sentence = str(acceptance[0])
+                self.assertIn(wp["output"], sentence, wp_id)
+                self.assertIn(PROOF, sentence, wp_id)
+                for sid in declared:
+                    self.assertIn(sid, sentence, (wp_id, sid))
+                self.assertEqual(
+                    node.get("evidence"),
+                    {
+                        "source": PROOF,
+                        "command": f"bash {PROOF}",
+                        "scenarios": list(declared),
+                        "result": "pass",
+                    },
+                    wp_id,
+                )
+
+    def test_work_package_acceptance_verdict_admits_and_refuses(self):
+        """ADR 0043: a passing receipt at the merge SHA is admitted; failures are refused."""
+        lineage = load_lineage()
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        open_record = copy.deepcopy(plan)
+        for node in open_record.get("wbs_nodes") or []:
+            if isinstance(node, dict) and node.get("kind") == "work_package":
+                node["status"] = "open"
+        merge_sha = "a" * 40
+        for key, expected in PROJECT_ACCEPTANCE.items():
+            scenarios = expected["scenarios"]
+            gherkin = "\n".join(
+                f"  @verify={sid}\n  Scenario: s{sid}\n    Given a\n    When b\n    Then c"
+                for sid in scenarios
+            )
+            for wp_id, wp in expected["work_packages"].items():
+                anchor = wp["anchor"]
+                pr = {
+                    "number": anchor,
+                    "state": "MERGED",
+                    "merged_at": "2026-12-28T00:00:00Z",
+                    "merge_commit_sha": merge_sha,
+                    "labels": [f"wp:{wp_id}"],
+                    "head_ref": f"wp/{key}-{wp_id[:8]}-delivery",
+                    "body": (
+                        f"Closes #{anchor}\n\n## Acceptance criteria\n\n```gherkin\n"
+                        f"Feature: f\n{gherkin}\n```\n"
+                    ),
+                }
+                acceptance = {
+                    "work_package_id": wp_id,
+                    "status": "accepted",
+                    "evidence": {
+                        "pr_number": anchor,
+                        "merge_sha": merge_sha,
+                        "scenarios": {
+                            sid: {"result": "pass", "sha": merge_sha} for sid in scenarios
+                        },
+                    },
+                }
+                verdict = lineage.acceptance_verdict(open_record, acceptance, [pr], None)
+                self.assertTrue(verdict["ready"], (wp_id, verdict["gaps"]))
+                failed = copy.deepcopy(acceptance)
+                failed["evidence"]["scenarios"][scenarios[1]]["result"] = "fail"
+                refused = lineage.acceptance_verdict(open_record, failed, [pr], None)
+                self.assertFalse(refused["ready"], wp_id)
+                self.assertIn("scenario_receipt_failed", refused["gap_codes"])
+                stale = copy.deepcopy(acceptance)
+                stale["evidence"]["scenarios"][scenarios[-1]]["sha"] = "b" * 40
+                refused = lineage.acceptance_verdict(open_record, stale, [pr], None)
+                self.assertFalse(refused["ready"], wp_id)
+                self.assertIn("scenario_receipt_sha_mismatch", refused["gap_codes"])
+                unmerged = dict(pr, state="OPEN", merged_at=None)
+                refused = lineage.acceptance_verdict(open_record, acceptance, [unmerged], None)
+                self.assertFalse(refused["ready"], wp_id)
+                self.assertIn("acceptance_pr_not_merged", refused["gap_codes"])
 
 
 if __name__ == "__main__":

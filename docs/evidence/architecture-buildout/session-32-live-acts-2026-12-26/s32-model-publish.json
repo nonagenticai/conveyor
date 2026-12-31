@@ -1,0 +1,306 @@
+{
+  "schema": "s32-agent-results/model-publish/v1",
+  "generated_at": "2026-12-26T21:35:09.367560+00:00",
+  "tenant": "nonagentic",
+  "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+  "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+  "status": "published",
+  "steps": [
+    {
+      "step": 1,
+      "action": "models.get",
+      "request": {
+        "id": "01a2ab48-538a-7352-9853-81191838d917"
+      },
+      "rc": 0,
+      "response": {
+        "created_at": "2026-12-25T03:39:33.335744Z",
+        "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+        "head_revision": 0,
+        "id": "01a2ab48-538a-7352-9853-81191838d917",
+        "language": "archimate",
+        "language_version": "3.2",
+        "latest_validation_run": {
+          "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+          "created_at": "2026-12-25T03:59:33.073454Z",
+          "findings": [],
+          "id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+          "ruleset": "conveyor-archimate-3.2-v1",
+          "ruleset_version": "2",
+          "status": "ok"
+        },
+        "meta": {
+          "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+          "phase_code": "b",
+          "plateau": "hld",
+          "project_key": "CONVEYOR-STRATEGY"
+        },
+        "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+        "title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+        "updated_at": "2026-12-25T03:39:33.335744Z",
+        "version": 1
+      },
+      "captured": {
+        "version": 1,
+        "head_revision": 0,
+        "published_revision": null,
+        "published_revision_id": null,
+        "latest_validation_run": {
+          "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+          "created_at": "2026-12-25T03:59:33.073454Z",
+          "findings": [],
+          "id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+          "ruleset": "conveyor-archimate-3.2-v1",
+          "ruleset_version": "2",
+          "status": "ok"
+        },
+        "title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+        "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7"
+      },
+      "raw_path": "/tmp/s32-agent-results/stage-1-models-get.json"
+    },
+    {
+      "step": 2,
+      "action": "(no call \u2014 validation verified live from models.get)",
+      "validation_status": "ok",
+      "validation_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+      "validation_run_id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+      "note": "latest_validation_run status is ok with content_hash; models.validate not needed"
+    },
+    {
+      "step": 3,
+      "action": "models.publish",
+      "request": {
+        "id": "01a2ab48-538a-7352-9853-81191838d917",
+        "_version": 1
+      },
+      "rc": 0,
+      "response": {
+        "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+        "model": {
+          "created_at": "2026-12-25T03:39:33.335744Z",
+          "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+          "head_revision": 1,
+          "id": "01a2ab48-538a-7352-9853-81191838d917",
+          "language": "archimate",
+          "language_version": "3.2",
+          "meta": {
+            "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+            "phase_code": "b",
+            "plateau": "hld",
+            "project_key": "CONVEYOR-STRATEGY"
+          },
+          "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+          "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+          "title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+          "updated_at": "2026-12-26T21:34:31.142355Z",
+          "version": 2
+        },
+        "revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+        "seq": 1
+      },
+      "captured": {
+        "revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+        "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+        "seq": 1,
+        "model_version": 2,
+        "model_head_revision": 1,
+        "model_published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab"
+      },
+      "raw_path": "/tmp/s32-agent-results/stage-3-models-publish.json"
+    },
+    {
+      "step": 4,
+      "action": "architecture.board_decide",
+      "request": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "decision": "approved",
+        "subject_kind": "model",
+        "subject_id": "01a2ab48-538a-7352-9853-81191838d917",
+        "evidence": {
+          "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+          "revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+          "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+          "project": "CONVEYOR-STRATEGY",
+          "title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+          "package": "docs/evidence/architecture-buildout/live-acts-prepared-2026-12-23/ADM-B-GAP-04-conveyor-strategy-board-decide-model.json"
+        },
+        "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+      },
+      "rc": 0,
+      "response": {
+        "approval_id": "01a2b447-0191-79e9-a20d-cc15197420d1"
+      },
+      "approval_id": "01a2b447-0191-79e9-a20d-cc15197420d1",
+      "approval_readback": {
+        "approvals": 1,
+        "card_id": null,
+        "created_at": "2026-12-26T21:34:41.678199Z",
+        "decisions": [
+          {
+            "approver": "FR Test",
+            "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+            "decided_at": "2026-12-26T21:34:41.678199Z",
+            "decided_by_kind": "rule",
+            "decision": "approve",
+            "note": "",
+            "via": {
+              "channel": "internal",
+              "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+            }
+          }
+        ],
+        "expires_at": null,
+        "gate": "architecture_board",
+        "id": "01a2b447-0191-79e9-a20d-cc15197420d1",
+        "kind": "architecture_board",
+        "project_id": null,
+        "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "requested_by_label": "FR Test",
+        "required_decisions": 1,
+        "requires_answer": false,
+        "run_id": null,
+        "status": "approved",
+        "version": 1
+      },
+      "raw_paths": [
+        "/tmp/s32-agent-results/stage-4-board-decide-request.json",
+        "/tmp/s32-agent-results/stage-4-board-decide.json",
+        "/tmp/s32-agent-results/stage-5-approvals-list.json"
+      ]
+    },
+    {
+      "step": 5,
+      "action": "models.get",
+      "request": {
+        "id": "01a2ab48-538a-7352-9853-81191838d917"
+      },
+      "rc": 0,
+      "response": {
+        "created_at": "2026-12-25T03:39:33.335744Z",
+        "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+        "head_revision": 1,
+        "id": "01a2ab48-538a-7352-9853-81191838d917",
+        "language": "archimate",
+        "language_version": "3.2",
+        "latest_validation_run": {
+          "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+          "created_at": "2026-12-25T03:59:33.073454Z",
+          "findings": [],
+          "id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+          "ruleset": "conveyor-archimate-3.2-v1",
+          "ruleset_version": "2",
+          "status": "ok"
+        },
+        "meta": {
+          "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+          "phase_code": "b",
+          "plateau": "hld",
+          "project_key": "CONVEYOR-STRATEGY"
+        },
+        "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+        "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+        "title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+        "updated_at": "2026-12-26T21:34:31.142355Z",
+        "version": 2
+      },
+      "raw_path": "/tmp/s32-agent-results/stage-5-models-get.json"
+    },
+    {
+      "step": 5.1,
+      "action": "models.list",
+      "request": {
+        "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7"
+      },
+      "rc": 0,
+      "response": {
+        "items": [
+          {
+            "created_at": "2026-12-25T03:39:33.335744Z",
+            "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+            "head_revision": 1,
+            "id": "01a2ab48-538a-7352-9853-81191838d917",
+            "language": "archimate",
+            "language_version": "3.2",
+            "meta": {
+              "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
+              "phase_code": "b",
+              "plateau": "hld",
+              "project_key": "CONVEYOR-STRATEGY"
+            },
+            "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+            "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+            "title": "CONVEYOR-STRATEGY \u2014 DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
+            "updated_at": "2026-12-26T21:34:31.142355Z",
+            "version": 2
+          }
+        ]
+      },
+      "raw_path": "/tmp/s32-agent-results/stage-5-models-list.json"
+    },
+    {
+      "step": 5.2,
+      "action": "approvals.list",
+      "request": {
+        "limit": 10
+      },
+      "rc": 0,
+      "readback_of": "01a2b447-0191-79e9-a20d-cc15197420d1",
+      "matched_row": {
+        "approvals": 1,
+        "card_id": null,
+        "created_at": "2026-12-26T21:34:41.678199Z",
+        "decisions": [
+          {
+            "approver": "FR Test",
+            "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+            "decided_at": "2026-12-26T21:34:41.678199Z",
+            "decided_by_kind": "rule",
+            "decision": "approve",
+            "note": "",
+            "via": {
+              "channel": "internal",
+              "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+            }
+          }
+        ],
+        "expires_at": null,
+        "gate": "architecture_board",
+        "id": "01a2b447-0191-79e9-a20d-cc15197420d1",
+        "kind": "architecture_board",
+        "project_id": null,
+        "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "requested_by_label": "FR Test",
+        "required_decisions": 1,
+        "requires_answer": false,
+        "run_id": null,
+        "status": "approved",
+        "version": 1
+      },
+      "raw_path": "/tmp/s32-agent-results/stage-5-approvals-list.json"
+    }
+  ],
+  "readback": {
+    "version": 2,
+    "head_revision": 1,
+    "published_revision": null,
+    "published_revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+    "latest_validation_run": {
+      "content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+      "created_at": "2026-12-25T03:59:33.073454Z",
+      "findings": [],
+      "id": "01a2ab5a-a586-74c5-a5ed-955f2616061e",
+      "ruleset": "conveyor-archimate-3.2-v1",
+      "ruleset_version": "2",
+      "status": "ok"
+    },
+    "published_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+    "validation_content_hash": "02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5",
+    "published_hash_matches_validation": true,
+    "revision_id": "01a2b446-d9ff-7bfc-9eeb-dd134c967eab",
+    "seq": 1,
+    "board_approval_id": "01a2b447-0191-79e9-a20d-cc15197420d1",
+    "board_approval_status": "approved"
+  },
+  "refusals": []
+}

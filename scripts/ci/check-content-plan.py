@@ -272,8 +272,8 @@ def check_continuity(gaps: Gaps) -> None:
                 )
             if not meta.get("track"):
                 gaps.add("continuity", "the CONTENT row carries no meta.track")
-            if meta.get("tranche") != 15:
-                gaps.add("continuity", "the CONTENT row is not registered at tranche 15")
+            if meta.get("tranche") != 0:
+                gaps.add("continuity", "the CONTENT row is not registered at tranche 0")
             if meta.get("adm_phase") != "A":
                 gaps.add("continuity", "the CONTENT row's meta.adm_phase is not A")
             if meta.get("measured_status") != "proposed":
@@ -309,11 +309,11 @@ def check_continuity(gaps: Gaps) -> None:
         document = json.loads(read(definition))
         if "CONTENT" not in (document.get("projects") or {}):
             gaps.add("continuity", "seed/programme-definition.json lacks CONTENT metadata")
-        tranche15 = next(
-            (t for t in document.get("tranches") or [] if t.get("number") == 15), None
+        tranche0 = next(
+            (t for t in document.get("tranches") or [] if t.get("number") == 0), None
         )
-        if tranche15 is None or "CONTENT" not in str(tranche15.get("exit") or ""):
-            gaps.add("continuity", "the tranche-15 exit does not name CONTENT")
+        if tranche0 is None or "CONTENT" not in (tranche0.get("projects") or []):
+            gaps.add("continuity", "the tranche-0 projects do not name CONTENT")
     if not ISSUE_MAP.is_file():
         gaps.add("continuity", f"{ISSUE_MAP.relative_to(ROOT)} is missing")
 

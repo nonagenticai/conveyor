@@ -1,4 +1,4 @@
-//! conveyor#3147 (C-U1) P2 — the database is the truth: the 21 active catalogue capabilities are
+//! conveyor#3147 (C-U1) P2 — the database is the truth: the 24 active catalogue capabilities are
 //! tenant rows created and published through the existing capability actions; there is no
 //! catalogue seed file or importer; `capabilities.get` returns the catalogue links.
 //!
@@ -96,7 +96,7 @@ struct CatalogueDefinition {
     principles: &'static [&'static str],
 }
 
-const CATALOGUE: [CatalogueDefinition; 21] = [
+const CATALOGUE: [CatalogueDefinition; 24] = [
     CatalogueDefinition {
         code: "C-01",
         domain: "programme_benefits",
@@ -186,6 +186,15 @@ const CATALOGUE: [CatalogueDefinition; 21] = [
         stages: &["ST-09", "ST-10", "ST-11", "ST-12", "ST-13"],
         goals: &["GO-08"],
         principles: &["AP-01", "AP-03", "AP-14"],
+    },
+    CatalogueDefinition {
+        code: "C-11",
+        domain: "market_content",
+        label: "Sales",
+        owner_role: "accountable seat (R-H12); sales role",
+        stages: &["ST-13", "ST-14"],
+        goals: &["GO-08"],
+        principles: &["AP-03"],
     },
     CatalogueDefinition {
         code: "C-12",
@@ -286,6 +295,24 @@ const CATALOGUE: [CatalogueDefinition; 21] = [
         goals: &["GO-02", "GO-12", "GO-01"],
         principles: &["AP-11", "AP-13", "AP-15", "AP-16"],
     },
+    CatalogueDefinition {
+        code: "C-23",
+        domain: "measurement_data",
+        label: "Research",
+        owner_role: "accountable seat (R-H12); research lead",
+        stages: &["ST-06", "ST-08"],
+        goals: &["GO-03", "GO-09"],
+        principles: &["AP-04", "AP-14", "AP-15"],
+    },
+    CatalogueDefinition {
+        code: "C-24",
+        domain: "organisation_governance",
+        label: "HR staffing",
+        owner_role: "accountable seat (R-H12); HR desk owner",
+        stages: &["ST-03"],
+        goals: &["GO-09"],
+        principles: &["AP-01", "AP-03"],
+    },
 ];
 
 fn active_codes() -> Vec<&'static str> {
@@ -355,7 +382,7 @@ async fn create_and_publish(
 
 /// scenario id CU1.8
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_21_active_capabilities_are_created_and_published_through_the_actions() {
+async fn the_24_active_capabilities_are_created_and_published_through_the_actions() {
     let (_pg, running, _seeded) = fresh_running().await;
     let domains = domain_ids(&running).await;
     assert_eq!(
@@ -372,11 +399,7 @@ async fn the_21_active_capabilities_are_created_and_published_through_the_action
         let (id, _) = create_and_publish(&running, domain_id, def, Vec::new()).await;
         ids.push((def.code, id, def.domain));
     }
-    assert_eq!(ids.len(), 21, "21 active catalogue capabilities");
-    assert!(
-        !ids.iter().any(|(code, _, _)| *code == "C-11"),
-        "C-11 is DEFERRED and never created active"
-    );
+    assert_eq!(ids.len(), 24, "24 active catalogue capabilities");
 
     let (status, body) = running
         .invoke(
@@ -392,8 +415,8 @@ async fn the_21_active_capabilities_are_created_and_published_through_the_action
     let items = output(&body)["items"].as_array().expect("items");
     assert_eq!(
         items.len(),
-        21,
-        "exactly the 21 active catalogue rows: {body}"
+        24,
+        "exactly the 24 active catalogue rows: {body}"
     );
     let mut codes: Vec<&str> = items
         .iter()
@@ -425,8 +448,8 @@ async fn the_21_active_capabilities_are_created_and_published_through_the_action
         );
     }
 
-    // C-11 has no row at all (DEFERRED until M3 opens).
-    let (status, _) = running
+    // C-11 is an active catalogue row since M3 opened on 2026-12-27 (DEC-M3-DEFERRAL).
+    let (status, body) = running
         .invoke(
             "capabilities.get",
             TOKEN,
@@ -436,7 +459,8 @@ async fn the_21_active_capabilities_are_created_and_published_through_the_action
             None,
         )
         .await;
-    assert_eq!(status, 404, "C-11 is absent, not active");
+    assert_eq!(status, 200, "C-11 is an active row: {body}");
+    assert_eq!(output(&body)["code"], "C-11");
 }
 
 /// scenario id CU1.9

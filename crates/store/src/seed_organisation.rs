@@ -1,7 +1,7 @@
 //! `migrate --seed` organisation import: the design site's organisation fixtures become real
 //! rows (SPEC_V2 §4; T0 P4).
 //!
-//! The document is `seed/organisation.json`, transcribed from `docs/design/v2.js`'s
+//! The document is `seed/organisation.json`, transcribed from the design model's
 //! `F.industries|departments|jobs` fixtures and SPEC_V2 §4.6. It is an **image input**
 //! (`include_str!`), so a publish must never rewrite it — a seed change is a repository PR, a
 //! new image and a `migrate --seed` run.
@@ -593,7 +593,7 @@ async fn apply_rows(
                         title: job.title.clone(),
                         status: job.status.clone(),
                         definition: job.definition.clone(),
-                        meta: json!({"source": "docs/design/v2.js + SPEC_V2 §4.6"}),
+                        meta: json!({"source": "SPEC_V2 §4.6 organisation"}),
                         departments: vec![PlacementIn {
                             department_id,
                             ordinal: 1,

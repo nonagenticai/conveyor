@@ -314,33 +314,25 @@ UNPUBLISHED_EXEMPT_PREFIXES = (
 UNPUBLISHED_EXEMPT_FILES = (
     "docs/evidence/conformance-gap-register.md",
 )
-# The study's snapshot-primary markers, mirrored in docs/design/scripts/check-docs.cjs (#2096):
-# v2.js binds the app-served snapshot and consults it before the fixture study.
-STUDY_PRIMARY_MARKERS = (
-    "const S = window.CONVEYOR_SNAPSHOT;",
-    'S.schema === "design-snapshot/v1"',
-    "if (live && live.ops) return operationsLive();",
-    "return operationsStudy();",
-    "if (consoleOn() || live) return consoleExecutionPage();",
-    "if (studyOn()) return executionStudy();",
+# The app's tenant-row markers (#2096): the Validation screen reads the tenant's own project
+# rows through the API, not a fixture study. The mock study pages were removed with the studio.
+APP_TENANT_MARKERS = (
+    'get_all_pages(&client, "/api/projects',
+    "read_all_rows(&client, \"programmes.list\"",
 )
 PRIVATE_ORG_PATH = re.compile(r"\bnonagenticai/")
 
 
 def _study_reads_snapshot_primary(root: Path) -> tuple[bool, str]:
-    """True when v2.js binds the snapshot and consults it before the fixture study."""
-    path = root / "docs/design/v2.js"
+    """True when the app's Validation screen reads the tenant rows through the API."""
+    path = root / "apps" / "web" / "src" / "screens" / "validation.rs"
     try:
         text = _read_text(path)
     except Drift as exc:
-        return False, f"the study is unreadable ({exc})"
-    for marker in STUDY_PRIMARY_MARKERS:
+        return False, f"the app screen is unreadable ({exc})"
+    for marker in APP_TENANT_MARKERS:
         if marker not in text:
             return False, f"{_rel(root, path)} is missing {marker!r}"
-    if text.index(STUDY_PRIMARY_MARKERS[2]) > text.index(STUDY_PRIMARY_MARKERS[3]):
-        return False, f"{_rel(root, path)} returns the fixture study before the snapshot page"
-    if text.index(STUDY_PRIMARY_MARKERS[4]) > text.index(STUDY_PRIMARY_MARKERS[5]):
-        return False, f"{_rel(root, path)} returns the fixture study before the snapshot page"
     return True, ""
 
 
@@ -631,7 +623,7 @@ def check_generated(root: Path, warnings: list[str] | None = None) -> list[str]:
 def acceptance_pin(root: Path, key: str) -> str | None:
     """The acceptance manifest's pinned target status for `<KEY>-project`, when it has one.
 
-    Same rule as `scripts/audit-programme-conformance.py::acceptance_status`: a manifest that pins
+    Same rule as the retired conformance audit's acceptance_status: a manifest that pins
     `active` holds the project open by decision (for example S05 until its gate properties
     execute, T18/T14 by their acceptance, and a reopened project whose acceptance pins `active`),
     so the frozen seed's historical `closed` status is not drift against the live row.
@@ -776,8 +768,8 @@ def check_references(root: Path) -> list[str]:
             if not ok:
                 errors.append(
                     f"{_rel(root, root / 'docs/evidence/closure-open-items.json')}: open item "
-                    f"not satisfied: \"{item}\" — the study does not read the app-served "
-                    f"snapshot as primary ({why})"
+                    f"not satisfied: \"{item}\" — the app does not read the tenant rows "
+                    f"as primary ({why})"
                 )
             break
     return errors

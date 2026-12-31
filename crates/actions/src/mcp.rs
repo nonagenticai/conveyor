@@ -30,6 +30,8 @@ use crate::invoke::{Authority, InvokeRequest, UsageContext, invoke};
 use crate::registry::registry;
 use crate::spec::ActionSpec;
 
+/// The per-request tool-surface filter (`X-Conveyor-Mcp-Tools`).
+pub mod filter;
 /// The tasks extension (S06c): `tasks/get|update|cancel`, backed by the run.
 pub mod tasks;
 
@@ -42,9 +44,76 @@ pub struct McpDeps {
     pub app_key: String,
 }
 
+/// The schema of the document `tools/call` puts in `structuredContent`.
+///
+/// `call_tool` returns the same body as the HTTP invocation route: the success envelope
+/// `{output, request_id, duration_ms}` for a 2xx, or the RFC 9457 problem document for a
+/// refusal (`isError: true`). Advertising the bare payload schema here made every successful
+/// call fail client-side validation (`data must have required property 'items'`): an MCP
+/// client validates `structuredContent` against the declared `outputSchema`.
+///
+/// The root stays `"type": "object"` because peers before protocol version 2026-07-28
+/// require an object-rooted `outputSchema` (rmcp drops a `oneOf`/`anyOf` root). The payload
+/// schema's `$schema` and definitions (`$defs`, legacy `definitions`) are hoisted to this
+/// root: a subschema is not a schema resource, and its `#/$defs/...` references must resolve
+/// against the document root.
+pub fn tool_output_schema(output: &Value) -> Value {
+    let mut payload = output.clone();
+    let extracted = payload.as_object_mut().map(|object| {
+        (
+            object
+                .remove("$schema")
+                .and_then(|value| value.as_str().map(str::to_owned)),
+            object.remove("$defs"),
+            object.remove("definitions"),
+        )
+    });
+    let (meta_schema, defs, legacy_defs) = extracted.unwrap_or((None, None, None));
+    let mut schema = json!({
+        "type": "object",
+        "anyOf": [
+            {
+                "type": "object",
+                "required": ["output"],
+                "properties": {
+                    "output": payload,
+                    "request_id": {"type": ["string", "null"]},
+                    "duration_ms": {"type": "integer", "minimum": 0}
+                }
+            },
+            {
+                "type": "object",
+                "required": ["type", "title", "status", "detail"],
+                "properties": {
+                    "type": {"type": "string"},
+                    "title": {"type": "string"},
+                    "status": {"type": "integer"},
+                    "detail": {"type": "string"},
+                    "instance": {"type": ["string", "null"]},
+                    "request_id": {"type": ["string", "null"]},
+                    "errors": {"type": "array", "items": {"type": "object"}}
+                }
+            }
+        ]
+    });
+    if let Some(object) = schema.as_object_mut() {
+        if let Some(meta_schema) = meta_schema {
+            object.insert("$schema".into(), Value::String(meta_schema));
+        }
+        if let Some(defs) = defs {
+            object.insert("$defs".into(), defs);
+        }
+        if let Some(legacy_defs) = legacy_defs {
+            object.insert("definitions".into(), legacy_defs);
+        }
+    }
+    schema
+}
+
 /// One MCP tool, projected from an [`ActionSpec`] (the same value the OpenAPI operation is
 /// built from).
 pub fn tool_json(spec: &ActionSpec) -> Value {
+    let output = spec.output_schema();
     json!({
         "name": spec.mcp_name(),
         "description": format!(
@@ -54,7 +123,7 @@ pub fn tool_json(spec: &ActionSpec) -> Value {
             spec.effect.as_str()
         ),
         "inputSchema": spec.input_schema(),
-        "outputSchema": spec.output_schema(),
+        "outputSchema": tool_output_schema(&output),
         "annotations": {
             "readOnlyHint": spec.effect.as_str() == "read",
             "destructiveHint": spec.effect.as_str() == "destructive",
@@ -112,6 +181,16 @@ fn trace_id_of(context: &RequestContext<RoleServer>) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// The per-request tool filter from `X-Conveyor-Mcp-Tools`, or the full surface when absent.
+///
+/// A malformed header is JSON-RPC `-32602` (invalid params), never a silently empty list.
+fn tool_filter_of(context: &RequestContext<RoleServer>) -> Result<filter::ToolFilter, McpError> {
+    let Some(parts) = context.extensions.get::<http::request::Parts>() else {
+        return Ok(filter::ToolFilter::all());
+    };
+    filter::from_headers(&parts.headers).map_err(|message| McpError::invalid_params(message, None))
+}
+
 /// The MCP server. One instance per session; the tenant comes from the request's
 /// credential, which is fixed for the life of the session.
 #[derive(Clone)]
@@ -151,6 +230,7 @@ impl ServerHandler for McpServer {
         let Some(session) = session_of(&context) else {
             return Err(McpError::invalid_request("unauthenticated", None));
         };
+        let filter = tool_filter_of(&context)?;
         // A machine principal sees its tenant's channel grants, NOT its role's surface (S06d).
         // The role is `kata_executor` for every intra-action check; the grant set is where the
         // elevation lives, so intersecting it with the role would hide `projects.create` — the
@@ -163,14 +243,19 @@ impl ServerHandler for McpServer {
                 .filter(|spec| {
                     spec.permits_channel(authority)
                         && !crate::ops::is_cluster_destination(spec.name.as_ref())
+                        && filter.allows_action(spec.name.as_ref())
                 })
                 .map(tool_json)
                 .filter_map(|value| serde_json::from_value(value).ok())
                 .collect()
         } else {
             registry()
-                .tools(session.role)
-                .into_iter()
+                .permitted(session.role)
+                .filter(|spec| {
+                    !crate::ops::is_cluster_destination(spec.name.as_ref())
+                        && filter.allows_action(spec.name.as_ref())
+                })
+                .map(tool_json)
                 .filter_map(|value| serde_json::from_value(value).ok())
                 .collect()
         };
@@ -185,7 +270,9 @@ impl ServerHandler for McpServer {
                         }
                         None => action.permits_role(session.role),
                     };
-                    if visible && let Ok(tool) = serde_json::from_value::<Tool>(action.tool_json())
+                    if visible
+                        && filter.allows_action(&action.name)
+                        && let Ok(tool) = serde_json::from_value::<Tool>(action.tool_json())
                     {
                         tools.push(tool);
                     }
@@ -211,6 +298,7 @@ impl ServerHandler for McpServer {
         let Some(session) = session_of(&context) else {
             return Err(McpError::invalid_request("unauthenticated", None));
         };
+        let filter = tool_filter_of(&context)?;
         let tool_name = request.name.as_ref();
         // S04 P1: a compiled action first, then the tenant's approved imported rows. Both
         // arrive at the same `invoke`, so HTTP and MCP cannot diverge. An unknown NAME is a
@@ -277,6 +365,17 @@ impl ServerHandler for McpServer {
                     }
                 }
             };
+        // The per-request filter narrows what this session may call; a tool outside it is
+        // refused in the same style as coding's `X-Coding-Mcp-Tools` refusal.
+        if !filter.allows_action(&action_name) {
+            return Err(McpError::invalid_params(
+                format!(
+                    "tool {:?} is not exposed by this server (X-Conveyor-Mcp-Tools)",
+                    request.name
+                ),
+                None,
+            ));
+        }
 
         let input = request
             .arguments
@@ -335,7 +434,11 @@ impl ServerHandler for McpServer {
             return Ok(CallToolResponse::Task(tasks::start_result(&body)?));
         }
         let mut result = CallToolResult::success(vec![ContentBlock::text(text)]);
-        result.structured_content = Some(body);
+        // `structuredContent` is an object in every MCP protocol version; a 204 invocation has
+        // no body, so the text content is the whole result there.
+        if body.is_object() {
+            result.structured_content = Some(body);
+        }
         result.is_error = Some(!(200..300).contains(&status));
         Ok(result.into())
     }

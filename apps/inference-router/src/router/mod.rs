@@ -64,6 +64,10 @@ pub const ROUTES: &[(&str, &str)] = &[
         "POST",
         "/api/admin/tenants/{tenant_id}/providers/{name}/test",
     ),
+    ("GET", "/api/admin/platform-models"),
+    ("PUT", "/api/admin/platform-models/{tier}"),
+    ("DELETE", "/api/admin/platform-models/{tier}"),
+    ("POST", "/api/admin/platform-models/{tier}/test"),
     ("GET", "/api/admin/laya-policies"),
     ("GET", "/api/admin/laya-policies/default"),
     ("PUT", "/api/admin/laya-policies/default"),
@@ -127,6 +131,10 @@ pub const ROUTES: &[(&str, &str)] = &[
         admin::put_tenant_provider,
         admin::delete_tenant_provider,
         admin::test_tenant_provider,
+        admin::list_platform_models,
+        admin::put_platform_model,
+        admin::delete_platform_model,
+        admin::test_platform_model,
         admin::list_laya_policies,
         admin::list_default_laya_policies,
         admin::put_default_laya_policies,
@@ -302,6 +310,18 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/api/admin/tenants/{tenant_id}/providers/{name}/test",
             post(admin::test_tenant_provider),
+        )
+        .route(
+            "/api/admin/platform-models",
+            get(admin::list_platform_models),
+        )
+        .route(
+            "/api/admin/platform-models/{tier}",
+            put(admin::put_platform_model).delete(admin::delete_platform_model),
+        )
+        .route(
+            "/api/admin/platform-models/{tier}/test",
+            post(admin::test_platform_model),
         )
         .route("/api/admin/laya-policies", get(admin::list_laya_policies))
         .route(

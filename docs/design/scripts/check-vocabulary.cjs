@@ -21,19 +21,6 @@ const ROOT = path.resolve(__dirname, "..", "..", "..");
 
 const TARGETS = [
   {
-    file: "docs/design/v2.js",
-    rules: [
-      {
-        re: /["'](?:CLOSED|closed)["'][^\n]*["']Closed["']/,
-        why: "a closed state is compared and rendered as the literal Closed on one line",
-      },
-      {
-        re: /\bclosed\s*:\s*["']Closed["']/,
-        why: "the project status map maps closed to the literal Closed",
-      },
-    ],
-  },
-  {
     file: "apps/web/src/screens/validation.rs",
     rules: [
       {
@@ -63,16 +50,15 @@ function assert(condition, message) {
 function selfTest() {
   const rules = TARGETS[0].rules;
   const flagged = scan(
-    'x = issue.state === "CLOSED" ? "Closed" : "Open";\n' +
-      'const map = { closed: "Closed" };\n',
-    "selftest.js",
+    'prop(label="Closed")\n',
+    "selftest.rs",
     rules,
   );
-  assert(flagged.length === 2, `self-test expected 2 hits, got ${flagged.length}`);
+  assert(flagged.length === 1, `self-test expected 1 hit, got ${flagged.length}`);
   const clean = scan(
     '{ id: "INC-042", state: "Closed" };\n' +
       'state === "Approved" || state === "Closed";\n',
-    "selftest.js",
+    "selftest.rs",
     rules,
   );
   assert(clean.length === 0, `self-test flagged an incident/ADM literal: ${JSON.stringify(clean)}`);

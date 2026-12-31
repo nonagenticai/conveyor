@@ -97,10 +97,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b634-e93f-78cb-a117-3a4c9f74779a: every value input is zero, 01a2b634-e959-7c76-8ca8-9044d0a94636: every value input is zero, 01a2b634-e972-7e45-b078-1277c202d41b: every value input is zero, 01a2b634-e98c-7354-a4e7-647f0f304ff5: every value input is zero, 01a2b634-e9a6-7410-a438-cf3ced0cc8f3: every value input is zero, 01a2b634-e9c0-7162-871f-06876af3e861: every value input is zero, 01a2b634-e9da-7cba-8708-b0929f52ea05: every value input is zero, 01a2b634-e9f5-76e3-acf5-970b9148f478: every value input is zero, 01a2b634-ea0e-7e29-aabf-a4bd4743ffca: every value input is zero",
       "id": "S05-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,24 +124,70 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S05",
       "id": "S05-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S05 (P1)",
       "id": "S05-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-s05-board-gate.py --self-test",
+      "content": {
+        "check_id": "S05-board-gate",
+        "exit": 0,
+        "filters": [
+          "apps/server/src/export.rs::a_fixture_is_deterministic_and_carries_no_uuids",
+          "apps/server/src/export.rs::diff_reports_content_and_separates_references",
+          "apps/server/src/export.rs::a_fixture_refuses_fewer_lanes_than_the_template",
+          "crates/api/tests/position.rs::a_thousand_cards_fit_in_five_pages_under_500ms",
+          "crates/api/tests/board_cursor.rs::a_thousand_card_board_pages_by_the_partial_index",
+          "crates/api/tests/race_move.rs::two_clients_racing_one_if_match_produce_one_200_one_412_with_the_current_card",
+          "crates/actions/tests/board_satellites.rs::cards_move_obeys_the_matrix_emits_one_event_and_races_on_one_if_match",
+          "crates/api/tests/webhook_shape.rs::webhook_crud_is_write_once_and_the_card_move_envelope_is_exact",
+          "crates/api/tests/sse_board.rs::a_second_client_on_the_board_sees_card_moved_live_and_on_replay",
+          "crates/api/tests/board_rls.rs::the_nine_satellites_are_isolated_for_every_role"
+        ],
+        "output_digest": "sha256:7a8f46dc7ddd9386819d18a0c2b9ce4f22259e636cf68c4d3dc4d353d25597cd",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s05-board-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "apps/server/src/export.rs": "sha256:541b907c9ccd15b3ec00914b4d3ca5e574c0f30e9adf5c29cffaacb1fa4819c9",
+          "crates/actions/tests/board_satellites.rs": "sha256:a7070c0e9eb26d72c81c30abd909e72c100c496e2936ef74521d7acffc87f344",
+          "crates/api/tests/board_cursor.rs": "sha256:9e3eaaa828df7bce3de33b24b560370fba63987cdafe15b5fe9f8fa297304a41",
+          "crates/api/tests/board_rls.rs": "sha256:ffc9833184630b2e3e6d36cfaeb4d657cce6f66ed8d303818cced315f3246db6",
+          "crates/api/tests/position.rs": "sha256:27a14aee4b469bf3277dd1a33dee6a2e8560181dd3b0a3da2ce7405c9fb2923f",
+          "crates/api/tests/race_move.rs": "sha256:c5c9e800a4a0d4b1f98c290baa5449bf9e1580b22be4439bbfd1fe1161d24982",
+          "crates/api/tests/sse_board.rs": "sha256:ed627fc35c8eaf871aa0cffeefef7fc5b3350559ee8fb2dad2c0c715d7b06183",
+          "crates/api/tests/webhook_shape.rs": "sha256:aa755e648c684d9caf5611b3e8cab572d1825a18e5a63220cfcec15d7216e003"
+        },
+        "tests_passed": [
+          "apps/server/src/export.rs::a_fixture_is_deterministic_and_carries_no_uuids",
+          "apps/server/src/export.rs::diff_reports_content_and_separates_references",
+          "apps/server/src/export.rs::a_fixture_refuses_fewer_lanes_than_the_template",
+          "crates/api/tests/position.rs::a_thousand_cards_fit_in_five_pages_under_500ms",
+          "crates/api/tests/board_cursor.rs::a_thousand_card_board_pages_by_the_partial_index",
+          "crates/api/tests/race_move.rs::two_clients_racing_one_if_match_produce_one_200_one_412_with_the_current_card",
+          "crates/actions/tests/board_satellites.rs::cards_move_obeys_the_matrix_emits_one_event_and_races_on_one_if_match",
+          "crates/api/tests/webhook_shape.rs::webhook_crud_is_write_once_and_the_card_move_envelope_is_exact",
+          "crates/api/tests/sse_board.rs::a_second_client_on_the_board_sees_card_moved_live_and_on_replay",
+          "crates/api/tests/board_rls.rs::the_nine_satellites_are_isolated_for_every_role"
+        ]
+      },
       "description": "the named tests and harnesses exercise the declared gate clause by clause: replay a board export, win a two-client race and survive the 1k-card load \u2014 zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 \u2264 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store",
       "detail": "exit 0",
       "exit": 0,
@@ -154,27 +200,42 @@
     },
     {
       "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S05-project, S05-baseline, S05-charter, S05-contract, S05-review, S05-waivers, S05-pi-cadence, S05-pi-plan, S05-pi-objectives, S05-lessons, S05-wsjf, S05-demo-credits, S05-product, S05-artefact-standard, S05-rework, S05-board-gate",
+      "detail": "the gate check 'S05-wsjf' did not pass; the gate check 'S05-artefact-standard' did not pass; the gate check 'S05-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S05-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-e93f-78cb-a117-3a4c9f74779a: every value input is zero, 01a2b634-e959-7c76-8ca8-9044d0a94636: every value input is zero, 01a2b634-e972-7e45-b078-1277c202d41b: every value input is zero, 01a2b634-e98c-7354-a4e7-647f0f304ff5: every value input is zero, 01a2b634-e9a6-7410-a438-cf3ced0cc8f3: every value input is zero, 01a2b634-e9c0-7162-871f-06876af3e861: every value input is zero, 01a2b634-e9da-7cba-8708-b0929f52ea05: every value input is zero, 01a2b634-e9f5-76e3-acf5-970b9148f478: every value input is zero, 01a2b634-ea0e-7e29-aabf-a4bd4743ffca: every value input is zero",
+    "S05-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S05",
+    "S05-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S05 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'S05-wsjf' did not pass; the gate check 'S05-artefact-standard' did not pass; the gate check 'S05-rework' did not pass"
+  ],
   "gate": "replay a board export, win a two-client race and survive the 1k-card load \u2014 zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 \u2264 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store",
-  "generated_at": "2026-12-16T22:31:35.056004+00:00",
+  "generated_at": "2026-12-28T18:52:56.337198+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S05.toml",
   "name": "Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",
   "project": "S05",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

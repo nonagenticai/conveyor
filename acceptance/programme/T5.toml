@@ -1,8 +1,9 @@
 [project]
 key = "T5"
 name = "Kata"
+evidence_class = "behavioural"
 gate = "T5 is accepted when `SPEC_V2` §12's T5 acceptance is met: a procedure change is measured on a held-out instrument; a regression is reverted; self-approval is refused; an unmeasurable kata is not opened."
-gate_checks = ["T5-project", "T5-baseline", "T5-charter", "T5-closure-outputs", "T5-contract", "T5-review", "T5-closure-gate", "T5-waivers", "T5-pi-cadence", "T5-pi-plan", "T5-pi-objectives", "T5-wsjf", "T5-demo-credits", "T5-lessons", "T5-product", "T5-artefact-standard", "T5-rework", "T5-kata-gate"]
+gate_checks = ["T5-project", "T5-baseline", "T5-charter", "T5-contract", "T5-review", "T5-waivers", "T5-pi-cadence", "T5-pi-plan", "T5-pi-objectives", "T5-wsjf", "T5-demo-credits", "T5-lessons", "T5-product", "T5-artefact-standard", "T5-rework", "T5-scope-coverage", "T5-scenario-svc-23.1", "T5-scenario-svc-23.2", "T5-scenario-svc-23.3", "T5-scenario-svc-23.4", "T5-kata-gate"]
 [[check]]
 id = "T5-project"
 check = "project"
@@ -33,11 +34,6 @@ assert gates.get("charter")=="approved", gates
 '
 '''
 
-[[check]]
-id = "T5-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
 
 [[check]]
 id = "T5-contract"
@@ -51,11 +47,6 @@ check = "review"
 severity = "P0"
 description = "the Phase-G review cites a published standing delegation"
 
-[[check]]
-id = "T5-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
 
 [[check]]
 id = "T5-waivers"
@@ -118,8 +109,110 @@ severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
 
 [[check]]
+id = "T5-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every T5 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[check]]
 id = "T5-kata-gate"
 kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: a procedure change is measured on a held-out instrument; a regression is reverted; self-approval is refused; an unmeasurable kata is not opened"
 command = "python3 -I scripts/check-t5-kata-gate.py --self-test"
+
+# ── T5's behavioural scenarios (AS-23, kata) ────────────────────────────────────────────────
+#
+# Each [[scenario]] command is the offline proof harness for the named Rust test
+# (scripts/ci/tests/t5_svc_proof.sh <scenario-id>): it asserts the test is defined and not
+# #[ignore]d and that AS-23 still carries @verify=<id>; the Rust proof itself runs in
+# preflight.yml / ci-public.
+
+[[scenario]]
+id = "svc-23.1"
+surface = "code"
+description = "an unmeasurable kata is not opened and a second open signature is refused (crates/actions/tests/kata_open.rs::a_kata_without_an_instrument_is_not_opened)"
+command = "bash scripts/ci/tests/t5_svc_proof.sh svc-23.1"
+
+[[scenario]]
+id = "svc-23.2"
+surface = "code"
+description = "the prediction is recorded before the measurement (crates/actions/tests/kata_gets.rs::the_prediction_is_recorded_before_the_measurement)"
+command = "bash scripts/ci/tests/t5_svc_proof.sh svc-23.2"
+
+[[scenario]]
+id = "svc-23.3"
+surface = "code"
+description = "a procedure change is measured on the held-out split (crates/actions/tests/kata_measure.rs::a_procedure_change_is_measured_on_the_held_out_split)"
+command = "bash scripts/ci/tests/t5_svc_proof.sh svc-23.3"
+
+[[scenario]]
+id = "svc-23.4"
+surface = "code"
+description = "the kata cannot approve its own adoption (crates/actions/tests/kata_adopt.rs::the_kata_cannot_approve_its_own_adoption)"
+command = "bash scripts/ci/tests/t5_svc_proof.sh svc-23.4"
+
+# ── the scope map: T5's requirements, benefits and declared output ─────────────────────────
+
+[[scope]]
+kind = "requirement"
+id = "RQ-08"
+scenarios = ["svc-23.1", "svc-23.2", "svc-23.3", "svc-23.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-09"
+scenarios = ["svc-23.1", "svc-23.2", "svc-23.3", "svc-23.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-10"
+scenarios = ["svc-23.1", "svc-23.2", "svc-23.3", "svc-23.4"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b67-e653-7b56-af60-1bf8917460b3"
+scenarios = ["svc-23.1", "svc-23.2", "svc-23.3", "svc-23.4"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b67-f234-731f-a360-34347997b00e"
+scenarios = ["svc-23.1", "svc-23.2", "svc-23.3", "svc-23.4"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b67-fe69-76c8-abab-ce633afbdade"
+scenarios = ["svc-23.1", "svc-23.2", "svc-23.3", "svc-23.4"]
+
+[[scope]]
+kind = "output"
+id = "01a22b68-0b5b-7d73-8183-71b72beb3161"
+scenarios = ["svc-23.1", "svc-23.2", "svc-23.3", "svc-23.4"]
+
+[[check]]
+id = "T5-scenario-svc-23.1"
+kind = "command"
+severity = "P0"
+description = "the svc-23.1 scenario harness passes: an unmeasurable kata is not opened and a second open signature is refused (crates/actions/tests/kata_open.rs::a_kata_without_an_instrument_is_not_opened)"
+command = "bash scripts/ci/tests/t5_svc_proof.sh svc-23.1"
+
+[[check]]
+id = "T5-scenario-svc-23.2"
+kind = "command"
+severity = "P0"
+description = "the svc-23.2 scenario harness passes: the prediction is recorded before the measurement (crates/actions/tests/kata_gets.rs::the_prediction_is_recorded_before_the_measurement)"
+command = "bash scripts/ci/tests/t5_svc_proof.sh svc-23.2"
+
+[[check]]
+id = "T5-scenario-svc-23.3"
+kind = "command"
+severity = "P0"
+description = "the svc-23.3 scenario harness passes: a procedure change is measured on the held-out split (crates/actions/tests/kata_measure.rs::a_procedure_change_is_measured_on_the_held_out_split)"
+command = "bash scripts/ci/tests/t5_svc_proof.sh svc-23.3"
+
+[[check]]
+id = "T5-scenario-svc-23.4"
+kind = "command"
+severity = "P0"
+description = "the svc-23.4 scenario harness passes: the kata cannot approve its own adoption (crates/actions/tests/kata_adopt.rs::the_kata_cannot_approve_its_own_adoption)"
+command = "bash scripts/ci/tests/t5_svc_proof.sh svc-23.4"
