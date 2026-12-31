@@ -11,9 +11,12 @@
 //! read from GitHub, never from the caller, and anything that cannot be read refuses the merge.
 //!
 //! A pull request merge leaves pinned to the head that was checked. A merge that cannot be pinned
-//! (queueing, auto-merge, a branch merge, a tool with its own arguments) and a direct write to the
-//! default branch have no head to approve, so a repository with protected paths refuses them by
-//! name; `outgoing` holds the list.
+//! (queueing, auto-merge, a branch merge, a tool with its own arguments) and a direct write of a
+//! protected path to the default or a protected branch have no head to approve, so a repository
+//! with protected paths refuses them by name; `outgoing` recognises them.
+//!
+//! Protection belongs to the repository, not to its name: a name that is not a stored one is
+//! compared by GitHub's own id. A tenant that protects nothing is never looked up.
 
 use chrono::DateTime;
 use conveyor_domain::TenantId;
@@ -24,7 +27,7 @@ use url::Url;
 use uuid::Uuid;
 
 use crate::content::common::{conflict, human_approvers_tx};
-use crate::integrations::github::{GitHub, GitHubError, RepoRef};
+use crate::integrations::github::{GitHub, GitHubError, RepoRef, RepositoryIdentity};
 use crate::invoke::ActionError;
 use crate::sources::IntegrationSources;
 
@@ -71,6 +74,8 @@ pub(crate) enum Verdict {
 /// A repository with protected paths, ready to be asked about one pull request.
 struct Protected {
     repo: RepoRef,
+    /// Every name this repository is known by.
+    names: Vec<String>,
     patterns: Vec<String>,
     github: GitHub,
 }
@@ -81,6 +86,8 @@ struct Touched {
     head_ref: String,
     target: String,
     paths: Vec<String>,
+    /// The e-mail addresses of whoever made the change; read only where an approval is needed.
+    authors: Vec<String>,
 }
 
 /// The `meta.target` an approval must carry: a new head or another base is another target.
@@ -126,10 +133,44 @@ fn patterns(stored: &Value) -> Option<Vec<String>> {
         .collect()
 }
 
-/// One repository's gate sets: the row that holds its credential and every pattern they name.
-struct Rules {
-    repository_id: Uuid,
-    patterns: Vec<String>,
+/// One gate set that protects something, and what reads its repository.
+struct Candidate {
+    /// The name it was registered under.
+    stored: RepoRef,
+    /// `None` when the stored list is malformed.
+    patterns: Option<Vec<String>>,
+    default_branch: String,
+    /// The repository's own client, or why there is none: only a lookup needs it.
+    github: Result<GitHub, (u16, String)>,
+    /// What GitHub says the stored name is, once it was asked.
+    identity: Option<RepositoryIdentity>,
+}
+
+impl Candidate {
+    fn github(&self) -> Result<&GitHub, ActionError> {
+        self.github
+            .as_ref()
+            .map_err(|(status, detail)| unreadable(*status, detail))
+    }
+
+    fn patterns(&self) -> Result<&[String], ActionError> {
+        self.patterns.as_deref().ok_or_else(|| {
+            unreadable(
+                409,
+                format!(
+                    "the protected paths of {} are malformed",
+                    self.stored.slug()
+                ),
+            )
+        })
+    }
+
+    /// Whether it may protect one of `paths`; a malformed list may protect anything.
+    fn may_cover(&self, paths: &[String]) -> bool {
+        self.patterns
+            .as_ref()
+            .is_none_or(|patterns| paths.iter().any(|path| covered(patterns, path)))
+    }
 }
 
 /// Every gate set of the tenant, or none when no repository protects anything.
@@ -218,67 +259,117 @@ fn stored_repository(address: &str) -> Stored {
     }
 }
 
-/// What `sets` protect in the repository `wanted`; `None` when that is nothing.
-fn rules_for(
-    sets: Vec<(Uuid, String, Value)>,
-    wanted: &RepoRef,
-) -> Result<Option<Rules>, ActionError> {
-    let mut rules: Option<Rules> = None;
-    for (repository_id, url, stored) in sets {
-        match stored_repository(&url) {
-            Stored::GitHub(have) if have.eq_ignore_ascii_case(&wanted.slug()) => {}
-            Stored::GitHub(_) | Stored::Elsewhere => continue,
-            Stored::Unreadable if stored.as_array().is_some_and(Vec::is_empty) => continue,
-            Stored::Unreadable => {
-                return Err(unreadable(
-                    409,
-                    format!(
-                        "repository {repository_id} has protected paths, and its stored address \
-                         names no repository; store its `https://` address"
-                    ),
-                ));
-            }
-        }
-        let Some(named) = patterns(&stored) else {
-            return Err(unreadable(
-                409,
-                format!("the protected paths of {} are malformed", wanted.slug()),
-            ));
-        };
-        if named.is_empty() {
-            continue;
-        }
-        rules
-            .get_or_insert_with(|| Rules {
-                repository_id,
-                patterns: Vec::new(),
-            })
-            .patterns
-            .extend(named);
-    }
-    Ok(rules)
-}
-
-async fn repository_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    rules: &Rules,
-) -> Result<store::repository::RepositoryRecord, ActionError> {
-    store::repository::get_repository_tx(&mut *conn, tenant, rules.repository_id)
-        .await
-        .map_err(database)?
-        .ok_or_else(|| unreadable(409, "the repository row is gone"))
-}
-
-/// Resolve the repository's protected paths and the client that reads its pull requests.
-async fn protected_tx(
+/// The gate sets that may protect the repository `wanted`: those stored under its name, or else
+/// every one that protects something. Nothing is asked of GitHub here.
+async fn candidates_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     sources: &IntegrationSources,
+    wanted: Option<&RepoRef>,
+) -> Result<Vec<Candidate>, ActionError> {
+    let mut armed = Vec::new();
+    for (repository_id, url, protected) in armed_sets_tx(&mut *conn, tenant).await? {
+        if protected.as_array().is_some_and(Vec::is_empty) {
+            continue;
+        }
+        let stored = match stored_repository(&url) {
+            Stored::GitHub(slug) => RepoRef::parse_slug(&slug),
+            Stored::Elsewhere => continue,
+            Stored::Unreadable => None,
+        };
+        let Some(stored) = stored else {
+            return Err(unreadable(
+                409,
+                format!(
+                    "repository {repository_id} has protected paths, and its stored address names \
+                     no repository; register it again with its `https://` address \
+                     (`repositories.create`), give that one the protected paths \
+                     (`dev.gate_set_set`) and remove this one (`repositories.delete`)"
+                ),
+            ));
+        };
+        armed.push((repository_id, stored, patterns(&protected)));
+    }
+    let named = |stored: &RepoRef| {
+        wanted.is_some_and(|wanted| stored.slug().eq_ignore_ascii_case(&wanted.slug()))
+    };
+    if armed.iter().any(|(_, stored, _)| named(stored)) {
+        armed.retain(|(_, stored, _)| named(stored));
+    }
+    let mut candidates = Vec::new();
+    for (repository_id, stored, patterns) in armed {
+        let record = store::repository::get_repository_tx(&mut *conn, tenant, repository_id)
+            .await
+            .map_err(database)?
+            .ok_or_else(|| unreadable(409, "the repository row is gone"))?;
+        let github = crate::blog::repository_client(&mut *conn, tenant, sources, &record, ACTION)
+            .await
+            .map_err(|error| (if error.status >= 500 { 503 } else { 409 }, error.detail));
+        candidates.push(Candidate {
+            stored,
+            patterns,
+            default_branch: record.default_branch,
+            github,
+            identity: None,
+        });
+    }
+    Ok(candidates)
+}
+
+/// Keep the candidates that are the repository `wanted`, whatever name each was stored under.
+///
+/// GitHub answers an old name with the renamed repository, so two names of one repository have one
+/// id. A client that reads the stored repository reads it under every name, so a name it cannot
+/// find is another repository's.
+async fn identified(
+    candidates: Vec<Candidate>,
+    wanted: &RepoRef,
+) -> Result<Vec<Candidate>, ActionError> {
+    let mut same = Vec::new();
+    for mut candidate in candidates {
+        if candidate.stored.slug().eq_ignore_ascii_case(&wanted.slug()) {
+            same.push(candidate);
+            continue;
+        }
+        let unknown = |error: ActionError| {
+            unreadable(
+                if error.status >= 500 { 503 } else { 409 },
+                format!(
+                    "{} has protected paths, and it could not be established whether {} is the \
+                     same repository under another name ({}); give {0} a credential that can read \
+                     it (`repositories.update`), or register it again under its current address",
+                    candidate.stored.slug(),
+                    wanted.slug(),
+                    error.detail
+                ),
+            )
+        };
+        let failed = |error| unknown(crate::blog::github_failure(ACTION, error));
+        let github = candidate.github().map_err(unknown)?;
+        let stored = github
+            .repository_identity(&candidate.stored)
+            .await
+            .map_err(failed)?;
+        let found = github.repository_identity(wanted).await;
+        match found {
+            Ok(found) if found.id == stored.id => {
+                candidate.identity = Some(stored);
+                same.push(candidate);
+            }
+            Ok(_) | Err(GitHubError::NotFound { .. }) => {}
+            Err(error) => return Err(failed(error)),
+        }
+    }
+    Ok(same)
+}
+
+/// Join the gate sets of the repository a merge names into what is asked about its pull request;
+/// `None` when nothing protects it.
+async fn protected(
+    candidates: Vec<Candidate>,
     repo: &str,
 ) -> Result<Option<Protected>, ActionError> {
-    let sets = armed_sets_tx(&mut *conn, tenant).await?;
-    if sets.is_empty() {
+    if candidates.is_empty() {
         return Ok(None);
     }
     let Some(wanted) = named_repository(repo) else {
@@ -287,32 +378,44 @@ async fn protected_tx(
             format!("the merge names no readable repository ({repo:?})"),
         ));
     };
-    let Some(rules) = rules_for(sets, &wanted)? else {
+    let mut same = identified(candidates, &wanted).await?;
+    if same.is_empty() {
         return Ok(None);
-    };
-    let record = repository_tx(&mut *conn, tenant, &rules).await?;
-    let github = crate::blog::repository_client(&mut *conn, tenant, sources, &record, ACTION)
-        .await
-        .map_err(unreadable_from)?;
+    }
+    let mut patterns = Vec::new();
+    let mut names = vec![wanted.slug()];
+    for candidate in &same {
+        patterns.extend_from_slice(candidate.patterns()?);
+        names.push(candidate.stored.slug());
+        names.extend(candidate.identity.iter().map(|now| now.full_name.clone()));
+    }
+    names.sort_by_key(|name| name.to_ascii_lowercase());
+    names.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
+    let github = same
+        .remove(0)
+        .github
+        .map_err(|(status, detail)| unreadable(status, detail))?;
     Ok(Some(Protected {
         repo: wanted,
-        patterns: rules.patterns,
+        names,
+        patterns,
         github,
     }))
 }
 
 /// Read the pull request's whole change from GitHub and keep the protected paths it touches.
 async fn touched(protected: &Protected, merge: Merge<'_>) -> Result<Touched, ActionError> {
+    let failed = |error| match error {
+        // GitHub answered, and the answer is not a whole list of one head: asking again
+        // cannot fix the first, and the second needs a merge of the new head.
+        GitHubError::Validation { status: 409, body } => unreadable(409, body),
+        other => unreadable_from(crate::blog::github_failure(ACTION, other)),
+    };
     let change = protected
         .github
         .pull_change(&protected.repo, merge.number)
         .await
-        .map_err(|error| match error {
-            // GitHub answered, and the answer is not a whole list of one head: asking again
-            // cannot fix the first, and the second needs a merge of the new head.
-            GitHubError::Validation { status: 409, body } => unreadable(409, body),
-            other => unreadable_from(crate::blog::github_failure(ACTION, other)),
-        })?;
+        .map_err(failed)?;
     if let Some(expected) = merge.head
         && !expected.eq_ignore_ascii_case(&change.head_sha)
     {
@@ -332,7 +435,17 @@ async fn touched(protected: &Protected, merge: Merge<'_>) -> Result<Touched, Act
         .collect();
     paths.sort();
     paths.dedup();
+    let authors = if paths.is_empty() {
+        Vec::new()
+    } else {
+        protected
+            .github
+            .pull_authors(&protected.repo, merge.number)
+            .await
+            .map_err(failed)?
+    };
     Ok(Touched {
+        authors,
         target: gate_target(
             &protected.repo,
             merge.number,
@@ -343,6 +456,15 @@ async fn touched(protected: &Protected, merge: Merge<'_>) -> Result<Touched, Act
         head_ref: change.head_ref,
         paths,
     })
+}
+
+/// The accounts that have one of these e-mail addresses, given in lower case.
+async fn accounts_tx(conn: &mut PgConnection, emails: &[String]) -> Result<Vec<Uuid>, ActionError> {
+    sqlx::query_scalar("SELECT id FROM app_user WHERE lower(btrim(email)) = ANY($1)")
+        .bind(emails)
+        .fetch_all(&mut *conn)
+        .await
+        .map_err(database)
 }
 
 /// Whether an independent person approved exactly this target.
@@ -359,6 +481,7 @@ async fn decide_tx(
         head_ref,
         target,
         paths,
+        authors,
     } = touched;
     if paths.is_empty() {
         return Ok(Verdict::Allowed { head });
@@ -376,15 +499,16 @@ async fn decide_tx(
     let reason = match state {
         None => None,
         Some(state) => {
-            let implementers = store::development::implementers_for_pull_tx(
-                &mut *conn,
-                tenant,
-                &protected.repo.slug(),
-                &head_ref,
-                number,
-            )
-            .await
-            .map_err(database)?;
+            let mut implementers = accounts_tx(&mut *conn, &authors).await?;
+            for name in &protected.names {
+                implementers.extend(
+                    store::development::implementers_for_pull_tx(
+                        &mut *conn, tenant, name, &head_ref, number,
+                    )
+                    .await
+                    .map_err(database)?,
+                );
+            }
             let approvers = human_approvers_tx(&mut *conn, tenant, state.id, ACTION).await?;
             let own = approvers.iter().any(|approver| {
                 Some(*approver) == state.requested_by
@@ -444,9 +568,10 @@ pub(crate) async fn verdict(
     excluded: &[Uuid],
 ) -> Result<Verdict, ActionError> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
-    let protected = protected_tx(&mut tx, tenant, sources, merge.repo).await;
+    let wanted = named_repository(merge.repo);
+    let candidates = candidates_tx(&mut tx, tenant, sources, wanted.as_ref()).await;
     let _ = tx.rollback().await;
-    let Some(protected) = protected? else {
+    let Some(protected) = protected(candidates?, merge.repo).await? else {
         return Ok(Verdict::Unprotected);
     };
     let touched = touched(&protected, merge).await?;
@@ -467,7 +592,9 @@ pub(crate) async fn require(
     merge: Merge<'_>,
     excluded: &[Uuid],
 ) -> Result<(), ActionError> {
-    let Some(protected) = protected_tx(&mut *conn, tenant, sources, merge.repo).await? else {
+    let wanted = named_repository(merge.repo);
+    let candidates = candidates_tx(&mut *conn, tenant, sources, wanted.as_ref()).await?;
+    let Some(protected) = protected(candidates, merge.repo).await? else {
         return Ok(());
     };
     let touched = touched(&protected, merge).await?;
@@ -502,6 +629,8 @@ pub(crate) enum Outgoing<'a> {
         body: &'a mut Option<Value>,
     },
     Mcp {
+        /// The server's registered name and address: they say whose server it is.
+        server: &'a str,
         tool: &'a str,
         arguments: &'a mut Value,
     },
@@ -511,7 +640,11 @@ impl Outgoing<'_> {
     fn found(&self) -> Vec<Found> {
         match self {
             Self::Http { method, url, body } => outgoing::in_request(method, url, body.as_ref()),
-            Self::Mcp { tool, arguments } => outgoing::in_tool(tool, arguments),
+            Self::Mcp {
+                server,
+                tool,
+                arguments,
+            } => outgoing::in_tool(server, tool, arguments),
         }
     }
 
@@ -558,7 +691,7 @@ pub(crate) async fn guard_request(
 ) -> Result<(), ActionError> {
     for found in request.found() {
         let Kind::Pull { number, pointer } = &found.kind else {
-            refuse_unpinned(pool, tenant, &found).await?;
+            refuse_unpinned(pool, tenant, sources, &found).await?;
             continue;
         };
         let head = request.head(pointer);
@@ -587,67 +720,130 @@ pub(crate) async fn guard_request(
     Ok(())
 }
 
-/// Refuse a merge-like operation that names no head to check, unless the repository it names
-/// protects nothing it could reach.
+/// Refuse an operation that names no head to check, where it reaches something protected.
 async fn refuse_unpinned(
     pool: &PgPool,
     tenant: TenantId,
+    sources: &IntegrationSources,
     found: &Found,
 ) -> Result<(), ActionError> {
+    let wanted = found.repo.as_deref().and_then(named_repository);
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
-    let allowed = unpinned_allowed_tx(&mut tx, tenant, found).await;
+    let candidates = candidates_tx(&mut tx, tenant, sources, wanted.as_ref()).await;
     let _ = tx.rollback().await;
-    if allowed? {
-        return Ok(());
+    let mut candidates = candidates?;
+    // What touches no protected path needs no look at GitHub.
+    if let Kind::Branch {
+        paths: Some(paths), ..
+    } = &found.kind
+    {
+        candidates.retain(|candidate| candidate.may_cover(paths));
     }
+    if let Some(wanted) = &wanted {
+        candidates = identified(candidates, wanted).await?;
+    }
+    for candidate in &candidates {
+        if reaches(
+            candidate,
+            wanted.as_ref().unwrap_or(&candidate.stored),
+            found,
+        )
+        .await?
+        {
+            return Err(unpinned_refusal(found));
+        }
+    }
+    Ok(())
+}
+
+fn unpinned_refusal(found: &Found) -> ActionError {
     let place = match &found.repo {
         Some(repo) => format!("{repo} has protected paths"),
         None => "it does not say which repository it changes, and this tenant has protected paths"
             .to_owned(),
     };
-    Err(conflict(
+    let instead = match found.kind {
+        Kind::Pull { .. } | Kind::Unpinned => {
+            "this operation cannot be tied to a pull request head that was checked; merge the pull \
+             request with `github.pulls_merge`"
+        }
+        Kind::Branch { .. } => {
+            "it writes to a protected branch directly; make this change through a pull request"
+        }
+        Kind::Unclear { .. } => {
+            "it names a protected path or branch without saying what it does to it; make a change \
+             through a pull request"
+        }
+    };
+    conflict(
         "dev_gate_protected",
-        format!(
-            "`{}` was not sent: {place}, and this operation cannot be tied to a pull request head \
-             that was checked; merge the pull request with `github.pulls_merge`",
-            found.name
-        ),
-    ))
+        format!("`{}` was not sent: {place}, and {instead}", found.name),
+    )
 }
 
-async fn unpinned_allowed_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
+/// Whether `found` reaches what `candidate` protects in its repository, named `repo`.
+async fn reaches(
+    candidate: &Candidate,
+    repo: &RepoRef,
     found: &Found,
 ) -> Result<bool, ActionError> {
-    let sets = armed_sets_tx(&mut *conn, tenant).await?;
-    if sets.is_empty() {
+    let patterns = candidate.patterns()?;
+    match &found.kind {
+        Kind::Pull { .. } | Kind::Unpinned => Ok(true),
+        // Without a branch it writes to the default one.
+        Kind::Branch { branches, .. } if branches.is_empty() => Ok(true),
+        Kind::Branch { branches, .. } => is_protected(candidate, repo, branches).await,
+        Kind::Unclear { branches, texts } => {
+            let named = texts
+                .iter()
+                .any(|text| covered(patterns, text) || is_default(candidate, text));
+            Ok(named || is_protected(candidate, repo, branches).await?)
+        }
+    }
+}
+
+/// Whether `branch` is the default one; the coding gateway keeps the same three off its writes.
+fn is_default(candidate: &Candidate, branch: &str) -> bool {
+    branch == candidate.default_branch || matches!(branch, "main" | "master")
+}
+
+/// Whether one of `branches` is the default branch or one GitHub protects.
+async fn is_protected(
+    candidate: &Candidate,
+    repo: &RepoRef,
+    branches: &[String],
+) -> Result<bool, ActionError> {
+    if branches.is_empty() {
+        return Ok(false);
+    }
+    if branches.iter().any(|branch| is_default(candidate, branch)) {
         return Ok(true);
     }
-    let Some(wanted) = found.repo.as_deref().and_then(named_repository) else {
-        return Ok(false);
+    let failed = |error| unreadable_from(crate::blog::github_failure(ACTION, error));
+    let github = candidate.github()?;
+    let current = match &candidate.identity {
+        Some(identity) => identity.default_branch.clone(),
+        None => {
+            github
+                .repository_identity(repo)
+                .await
+                .map_err(failed)?
+                .default_branch
+        }
     };
-    let Some(rules) = rules_for(sets, &wanted)? else {
-        return Ok(true);
-    };
-    let Kind::Branch { branches, path } = &found.kind else {
-        return Ok(false);
-    };
-    if path
-        .as_deref()
-        .is_some_and(|path| !covered(&rules.patterns, path))
-    {
+    if current.is_some_and(|current| branches.contains(&current)) {
         return Ok(true);
     }
-    // The coding gateway keeps the same three branches off its write operations.
-    let default = repository_tx(&mut *conn, tenant, &rules)
-        .await?
-        .default_branch;
-    let reaches_default = branches.is_empty()
-        || branches
-            .iter()
-            .any(|branch| *branch == default || matches!(branch.as_str(), "main" | "master"));
-    Ok(!reaches_default)
+    for branch in branches {
+        if github
+            .branch_is_protected(repo, branch)
+            .await
+            .map_err(failed)?
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 // ── the matcher ───────────────────────────────────────────────────────────────────────────
@@ -747,6 +943,7 @@ mod tests {
         }
         let mut arguments = json!({"jobs": [{"op": "pulls_merge"}]});
         let mut request = Outgoing::Mcp {
+            server: "",
             tool: "run",
             arguments: &mut arguments,
         };
@@ -778,21 +975,47 @@ mod tests {
                 }
             }
         }
+        /// The text of the function around `at`, up to `at`.
+        fn before(text: &str, at: usize) -> &str {
+            let start = [
+                "\nfn ",
+                "\nasync fn ",
+                "\npub fn ",
+                "\npub async fn ",
+                "\npub(crate) async fn ",
+            ]
+            .iter()
+            .filter_map(|start| text[..at].rfind(start))
+            .max()
+            .unwrap_or(0);
+            &text[start..at]
+        }
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let mut files = Vec::new();
         sources(&root, &mut files);
-        let merging = [concat!(".merge", "_pull("), concat!(".enqueue", "_pull(")];
+        // `land` sends the merge for its callers, so each of them is a direct caller too.
+        let land = concat!("land", "_pull(");
+        let definition = concat!("fn land", "_pull(");
+        let merging = [
+            concat!(".merge", "_pull("),
+            concat!(".enqueue", "_pull("),
+            land,
+        ];
         let check = concat!("protected_merge::", "require(");
         let mut callers = Vec::new();
         for file in files {
             let text = std::fs::read_to_string(&file).expect("read a source file");
-            if merging.iter().any(|call| text.contains(call)) {
+            for (at, _) in merging.iter().flat_map(|call| text.match_indices(call)) {
+                let before = before(&text, at);
+                if before.contains(definition) || before.ends_with("fn ") {
+                    continue;
+                }
                 assert!(
-                    text.contains(check),
+                    before.contains(check),
                     "{} merges a pull request without the protected-path check",
                     file.display()
                 );
-                callers.push(file);
+                callers.push(file.clone());
             }
         }
         assert_eq!(callers.len(), 2, "the known direct callers: {callers:?}");

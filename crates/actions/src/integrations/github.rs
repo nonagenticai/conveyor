@@ -236,6 +236,18 @@ struct PullIdentity {
     changed_files: usize,
 }
 
+/// Which repository GitHub means by a name (#4607). A rename changes the name and keeps the id.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
+pub struct RepositoryIdentity {
+    /// GitHub's own id.
+    pub id: u64,
+    /// The current `owner/name`.
+    pub full_name: String,
+    /// The branch GitHub merges into by default.
+    #[serde(default)]
+    pub default_branch: Option<String>,
+}
+
 /// One pull request in any state, as the blog claim check reads it (B02, #1714).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PullSearchRow {
@@ -1143,6 +1155,115 @@ impl GitHub {
             base_ref: before.base.ref_name,
             paths,
         })
+    }
+
+    /// The repository `repo` names today; GitHub answers an old name with the renamed repository.
+    pub async fn repository_identity(
+        &self,
+        repo: &RepoRef,
+    ) -> Result<RepositoryIdentity, GitHubError> {
+        let value = self
+            .send(
+                Method::GET,
+                &format!("/repos/{}/{}", repo.owner, repo.name),
+                "repository",
+            )
+            .await?;
+        serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the repository is not readable: {error}"))
+        })
+    }
+
+    /// Whether GitHub protects `branch`; a branch that does not exist is not protected.
+    pub async fn branch_is_protected(
+        &self,
+        repo: &RepoRef,
+        branch: &str,
+    ) -> Result<bool, GitHubError> {
+        let path = format!(
+            "/repos/{}/{}/branches/{}",
+            repo.owner,
+            repo.name,
+            encode_component(branch)
+        );
+        match self.send(Method::GET, &path, "branch").await {
+            Ok(value) => value
+                .get("protected")
+                .and_then(Value::as_bool)
+                .ok_or_else(|| {
+                    GitHubError::Protocol("the branch does not say if it is protected".to_owned())
+                }),
+            Err(GitHubError::NotFound { .. }) => Ok(false),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// The e-mail addresses of whoever made pull request `number`, in lower case: the authors,
+    /// committers and co-authors of its commits, and the public address of the account that opened
+    /// it. GitHub lists 250 commits; a longer pull request is refused rather than read in part.
+    pub async fn pull_authors(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+    ) -> Result<Vec<String>, GitHubError> {
+        const PER_PAGE: usize = 100;
+        const MOST: usize = 250;
+        let text = |value: &Value, pointer: &str| {
+            value
+                .pointer(pointer)
+                .and_then(Value::as_str)
+                .map(|text| text.trim().to_ascii_lowercase())
+                .filter(|text| !text.is_empty())
+        };
+        let address = format!("/repos/{}/{}/pulls/{number}", repo.owner, repo.name);
+        let pull = self.send(Method::GET, &address, "pull request").await?;
+        let opener = text(&pull, "/user/login");
+        let mut authors = Vec::new();
+        let mut listed = 0;
+        for page in 1.. {
+            let path = format!("{address}/commits?per_page={PER_PAGE}&page={page}");
+            let value = self
+                .send(Method::GET, &path, "pull request commits")
+                .await?;
+            let rows = value.as_array().ok_or_else(|| {
+                GitHubError::Protocol("the pull request's commits are not a list".to_owned())
+            })?;
+            for row in rows {
+                authors.extend(text(row, "/commit/author/email"));
+                authors.extend(text(row, "/commit/committer/email"));
+                let message = text(row, "/commit/message").unwrap_or_default();
+                authors.extend(message.lines().filter_map(|line| {
+                    let name = line.trim().strip_prefix("co-authored-by:")?;
+                    let (_, email) = name.rsplit_once('<')?;
+                    Some(email.split('>').next()?.trim().to_owned())
+                }));
+            }
+            listed += rows.len();
+            if rows.len() < PER_PAGE {
+                break;
+            }
+        }
+        let commits = pull.get("commits").and_then(Value::as_u64);
+        if listed >= MOST || commits.is_some_and(|commits| commits > listed as u64) {
+            return Err(GitHubError::Validation {
+                status: 409,
+                body: format!(
+                    "pull request #{number} has {MOST} commits or more, the most GitHub lists; \
+                     split it or combine its commits"
+                ),
+            });
+        }
+        if let Some(login) = opener {
+            let path = format!("/users/{}", encode_component(&login));
+            match self.send(Method::GET, &path, "account").await {
+                Ok(account) => authors.extend(text(&account, "/email")),
+                Err(GitHubError::NotFound { .. }) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        authors.sort();
+        authors.dedup();
+        Ok(authors)
     }
 
     async fn pull_identity(

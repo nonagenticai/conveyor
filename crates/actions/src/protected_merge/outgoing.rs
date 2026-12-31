@@ -1,9 +1,9 @@
 //! Which outgoing requests put commits on a branch (#4607).
 //!
-//! [`in_request`] and [`in_tool`] are the one place that recognises such a request, whatever carries it: GitHub's REST
-//! and GraphQL APIs, the coding gateway's operations, or a tool that says in its name or arguments
-//! that it merges. Only a merge that carries its head in `sha` can be pinned; every other one is
-//! reported as [`Kind::Unpinned`], which a protected repository refuses by name.
+//! [`in_request`] and [`in_tool`] are the one place that recognises such a request, whatever carries
+//! it: GitHub's REST and GraphQL APIs, the coding gateway's operations, or a tool that says in its
+//! name or arguments that it merges or writes. Only a merge that carries its head in `sha` can be
+//! pinned; every other one is refused by name where it reaches something protected.
 //!
 //! Recognition reads the request as it is sent: its method and address, the documents in it, and the
 //! name and arguments of a tool.
@@ -31,9 +31,40 @@ pub(super) enum Kind {
     Branch {
         /// The branches the request names; empty means the repository's default branch.
         branches: Vec<String>,
-        /// The one file it changes, where the request says so.
-        path: Option<String>,
+        /// The files it changes, where the request says so.
+        paths: Option<Vec<String>>,
     },
+    /// A call nobody knows, to a server that is GitHub's: what it names decides.
+    Unclear {
+        /// The branches it names.
+        branches: Vec<String>,
+        /// Every text it carries.
+        texts: Vec<String>,
+    },
+}
+
+/// Whose the server of a tool says it is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Host {
+    GitHub,
+    /// Another git host, which holds none of the repositories a gate set can protect.
+    Other,
+    Unknown,
+}
+
+impl Host {
+    /// Read from the server's registered name and address.
+    fn of(server: &str) -> Host {
+        let server = server.to_ascii_lowercase();
+        let names = |hosts: &[&str]| hosts.iter().any(|host| server.contains(host));
+        if names(&["github"]) {
+            Host::GitHub
+        } else if names(&["gitlab", "bitbucket", "gitea", "forgejo", "codeberg"]) {
+            Host::Other
+        } else {
+            Host::Unknown
+        }
+    }
 }
 
 /// What a coding-gateway operation does to a branch that others merge into.
@@ -43,6 +74,8 @@ enum Gateway {
     Merge,
     /// Merges or queues a pull request without a head.
     Unpinned,
+    /// Commits files to the branch it names.
+    Write,
     /// Merges nothing. The gateway itself keeps its branch writes off the default branch.
     Harmless,
 }
@@ -55,6 +88,7 @@ const GATEWAY: &[(Gateway, &[&str])] = &[
         Gateway::Unpinned,
         &["pulls_auto_merge_enable", "pulls_merge_queue_enqueue"],
     ),
+    (Gateway::Write, &["commits_create_file_changes"]),
     (
         Gateway::Harmless,
         &[
@@ -76,7 +110,6 @@ const GATEWAY: &[(Gateway, &[&str])] = &[
             "code_search",
             "commits_checks",
             "commits_compare",
-            "commits_create_file_changes",
             "commits_files",
             "commits_get",
             "issues_assignees_add",
@@ -241,6 +274,197 @@ const NOT_A_MERGE: &[&str] = &[
     "view",
 ];
 
+/// Verbs that change files or move a branch.
+const WRITE_VERBS: &[&str] = &[
+    "add",
+    "amend",
+    "append",
+    "apply",
+    "change",
+    "commit",
+    "create",
+    "delete",
+    "edit",
+    "force",
+    "insert",
+    "modify",
+    "move",
+    "overwrite",
+    "patch",
+    "push",
+    "put",
+    "remove",
+    "rename",
+    "replace",
+    "reset",
+    "revert",
+    "rewrite",
+    "save",
+    "set",
+    "update",
+    "upload",
+    "upsert",
+    "write",
+];
+
+/// What such a verb changes when it changes files, and when it moves a branch.
+const FILE_OBJECTS: &[&str] = &[
+    "change",
+    "changes",
+    "code",
+    "commit",
+    "commits",
+    "content",
+    "contents",
+    "directory",
+    "file",
+    "files",
+    "folder",
+    "patch",
+    "push",
+];
+const BRANCH_OBJECTS: &[&str] = &[
+    "branch",
+    "branches",
+    "ref",
+    "reference",
+    "references",
+    "refs",
+];
+
+/// Words after which a name says where, not what.
+const PREPOSITIONS: &[&str] = &[
+    "at", "by", "for", "from", "in", "into", "of", "on", "onto", "through", "to", "using", "via",
+    "with",
+];
+
+/// The same names written as one word.
+const WRITES_AS_ONE_WORD: &[&str] = &[
+    "commitfiles",
+    "createcommit",
+    "createfile",
+    "createorupdatefile",
+    "createorupdatefilecontents",
+    "createorupdatefiles",
+    "deletefile",
+    "pushcommits",
+    "pushfiles",
+    "updatefile",
+];
+
+/// Things on a git host that are neither files nor branches. A name that is about one of them, or
+/// that reads, is not in doubt.
+const OTHER_THINGS: &[&str] = &[
+    "alert",
+    "alerts",
+    "artifact",
+    "assignee",
+    "assignees",
+    "comment",
+    "comments",
+    "copilot",
+    "discussion",
+    "discussions",
+    "fork",
+    "gist",
+    "gists",
+    "issue",
+    "issues",
+    "label",
+    "labels",
+    "milestone",
+    "notification",
+    "notifications",
+    "project",
+    "projects",
+    "release",
+    "releases",
+    "repository",
+    "review",
+    "reviewer",
+    "reviewers",
+    "reviews",
+    "run",
+    "runs",
+    "star",
+    "tag",
+    "tags",
+    "team",
+    "user",
+    "workflow",
+    "workflows",
+];
+
+/// Words of a carrier whose texts are written for people: a mutation in them is a quotation.
+const PROSE: &[&str] = &[
+    "comment",
+    "comments",
+    "discussion",
+    "discussions",
+    "issue",
+    "issues",
+    "message",
+    "messages",
+    "note",
+    "notes",
+    "release",
+    "releases",
+    "reply",
+    "review",
+    "reviews",
+];
+
+/// Argument names of such a text, and of the text of a file.
+const PROSE_TEXTS: &[&str] = &[
+    "body",
+    "comment",
+    "commitmessage",
+    "description",
+    "message",
+    "note",
+    "summary",
+    "text",
+    "title",
+];
+const FILE_TEXTS: &[&str] = &[
+    "content",
+    "contents",
+    "diff",
+    "filetext",
+    "newcontent",
+    "newstr",
+    "newstring",
+    "newtext",
+    "oldstr",
+    "oldstring",
+    "oldtext",
+    "patch",
+];
+
+/// Argument names that carry the files of a write; the names in such an object can be file names.
+const FILE_SETS: &[&str] = &[
+    "actions",
+    "additions",
+    "changes",
+    "contents",
+    "deletions",
+    "filechanges",
+    "files",
+    "tree",
+];
+
+/// Argument names of the branch that is written, and of a branch that may only be its base.
+const BRANCH_ARGUMENTS: &[&str] = &[
+    "branch",
+    "branchname",
+    "destinationbranch",
+    "ref",
+    "refname",
+    "targetbranch",
+    "targetref",
+];
+const BASE_ARGUMENTS: &[&str] = &["base", "basebranch", "baseref"];
+
 /// The class of a gateway operation, or `None` for one the table does not know.
 fn gateway(op: &str) -> Option<Gateway> {
     GATEWAY
@@ -281,12 +505,22 @@ pub(super) fn in_request(method: &str, url: &Url, body: Option<&Value>) -> Vec<F
             repository(&fields),
         ));
     }
+    if !about_a_pull {
+        found.extend(write(Host::Unknown, name, body, &fields));
+    }
     inside(body, "", on_gateway, &tokens(name), &mut found);
+    let prose = says_write(name).is_some()
+        || words
+            .iter()
+            .any(|word| has_any(&tokens(word), PROSE) || has_any(&tokens(word), PULLS));
+    in_texts(body, "", prose, &tokens(name), &mut found);
     found
 }
 
-/// The merges in a call of the MCP tool `tool`.
-pub(super) fn in_tool(tool: &str, arguments: &Value) -> Vec<Found> {
+/// The merges and writes in a call of the MCP tool `tool` of `server`, its registered name and
+/// address.
+pub(super) fn in_tool(server: &str, tool: &str, arguments: &Value) -> Vec<Found> {
+    let host = Host::of(server);
     let mut found = Vec::new();
     let mut fields = Vec::new();
     collect_fields(arguments, &mut fields);
@@ -294,7 +528,22 @@ pub(super) fn in_tool(tool: &str, arguments: &Value) -> Vec<Found> {
         found.push(unpinned(tool.to_owned(), repository(&fields)));
     }
     let on_gateway = squashed(tool).ends_with("githubcall");
-    inside(arguments, "", on_gateway, &tokens(tool), &mut found);
+    let words = tokens(tool);
+    found.extend(write(host, tool, arguments, &fields));
+    inside(arguments, "", on_gateway, &words, &mut found);
+    let prose = says_write(tool).is_some() || has_any(&words, PROSE) || has_any(&words, PULLS);
+    in_texts(arguments, "", prose, &words, &mut found);
+    if found.is_empty() && host == Host::GitHub && !on_gateway && in_doubt(tool, &fields) {
+        let named = named_texts(arguments);
+        found.push(Found {
+            name: tool.to_owned(),
+            repo: repository(&fields),
+            kind: Kind::Unclear {
+                branches: branches(&named).unwrap_or_default(),
+                texts: named.iter().flat_map(|(_, text)| spellings(text)).collect(),
+            },
+        });
+    }
     found
 }
 
@@ -353,7 +602,7 @@ fn route_at(
         _ => return None,
     };
     let rest: Vec<&str> = lower[skip..].iter().map(String::as_str).collect();
-    let written = |branches, path| Kind::Branch { branches, path };
+    let written = |branches, paths| Kind::Branch { branches, paths };
     // A branch or a file, as GitHub reads it: a caller's `a/b` can arrive as `a%2Fb`.
     let named_from = |at: usize| segments(&decoded(&words[at..].join("/"))).join("/");
     let kind = match rest.as_slice() {
@@ -384,7 +633,7 @@ fn route_at(
                 .map(|branch| branch.strip_prefix("refs/heads/").unwrap_or(branch))
                 .map(str::to_owned)
                 .collect();
-            written(named, Some(named_from(skip + 1)))
+            written(named, Some(vec![named_from(skip + 1)]))
         }
         _ => return None,
     };
@@ -503,6 +752,13 @@ fn gateway_document(
             pointer: pointer.to_owned(),
         },
         Some(Gateway::Unpinned) => Kind::Unpinned,
+        Some(Gateway::Write) => {
+            let named = named_texts(&Value::Object(object.clone()));
+            Kind::Branch {
+                branches: branches(&named).unwrap_or_default(),
+                paths: paths(&named),
+            }
+        }
         Some(Gateway::Harmless) => return,
         None if on_gateway => Kind::Unpinned,
         None => return,
@@ -565,7 +821,107 @@ fn general_document(
             out.push(unpinned(choice.to_owned(), repository(&fields)));
             return;
         }
+        let object = Value::Object(object.clone());
+        out.extend(write(Host::Unknown, choice, &object, &fields));
     }
+}
+
+/// The merges in the texts of `value`: a JSON document, a form or a GraphQL document that a member
+/// carries as text, under any name. `prose` is whether the carrier's texts are written for people
+/// or are files.
+fn in_texts(value: &Value, key: &str, prose: bool, carrier: &[String], out: &mut Vec<Found>) {
+    match value {
+        Value::Object(object) => {
+            let has = |names: &[&str]| object.keys().any(|key| names.contains(&&*squashed(key)));
+            // An object with an address or a method is a request to be sent, whatever carries it.
+            let request = has(&["url", "uri", "endpoint", "method", "httpmethod"]);
+            let known = object
+                .get("op")
+                .and_then(Value::as_str)
+                .is_some_and(|op| gateway(&op.trim().to_ascii_lowercase()).is_some());
+            let chosen = SELECTORS.iter().any(|selector| {
+                object.iter().any(|(key, choice)| {
+                    squashed(key) == *selector
+                        && choice.as_str().is_some_and(|choice| {
+                            let words = tokens(choice);
+                            has_any(&words, PROSE)
+                                || has_any(&words, PULLS)
+                                || says_write(choice).is_some()
+                        })
+                })
+            });
+            let prose = !request && (prose || known || chosen);
+            let file = !request && has(&["path", "filepath", "filename", "file"]);
+            for (key, child) in object {
+                let name = squashed(key);
+                let quoted = (prose && PROSE_TEXTS.contains(&name.as_str()))
+                    || ((prose || file) && FILE_TEXTS.contains(&name.as_str()));
+                if !(quoted && child.is_string()) {
+                    in_texts(child, &name, prose, carrier, out);
+                }
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                in_texts(item, key, prose, carrier, out);
+            }
+        }
+        Value::String(text) => {
+            let mut nested = Vec::new();
+            if let Some(document) = json_document(text) {
+                inside(&document, "", false, carrier, &mut nested);
+                in_texts(&document, key, prose, carrier, &mut nested);
+            } else if is_graphql(text) {
+                nested.extend(mutation(text));
+            } else if text.contains('=') {
+                for (key, value) in url::form_urlencoded::parse(text.trim().as_bytes()) {
+                    if DOCUMENTS.contains(&squashed(&key).as_str()) {
+                        nested.extend(mutation(&value));
+                    }
+                }
+            }
+            for mut found in nested {
+                // A merge inside a text has no object to write its pin into.
+                if matches!(found.kind, Kind::Pull { .. }) {
+                    found.kind = Kind::Unpinned;
+                }
+                if !out.contains(&found) {
+                    out.push(found);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The JSON object, list or text that `text` spells out.
+fn json_document(text: &str) -> Option<Value> {
+    let text = text.trim().trim_start_matches('\u{feff}');
+    if !text.starts_with(['{', '[', '"']) {
+        return None;
+    }
+    serde_json::from_str(text).ok()
+}
+
+/// Whether `text` is a GraphQL document, and not a sentence that has one in it.
+fn is_graphql(text: &str) -> bool {
+    let mut rest = text;
+    loop {
+        rest =
+            rest.trim_start_matches(|ch: char| ch.is_whitespace() || ch == ',' || ch == '\u{feff}');
+        match rest.strip_prefix('#') {
+            Some(comment) => rest = comment.split_once('\n').map_or("", |(_, rest)| rest),
+            None => break,
+        }
+    }
+    let word: String = rest
+        .chars()
+        .take_while(char::is_ascii_alphanumeric)
+        .collect();
+    rest.starts_with(['{', '"'])
+        || ["mutation", "query", "subscription", "fragment"]
+            .iter()
+            .any(|start| word.eq_ignore_ascii_case(start))
 }
 
 /// The merge an HTTP request described inside a document makes. The pin of such a request cannot be
@@ -710,6 +1066,205 @@ fn phrase_merges(phrase: &[String], on_a_pull: bool) -> bool {
         "merge" => pull || on_a_pull || words.iter().any(|word| MERGED_INTO.contains(word)),
         _ => true,
     }
+}
+
+/// What a name says it writes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Writes {
+    Files,
+    Branch,
+}
+
+/// Whether `name` says it writes files or moves a branch.
+fn says_write(name: &str) -> Option<Writes> {
+    if WRITES_AS_ONE_WORD.contains(&squashed(name).as_str()) {
+        return Some(Writes::Files);
+    }
+    tokens(name)
+        .split(|word| matches!(word.as_str(), "and" | "or" | "then"))
+        .find_map(phrase_writes)
+}
+
+fn phrase_writes(phrase: &[String]) -> Option<Writes> {
+    // The branch of a pull request is where work is done, not where it is merged.
+    if has_any(phrase, PULLS) {
+        return None;
+    }
+    let verb = phrase
+        .iter()
+        .position(|word| WRITE_VERBS.contains(&word.as_str()))?;
+    if has_any(&phrase[..verb], NOT_A_MERGE) {
+        return None;
+    }
+    let object = phrase[verb + 1..]
+        .iter()
+        .take_while(|word| !PREPOSITIONS.contains(&word.as_str()))
+        .last();
+    match object.map(String::as_str) {
+        None => matches!(phrase[verb].as_str(), "commit" | "push").then_some(Writes::Files),
+        Some(object) if FILE_OBJECTS.contains(&object) => Some(Writes::Files),
+        // A new branch takes nothing from the one it starts at.
+        Some(object) if BRANCH_OBJECTS.contains(&object) => {
+            (!matches!(phrase[verb].as_str(), "add" | "create")).then_some(Writes::Branch)
+        }
+        Some(_) => None,
+    }
+}
+
+/// The write that `name` says it makes with these arguments, when they are about a git repository.
+fn write(host: Host, name: &str, arguments: &Value, fields: &[(String, String)]) -> Option<Found> {
+    let writes = says_write(name)?;
+    let named = named_texts(arguments);
+    let has = |names: &[&str]| {
+        fields
+            .iter()
+            .chain(&named)
+            .any(|(key, _)| names.contains(&squashed(key).as_str()))
+    };
+    let names_repository = has(&[
+        "repo",
+        "repository",
+        "reponame",
+        "repositoryname",
+        "repofullname",
+        "repositoryfullname",
+        "repourl",
+        "repositoryurl",
+        "namewithowner",
+    ]);
+    let about_a_repository = match host {
+        Host::GitHub => true,
+        Host::Other => names_repository,
+        Host::Unknown => names_repository || has(BRANCH_ARGUMENTS),
+    };
+    if !about_a_repository {
+        return None;
+    }
+    Some(Found {
+        name: name.to_owned(),
+        repo: repository(fields),
+        kind: Kind::Branch {
+            branches: branches(&named)?,
+            paths: match writes {
+                Writes::Files => paths(&named),
+                Writes::Branch => None,
+            },
+        },
+    })
+}
+
+/// Whether a tool of GitHub's own server may write: it neither reads nor is about something else.
+fn in_doubt(tool: &str, fields: &[(String, String)]) -> bool {
+    let known = |name: &str| {
+        let words = tokens(name);
+        let reads = words
+            .first()
+            .is_some_and(|word| NOT_A_MERGE.contains(&word.as_str()) || word == "download");
+        reads
+            || has_any(&words, OTHER_THINGS)
+            || has_any(&words, PULLS)
+            || (has_any(&words, &["create"]) && has_any(&words, BRANCH_OBJECTS))
+    };
+    !known(tool)
+        && !fields
+            .iter()
+            .any(|(key, choice)| SELECTORS.contains(&squashed(key).as_str()) && known(choice))
+}
+
+/// Every text in `value`, at any depth, with the name it stands under. A set of files can be an
+/// object whose names are the files, and can itself be written as text.
+fn named_texts(value: &Value) -> Vec<(String, String)> {
+    fn walk(value: &Value, key: &str, out: &mut Vec<(String, String)>) {
+        let a_set = FILE_SETS.contains(&key);
+        match value {
+            Value::Object(object) => {
+                for (name, child) in object {
+                    if a_set {
+                        out.push(("path".to_owned(), name.clone()));
+                    }
+                    walk(child, &squashed(name), out);
+                }
+            }
+            Value::Array(items) => items.iter().for_each(|item| walk(item, key, out)),
+            Value::String(text) => match json_document(text).filter(|_| a_set) {
+                Some(document) if !document.is_string() => walk(&document, key, out),
+                _ => out.push((key.to_owned(), text.clone())),
+            },
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    walk(value, "", &mut out);
+    out
+}
+
+/// The branches a write names, without `refs/heads/`; empty means the default branch. `None` when
+/// what it names is a tag.
+fn branches(named: &[(String, String)]) -> Option<Vec<String>> {
+    let of = |names: &[&str]| -> Vec<&str> {
+        named
+            .iter()
+            .filter(|(key, _)| names.contains(&key.as_str()))
+            .map(|(_, text)| text.trim())
+            .filter(|text| !text.is_empty())
+            .collect()
+    };
+    let mut refs = of(BRANCH_ARGUMENTS);
+    if refs.is_empty() {
+        refs = of(BASE_ARGUMENTS);
+    }
+    let is_a_tag = |name: &&str| name.starts_with("refs/tags/") || name.starts_with("tags/");
+    if !refs.is_empty() && refs.iter().all(is_a_tag) {
+        return None;
+    }
+    Some(
+        refs.into_iter()
+            .filter(|name| !is_a_tag(name))
+            .map(|name| name.strip_prefix("refs/").unwrap_or(name))
+            .map(|name| name.strip_prefix("heads/").unwrap_or(name).to_owned())
+            .collect(),
+    )
+}
+
+/// The files a write names; `None` when it does not say, or gives the change as a patch.
+fn paths(named: &[(String, String)]) -> Option<Vec<String>> {
+    if named
+        .iter()
+        .any(|(key, _)| matches!(key.as_str(), "patch" | "patches" | "diff" | "diffs"))
+    {
+        return None;
+    }
+    let is_a_file = |key: &str| {
+        (key.contains("path") && !key.starts_with("repo"))
+            || key.contains("filename")
+            || matches!(
+                key,
+                "file" | "files" | "from" | "to" | "source" | "target" | "destination"
+            )
+    };
+    let paths: Vec<String> = named
+        .iter()
+        .filter(|(key, _)| is_a_file(key))
+        .flat_map(|(_, text)| {
+            // One text can list several files.
+            let listed = text
+                .split([',', '\n'])
+                .filter(|_| text.contains([',', '\n']));
+            std::iter::once(text.as_str())
+                .chain(listed)
+                .flat_map(spellings)
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    (!paths.is_empty()).then_some(paths)
+}
+
+/// A file name as it is written and as an address would be read.
+fn spellings(text: &str) -> Vec<String> {
+    let text = text.trim();
+    let mut out = vec![segments(text).join("/"), segments(&decoded(text)).join("/")];
+    out.dedup();
+    out
 }
 
 /// Every named scalar in `value`, at any depth, with its name.
@@ -879,7 +1434,7 @@ mod tests {
                 true,
                 Kind::Branch {
                     branches: vec!["release/1".to_owned()],
-                    path: None,
+                    paths: None,
                 },
             ),
             (
@@ -889,7 +1444,7 @@ mod tests {
                 true,
                 Kind::Branch {
                     branches: vec!["main".to_owned()],
-                    path: None,
+                    paths: None,
                 },
             ),
             (
@@ -899,7 +1454,7 @@ mod tests {
                 true,
                 Kind::Branch {
                     branches: vec![],
-                    path: Some("migrations/1.sql".to_owned()),
+                    paths: Some(vec!["migrations/1.sql".to_owned()]),
                 },
             ),
             (
@@ -909,7 +1464,7 @@ mod tests {
                 true,
                 Kind::Branch {
                     branches: vec!["lane".to_owned()],
-                    path: Some("a.md".to_owned()),
+                    paths: Some(vec!["a.md".to_owned()]),
                 },
             ),
         ] {
@@ -970,7 +1525,7 @@ mod tests {
             let body = json!({"query": document, "variables": {"i": "PR_1"}});
             let found = request("POST", "https://api.test/graphql", body.clone());
             assert_eq!(found, vec![unpinned(format!("GraphQL {name}"), None)]);
-            assert_eq!(in_tool("graphql", &body), found);
+            assert_eq!(in_tool("", "graphql", &body), found);
         }
         for document in [
             "query { repository { pullRequest { mergeStateStatus } } }",
@@ -1006,7 +1561,7 @@ mod tests {
         ] {
             let want = vec![merge.clone()];
             assert_eq!(request("POST", elsewhere, body.clone()), want, "{body}");
-            assert_eq!(in_tool("run", &body), want, "{body}");
+            assert_eq!(in_tool("", "run", &body), want, "{body}");
         }
         // The gateway's address and tool name change nothing.
         for body in [
@@ -1018,7 +1573,7 @@ mod tests {
         ] {
             let want = vec![merge.clone()];
             assert_eq!(request("POST", gateway, body.clone()), want, "{body}");
-            assert_eq!(in_tool("github_call", &body), want, "{body}");
+            assert_eq!(in_tool("", "github_call", &body), want, "{body}");
         }
         // A search text, a file path and a comment are none of them a document that merges.
         for body in [
@@ -1029,7 +1584,7 @@ mod tests {
             json!({"op": "issues_comment", "repo": "a/b", "issue_number": 7, "body": MUTATION}),
         ] {
             assert_eq!(request("POST", gateway, body.clone()), vec![], "{body}");
-            assert_eq!(in_tool("github_call", &body), vec![], "{body}");
+            assert_eq!(in_tool("", "github_call", &body), vec![], "{body}");
         }
     }
 
@@ -1045,14 +1600,14 @@ mod tests {
             json!({"op": "pulls_get", "action": "merge_pull_request", "repo": "acme/site"}),
             json!({"op": "pulls_get", "Op": "pulls_merge", "repo": "acme/site", "pull_number": 7}),
         ] {
-            let found = in_tool("run", &body);
+            let found = in_tool("", "run", &body);
             assert_eq!(found.len(), 1, "{body}: {found:?}");
             assert_eq!(found[0].repo, site, "{body}");
             assert_eq!(found[0].kind, Kind::Unpinned, "{body}");
         }
         // One address does not stand in for another.
         let two = json!({"endpoint": "/repos/acme/other/pulls/1/merge", "url": route});
-        let repos: Vec<_> = in_tool("run", &two)
+        let repos: Vec<_> = in_tool("", "run", &two)
             .into_iter()
             .map(|found| found.repo)
             .collect();
@@ -1072,10 +1627,10 @@ mod tests {
             for op in *ops {
                 let body = carried(op);
                 assert_eq!(request("POST", jobs, body.clone()), vec![], "{op}");
-                assert_eq!(in_tool("run", &body), vec![], "{op}");
+                assert_eq!(in_tool("", "run", &body), vec![], "{op}");
                 let gateway = "https://coding.test/api/github";
                 assert_eq!(request("POST", gateway, body["input"].clone()), vec![]);
-                assert_eq!(in_tool("github_call", &body["input"]), vec![], "{op}");
+                assert_eq!(in_tool("", "github_call", &body["input"]), vec![], "{op}");
             }
         }
     }
@@ -1159,17 +1714,29 @@ mod tests {
             let body = json!({"op": op, "repo": "a/b", "pull_number": 7});
             let want = vec![unpinned(op.to_owned(), Some("a/b".to_owned()))];
             assert_eq!(request("POST", gateway, body.clone()), want);
-            assert_eq!(in_tool("github_call", &body), want);
+            assert_eq!(in_tool("", "github_call", &body), want);
         }
         for body in [
             json!({"op": "pulls_get", "repo": "a/b", "pull_number": 7}),
             json!({"op": "pulls_merge_queue_dequeue", "repo": "a/b", "pull_number": 7}),
-            json!({"op": "commits_create_file_changes", "repo": "a/b", "files": [{"op": "add"}]}),
         ] {
             assert_eq!(request("POST", gateway, body.clone()), vec![], "{body}");
         }
+        let body = json!({"op": "commits_create_file_changes", "repo": "a/b", "branch": "lane",
+            "changes": [{"path": "a.md", "content": "x"}, {"path": "b/c.md", "delete": true}]});
+        assert_eq!(
+            request("POST", gateway, body),
+            vec![Found {
+                name: "commits_create_file_changes".to_owned(),
+                repo: Some("a/b".to_owned()),
+                kind: Kind::Branch {
+                    branches: vec!["lane".to_owned()],
+                    paths: Some(vec!["a.md".to_owned(), "b/c.md".to_owned()]),
+                },
+            }]
+        );
         // `op` means something else to another service.
-        assert_eq!(in_tool("calculator", &json!({"op": "add"})), vec![]);
+        assert_eq!(in_tool("", "calculator", &json!({"op": "add"})), vec![]);
     }
 
     /// @verify=PROTMERGE.18
@@ -1193,7 +1760,7 @@ mod tests {
             "merge",
         ] {
             assert_eq!(
-                in_tool(tool, &plain),
+                in_tool("", tool, &plain),
                 vec![unpinned(tool.to_owned(), site.clone())],
                 "{tool}"
             );
@@ -1211,7 +1778,7 @@ mod tests {
                 None,
             ),
         ] {
-            let found = in_tool("merge_pull_request", &arguments);
+            let found = in_tool("", "merge_pull_request", &arguments);
             assert_eq!(found.len(), 1, "{arguments}");
             assert_eq!(found[0].repo, repo, "{arguments}");
         }
@@ -1234,7 +1801,7 @@ mod tests {
                 json!({"url": "https://api.github.com/repos/acme/site/pulls/7/merge"}),
             ),
         ] {
-            let found = in_tool(tool, &arguments);
+            let found = in_tool("", tool, &arguments);
             assert_eq!(found.len(), 1, "{arguments}: {found:?}");
             assert_eq!(found[0].repo, site, "{arguments}");
             assert_eq!(found[0].kind, Kind::Unpinned, "{arguments}");
@@ -1252,7 +1819,7 @@ mod tests {
             "create_pull_request",
             "search_issues",
         ] {
-            assert_eq!(in_tool(tool, &plain), vec![], "{tool}");
+            assert_eq!(in_tool("", tool, &plain), vec![], "{tool}");
         }
         for (tool, arguments) in [
             ("merge_contacts", json!({"ids": [1, 2]})),
@@ -1269,7 +1836,7 @@ mod tests {
             ),
             ("read_file", json!({"path": "crates/actions/src/lib.rs"})),
         ] {
-            assert_eq!(in_tool(tool, &arguments), vec![], "{tool}");
+            assert_eq!(in_tool("", tool, &arguments), vec![], "{tool}");
         }
     }
 }

@@ -2775,12 +2775,14 @@ pub(crate) async fn invoke_destination(
                 .and_then(Value::as_str)
                 .ok_or_else(ActionError::internal)?;
             // A registered tool is a merge path like any other (#4607).
+            let server = format!("{} {}", call.toolkit_key, source.base_url);
             crate::protected_merge::guard_request(
                 pool,
                 ctx.tenant,
                 &ctx.sources,
                 ctx.actor_id,
                 crate::protected_merge::Outgoing::Mcp {
+                    server: &server,
                     tool,
                     arguments: &mut call.arguments,
                 },
