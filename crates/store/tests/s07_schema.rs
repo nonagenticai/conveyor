@@ -404,16 +404,15 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
 /// Reserved numbers stay allowed whether or not the owning lane has landed, so this test is
 /// green before and after it. The merged agent-plan round shipped 0333-0337 after main's 0329,
 /// 0330 and 0331 and the carrier's 0332_wbs_dependency; 0338_run_started_by.sql (the C1 delivery
-/// lane) ships beside them. 0343 and 0344 are reserved permanently (0343 unused and 0344
-/// owner_chat abandoned); 0339 is #4692, 0340 WEBSITE-PROSPECTS, 0341 #4616 and 0342 #4618, and
-/// new work starts from 0348.
-const RESERVED_GAPS: [i64; 12] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262, 343, 344];
+/// lane) ships beside them; 0339 is the next free number.
+const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262];
 
-/// Numbers held by another in-flight lane on this branch alone: 0339 is telegram_bot_identity
-/// (PR #4692) and 0340 is lead_held_enquiry (project/WEBSITE-PROSPECTS); this lane carries
-/// 0341_register_agent_account.sql (0342 #4618 is above the tree's max, not a gap). Remove an
-/// entry once that number is on main.
-const IN_FLIGHT_GAPS: [i64; 2] = [339, 340];
+/// Numbers held by another in-flight lane on this branch alone. Main's `0267`–`0272`
+/// (self-development, #3501, #3532 and #3538, plus the 0272 slot sync secret trigger) were kept
+/// and the architecture-buildout lane's block became `0280`–`0289` at the 2026-12-24 third
+/// merge; the lane's `0239`–`0266` and `0280`–`0289` are in the tree, so every number from 1 to
+/// 338 ships except the reserved gaps above.
+const IN_FLIGHT_GAPS: [i64; 0] = [];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file
@@ -440,98 +439,6 @@ fn migration_file_versions() -> Vec<i64> {
         .collect();
     versions.sort_unstable();
     versions
-}
-
-/// Migrations 0339 and 0340 still apply after this lane's 0341 has already been applied.
-///
-/// The branch carries `0341_register_agent_account.sql` while 0339 (telegram_bot_identity,
-/// PR #4692) and 0340 (lead_held_enquiry, project/WEBSITE-PROSPECTS) land on their own lanes.
-/// Applying a migrator whose top is 0341 first, then the full set including 0339 and 0340 on the
-/// same database, must end with all three recorded in version order: 0341 stays applied and the
-/// two earlier numbers apply beside it, not above it.
-#[tokio::test]
-async fn the_migration_order_keeps_0339_and_0340_before_0341() {
-    let db = support::TestDb::fresh_at(338).await;
-    let repo_migrations = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
-    // Stage 1: the branch's own migrations (no 0339/0340); 0341 becomes the top.
-    let branch = sqlx::migrate::Migrator::new(repo_migrations.as_path())
-        .await
-        .expect("read the branch migrations");
-    branch.run(&db.owner).await.expect("apply through 0341");
-    let after_0341: Vec<i64> = sqlx::query_scalar(
-        "SELECT version FROM _sqlx_migrations WHERE version >= 330 ORDER BY version",
-    )
-    .fetch_all(&db.super_pool)
-    .await
-    .expect("read the ledger after 0341");
-    assert!(after_0341.contains(&341), "0341 is applied: {after_0341:?}");
-    assert!(
-        !after_0341.contains(&339),
-        "0339 is not applied yet: {after_0341:?}"
-    );
-    assert!(
-        !after_0341.contains(&340),
-        "0340 is not applied yet: {after_0341:?}"
-    );
-
-    // Stage 2: the full set, with the two earlier lanes' files added beside the branch's.
-    let dir = std::env::temp_dir().join(format!(
-        "conveyor-migration-order-{}-{}",
-        std::process::id(),
-        Uuid::now_v7().simple()
-    ));
-    std::fs::create_dir_all(&dir).expect("create the temporary migrations directory");
-    for entry in std::fs::read_dir(&repo_migrations).expect("read the repository migrations") {
-        let entry = entry.expect("a migration entry");
-        let path = entry.path();
-        if path
-            .extension()
-            .is_some_and(|ext| ext.to_string_lossy() == "sql")
-        {
-            std::fs::copy(&path, dir.join(entry.file_name())).expect("copy the migration");
-        }
-    }
-    for (name, body) in [
-        (
-            "0339_telegram_bot_identity.sql",
-            "-- proof placeholder for 0339 (telegram_bot_identity, PR #4692)\nSELECT 1;\n",
-        ),
-        (
-            "0340_lead_held_enquiry.sql",
-            "-- proof placeholder for 0340 (lead_held_enquiry, project/WEBSITE-PROSPECTS)\nSELECT 1;\n",
-        ),
-    ] {
-        std::fs::write(dir.join(name), body).expect("write the earlier lane's migration");
-    }
-    let full = sqlx::migrate::Migrator::new(dir.as_path())
-        .await
-        .expect("read the full migrations directory");
-    let result = full.run(&db.owner).await;
-    let _ = std::fs::remove_dir_all(&dir);
-    result.expect("apply 0339 and 0340 beside the applied 0341");
-
-    let tail: Vec<(i64, bool)> = sqlx::query_as(
-        "SELECT version, success FROM _sqlx_migrations
-          WHERE version IN (339, 340, 341) ORDER BY version",
-    )
-    .fetch_all(&db.super_pool)
-    .await
-    .expect("read the migration ledger tail");
-    assert_eq!(
-        tail,
-        vec![(339, true), (340, true), (341, true)],
-        "0339 and 0340 apply beside the already-applied 0341, in version order"
-    );
-    let top: Vec<i64> =
-        sqlx::query_scalar("SELECT version FROM _sqlx_migrations ORDER BY version DESC LIMIT 3")
-            .fetch_all(&db.super_pool)
-            .await
-            .expect("read the ledger top");
-    assert_eq!(
-        top,
-        vec![341, 340, 339],
-        "the ledger ends with 0341, 0340, 0339"
-    );
 }
 
 /// The structure the ledger must hold, as named problems (empty means sound).

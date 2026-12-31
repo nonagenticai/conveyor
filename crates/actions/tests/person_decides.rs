@@ -643,51 +643,6 @@ async fn an_agent_account_approves_a_contract_under_a_delegation() {
     }
 }
 
-/// The migration registers the accounts it lists, and changes nothing else.
-/// @verify=PERSON.1
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_migration_registers_the_listed_accounts() {
-    let pg = support::Pg::fresh().await;
-    let sql = include_str!("../../../migrations/0341_register_agent_account.sql");
-    // Every account the migration lists: one quoted id on a line of its own.
-    let listed: Vec<Uuid> = sql
-        .lines()
-        .filter_map(|line| {
-            line.trim()
-                .trim_end_matches(',')
-                .strip_prefix('\'')?
-                .strip_suffix('\'')?
-                .parse()
-                .ok()
-        })
-        .collect();
-    assert!(!listed.is_empty(), "the migration lists an account");
-    let other = Uuid::now_v7();
-    for id in listed.iter().chain([&other]) {
-        sqlx::query("INSERT INTO app_user (id, display_name) VALUES ($1, 'An account')")
-            .bind(id)
-            .execute(&pg.super_pool)
-            .await
-            .expect("insert the account");
-    }
-    // Applying it twice changes a row once.
-    for _ in 0..2 {
-        sqlx::raw_sql(sql)
-            .execute(&pg.super_pool)
-            .await
-            .expect("apply the migration");
-    }
-    let read = |id: Uuid| {
-        sqlx::query_as::<_, (String, i64)>("SELECT kind, version FROM app_user WHERE id = $1")
-            .bind(id)
-            .fetch_one(&pg.super_pool)
-    };
-    for id in &listed {
-        assert_eq!(read(*id).await.expect("read"), ("agent".to_owned(), 2));
-    }
-    assert_eq!(read(other).await.expect("read"), ("human".to_owned(), 1));
-}
-
 /// One stored closure, as `fixtures/closure_decision_cases.json` describes it.
 #[derive(serde::Deserialize)]
 struct ClosureCase {
