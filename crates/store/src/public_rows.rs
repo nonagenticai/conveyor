@@ -1,9 +1,8 @@
 //! Whether the rows a built public view shows are still public (#4600).
 //!
-//! The public design view is built once and served for minutes. [`check_tx`] is the cheap read
-//! that runs between builds: it takes the rows the view shows and answers in one statement
-//! whether any of them stopped being public, and the tenant's newest `event.seq`, which tells
-//! the caller that something changed.
+//! The public design view is built once and served for minutes. [`withdrawn_tx`] is the cheap
+//! read before every answer: it takes the rows the view shows and says how many of them stopped
+//! being public. [`marker_tx`] tells the caller that something changed at all.
 //!
 //! The predicates follow the ones the view is built with (`crate::snapshot::snapshot_tx` and the
 //! outputs index): a published, active document inside the portfolio; an active attachment of a
@@ -11,6 +10,12 @@
 //! card on a board of a shown project. A row that merely changed is not withdrawn: the next
 //! rebuild shows the change. That includes one case the view's own rule would leave out, a
 //! project outside a programme that lost its last board.
+//!
+//! **A rule for card text** goes in [`CARD_TEXT_RULE`], and nowhere else for this check.
+
+use std::collections::HashSet;
+use std::future::Future;
+use std::pin::Pin;
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -33,41 +38,58 @@ pub struct PublicRows {
     pub programme_projects: Vec<Uuid>,
     /// Every shown card.
     pub cards: Vec<Uuid>,
+    /// The shown cards that carry their text. A card without a name is a structural row.
+    pub described_cards: Vec<Uuid>,
 }
 
-/// What [`check_tx`] found.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, sqlx::FromRow)]
-pub struct PublicCheck {
-    /// How many of the given rows are no longer public.
-    pub withdrawn: i64,
-    /// The tenant's newest `event.seq`, 0 when it has none.
-    pub newest_event: i64,
-    /// How many of the tenant's events have one of the last [`EVENT_WINDOW`] numbers up to it.
-    pub recent_events: i64,
-}
+/// The cards of a tenant whose text may be public now.
+pub type DescribedCards<'a> =
+    Pin<Box<dyn Future<Output = Result<HashSet<Uuid>, sqlx::Error>> + Send + 'a>>;
+
+/// A rule that names them.
+pub type CardTextRule = for<'a> fn(&'a mut PgConnection, TenantId) -> DescribedCards<'a>;
+
+/// The rule [`withdrawn_tx`] applies to card text; `None` lets every shown card keep its text.
+///
+/// The snapshot must apply the same rule when it is built. A snapshot that does not shows text the
+/// rule forbids, so its view counts as withdrawn and is never served.
+pub const CARD_TEXT_RULE: Option<CardTextRule> = None;
 
 /// `event.seq` is taken when the event is written and visible when its transaction commits, so a
 /// slow transaction can add an event below the newest one. It changes the count over this many
 /// numbers. An event that commits later than that is missed.
 const EVENT_WINDOW: i64 = 10_000;
 
-impl PublicCheck {
-    /// Two equal markers mean that no event became visible in between, within the window.
-    pub fn marker(&self) -> (i64, i64) {
-        (self.newest_event, self.recent_events)
-    }
+/// The tenant's newest `event.seq`, 0 when it has none, and how many of its events have one of the
+/// last [`EVENT_WINDOW`] numbers up to it. Two equal markers mean that no event became visible in
+/// between, within the window. The caller's transaction is scoped to `tenant`.
+pub async fn marker_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<(i64, i64), sqlx::Error> {
+    sqlx::query_as(
+        "SELECT newest.seq,
+                (SELECT count(*) FROM event
+                  WHERE tenant_id = $1 AND seq > newest.seq - $2 AND seq <= newest.seq)
+           FROM (SELECT COALESCE(max(seq), 0) AS seq FROM event WHERE tenant_id = $1) AS newest",
+    )
+    .bind(tenant.as_uuid())
+    .bind(EVENT_WINDOW)
+    .fetch_one(&mut *conn)
+    .await
 }
 
-/// Count the rows of `shown` that are no longer public. The caller's transaction is scoped to
-/// `tenant`.
-pub async fn check_tx(
+/// Count the rows of `shown` that are no longer public, and the shown card texts that `rule`
+/// withholds. The caller's transaction is scoped to `tenant`.
+pub async fn withdrawn_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     shown: &PublicRows,
-) -> Result<PublicCheck, sqlx::Error> {
+    rule: Option<CardTextRule>,
+) -> Result<i64, sqlx::Error> {
     let (documents, published): (Vec<Uuid>, Vec<DateTime<Utc>>) =
         shown.documents.iter().copied().unzip();
-    sqlx::query_as(
+    let withdrawn: i64 = sqlx::query_scalar(
         "SELECT
            (SELECT count(*) FROM unnest($2::uuid[], $3::timestamptz[]) AS shown(id, published_at)
              WHERE NOT EXISTS (
@@ -97,12 +119,7 @@ pub async fn check_tx(
                    SELECT 1 FROM card c
                      JOIN board b ON b.id = c.board_id AND b.tenant_id = c.tenant_id
                     WHERE c.tenant_id = $1 AND c.id = shown.id
-                      AND b.project_id = ANY($5::uuid[]))) AS withdrawn,
-           newest.seq AS newest_event,
-           (SELECT count(*) FROM event
-             WHERE tenant_id = $1 AND seq > newest.seq - $8 AND seq <= newest.seq)
-               AS recent_events
-      FROM (SELECT COALESCE(max(seq), 0) AS seq FROM event WHERE tenant_id = $1) AS newest",
+                      AND b.project_id = ANY($5::uuid[])))",
     )
     .bind(tenant.as_uuid())
     .bind(documents)
@@ -111,7 +128,15 @@ pub async fn check_tx(
     .bind(&shown.projects)
     .bind(&shown.programme_projects)
     .bind(&shown.cards)
-    .bind(EVENT_WINDOW)
     .fetch_one(&mut *conn)
-    .await
+    .await?;
+    let withheld = match rule {
+        Some(rule) => {
+            let allowed = rule(&mut *conn, tenant).await?;
+            let texts = shown.described_cards.iter();
+            texts.filter(|card| !allowed.contains(card)).count()
+        }
+        None => 0,
+    };
+    Ok(withdrawn + i64::try_from(withheld).unwrap_or(i64::MAX - withdrawn))
 }

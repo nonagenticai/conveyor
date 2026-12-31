@@ -28,12 +28,12 @@
 //!
 //! **One background refresh (#4600, #4729).** The snapshot, the programme download, the outputs
 //! index and the output pages are one built view, refreshed by one task per process
-//! (`design/refresh.rs`); a request never builds. A published document, attachment, project or
-//! card that stops being public leaves them within 30 s at the origin: the whole view is dropped,
-//! because one row can stand in several sections of one file. Until a new build has succeeded,
-//! and when a view cannot be checked, the answer is a `503`. A failed refresh alone serves the
-//! last good view with `Warning: 110` until its data is 15 minutes old. An attachment is read
-//! from its own row on every request.
+//! (`design/refresh.rs`); a request never builds. Every request first asks the database whether a
+//! published document, attachment, project or card in the view was withdrawn, or a card text
+//! withheld. If so the whole view is dropped, because one row can stand in several sections of
+//! one file. Until a new build has succeeded, and when a view cannot be checked, the answer is a
+//! `503`. A failed refresh alone serves the last good view with `Warning: 110` until its data is
+//! 15 minutes old. An attachment is read from its own row on every request.
 
 use std::io::Write as _;
 use std::sync::Arc;
@@ -45,7 +45,7 @@ use conveyor_domain::TenantId;
 use conveyor_pack::live::{SiteArgs, SiteView, site_view};
 use conveyor_pack::snapshot::DEFAULT_FEEDBACK_URL;
 use conveyor_store as store;
-use conveyor_store::public_rows::{PublicCheck, PublicRows};
+use conveyor_store::public_rows::{CARD_TEXT_RULE, CardTextRule, marker_tx, withdrawn_tx};
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use serde_json::{Value, json};
@@ -57,7 +57,7 @@ use crate::state::AppState;
 
 mod refresh;
 
-use refresh::{Checked, Marker, PACE, Reason, Refresher, Source};
+use refresh::{Marker, PACE, Reason, Refresher, Source};
 
 // The shared integration-test harness (an ephemeral Postgres 18 and per-test databases), used
 // by the record-page route tests. Declared at file scope because the `#[path]` base must be a
@@ -82,13 +82,21 @@ const JAVASCRIPT: &str = "application/javascript; charset=utf-8";
 /// The public view of this process. One public tenant per process, so one slot is enough.
 pub struct DesignCache {
     view: Refresher<PublicView>,
+    card_text: Option<CardTextRule>,
 }
 
 impl DesignCache {
     /// A cache with no built view and no running refresh.
     pub fn new() -> Self {
+        Self::with_card_text_rule(CARD_TEXT_RULE)
+    }
+
+    /// A cache that applies another rule to card text, so that a test can bring its own.
+    #[doc(hidden)]
+    pub fn with_card_text_rule(card_text: Option<CardTextRule>) -> Self {
         Self {
             view: Refresher::new(),
+            card_text,
         }
     }
 
@@ -96,11 +104,16 @@ impl DesignCache {
     /// calls this before it listens, so a reader rarely meets a cold view; a request calls it too.
     pub fn start(&self, state: &AppState) {
         if let Some(slug) = &state.config.public_tenant {
-            self.view.start(PACE, || Database {
-                pool: state.pool.clone(),
-                config: Arc::clone(&state.config),
-                slug: slug.clone(),
-            });
+            self.view.start(PACE, || self.database(state, slug));
+        }
+    }
+
+    fn database(&self, state: &AppState, slug: &str) -> Database {
+        Database {
+            pool: state.pool.clone(),
+            config: Arc::clone(&state.config),
+            slug: slug.to_owned(),
+            card_text: self.card_text,
         }
     }
 
@@ -365,7 +378,8 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
     }
 
     state.design.start(state);
-    let (view, stale) = match state.design.view.view(&PACE).await {
+    let database = state.design.database(state, slug);
+    let (view, stale) = match state.design.view.current(&PACE, &database).await {
         Ok(found) => found,
         Err(reason) => return refused(reason),
     };
@@ -491,23 +505,20 @@ impl PublicView {
     }
 }
 
-/// The refresh task's reads.
+/// The reads of the refresh task and of a request's check.
 struct Database {
     pool: sqlx::PgPool,
     config: Arc<Config>,
     slug: String,
+    card_text: Option<CardTextRule>,
 }
 
 impl Database {
-    async fn check_rows(
-        &self,
-        tenant: TenantId,
-        shown: &PublicRows,
-    ) -> Result<PublicCheck, sqlx::Error> {
-        let mut tx = store::begin_scoped_read_only(&self.pool, tenant).await?;
-        let checked = store::public_rows::check_tx(&mut tx, tenant, shown).await?;
-        tx.rollback().await?;
-        Ok(checked)
+    async fn tenant(&self) -> Result<TenantId, Reason> {
+        store::tenants::id_by_slug(&self.pool, &self.slug)
+            .await
+            .map_err(unavailable)?
+            .ok_or(Reason::UnknownTenant)
     }
 }
 
@@ -521,16 +532,10 @@ impl Source for Database {
     type View = PublicView;
 
     async fn build(&self) -> Result<(PublicView, Marker), Reason> {
-        let tenant = store::tenants::id_by_slug(&self.pool, &self.slug)
-            .await
-            .map_err(unavailable)?
-            .ok_or(Reason::UnknownTenant)?;
+        let tenant = self.tenant().await?;
         // The marker is read first: an event that lands during the build makes the view look out
         // of date, never up to date.
-        let before = self
-            .check_rows(tenant, &PublicRows::default())
-            .await
-            .map_err(unavailable)?;
+        let before = self.marker().await?;
         let view = site_view(
             &self.pool,
             SiteArgs {
@@ -550,18 +555,29 @@ impl Source for Database {
             .await
             .map_err(unavailable)?
             .map_err(unavailable)?;
-        Ok((view, before.marker()))
+        Ok((view, before))
     }
 
-    async fn check(&self, view: &PublicView) -> Result<Checked, Reason> {
-        let checked = self
-            .check_rows(view.tenant, &view.site.shown)
-            .await
-            .map_err(unavailable)?;
-        Ok(Checked {
-            withdrawn: checked.withdrawn > 0,
-            marker: checked.marker(),
-        })
+    async fn withdrawn(&self, view: &PublicView) -> Result<bool, Reason> {
+        let read = async {
+            let mut tx = store::begin_scoped_read_only(&self.pool, view.tenant).await?;
+            let shown = &view.site.shown;
+            let withdrawn = withdrawn_tx(&mut tx, view.tenant, shown, self.card_text).await?;
+            tx.rollback().await?;
+            Ok::<_, sqlx::Error>(withdrawn > 0)
+        };
+        read.await.map_err(unavailable)
+    }
+
+    async fn marker(&self) -> Result<Marker, Reason> {
+        let tenant = self.tenant().await?;
+        let read = async {
+            let mut tx = store::begin_scoped_read_only(&self.pool, tenant).await?;
+            let marker = marker_tx(&mut tx, tenant).await?;
+            tx.rollback().await?;
+            Ok::<_, sqlx::Error>(marker)
+        };
+        read.await.map_err(unavailable)
     }
 }
 
@@ -953,6 +969,59 @@ mod tests {
         assert_ne!(etag_for(&first), etag_for(&changed));
         let stale = json!({"issues": [], "stale": true, "age_seconds": 1});
         assert_ne!(etag_for(&first), etag_for(&stale));
+    }
+
+    /// @verify=DFRESH.12 — nothing is withdrawn: the check changes no byte of what was built.
+    #[tokio::test]
+    async fn an_unchanged_view_is_served_as_it_was_built() {
+        let db = common::TestDb::fresh().await;
+        let (state, tenant) = state_with_public_tenant(&db, "public").await;
+        let id: uuid::Uuid = sqlx::query_scalar(
+            "INSERT INTO document (tenant_id, kind, title, status, body, publishable, published_at)
+             VALUES ($1, 'document', 'Kept', 'active', '# Kept', true, now()) RETURNING id",
+        )
+        .bind(tenant)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("a published document");
+        state.design.start(&state);
+        let database = state.design.database(&state, "public");
+        let (built, _) = state
+            .design
+            .view
+            .current(&super::PACE, &database)
+            .await
+            .expect("the built view");
+        assert_eq!(built.site.shown.documents.len(), 1);
+        for (path, file) in [
+            ("/design/data/snapshot.js", &built.snapshot),
+            ("/design/data/programme.json", &built.programme),
+            ("/design/data/programme.csv", &built.programme_csv),
+            ("/design/docs/outputs.js", &built.outputs),
+        ] {
+            for (encoding, stored) in [("identity", &file.plain), ("gzip", &file.gzip)] {
+                let mut headers = HeaderMap::new();
+                headers.insert(
+                    header::ACCEPT_ENCODING,
+                    encoding.parse().expect("the encoding"),
+                );
+                let uri: Uri = path.parse().expect("the path");
+                let response = serve(&state, &Method::GET, &uri, &headers)
+                    .await
+                    .expect("a live path");
+                assert_eq!(response.status(), StatusCode::OK, "{path}");
+                assert!(body_bytes(response).await == **stored, "{path} {encoding}");
+            }
+        }
+        let uri: Uri = format!("/design/docs/output-{id}.html")
+            .parse()
+            .expect("the path");
+        let page = serve(&state, &Method::GET, &uri, &HeaderMap::new())
+            .await
+            .expect("a live path");
+        assert_eq!(page.status(), StatusCode::OK);
+        let page = String::from_utf8(body_bytes(page).await).expect("text");
+        assert!(page.contains("Kept"));
     }
 
     /// record-pages-P2.1 (#1567): a page the record carries and the baked pack does not — the three

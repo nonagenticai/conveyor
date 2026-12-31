@@ -215,6 +215,10 @@ fn shown_rows(
             .collect(),
         programme_projects: projects.iter().map(|project| project.id).collect(),
         cards: rows(&data.work, "cards").map(|(id, _)| id).collect(),
+        described_cards: rows(&data.work, "cards")
+            .filter(|(_, card)| !card["name"].is_null())
+            .map(|(id, _)| id)
+            .collect(),
     }
 }
 

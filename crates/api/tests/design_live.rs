@@ -894,8 +894,8 @@ async fn an_unknown_public_tenant_is_a_closed_window() {
     );
 }
 
-/// @verify=DVIEW.5 — the page closes and the built files stop naming the document inside the bound
-/// the refresh states (30 s).
+/// @verify=DVIEW.5 — the page closes and the built files stop naming the document on the next
+/// request.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unpublished_document_leaves_every_public_file() {
     let pg = support::Pg::fresh().await;
@@ -931,23 +931,8 @@ async fn an_unpublished_document_leaves_every_public_file() {
         )
         .await;
     assert_eq!(status, 200, "{unpublished}");
-    let withdrawn = std::time::Instant::now();
 
-    for file in [files[0], files[1], page.as_str()] {
-        loop {
-            let asked = withdrawn.elapsed();
-            let body = get(&running, file).await.text().await.expect("the file");
-            if !body.contains(&id) {
-                break;
-            }
-            assert!(
-                asked < std::time::Duration::from_secs(30),
-                "{file} still names the document {asked:?} after the unpublish"
-            );
-            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-        }
-    }
-    // It stays away, and the rebuilt files are complete.
+    // The rebuilt files are complete, without the document.
     assert_eq!(get(&running, &page).await.status(), 404);
     for file in files {
         let response = get(&running, file).await;
@@ -960,7 +945,7 @@ async fn an_unpublished_document_leaves_every_public_file() {
 /// each way a row stops being public is counted.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
-    use conveyor_store::public_rows::{PublicCheck, PublicRows, check_tx};
+    use conveyor_store::public_rows::{PublicRows, withdrawn_tx};
 
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "public", "alice", "Alice").await;
@@ -1083,6 +1068,7 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
     assert_eq!(rows.projects.len(), 2, "{rows:?}");
     assert_eq!(rows.programme_projects.len(), 2, "{rows:?}");
     assert_eq!(rows.cards.len(), 4, "{rows:?}");
+    assert_eq!(rows.described_cards, rows.cards);
     assert!(cards.iter().all(|id| rows.cards.contains(id)), "{rows:?}");
 
     // Each change runs in a transaction that is rolled back, so every case starts from the view.
@@ -1094,8 +1080,9 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
             .await
             .expect(change);
         assert_eq!(changed.rows_affected(), 1, "{change}");
-        let PublicCheck { withdrawn, .. } =
-            check_tx(&mut tx, tenant, &rows).await.expect("the check");
+        let withdrawn = withdrawn_tx(&mut tx, tenant, &rows, None)
+            .await
+            .expect("the check");
         tx.rollback().await.expect("rollback");
         withdrawn
     };
@@ -1180,7 +1167,7 @@ async fn publishing_a_published_row_keeps_its_instant() {
 /// The marker moves, so the change does not wait for the view's age.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_event_that_commits_late_moves_the_marker() {
-    use conveyor_store::public_rows::{PublicRows, check_tx};
+    use conveyor_store::public_rows::marker_tx;
 
     const EVENT: &str = "INSERT INTO event (tenant_id, topic, type, aggregate_type, aggregate_id)
                          VALUES ($1, 'document', 'document.updated', 'document', uuidv7())";
@@ -1188,10 +1175,7 @@ async fn an_event_that_commits_late_moves_the_marker() {
     let tenant = support::seed(&pg, "public", "alice", "Alice").await.tenant;
     let marker = async || {
         let mut conn = pg.super_pool.acquire().await.expect("connection");
-        check_tx(&mut conn, tenant, &PublicRows::default())
-            .await
-            .expect("the check")
-            .marker()
+        marker_tx(&mut conn, tenant).await.expect("the marker")
     };
     let mut slow = pg.super_pool.begin().await.expect("begin");
     sqlx::query(EVENT)
@@ -1387,8 +1371,8 @@ async fn many_visitors_cause_one_build_at_a_time() {
     assert_eq!(get(&running, SNAPSHOT).await.status(), 200);
 }
 
-/// @verify=DFRESH.4 — a document is unpublished and no build succeeds any more. Inside the 30 s
-/// bound the built files stop naming it, and the answer is a refusal, not the old view.
+/// @verify=DFRESH.4 — a document is unpublished and no build succeeds any more. From the next
+/// request its page and every built file refuse, on two servers that each hold their own view.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unpublished_document_leaves_while_every_build_fails() {
     let pg = support::Pg::fresh().await;
@@ -1405,12 +1389,20 @@ async fn an_unpublished_document_leaves_while_every_build_fails() {
         true,
     )
     .await;
-    let files = [SNAPSHOT, "/design/docs/outputs.js"];
-    for file in files {
-        let body = get(&running, file).await.text().await.expect("the file");
-        assert!(body.contains(&id), "{file} names the published document");
+    let second =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let page = format!("/design/docs/output-{id}.html");
+    for server in [&running, &second] {
+        for file in [page.as_str(), SNAPSHOT, "/design/docs/outputs.js"] {
+            let body = get(server, file).await.text().await.expect("the file");
+            assert!(body.contains("Soon withdrawn"), "{file} shows the document");
+        }
     }
 
+    sqlx::query("ALTER TABLE procedure RENAME TO procedure_hidden")
+        .execute(&pg.super_pool)
+        .await
+        .expect("every build fails from here");
     let (status, unpublished) = running
         .invoke(
             "documents.publish",
@@ -1422,27 +1414,133 @@ async fn an_unpublished_document_leaves_while_every_build_fails() {
         )
         .await;
     assert_eq!(status, 200, "{unpublished}");
-    let withdrawn = std::time::Instant::now();
-    sqlx::query("ALTER TABLE procedure RENAME TO procedure_hidden")
-        .execute(&pg.super_pool)
-        .await
-        .expect("every build fails from here");
 
-    // The old view may answer until the bound. Afterwards it is refused, and it stays refused.
-    while withdrawn.elapsed() < std::time::Duration::from_secs(45) {
-        for file in files {
-            let asked = withdrawn.elapsed();
-            let response = get(&running, file).await;
-            if asked < std::time::Duration::from_secs(30) && response.status() == 200 {
-                continue;
-            }
-            assert_eq!(response.status(), 503, "{file} after {asked:?}");
+    for server in [&second, &running] {
+        for file in [
+            SNAPSHOT,
+            "/design/docs/outputs.js",
+            "/design/data/programme.json",
+            "/design/data/programme.csv",
+        ] {
+            let response = get(server, file).await;
+            assert_eq!(response.status(), 503, "{file}");
             assert_eq!(response.headers()["cache-control"], "no-store");
             assert!(response.headers().get("retry-after").is_some());
-            assert!(!response.text().await.expect("the refusal").contains(&id));
+            let text = response.text().await.expect("the refusal");
+            assert!(!text.contains(&id) && !text.contains("Soon withdrawn"));
         }
-        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        let closed = get(server, &page).await;
+        assert!([404, 503].contains(&closed.status().as_u16()), "{closed:?}");
+        let text = closed.text().await.expect("the refusal");
+        assert!(!text.contains("Soon withdrawn"));
     }
+}
+
+/// A made-up rule: a card is described unless its `meta` has the key `held_back`.
+fn unless_held_back(
+    conn: &mut sqlx::PgConnection,
+    tenant: conveyor_domain::TenantId,
+) -> conveyor_store::public_rows::DescribedCards<'_> {
+    Box::pin(async move {
+        let cards: Vec<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM card WHERE tenant_id = $1 AND NOT meta ? 'held_back'",
+        )
+        .bind(tenant.as_uuid())
+        .fetch_all(conn)
+        .await?;
+        Ok(cards.into_iter().collect())
+    })
+}
+
+/// @verify=DFRESH.11 — a rule for card text withholds one card. The combined file that shows its
+/// text is refused from the next request, also after a rebuild that does not apply the rule.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_withheld_card_text_leaves_the_combined_file() {
+    let pg = support::Pg::fresh().await;
+    let owner = support::seed(&pg, "public", "alice", "Alice")
+        .await
+        .tenant
+        .as_uuid();
+    let insert = async |sql: &'static str, parent: Uuid| -> Uuid {
+        let id: Uuid = sqlx::query_scalar(sql)
+            .bind(owner)
+            .bind(parent)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect(sql);
+        id
+    };
+    let project = insert(
+        "INSERT INTO project (id, tenant_id, key, name, status)
+         VALUES ($2, $1, 'SHOWN', 'Shown', 'active') RETURNING id",
+        Uuid::from_u128(1),
+    )
+    .await;
+    let board = insert(
+        "INSERT INTO board (tenant_id, project_id, name) VALUES ($1, $2, 'b') RETURNING id",
+        project,
+    )
+    .await;
+    let list = insert(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         VALUES ($1, $2, 'l', 0, 'active') RETURNING id",
+        board,
+    )
+    .await;
+    sqlx::query(
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
+         ON CONFLICT (tenant_id, code) DO NOTHING",
+    )
+    .bind(owner)
+    .execute(&pg.super_pool)
+    .await
+    .expect("card type");
+    let card = insert(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+         SELECT $1, l.board_id, l.id, t.id, 'A made-up card text', 0
+           FROM list l JOIN card_type t ON t.tenant_id = l.tenant_id AND t.code = 'delivery'
+          WHERE l.tenant_id = $1 AND l.id = $2
+         RETURNING id",
+        list,
+    )
+    .await;
+    let mut state =
+        conveyor_api::state::AppState::connect(config_with_public_tenant(&pg, "public"))
+            .await
+            .expect("the state");
+    state.design = std::sync::Arc::new(conveyor_api::design::DesignCache::with_card_text_rule(
+        Some(unless_held_back),
+    ));
+    let running = support::Running::start_with_state(state).await;
+    let shown = get(&running, SNAPSHOT).await;
+    assert_eq!(shown.status(), 200);
+    assert!(
+        shown
+            .text()
+            .await
+            .expect("the file")
+            .contains("A made-up card text")
+    );
+
+    sqlx::query("UPDATE card SET meta = meta || '{\"held_back\": true}' WHERE id = $1")
+        .bind(card)
+        .execute(&pg.super_pool)
+        .await
+        .expect("hold the card back");
+    // The rebuild succeeds here, but the snapshot does not know the made-up rule. Its view shows
+    // the text and is therefore not served either.
+    for patience in [AT_ONCE, A_BUILD] {
+        match visit(&running, SNAPSHOT, patience).await {
+            Ok(answer) => assert_eq!(answer.status(), 503),
+            Err(error) => assert!(error.is_timeout(), "{error}"),
+        }
+    }
+    sqlx::query("UPDATE card SET meta = meta - 'held_back' WHERE id = $1")
+        .bind(card)
+        .execute(&pg.super_pool)
+        .await
+        .expect("release the card");
+    assert_eq!(get(&running, SNAPSHOT).await.status(), 200);
 }
 
 /// @verify=DFRESH.8 — the server starts the refresh before it listens. Without any visitor the

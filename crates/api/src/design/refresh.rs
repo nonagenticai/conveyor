@@ -10,11 +10,14 @@
 //! that writes none, or whose event the marker misses, waits for the age instead: at most
 //! `2 B + rebuild_after + check_every`. A failed or discarded build adds its own time to both.
 //!
-//! **Withdrawal.** The same check asks whether every row the view shows is still public. One that
-//! is not drops the view: requests then wait for a build that has read the withdrawal. A view is
-//! served only while its last good check is younger than [`Pace::check_bound`], so a check that
-//! is slow or fails closes the window instead of extending it. A finished build is checked
-//! before it is served, because a row can be withdrawn while the build runs.
+//! **Withdrawal.** Every request asks the database, after it arrived and before it is answered,
+//! whether every row the view shows is still public ([`Refresher::current`]). One that is not
+//! drops the whole view: requests then wait for a build that has read the withdrawal, and get an
+//! error when it fails. A check that fails or is slow refuses that request. Each server asks for
+//! itself, so there is no message that one of them can miss.
+//!
+//! The whole view goes, not one row: the files are finished text, and a row can stand in several
+//! sections, titles and counts of one file. Cutting it out cannot be shown to be complete.
 //!
 //! Each withdrawal therefore costs the readers one build. When rows that a running build has
 //! read are withdrawn all the time, no build is ever served.
@@ -23,7 +26,7 @@
 //! [`Pace::max_age`] old. After that nothing is served until a build succeeds.
 
 use std::future::Future;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 
 use tokio::sync::watch;
@@ -37,9 +40,6 @@ pub(super) struct Pace {
     pub check_every: Duration,
     /// How long one check may take.
     pub check_timeout: Duration,
-    /// A view is served only while its last good check is younger than this: the longest the
-    /// origin can serve a withdrawn row.
-    pub check_bound: Duration,
     /// The pause between the end of one build and a rebuild for changed data.
     pub min_interval: Duration,
     /// A view this old is rebuilt even when no event says that its data changed.
@@ -54,18 +54,17 @@ pub(super) struct Pace {
     pub wait: Duration,
 }
 
-/// The production pace. The proxy in front gives up at 100 s, so a waiting request answers
-/// before that.
+/// The production pace. The proxy in front gives up at 100 s, so a request that waits and then
+/// checks answers before that.
 pub(super) const PACE: Pace = Pace {
     check_every: Duration::from_secs(10),
     check_timeout: Duration::from_secs(10),
-    check_bound: Duration::from_secs(30),
     min_interval: Duration::from_secs(120),
     rebuild_after: Duration::from_secs(600),
     retry_after: Duration::from_secs(30),
     build_timeout: Duration::from_secs(300),
     max_age: Duration::from_secs(900),
-    wait: Duration::from_secs(90),
+    wait: Duration::from_secs(85),
 };
 
 /// Why there is no view to serve.
@@ -79,17 +78,8 @@ pub(super) enum Reason {
     Building,
 }
 
-/// The change marker of [`conveyor_store::public_rows::PublicCheck`].
+/// The change marker of [`conveyor_store::public_rows::marker_tx`].
 pub(super) type Marker = (i64, i64);
-
-/// What a check found.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Checked {
-    /// A row the view shows is no longer public.
-    pub withdrawn: bool,
-    /// The change marker now; a view built at another marker is out of date.
-    pub marker: Marker,
-}
 
 /// Where views come from. The routes use the database; the tests drive the task directly.
 pub(super) trait Source: Send + Sync + 'static {
@@ -97,8 +87,10 @@ pub(super) trait Source: Send + Sync + 'static {
     type View: Send + Sync + 'static;
     /// Build a view and name the change marker read before it.
     fn build(&self) -> impl Future<Output = Result<(Self::View, Marker), Reason>> + Send;
-    /// Check a view against the data as it is now.
-    fn check(&self, view: &Self::View) -> impl Future<Output = Result<Checked, Reason>> + Send;
+    /// Whether anything the view shows is withdrawn or withheld now.
+    fn withdrawn(&self, view: &Self::View) -> impl Future<Output = Result<bool, Reason>> + Send;
+    /// The change marker now; a view built at another marker is out of date.
+    fn marker(&self) -> impl Future<Output = Result<Marker, Reason>> + Send;
 }
 
 /// A view that may be served.
@@ -107,8 +99,6 @@ struct Held<V> {
     marker: Marker,
     /// When the build that read this data started.
     read_at: Instant,
-    /// When the last check that found nothing withdrawn started.
-    checked_at: Instant,
 }
 
 /// What requests see.
@@ -129,7 +119,6 @@ enum Look<V> {
 impl<V> Slot<V> {
     fn look(&self, pace: &Pace) -> Look<V> {
         if let Some(held) = &self.held
-            && held.checked_at.elapsed() < pace.check_bound
             && held.read_at.elapsed() < pace.max_age
         {
             return Look::Serve(Arc::clone(&held.view), self.failure.is_some());
@@ -141,10 +130,27 @@ impl<V> Slot<V> {
     }
 }
 
+/// Drop `view`, unless another one replaced it. With no view and no failure the task builds at
+/// once and requests wait for it.
+fn withdraw<V>(slot: &watch::Sender<Slot<V>>, view: &Arc<V>) {
+    slot.send_if_modified(|slot| {
+        let held = slot.held.as_ref();
+        if !held.is_some_and(|held| Arc::ptr_eq(&held.view, view)) {
+            return false;
+        }
+        tracing::info!("a row of the public view was withdrawn; the view is dropped");
+        slot.held = None;
+        slot.failure = None;
+        true
+    });
+}
+
 /// The view of one process and the task that refreshes it.
 pub(super) struct Refresher<V> {
     slot: watch::Sender<Slot<V>>,
     task: std::sync::Mutex<Option<JoinHandle<()>>>,
+    /// The view the last request check found good, and when that check started.
+    good: tokio::sync::Mutex<(Weak<V>, Instant)>,
 }
 
 impl<V: Send + Sync + 'static> Refresher<V> {
@@ -156,6 +162,7 @@ impl<V: Send + Sync + 'static> Refresher<V> {
                 failure: None,
             }),
             task: std::sync::Mutex::new(None),
+            good: tokio::sync::Mutex::new((Weak::new(), Instant::now())),
         }
     }
 
@@ -182,10 +189,51 @@ impl<V: Send + Sync + 'static> Refresher<V> {
             .is_some()
     }
 
-    /// The view to serve and whether its last refresh failed. Waits at most [`Pace::wait`], and
-    /// only when there is no view that may be served.
-    pub(super) async fn view(&self, pace: &Pace) -> Result<(Arc<V>, bool), Reason> {
+    /// The view to serve and whether its last refresh failed. Nothing in it was withdrawn when
+    /// this was called.
+    pub(super) async fn current<S: Source<View = V>>(
+        &self,
+        pace: &Pace,
+        source: &S,
+    ) -> Result<(Arc<V>, bool), Reason> {
         let deadline = tokio::time::Instant::now() + pace.wait;
+        loop {
+            let (view, stale) = self.held_by(deadline, pace).await?;
+            let good = timeout(pace.check_timeout, self.is_good(&view, source));
+            if good.await.unwrap_or(Err(Reason::Database))? {
+                return Ok((view, stale));
+            }
+            withdraw(&self.slot, &view);
+        }
+    }
+
+    /// Whether nothing in `view` is withdrawn, by a check that started after this call. One check
+    /// runs at a time; the requests that wait for it share the next one, so a crowd of visitors
+    /// costs one database connection.
+    async fn is_good<S: Source<View = V>>(
+        &self,
+        view: &Arc<V>,
+        source: &S,
+    ) -> Result<bool, Reason> {
+        let asked = Instant::now();
+        let mut good = self.good.lock().await;
+        if good.1 >= asked && std::ptr::eq(good.0.as_ptr(), Arc::as_ptr(view)) {
+            return Ok(true);
+        }
+        let started = Instant::now();
+        if source.withdrawn(view).await? {
+            return Ok(false);
+        }
+        *good = (Arc::downgrade(view), started);
+        Ok(true)
+    }
+
+    /// The view that is held, or the one that is held before `deadline`.
+    async fn held_by(
+        &self,
+        deadline: tokio::time::Instant,
+        pace: &Pace,
+    ) -> Result<(Arc<V>, bool), Reason> {
         let mut slot = self.slot.subscribe();
         loop {
             let look = slot.borrow_and_update().look(pace);
@@ -208,16 +256,21 @@ async fn run<S: Source>(source: Arc<S>, slot: watch::Sender<Slot<S::View>>, pace
     let mut build: Option<Build<S::View>> = None;
     let mut not_before = Instant::now();
     let mut changed = false;
+    let mut seen = slot.subscribe();
     let mut tick = tokio::time::interval(pace.check_every);
     tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
     loop {
-        let held = slot
-            .borrow()
-            .held
-            .as_ref()
-            .map(|held| held.read_at.elapsed());
-        let due = held.is_none_or(|age| changed || age >= pace.rebuild_after);
-        if build.is_none() && due && Instant::now() >= not_before {
+        let (held, failed) = {
+            let slot = seen.borrow_and_update();
+            let held = slot.held.as_ref().map(|held| held.read_at.elapsed());
+            (held, slot.failure.is_some())
+        };
+        let due = match held {
+            Some(age) => (changed || age >= pace.rebuild_after) && Instant::now() >= not_before,
+            // Nothing to serve: the pause counts only after a failure.
+            None => !failed || Instant::now() >= not_before,
+        };
+        if build.is_none() && due {
             let source = Arc::clone(&source);
             // Its own task: a panic in a build is a failed build, and the checks go on meanwhile.
             let task = tokio::spawn(async move {
@@ -256,12 +309,11 @@ async fn run<S: Source>(source: Arc<S>, slot: watch::Sender<Slot<S::View>>, pace
             }
             _ = tick.tick() => {
                 if let Some(now) = recheck(&*source, &slot, &pace).await {
-                    changed = now.changed;
-                    if now.withdrawn {
-                        not_before = Instant::now();
-                    }
+                    changed = now;
                 }
             }
+            // A request dropped the view.
+            Ok(()) = seen.changed() => {}
         }
     }
 }
@@ -290,15 +342,13 @@ async fn admit<S: Source>(
     read_at: Instant,
     pace: &Pace,
 ) -> Result<Held<S::View>, Option<Reason>> {
-    let checked_at = Instant::now();
-    match timeout(pace.check_timeout, source.check(&view)).await {
-        Ok(Ok(checked)) if !checked.withdrawn => Ok(Held {
+    match timeout(pace.check_timeout, source.withdrawn(&view)).await {
+        Ok(Ok(false)) => Ok(Held {
             view: Arc::new(view),
             marker,
             read_at,
-            checked_at,
         }),
-        Ok(Ok(_)) => {
+        Ok(Ok(true)) => {
             tracing::warn!("a row was withdrawn while the public view was built; building again");
             Err(None)
         }
@@ -307,19 +357,13 @@ async fn admit<S: Source>(
     }
 }
 
-/// What a check of the held view means for the next build.
-struct Rechecked {
-    changed: bool,
-    withdrawn: bool,
-}
-
-/// Check the held view. A withdrawal drops it at once; a failed check changes nothing, so the
-/// view closes when [`Pace::check_bound`] passes.
+/// Check the held view without a visitor: whether its data changed, `None` when that is unknown. A
+/// withdrawal drops the view, so its rebuild does not wait for a request.
 async fn recheck<S: Source>(
     source: &S,
     slot: &watch::Sender<Slot<S::View>>,
     pace: &Pace,
-) -> Option<Rechecked> {
+) -> Option<bool> {
     let (view, marker, read_at) = {
         let slot = slot.borrow();
         let held = slot.held.as_ref()?;
@@ -330,27 +374,20 @@ async fn recheck<S: Source>(
         slot.send_modify(|slot| slot.held = None);
         return None;
     }
-    let checked_at = Instant::now();
-    let checked = match timeout(pace.check_timeout, source.check(&view)).await {
-        Ok(Ok(checked)) => checked,
+    let checks =
+        async { Ok::<_, Reason>((source.withdrawn(&view).await?, source.marker().await?)) };
+    match timeout(pace.check_timeout, checks).await {
+        Ok(Ok((withdrawn, now))) => {
+            if withdrawn {
+                withdraw(slot, &view);
+            }
+            Some(now != marker)
+        }
         Ok(Err(_)) | Err(_) => {
             tracing::warn!("the public view could not be checked");
-            return None;
+            None
         }
-    };
-    slot.send_modify(|slot| {
-        if checked.withdrawn {
-            tracing::info!("a row of the public view was withdrawn; the view is dropped");
-            slot.held = None;
-            slot.failure = None;
-        } else if let Some(held) = slot.held.as_mut() {
-            held.checked_at = checked_at;
-        }
-    });
-    Some(Rechecked {
-        changed: checked.marker != marker,
-        withdrawn: checked.withdrawn,
-    })
+    }
 }
 
 #[cfg(test)]
@@ -372,6 +409,7 @@ mod tests {
         /// Views built at a marker below this one show a withdrawn row.
         withdrawn_below: AtomicI64,
         check: Mutex<Option<Reason>>,
+        checks: AtomicUsize,
     }
 
     impl Fake {
@@ -383,6 +421,7 @@ mod tests {
                 marker: AtomicI64::new(1),
                 withdrawn_below: AtomicI64::new(0),
                 check: Mutex::new(None),
+                checks: AtomicUsize::new(0),
             })
         }
 
@@ -404,14 +443,18 @@ mod tests {
             Ok((marker, (marker, 0)))
         }
 
-        async fn check(&self, view: &i64) -> Result<Checked, Reason> {
-            if let Some(reason) = *self.check.lock().expect("the check") {
-                return Err(reason);
+        async fn withdrawn(&self, view: &i64) -> Result<bool, Reason> {
+            self.checks.fetch_add(1, Ordering::SeqCst);
+            let withdrawn = *view < self.withdrawn_below.load(Ordering::SeqCst);
+            tokio::time::sleep(Duration::from_millis(5)).await;
+            match *self.check.lock().expect("the check") {
+                Some(reason) => Err(reason),
+                None => Ok(withdrawn),
             }
-            Ok(Checked {
-                withdrawn: *view < self.withdrawn_below.load(Ordering::SeqCst),
-                marker: (self.marker.load(Ordering::SeqCst), 0),
-            })
+        }
+
+        async fn marker(&self) -> Result<Marker, Reason> {
+            Ok((self.marker.load(Ordering::SeqCst), 0))
         }
     }
 
@@ -420,7 +463,6 @@ mod tests {
         Pace {
             check_every: Duration::from_millis(10),
             check_timeout: Duration::from_secs(5),
-            check_bound: Duration::from_secs(60),
             min_interval: Duration::ZERO,
             rebuild_after: Duration::from_secs(60),
             retry_after: Duration::from_millis(10),
@@ -463,8 +505,8 @@ mod tests {
             .map(|_| {
                 let (fake, refresher) = (Arc::clone(&fake), Arc::clone(&refresher));
                 tokio::spawn(async move {
-                    refresher.start(pace(), || fake);
-                    refresher.view(&pace()).await
+                    refresher.start(pace(), || Arc::clone(&fake));
+                    refresher.current(&pace(), &fake).await
                 })
             })
             .collect();
@@ -483,15 +525,23 @@ mod tests {
         let fake = Fake::new(0);
         let refresher = started(&fake, pace());
         let client = tokio::spawn({
-            let refresher = Arc::clone(&refresher);
-            async move { refresher.view(&pace()).await.map(|(view, _)| *view) }
+            let (fake, refresher) = (Arc::clone(&fake), Arc::clone(&refresher));
+            async move {
+                refresher
+                    .current(&pace(), &fake)
+                    .await
+                    .map(|(view, _)| *view)
+            }
         });
         until("the build started", || fake.builds() == 1).await;
         client.abort();
         assert!(client.await.expect_err("aborted").is_cancelled());
 
         fake.gate.add_permits(1);
-        let (view, _) = refresher.view(&pace()).await.expect("the next request");
+        let (view, _) = refresher
+            .current(&pace(), &fake)
+            .await
+            .expect("the next request");
         assert_eq!(*view, 1);
         assert_eq!(fake.builds(), 1, "the abandoned build is the one served");
     }
@@ -501,7 +551,10 @@ mod tests {
     async fn the_last_good_view_is_served_while_a_refresh_runs() {
         let fake = Fake::new(1);
         let refresher = started(&fake, pace());
-        refresher.view(&pace()).await.expect("the first view");
+        refresher
+            .current(&pace(), &fake)
+            .await
+            .expect("the first view");
 
         fake.marker.store(2, Ordering::SeqCst);
         until("the refresh started", || fake.builds() == 2).await;
@@ -520,7 +573,7 @@ mod tests {
     async fn a_change_waits_for_the_minimum_interval() {
         let unchanged = Fake::new(10);
         let quiet = started(&unchanged, pace());
-        quiet.view(&pace()).await.expect("a view");
+        quiet.current(&pace(), &unchanged).await.expect("a view");
 
         let slow = Pace {
             min_interval: Duration::from_secs(60),
@@ -528,7 +581,7 @@ mod tests {
         };
         let changed = Fake::new(10);
         let busy = started(&changed, slow);
-        busy.view(&slow).await.expect("a view");
+        busy.current(&slow, &changed).await.expect("a view");
         changed.marker.store(2, Ordering::SeqCst);
 
         tokio::time::sleep(Duration::from_millis(300)).await;
@@ -545,13 +598,83 @@ mod tests {
         };
         let fake = Fake::new(0);
         let refresher = started(&fake, short);
-        let answer = timeout(Duration::from_secs(10), refresher.view(&short))
+        let answer = timeout(Duration::from_secs(10), refresher.current(&short, &fake))
             .await
             .expect("the wait is bounded");
         assert_eq!(answer.expect_err("no view yet"), Reason::Building);
         fake.gate.add_permits(1);
-        refresher.view(&pace()).await.expect("the build went on");
+        refresher
+            .current(&pace(), &fake)
+            .await
+            .expect("the build went on");
         assert_eq!(fake.builds(), 1);
+    }
+
+    /// @verify=DFRESH.10 — the task checks once in ten minutes here, so only the request itself can
+    /// see the withdrawal. The build fails too; the answer is an error, never the old view.
+    #[tokio::test]
+    async fn the_next_request_sees_a_withdrawal_and_its_rebuild_fails() {
+        let rare = Pace {
+            check_every: Duration::from_secs(600),
+            retry_after: Duration::from_secs(600),
+            ..pace()
+        };
+        let fake = Fake::new(1_000);
+        let refresher = started(&fake, rare);
+        refresher
+            .current(&rare, &fake)
+            .await
+            .expect("the first view");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+
+        fake.build_fails.store(true, Ordering::SeqCst);
+        fake.withdrawn_below.store(2, Ordering::SeqCst);
+        for _ in 0..3 {
+            assert_eq!(
+                refresher
+                    .current(&rare, &fake)
+                    .await
+                    .expect_err("withdrawn"),
+                Reason::Database
+            );
+        }
+        assert_eq!(fake.builds(), 2, "the request woke the task once");
+    }
+
+    /// @verify=DFRESH.13 — a crowd shares the checks, and every request is still covered by one that
+    /// started after it arrived.
+    #[tokio::test]
+    async fn a_crowd_of_requests_shares_its_checks() {
+        let rare = Pace {
+            check_every: Duration::from_secs(600),
+            ..pace()
+        };
+        let fake = Fake::new(1_000);
+        let refresher = started(&fake, rare);
+        refresher
+            .current(&rare, &fake)
+            .await
+            .expect("the first view");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+
+        let before = fake.checks.load(Ordering::SeqCst);
+        let mut crowd = tokio::task::JoinSet::new();
+        for _ in 0..100 {
+            let (fake, refresher) = (Arc::clone(&fake), Arc::clone(&refresher));
+            crowd.spawn(async move { refresher.current(&rare, &fake).await.map(|_| ()) });
+        }
+        while let Some(answer) = crowd.join_next().await {
+            answer.expect("the request").expect("a view");
+        }
+        let checks = fake.checks.load(Ordering::SeqCst) - before;
+        assert!(
+            (1..=10).contains(&checks),
+            "{checks} checks for 100 requests"
+        );
+
+        let before = fake.checks.load(Ordering::SeqCst);
+        refresher.current(&rare, &fake).await.expect("a view");
+        assert_eq!(fake.checks.load(Ordering::SeqCst), before + 1);
     }
 
     /// @verify=DVIEW.6
@@ -559,7 +682,10 @@ mod tests {
     async fn a_withdrawal_holds_while_the_rebuild_fails() {
         let fake = Fake::new(1_000);
         let refresher = started(&fake, pace());
-        refresher.view(&pace()).await.expect("the first view");
+        refresher
+            .current(&pace(), &fake)
+            .await
+            .expect("the first view");
 
         // A failing refresh alone keeps the last view, marked stale.
         fake.build_fails.store(true, Ordering::SeqCst);
@@ -568,7 +694,10 @@ mod tests {
             refresher.slot.borrow().failure.is_some()
         })
         .await;
-        let (view, stale) = refresher.view(&pace()).await.expect("the last good view");
+        let (view, stale) = refresher
+            .current(&pace(), &fake)
+            .await
+            .expect("the last good view");
         assert_eq!((*view, stale), (1, true));
 
         // A withdrawal ends that, although no build has succeeded since.
@@ -598,7 +727,7 @@ mod tests {
         fake.marker.store(2, Ordering::SeqCst);
         fake.withdrawn_below.store(2, Ordering::SeqCst);
         fake.gate.add_permits(10);
-        let (view, _) = refresher.view(&pace()).await.expect("a view");
+        let (view, _) = refresher.current(&pace(), &fake).await.expect("a view");
         assert_eq!(*view, 2, "the first view served is the second build");
         assert_eq!(fake.builds(), 2);
     }
@@ -606,29 +735,22 @@ mod tests {
     /// @verify=DFRESH.5 @verify=DVIEW.7
     #[tokio::test]
     async fn a_view_that_cannot_be_checked_or_refreshed_expires() {
-        // The checks stop answering.
-        let checks = Pace {
-            check_bound: Duration::from_secs(1),
-            ..pace()
-        };
+        // The checks stop answering: the next request is refused.
         let fake = Fake::new(1);
-        let refresher = started(&fake, checks);
-        refresher.view(&checks).await.expect("the first view");
+        let refresher = started(&fake, pace());
+        refresher
+            .current(&pace(), &fake)
+            .await
+            .expect("the first view");
         *fake.check.lock().expect("the check") = Some(Reason::Database);
-        until("the unchecked view is closed", || {
-            now(&refresher, &checks).is_none()
-        })
-        .await;
         assert_eq!(
-            refresher.view(&checks).await.expect_err("closed"),
+            refresher.current(&pace(), &fake).await.expect_err("closed"),
             Reason::Database
         );
         // The same view is good again once a check says so.
         *fake.check.lock().expect("the check") = None;
-        until("the view is served again", || {
-            now(&refresher, &checks) == Some(1)
-        })
-        .await;
+        let (view, _) = refresher.current(&pace(), &fake).await.expect("a view");
+        assert_eq!((*view, fake.builds()), (1, 1));
 
         // The checks answer and the refresh keeps failing.
         let ages = Pace {
@@ -638,7 +760,10 @@ mod tests {
         };
         let fake = Fake::new(1_000);
         let refresher = started(&fake, ages);
-        refresher.view(&ages).await.expect("the first view");
+        refresher
+            .current(&ages, &fake)
+            .await
+            .expect("the first view");
         fake.build_fails.store(true, Ordering::SeqCst);
         until("the old view is closed", || {
             now(&refresher, &ages).is_none()
