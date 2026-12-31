@@ -8,7 +8,7 @@
 
 use crate::common;
 
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use axum::Router;
@@ -81,19 +81,37 @@ fn refusal_lines(log: &LogBuffer, model: &str, tenant: &str) -> Vec<String> {
         .collect()
 }
 
-fn capture_log() -> LogBuffer {
-    static BUFFER: OnceLock<LogBuffer> = OnceLock::new();
-    BUFFER
-        .get_or_init(|| {
-            let buffer = LogBuffer::default();
-            let _ = tracing_subscriber::fmt()
-                .with_writer(buffer.clone())
-                .with_ansi(false)
-                .with_max_level(tracing::Level::WARN)
-                .try_init();
-            buffer
-        })
-        .clone()
+/// Captures this test's WARN lines on its own thread.
+///
+/// The subscriber is thread-local (and dropped with the capture), so the merged integration-test
+/// binary's other logging module (laya_runtime_defects) can hold the process-wide subscriber
+/// without either capture going empty. A `#[tokio::test]` current-thread runtime runs the handler
+/// on this thread, so the request's log lines reach this buffer wherever the test is ordered.
+struct LogCapture {
+    buffer: LogBuffer,
+    _guard: tracing::subscriber::DefaultGuard,
+}
+
+impl std::ops::Deref for LogCapture {
+    type Target = LogBuffer;
+
+    fn deref(&self) -> &LogBuffer {
+        &self.buffer
+    }
+}
+
+fn capture_log() -> LogCapture {
+    let buffer = LogBuffer::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(buffer.clone())
+        .with_ansi(false)
+        .with_max_level(tracing::Level::WARN)
+        .finish();
+    let guard = tracing::subscriber::set_default(subscriber);
+    LogCapture {
+        buffer,
+        _guard: guard,
+    }
 }
 
 #[derive(Default)]
