@@ -250,6 +250,8 @@ mod close_gate;
 mod close_gate_duplicate;
 #[path = "closure_evidence.rs"]
 mod closure_evidence;
+#[path = "closure_facts.rs"]
+mod closure_facts;
 #[path = "closure_gate.rs"]
 mod closure_gate;
 #[path = "coach.rs"]
