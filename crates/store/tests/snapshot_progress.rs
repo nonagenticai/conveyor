@@ -543,3 +543,539 @@ async fn execution_is_counted_and_the_test_project_is_excluded() {
         "two builds of the same tenant are identical"
     );
 }
+
+// ── INFLIGHTREADS fixtures (issue #4641) ──────────────────────────────────────────────────
+
+use conveyor_domain::compare::{canonical_json, content_hash};
+use conveyor_domain::work_package_spec::spec_sha256;
+use conveyor_store::proof::{LinkGrade, NewProof, ProofTrust, certificate_digest};
+
+/// The fixed UUID for fixture row `n` (a valid v4-shaped UUID with a stable suffix).
+fn fixed(n: u16) -> Uuid {
+    Uuid::parse_str(&format!("00000000-0000-4000-8000-{n:012x}")).expect("a fixed uuid")
+}
+
+fn uuid_sql(n: u16) -> String {
+    format!("'{}'", fixed(n))
+}
+
+fn text_sql(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "''"))
+}
+
+fn uuid_array_sql(keys: &[&str]) -> String {
+    let rendered: Vec<String> = keys.iter().map(|key| text_sql(key)).collect();
+    format!("ARRAY[{}]::text[]", rendered.join(", "))
+}
+
+const TENANT: u16 = 0x0001;
+const PORTFOLIO: u16 = 0x0002;
+const USER: u16 = 0x0003;
+const PROGRAMME: u16 = 0x0010;
+const PROGRAMME_EMPTY: u16 = 0x0011;
+const TRANCHE: u16 = 0x0012;
+const TRANCHE_EMPTY: u16 = 0x0013;
+const PROJECT: u16 = 0x0020;
+const PROJECT_FEATURE_ONLY: u16 = 0x0021;
+const PROJECT_STANDALONE: u16 = 0x0022;
+const PROJECT_EMPTY: u16 = 0x0023;
+const BOARD: u16 = 0x0030;
+const BOARD_FEATURE_ONLY: u16 = 0x0031;
+const BOARD_STANDALONE: u16 = 0x0032;
+const BOARD_EMPTY: u16 = 0x0033;
+const LIST_ACTIVE: u16 = 0x0040;
+const LIST_DONE: u16 = 0x0041;
+const LIST_FEATURE_ONLY: u16 = 0x0042;
+const LIST_STANDALONE: u16 = 0x0043;
+const LIST_EMPTY: u16 = 0x0044;
+const TYPE_DELIVERY: u16 = 0x0050;
+const TYPE_FEATURE: u16 = 0x0051;
+
+const CARD_COMPLETE: u16 = 0x0101;
+const CARD_UNPROVEN_STALE: u16 = 0x0102;
+const CARD_PROOF_VALID: u16 = 0x0103;
+const CARD_PROOF_INVALID: u16 = 0x0104;
+const CARD_INVALID_SPEC: u16 = 0x0105;
+const CARD_MISSING_SPEC: u16 = 0x0106;
+const CARD_INCONSISTENT_PARENT: u16 = 0x0107;
+const CARD_INCONSISTENT_CHILD: u16 = 0x0108;
+const CARD_NON_WORK_PACKAGE: u16 = 0x0109;
+const CARD_WBS_WORK_PACKAGE: u16 = 0x010a;
+const CARD_FEATURE_ONLY: u16 = 0x010b;
+const CARD_STANDALONE: u16 = 0x010c;
+
+const SPEC_COMPLETE: u16 = 0x0201;
+const SPEC_STALE: u16 = 0x0202;
+const SPEC_PROOF: u16 = 0x0203;
+const SPEC_PROOF_INVALID: u16 = 0x0204;
+const SPEC_INVALID: u16 = 0x0205;
+const SPEC_WBS: u16 = 0x0206;
+
+const RUN_COMPLETE: u16 = 0x0301;
+const RUN_FOREIGN_OWNER: u16 = 0x0302;
+const RUN_STALE: u16 = 0x0303;
+const RUN_UNFINISHED: u16 = 0x0304;
+const STEP_COMPLETE: u16 = 0x0401;
+const STEP_FOREIGN_OWNER: u16 = 0x0402;
+const GATE_OLD: u16 = 0x0501;
+const GATE_NEW: u16 = 0x0502;
+const GATE_PENDING: u16 = 0x0503;
+const GATE_STALE_CARD: u16 = 0x0504;
+const GATE_PROOF_CARD: u16 = 0x0505;
+const GATE_INVALID_PROOF_CARD: u16 = 0x0506;
+const WBS_NODE: u16 = 0x0601;
+const PROOF_VALID: u16 = 0x0701;
+const PROOF_TRACED: u16 = 0x0702;
+const PROOF_DIGEST: u16 = 0x0703;
+const UNKNOWN_RUN: u16 = 0x0901;
+
+const FEATURE_STALE: &str = "Feature: the stale work package\n\n  @verify=SV\n  Scenario: only scenario\n    Given a card\n    When checked\n    Then it counts\n";
+const SCENARIO_ONLY: &str = "only-scenario";
+
+const FEATURE_PROOF: &str = "Feature: the proof work package\n\n  @verify=PF\n  Scenario: proof first\n    Given a card\n    When checked\n    Then it is proven\n\n  @verify=US\n  Scenario: unfinished second\n    Given a card\n    When it runs\n    Then it finishes\n";
+const SCENARIO_PROOF_FIRST: &str = "proof-first";
+const SCENARIO_UNFINISHED_SECOND: &str = "unfinished-second";
+
+const FEATURE_WBS: &str = "Feature: the wbs work package\n\n  @verify=WV\n  Scenario: wbs only\n    Given a card\n    When checked\n    Then it counts\n";
+
+const FEATURE_INVALID: &str = "Feature: the invalid spec\n\n  Scenario: no verify tag\n    Given a card\n    When checked\n    Then it fails validation\n";
+
+fn fixture_card(
+    id: u16,
+    board: u16,
+    list: u16,
+    card_type: u16,
+    parent: Option<u16>,
+    name: &str,
+) -> String {
+    let parent = parent
+        .map(|parent| uuid_sql(parent))
+        .unwrap_or_else(|| "NULL".to_owned());
+    format!(
+        "INSERT INTO card (id, tenant_id, board_id, list_id, card_type_id, parent_card_id, name, position, created_by) \
+         VALUES ({}, {}, {}, {}, {}, {}, {}, 1024, {});\n",
+        uuid_sql(id),
+        uuid_sql(TENANT),
+        uuid_sql(board),
+        uuid_sql(list),
+        uuid_sql(card_type),
+        parent,
+        text_sql(name),
+        uuid_sql(USER),
+    )
+}
+
+fn fixture_spec(id: u16, card: u16, feature: &str, version: i64) -> String {
+    format!(
+        "INSERT INTO work_package_spec (id, tenant_id, card_id, story_persona, story_action, \
+         story_benefit, feature, dor, version) VALUES ({}, {}, {}, 'a delivery team', \
+         'the work package to carry its acceptance', 'done is judged per scenario', {}, {}::jsonb, {});\n",
+        uuid_sql(id),
+        uuid_sql(TENANT),
+        uuid_sql(card),
+        text_sql(feature),
+        text_sql(&ready_dor().to_string()),
+        version,
+    )
+}
+
+fn fixture_run(
+    id: u16,
+    card: u16,
+    status: &str,
+    scenario_keys: &[&str],
+    version: i64,
+) -> String {
+    format!(
+        "INSERT INTO run (id, tenant_id, card_id, project_id, status, scenario_keys, \
+         work_package_spec_version) VALUES ({}, {}, {}, {}, {}, {}, {});\n",
+        uuid_sql(id),
+        uuid_sql(TENANT),
+        uuid_sql(card),
+        uuid_sql(PROJECT),
+        text_sql(status),
+        uuid_array_sql(scenario_keys),
+        version,
+    )
+}
+
+fn fixture_step(id: u16, run: u16, status: &str, scenario_keys: &[&str]) -> String {
+    format!(
+        "INSERT INTO run_step (id, tenant_id, run_id, position, attempt, action, status, scenario_keys) \
+         VALUES ({}, {}, {}, 1, 1, 'test', {}, {});\n",
+        uuid_sql(id),
+        uuid_sql(TENANT),
+        uuid_sql(run),
+        text_sql(status),
+        uuid_array_sql(scenario_keys),
+    )
+}
+
+fn fixture_gate(id: u16, card: u16, status: &str, created_at: &str, evidence: Value) -> String {
+    let meta = json!({"evidence": evidence});
+    format!(
+        "INSERT INTO approval (id, tenant_id, card_id, gate, kind, status, meta, created_at) \
+         VALUES ({}, {}, {}, 'card_done', 'gate', {}, {}::jsonb, {}::timestamptz);\n",
+        uuid_sql(id),
+        uuid_sql(TENANT),
+        uuid_sql(card),
+        text_sql(status),
+        text_sql(&meta.to_string()),
+        text_sql(created_at),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn fixture_proof(
+    id: u16,
+    card: u16,
+    pinned: &str,
+    scenario_key: &str,
+    proven: bool,
+    link_grade: LinkGrade,
+    digest_override: Option<&str>,
+    idempotency_key: &str,
+) -> String {
+    let facts = json!({
+        "kind": "scenario_contract",
+        "spec_sha256": pinned,
+        "scenarios": [{"key": scenario_key}],
+    });
+    let facts_canonical = canonical_json(&facts);
+    let facts_sha256 = content_hash(&Value::String(facts_canonical.clone()));
+    let lean_source = "theorem t : True := by decide";
+    let new = NewProof {
+        subject_type: "card".to_owned(),
+        subject_id: fixed(card),
+        spec_name: "the work package".to_owned(),
+        spec_sha256: pinned.to_owned(),
+        facts_canonical: facts_canonical.clone(),
+        facts_sha256: facts_sha256.clone(),
+        lean_source: lean_source.to_owned(),
+        theorem: "t".to_owned(),
+        trust: ProofTrust::Kernel,
+        proven,
+        computation_time_ms: None,
+        prover_identity: json!({"toolchain": "test"}),
+        invocation_id: None,
+        idempotency_key: idempotency_key.to_owned(),
+        link_grade,
+        link: json!({}),
+    };
+    let digest = digest_override
+        .map(str::to_owned)
+        .unwrap_or_else(|| certificate_digest(&new));
+    let verdict = if proven { "proven" } else { "unproven" };
+    format!(
+        "INSERT INTO proof (id, tenant_id, subject_type, subject_id, spec_name, spec_sha256, \
+         facts_canonical, facts_sha256, lean_source, theorem, trust, verdict, prover_identity, \
+         idempotency_key, link_grade, link, certificate_sha256) VALUES ({}, {}, 'card', {}, \
+         'the work package', {}, {}, {}, {}, 't', 'kernel', {}, {}::jsonb, {}, {}, '{{}}'::jsonb, {});\n",
+        uuid_sql(id),
+        uuid_sql(TENANT),
+        uuid_sql(card),
+        text_sql(pinned),
+        text_sql(&facts_canonical),
+        text_sql(&facts_sha256),
+        text_sql(lean_source),
+        text_sql(verdict),
+        text_sql(&json!({"toolchain": "test"}).to_string()),
+        text_sql(idempotency_key),
+        text_sql(link_grade.as_str()),
+        text_sql(&digest),
+    )
+}
+
+struct BaselineFixture {
+    tenant: TenantId,
+    #[allow(dead_code)]
+    tenant_id: Uuid,
+    #[allow(dead_code)]
+    programme: Uuid,
+    #[allow(dead_code)]
+    programme_empty: Uuid,
+    #[allow(dead_code)]
+    tranche: Uuid,
+    #[allow(dead_code)]
+    tranche_empty: Uuid,
+    #[allow(dead_code)]
+    project: Uuid,
+    #[allow(dead_code)]
+    project_feature_only: Uuid,
+    #[allow(dead_code)]
+    project_standalone: Uuid,
+    #[allow(dead_code)]
+    project_empty: Uuid,
+    #[allow(dead_code)]
+    card_complete: Uuid,
+    #[allow(dead_code)]
+    card_unproven_stale: Uuid,
+    #[allow(dead_code)]
+    card_proof_valid: Uuid,
+    #[allow(dead_code)]
+    card_proof_invalid: Uuid,
+    #[allow(dead_code)]
+    card_invalid_spec: Uuid,
+    #[allow(dead_code)]
+    card_missing_spec: Uuid,
+    #[allow(dead_code)]
+    card_inconsistent_parent: Uuid,
+    #[allow(dead_code)]
+    card_inconsistent_child: Uuid,
+    #[allow(dead_code)]
+    card_non_work_package: Uuid,
+    #[allow(dead_code)]
+    card_wbs_work_package: Uuid,
+    #[allow(dead_code)]
+    card_feature_only: Uuid,
+    #[allow(dead_code)]
+    card_standalone: Uuid,
+}
+
+/// Insert the fixed-id baseline fixture for INFLIGHTREADS.3.
+async fn insert_baseline_fixture(pool: &PgPool) -> BaselineFixture {
+    let story_persona = "a delivery team";
+    let story_action = "the work package to carry its acceptance";
+    let story_benefit = "done is judged per scenario";
+    let dor = ready_dor();
+    let pinned_proof = spec_sha256(story_persona, story_action, story_benefit, FEATURE_PROOF, &dor);
+    let pinned_stale = spec_sha256(story_persona, story_action, story_benefit, FEATURE_STALE, &dor);
+
+    let mut sql = String::new();
+    sql.push_str(&format!(
+        "INSERT INTO tenant (id, slug, name) VALUES ({}, 'inflightreads-baseline', 'Inflightreads baseline');\n",
+        uuid_sql(TENANT)
+    ));
+    sql.push_str(&format!(
+        "INSERT INTO app_user (id, display_name) VALUES ({}, 'inflightreads fixture user');\n",
+        uuid_sql(USER)
+    ));
+    sql.push_str(&format!(
+        "INSERT INTO portfolio (id, tenant_id, key, name, owner_user_id) VALUES ({}, {}, 'default', 'Default portfolio', {});\n",
+        uuid_sql(PORTFOLIO),
+        uuid_sql(TENANT),
+        uuid_sql(USER)
+    ));
+    sql.push_str(&format!(
+        "INSERT INTO card_type (id, tenant_id, code, label) VALUES ({}, {}, 'delivery', 'Delivery'), ({}, {}, 'feature', 'Feature');\n",
+        uuid_sql(TYPE_DELIVERY), uuid_sql(TENANT), uuid_sql(TYPE_FEATURE), uuid_sql(TENANT)
+    ));
+    sql.push_str(&format!(
+        "INSERT INTO programme (id, tenant_id, name, status, owner_user_id, portfolio_id) VALUES ({}, {}, 'Programme main', 'active', {}, {}), ({}, {}, 'Programme empty', 'active', {}, {});\n",
+        uuid_sql(PROGRAMME), uuid_sql(TENANT), uuid_sql(USER), uuid_sql(PORTFOLIO),
+        uuid_sql(PROGRAMME_EMPTY), uuid_sql(TENANT), uuid_sql(USER), uuid_sql(PORTFOLIO)
+    ));
+    sql.push_str(&format!(
+        "INSERT INTO programme_tranche (id, tenant_id, programme_id, number, state) VALUES ({}, {}, {}, 1, 'planned'), ({}, {}, {}, 0, 'planned');\n",
+        uuid_sql(TRANCHE), uuid_sql(TENANT), uuid_sql(PROGRAMME),
+        uuid_sql(TRANCHE_EMPTY), uuid_sql(TENANT), uuid_sql(PROGRAMME_EMPTY)
+    ));
+    sql.push_str(&format!(
+        "INSERT INTO project (id, tenant_id, key, name, status, programme_id, portfolio_id, owner_user_id, meta) VALUES \
+         ({}, {}, 'PRJ-A', 'Project main', 'active', {}, {}, {}, '{{\"tranche\": 1}}'::jsonb), \
+         ({}, {}, 'PRJ-B', 'Project features only', 'active', {}, {}, {}, '{{\"tranche\": 1}}'::jsonb), \
+         ({}, {}, 'PRJ-C', 'Project standalone', 'active', NULL, {}, {}, '{{}}'::jsonb), \
+         ({}, {}, 'PRJ-D', 'Project empty', 'active', {}, {}, {}, '{{\"tranche\": 1}}'::jsonb);\n",
+        uuid_sql(PROJECT), uuid_sql(TENANT), uuid_sql(PROGRAMME), uuid_sql(PORTFOLIO), uuid_sql(USER),
+        uuid_sql(PROJECT_FEATURE_ONLY), uuid_sql(TENANT), uuid_sql(PROGRAMME), uuid_sql(PORTFOLIO), uuid_sql(USER),
+        uuid_sql(PROJECT_STANDALONE), uuid_sql(TENANT), uuid_sql(PORTFOLIO), uuid_sql(USER),
+        uuid_sql(PROJECT_EMPTY), uuid_sql(TENANT), uuid_sql(PROGRAMME), uuid_sql(PORTFOLIO), uuid_sql(USER)
+    ));
+    sql.push_str(&format!(
+        "INSERT INTO board (id, tenant_id, project_id, name, position) VALUES \
+         ({}, {}, {}, 'Board main', 0), ({}, {}, {}, 'Board features', 0), ({}, {}, {}, 'Board standalone', 0), ({}, {}, {}, 'Board empty', 0);\n",
+        uuid_sql(BOARD), uuid_sql(TENANT), uuid_sql(PROJECT),
+        uuid_sql(BOARD_FEATURE_ONLY), uuid_sql(TENANT), uuid_sql(PROJECT_FEATURE_ONLY),
+        uuid_sql(BOARD_STANDALONE), uuid_sql(TENANT), uuid_sql(PROJECT_STANDALONE),
+        uuid_sql(BOARD_EMPTY), uuid_sql(TENANT), uuid_sql(PROJECT_EMPTY)
+    ));
+    sql.push_str(&format!(
+        "INSERT INTO list (id, tenant_id, board_id, name, position, kind) VALUES \
+         ({}, {}, {}, 'Active', 1024, 'active'), ({}, {}, {}, 'Done', 2048, 'done'), \
+         ({}, {}, {}, 'Active', 1024, 'active'), ({}, {}, {}, 'Active', 1024, 'active'), \
+         ({}, {}, {}, 'Active', 1024, 'active');\n",
+        uuid_sql(LIST_ACTIVE), uuid_sql(TENANT), uuid_sql(BOARD),
+        uuid_sql(LIST_DONE), uuid_sql(TENANT), uuid_sql(BOARD),
+        uuid_sql(LIST_FEATURE_ONLY), uuid_sql(TENANT), uuid_sql(BOARD_FEATURE_ONLY),
+        uuid_sql(LIST_STANDALONE), uuid_sql(TENANT), uuid_sql(BOARD_STANDALONE),
+        uuid_sql(LIST_EMPTY), uuid_sql(TENANT), uuid_sql(BOARD_EMPTY)
+    ));
+
+    sql.push_str(&fixture_card(CARD_COMPLETE, BOARD, LIST_DONE, TYPE_DELIVERY, None, "Complete"));
+    sql.push_str(&fixture_card(CARD_UNPROVEN_STALE, BOARD, LIST_DONE, TYPE_DELIVERY, None, "Unproven stale"));
+    sql.push_str(&fixture_card(CARD_PROOF_VALID, BOARD, LIST_ACTIVE, TYPE_DELIVERY, None, "Proof valid"));
+    sql.push_str(&fixture_card(CARD_PROOF_INVALID, BOARD, LIST_DONE, TYPE_DELIVERY, None, "Proof invalid"));
+    sql.push_str(&fixture_card(CARD_INVALID_SPEC, BOARD, LIST_ACTIVE, TYPE_DELIVERY, None, "Invalid spec"));
+    sql.push_str(&fixture_card(CARD_MISSING_SPEC, BOARD, LIST_ACTIVE, TYPE_DELIVERY, None, "Missing spec"));
+    sql.push_str(&fixture_card(CARD_INCONSISTENT_PARENT, BOARD, LIST_DONE, TYPE_DELIVERY, None, "Inconsistent parent"));
+    sql.push_str(&fixture_card(CARD_INCONSISTENT_CHILD, BOARD, LIST_ACTIVE, TYPE_DELIVERY, Some(CARD_INCONSISTENT_PARENT), "Inconsistent child"));
+    sql.push_str(&fixture_card(CARD_NON_WORK_PACKAGE, BOARD, LIST_ACTIVE, TYPE_FEATURE, None, "Not a work package"));
+    sql.push_str(&fixture_card(CARD_WBS_WORK_PACKAGE, BOARD, LIST_ACTIVE, TYPE_FEATURE, None, "WBS work package"));
+    sql.push_str(&fixture_card(CARD_FEATURE_ONLY, BOARD_FEATURE_ONLY, LIST_FEATURE_ONLY, TYPE_FEATURE, None, "Feature only"));
+    sql.push_str(&fixture_card(CARD_STANDALONE, BOARD_STANDALONE, LIST_STANDALONE, TYPE_DELIVERY, None, "Standalone"));
+
+    sql.push_str(&fixture_spec(SPEC_COMPLETE, CARD_COMPLETE, FEATURE, 1));
+    sql.push_str(&fixture_spec(SPEC_STALE, CARD_UNPROVEN_STALE, FEATURE_STALE, 2));
+    sql.push_str(&fixture_spec(SPEC_PROOF, CARD_PROOF_VALID, FEATURE_PROOF, 1));
+    sql.push_str(&fixture_spec(SPEC_PROOF_INVALID, CARD_PROOF_INVALID, FEATURE_STALE, 1));
+    sql.push_str(&fixture_spec(SPEC_INVALID, CARD_INVALID_SPEC, FEATURE_INVALID, 1));
+    sql.push_str(&fixture_spec(SPEC_WBS, CARD_WBS_WORK_PACKAGE, FEATURE_WBS, 1));
+
+    sql.push_str(&fixture_run(RUN_COMPLETE, CARD_COMPLETE, "succeeded", &[FIRST_KEY, SECOND_KEY], 1));
+    sql.push_str(&fixture_run(RUN_FOREIGN_OWNER, CARD_COMPLETE, "succeeded", &[SCENARIO_ONLY], 1));
+    sql.push_str(&fixture_run(RUN_STALE, CARD_UNPROVEN_STALE, "succeeded", &[SCENARIO_ONLY], 1));
+    sql.push_str(&fixture_run(RUN_UNFINISHED, CARD_PROOF_VALID, "running", &[SCENARIO_UNFINISHED_SECOND], 1));
+
+    sql.push_str(&fixture_step(STEP_COMPLETE, RUN_COMPLETE, "succeeded", &[FIRST_KEY, SECOND_KEY]));
+    sql.push_str(&fixture_step(STEP_FOREIGN_OWNER, RUN_FOREIGN_OWNER, "succeeded", &[SCENARIO_ONLY]));
+
+    sql.push_str(&fixture_gate(GATE_OLD, CARD_COMPLETE, "approved", "2020-01-01T00:00:00Z", json!([])));
+    sql.push_str(&fixture_gate(
+        GATE_NEW,
+        CARD_COMPLETE,
+        "approved",
+        "2021-01-01T00:00:00Z",
+        json!([
+            {"scenario": FIRST_KEY, "step_id": fixed(STEP_COMPLETE).to_string()},
+            {"scenario": "V2", "run_id": fixed(RUN_COMPLETE).to_string()},
+        ]),
+    ));
+    sql.push_str(&fixture_gate(GATE_PENDING, CARD_COMPLETE, "pending", "2022-01-01T00:00:00Z", json!([])));
+    sql.push_str(&fixture_gate(
+        GATE_STALE_CARD,
+        CARD_UNPROVEN_STALE,
+        "approved",
+        "2021-01-01T00:00:00Z",
+        json!([
+            {"scenario": SCENARIO_ONLY, "run_id": fixed(RUN_FOREIGN_OWNER).to_string()},
+            {"scenario": SCENARIO_ONLY, "run_id": fixed(RUN_STALE).to_string()},
+            {"scenario": SCENARIO_ONLY, "step_id": fixed(STEP_FOREIGN_OWNER).to_string()},
+        ]),
+    ));
+    sql.push_str(&fixture_gate(
+        GATE_PROOF_CARD,
+        CARD_PROOF_VALID,
+        "approved",
+        "2021-01-01T00:00:00Z",
+        json!([
+            {"scenario": "PF", "proof_id": fixed(PROOF_VALID).to_string()},
+            {"scenario": SCENARIO_UNFINISHED_SECOND, "run_id": fixed(RUN_UNFINISHED).to_string()},
+            {"scenario": SCENARIO_UNFINISHED_SECOND, "run_id": fixed(UNKNOWN_RUN).to_string()},
+            {"scenario": SCENARIO_UNFINISHED_SECOND, "proof_id": fixed(PROOF_VALID).to_string(), "run_id": fixed(RUN_COMPLETE).to_string()},
+            {"scenario": SCENARIO_UNFINISHED_SECOND, "run_id": 42},
+        ]),
+    ));
+    sql.push_str(&fixture_gate(
+        GATE_INVALID_PROOF_CARD,
+        CARD_PROOF_INVALID,
+        "approved",
+        "2021-01-01T00:00:00Z",
+        json!([
+            {"scenario": SCENARIO_ONLY, "proof_id": fixed(PROOF_TRACED).to_string()},
+            {"scenario": SCENARIO_ONLY, "proof_id": fixed(PROOF_DIGEST).to_string()},
+        ]),
+    ));
+
+    sql.push_str(&format!(
+        "INSERT INTO wbs_node (id, tenant_id, project_id, kind, title, card_id) VALUES ({}, {}, {}, 'work_package', 'WBS work package', {});\n",
+        uuid_sql(WBS_NODE),
+        uuid_sql(TENANT),
+        uuid_sql(PROJECT),
+        uuid_sql(CARD_WBS_WORK_PACKAGE)
+    ));
+
+    sql.push_str(&fixture_proof(
+        PROOF_VALID,
+        CARD_PROOF_VALID,
+        &pinned_proof,
+        SCENARIO_PROOF_FIRST,
+        true,
+        LinkGrade::Assumed,
+        None,
+        "proof-valid",
+    ));
+    sql.push_str(&fixture_proof(
+        PROOF_TRACED,
+        CARD_PROOF_INVALID,
+        &pinned_stale,
+        SCENARIO_ONLY,
+        true,
+        LinkGrade::Traced,
+        None,
+        "proof-traced",
+    ));
+    sql.push_str(&fixture_proof(
+        PROOF_DIGEST,
+        CARD_PROOF_INVALID,
+        &pinned_stale,
+        SCENARIO_ONLY,
+        true,
+        LinkGrade::Assumed,
+        Some(&"0".repeat(64)),
+        "proof-digest",
+    ));
+
+    sqlx::raw_sql(&sql)
+        .execute(pool)
+        .await
+        .expect("insert the INFLIGHTREADS baseline fixture");
+
+    BaselineFixture {
+        tenant: TenantId::from_uuid(fixed(TENANT)).expect("non-nil tenant"),
+        tenant_id: fixed(TENANT),
+        programme: fixed(PROGRAMME),
+        programme_empty: fixed(PROGRAMME_EMPTY),
+        tranche: fixed(TRANCHE),
+        tranche_empty: fixed(TRANCHE_EMPTY),
+        project: fixed(PROJECT),
+        project_feature_only: fixed(PROJECT_FEATURE_ONLY),
+        project_standalone: fixed(PROJECT_STANDALONE),
+        project_empty: fixed(PROJECT_EMPTY),
+        card_complete: fixed(CARD_COMPLETE),
+        card_unproven_stale: fixed(CARD_UNPROVEN_STALE),
+        card_proof_valid: fixed(CARD_PROOF_VALID),
+        card_proof_invalid: fixed(CARD_PROOF_INVALID),
+        card_invalid_spec: fixed(CARD_INVALID_SPEC),
+        card_missing_spec: fixed(CARD_MISSING_SPEC),
+        card_inconsistent_parent: fixed(CARD_INCONSISTENT_PARENT),
+        card_inconsistent_child: fixed(CARD_INCONSISTENT_CHILD),
+        card_non_work_package: fixed(CARD_NON_WORK_PACKAGE),
+        card_wbs_work_package: fixed(CARD_WBS_WORK_PACKAGE),
+        card_feature_only: fixed(CARD_FEATURE_ONLY),
+        card_standalone: fixed(CARD_STANDALONE),
+    }
+}
+
+/// Temporary baseline capture: runs the INFLIGHTREADS.3 fixture against the pre-change code
+/// and prints the action and snapshot progress documents for recording as expected fixtures.
+#[tokio::test]
+async fn capture_baseline_progress_documents() {
+    let db = support::TestDb::fresh().await;
+    let fx = insert_baseline_fixture(&db.super_pool).await;
+    let mut tx = store::begin_scoped(&db.runtime, fx.tenant)
+        .await
+        .expect("scope the action read");
+    let action = store::progress::work_progress_tenant_tx(&mut tx, fx.tenant)
+        .await
+        .expect("the action progress document");
+    tx.rollback().await.expect("rollback the action read");
+    let mut tx = store::begin_scoped(&db.owner, fx.tenant)
+        .await
+        .expect("scope the snapshot read");
+    let snapshot = store::snapshot::snapshot_tx(&mut tx, fx.tenant)
+        .await
+        .expect("the snapshot")
+        .work["progress"]
+        .clone();
+    tx.rollback().await.expect("rollback the snapshot read");
+    eprintln!("INFLIGHTREADS_ACTION_BEGIN");
+    eprintln!("{}", serde_json::to_string(&action).expect("serialize action"));
+    eprintln!("INFLIGHTREADS_ACTION_END");
+    eprintln!("INFLIGHTREADS_SNAPSHOT_BEGIN");
+    eprintln!(
+        "{}",
+        serde_json::to_string(&snapshot).expect("serialize snapshot")
+    );
+    eprintln!("INFLIGHTREADS_SNAPSHOT_END");
+    panic!("baseline documents captured");
+}
