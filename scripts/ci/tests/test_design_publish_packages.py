@@ -35,9 +35,8 @@ _SPEC = importlib.util.spec_from_file_location(
 audit = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(audit)
 
-UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
-PAGE_FIELDS = ("kind", "version", "hash", "status", "owner", "gate", "commit")
+PAGE_FIELDS = audit.PAGE_FIELDS
 
 
 def package_output_problems(
@@ -53,7 +52,7 @@ def package_output_problems(
         page = pages.get(str(name), "")
         if not entry.get("published_at") or provenance.get("status") != "active":
             problems.append(f"{name}: is not an active published output")
-        if not UUID.fullmatch(str(provenance.get("gate"))):
+        if not audit.UUID.fullmatch(str(provenance.get("gate"))):
             problems.append(f"{name}: gate {provenance.get('gate')!r} is no approval id")
         if not SHA256.fullmatch(str(provenance.get("hash"))):
             problems.append(f"{name}: hash {provenance.get('hash')!r} is no sha256")
@@ -61,10 +60,8 @@ def package_output_problems(
             problems.append(
                 f"{name}: commit {provenance.get('commit')!r} is not the snapshot's {snapshot_sha}"
             )
-        for field in PAGE_FIELDS:
-            shown = re.search(rf'data-provenance-{field}="([^"]*)"', page)
-            if shown is None or shown.group(1) != str(provenance.get(field)):
-                problems.append(f"{name}: the page and the index disagree on {field}")
+        for field in audit.disagreements(entry, page):
+            problems.append(f"{name}: the page and the index disagree on {field}")
         if len(audit.visible_text(page).split()) < audit.SUBSTANTIVE_WORDS:
             problems.append(f"{name}: the page has fewer than {audit.SUBSTANTIVE_WORDS} words")
     return problems
@@ -161,10 +158,10 @@ class PackageOutputCase(audit.PackTestCase):
                 f"{scenario}: commit {entry['provenance']['commit'][:12]} is when the pack was "
                 f"rendered, not who wrote the output or when"
             )
-            if audit.RETROSPECTIVE.search(entry["title"]):
+            if audit.retrospective_title(entry["title"]):
                 print(
                     f"{scenario}: open question for George: may an output titled retrospective "
-                    f"count? {entry['title']}"
+                    f"count? {entry['title']}. DESIGN-PUBLISH.2 refuses it, and the package needs that too"
                 )
         self.assertEqual(
             package_output_problems(kind, outputs, pages, manifest["git_sha"]), [], judged

@@ -4,11 +4,11 @@
 @verify=DESIGN-PUBLISH.1 — the declared gate is discharged by an executable capability check
 @verify=DESIGN-PUBLISH.2 — every output has its gate and commit, and none is retrospective or placeholder
 @verify=DESIGN-PUBLISH.3 — closed only when P1 and P2 pass, otherwise held open with the gaps recorded
-@verify=DESIGN-PUBLISH.4 — the recorded provenance gap is what the outputs measure
-@verify=DESIGN-PUBLISH.5 — the project is proven: every gate check passes now, and P2 is closed
+@verify=DESIGN-PUBLISH-GAP-RECORD — the recorded provenance gap is what the outputs measure
+@verify=DESIGN-PUBLISH-PROVEN — the project is proven: every gate check passes now, and P2 is closed
 
-`.1` to `.3` are the scenarios of issue #2856. An open gap is red for `.2` and `.5`; an open project that
-records its gaps is green for `.3`. The `*RuleTests` classes drive the rules in both directions on
+`.1` to `.3` are the scenarios of issue #2856. The other two are extra checks that run only by name. An
+open gap is red for `.2` and PROVEN; an open project that records its gaps is green for `.3`. The `*RuleTests` classes drive the rules in both directions on
 fixtures, without the design pack.
 
 Everything is judged on the installed design-pack snapshot, and each scenario prints which one. Nothing
@@ -138,9 +138,18 @@ def design_publish_work_packages() -> dict:
     }
 
 
-PLACEHOLDER = re.compile(
-    r"\b(TODO|TBD|FIXME|lorem ipsum|gate unrecorded|placeholder output)\b", re.IGNORECASE
+MARKER = r"(?:TODO|TBD|FIXME|lorem ipsum|gate unrecorded|placeholder output)"
+PLACEHOLDER = re.compile(rf"\b{MARKER}\b", re.IGNORECASE)
+# A sentence that says no marker is left. Only these forms count; any other use of a marker is a placeholder.
+NO_PLACEHOLDER = re.compile(
+    rf"\b(?:no|zero|without(?: any)?) {MARKER}(?:(?:, | or | and |, or ){MARKER})* (?:outputs?|pages?|markers?|text)\b"
+    rf"|\bnone of the (?:outputs|pages|documents) (?:has|shows|carries|contains|is) (?:an? )?{MARKER}\b",
+    re.IGNORECASE,
 )
+
+
+def has_placeholder(page: str) -> bool:
+    return bool(PLACEHOLDER.search(NO_PLACEHOLDER.sub(" ", visible_text(page))))
 
 
 def load_by_path(name: str, path: Path):
@@ -216,16 +225,82 @@ def output_problems(outputs: list[dict], pages: dict[str, str]) -> list[str]:
         if not owner or owner in ("FR Test", "conveyor-e2e"):
             problems.append(f"{ident}: owner {owner!r} is not a real author")
         page = pages.get(ident, "")
-        if PLACEHOLDER.search(page):
+        if has_placeholder(page):
             problems.append(f"{ident}: placeholder or unrecorded gate content")
     return problems
 
 
-# Published on the live record, known to be wrong, and approved from a login that an agent operates. It is
-# no evidence for P1, for P2 or for a closure.
+# Not accepted as evidence for P1, for P2 or for a closure.
 WRONG_CLOSURE_REVIEWS = frozenset({"01a2c14a-7496-74a3-ac22-5d87133405ae"})
-RETROSPECTIVE = re.compile(r"\bretrospective\b", re.IGNORECASE)
-SUBSTANTIVE_WORDS = 120
+UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+COMMIT = re.compile(r"[0-9a-f]{40}")
+PAGE_FIELDS = ("kind", "version", "hash", "status", "owner", "gate", "commit")
+SUBSTANTIVE_WORDS = 120  # the whole visible page, with its frame of 50 to 70 words
+BODY_WORDS = 40  # the text without the frame, the headings and the title
+
+# The meeting that is called a retrospective, such as "PI 3 retrospective - findings".
+MEETING = re.compile(
+    r"\b(?:PI|sprint|iteration) \d+ retrospective(?= *(?:$|[-–—:]|findings\b|actions\b|notes\b))", re.IGNORECASE
+)
+LATE = r"retrospectively|after the fact|after closure|in bulk"
+MADE = r"(?:recorded|authored|written|created|composed|reconstructed|compiled|drafted|generated|published)"
+RETROSPECTIVE = re.compile(
+    rf"\bretrospective(?:ly)?\b|\bback-?fill(?:ed)?\b|\bbulk[- ](?:authored|authoring)\b|\b{MADE} (?:{LATE})\b",
+    re.IGNORECASE,
+)
+# A page that says of itself that it was made afterwards. The word alone is not enough: a page may name
+# another document, a retrospective meeting, or say that nothing retrospective is left.
+DOCUMENT = r"(?:document|brief|claim|review|output|page|artefact|evidence|record|catalog|diagram|matrix|plan|report)"
+SAYS_RETROSPECTIVE = re.compile(
+    rf"^(?:metadata )?retrospective (?:[\w-]+ )?{DOCUMENT}\b"
+    rf"|^(?:{MADE}|back-?filled) (?:{LATE}|on \S+ (?:{LATE}))\b"
+    rf"|^(?:retrospectively|bulk)[- ]{MADE}\b"
+    rf"|\bthis retrospective (?:[\w-]+ ){{0,2}}{DOCUMENT}\b"
+    rf"|\b(?:this|the) (?:[\w-]+ )?{DOCUMENT} (?:is|was|has been) (?:a )?"
+    rf"(?:retrospective\b|back-?filled\b|bulk[- ]authored\b|(?:retrospectively )?{MADE} (?:{LATE})\b|retrospectively {MADE}\b)",
+    re.IGNORECASE,
+)
+
+
+def retrospective_title(title: str) -> bool:
+    return bool(RETROSPECTIVE.search(MEETING.sub(" ", title)))
+
+
+def main_part(page: str) -> str:
+    """The page between the site's header and footer, also when a tag is missing."""
+    found = re.search(r"<main\b[^>]*>(.*?)(?:</main>|<footer\b|\Z)", page, re.S | re.I)
+    return found.group(1) if found else re.sub(r"<(head|header|footer)\b.*?</\1>", " ", page, flags=re.S | re.I)
+
+
+def body_words(page: str, title: str) -> int:
+    """How much the page says besides its provenance table, its headings, its title and its links."""
+    drop = r'<(h[1-6]|dl|nav)\b.*?</\1>|<p class="output-feedback">.*?</p>|<span class="muted">.*?</span>'
+    text = visible_text(re.sub(drop, " ", main_part(page), flags=re.S | re.I))
+    return len(text.replace(title, " ").split())
+
+
+def retrospective_page(page: str) -> bool:
+    """A heading or a sentence on the page says that the page itself was made afterwards."""
+    part = main_part(page)
+    headings = re.findall(r"<title\b[^>]*>(.*?)</title>", page, re.S | re.I)
+    headings += re.findall(r"<h1\b[^>]*>(.*?)</h1>", part, re.S | re.I)
+    if any(retrospective_title(visible_text(heading).removesuffix(" · conveyor documents")) for heading in headings):
+        return True
+    blocks = re.split(r"</?(?:p|li|td|th|h[1-6]|div|dd|dt|br|ul|ol|tr|table)\b[^>]*>", part, flags=re.I)
+    sentences = (s for block in blocks for s in re.split(r"(?<=[.!?;:]) ", visible_text(block)))
+    return any(SAYS_RETROSPECTIVE.search(sentence) for sentence in sentences)
+
+
+def disagreements(entry: dict, page: str) -> list[str]:
+    """The provenance fields that the page does not show exactly as the index has them."""
+    provenance = entry.get("provenance") or {}
+    return [
+        field
+        for field in PAGE_FIELDS
+        if set(re.findall(rf'data-provenance-{field}="([^"]*)"', page)) != {str(provenance.get(field))}
+    ]
+
+
 CLAIMED_COUNTS = (
     "outputs",
     "gate_recorded",
@@ -235,6 +310,8 @@ CLAIMED_COUNTS = (
     "placeholder_marker_pages",
     "renders_unrecorded_commit_pages",
 )
+# Counted since the review of 2026-12-31. A record may leave one out only while the outputs measure none.
+LATER_COUNTS = ("retrospective_pages", "pages_without_text", "index_page_disagreements")
 # `programme-record.py --check` asks the live engine, which CI cannot reach. DESIGN_PUBLISH_LIVE=1 runs it.
 LIVE_CHECKS = () if os.environ.get("DESIGN_PUBLISH_LIVE") == "1" else (f"{KEY}-charter",)
 PROOF = "scripts/ci/tests/design_publish_proof.sh"
@@ -242,23 +319,32 @@ PROOF = "scripts/ci/tests/design_publish_proof.sh"
 
 def output_defects(entry: dict, page: str | None) -> list[str]:
     """What keeps one output from being closure evidence, by the words P2 uses for it."""
-    provenance = entry.get("provenance") or {}
-    missing = ("", "None", "unrecorded", "unknown")
-    text = page or ""
+    provenance, title, text = entry.get("provenance") or {}, str(entry.get("title")), page or ""
+    gate, commit = str(provenance.get("gate")), str(provenance.get("commit"))
+    titled = retrospective_title(title)
+    attachment = bool(entry.get("attachments")) and len(visible_text(text).split()) < SUBSTANTIVE_WORDS
     found = {
-        "without gate": str(provenance.get("gate")).strip() in missing,
-        "without commit": str(provenance.get("commit")).strip() in missing,
+        "without gate": not UUID.fullmatch(gate) or set(gate) == {"0", "-"},
+        "without commit": not COMMIT.fullmatch(commit) or set(commit) == {"0"},
         "without owner": provenance.get("owner") in (None, "", "FR Test", "conveyor-e2e"),
         "without page": page is None,
-        "retrospective": bool(RETROSPECTIVE.search(str(entry.get("title")))),
-        "attachment-only": bool(
-            entry.get("attachments") and len(visible_text(text).split()) < SUBSTANTIVE_WORDS
-        ),
-        "placeholder": bool(PLACEHOLDER.search(text)),
+        "retrospective": titled,
+        "retrospective page": not titled and retrospective_page(text),
+        "attachment-only": attachment,
+        "without text": page is not None and not attachment and body_words(text, title) < BODY_WORDS,
+        "placeholder": has_placeholder(text),
         "unrecorded commit page": 'data-provenance-commit="unrecorded"' in text,
+        "index and page disagree": page is not None and bool(disagreements(entry, text)),
         "wrong closure review": entry.get("id") in WRONG_CLOSURE_REVIEWS,
     }
     return [label for label, present in found.items() if present]
+
+
+DEFECTS = (
+    "without gate", "without commit", "without owner", "without page", "retrospective", "retrospective page",
+    "attachment-only", "without text", "placeholder", "unrecorded commit page", "index and page disagree",
+    "wrong closure review",
+)
 
 
 def measure_provenance(outputs: list[dict], pages: dict[str, str]) -> dict:
@@ -276,6 +362,9 @@ def measure_provenance(outputs: list[dict], pages: dict[str, str]) -> dict:
         "attachment_only_rendered_svg": counts.get("attachment-only", 0),
         "placeholder_marker_pages": counts.get("placeholder", 0),
         "renders_unrecorded_commit_pages": counts.get("unrecorded commit page", 0),
+        "retrospective_pages": counts.get("retrospective page", 0),
+        "pages_without_text": counts.get("without text", 0),
+        "index_page_disagreements": counts.get("index and page disagree", 0),
         "state": "CLOSED" if outputs and not defects else "OPEN",
         "defects": defects,
     }
@@ -290,11 +379,16 @@ def provenance_problems(measured: dict) -> list[str]:
 
 
 def claim_problems(claim: dict, measured: dict) -> list[str]:
-    """DESIGN-PUBLISH.4: where the recorded gap and the measured outputs disagree."""
+    """DESIGN-PUBLISH-GAP-RECORD: where the recorded gap and the measured outputs disagree."""
     problems = [
         f"the record claims {name}={claim.get(name)!r}, the outputs measure {measured[name]!r}"
         for name in ("state", *CLAIMED_COUNTS)
         if claim.get(name) != measured[name]
+    ]
+    problems += [
+        f"the record claims {name}={claim.get(name)!r}, the outputs measure {measured[name]!r}"
+        for name in LATER_COUNTS
+        if claim.get(name, 0) != measured[name]
     ]
     if measured["state"] == "OPEN" and not re.search(r"#\d+", str(claim.get("owner") or "")):
         problems.append("the gap is open and the record names no issue that owns it")
@@ -313,35 +407,50 @@ def capability_problems(gate_checks: list[str], result: str, reviews: list[str])
     return problems
 
 
+def recorded_form(p1: list[str], measured: dict) -> list[str]:
+    """What an open row has to record now, one item per open part and per kind of defect."""
+    form = [f"{part}: OPEN" for part, failed in (("P1", p1), ("P2", measured["state"] != "CLOSED")) if failed]
+    return form + [f"{label.replace(' ', '-')}={len(named)}" for label, named in measured["defects"].items()]
+
+
 def status_problems(row: dict, p1: list[str], measured: dict) -> list[str]:
-    """DESIGN-PUBLISH.3: closed only when P1 and P2 pass, otherwise open with every gap recorded."""
-    parts = [name for name, failed in (("P1", p1), ("P2", measured["state"] != "CLOSED")) if failed]
+    """DESIGN-PUBLISH.3: closed only when P1 and P2 pass, otherwise open with every gap recorded.
+
+    The gaps count only in the form of `recorded_form`. Free text around it is not judged, because a
+    sentence can name a part and a number and still say the opposite.
+    """
+    form = recorded_form(p1, measured)
     status = row.get("status")
-    if status == "closed":
-        return [f"the row is closed while {part} fails" for part in parts]
+    if status in ("closed", "archived"):
+        return [f"the row is {status} while {item[:2]} fails" for item in form if item.startswith("P")]
     if status not in ("active", "draft", "paused"):
         return [f"status {status!r} is neither closed nor held open"]
     meta = row.get("meta") or {}
     recorded = f"{meta.get('reopen_reason') or ''}\n{meta.get('reopen_scope') or ''}"
-    problems = [
-        f"the open row does not record that {part} fails"
-        for part in parts
-        if not re.search(rf"\b{part}\b[^;.]*\b(not|open|red|fails|failed)\b", recorded)
-    ]
-    for label, named in measured["defects"].items():
-        counts = re.findall(rf"(\d+)(?: of \d+)?(?: are)? {re.escape(label)}\b", recorded)
-        if max(map(int, counts), default=0) < len(named):
-            problems.append(f"the open row does not record {len(named)} {label} output(s)")
+    items = [item.strip().removesuffix(".") for item in re.split(r"[;\n]", recorded)]
+    wanted = {re.split("[:=]", item)[0]: item for item in form}
+    problems = []
+    for name in ("P1", "P2", *(label.replace(" ", "-") for label in DEFECTS)):
+        stated = {i for i in items if re.fullmatch(rf"{name}: (?:OPEN|CLOSED)|{name}=\d+", i)}
+        if name in wanted and stated != {wanted[name]}:
+            problems.append(f"the open row does not record exactly {wanted[name]!r}; it has {sorted(stated)}")
+        elif name not in wanted and stated - {f"{name}: CLOSED", f"{name}=0"}:
+            problems.append(f"the open row still records {sorted(stated)}, which is not measured")
+    if problems:
+        problems.append(
+            "the form is one item per line, or items between semicolons, in meta.reopen_reason or "
+            f"meta.reopen_scope: {'; '.join(form) or 'P1: CLOSED; P2: CLOSED'}"
+        )
     return problems
 
 
 def proof_problems(
     gate_checks: list[str], results: dict[str, dict], measured: dict, status: list[str], verdict: str
 ) -> list[str]:
-    """DESIGN-PUBLISH.5: why the project is not proven.
+    """DESIGN-PUBLISH-PROVEN: why the project is not proven.
 
     No gate check is left out. None of them reads this result: `scenario-proof` runs
-    design_publish_proof.sh without an argument, which leaves DESIGN-PUBLISH.5 out.
+    design_publish_proof.sh without an argument, which leaves DESIGN-PUBLISH-PROVEN out.
     """
     problems = [] if gate_checks else ["the manifest declares no gate checks"]
     for identifier in gate_checks:
@@ -509,6 +618,7 @@ class CapabilityManifestTests(PackTestCase):
 
         problems = measured_capability(published_outputs()[0])
         report("DESIGN-PUBLISH.1", problems)
+        print("DESIGN-PUBLISH.1: open: the live record was not read; this is P1 on the snapshot")
         self.assertEqual(problems, [], "P1 fails")
 
         # The two DESIGN-PUBLISH work packages are declared by the A3 plan with their requirement,
@@ -597,18 +707,37 @@ class PackMaterialisationTests(PackTestCase):
             self.assertIn("sample.json", drifted.stdout + drifted.stderr)
 
 
+GATE = "0a1b2c3d-1111-7222-8333-0123456789ab"
+TEXT = "The pack is built from the record and served as static pages. " * 10
+
+
+def render(entry: dict, body: str = f"<p>{TEXT}</p>", shown: dict | None = None) -> str:
+    """A made-up page in the site's frame; `shown` is the provenance it prints, by default the index's."""
+    provenance = entry["provenance"] | (shown or {})
+    fields = " ".join(f'data-provenance-{f}="{provenance[f]}"' for f in PAGE_FIELDS)
+    return (
+        f"<html><head><title>{entry['title']} · conveyor documents</title></head><body><header>C conveyor / "
+        f"Documents source</header><main><dl {fields}><dt>Gate</dt><dd>{provenance['gate']}</dd></dl>"
+        f"<h1>{entry['title']}</h1>{body}</main><footer>{'Rendered from the made-up pack at publish time. ' * 6}"
+        "</footer></body></html>"
+    )
+
+
 def sound_outputs() -> tuple[list[dict], dict[str, str]]:
-    """Two outputs that close P2."""
+    """Two made-up outputs that close P2."""
     rows = [
         {
             "id": name,
             "title": f"Architecture Design {name}",
             "attachments": [],
-            "provenance": {"gate": f"gate-{name}", "commit": "a" * 40, "owner": "georgiedekker"},
+            "provenance": {
+                "kind": "architecture-design", "version": 1, "hash": "b" * 64, "status": "active",
+                "owner": "georgiedekker", "gate": GATE, "commit": "a" * 40,
+            },
         }
         for name in ("o1", "o2")
     ]
-    return rows, {row["id"]: "<main>" + "real body " * 100 + "</main>" for row in rows}
+    return rows, {row["id"]: render(row) for row in rows}
 
 
 def recorded(measured: dict) -> dict:
@@ -616,44 +745,124 @@ def recorded(measured: dict) -> dict:
 
 
 class ProvenanceRuleTests(unittest.TestCase):
-    """The rules of DESIGN-PUBLISH.2 and .4 in both directions. No design pack."""
+    """The rules of DESIGN-PUBLISH.2 and GAP-RECORD in both directions. No design pack, made-up data."""
+
+    def judge(self, title=None, body=None, shown=None, attachments=None, page=None, **provenance) -> list[str]:
+        """The defects of one output that is sound except for what is given. The page is rendered from it."""
+        rows, _ = sound_outputs()
+        entry = rows[0]
+        entry["provenance"].update(provenance)
+        entry["title"] = title or entry["title"]
+        entry["attachments"] = attachments or []
+        if page is None:
+            page = render(entry, f"<p>{TEXT}</p>" if body is None else body, shown)
+        return output_defects(entry, page)
+
+    def test_a_gate_is_an_approval_id_and_a_commit_is_a_full_sha(self):
+        self.assertEqual(self.judge(), [])
+        for gate in ("none", "Gate unrecorded", "pending", "n/a", "approved", GATE[:-1], GATE.replace("a", "g"),
+                     "00000000-0000-0000-0000-000000000000"):
+            with self.subTest(gate=gate):
+                self.assertIn("without gate", self.judge(gate=gate))
+        for commit in ("pending", "n/a", "none", "HEAD", "a" * 7, "a" * 41, "g" * 40, "0" * 40):
+            with self.subTest(commit=commit):
+                self.assertEqual(self.judge(commit=commit), ["without commit"])
+
+    def test_the_page_shows_what_the_index_records(self):
+        for field in PAGE_FIELDS:
+            with self.subTest(field):
+                self.assertEqual(self.judge(shown={field: "c" * 40}), ["index and page disagree"])
+        entry = sound_outputs()[0][0]
+        two = render(entry) + render(entry, shown={"commit": "c" * 40})
+        self.assertEqual(output_defects(entry, two), ["index and page disagree"])
+        self.assertIn("index and page disagree", self.judge(page=f"<main><p>{TEXT}</p></main>"))
+
+    def test_every_page_has_text_of_its_own(self):
+        self.assertIn("without text", self.judge(page=""))
+        for body in ("", "<h2>Purpose</h2>", "<h2>Purpose</h2><p>See the plan.</p>", "<p>stub</p>" * 5):
+            with self.subTest(body=body):
+                self.assertEqual(self.judge(body=body), ["without text"])
+        cut = render(sound_outputs()[0][0], "")
+        self.assertEqual(self.judge(page=cut[: cut.index("</main>")]), ["without text"], "a page cut off")
+        self.assertEqual(self.judge(body="<p>" + "word " * BODY_WORDS + "</p>"), [])
+        self.assertEqual(self.judge(body="<p>" + "word " * (BODY_WORDS - 1) + "</p>"), ["without text"])
+
+    def test_a_diagram_with_a_real_caption_is_an_output_and_a_bare_one_is_not(self):
+        # #2856 counts pages that only attach a picture as thin, and accepts no exception by file type.
+        picture = '<figure><img src="a.svg" alt="x"><figcaption>{}</figcaption></figure>'
+        caption = "The reader opens the site, which reads the built pack and never the record itself. " * 4
+        self.assertEqual(self.judge(body=picture.format("rendered svg"), attachments=[{}]), ["attachment-only"])
+        self.assertEqual(self.judge(body=picture.format(caption), attachments=[{}]), [])
+        self.assertEqual(self.judge(body=picture.format(caption)), [])
+
+    def test_an_output_titled_as_made_afterwards_is_refused(self):
+        for title in ("Brief (retrospective, 2020-01-01)", "Brief, retrospectively authored", "Design (bulk back-fill)",
+                      "Brief, backfilled", "Brief, authored after the fact", "Plan (bulk-authored)",
+                      "PI 3 retrospective - findings (retrospective, 2020-01-01)", "Tranche 0 retrospective closure review"):
+            with self.subTest(title=title):
+                self.assertEqual(self.judge(title=title), ["retrospective"])
+        for title in ("PI 3 retrospective - findings", "Sprint 12 retrospective", "PI 3 retrospective — actions"):
+            with self.subTest(title=title):
+                self.assertEqual(self.judge(title=title), [])
+
+    def test_a_page_that_says_it_was_made_afterwards_is_refused_under_any_title(self):
+        for text in (
+            "This brief is retrospective and dated 2020-01-01.", "Recorded retrospectively on 2020-01-01.",
+            "Retrospective catalog artefact for the project.", "Findings. This retrospective Phase-G review stands.",
+            "The claim is retrospective.", "This document was written after the fact.",
+            "This page was authored in bulk.", "This record was back-filled from the closure.",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.judge(body=f"<p>{TEXT}</p><p>{text}</p>"), ["retrospective page"])
+        rows, _ = sound_outputs()
+        old = render({**rows[0], "title": "Brief (retrospective, 2020-01-01)"})
+        self.assertEqual(self.judge(page=old), ["retrospective page"], "only the title in the index was renamed")
+        for text in (
+            "No retrospective output remains.", "None of these pages was written retrospectively.",
+            "This page is not retrospective.", "This brief was not written after the fact.",
+            "PI 3 retrospective - findings: the team wants smaller changes.",
+            "This retrospective lists what the team learned.", "The project had a retrospective rework.",
+            "The contract &#x27;Delivery contract (retrospective, 2020-01-01)&#x27; is superseded.",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.judge(body=f"<p>{TEXT}</p><p>{text}</p>"), [])
+
+    def test_a_placeholder_is_refused_and_a_sentence_that_none_is_left_is_not(self):
+        for text in ("TODO", "Gate unrecorded", "No owner yet. TODO", "There is no design, TODO", "Not done: TBD",
+                     "No TODO output remains. FIXME", "None of this is written: TODO"):
+            with self.subTest(text=text):
+                self.assertEqual(self.judge(body=f"<p>{TEXT}</p><p>{text}</p>"), ["placeholder"])
+        for text in ("No TODO or Gate unrecorded output remains.", "None of the pages contains a TODO.",
+                     "The pack is without any placeholder output text."):
+            with self.subTest(text=text):
+                self.assertEqual(self.judge(body=f"<p>{TEXT}</p><p>{text}</p>"), [])
 
     def test_sound_outputs_are_closed_and_every_defect_opens_the_gap(self):
         rows, pages = sound_outputs()
         self.assertEqual(provenance_problems(measure_provenance(rows, pages)), [])
         self.assertEqual(measure_provenance(rows, pages)["state"], "CLOSED")
         self.assertTrue(provenance_problems(measure_provenance([], {})), "no output proves nothing")
-        defects = {
-            "no gate": lambda r, p: r[0]["provenance"].update(gate=""),
-            "no commit": lambda r, p: r[0]["provenance"].update(commit=""),
-            "test owner": lambda r, p: r[0]["provenance"].update(owner="FR Test"),
-            "retrospective": lambda r, p: r[0].update(title="Brief (retrospective, #1468)"),
-            "attachment only": lambda r, p: (r[0].update(attachments=[{}]), p.update(o1="<p>svg</p>")),
-            "placeholder": lambda r, p: p.update(o1="<main>TODO placeholder output</main>"),
-            "unrecorded page": lambda r, p: p.update(
-                o1=p["o1"] + '<dl data-provenance-commit="unrecorded"></dl>'
-            ),
-            "no page": lambda r, p: p.pop("o1"),
-            "gate named unrecorded": lambda r, p: r[0]["provenance"].update(gate="unrecorded"),
-            "wrong closure review": lambda r, p: (
-                r[0].update(id=min(WRONG_CLOSURE_REVIEWS)),
-                p.update({min(WRONG_CLOSURE_REVIEWS): p["o1"]}),
-            ),
-        }
-        for name, break_it in defects.items():
+        wrong = min(WRONG_CLOSURE_REVIEWS)
+        for name, change in {
+            "test owner": {"provenance": rows[0]["provenance"] | {"owner": "FR Test"}},
+            "retrospective": {"title": "Brief (retrospective, 2020-01-01)"},
+            "wrong closure review": {"id": wrong},
+        }.items():
             with self.subTest(name):
-                bad_rows, bad_pages = copy.deepcopy(rows), dict(pages)
-                break_it(bad_rows, bad_pages)
-                measured = measure_provenance(bad_rows, bad_pages)
-                self.assertEqual(measured["state"], "OPEN")
-                problems = provenance_problems(measured)
+                bad = {**rows[0], **change}
+                problems = provenance_problems(measure_provenance([bad, rows[1]], {bad["id"]: render(bad), "o2": pages["o2"]}))
                 self.assertEqual(len(problems), 1, problems)
-                self.assertIn(bad_rows[0]["id"], problems[0], "the output is not named")
+                self.assertIn(bad["id"], problems[0], "the output is not named")
+        self.assertEqual(output_defects(rows[0], None), ["without page"])
+        self.assertEqual(output_defects({}, None), list(DEFECTS[:4]))
+        page = pages["o1"].replace(f'commit="{"a" * 40}"', 'commit="unrecorded"')
+        self.assertIn("unrecorded commit page", output_defects(rows[0], page))
 
     def test_a_true_claim_is_accepted_open_or_closed(self):
         rows, pages = sound_outputs()
         closed = measure_provenance(rows, pages)
         rows[0]["title"] += " (retrospective)"
+        pages["o2"] = render(rows[1], "")
         opened = measure_provenance(rows, pages)
         self.assertEqual((closed["state"], opened["state"]), ("CLOSED", "OPEN"))
         self.assertEqual(claim_problems(recorded(closed), closed), [])
@@ -663,14 +872,19 @@ class ProvenanceRuleTests(unittest.TestCase):
         rows, pages = sound_outputs()
         closed = measure_provenance(rows, pages)
         rows[0]["title"] += " (retrospective)"
+        pages["o2"] = render(rows[1], "")
         opened = measure_provenance(rows, pages)
         self.assertTrue(claim_problems(recorded(closed), opened), "a closed claim on an open gap")
         self.assertTrue(claim_problems(recorded(opened), closed), "an open claim on a closed gap")
-        for name in CLAIMED_COUNTS:
+        for name in (*CLAIMED_COUNTS, *LATER_COUNTS):
             with self.subTest(name):
                 wrong = recorded(opened)
                 wrong[name] += 1
                 self.assertEqual(len(claim_problems(wrong, opened)), 1)
+        silent = {k: v for k, v in recorded(opened).items() if k != "pages_without_text"}
+        self.assertEqual(len(claim_problems(silent, opened)), 1, "a kind of defect is left out")
+        without = {k: v for k, v in recorded(opened).items() if k != "retrospective_pages"}
+        self.assertEqual(claim_problems(without, opened), [], "none is measured, none is recorded")
         self.assertTrue(claim_problems({**recorded(opened), "owner": "nobody"}, opened))
 
 
@@ -685,19 +899,27 @@ class ProvenanceTests(PackTestCase):
         measured = measure_provenance(*published_outputs())
         problems = provenance_problems(measured)
         print("DESIGN-PUBLISH.2: open: the live outputs were not read")
+        print(
+            "DESIGN-PUBLISH.2: open: the commit is when the pack was rendered, not who wrote the output or "
+            "when; the approval behind a gate was not read"
+        )
+        print(
+            "DESIGN-PUBLISH.2: open: a page counts as retrospective when its title, its heading or a "
+            "sentence about itself says so; other wording is not judged"
+        )
         report("DESIGN-PUBLISH.2", problems)
         self.assertEqual(problems, [], f"{measured['outputs']} outputs on snapshot {snapshot_name()}")
 
 
 class GapRecordTests(PackTestCase):
     def test_the_recorded_gap_is_what_the_outputs_measure(self):
-        """@verify=DESIGN-PUBLISH.4"""
+        """@verify=DESIGN-PUBLISH-GAP-RECORD"""
         outputs, pages = published_outputs()
         measured = measure_provenance(outputs, pages)
         gap = json.loads(GAP.read_text(encoding="utf-8"))
         problems = claim_problems(gap, measured)
-        report("DESIGN-PUBLISH.4", problems)
-        print(f"DESIGN-PUBLISH.4: P2 itself measures {measured['state']}; DESIGN-PUBLISH.2 judges that")
+        report("DESIGN-PUBLISH-GAP-RECORD", problems)
+        print(f"DESIGN-PUBLISH-GAP-RECORD: P2 itself measures {measured['state']}; DESIGN-PUBLISH.2 judges that")
         self.assertEqual(gap["project"], KEY)
         self.assertEqual(problems, [])
         evidence = json.loads(PROVENANCE.read_text(encoding="utf-8"))
@@ -714,37 +936,62 @@ class GapRecordTests(PackTestCase):
 
 
 class StatusRuleTests(unittest.TestCase):
-    """The rules of P1, DESIGN-PUBLISH.3 and .5 in both directions. No design pack."""
+    """The rules of P1, DESIGN-PUBLISH.3 and PROVEN in both directions. No design pack."""
 
     CLOSED = {"state": "CLOSED", "defects": {}}
     OPEN = {"state": "OPEN", "defects": {"retrospective": ["o1", "o2"]}}
-    GAPS = {"reopen_reason": "P2 is not closed: 2 of 9 are retrospective-titled", "reopen_scope": "#2918"}
+    FORM = "P2: OPEN; retrospective=2"
 
     def test_a_row_is_closed_only_when_p1_and_p2_pass(self):
         self.assertEqual(status_problems({"status": "closed"}, [], self.CLOSED), [])
-        closed = {"status": "closed", "meta": self.GAPS}
+        closed = {"status": "closed", "meta": {"reopen_scope": self.FORM}}
         self.assertEqual(len(status_problems(closed, [], self.OPEN)), 1)
         self.assertEqual(len(status_problems(closed, ["red"], self.CLOSED)), 1)
         self.assertEqual(len(status_problems(closed, ["red"], self.OPEN)), 2)
+        self.assertEqual(status_problems({"status": "archived"}, [], self.CLOSED), [])
+        self.assertEqual(len(status_problems({"status": "archived"}, [], self.OPEN)), 1)
+        self.assertEqual(len(status_problems({"status": "unknown"}, [], self.CLOSED)), 1)
 
-    def test_an_open_row_records_every_remaining_gap(self):
-        def judge(reason, p1=(), measured=self.OPEN, status="active"):
-            row = {"status": status, "meta": {"reopen_reason": reason}}
-            return len(status_problems(row, list(p1), measured))
+    def judge(self, text, p1=(), measured=None, status="active", field="reopen_scope"):
+        row = {"status": status, "meta": {field: text}}
+        return status_problems(row, list(p1), measured or self.OPEN)
 
-        good = self.GAPS["reopen_reason"]
+    def test_an_open_row_records_every_remaining_gap_in_the_fixed_form(self):
         for status in ("active", "draft", "paused"):
-            self.assertEqual(judge(good, status=status), 0)
-        self.assertEqual(judge(good.replace("2 of 9", "3 of 9")), 0, "more is recorded than remains")
-        self.assertEqual(judge("", measured=self.CLOSED), 0, "nothing remains to be recorded")
-        self.assertEqual(judge(""), 2)
-        self.assertEqual(judge("2 are retrospective"), 1, "P2 is not named")
-        self.assertEqual(judge("P2 is proved: 2 are retrospective"), 1, "P2 is not recorded as failing")
-        self.assertEqual(judge(good.replace("2 of 9", "1 of 9")), 1, "one output is not recorded")
-        self.assertEqual(judge(good, p1=["red"]), 1, "P1 is not recorded")
-        self.assertEqual(judge("P1 is proved; " + good, p1=["red"]), 1)
-        self.assertEqual(judge("P1 is red; " + good, p1=["red"]), 0)
-        self.assertEqual(judge(good, status="archived"), 1)
+            self.assertEqual(self.judge(self.FORM, status=status), [])
+        self.assertEqual(self.judge(self.FORM, field="reopen_reason"), [])
+        self.assertEqual(self.judge("Reopened on request.\nP2: OPEN\nretrospective=2\nSee #1."), [])
+        self.assertEqual(self.judge("P1: CLOSED; attachment-only=0; " + self.FORM), [])
+        self.assertEqual(self.judge("P1: OPEN; " + self.FORM, p1=["red"]), [])
+        self.assertEqual(self.judge("", measured=self.CLOSED), [], "nothing remains to be recorded")
+        for text in ("", "P2: OPEN", "retrospective=2", "P2: OPEN; retrospective=1", "P2: OPEN; retrospective=3",
+                     "P2: CLOSED; retrospective=2", "P2: OPEN; P2: CLOSED; retrospective=2",
+                     "It is untrue that P2: OPEN; retrospective=2", "P2: OPEN; retrospective=2; retrospective=0"):
+            with self.subTest(text=text):
+                problems = self.judge(text)
+                self.assertTrue(problems)
+                self.assertTrue(problems[-1].endswith(self.FORM), "the refusal does not state the form")
+        self.assertTrue(self.judge(self.FORM, p1=["red"]), "P1 is not recorded")
+        self.assertTrue(self.judge("P1: CLOSED; " + self.FORM, p1=["red"]))
+        self.assertTrue(self.judge(self.FORM, measured={"state": "OPEN", "defects": {"without text": ["o1"]}}))
+
+    def test_a_row_that_says_the_opposite_is_refused(self):
+        for text in (
+            "P2 has no open gap. 2 retrospective outputs and 4 attachment-only pages were repaired.",
+            "P2 is not in doubt, it passes; 2 retrospective outputs were checked",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(self.judge(text))
+        # Closed gaps that the open row still claims.
+        for text in (self.FORM, "P2: OPEN", "retrospective=2", "P1: OPEN"):
+            with self.subTest(text=text):
+                self.assertTrue(self.judge(text, measured=self.CLOSED))
+
+    def test_right_wording_outside_the_form_is_refused_with_the_form(self):
+        for text in ("P2 is incomplete: 2 outputs are retrospective", "P2 remains to be done",
+                     "2 pages are retrospective"):
+            with self.subTest(text=text):
+                self.assertIn(self.FORM, self.judge(text)[-1])
 
     def test_p1_needs_the_check_its_pass_and_evidence_that_may_count(self):
         wrong = min(WRONG_CLOSURE_REVIEWS)
@@ -775,18 +1022,19 @@ class StatusRuleTests(unittest.TestCase):
         self.assertEqual(len(proof_problems(checks, green, self.OPEN, [], "green")), 2)
         self.assertTrue(proof_problems([], {}, self.CLOSED, [], "red"))
 
-    def test_the_proof_is_the_only_scenario_it_does_not_run_itself(self):
+    def test_the_default_run_is_what_the_manifest_says_and_not_the_proof_itself(self):
         rows = [r for r in load_toml(MANIFEST)["check"] if r["id"] == f"{KEY}-scenario-proof"]
         self.assertEqual(rows[0]["command"], f"bash {PROOF}")
         listed = subprocess.run(
             ["bash", PROOF, "--list"], cwd=ROOT, capture_output=True, text=True, check=True
         )
-        self.assertEqual(listed.stdout.split(), [f"{KEY}.{number}" for number in (1, 2, 3, 4)])
+        self.assertEqual(listed.stdout.split(), list(DESIGN_PUBLISH_SCENARIOS))
+        self.assertIn(f"({KEY}.1-{KEY}.3)", rows[0]["description"], "the manifest names other scenarios")
 
 
 class ProjectProofTests(PackTestCase):
     def test_the_project_is_proven(self):
-        """@verify=DESIGN-PUBLISH.5"""
+        """@verify=DESIGN-PUBLISH-PROVEN"""
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         outputs, pages = published_outputs()
         measured = measure_provenance(outputs, pages)
@@ -794,10 +1042,11 @@ class ProjectProofTests(PackTestCase):
             load_toml(MANIFEST)["project"]["gate_checks"],
             measured_checks(receipt),
             measured,
-            status_problems(snapshot_row(), measured_capability(outputs), measured),
+            status_problems(snapshot_row(), measured_capability(outputs), measured)
+            + claim_problems(json.loads(GAP.read_text(encoding="utf-8")), measured),
             receipt["verdict"],
         )
-        report("DESIGN-PUBLISH.5", problems)
+        report("DESIGN-PUBLISH-PROVEN", problems)
         self.assertEqual(problems, [], f"DESIGN-PUBLISH is not proven on snapshot {snapshot_name()}")
 
 
@@ -811,7 +1060,7 @@ class StatusTruthTests(PackTestCase):
         report("DESIGN-PUBLISH.3", problems)
         print(
             f"DESIGN-PUBLISH.3: status {row['status']}, version {row['version']}; "
-            f"P1 {'fails' if p1 else 'passes'}, P2 is {measured['state']}"
+            f"P1 {'fails' if p1 else 'passes'} on the snapshot, P2 is {measured['state']}"
         )
         print("DESIGN-PUBLISH.3: open: this is the snapshot's row, not a live projects.get read")
         self.assertEqual(problems, [])

@@ -7,7 +7,7 @@
 # Usage: bash scripts/ci/tests/design_publish_packages.sh [<scenario-id>|--rules]
 #   <scenario-id>  the rule on its fixtures, then on the pinned design-pack snapshot
 #   (none)         both scenarios
-#   --rules        only the fixtures of these rules and of DESIGN-PUBLISH.2 to .5; offline
+#   --rules        only the fixtures of these rules and of DESIGN-PUBLISH.2, .3 and the extra checks; offline
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 

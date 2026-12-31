@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# DESIGN-PUBLISH (#2856) — the acceptance scenarios DESIGN-PUBLISH.1-DESIGN-PUBLISH.5
+# DESIGN-PUBLISH (#2856) — the acceptance scenarios DESIGN-PUBLISH.1-DESIGN-PUBLISH.3, and two extra checks
 #
 # DESIGN-PUBLISH.1 — the declared gate is discharged by an executable capability check
 # DESIGN-PUBLISH.2 — every output has its gate and commit, and none is retrospective or placeholder
 # DESIGN-PUBLISH.3 — closed only when P1 and P2 pass, otherwise held open with the gaps recorded
-# DESIGN-PUBLISH.4 — the recorded provenance gap is what the outputs measure
-# DESIGN-PUBLISH.5 — the project is proven; runs only by name, because it runs this harness itself
+#
+# The extra checks are not scenarios of the issue and run only by name:
+# DESIGN-PUBLISH-GAP-RECORD — the recorded provenance gap is what the outputs measure
+# DESIGN-PUBLISH-PROVEN — the project is proven; it runs this harness itself
 #
 # Offline: runs the named audit test class of scripts/ci/tests/test_audit_design_publish.py and
 # requires exit 0. A scenario judges the pinned design-pack snapshot, not the live record, and its
-# output names that snapshot. The rules behind .2 to .5 have fixtures in both directions:
+# output names that snapshot. The rules behind .2, .3 and the extra checks have fixtures in both directions:
 # design_publish_packages.sh --rules. This harness never compiles and never touches a database.
 #
 # Usage: bash scripts/ci/tests/design_publish_proof.sh [<scenario-id>|<file>::<ref>|--list]
-#   no argument runs every scenario except DESIGN-PUBLISH.5; --list prints those ids.
+#   no argument runs DESIGN-PUBLISH.1-DESIGN-PUBLISH.3; --list prints those ids.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
@@ -27,8 +29,8 @@ ROWS=(
   "DESIGN-PUBLISH.1|py|scripts/ci/tests/test_audit_design_publish.py|CapabilityManifestTests|scripts/ci/tests/test_audit_design_publish.py|the declared gate is discharged by an executable capability check"
   "DESIGN-PUBLISH.2|py|scripts/ci/tests/test_audit_design_publish.py|ProvenanceTests|scripts/ci/tests/test_audit_design_publish.py|every output has its gate and commit, and none is retrospective or placeholder"
   "DESIGN-PUBLISH.3|py|scripts/ci/tests/test_audit_design_publish.py|StatusTruthTests|scripts/ci/tests/test_audit_design_publish.py|closed only when P1 and P2 pass, otherwise held open with the gaps recorded"
-  "DESIGN-PUBLISH.4|py|scripts/ci/tests/test_audit_design_publish.py|GapRecordTests|scripts/ci/tests/test_audit_design_publish.py|the recorded provenance gap is what the outputs measure"
-  "DESIGN-PUBLISH.5|py|scripts/ci/tests/test_audit_design_publish.py|ProjectProofTests|scripts/ci/tests/test_audit_design_publish.py|the project is proven: every gate check passes now, and P2 is closed"
+  "DESIGN-PUBLISH-GAP-RECORD|py|scripts/ci/tests/test_audit_design_publish.py|GapRecordTests|scripts/ci/tests/test_audit_design_publish.py|the recorded provenance gap is what the outputs measure"
+  "DESIGN-PUBLISH-PROVEN|py|scripts/ci/tests/test_audit_design_publish.py|ProjectProofTests|scripts/ci/tests/test_audit_design_publish.py|the project is proven: every gate check passes now, and P2 is closed"
 )
 
 run_scenario() { # <id> <kind> <file> <ref> <doc> <description>
@@ -60,10 +62,10 @@ run_scenario() { # <id> <kind> <file> <ref> <doc> <description>
   esac
 }
 
-by_name_only="DESIGN-PUBLISH.5"
+by_name_only() { case "$1" in DESIGN-PUBLISH-GAP-RECORD | DESIGN-PUBLISH-PROVEN) return 0 ;; esac; return 1; }
 if [ "$only" = "--list" ]; then
   for row in "${ROWS[@]}"; do
-    [ "${row%%|*}" = "$by_name_only" ] || echo "${row%%|*}"
+    by_name_only "${row%%|*}" || echo "${row%%|*}"
   done
   exit 0
 fi
@@ -71,7 +73,7 @@ fi
 matched=0
 for row in "${ROWS[@]}"; do
   IFS='|' read -r id kind file ref doc desc <<<"$row"
-  if [ -z "$only" ] && [ "$id" = "$by_name_only" ]; then
+  if [ -z "$only" ] && by_name_only "$id"; then
     continue
   fi
   if [ -z "$only" ] || [ "$only" = "$id" ] || [ "$only" = "$file::$ref" ]; then
@@ -91,5 +93,5 @@ fi
 if [ -n "$only" ]; then
   echo "design_publish_proof: $only ok"
 else
-  echo "design_publish_proof: every scenario except $by_name_only ok"
+  echo "design_publish_proof: DESIGN-PUBLISH.1-DESIGN-PUBLISH.3 ok"
 fi
