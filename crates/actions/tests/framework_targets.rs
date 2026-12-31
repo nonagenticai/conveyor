@@ -265,3 +265,35 @@ fn pinned_standards_and_claims_resolve() {
         }
     }
 }
+
+/// The Large Solution level is out of scope (SPEC_V2 §8.2, D79): each of its concepts is excluded
+/// with a reason and claims no implementation, and the level holds no other concept.
+// @verify=T11-CON06.1
+#[test]
+fn the_large_solution_level_stays_excluded() {
+    let standard = standard();
+    let large_solution: Vec<&Value> = standard["standards"]["concepts"]
+        .as_array()
+        .expect("standards.concepts is an array")
+        .iter()
+        .filter(|concept| concept["level"] == "large_solution")
+        .collect();
+    let keys: BTreeSet<&str> = large_solution
+        .iter()
+        .filter_map(|concept| concept["key"].as_str())
+        .collect();
+    assert_eq!(
+        keys,
+        BTreeSet::from(["solution_intent", "solution_train", "supplier_coordination"])
+    );
+    for concept in large_solution {
+        assert_eq!(concept["status"], "excluded", "{concept}");
+        assert!(concept.get("implementation").is_none(), "{concept}");
+        assert!(
+            concept["reason"]
+                .as_str()
+                .is_some_and(|reason| !reason.trim().is_empty()),
+            "{concept}"
+        );
+    }
+}
