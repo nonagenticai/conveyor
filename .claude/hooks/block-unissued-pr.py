@@ -66,6 +66,7 @@ Tested by `.claude/hooks/tests/test-guards.py` through the same JSON payload the
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
@@ -805,14 +806,31 @@ def _task_pr_denial(number: int) -> str:
     )
 
 
+def _named_work_packages(body: str) -> list[str] | None:
+    """The full ids the body names, by the rule of the PR contract; None when it cannot be read."""
+    script = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "..", "scripts", "ci",
+        "work_package_lineage.py",
+    )
+    try:
+        spec = importlib.util.spec_from_file_location("conveyor_pr_lineage", script)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module  # a dataclass looks its module up there
+        spec.loader.exec_module(module)
+        return module.named_work_packages(body)
+    except Exception:  # noqa: BLE001 — a broken import fails open, never blocks
+        return None
+
+
 def _issue_identity_denial(head: str, body: str, wp: re.Match | None) -> str | None:
     """The task/anchor refusal for a PR, or None (also None when the lookup is unreadable).
 
     A `wp/` head (ADR 0043) must close its work-package anchor issue — the closed issue carrying
     the `work-package` label and a `wp:<uuid>` label whose UUID starts with the branch `wp8`,
-    and carrying the branch's project-key label. Task issues closed by the same body are the
-    work package's tasks and are allowed. A legacy `issue/<n>-*` head is refused when the issue
-    it names is a `task` issue.
+    and carrying the branch's project-key label. Several work packages may share the `wp8`, so
+    the body also names the work package of each such anchor by its full id. Task issues closed
+    by the same body are the work package's tasks and are allowed. A legacy `issue/<n>-*` head is
+    refused when the issue it names is a `task` issue.
     """
     if wp is not None:
         numbers = sorted({int(number) for number in CLOSES_NUM_RE.findall(body or "")})
@@ -827,15 +845,17 @@ def _issue_identity_denial(head: str, body: str, wp: re.Match | None) -> str | N
         project = wp.group("project")
         wp8 = wp.group("wp8").lower()
 
-        def is_anchor(number: int) -> bool:
+        def fitting_ids(number: int) -> list[str]:
             names = info[number]["labels"]
-            return "work-package" in names and any(
-                name.lower().startswith("wp:")
-                and name[3:].lower().startswith(wp8)
+            if "work-package" not in names:
+                return []
+            return [
+                name[3:].strip().lower()
                 for name in names
-            )
+                if name.lower().startswith("wp:") and name[3:].strip().lower().startswith(wp8)
+            ]
 
-        anchors = [number for number in numbers if is_anchor(number)]
+        anchors = [number for number in numbers if fitting_ids(number)]
         if not anchors:
             closed = ", ".join(f"#{number}" for number in numbers)
             return (
@@ -847,14 +867,35 @@ def _issue_identity_denial(head: str, body: str, wp: re.Match | None) -> str | N
                 "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
                 "Full catalog: the `conveyor-refusals` skill."
             )
-        anchor = anchors[0]
-        names = info[anchor]["labels"]
-        if not any(name.lower() == project.lower() for name in names):
+        in_project = [
+            number
+            for number in anchors
+            if any(name.lower() == project.lower() for name in info[number]["labels"])
+        ]
+        if not in_project:
             return (
-                f"PR denied: work-package anchor #{anchor} does not carry the project-key label "
+                f"PR denied: work-package anchor #{anchors[0]} does not carry the project-key label "
                 f"`{project}` named by head `{head}`.\n"
                 "The branch is `wp/<project-key>-<wp8>-<slug>`; the anchor carries the same "
                 "project-key label.\n"
+                "Full catalog: the `conveyor-refusals` skill."
+            )
+        named = _named_work_packages(body or "")
+        if named is None:
+            return None  # unreadable rule: fail open, the PR contract still checks it
+        unnamed = [
+            f"`wp:{wp_id}` (#{number})"
+            for number in in_project
+            for wp_id in fitting_ids(number)
+            if wp_id not in named
+        ]
+        if unnamed:
+            return (
+                "PR denied: the body does not name the work package by its full id "
+                f"(`work_package_id_missing`): {', '.join(unnamed)}.\n"
+                f"Several work packages may start with `{wp8}`; put the full `wp:<uuid>` in the "
+                "Programme `Work package` row.\n"
+                "Protocol: docs/plans/work-package-pr-lineage.md § Identity.\n"
                 "Full catalog: the `conveyor-refusals` skill."
             )
         return None

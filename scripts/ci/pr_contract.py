@@ -1172,8 +1172,10 @@ def lineage_pr_gaps(
     """ADR 0043 work-package identity and task-PR refusal at the PR gate, and the owner
     direction 2026-12-28 rule one project = one PR.
 
-    The work-package identity is fed consistently from the anchor issue's `wp:<uuid>` labels,
-    the PR body/labels and the `wp/<project-key>-<wp8>-<slug>` head branch slug. A `task` issue
+    The work-package identity is the full id: the anchor issue's `wp:<uuid>` labels and the PR
+    body/labels. A `wp/<project-key>-<wp8>-<slug>` head never supplies it, because several work
+    packages may share the wp8. The body of such a PR names the work package by its full id, as
+    the server requires at acceptance, or it is refused `work_package_id_missing`. A `task` issue
     owning a PR is refused `task_pr_forbidden`; an open sibling PR naming the same work package
     or the same project is refused `duplicate_work_package_pr` through
     `work_package_lineage.multiplicity_gaps` (one project = one PR). The project key is read
@@ -1186,11 +1188,17 @@ def lineage_pr_gaps(
     for wp_id in lineage._wp_ids_of_pr(pr):  # noqa: SLF001 — shared pure extractor
         if wp_id not in wp_ids:
             wp_ids.append(wp_id)
-    for wp_id in sequencing_rules.wp_ids_from_branch(
-        str(pr.get("head_ref") or ""), sequencing_table
-    ):
-        if wp_id not in wp_ids:
-            wp_ids.append(wp_id)
+    head = sequencing_rules.branch_work_package(str(pr.get("head_ref") or ""), sequencing_table)
+    named = lineage.named_work_packages(str(pr.get("body") or ""))
+    fitting = [wp_id for wp_id in wp_ids if wp_id.lower().startswith(head["wp8"])] if head else []
+    if head is not None and not any(wp_id.lower() in named for wp_id in fitting):
+        listed = ", ".join(f"wp:{wp_id}" for wp_id in fitting or head["candidates"])
+        gaps.append(
+            f"`work_package_id_missing`: head {pr.get('head_ref')} carries only the first eight "
+            "characters of a work-package id, which several work packages may share, and the PR "
+            "body names none that fits — put the full `wp:<uuid>` in its Programme `Work package` "
+            "row" + (f" (known: {listed})" if listed else "")
+        )
     if contract.TASK_LABEL in labels:
         target = f"wp:{wp_ids[0]}" if wp_ids else "its work package"
         gaps.append(

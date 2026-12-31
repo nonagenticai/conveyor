@@ -165,7 +165,9 @@ def branch_work_package(ref: str | None, table: dict | None) -> dict | None:
 
     Returns None when the ref is not a work-package branch shape. A work-package branch yields
     a dict naming the project key, wp8, slug, the single matching node id (when unique), the
-    candidates, and an error string when the sequencing record is unreadable (ADR 0043).
+    candidates, and an error string when the sequencing record is unreadable (ADR 0043). Work
+    packages made shortly after each other share the wp8: then there is no `wp_id`, only the
+    candidates. A project key the record does not hold has no candidates.
     """
     match = WP_BRANCH_RE.match((ref or "").strip())
     if not match:
@@ -200,7 +202,7 @@ def branch_work_package(ref: str | None, table: dict | None) -> dict | None:
         node_id = str(node.get("id"))
         if not node_id.lower().startswith(wp8):
             continue
-        if project_id is not None and str(node.get("project_id")) != project_id:
+        if project_id is None or str(node.get("project_id")) != project_id:
             continue
         candidates.append(node_id)
     result["candidates"] = sorted(set(candidates))
@@ -218,17 +220,18 @@ def wp_ids_from_branch(ref: str | None, table: dict | None) -> list[str]:
 
 
 def wp_ids_from_labels_and_branch(labels, branch_ref: str | None, table: dict | None) -> list[str]:
-    """Work-package identity from anchor issue `wp:` labels and a wp branch slug, consistently."""
+    """Work-package identity from the anchor issue's `wp:` labels; the branch only without one.
+
+    A label carries the full id. The branch wp8 may be another work package's, so it never adds
+    to a label.
+    """
     ids: list[str] = []
     for name in labels or []:
         if isinstance(name, str) and name.startswith("wp:"):
             value = name[3:].strip()
             if value and value not in ids:
                 ids.append(value)
-    for wp_id in wp_ids_from_branch(branch_ref, table):
-        if wp_id not in ids:
-            ids.append(wp_id)
-    return ids
+    return ids or wp_ids_from_branch(branch_ref, table)
 
 
 if __name__ == "__main__":  # pragma: no cover — tiny operator probe

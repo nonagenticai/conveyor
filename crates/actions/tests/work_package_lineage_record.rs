@@ -10,7 +10,7 @@ use crate::support;
 use conveyor_actions::{ActionError, InvokeOutcome, Precondition};
 use serde_json::{Value, json};
 use support::work_package::{
-    call, create_card_of_type, fixture, output, request, request_with, text,
+    call, create_card_of_type, fixture, output, put_spec, request, request_with, text,
 };
 use uuid::Uuid;
 
@@ -58,7 +58,28 @@ async fn project_and_board(pg: &support::Pg, seeded: &support::Seeded) -> (Strin
     (project, board, active)
 }
 
+/// A `Feature` with one scenario per `@verify` id.
+fn feature(verify_ids: &[&str]) -> String {
+    verify_ids
+        .iter()
+        .fold("Feature: the work package\n".to_owned(), |text, id| {
+            format!(
+                "{text}\n  @verify={id}\n  Scenario: {id} holds\n    Given a work package\n    \
+                 When the PR merges\n    Then the node is accepted\n"
+            )
+        })
+}
+
 async fn create_work_package(pg: &support::Pg, seeded: &support::Seeded) -> (String, i64) {
+    create_work_package_with(pg, seeded, &[]).await
+}
+
+/// A work package whose card carries one scenario per id; with no ids it carries no scenarios.
+async fn create_work_package_with(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    verify_ids: &[&str],
+) -> (String, i64) {
     let (project, board, active) = project_and_board(pg, seeded).await;
     let (card, _card_version) = create_card_of_type(pg, seeded, &board, &active, "feature").await;
     let created = call(
@@ -78,6 +99,10 @@ async fn create_work_package(pg: &support::Pg, seeded: &support::Seeded) -> (Str
     .await
     .expect("create the work package");
     assert_eq!(created.status, 201, "{}", created.body);
+    if !verify_ids.is_empty() {
+        let spec = put_spec(pg, seeded, &card, &feature(verify_ids), None).await;
+        assert_eq!(spec.status, 200, "{}", spec.body);
+    }
     let id = text(output(&created.body), "id");
     let version = output(&created.body)["version"].as_i64().unwrap_or(1);
     (id, version)
@@ -750,6 +775,347 @@ async fn work_package_acceptance_refuses_untyped_unmerged_and_unreceipted() {
     .expect("read the refused node");
     assert_eq!(read.status, 200, "{}", read.body);
     assert_eq!(output(&read.body)["status"], "open", "{}", read.body);
+}
+
+/// A second work package whose id shares its first eight characters with `first`, as the ids of
+/// work packages made within the same minute do. It sits in the same project or in its own.
+async fn sibling_of(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    first: &str,
+    same_project: bool,
+    verify_ids: &[&str],
+) -> (String, i64) {
+    let (made, _) = create_work_package_with(pg, seeded, verify_ids).await;
+    let id = format!("{}{}", &first[..8], &Uuid::new_v4().to_string()[8..]);
+    let version: i64 = sqlx::query_scalar(
+        "UPDATE wbs_node SET id = $2::uuid,
+                project_id = CASE WHEN $4 THEN
+                    (SELECT f.project_id FROM wbs_node f WHERE f.id = $3::uuid)
+                    ELSE project_id END
+          WHERE id = $1::uuid RETURNING version",
+    )
+    .bind(&made)
+    .bind(&id)
+    .bind(first)
+    .bind(same_project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("give the sibling its id");
+    (id, version)
+}
+
+/// A PR body that names `work_packages` by their full ids and carries `verify_ids`.
+fn delivery_body(work_packages: &[&str], verify_ids: &[&str]) -> String {
+    let named: String = work_packages
+        .iter()
+        .map(|id| format!("| Work package | `wp:{id}` |\n"))
+        .collect();
+    format!(
+        "## Programme\n\n| Field | Value |\n|---|---|\n{named}\n## Acceptance criteria\n\n\
+         ```gherkin\n{}```\n",
+        feature(verify_ids)
+    )
+}
+
+/// One tenant's repository, its PRs and what an acceptance on them answers.
+struct Delivery {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    repository: Uuid,
+}
+
+impl Delivery {
+    async fn start() -> Self {
+        let (pg, seeded) = fixture().await;
+        let repository = seed_repository(&pg, &seeded).await;
+        Self {
+            pg,
+            seeded,
+            repository,
+        }
+    }
+
+    async fn merged(&self, body: &str, head: &str) {
+        let sha = merge_sha();
+        seed_pull_request(
+            &self.pg,
+            &self.seeded,
+            self.repository,
+            4242,
+            body,
+            head,
+            "closed",
+            true,
+            Some(&sha),
+        )
+        .await;
+    }
+
+    async fn open(&self, body: &str, head: &str) {
+        seed_pull_request(
+            &self.pg,
+            &self.seeded,
+            self.repository,
+            4243,
+            body,
+            head,
+            "open",
+            false,
+            None,
+        )
+        .await;
+    }
+
+    /// Accept `wp` on PR 4242 with a passing receipt for each id: the rule the stored acceptance
+    /// names, or the refusal's code.
+    async fn accept(&self, (wp, version): &(String, i64), receipts: &[&str]) -> String {
+        let sha = merge_sha();
+        let receipts: serde_json::Map<String, Value> = receipts
+            .iter()
+            .map(|id| ((*id).to_owned(), json!({"result": "pass", "sha": sha})))
+            .collect();
+        let record = acceptance_record(wp, 4242, &sha, Value::Object(receipts));
+        match attempt_accept(&self.pg, &self.seeded, wp, *version, record).await {
+            Ok(outcome) if outcome.status == 200 => {
+                text(&output(&outcome.body)["evidence"], "scenario_rule")
+            }
+            Ok(outcome) => panic!("{}: {}", outcome.status, outcome.body),
+            Err(refused) => refused.errors[0].code.clone(),
+        }
+    }
+}
+
+const FIRST: &str = "WPID.FIRST.1";
+const SECOND: &str = "WPID.SECOND.1";
+/// The acceptance names the rule it applied: the scenarios on the card, or those of the PR.
+const CARD: &str = "card";
+const PULL_REQUEST: &str = "pull_request";
+
+/// @verify=WPID.1 — a PR accepts the work package it names, not one that shares the start of its
+/// id, in the same project or in another.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pr_counts_for_the_work_package_it_names() {
+    for same_project in [true, false] {
+        let delivery = Delivery::start().await;
+        let (pg, seeded) = (&delivery.pg, &delivery.seeded);
+        let first = create_work_package(pg, seeded).await;
+        let second = sibling_of(pg, seeded, &first.0, same_project, &[]).await;
+        let head = format!("wp/T0-{}-delivery", &first.0[..8]);
+        delivery
+            .merged(&delivery_body(&[&first.0], &[FIRST]), &head)
+            .await;
+        assert_eq!(
+            delivery.accept(&second, &[FIRST]).await,
+            "acceptance_pr_wrong_wp"
+        );
+        assert_eq!(delivery.accept(&first, &[FIRST]).await, PULL_REQUEST);
+    }
+}
+
+/// @verify=WPID.1 — an id in running text or in a quote is a mention, not a name.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pr_does_not_count_for_a_work_package_it_only_mentions() {
+    let delivery = Delivery::start().await;
+    let (pg, seeded) = (&delivery.pg, &delivery.seeded);
+    let named = create_work_package(pg, seeded).await;
+    let mentioned = create_work_package(pg, seeded).await;
+    let body = format!(
+        "This builds on `wp:{id}`.\n\n> | Work package | `wp:{id}` |\n\n{}",
+        delivery_body(&[&named.0], &[FIRST]),
+        id = mentioned.0
+    );
+    delivery.merged(&body, "project/T0").await;
+    assert_eq!(
+        delivery.accept(&mentioned, &[FIRST]).await,
+        "acceptance_pr_wrong_wp"
+    );
+    assert_eq!(delivery.accept(&named, &[FIRST]).await, PULL_REQUEST);
+
+    // Nor does an open PR that mentions a work package hold it back.
+    delivery.open(&body, "project/T0").await;
+    delivery
+        .merged(&delivery_body(&[&mentioned.0], &[SECOND]), "project/T0")
+        .await;
+    assert_eq!(delivery.accept(&mentioned, &[SECOND]).await, PULL_REQUEST);
+}
+
+/// @verify=WPID.2 — a branch does not say which work package a PR delivers.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_pr_body_carries_the_full_id() {
+    let delivery = Delivery::start().await;
+    let wp = create_work_package(&delivery.pg, &delivery.seeded).await;
+    let head = format!("wp/T0-{}-delivery", &wp.0[..8]);
+    delivery.merged(&delivery_body(&[], &[FIRST]), &head).await;
+    assert_eq!(
+        delivery.accept(&wp, &[FIRST]).await,
+        "acceptance_pr_id_missing"
+    );
+}
+
+/// @verify=WPID.3 — an open PR holds back the work package it names, and one that names none
+/// holds back every work package its branch may mean.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_open_pr_concerns_the_work_package_it_names() {
+    let delivery = Delivery::start().await;
+    let (pg, seeded) = (&delivery.pg, &delivery.seeded);
+    let first = create_work_package(pg, seeded).await;
+    let second = sibling_of(pg, seeded, &first.0, true, &[]).await;
+    let head = format!("wp/T0-{}-delivery", &first.0[..8]);
+    delivery
+        .merged(&delivery_body(&[&second.0], &[SECOND]), &head)
+        .await;
+    delivery.open(&delivery_body(&[], &[FIRST]), &head).await;
+    assert_eq!(
+        delivery.accept(&second, &[SECOND]).await,
+        "acceptance_open_pr_id_missing"
+    );
+    // It lists the work package below some text: not named, but it may well deliver it.
+    let unclear = format!(
+        "## Work packages\n\nDelivers:\n\n| Node |\n|---|\n| `{}` |\n",
+        second.0
+    );
+    delivery.open(&unclear, "project/T0").await;
+    assert_eq!(
+        delivery.accept(&second, &[SECOND]).await,
+        "acceptance_open_pr_id_missing"
+    );
+    delivery
+        .open(&delivery_body(&[&first.0], &[FIRST]), &head)
+        .await;
+    assert_eq!(delivery.accept(&second, &[SECOND]).await, PULL_REQUEST);
+}
+
+/// @verify=WPID.4 — a card that carries scenarios decides which ones count: each of them, and no
+/// other. A card without scenarios leaves it to the PR. A card that cannot be read is refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_work_package_is_accepted_on_its_own_scenarios() {
+    const OTHER_HALF: &str = "WPID.FIRST.2";
+    let delivery = Delivery::start().await;
+    let (pg, seeded) = (&delivery.pg, &delivery.seeded);
+    let wp = create_work_package_with(pg, seeded, &[FIRST, OTHER_HALF]).await;
+    let all = [FIRST, OTHER_HALF, SECOND];
+    for (carried, receipts, answer) in [
+        (&all[..1], &all[..1], "acceptance_scenario_not_in_pr"),
+        (&all[2..], &all[2..], "acceptance_scenario_not_in_pr"),
+        (&all[..], &all[..1], "scenario_receipt_missing"),
+        (&all[..], &all[..], "acceptance_scenario_not_own"),
+    ] {
+        delivery
+            .merged(&delivery_body(&[&wp.0], carried), "project/T0")
+            .await;
+        assert_eq!(
+            delivery.accept(&wp, receipts).await,
+            answer,
+            "{carried:?} {receipts:?}"
+        );
+    }
+
+    let set_feature = async |feature: &str| {
+        let changed = sqlx::query(
+            "UPDATE work_package_spec SET feature = $2
+              WHERE card_id = (SELECT card_id FROM wbs_node WHERE id = $1::uuid)",
+        )
+        .bind(&wp.0)
+        .bind(feature)
+        .execute(&pg.super_pool)
+        .await
+        .expect("change the stored scenarios");
+        assert_eq!(changed.rows_affected(), 1);
+    };
+    for unreadable in [
+        "Feature: no tag\n\n  Scenario: one\n    Given a\n    When b\n    Then c\n",
+        "Feature: no scenario\n",
+        "not Gherkin",
+    ] {
+        set_feature(unreadable).await;
+        assert_eq!(
+            delivery.accept(&wp, &all).await,
+            "acceptance_card_unreadable",
+            "{unreadable}"
+        );
+    }
+    set_feature(&feature(&all[..2])).await;
+    assert_eq!(delivery.accept(&wp, &all[..2]).await, CARD);
+
+    // The accepting call cannot swap the card for one without scenarios.
+    let swapped = create_work_package_with(pg, seeded, &[FIRST, OTHER_HALF]).await;
+    let bare = create_work_package(pg, seeded).await;
+    let card: Uuid = sqlx::query_scalar("SELECT card_id FROM wbs_node WHERE id = $1::uuid")
+        .bind(&bare.0)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the other card");
+    delivery
+        .merged(&delivery_body(&[&swapped.0], &all), "project/T0")
+        .await;
+    let receipts: serde_json::Map<String, Value> = all
+        .iter()
+        .map(|id| {
+            (
+                (*id).to_owned(),
+                json!({"result": "pass", "sha": merge_sha()}),
+            )
+        })
+        .collect();
+    let refused = call(
+        pg,
+        seeded,
+        request_with(
+            seeded.user_id,
+            "wbs.update",
+            json!({
+                "id": swapped.0,
+                "status": "accepted",
+                "card_id": card,
+                "evidence": acceptance_record(
+                    &swapped.0, 4242, &merge_sha(), Value::Object(receipts)
+                ),
+            }),
+            Some(Precondition::Version(swapped.1)),
+        ),
+    )
+    .await
+    .expect_err("the card is swapped");
+    assert_eq!(refused.errors[0].code, "acceptance_card_changed");
+
+    delivery
+        .merged(&delivery_body(&[&bare.0], &all), "project/T0")
+        .await;
+    assert_eq!(
+        delivery.accept(&bare, &all[..2]).await,
+        "scenario_receipt_missing"
+    );
+    assert_eq!(delivery.accept(&bare, &all).await, PULL_REQUEST);
+}
+
+/// @verify=WPID.5 — one PR may deliver several work packages, each accepted on its own scenarios;
+/// one without scenarios on its card is accepted on all scenarios of the PR.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_pr_delivers_several_work_packages() {
+    let delivery = Delivery::start().await;
+    let (pg, seeded) = (&delivery.pg, &delivery.seeded);
+    let first = create_work_package_with(pg, seeded, &[FIRST]).await;
+    let second = sibling_of(pg, seeded, &first.0, true, &[SECOND]).await;
+    let bare = sibling_of(pg, seeded, &first.0, true, &[]).await;
+    let both = [FIRST, SECOND];
+    delivery
+        .merged(
+            &delivery_body(&[&first.0, &second.0, &bare.0], &both),
+            "project/T0",
+        )
+        .await;
+    assert_eq!(
+        delivery.accept(&first, &both).await,
+        "acceptance_scenario_not_own"
+    );
+    assert_eq!(delivery.accept(&first, &[FIRST]).await, CARD);
+    assert_eq!(delivery.accept(&second, &[SECOND]).await, CARD);
+    assert_eq!(
+        delivery.accept(&bare, &[FIRST]).await,
+        "scenario_receipt_missing"
+    );
+    assert_eq!(delivery.accept(&bare, &both).await, PULL_REQUEST);
 }
 
 /// @verify=WPLREC.3.1 — the four programme-definition jobs are recorded idempotently.
