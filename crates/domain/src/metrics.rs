@@ -142,15 +142,21 @@ pub fn current_level(states: &[LevelState]) -> Option<(MaturityLevel, i64)> {
     current
 }
 
-/// Whether `measured` gives a different verdict when a metric's recorded minimum becomes
-/// `proposed` (`None`: the metric leaves the level).
-///
-/// A figure on the same side of both minimums says nothing about the change, so it cannot be the
-/// evidence for it.
-pub fn crosses(measured: f64, recorded: f64, proposed: Option<f64>) -> bool {
-    let met_before = measured >= recorded;
-    let met_after = proposed.is_none_or(|minimum| measured >= minimum);
-    met_before != met_after
+/// The metrics whose minimum is added, changed or removed when `proposed` replaces `recorded`,
+/// sorted. A level with no recorded version has every proposed metric in it.
+pub fn changed_metrics<'a>(
+    recorded: &'a BTreeMap<String, f64>,
+    proposed: &'a BTreeMap<String, f64>,
+) -> Vec<&'a str> {
+    let mut changed: Vec<&str> = recorded
+        .keys()
+        .chain(proposed.keys())
+        .filter(|name| recorded.get(*name) != proposed.get(*name))
+        .map(String::as_str)
+        .collect();
+    changed.sort_unstable();
+    changed.dedup();
+    changed
 }
 
 /// Validate one threshold row before it is stored.
@@ -255,18 +261,27 @@ mod tests {
     }
 
     #[test]
-    fn a_measurement_crosses_only_between_the_two_minimums() {
-        assert!(crosses(0.85, 0.8, Some(0.9)), "a raise the figure misses");
-        assert!(crosses(0.85, 0.9, Some(0.8)), "a cut the figure now meets");
-        assert!(
-            crosses(0.8, 0.8, Some(0.9)),
-            "a minimum is met at its value"
+    fn a_change_names_every_added_moved_and_removed_metric() {
+        let recorded = BTreeMap::from([
+            ("approvals.approval_rate".to_owned(), 0.8),
+            ("approvals.decided".to_owned(), 5.0),
+            ("runs.total".to_owned(), 1.0),
+        ]);
+        let proposed = BTreeMap::from([
+            ("approvals.approval_rate".to_owned(), 0.9),
+            ("benefits.planned".to_owned(), 1.0),
+            ("runs.total".to_owned(), 1.0),
+        ]);
+        assert_eq!(
+            changed_metrics(&recorded, &proposed),
+            vec![
+                "approvals.approval_rate",
+                "approvals.decided",
+                "benefits.planned"
+            ]
         );
-        assert!(!crosses(0.95, 0.8, Some(0.9)), "above both");
-        assert!(!crosses(0.7, 0.8, Some(0.9)), "below both");
-        assert!(!crosses(0.9, 0.8, Some(0.9)), "at the higher of the two");
-        assert!(crosses(0.7, 0.8, None), "dropping an unmet metric");
-        assert!(!crosses(0.8, 0.8, None), "dropping a met metric");
+        assert!(changed_metrics(&recorded, &recorded).is_empty());
+        assert_eq!(changed_metrics(&BTreeMap::new(), &proposed).len(), 3);
     }
 
     #[test]

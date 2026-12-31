@@ -159,18 +159,28 @@ async fn metrics_threshold_update(
     let level = rules::validate_threshold(&input.level, &input.metrics)
         .map_err(|message| ActionError::new(422, "invalid_threshold", message))?;
     // AS-20 svc-20.2: a threshold change without measured evidence is refused and the stored
-    // threshold is unchanged. The evidence is computed from the ledgers, not from the caller:
-    // an approvals metric needs a decided approval in the window and a benefits metric needs a
-    // live benefit profile. A recorded minimum moves or leaves the level only on a measurement
-    // that crosses it. A refusal happens before any INSERT.
+    // threshold is unchanged. Every metric whose minimum is added, changed or removed needs a
+    // measurement; an unchanged minimum needs none, so a metric that lost its evidence does not
+    // block the others. The evidence is computed from the ledgers, not from the caller: an
+    // approvals metric needs a decided approval in the window and a benefits metric needs a live
+    // benefit profile. A refusal happens before any INSERT.
+    let recorded = store::metrics::latest_thresholds_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| metrics_error(error, ctx.action))?
+        .into_iter()
+        .find(|row| row.level == level.as_str());
+    let (recorded_version, recorded_metrics) = match &recorded {
+        Some(row) => (row.version, parse_metrics(&row.metrics)?),
+        None => (0, BTreeMap::new()),
+    };
     let (since, until) = window(None, None);
     let evidence = evidence_tx(&mut *tx, ctx.tenant, None, since, until).await?;
     let decided = evidence.get("approvals.decided").copied().unwrap_or(0.0);
     let has_benefits = store::metrics::has_benefit_profile_tx(&mut *tx, ctx.tenant)
         .await
         .map_err(store_internal)?;
-    for name in input.metrics.keys() {
-        let measured = match name.as_str() {
+    for name in rules::changed_metrics(&recorded_metrics, &input.metrics) {
+        let measured = match name {
             "approvals.decided"
             | "approvals.approved"
             | "approvals.rejected"
@@ -185,28 +195,14 @@ async fn metrics_threshold_update(
                 409,
                 "threshold_unmeasured",
                 format!(
-                    "{}: {name} has no measured evidence in the window; a threshold change \
-                     requires measured evidence",
+                    "{}: {name} has no measured evidence in the window; adding, changing or \
+                     removing its minimum requires measured evidence and is possible once \
+                     {name} is measured again; until then keep the recorded minimum to edit the \
+                     level's other metrics",
                     ctx.action
                 ),
             ));
         }
-    }
-    let recorded = store::metrics::latest_thresholds_tx(&mut *tx, ctx.tenant)
-        .await
-        .map_err(|error| metrics_error(error, ctx.action))?
-        .into_iter()
-        .find(|row| row.level == level.as_str());
-    let recorded_version = recorded.as_ref().map_or(0, |row| row.version);
-    if let Some(recorded) = &recorded {
-        require_crossing_tx(
-            &mut *tx,
-            &ctx,
-            &parse_metrics(&recorded.metrics)?,
-            &input.metrics,
-            &evidence,
-        )
-        .await?;
     }
     let metrics = serde_json::to_value(&input.metrics).map_err(|error| {
         tracing::error!(%error, "metrics: encode threshold");
@@ -222,8 +218,8 @@ async fn metrics_threshold_update(
     )
     .await
     .map_err(|error| metrics_error(error, ctx.action))?;
-    // The crossing was judged against `recorded_version`; another writer's version in between
-    // was not, so this one does not stand on it.
+    // The change was judged against `recorded_version`; another writer's version in between was
+    // not, so this one does not stand on it.
     if row.version != recorded_version + 1 {
         return Err(metrics_error(
             store::metrics::MetricsStoreError::Conflict,
@@ -237,63 +233,6 @@ async fn metrics_threshold_update(
         note: row.note,
         created_at: row.created_at,
     })
-}
-
-/// Refuse a change to a recorded minimum that no measurement crosses.
-///
-/// An unchanged minimum needs no crossing, and a metric new to the level has none to cross.
-async fn require_crossing_tx(
-    conn: &mut PgConnection,
-    ctx: &HandlerCtx,
-    recorded: &BTreeMap<String, f64>,
-    proposed: &BTreeMap<String, f64>,
-    evidence: &BTreeMap<String, f64>,
-) -> Result<(), ActionError> {
-    for (name, minimum) in recorded {
-        let next = proposed.get(name).copied();
-        if next == Some(*minimum) {
-            continue;
-        }
-        let measured: Vec<f64> = if name.starts_with("benefits.") {
-            let programmes = store::metrics::benefit_programmes_tx(&mut *conn, ctx.tenant)
-                .await
-                .map_err(store_internal)?;
-            let mut figures = Vec::with_capacity(programmes.len());
-            for programme in programmes {
-                let rows = store::metrics::benefit_rows_tx(&mut *conn, ctx.tenant, programme)
-                    .await
-                    .map_err(store_internal)?;
-                let (realised, planned) = benefit_totals(&rows);
-                figures.push(if name == "benefits.realised" {
-                    realised as f64
-                } else {
-                    planned as f64
-                });
-            }
-            figures
-        } else {
-            evidence.get(name).copied().into_iter().collect()
-        };
-        if !measured
-            .iter()
-            .any(|value| rules::crosses(*value, *minimum, next))
-        {
-            let change = next.map_or_else(
-                || format!("removing the minimum {minimum}"),
-                |next| format!("the change from {minimum} to {next}"),
-            );
-            return Err(ActionError::new(
-                409,
-                "threshold_not_crossed",
-                format!(
-                    "{}: no measurement of {name} in the window crosses {change}; the measured \
-                     figures are {measured:?}",
-                    ctx.action
-                ),
-            ));
-        }
-    }
-    Ok(())
 }
 
 // ── maturity (P3) ────────────────────────────────────────────────────────────────────────
@@ -324,7 +263,8 @@ pub struct MaturityOut {
     pub level: Option<String>,
     /// The threshold version the reported level used.
     pub threshold_version: Option<i64>,
-    /// Every named evidence figure, so a caller can see why a level did or did not move.
+    /// Every measured evidence figure, so a caller can see why a level did or did not move. A
+    /// figure with nothing behind it is absent, not zero.
     pub evidence: BTreeMap<String, f64>,
     /// Every configured level, in order.
     pub levels: Vec<LevelOut>,
@@ -405,22 +345,17 @@ async fn evidence_tx(
     evidence.insert("approvals.decided".to_owned(), decided as f64);
     evidence.insert("approvals.approved".to_owned(), approved as f64);
     evidence.insert("approvals.rejected".to_owned(), rejected as f64);
-    evidence.insert(
-        "approvals.approval_rate".to_owned(),
-        if decided == 0 {
-            0.0
-        } else {
-            approved as f64 / decided as f64
-        },
-    );
-    evidence.insert(
-        "approvals.evidence_completeness".to_owned(),
-        if decided == 0 {
-            0.0
-        } else {
-            with_evidence as f64 / decided as f64
-        },
-    );
+    // A rate over no decisions does not exist; it is left out, never reported as 0.0.
+    if decided > 0 {
+        evidence.insert(
+            "approvals.approval_rate".to_owned(),
+            approved as f64 / decided as f64,
+        );
+        evidence.insert(
+            "approvals.evidence_completeness".to_owned(),
+            with_evidence as f64 / decided as f64,
+        );
+    }
     evidence.insert("runs.total".to_owned(), runs.total as f64);
     evidence.insert("runs.failed".to_owned(), runs.failed as f64);
     if let Some(programme_id) = programme_id {
