@@ -527,6 +527,9 @@ w.git = real_git
 # ── wiring ──────────────────────────────────────────────────────────────────────────────────
 live = Path(".github/workflows/walk-live.yml").read_text()
 gate = Path(".github/workflows/walk.yml").read_text()
+MOVED_COMMAND = re.search(
+    r"(?m)^          python3 scripts/ci/walk_live\.py moved .*\n.*walk-evidence\.json\n", live
+).group(0)
 
 
 def jobs(text):
@@ -539,10 +542,48 @@ def step_text(job_body, name):
     return match.group(1) if match else ""
 
 
+def run_body(step):
+    """The step's run block as logical shell lines: dedented, continuations joined, trailing space dropped."""
+    lines = step.splitlines()
+    for index, line in enumerate(lines):
+        match = re.match(r"^([ \t]*)run:[ \t]*\|[ \t]*$", line)
+        if not match:
+            continue
+        key_indent = len(match.group(1))
+        content = [rest for rest in lines[index + 1:] if rest.strip()]
+        if not content:
+            return None
+        base = min(len(rest) - len(rest.lstrip()) for rest in content)
+        if base <= key_indent:
+            return None
+        logical, pending = [], ""
+        for rest in lines[index + 1:]:
+            if not rest.strip():
+                continue
+            text = rest[base:].rstrip()
+            if not text.strip():
+                continue
+            pending = f"{pending} {text.lstrip()}" if pending else text.strip()
+            if pending.endswith("\\"):
+                pending = pending[:-1].rstrip()
+            else:
+                logical.append(pending)
+                pending = ""
+        if pending:
+            logical.append(pending)
+        return logical
+    return None
+
+
 PUBLISH_IF = ("${{ github.ref == 'refs/heads/main' && needs.walk-corpus.result == 'success'"
               " && needs.walk-corpus.outputs.moved != 'true' }}")
 MOVED_IF = ("${{ !cancelled() && steps.corpus.outcome != 'skipped'"
             " && steps.after.outputs.moved == 'true' }}")
+MOVED_RUN = [
+    "set -euo pipefail",
+    'python3 scripts/ci/walk_live.py moved --sha "$LIVE_SHA" '
+    '--evidence docs/evidence/walk-evidence/walk-evidence.json',
+]
 
 
 def wiring_gaps(live, gate):
@@ -572,8 +613,7 @@ def wiring_gaps(live, gate):
         gaps.append("a corpus that ran on two versions gives a verdict")
     moved_guard = step_text(rows["walk-corpus"], "a moved deploy gives no verdict")
     if (re.findall(r"(?m)^        if: (.*)$", moved_guard) != [MOVED_IF]
-            or "python3 scripts/ci/walk_live.py moved " not in moved_guard
-            or "set -euo pipefail" not in moved_guard):
+            or run_body(moved_guard) != MOVED_RUN):
         gaps.append("a moved deploy is not a non-success outcome")
     if "\n    name: publish ${{ needs.walk-corpus.outputs.live_sha }}\n" not in rows["publish"]:
         gaps.append("the run does not say which version it published")
@@ -622,6 +662,24 @@ for label, mutant in (
     ("a gate that waits for the corpus", (live, gate.replace("  walk-gate:\n", "  walk-gate:\n    needs: [walk-corpus]\n", 1))),
 ):
     ok(mutant != (live, gate) and wiring_gaps(*mutant) != [], f"walk-live.wiring: refuses {label}")
+
+# A moved guard whose run body can swallow the non-zero exit is refused: the body is pinned exactly.
+for label, mutant in (
+    ("a moved deploy guard that swallows exit 1",
+     (live.replace(MOVED_COMMAND, MOVED_COMMAND.rstrip("\n") + " || [ $? -eq 1 ]\n", 1), gate)),
+    ("a moved deploy guard wrapped in if ! and true",
+     (live.replace(MOVED_COMMAND,
+                   MOVED_COMMAND.replace("          python3", "          if ! python3", 1)
+                   .replace("walk-evidence.json\n", "walk-evidence.json; then true; fi\n", 1), 1), gate)),
+    ("a moved deploy guard with || true",
+     (live.replace(MOVED_COMMAND, MOVED_COMMAND.rstrip("\n") + " || true\n", 1), gate)),
+    ("a moved deploy guard with a trailing exit 0",
+     (live.replace(MOVED_COMMAND, MOVED_COMMAND + "          exit 0\n", 1), gate)),
+    ("a moved deploy guard with an altered command",
+     (live.replace(MOVED_COMMAND, MOVED_COMMAND.replace("walk_live.py moved ", "walk_live.py moved --dry-run ", 1), 1), gate)),
+):
+    ok(mutant != (live, gate) and "a moved deploy is not a non-success outcome" in wiring_gaps(*mutant),
+       f"walk-live.wiring: refuses {label}")
 
 mutant = live.replace("git push --force origin", 'git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/x.git"')
 ok(mutant != live and wiring_gaps(mutant, gate) != [], "walk-live.wiring: refuses a token in the push URL")
@@ -740,7 +798,7 @@ if wants("WALKLIVE-MOVED.1"):
        "WALKLIVE-MOVED.1")
     guard = step_text(jobs(live)["walk-corpus"], "a moved deploy gives no verdict")
     ok(re.findall(r"(?m)^        if: (.*)$", guard) == [MOVED_IF]
-       and "steps.after.outputs.moved == 'true'" in guard and "walk_live.py moved " in guard,
+       and "steps.after.outputs.moved == 'true'" in guard and run_body(guard) == MOVED_RUN,
        "WALKLIVE-MOVED.1: the workflow carries the non-success step that makes the run conclusion not success",
        "WALKLIVE-MOVED.1")
 
