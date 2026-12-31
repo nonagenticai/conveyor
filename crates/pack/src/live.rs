@@ -34,6 +34,10 @@ use crate::snapshot::{
 /// The clock an empty tenant reports: a constant, so the bytes never depend on the request time.
 pub const EMPTY_GENERATED_AT: &str = "1970-01-01T00:00:00Z";
 
+/// How long the database may work on one view. After that it ends the transaction itself, so a
+/// view that nobody waits for any more does not go on reading.
+const READ_LIMIT: std::time::Duration = std::time::Duration::from_secs(240);
+
 /// Everything the public routes serve for one tenant.
 #[derive(Debug, Clone)]
 pub struct SiteView {
@@ -77,7 +81,7 @@ pub struct SiteArgs<'a> {
 
 /// Build the live view for one tenant in exactly one read-only transaction.
 pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, SnapshotError> {
-    let mut tx = store::begin_scoped_read_only(pool, args.tenant).await?;
+    let mut tx = store::begin_scoped_read_only_for(pool, args.tenant, READ_LIMIT).await?;
     let mut data = store::snapshot::snapshot_tx(&mut tx, args.tenant).await?;
     let records = store::document::list_published_outputs_tx(&mut tx, args.tenant)
         .await
@@ -215,10 +219,6 @@ fn shown_rows(
             .collect(),
         programme_projects: projects.iter().map(|project| project.id).collect(),
         cards: rows(&data.work, "cards").map(|(id, _)| id).collect(),
-        described_cards: rows(&data.work, "cards")
-            .filter(|(_, card)| !card["name"].is_null())
-            .map(|(id, _)| id)
-            .collect(),
     }
 }
 

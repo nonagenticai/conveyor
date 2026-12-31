@@ -29,14 +29,15 @@
 //! **One background refresh (#4600, #4729).** The snapshot, the programme download, the outputs
 //! index and the output pages are one built view, refreshed by one task per process
 //! (`design/refresh.rs`); a request never builds. Every request first asks the database whether a
-//! published document, attachment, project or card in the view was withdrawn, or a card text
-//! withheld. If so the whole view is dropped, because one row can stand in several sections of
-//! one file. Until a new build has succeeded, and when a view cannot be checked, the answer is a
-//! `503`. A failed refresh alone serves the last good view with `Warning: 110` until its data is
-//! 15 minutes old. An attachment is read from its own row on every request.
+//! published document, attachment, project or card in the view was withdrawn. If so the whole
+//! view is dropped, because one row can stand in several sections of one file. Every other row
+//! follows with the next build. Until a new build has succeeded, and when a view cannot be
+//! checked, the answer is a `503`; an output page then asks again by itself. A failed refresh
+//! alone serves the last good view with `Warning: 110` until its data is 15 minutes old. An
+//! attachment is read from its own row on every request.
 
-use std::io::Write as _;
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::body::{Body, Bytes};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header};
@@ -45,9 +46,7 @@ use conveyor_domain::TenantId;
 use conveyor_pack::live::{SiteArgs, SiteView, site_view};
 use conveyor_pack::snapshot::DEFAULT_FEEDBACK_URL;
 use conveyor_store as store;
-use conveyor_store::public_rows::{CARD_TEXT_RULE, CardTextRule, marker_tx, withdrawn_tx};
-use flate2::Compression;
-use flate2::write::GzEncoder;
+use conveyor_store::public_rows::{marker_tx, withdrawn_tx};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
@@ -57,7 +56,7 @@ use crate::state::AppState;
 
 mod refresh;
 
-use refresh::{Marker, PACE, Reason, Refresher, Source};
+use refresh::{Marker, PACE, Pace, Reason, Refresher, Source};
 
 // The shared integration-test harness (an ephemeral Postgres 18 and per-test databases), used
 // by the record-page route tests. Declared at file scope because the `#[path]` base must be a
@@ -67,10 +66,8 @@ use refresh::{Marker, PACE, Reason, Refresher, Source};
 mod test_common;
 
 /// The HTTP cache directive on a live hit. `no-cache` lets a browser keep a copy and makes it ask
-/// before every reuse; `private` keeps the copy out of shared caches. There is no `max-age` on
-/// purpose: Cloudflare raised `max-age=0` on the `.js` files to four hours (measured
-/// 2026-12-30), so a browser could show withdrawn text for that long. `no-cache` holds beside
-/// any `max-age` a proxy adds.
+/// before every reuse; `private` keeps the copy out of shared caches. There is no `max-age`: a
+/// proxy may raise one, and `no-cache` holds beside any `max-age` a proxy adds.
 const HIT_CACHE: &str = "private, no-cache";
 
 /// The directive on a miss. A 404 here may become a 200 the moment someone publishes; caching
@@ -82,21 +79,13 @@ const JAVASCRIPT: &str = "application/javascript; charset=utf-8";
 /// The public view of this process. One public tenant per process, so one slot is enough.
 pub struct DesignCache {
     view: Refresher<PublicView>,
-    card_text: Option<CardTextRule>,
 }
 
 impl DesignCache {
     /// A cache with no built view and no running refresh.
     pub fn new() -> Self {
-        Self::with_card_text_rule(CARD_TEXT_RULE)
-    }
-
-    /// A cache that applies another rule to card text, so that a test can bring its own.
-    #[doc(hidden)]
-    pub fn with_card_text_rule(card_text: Option<CardTextRule>) -> Self {
         Self {
             view: Refresher::new(),
-            card_text,
         }
     }
 
@@ -104,16 +93,7 @@ impl DesignCache {
     /// calls this before it listens, so a reader rarely meets a cold view; a request calls it too.
     pub fn start(&self, state: &AppState) {
         if let Some(slug) = &state.config.public_tenant {
-            self.view.start(PACE, || self.database(state, slug));
-        }
-    }
-
-    fn database(&self, state: &AppState, slug: &str) -> Database {
-        Database {
-            pool: state.pool.clone(),
-            config: Arc::clone(&state.config),
-            slug: slug.to_owned(),
-            card_text: self.card_text,
+            self.view.start(PACE, || Database::new(state, slug));
         }
     }
 
@@ -166,7 +146,7 @@ enum LivePath {
 
 fn live_path(path: &str) -> Option<LivePath> {
     // The static lookup ignores `//`, `/./` and a trailing slash, so the live lookup must too:
-    // otherwise such a spelling skips this route and reads an old copy from the stored pack.
+    // every spelling of a path has the same answer.
     let path = format!("/{}", crate::web::sanitize(path)?.to_str()?);
     let path = path.as_str();
     match path {
@@ -200,8 +180,8 @@ fn live_path(path: &str) -> Option<LivePath> {
     Some(Uuid::parse_str(id).map_or(LivePath::Malformed, LivePath::Page))
 }
 
-/// Whether a stored file is an older copy of what a live route answers. The static lookup never
-/// serves one, so a removed page cannot come back from the image or the synced pack.
+/// Whether a live route answers for this stored file. The static lookup leaves such a path to the
+/// live route.
 ///
 /// Letter case and trailing dots are ignored: a file system may resolve such a name to the same
 /// file. A standards page is not one of these: the stored pack is its declared fallback (#1567).
@@ -378,9 +358,15 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
     }
 
     state.design.start(state);
-    let database = state.design.database(state, slug);
-    let (view, stale) = match state.design.view.current(&PACE, &database).await {
+    let is_page = matches!(live, LivePath::Page(_));
+    let pace = Pace {
+        wait: if is_page { PAGE_WAIT } else { PACE.wait },
+        ..PACE
+    };
+    let database = Database::new(state, slug);
+    let (view, stale) = match state.design.view.current(&pace, &database).await {
         Ok(found) => found,
+        Err(Reason::Database | Reason::Building) if is_page => return refreshing_page(head),
         Err(reason) => return refused(reason),
     };
     let file = match live {
@@ -413,68 +399,28 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
     file.answer(headers, head, stale)
 }
 
-/// One served file: its bytes, once plain and once compressed, and the hash of the plain bytes.
+/// One served file and the hash of its bytes.
 struct File {
     content_type: &'static str,
-    plain: Bytes,
-    gzip: Bytes,
-    hash: String,
+    bytes: Bytes,
+    etag: String,
 }
 
 impl File {
-    fn new(content_type: &'static str, text: String) -> std::io::Result<Self> {
-        let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
-        encoder.write_all(text.as_bytes())?;
-        Ok(Self {
+    fn new(content_type: &'static str, text: String) -> Self {
+        Self {
             content_type,
-            hash: sha256_hex(text.as_bytes()),
-            gzip: encoder.finish()?.into(),
-            plain: text.into_boxed_str().into_boxed_bytes().into(),
-        })
-    }
-
-    /// The response in the encoding the client accepts. The two encodings carry two ETags.
-    fn answer(&self, headers: &HeaderMap, head: bool, stale: bool) -> Response {
-        let gzip = accepts_gzip(headers);
-        let etag = if gzip {
-            format!("\"{}-gzip\"", self.hash)
-        } else {
-            format!("\"{}\"", self.hash)
-        };
-        let bytes = if gzip { &self.gzip } else { &self.plain };
-        let mut response = not_modified(headers, &etag)
-            .unwrap_or_else(|| hit(bytes.clone(), self.content_type, &etag, head, stale));
-        let response_headers = response.headers_mut();
-        response_headers.insert(header::VARY, HeaderValue::from_static("accept-encoding"));
-        if gzip && response.status() == StatusCode::OK {
-            response
-                .headers_mut()
-                .insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
+            etag: format!("\"{}\"", sha256_hex(text.as_bytes())),
+            bytes: text.into_boxed_str().into_boxed_bytes().into(),
         }
-        response
     }
-}
 
-/// Whether `Accept-Encoding` names gzip without refusing it.
-fn accepts_gzip(headers: &HeaderMap) -> bool {
-    headers
-        .get_all(header::ACCEPT_ENCODING)
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .flat_map(|value| value.split(','))
-        .any(|coding| {
-            let mut parts = coding.split(';').map(str::trim);
-            let named = parts
-                .next()
-                .is_some_and(|name| name.eq_ignore_ascii_case("gzip"));
-            let refused = parts.any(|parameter| {
-                parameter
-                    .strip_prefix("q=")
-                    .and_then(|weight| weight.parse::<f32>().ok())
-                    == Some(0.0)
-            });
-            named && !refused
+    fn answer(&self, headers: &HeaderMap, head: bool, stale: bool) -> Response {
+        not_modified(headers, &self.etag).unwrap_or_else(|| {
+            let bytes = self.bytes.clone();
+            hit(bytes, self.content_type, &self.etag, head, stale)
         })
+    }
 }
 
 /// The built files, and what is left of the view they were made from: its pages and the rows it
@@ -489,33 +435,56 @@ struct PublicView {
 }
 
 impl PublicView {
-    fn new(tenant: TenantId, mut site: SiteView) -> std::io::Result<Self> {
+    fn new(tenant: TenantId, mut site: SiteView) -> Self {
         let take = std::mem::take::<String>;
-        Ok(Self {
+        Self {
             tenant,
-            snapshot: File::new(JAVASCRIPT, take(&mut site.snapshot_js))?,
+            snapshot: File::new(JAVASCRIPT, take(&mut site.snapshot_js)),
             programme: File::new(
                 "application/json; charset=utf-8",
                 take(&mut site.programme_json),
-            )?,
-            programme_csv: File::new("text/csv; charset=utf-8", take(&mut site.programme_csv))?,
-            outputs: File::new(JAVASCRIPT, take(&mut site.outputs_js))?,
+            ),
+            programme_csv: File::new("text/csv; charset=utf-8", take(&mut site.programme_csv)),
+            outputs: File::new(JAVASCRIPT, take(&mut site.outputs_js)),
             site,
-        })
+        }
     }
 }
 
-/// The reads of the refresh task and of a request's check.
+/// How long the database may work on one short read. It is shorter than
+/// [`refresh::Pace::check_timeout`], so the connection is free again before the next check.
+const CHECK_LIMIT: Duration = Duration::from_secs(8);
+
+/// The reads of the refresh task and of a request's check. The database ends each of them after a
+/// limit, so a read that hangs does not keep a connection.
+#[derive(Clone)]
 struct Database {
     pool: sqlx::PgPool,
     config: Arc<Config>,
     slug: String,
-    card_text: Option<CardTextRule>,
 }
 
 impl Database {
+    fn new(state: &AppState, slug: &str) -> Self {
+        Self {
+            pool: state.pool.clone(),
+            config: Arc::clone(&state.config),
+            slug: slug.to_owned(),
+        }
+    }
+
+    async fn marker_of(&self, tenant: TenantId) -> Result<Marker, Reason> {
+        let read = async {
+            let mut tx = store::begin_scoped_read_only_for(&self.pool, tenant, CHECK_LIMIT).await?;
+            let marker = marker_tx(&mut tx, tenant).await?;
+            tx.rollback().await?;
+            Ok::<_, sqlx::Error>(marker)
+        };
+        read.await.map_err(unavailable)
+    }
+
     async fn tenant(&self) -> Result<TenantId, Reason> {
-        store::tenants::id_by_slug(&self.pool, &self.slug)
+        store::tenants::id_by_slug_for(&self.pool, &self.slug, CHECK_LIMIT)
             .await
             .map_err(unavailable)?
             .ok_or(Reason::UnknownTenant)
@@ -535,7 +504,7 @@ impl Source for Database {
         let tenant = self.tenant().await?;
         // The marker is read first: an event that lands during the build makes the view look out
         // of date, never up to date.
-        let before = self.marker().await?;
+        let before = self.marker_of(tenant).await?;
         let view = site_view(
             &self.pool,
             SiteArgs {
@@ -550,34 +519,26 @@ impl Source for Database {
         )
         .await
         .map_err(unavailable)?;
-        // Hashing and compressing 30 MB is processor work, off the request threads.
+        // Hashing 30 MB is processor work, off the request threads.
         let view = tokio::task::spawn_blocking(move || PublicView::new(tenant, view))
             .await
-            .map_err(unavailable)?
             .map_err(unavailable)?;
         Ok((view, before))
     }
 
     async fn withdrawn(&self, view: &PublicView) -> Result<bool, Reason> {
         let read = async {
-            let mut tx = store::begin_scoped_read_only(&self.pool, view.tenant).await?;
-            let shown = &view.site.shown;
-            let withdrawn = withdrawn_tx(&mut tx, view.tenant, shown, self.card_text).await?;
+            let mut tx =
+                store::begin_scoped_read_only_for(&self.pool, view.tenant, CHECK_LIMIT).await?;
+            let withdrawn = withdrawn_tx(&mut tx, view.tenant, &view.site.shown).await?;
             tx.rollback().await?;
             Ok::<_, sqlx::Error>(withdrawn > 0)
         };
         read.await.map_err(unavailable)
     }
 
-    async fn marker(&self) -> Result<Marker, Reason> {
-        let tenant = self.tenant().await?;
-        let read = async {
-            let mut tx = store::begin_scoped_read_only(&self.pool, tenant).await?;
-            let marker = marker_tx(&mut tx, tenant).await?;
-            tx.rollback().await?;
-            Ok::<_, sqlx::Error>(marker)
-        };
-        read.await.map_err(unavailable)
+    async fn marker(&self, view: &PublicView) -> Result<Marker, Reason> {
+        self.marker_of(view.tenant).await
     }
 }
 
@@ -594,6 +555,30 @@ fn refused(reason: Reason) -> Response {
             "the public view is being built",
         ),
     }
+}
+
+/// How long a page request waits for a view before it gets [`refreshing_page`].
+const PAGE_WAIT: Duration = Duration::from_secs(10);
+
+/// The page a reader gets while there is no view. It asks again after a minute, without a script:
+/// the page policy of [`hit`] allows none and does not limit a refresh.
+fn refreshing_page(head: bool) -> Response {
+    const PAGE: &str = "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\
+        <meta http-equiv=\"refresh\" content=\"60\"><title>Refreshing</title></head>\
+        <body><p>This page is being refreshed, try again in a minute.</p></body></html>\n";
+    let mut response = hit(
+        Bytes::from_static(PAGE.as_bytes()),
+        "text/html; charset=utf-8",
+        "",
+        head,
+        false,
+    );
+    *response.status_mut() = StatusCode::SERVICE_UNAVAILABLE;
+    let headers = response.headers_mut();
+    headers.remove(header::ETAG);
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(MISS_CACHE));
+    headers.insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
+    response
 }
 
 /// The embedded issue registry for `/design/data/snapshot.js`.
@@ -889,8 +874,8 @@ mod tests {
     use axum::body::to_bytes;
     use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
 
-    /// @verify=DVIEW.11 — the pack in the image and the synced pack hold older copies of these
-    /// files. Every spelling the static lookup resolves to one of them is a live path.
+    /// @verify=DVIEW.11 — every spelling the static lookup resolves to one of these files is a live
+    /// path.
     #[test]
     fn every_spelling_of_a_live_path_is_live() {
         let id = uuid::Uuid::nil();
@@ -913,7 +898,7 @@ mod tests {
                 assert_eq!(
                     crate::web::sanitize(&spelling),
                     crate::web::sanitize(&path),
-                    "{spelling} names the stored copy"
+                    "{spelling} names the same file"
                 );
                 assert!(
                     live_path(&spelling).is_some(),
@@ -985,7 +970,7 @@ mod tests {
         .await
         .expect("a published document");
         state.design.start(&state);
-        let database = state.design.database(&state, "public");
+        let database = super::Database::new(&state, "public");
         let (built, _) = state
             .design
             .view
@@ -999,19 +984,13 @@ mod tests {
             ("/design/data/programme.csv", &built.programme_csv),
             ("/design/docs/outputs.js", &built.outputs),
         ] {
-            for (encoding, stored) in [("identity", &file.plain), ("gzip", &file.gzip)] {
-                let mut headers = HeaderMap::new();
-                headers.insert(
-                    header::ACCEPT_ENCODING,
-                    encoding.parse().expect("the encoding"),
-                );
-                let uri: Uri = path.parse().expect("the path");
-                let response = serve(&state, &Method::GET, &uri, &headers)
-                    .await
-                    .expect("a live path");
-                assert_eq!(response.status(), StatusCode::OK, "{path}");
-                assert!(body_bytes(response).await == **stored, "{path} {encoding}");
-            }
+            let uri: Uri = path.parse().expect("the path");
+            let response = serve(&state, &Method::GET, &uri, &HeaderMap::new())
+                .await
+                .expect("a live path");
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            assert_eq!(response.headers()[header::ETAG], file.etag.as_str());
+            assert!(body_bytes(response).await == *file.bytes, "{path}");
         }
         let uri: Uri = format!("/design/docs/output-{id}.html")
             .parse()

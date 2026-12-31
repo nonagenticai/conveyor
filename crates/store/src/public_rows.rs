@@ -10,12 +10,6 @@
 //! card on a board of a shown project. A row that merely changed is not withdrawn: the next
 //! rebuild shows the change. That includes one case the view's own rule would leave out, a
 //! project outside a programme that lost its last board.
-//!
-//! **A rule for card text** goes in [`CARD_TEXT_RULE`], and nowhere else for this check.
-
-use std::collections::HashSet;
-use std::future::Future;
-use std::pin::Pin;
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -38,22 +32,7 @@ pub struct PublicRows {
     pub programme_projects: Vec<Uuid>,
     /// Every shown card.
     pub cards: Vec<Uuid>,
-    /// The shown cards that carry their text. A card without a name is a structural row.
-    pub described_cards: Vec<Uuid>,
 }
-
-/// The cards of a tenant whose text may be public now.
-pub type DescribedCards<'a> =
-    Pin<Box<dyn Future<Output = Result<HashSet<Uuid>, sqlx::Error>> + Send + 'a>>;
-
-/// A rule that names them.
-pub type CardTextRule = for<'a> fn(&'a mut PgConnection, TenantId) -> DescribedCards<'a>;
-
-/// The rule [`withdrawn_tx`] applies to card text; `None` lets every shown card keep its text.
-///
-/// The snapshot must apply the same rule when it is built. A snapshot that does not shows text the
-/// rule forbids, so its view counts as withdrawn and is never served.
-pub const CARD_TEXT_RULE: Option<CardTextRule> = None;
 
 /// `event.seq` is taken when the event is written and visible when its transaction commits, so a
 /// slow transaction can add an event below the newest one. It changes the count over this many
@@ -79,17 +58,16 @@ pub async fn marker_tx(
     .await
 }
 
-/// Count the rows of `shown` that are no longer public, and the shown card texts that `rule`
-/// withholds. The caller's transaction is scoped to `tenant`.
+/// Count the rows of `shown` that are no longer public. The caller's transaction is scoped to
+/// `tenant`.
 pub async fn withdrawn_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     shown: &PublicRows,
-    rule: Option<CardTextRule>,
 ) -> Result<i64, sqlx::Error> {
     let (documents, published): (Vec<Uuid>, Vec<DateTime<Utc>>) =
         shown.documents.iter().copied().unzip();
-    let withdrawn: i64 = sqlx::query_scalar(
+    sqlx::query_scalar(
         "SELECT
            (SELECT count(*) FROM unnest($2::uuid[], $3::timestamptz[]) AS shown(id, published_at)
              WHERE NOT EXISTS (
@@ -129,14 +107,5 @@ pub async fn withdrawn_tx(
     .bind(&shown.programme_projects)
     .bind(&shown.cards)
     .fetch_one(&mut *conn)
-    .await?;
-    let withheld = match rule {
-        Some(rule) => {
-            let allowed = rule(&mut *conn, tenant).await?;
-            let texts = shown.described_cards.iter();
-            texts.filter(|card| !allowed.contains(card)).count()
-        }
-        None => 0,
-    };
-    Ok(withdrawn + i64::try_from(withheld).unwrap_or(i64::MAX - withdrawn))
+    .await
 }

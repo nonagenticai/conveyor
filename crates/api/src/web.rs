@@ -1573,9 +1573,9 @@ mod tests {
         let _ = tokio::fs::remove_dir_all(&base).await;
     }
 
-    /// @verify=DFRESH.7 @verify=DVIEW.12 — the image and the synced pack both hold an older copy of a file that a
-    /// live route answers. No spelling of its path serves that copy; the files beside it that
-    /// have no live route are still served.
+    /// @verify=DFRESH.7 @verify=DVIEW.12 — a live route answers for a path that also has a stored
+    /// file. No spelling of the path serves the stored file; the files beside it that have no
+    /// live route are still served.
     #[tokio::test]
     async fn a_stored_copy_of_a_live_file_is_never_served() {
         let (base, image, live) = design_pack_roots("stored-copy").await;

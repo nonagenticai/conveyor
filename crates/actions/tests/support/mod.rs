@@ -1432,11 +1432,7 @@ impl Running {
 
     /// [`Running::start`] from a caller-supplied config (the licence-bearer tests).
     pub async fn start_with_config(config: Config) -> Running {
-        Self::start_with_state(AppState::connect(config).await.expect("AppState")).await
-    }
-
-    /// [`Running::start`] from a state the caller changed.
-    pub async fn start_with_state(state: AppState) -> Running {
+        let state = AppState::connect(config).await.expect("AppState");
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind ephemeral port");

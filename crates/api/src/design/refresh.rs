@@ -19,8 +19,10 @@
 //! The whole view goes, not one row: the files are finished text, and a row can stand in several
 //! sections, titles and counts of one file. Cutting it out cannot be shown to be complete.
 //!
-//! Each withdrawal therefore costs the readers one build. When rows that a running build has
-//! read are withdrawn all the time, no build is ever served.
+//! Each withdrawal therefore costs the readers one build. A build that has read a row which is
+//! then withdrawn runs to its end and is discarded, so at worst that is the rest of one build and
+//! one more. Several withdrawals during one build lead to one rebuild. When the rebuild is
+//! overtaken too, it counts as a failed build, with its pause.
 //!
 //! **Failure.** A failed build keeps the last view, marked stale, until its data is
 //! [`Pace::max_age`] old. After that nothing is served until a build succeeds.
@@ -90,7 +92,7 @@ pub(super) trait Source: Send + Sync + 'static {
     /// Whether anything the view shows is withdrawn or withheld now.
     fn withdrawn(&self, view: &Self::View) -> impl Future<Output = Result<bool, Reason>> + Send;
     /// The change marker now; a view built at another marker is out of date.
-    fn marker(&self) -> impl Future<Output = Result<Marker, Reason>> + Send;
+    fn marker(&self, view: &Self::View) -> impl Future<Output = Result<Marker, Reason>> + Send;
 }
 
 /// A view that may be served.
@@ -150,7 +152,7 @@ pub(super) struct Refresher<V> {
     slot: watch::Sender<Slot<V>>,
     task: std::sync::Mutex<Option<JoinHandle<()>>>,
     /// The view the last request check found good, and when that check started.
-    good: tokio::sync::Mutex<(Weak<V>, Instant)>,
+    good: Arc<tokio::sync::Mutex<(Weak<V>, Instant)>>,
 }
 
 impl<V: Send + Sync + 'static> Refresher<V> {
@@ -162,7 +164,7 @@ impl<V: Send + Sync + 'static> Refresher<V> {
                 failure: None,
             }),
             task: std::sync::Mutex::new(None),
-            good: tokio::sync::Mutex::new((Weak::new(), Instant::now())),
+            good: Arc::new(tokio::sync::Mutex::new((Weak::new(), Instant::now()))),
         }
     }
 
@@ -191,7 +193,7 @@ impl<V: Send + Sync + 'static> Refresher<V> {
 
     /// The view to serve and whether its last refresh failed. Nothing in it was withdrawn when
     /// this was called.
-    pub(super) async fn current<S: Source<View = V>>(
+    pub(super) async fn current<S: Source<View = V> + Clone>(
         &self,
         pace: &Pace,
         source: &S,
@@ -199,7 +201,7 @@ impl<V: Send + Sync + 'static> Refresher<V> {
         let deadline = tokio::time::Instant::now() + pace.wait;
         loop {
             let (view, stale) = self.held_by(deadline, pace).await?;
-            let good = timeout(pace.check_timeout, self.is_good(&view, source));
+            let good = timeout(pace.check_timeout, self.is_good(&view, source, pace));
             if good.await.unwrap_or(Err(Reason::Database))? {
                 return Ok((view, stale));
             }
@@ -209,23 +211,31 @@ impl<V: Send + Sync + 'static> Refresher<V> {
 
     /// Whether nothing in `view` is withdrawn, by a check that started after this call. One check
     /// runs at a time; the requests that wait for it share the next one, so a crowd of visitors
-    /// costs one database connection.
-    async fn is_good<S: Source<View = V>>(
+    /// costs one database connection. The check is its own task: visitors who leave neither stop
+    /// it nor start another one beside it.
+    async fn is_good<S: Source<View = V> + Clone>(
         &self,
         view: &Arc<V>,
         source: &S,
+        pace: &Pace,
     ) -> Result<bool, Reason> {
         let asked = Instant::now();
-        let mut good = self.good.lock().await;
+        let mut good = Arc::clone(&self.good).lock_owned().await;
         if good.1 >= asked && std::ptr::eq(good.0.as_ptr(), Arc::as_ptr(view)) {
             return Ok(true);
         }
-        let started = Instant::now();
-        if source.withdrawn(view).await? {
-            return Ok(false);
-        }
-        *good = (Arc::downgrade(view), started);
-        Ok(true)
+        let (view, source, limit) = (Arc::clone(view), source.clone(), pace.check_timeout);
+        let check = tokio::spawn(async move {
+            let started = Instant::now();
+            let withdrawn = timeout(limit, source.withdrawn(&view))
+                .await
+                .unwrap_or(Err(Reason::Database))?;
+            if !withdrawn {
+                *good = (Arc::downgrade(&view), started);
+            }
+            Ok::<_, Reason>(!withdrawn)
+        });
+        check.await.unwrap_or(Err(Reason::Database))
     }
 
     /// The view that is held, or the one that is held before `deadline`.
@@ -256,6 +266,7 @@ async fn run<S: Source>(source: Arc<S>, slot: watch::Sender<Slot<S::View>>, pace
     let mut build: Option<Build<S::View>> = None;
     let mut not_before = Instant::now();
     let mut changed = false;
+    let mut overtaken = false;
     let mut seen = slot.subscribe();
     let mut tick = tokio::time::interval(pace.check_every);
     tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
@@ -288,7 +299,14 @@ async fn run<S: Source>(source: Arc<S>, slot: watch::Sender<Slot<S::View>>, pace
                     Ok((view, marker)) => admit(&*source, view, marker, read_at, &pace).await,
                     Err(reason) => Err(Some(reason)),
                 };
-                // A build overtaken by a withdrawal is not a failure, and readers wait for the next.
+                // A build overtaken by a withdrawal is not a failure, and readers wait for the
+                // next. A second one in a row is, so that builds never follow without a pause.
+                let again = matches!(outcome, Err(None));
+                let outcome = match outcome {
+                    Err(None) if overtaken => Err(Some(Reason::Building)),
+                    outcome => outcome,
+                };
+                overtaken = again;
                 let pause = match &outcome {
                     Ok(_) => pace.min_interval,
                     Err(None) => Duration::ZERO,
@@ -375,7 +393,7 @@ async fn recheck<S: Source>(
         return None;
     }
     let checks =
-        async { Ok::<_, Reason>((source.withdrawn(&view).await?, source.marker().await?)) };
+        async { Ok::<_, Reason>((source.withdrawn(&view).await?, source.marker(&view).await?)) };
     match timeout(pace.check_timeout, checks).await {
         Ok(Ok((withdrawn, now))) => {
             if withdrawn {
@@ -410,6 +428,26 @@ mod tests {
         withdrawn_below: AtomicI64,
         check: Mutex<Option<Reason>>,
         checks: AtomicUsize,
+        build_panics: AtomicBool,
+        running: AtomicUsize,
+        most_running: AtomicUsize,
+    }
+
+    /// Counts a build until it ends or is dropped.
+    struct Running<'a>(&'a Fake);
+
+    impl<'a> Running<'a> {
+        fn new(fake: &'a Fake) -> Self {
+            let now = fake.running.fetch_add(1, Ordering::SeqCst) + 1;
+            fake.most_running.fetch_max(now, Ordering::SeqCst);
+            Self(fake)
+        }
+    }
+
+    impl Drop for Running<'_> {
+        fn drop(&mut self) {
+            self.0.running.fetch_sub(1, Ordering::SeqCst);
+        }
     }
 
     impl Fake {
@@ -422,6 +460,9 @@ mod tests {
                 withdrawn_below: AtomicI64::new(0),
                 check: Mutex::new(None),
                 checks: AtomicUsize::new(0),
+                build_panics: AtomicBool::new(false),
+                running: AtomicUsize::new(0),
+                most_running: AtomicUsize::new(0),
             })
         }
 
@@ -434,9 +475,14 @@ mod tests {
         type View = i64;
 
         async fn build(&self) -> Result<(i64, Marker), Reason> {
+            let _running = Running::new(self);
             self.builds.fetch_add(1, Ordering::SeqCst);
             let marker = self.marker.load(Ordering::SeqCst);
             self.gate.acquire().await.expect("the gate").forget();
+            assert!(
+                !self.build_panics.load(Ordering::SeqCst),
+                "the build panics"
+            );
             if self.build_fails.load(Ordering::SeqCst) {
                 return Err(Reason::Database);
             }
@@ -453,7 +499,7 @@ mod tests {
             }
         }
 
-        async fn marker(&self) -> Result<Marker, Reason> {
+        async fn marker(&self, _: &i64) -> Result<Marker, Reason> {
             Ok((self.marker.load(Ordering::SeqCst), 0))
         }
     }
@@ -675,6 +721,87 @@ mod tests {
         let before = fake.checks.load(Ordering::SeqCst);
         refresher.current(&rare, &fake).await.expect("a view");
         assert_eq!(fake.checks.load(Ordering::SeqCst), before + 1);
+    }
+
+    /// @verify=DFRESH.15 — a build that panics and a build that takes too long are failed builds. The
+    /// next one starts after the pause, and never beside another.
+    #[tokio::test]
+    async fn a_build_that_panics_or_hangs_is_followed_by_another() {
+        let short = Pace {
+            build_timeout: Duration::from_millis(100),
+            ..pace()
+        };
+        let fake = Fake::new(1);
+        fake.build_panics.store(true, Ordering::SeqCst);
+        let refresher = started(&fake, short);
+        assert_eq!(
+            refresher.current(&short, &fake).await.expect_err("a panic"),
+            Reason::Database
+        );
+        // No permit is left, so every build from here hangs until its limit.
+        fake.build_panics.store(false, Ordering::SeqCst);
+        until("two builds ran into the limit", || fake.builds() >= 4).await;
+        assert!(now(&refresher, &short).is_none());
+        fake.gate.add_permits(1);
+        until("a view is served", || now(&refresher, &short) == Some(1)).await;
+        assert_eq!(fake.most_running.load(Ordering::SeqCst), 1);
+    }
+
+    /// @verify=DFRESH.16 — three withdrawals while one build runs lead to one rebuild after it.
+    #[tokio::test]
+    async fn withdrawals_during_a_build_cause_one_rebuild() {
+        let fake = Fake::new(1);
+        let refresher = started(&fake, pace());
+        refresher
+            .current(&pace(), &fake)
+            .await
+            .expect("the first view");
+        fake.marker.store(2, Ordering::SeqCst);
+        until("the refresh started", || fake.builds() == 2).await;
+
+        let brief = Pace {
+            wait: Duration::from_millis(50),
+            ..pace()
+        };
+        for withdrawal in 3..6 {
+            fake.marker.store(withdrawal, Ordering::SeqCst);
+            fake.withdrawn_below.store(withdrawal, Ordering::SeqCst);
+            assert_eq!(
+                refresher
+                    .current(&brief, &fake)
+                    .await
+                    .expect_err("withdrawn"),
+                Reason::Building
+            );
+        }
+        assert_eq!(fake.builds(), 2, "the running build goes on");
+        fake.gate.add_permits(10);
+        let (view, _) = refresher.current(&pace(), &fake).await.expect("a view");
+        assert_eq!(*view, 5);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(fake.builds(), 3, "one rebuild for all three");
+    }
+
+    /// @verify=DFRESH.16 — rows are withdrawn all the time. The second overtaken build in a row
+    /// counts as a failure, so the third waits for the pause.
+    #[tokio::test]
+    async fn builds_that_are_always_overtaken_pause() {
+        let fake = Fake::new(10);
+        fake.withdrawn_below.store(i64::MAX, Ordering::SeqCst);
+        let slow = Pace {
+            retry_after: Duration::from_secs(600),
+            ..pace()
+        };
+        let refresher = started(&fake, slow);
+        until("two builds were overtaken", || {
+            matches!(
+                refresher.slot.borrow().look(&slow),
+                Look::Refuse(Reason::Building)
+            )
+        })
+        .await;
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(fake.builds(), 2);
     }
 
     /// @verify=DVIEW.6

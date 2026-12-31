@@ -1080,7 +1080,7 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
             .await
             .expect(change);
         assert_eq!(changed.rows_affected(), 1, "{change}");
-        let withdrawn = withdrawn_tx(&mut tx, tenant, &rows, None)
+        let withdrawn = withdrawn_tx(&mut tx, tenant, &rows)
             .await
             .expect("the check");
         tx.rollback().await.expect("rollback");
@@ -1196,50 +1196,157 @@ async fn an_event_that_commits_late_moves_the_marker() {
     assert_ne!(after, before, "and the marker still moved");
 }
 
-/// @verify=DVIEW.10 — a client that accepts gzip gets the same bytes compressed, and the ETag
+/// @verify=DVIEW.10 — a built file is not compressed, may be kept by the browser alone, and its ETag
 /// revalidates after a proxy weakened it.
 #[tokio::test(flavor = "multi_thread")]
-async fn the_large_files_are_compressed_and_revalidate() {
-    use std::io::Read as _;
-
+async fn the_large_files_revalidate() {
     let pg = support::Pg::fresh().await;
     support::seed(&pg, "public", "alice", "Alice").await;
     let running =
         support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
-    let url = format!("{}/design/data/snapshot.js", running.base());
-    let read = |name: &'static str, value: String| {
-        reqwest::Client::new()
-            .get(&url)
-            .header("accept-encoding", "br, gzip")
-            .header(name, value)
-            .send()
-    };
-
-    let compressed = read("accept", "*/*".to_owned()).await.expect("the file");
-    assert_eq!(compressed.status(), 200);
-    assert_eq!(compressed.headers()["content-encoding"], "gzip");
-    assert_eq!(compressed.headers()["vary"], "accept-encoding");
-    // A proxy that adds a `max-age` to a script does not undo `no-cache`.
-    assert_eq!(compressed.headers()["cache-control"], "private, no-cache");
-    let etag = compressed.headers()["etag"]
+    let first = get(&running, SNAPSHOT).await;
+    assert_eq!(first.status(), 200);
+    assert_eq!(first.headers()["cache-control"], "private, no-cache");
+    let etag = first.headers()["etag"]
         .to_str()
         .expect("the ETag")
         .to_owned();
-    let bytes = compressed.bytes().await.expect("the bytes");
-    let mut text = String::new();
-    flate2::read::GzDecoder::new(bytes.as_ref())
-        .read_to_string(&mut text)
-        .expect("gzip");
-    let plain = get(&running, "/design/data/snapshot.js").await;
-    assert!(plain.headers().get("content-encoding").is_none());
-    assert_ne!(plain.headers()["etag"], etag.as_str(), "one ETag each");
-    assert_eq!(plain.text().await.expect("the plain file"), text);
-
-    let again = read("if-none-match", format!("W/{etag}"))
-        .await
-        .expect("revalidate");
+    let again = get_known(&running, &format!("W/{etag}")).await;
     assert_eq!(again.status(), 304);
     assert_eq!(again.headers()["etag"], etag.as_str());
+}
+
+/// Read the snapshot as a browser that kept the copy with `etag`.
+async fn get_known(running: &support::Running, etag: &str) -> reqwest::Response {
+    reqwest::Client::new()
+        .get(format!("{}{SNAPSHOT}", running.base()))
+        .header("if-none-match", etag)
+        .send()
+        .await
+        .expect("the request")
+}
+
+/// @verify=DFRESH.14 — after a withdrawal the ETag of the old view and a HEAD request are refused
+/// like any other request. After the rebuild the old ETag gets the new file.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_old_etag_and_a_head_request_follow_a_withdrawal() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let id = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Made up",
+        "# Made up",
+        true,
+    )
+    .await;
+    let first = get(&running, SNAPSHOT).await;
+    assert_eq!(first.status(), 200);
+    let etag = first.headers()["etag"]
+        .to_str()
+        .expect("the ETag")
+        .to_owned();
+
+    sqlx::query("ALTER TABLE procedure RENAME TO procedure_hidden")
+        .execute(&pg.super_pool)
+        .await
+        .expect("every build fails from here");
+    let (status, unpublished) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": id, "publish": false}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{unpublished}");
+    assert_eq!(get_known(&running, &etag).await.status(), 503);
+    let head = reqwest::Client::new()
+        .head(format!("{}{SNAPSHOT}", running.base()))
+        .send()
+        .await
+        .expect("the request");
+    assert_eq!(head.status(), 503);
+    assert_eq!(head.headers()["cache-control"], "no-store");
+    assert!(head.headers().get("etag").is_none());
+
+    sqlx::query("ALTER TABLE procedure_hidden RENAME TO procedure")
+        .execute(&pg.super_pool)
+        .await
+        .expect("builds succeed again");
+    for _ in 0..60 {
+        let next = get_known(&running, &etag).await;
+        if next.status() != 503 {
+            assert_eq!(next.status(), 200);
+            assert_ne!(next.headers()["etag"], etag.as_str());
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    }
+    panic!("no view after the rebuild");
+}
+
+/// @verify=DFRESH.18 — the database ends a read that takes too long. The read-only transaction is
+/// scoped to its tenant, and the pool stays usable.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_database_ends_a_read_that_hangs() {
+    let pg = support::Pg::fresh().await;
+    let tenant = support::seed(&pg, "public", "alice", "Alice").await.tenant;
+    let limit = std::time::Duration::from_millis(500);
+    let mut tx = conveyor_store::begin_scoped_read_only_for(&pg.super_pool, tenant, limit)
+        .await
+        .expect("begin");
+    let (scope, read_only): (String, String) = sqlx::query_as(
+        "SELECT current_setting('app.current_tenant'), current_setting('transaction_read_only')",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the scope");
+    assert_eq!((scope, read_only), (tenant.to_string(), "on".to_owned()));
+    let asked = std::time::Instant::now();
+    sqlx::query("SELECT pg_sleep(30)")
+        .execute(&mut *tx)
+        .await
+        .expect_err("the database ends it");
+    assert!(asked.elapsed() < std::time::Duration::from_secs(10));
+    drop(tx);
+    let one: i32 = sqlx::query_scalar("SELECT 1")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("another connection");
+    assert_eq!(one, 1);
+}
+
+/// @verify=DFRESH.17 — while there is no view, an output page answers with a page that asks again by
+/// itself. The page needs no script, and nothing may keep it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_without_a_view_asks_the_reader_to_wait() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let lock = hold_builds(&pg).await;
+    let page = format!("/design/docs/output-{}.html", Uuid::nil());
+    let response = get(&running, &page).await;
+    assert_eq!(response.status(), 503);
+    assert_eq!(response.headers()["retry-after"], "60");
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    assert_eq!(
+        response.headers()["content-type"],
+        "text/html; charset=utf-8"
+    );
+    assert!(response.headers().get("etag").is_none());
+    let text = response.text().await.expect("the page");
+    assert!(text.contains("This page is being refreshed, try again in a minute"));
+    assert!(text.contains(r#"<meta http-equiv="refresh" content="60">"#));
+    assert!(!text.contains("<script"));
+    lock.rollback().await.expect("release");
 }
 
 /// One read of a built file by a visitor who leaves after `patience`.
@@ -1434,113 +1541,6 @@ async fn an_unpublished_document_leaves_while_every_build_fails() {
         let text = closed.text().await.expect("the refusal");
         assert!(!text.contains("Soon withdrawn"));
     }
-}
-
-/// A made-up rule: a card is described unless its `meta` has the key `held_back`.
-fn unless_held_back(
-    conn: &mut sqlx::PgConnection,
-    tenant: conveyor_domain::TenantId,
-) -> conveyor_store::public_rows::DescribedCards<'_> {
-    Box::pin(async move {
-        let cards: Vec<Uuid> = sqlx::query_scalar(
-            "SELECT id FROM card WHERE tenant_id = $1 AND NOT meta ? 'held_back'",
-        )
-        .bind(tenant.as_uuid())
-        .fetch_all(conn)
-        .await?;
-        Ok(cards.into_iter().collect())
-    })
-}
-
-/// @verify=DFRESH.11 — a rule for card text withholds one card. The combined file that shows its
-/// text is refused from the next request, also after a rebuild that does not apply the rule.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_withheld_card_text_leaves_the_combined_file() {
-    let pg = support::Pg::fresh().await;
-    let owner = support::seed(&pg, "public", "alice", "Alice")
-        .await
-        .tenant
-        .as_uuid();
-    let insert = async |sql: &'static str, parent: Uuid| -> Uuid {
-        let id: Uuid = sqlx::query_scalar(sql)
-            .bind(owner)
-            .bind(parent)
-            .fetch_one(&pg.super_pool)
-            .await
-            .expect(sql);
-        id
-    };
-    let project = insert(
-        "INSERT INTO project (id, tenant_id, key, name, status)
-         VALUES ($2, $1, 'SHOWN', 'Shown', 'active') RETURNING id",
-        Uuid::from_u128(1),
-    )
-    .await;
-    let board = insert(
-        "INSERT INTO board (tenant_id, project_id, name) VALUES ($1, $2, 'b') RETURNING id",
-        project,
-    )
-    .await;
-    let list = insert(
-        "INSERT INTO list (tenant_id, board_id, name, position, kind)
-         VALUES ($1, $2, 'l', 0, 'active') RETURNING id",
-        board,
-    )
-    .await;
-    sqlx::query(
-        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
-         ON CONFLICT (tenant_id, code) DO NOTHING",
-    )
-    .bind(owner)
-    .execute(&pg.super_pool)
-    .await
-    .expect("card type");
-    let card = insert(
-        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
-         SELECT $1, l.board_id, l.id, t.id, 'A made-up card text', 0
-           FROM list l JOIN card_type t ON t.tenant_id = l.tenant_id AND t.code = 'delivery'
-          WHERE l.tenant_id = $1 AND l.id = $2
-         RETURNING id",
-        list,
-    )
-    .await;
-    let mut state =
-        conveyor_api::state::AppState::connect(config_with_public_tenant(&pg, "public"))
-            .await
-            .expect("the state");
-    state.design = std::sync::Arc::new(conveyor_api::design::DesignCache::with_card_text_rule(
-        Some(unless_held_back),
-    ));
-    let running = support::Running::start_with_state(state).await;
-    let shown = get(&running, SNAPSHOT).await;
-    assert_eq!(shown.status(), 200);
-    assert!(
-        shown
-            .text()
-            .await
-            .expect("the file")
-            .contains("A made-up card text")
-    );
-
-    sqlx::query("UPDATE card SET meta = meta || '{\"held_back\": true}' WHERE id = $1")
-        .bind(card)
-        .execute(&pg.super_pool)
-        .await
-        .expect("hold the card back");
-    // The rebuild succeeds here, but the snapshot does not know the made-up rule. Its view shows
-    // the text and is therefore not served either.
-    for patience in [AT_ONCE, A_BUILD] {
-        match visit(&running, SNAPSHOT, patience).await {
-            Ok(answer) => assert_eq!(answer.status(), 503),
-            Err(error) => assert!(error.is_timeout(), "{error}"),
-        }
-    }
-    sqlx::query("UPDATE card SET meta = meta - 'held_back' WHERE id = $1")
-        .bind(card)
-        .execute(&pg.super_pool)
-        .await
-        .expect("release the card");
-    assert_eq!(get(&running, SNAPSHOT).await.status(), 200);
 }
 
 /// @verify=DFRESH.8 — the server starts the refresh before it listens. Without any visitor the
