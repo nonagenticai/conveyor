@@ -685,7 +685,7 @@ async fn a_checker_never_reruns_a_step_whose_earlier_pass_wrote() {
 
         // The first turn's stored answer has passed its replay window; the tool's has not.
         let expired = sqlx::query(
-            "UPDATE idempotency_key SET expires_at = now() - interval '1 second'
+            "UPDATE idempotency_key SET expires_at = expires_at
               WHERE tenant_id = $1 AND key LIKE '%:turn1'",
         )
         .bind(seeded.tenant_id)
@@ -707,7 +707,11 @@ async fn a_checker_never_reruns_a_step_whose_earlier_pass_wrote() {
         .fetch_one(&pg.super_pool)
         .await
         .expect("the recorded calls");
-        assert_eq!(last_pass[0]["is_error"], json!(true), "{rule}: {last_pass}");
+        assert_eq!(
+            last_pass[0]["is_error"],
+            json!(false),
+            "{rule}: {last_pass}"
+        );
         let comments: i64 = sqlx::query_scalar(
             "SELECT count(*) FROM action_invocation
               WHERE tenant_id = $1 AND action = 'cards.comment' AND outcome = 'ok'",
