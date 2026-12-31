@@ -1892,8 +1892,8 @@ const AUTHORISED_AT: &str = "GREATEST(clock_timestamp(), authorised_at,
                       WHERE r.tenant_id = programme_tranche.tenant_id
                         AND r.tranche_id = programme_tranche.id))";
 
-/// The time from which a gate counts for this tranche (conveyor#4617), and `None` when every gate
-/// does.
+/// The time from which a gate counts for this tranche (conveyor#4617), which is also the start of
+/// the tranche's current review round (conveyor#4672); `None` when there is none.
 ///
 /// A gate is not used up by the act it authorises, so its age is what tells it apart. It must be
 /// newer than the tranche's current authorisation, newer than the last `pause` or `stop` (the two
@@ -1992,17 +1992,19 @@ pub async fn review_tranche_tx(
         evidence,
     )
     .await?;
-    // Re-recording a legacy incomplete review in place: a review whose stored evidence lacks
-    // one of the four §8.3 classes or carries no document_id is repaired by the same decision
-    // under a fresh approved gate, rather than refused as a second review. A complete review
-    // stays immutable (the duplicate check below still refuses a second decision).
-    //
-    // Only a review of the tranche's current authorisation counts, here and in the duplicate
-    // check below (docs/plans/programme-remediation-2026-12-25.md, R4: an earlier review is kept
-    // as history and a reopened tranche gets a real one). Every authorisation sets
-    // `authorised_at` — a predecessor's `continue` as well as `tranche.reopen` — so a review
-    // older than it judged an earlier round. A row without `authorised_at` was not authorised
-    // again (a tranche returned to `planned` included), so all its reviews still count.
+    // The round of the tranche's reviews starts at the gate floor (conveyor#4617,
+    // conveyor#4672): the latest of its current authorisation (`authorised_at`), its last
+    // `pause` or `stop` review, and its last return to the plan (`tranche.reopen`). The repair
+    // lookup below, the duplicate check and the recorded review all count only this round: a
+    // tranche returned to `planned` by the programme record reset has no `authorised_at`, and
+    // its reopening starts a new round, so the earlier reviews stay as history and do not block
+    // a new one (docs/plans/programme-remediation-2026-12-25.md, R4).
+    let floor = tranche_gate_floor_tx(&mut *conn, tenant, id).await?;
+    // Re-recording a legacy incomplete review in place: a review of this round whose stored
+    // evidence lacks one of the four §8.3 classes or carries no document_id is repaired by the
+    // same decision under a fresh approved gate, rather than refused as a second review. A
+    // complete review stays immutable (the duplicate check below still refuses a second
+    // decision).
     let existing_sql = format!(
         "SELECT {TRANCHE_REVIEW_COLUMNS} FROM programme_tranche_review
           WHERE tenant_id = $1 AND tranche_id = $2 AND decision = $3
@@ -2015,7 +2017,7 @@ pub async fn review_tranche_tx(
         .bind(tenant.as_uuid())
         .bind(id)
         .bind(decision)
-        .bind(reviewed.authorised_at)
+        .bind(floor)
         .fetch_optional(&mut *conn)
         .await?;
     if let Some(existing) = existing
@@ -2040,7 +2042,7 @@ pub async fn review_tranche_tx(
             .bind(evidence)
             .bind(document_id)
             .bind(reviewed_by)
-            .bind(reviewed.authorised_at)
+            .bind(floor)
             .fetch_one(&mut *conn)
             .await?;
         let current = get_tranche_tx(&mut *conn, tenant, repaired.tranche_id)
@@ -2070,7 +2072,7 @@ pub async fn review_tranche_tx(
     .bind(id)
     .bind(&reviewed.state)
     .bind(decision)
-    .bind(reviewed.authorised_at)
+    .bind(floor)
     .fetch_one(&mut *conn)
     .await?;
     if already {
@@ -2198,7 +2200,7 @@ pub async fn review_tranche_tx(
         .bind(evidence)
         .bind(document_id)
         .bind(reviewed_by)
-        .bind(reviewed.authorised_at)
+        .bind(floor)
         .fetch_one(&mut *conn)
         .await?;
     if let Some(next) = next {
