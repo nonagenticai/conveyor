@@ -1037,7 +1037,8 @@ async fn a_closure_decision_is_tied_to_the_closure_review_revision() {
     // An edit after the approval changes the document's revision/content hash: the close refuses.
     // A second fixture has its own tenant database (delegation_ref creates the P0 project once).
     let (edit_pg, edit_running, edit_seeded) = fixture().await;
-    let edited = closable_project(&edit_pg, &edit_running, &edit_seeded).await;
+    let (edited, delegation) =
+        closable_project_with_delegation(&edit_pg, &edit_running, &edit_seeded).await;
     let edited_gate = closure_gate(&edit_pg, &edited).await;
     let (document_id, version): (Uuid, i64) = sqlx::query_as(
         "SELECT id, version FROM document
@@ -1079,6 +1080,61 @@ async fn a_closure_decision_is_tied_to_the_closure_review_revision() {
         before,
         "the stored decision stays as it was"
     );
+
+    // The refusal has a way forward: a new closure is requested, a person decides it on the
+    // review as it is now, and the project closes. A decision that still holds is not replaced.
+    let next = close_request(&edit_running, &edited, &delegation).await;
+    assert_ne!(next, edited_gate.to_string());
+    approve(&edit_running, &next).await;
+    let (status, body) = edit_running
+        .invoke(
+            "projects.close_request",
+            TOKEN,
+            json!({"id": edited, "closure": "Again.", "delegation_ref": delegation,
+                   "evidence": {"manifest": "acceptance/programme/T.toml"}}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_already_requested", "{body}");
+    let approval = close_approval(&edit_pg, &edit_running, &edit_seeded, &edited).await;
+    let (status, body) = close_with(&edit_running, &edited, approval).await;
+    assert_eq!(status, 200, "the new decision closes: {body}");
+    assert_eq!(decision_rows(&edit_pg, edited_gate).await, before);
+}
+
+/// A review outcome is stored with the kind of the account that recorded it: a registered
+/// agent-operated account is an agent although its row says human, and a person is a person.
+/// @verify=PERSON.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_review_outcome_records_the_registered_kind_of_its_decider() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent_login) = agent_operated_approver(&pg, &seeded).await;
+    for (login, kind) in [(agent_login, "agent"), (support::REVIEWER, "human")] {
+        for (action, input, outcome) in [
+            (
+                "review.waive",
+                json!({"gate": "blog.review", "waived_rule": "C1", "reason": "read"}),
+                "approved",
+            ),
+            (
+                "review.reject",
+                json!({"gate": "blog.review", "checklist_row": "C1", "reason": "read"}),
+                "rejected",
+            ),
+        ] {
+            let (status, body) = running.invoke(action, login, input, None, None, None).await;
+            assert!(matches!(status, 200 | 201), "{action} by {login}: {body}");
+            let approval: Uuid = text(output(&body), "approval_id").parse().expect("a uuid");
+            assert_eq!(
+                gate_state(&pg, approval).await,
+                (outcome.to_owned(), vec![kind.to_owned()]),
+                "{action} by {login}"
+            );
+        }
+    }
 }
 
 /// A decision through the registered agent-operated account is stored as the agent it is, never

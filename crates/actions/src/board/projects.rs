@@ -1477,7 +1477,8 @@ async fn projects_close_request(
         // rule/agent act is the pre-#1460 deadlock: `projects.close` refuses
         // `closure_human_decision_required`, and the decision writer refuses a non-pending
         // gate, so a superseding request is the one recovery path (#1830). An approved gate
-        // decided before the current scope baseline is the same dead end (#4608). A rejected,
+        // decided before the current scope baseline is the same dead end (#4608), and so is one
+        // whose closure review changed after the decision (`closure_document_stale`). A rejected,
         // expired or voided gate cannot be decided again either, so the closure is requested
         // anew; that gate and its decisions stay as they are.
         let human = store::approval::approved_for_closure_tx(&mut *tx, ctx.tenant, gate_id)
@@ -1487,9 +1488,12 @@ async fn projects_close_request(
                 ActionError::internal()
             })?;
         let stale = status == "approved"
-            && crate::programme::stale_close_approval(&mut *tx, ctx.tenant, &project, gate_id)
+            && (crate::programme::stale_close_approval(&mut *tx, ctx.tenant, &project, gate_id)
                 .await?
-                .is_some();
+                .is_some()
+                || crate::programme::stale_closure_document_tx(&mut *tx, ctx.tenant, gate_id)
+                    .await?
+                    .is_some());
         let stands = match status.as_str() {
             "rejected" | "expired" | "voided" => false,
             "approved" => human && !stale,

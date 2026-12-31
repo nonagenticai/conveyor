@@ -124,8 +124,8 @@ pub enum ApprovalStoreError {
         gate: String,
     },
     /// A closure gate was written outside the closure request. `projects.close_request` opens the
-    /// project's `closure` gate with the closure asset it authorises, and `approvals.decide`
-    /// records the decision; no other writer opens or records one.
+    /// project's `closure` gate with the closure asset it authorises, and a decision on it goes
+    /// through `record_decision_tx`; no other writer opens one or stores one already decided.
     #[error(
         "gate {gate:?} decides a closure: projects.close_request opens a project's closure gate \
          with its closure asset, and approvals.decide records the decision"

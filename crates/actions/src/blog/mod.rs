@@ -4628,12 +4628,13 @@ async fn blog_review_certify(
         };
         let run_id = input.writer_run.trim().parse::<Uuid>().ok();
         let decided_by = resolve_review_decider_tx(tx, ctx.tenant, run_id, ctx.actor_id).await?;
+        let decided_by_kind = review_decision_kind_tx(tx, &ctx, decided_by).await?;
         let _ = record_rejection_tx(
             tx,
             ctx.tenant,
             ctx.action,
             decided_by,
-            review_decision_kind(&ctx.actor_kind),
+            decided_by_kind,
             &ReviewRejectIn {
                 gate: "blog.review".to_owned(),
                 run_id,
@@ -6395,12 +6396,30 @@ fn blog_store_error(
     }
 }
 
-fn review_decision_kind(actor_kind: &str) -> &'static str {
-    match actor_kind {
-        "user" => "human",
-        "agent" => "agent",
-        _ => "rule",
-    }
+/// The kind a review outcome attributed to `decided_by` is stored with: the caller's kind by the
+/// one rule every approval follows (`decider_kind_tx`), and `human` only when the account the
+/// outcome is attributed to is a person too. A machine that is not an agent is a `rule` here.
+async fn review_decision_kind_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    decided_by: Uuid,
+) -> Result<&'static str, ActionError> {
+    use conveyor_domain::DeciderKind;
+    Ok(
+        match crate::control::approvals::decider_kind_tx(&mut *tx, ctx).await? {
+            DeciderKind::Human => {
+                let person = conveyor_store::approval::account_is_person_tx(&mut *tx, decided_by)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, action = ctx.action, "read the decider's account");
+                        ActionError::internal()
+                    })?;
+                if person { "human" } else { "rule" }
+            }
+            DeciderKind::Agent => "agent",
+            _ => "rule",
+        },
+    )
 }
 
 /// `blog.metrics` — the blog programme's five measures, composed from the ledgers.
@@ -6675,12 +6694,13 @@ async fn review_reject(
     ctx: HandlerCtx,
     input: ReviewRejectIn,
 ) -> Result<ReviewRejectOut, ActionError> {
+    let decided_by_kind = review_decision_kind_tx(tx, &ctx, ctx.actor_id).await?;
     record_rejection_tx(
         tx,
         ctx.tenant,
         ctx.action,
         ctx.actor_id,
-        review_decision_kind(&ctx.actor_kind),
+        decided_by_kind,
         &input,
     )
     .await
@@ -6879,6 +6899,7 @@ async fn review_waive(
         "reason": &input.reason,
         "expires_at": input.expires_at,
     });
+    let decided_by_kind = review_decision_kind_tx(tx, &ctx, ctx.actor_id).await?;
     let approval = conveyor_store::approval::record_review_outcome_tx(
         &mut *tx,
         ctx.tenant,
@@ -6890,7 +6911,7 @@ async fn review_waive(
             status: "approved",
             meta,
             decided_by: ctx.actor_id,
-            decided_by_kind: review_decision_kind(&ctx.actor_kind),
+            decided_by_kind,
             note: input.reason.as_str(),
         },
     )

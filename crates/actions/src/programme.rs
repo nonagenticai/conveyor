@@ -980,15 +980,32 @@ pub(crate) async fn assert_project_can_close(
 
 /// Refuse a close whose closure decision was taken against another revision or content_hash of
 /// the closure-review document than the document carries now.
-///
-/// The decision records the closure-review document id, revision (`version`) and `content_hash`
-/// it saw in `via.closure_document`. An edit after the approval changes the row's version and
-/// content_hash, so the old decision no longer describes what is being closed.
 async fn assert_closure_decision_document_current_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
     gate_id: Uuid,
 ) -> Result<(), ActionError> {
+    match stale_closure_document_tx(&mut *tx, tenant, gate_id).await? {
+        Some(detail) => Err(ActionError::new(409, "closure_document_stale", detail)),
+        None => Ok(()),
+    }
+}
+
+/// Why the closure decisions of this gate no longer describe the closure-review document they
+/// relied on, or `None` while they do. `projects.close` refuses on it and
+/// `projects.close_request` opens a new gate on it, so the refusal always has a way forward.
+///
+/// The decision records the closure-review document id, revision (`version`) and `content_hash`
+/// it saw in `via.closure_document`. An edit after the approval changes the row's version and
+/// content_hash, so the old decision no longer describes what is being closed.
+///
+/// `approvals.decide` records the document it saw when the project has a published one. A decision
+/// from another writer carries none, and only a decision that names a document is judged here.
+pub(crate) async fn stale_closure_document_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    gate_id: Uuid,
+) -> Result<Option<String>, ActionError> {
     let decisions = approval_store::list_decisions_for_approvals_tx(&mut *tx, tenant, &[gate_id])
         .await
         .map_err(|error| {
@@ -1006,17 +1023,17 @@ async fn assert_closure_decision_document_current_tx(
         else {
             continue;
         };
-        let id = reference
+        let Some(id) = reference
             .get("id")
             .and_then(Value::as_str)
             .and_then(|raw| raw.parse::<Uuid>().ok())
-            .ok_or_else(|| {
-                ActionError::new(
-                    409,
-                    "closure_document_stale",
-                    "the closure decision names no readable closure-review document",
-                )
-            })?;
+        else {
+            return Ok(Some(
+                "the closure decision names no readable closure-review document; request a new \
+                 closure decision"
+                    .to_owned(),
+            ));
+        };
         let revision = reference.get("revision").and_then(Value::as_i64);
         let content_hash = reference.get("content_hash").and_then(Value::as_str);
         let published_at = reference.get("published_at").and_then(Value::as_str);
@@ -1028,38 +1045,30 @@ async fn assert_closure_decision_document_current_tx(
                 ActionError::internal()
             })?;
         let Some(current) = current else {
-            return Err(ActionError::new(
-                409,
-                "closure_document_stale",
-                format!(
-                    "the closure-review document {id} the closure decision relied on no longer exists"
-                ),
-            ));
+            return Ok(Some(format!(
+                "the closure-review document {id} the closure decision relied on no longer \
+                 exists; request a new closure decision"
+            )));
         };
         let current_published_at = current.published_at.map(|at| at.to_rfc3339());
         let current_updated_at = current.updated_at.to_rfc3339();
         let current_revision = i64::try_from(current.version.get()).unwrap_or(i64::MAX);
+        // A document without a content hash is recorded with an empty one.
         if current.status != "active"
             || current.published_at.is_none()
             || Some(current_revision) != revision
-            || current.content_hash.as_deref() != content_hash
+            || current.content_hash.as_deref().unwrap_or_default()
+                != content_hash.unwrap_or_default()
             || current_published_at.as_deref() != published_at
             || Some(current_updated_at.as_str()) != updated_at
         {
-            return Err(ActionError::new(
-                409,
-                "closure_document_stale",
-                format!(
-                    "the closure-review document {id} changed after the closure decision: it was revision {revision:?} / content_hash {content_hash:?} / published_at {published_at:?} / updated_at {updated_at:?}, now revision {current_revision} / content_hash {:?} / published_at {:?} / updated_at {current_updated_at:?}; request a new closure decision",
-                    current.content_hash, current_published_at
-                ),
-            ));
+            return Ok(Some(format!(
+                "the closure-review document {id} changed after the closure decision: it was revision {revision:?} / content_hash {content_hash:?} / published_at {published_at:?} / updated_at {updated_at:?}, now revision {current_revision} / content_hash {:?} / published_at {:?} / updated_at {current_updated_at:?}; request a new closure decision",
+                current.content_hash, current_published_at
+            )));
         }
     }
-    // The approvals.decide path always records the closure-review document it saw; a decision
-    // written directly (a legacy row or a test fixture) carries none and predates the tie, so
-    // only a decision that names a document is judged against the document's current state.
-    Ok(())
+    Ok(None)
 }
 
 /// The embedded output standard. `include_str!` fails the build if the file moves.
