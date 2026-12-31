@@ -1991,6 +1991,8 @@ mod tests {
             "get_file_contents",
             "issue_read",
             "actions_get",
+            "issue_write",
+            "actions_run_trigger",
             "create_issue",
             "add_issue_comment",
             "create_branch",
@@ -1998,6 +2000,110 @@ mod tests {
             "list_commits",
         ] {
             assert_eq!(in_tool(server, tool, &arguments), vec![], "{tool}");
+        }
+    }
+
+    /// @verify=PROTMERGE.18 — a name with several steps merges when one of them does.
+    #[test]
+    fn a_later_step_that_merges_is_recognised() {
+        let plain = json!({"owner": "acme", "repo": "site", "number": 7});
+        for tool in [
+            "create_pull_request_and_merge",
+            "approve_pull_request_and_merge",
+            "create_merge_request_then_merge",
+            "createPullRequestAndEnqueue",
+            "merge_pull_request_with_comment",
+            "merge_pull_request_with_message",
+        ] {
+            assert_eq!(
+                in_tool("", tool, &plain),
+                vec![unpinned(tool.to_owned(), Some("acme/site".to_owned()))],
+                "{tool}"
+            );
+        }
+        for tool in [
+            "create_merge_request",
+            "create_merge_request_with_comment",
+            "get_pull_request_and_merge_status",
+            "merge_status_of_pull_request",
+            "update_pull_request_branch",
+            "list_pull_requests_or_merge_requests",
+        ] {
+            assert_eq!(in_tool("", tool, &plain), vec![], "{tool}");
+        }
+    }
+
+    /// @verify=PROTMERGE.12 — what a file says is not a request, whatever its text is called.
+    #[test]
+    fn the_text_of_a_file_is_not_a_request() {
+        let document = "mutation { mergePullRequest(input: {}) { clientMutationId } }";
+        let fixture = r#"{"op": "pulls_merge", "repo": "a/b", "pull_number": 7}"#;
+        for text in [document, fixture] {
+            for name in ["text", "content"] {
+                let mut edit = json!({"op": "write", "path": "tests/case.json"});
+                edit[name] = json!(text);
+                let mut file = json!({"path": "src/merge.graphql"});
+                file[name] = json!(text);
+                for body in [
+                    json!({"workspace_id": "w", "ops": [edit]}),
+                    json!({"kind": "test", "source": {"files": [file]}}),
+                ] {
+                    let found = request("POST", "https://coding.test/api/jobs", body.clone());
+                    assert_eq!(found, vec![], "{body}");
+                    assert_eq!(in_tool("", "run", &body), vec![], "{body}");
+                }
+            }
+            // The same text sent to an address is a request.
+            for body in [
+                json!({"url": "https://api.github.com/graphql", "text": text}),
+                json!({"path": "/graphql", "text": text}),
+                json!({"text": text}),
+            ] {
+                assert_eq!(in_tool("", "run", &body).len(), 1, "{body}");
+            }
+        }
+        // A question about a mutation is not one.
+        let question = json!({"query": "where is mutation { mergePullRequest } used?"});
+        assert_eq!(in_tool("", "code_search", &question), vec![]);
+    }
+
+    /// @verify=PROTMERGE.25 — a request inside a request is judged by its own body.
+    #[test]
+    fn a_nested_request_is_judged_by_its_own_body() {
+        let route = "/repos/acme/site/contents/migrations/1.sql";
+        let wrote = |branches: &[&str]| Kind::Branch {
+            branches: branches.iter().map(|&branch| branch.to_owned()).collect(),
+            paths: Some(vec!["migrations/1.sql".to_owned()]),
+        };
+        let lane = json!({"branch": "lane", "content": "eA=="});
+        for (member, body, kind) in [
+            ("body", lane.clone(), wrote(&["lane"])),
+            ("json", lane.clone(), wrote(&["lane"])),
+            ("data", json!(lane.to_string()), wrote(&["lane"])),
+            ("body", json!({"content": "eA=="}), wrote(&[])),
+            ("body", json!("branch: lane"), wrote(&[])),
+        ] {
+            let mut call = json!({"method": "PUT", "path": route});
+            call[member] = body;
+            let found = in_tool("", "http", &call);
+            assert_eq!(found.len(), 1, "{call}: {found:?}");
+            assert_eq!(found[0].kind, kind, "{call}");
+        }
+        // Two bodies are both read.
+        let two = json!({"method": "PUT", "path": route, "body": lane, "json": {"branch": "main"}});
+        let kinds: Vec<_> = in_tool("", "http", &two)
+            .into_iter()
+            .map(|found| found.kind)
+            .collect();
+        assert_eq!(kinds, vec![wrote(&["lane"]), wrote(&["main"])]);
+
+        for path in ["/repos/acme/site", "/repositories/9"] {
+            let call = json!({"method": "PATCH", "path": path, "body": {"default_branch": "lane"}});
+            let found = in_tool("", "http", &call);
+            assert_eq!(found.len(), 1, "{call}: {found:?}");
+            assert_eq!(found[0].kind, Kind::Unpinned, "{call}");
+            let call = json!({"method": "PATCH", "path": path, "body": {"homepage": "x"}});
+            assert_eq!(in_tool("", "http", &call), vec![], "{call}");
         }
     }
 
