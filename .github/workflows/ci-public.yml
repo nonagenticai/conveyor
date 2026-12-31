@@ -3397,6 +3397,7 @@ jobs:
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_ID: ${{ github.run_id }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
           BRANCH_MODEL_RESULT: ${{ needs.branch-model.result }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
@@ -3408,9 +3409,23 @@ jobs:
           if [ "${EVENT_ACTION:-}" = "edited" ]; then
             mode=edited
           fi
-          python3 -I scripts/ci/pr_checks_verdict.py --mode "$mode" --repo "$REPO" \
+          python3 -I scripts/ci/pr_checks_verdict.py --mode "$mode" --repo "$REPO" --pr "$PR_NUMBER" \
             --sha "$HEAD_SHA" --run-id "$RUN_ID" --contract-result "$PR_CONTRACT_RESULT" \
             --head-ref "$HEAD_REF" --base-ref "$BASE_REF" --branch-model-result "$BRANCH_MODEL_RESULT" --wait 150
+
+      - name: every PR in this merge group still holds its verdict
+        # #4626: the text of a PR can change after it was enqueued, and no job of a merge group reads it.
+        # Only a pr-contract that ended in success counts, and only the scenarios that were tested.
+        if: ${{ github.event_name == 'merge_group' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          QUEUE_REF: ${{ github.event.merge_group.head_ref }}
+          QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/ci/pr_checks_verdict.py --mode queue --repo "$REPO" --ref "$QUEUE_REF" --head "$QUEUE_HEAD" \
+            | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
       # #17 P4: the queue wait and the wall clock are READ from this run's own record — the
       # created_at and the first job start, never `run_started_at`, which equals created_at on

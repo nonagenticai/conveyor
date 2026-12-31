@@ -8,6 +8,7 @@
 @verify=PRROUTE.3 an urgent fix needs a stated reason that a closed issue records
 @verify=PRROUTE.4 fix/ is for an outside contributor's fork, never for a bot or a session
 @verify=PRROUTE.5 no name alone exempts a head from the rules
+@verify=PRROUTE.6 an urgent fix shows its undo and a reviewer at the exact head
 """
 
 import json
@@ -32,6 +33,16 @@ OWNER = {"login": "georgiedekker", "type": "User"}
 SESSION = {"login": "nonagenticai-claude[bot]", "type": "Bot"}
 GUEST = {"login": "guest", "type": "User"}
 WHY = "Urgent-fix: the login page answers 500 for every tenant"
+LINK = f"https://github.com/{REPO}/pull/50#issuecomment-900"
+UNDO = "## Undo\n\nRevert the merge commit; no data changes.\n"
+FULL = f"Closes #12\n{WHY}\nUrgent-review: {SHA} {LINK}\n\n{UNDO}"
+
+
+def review(login="reviewer", text=f"Urgent-review: agreed {SHA}", **change):
+    """What GitHub says about the comment the PR points to."""
+    return {"url": LINK, "number": 50, "login": login, "text": text, "state": None, "commit": None, "insider": True, **change}
+
+
 # The same script, with the clock of the runner set. The clock is not a flag or a variable of the
 # script: a job could then be told another time.
 AT = """import sys; sys.path.insert(0, "scripts/ci")
@@ -64,10 +75,10 @@ def pull(n=50, head="issue/12-x", body="Closes #12", user=OWNER, source=REPO, ba
             "head": {"ref": head, "sha": SHA, "repo": source and {"full_name": source}}}
 
 
-def admit(issues=None, permission=None, now=AFTER, **kwargs):
+def admit(issues=None, permission=None, now=AFTER, agreed=None, **kwargs):
     facts = {"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": [], "closing_elsewhere": [], "commits": [],
              "closing_issues": [issue()] if issues is None else issues,
-             "author_permission": permission, "pull_request": pull(**kwargs)}
+             "author_permission": permission, "urgent_review": agreed, "pull_request": pull(**kwargs)}
     path = SB / "facts.json"
     path.write_text(json.dumps(facts))
     done = subprocess.run([*script("pr_route", now), "--facts", str(path)], capture_output=True, text=True)
@@ -136,10 +147,10 @@ def reads(row):
     return {api: row, f"{api}/files": "", f"{api}/commits": "", f"repos/{REPO}/issues/12": issue()}
 
 
-def collected(head, source=REPO, user=OWNER, permission="read"):
+def collected(head, source=REPO, user=OWNER, permission="read", body="x", extra=None):
     out_file = SB / "out.json"
     out_file.unlink(missing_ok=True)
-    known = reads(pull(head=head, body="x", source=source, user=user))
+    known = {**reads(pull(head=head, body=body, source=source, user=user)), **(extra or {})}
     known[f"repos/{REPO}/collaborators/{user['login']}/permission"] = {"permission": permission} if permission else None
     code, out, calls = stubbed("pr_facts", ["--repo", REPO, "--pr", "50", "--out", str(out_file)], known)
     return code, out, json.loads(out_file.read_text()) if out_file.exists() else None, calls
@@ -253,7 +264,7 @@ def scenario_2():
 def scenario_3():
     recorded = [issue(12, AFTER, f"## Goal\nx\n\n{WHY}\n")]
     for head, user in (("issue/12-login", OWNER), ("fix/login", OWNER), ("fix/login", SESSION)):
-        got, out = admit(head=head, user=user, issues=recorded, body=f"Closes #12\n{WHY}")
+        got, out = admit(head=head, user=user, issues=recorded, body=FULL, agreed=review())
         check(f"{head} by {user['login']} passes, and the log names who, which issue and why",
               got == 0 and "::notice" in out and user["login"] in out and "#12" in out and "answers 500" in out, out)
     late = {"head": "issue/12-login"}
@@ -267,6 +278,50 @@ def scenario_3():
                  f"<!-- {WHY} -->", f"`{WHY}`", f"```\n{WHY}\n```"):
         expect(f"not a reason: {text!r}", 1, "tranche_route_only", body=f"Closes #12\n{text}",
                issues=[issue(12, AFTER, text)], **late)
+
+
+def scenario_6():
+    """What an urgent fix must show. The four conditions are those of the owner decision of 2026-12-31."""
+    recorded = [issue(12, AFTER, f"## Goal\nx\n\n{WHY}\n")]
+
+    def said(name, code, word, body=FULL, agreed=review(), head="issue/12-login", **kwargs):
+        expect(name, code, word, head=head, issues=recorded, body=body, agreed=agreed, **kwargs)
+
+    said("a reviewer at the exact head and an undo are enough", 0, f"reviewer agreed at {SHA}")
+    for name, body in (("no undo section", FULL.replace(UNDO, "")), ("an empty undo section", FULL.replace("Revert the merge commit; no data changes.", "")),
+                       ("an undo of one word", FULL.replace("Revert the merge commit; no data changes.", "revert")),
+                       ("the undo as a placeholder", FULL.replace("Revert the merge commit; no data changes.", "<how to go back to the state before>")),
+                       ("the undo in a comment", FULL.replace(UNDO, f"<!--\n{UNDO}-->"))):
+        said(f"{name} is refused", 1, "`## Undo`", body=body)
+    said("an undo that is only a command counts", 0, "urgent fix by", body=FULL.replace("Revert the merge commit; no data changes.", "```\ngit revert <merge commit>\n```"))
+    said("no reviewer line is refused", 1, "Urgent-review", body=FULL.replace("Urgent-review:", "Reviewed:"), agreed=None)
+    said("a short commit id is refused", 1, "Urgent-review", body=FULL.replace(SHA, SHA[:10]), agreed=None)
+    said("a push after the review makes it void", 1, "is not the current head", body=FULL.replace(SHA, "b" * 40), agreed=review(text=f"Urgent-review: agreed {'b' * 40}"))
+    said("a new id in the PR does not renew the review", 1, "does not say", agreed=review(text=f"Urgent-review: agreed {'b' * 40}"))
+    said("a comment that refuses is no agreement", 1, "does not say", agreed=review(text=f"Urgent-review: refused {SHA}"))
+    said("a comment that quotes the line in code is no agreement", 1, "does not say", agreed=review(text=f"`Urgent-review: agreed {SHA}`"))
+    said("a comment on another PR is refused", 1, "belongs to", agreed=review(number=51))
+    said("a comment on the issue counts", 0, "reviewer agreed", agreed=review(number=12))
+    said("an approving review at this commit counts", 0, "reviewer agreed", agreed=review(text="", state="APPROVED", commit=SHA))
+    said("an approving review of another commit does not", 1, "does not say", agreed=review(text="", state="APPROVED", commit="b" * 40))
+    said("a review that asks for changes is no agreement", 1, "does not say", agreed=review(state="CHANGES_REQUESTED", commit=SHA))
+    said("the word of an account from outside does not count", 1, "from outside", agreed=review(insider=False))
+    said("one login for both is reported as trust, not as proof", 0, "rests on trust", agreed=review(login=OWNER["login"]))
+    said("that it is one problem is left to the reviewer, and said", 0, "one problem rests on the reviewer")
+    said("the log says that the order of the tranches does not hold", 0, "the order of the tranches")
+    got, out = admit(head="issue/12-login", issues=recorded, body=FULL, agreed=review())
+    check("two logins are not called trust", got == 0 and "rests on trust" not in out, out)
+    for head in ("wp/A-11111111-x", "project/ALPHA", "lane/x"):
+        said(f"{head} never qualifies", 1, "tranche_route_only", head=head)
+    # The comment is read from GitHub, not from the PR.
+    change = {"body": FULL, "head": "issue/12-login"}
+    where = f"repos/{REPO}/issues/comments/900"
+    row = {"user": {"login": "reviewer", "type": "User"}, "author_association": "NONE", "body": f"Urgent-review: agreed {SHA}", "issue_url": f"https://api.github.com/repos/{REPO}/issues/50"}
+    code, out, facts, _ = collected(**change, extra={where: row, f"repos/{REPO}/issues/12": issue()})
+    check("the facts hold what GitHub says about the comment", code == 0 and facts["urgent_review"]["login"] == "reviewer" and facts["urgent_review"]["number"] == 50
+          and facts["urgent_review"]["insider"] is False, out)
+    code, out, _, _ = collected(**change, extra={f"repos/{REPO}/issues/12": issue()})
+    check("a comment that does not exist refuses", code == 2 and "Urgent-review" in out, out)
 
 
 def scenario_4():
@@ -324,7 +379,7 @@ def scenario_5():
         check(f"{head} without its Rolls-up marker is refused", done.returncode == 1 and "rollup_marker_missing" in done.stdout, done.stdout)
 
 
-SCENARIOS = {f"PRROUTE.{n}": globals()[f"scenario_{n}"] for n in range(1, 6)}
+SCENARIOS = {f"PRROUTE.{n}": globals()[f"scenario_{n}"] for n in range(1, 7)}
 wanted = sys.argv[1:] or list(SCENARIOS)
 if set(wanted) - set(SCENARIOS):
     sys.exit(f"unknown scenario: {wanted}")

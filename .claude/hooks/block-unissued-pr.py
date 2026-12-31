@@ -35,6 +35,11 @@ head names it through the anchor issue's project-key label (`<KEY>` or `project:
 open-PR list is `gh pr list --state open` (10 s timeout, fail open) or the `CONVEYOR_PR_OPEN_PRS_JSON`
 test pin; `CONVEYOR_PR_ISSUES_JSON` alone runs the hook offline with an empty open-PR list.
 
+An urgent repair is the exception (`scripts/ci/pr_route.py`): `issue/<n>-<slug>` to main with
+`Urgent-fix: <reason>` in the body and in issue <n>, a `## Undo` section and an `Urgent-review:` line. It
+does not wait for the project PR. This hook checks the text and logs it in `~/.claude/urgent-fix-audit.log`
+(`URGENT_FIX_AUDIT_LOG`); whether the reviewer agreed at the head is judged in CI.
+
 The heading rule is measured 2026-12-12: seven PRs (#2332, #2349, #2350, #2351, #2355, #2366,
 #2370) red on `pr-contract` for a body missing those sections while the advisory PR template
 carried them. The required `checks` context still owns the deeper rules (story text, Gherkin
@@ -63,6 +68,7 @@ Tested by `.claude/hooks/tests/test-guards.py` through the same JSON payload the
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import re
@@ -556,7 +562,7 @@ def _issue_labels(number: int) -> dict | None:
             out = subprocess.run(
                 [
                     "gh", "issue", "view", str(number), "--repo", REPO,
-                    "--json", "number,labels,state",
+                    "--json", "number,labels,state,body",
                 ],
                 capture_output=True,
                 text=True,
@@ -580,7 +586,7 @@ def _issue_labels(number: int) -> dict | None:
         name = label.get("name") if isinstance(label, dict) else label
         if isinstance(name, str) and name.strip():
             names.append(name.strip())
-    return {"labels": names, "state": state}
+    return {"labels": names, "state": state, "body": str(raw.get("body") or "")}
 
 
 def _open_prs() -> list[dict] | None:
@@ -608,7 +614,7 @@ def _open_prs() -> list[dict] | None:
         out = subprocess.run(
             [
                 "gh", "pr", "list", "--repo", REPO, "--state", "open",
-                "--limit", "200", "--json", "number,headRefName,baseRefName,labels",
+                "--limit", "200", "--json", "number,headRefName,baseRefName,labels,body",
             ],
             capture_output=True,
             text=True,
@@ -633,7 +639,9 @@ def _open_prs() -> list[dict] | None:
             {
                 "number": row.get("number"),
                 "head_ref": row.get("headRefName") or row.get("head_ref") or row.get("head"),
+                "base_ref": row.get("baseRefName"),
                 "labels": row.get("labels") or [],
+                "body": row.get("body") or "",
             }
         )
     return rows
@@ -744,6 +752,54 @@ def _duplicate_project_denial(head: str, key: str, row: dict, other_head: str) -
     )
 
 
+def _route():
+    """The rule of the urgent repair, from the script that CI runs; None when it cannot be loaded."""
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "scripts", "ci")
+    sys.path.insert(0, folder)
+    try:
+        import pr_route
+    except Exception:  # noqa: BLE001 — without the rule there is no exception, and the refusal stands
+        return None
+    finally:
+        sys.path.remove(folder)
+    return pr_route
+
+
+def _repaired_issue(head: str, base: str, body: str) -> int | None:
+    """The issue that a pull request repairs urgently, or None."""
+    legacy = re.match(r"^issue/([0-9]+)-", head or "")
+    if legacy is None or "Urgent-fix:" not in (body or ""):
+        return None
+    route, info = _route(), _issue_labels(int(legacy.group(1)))
+    return None if route is None or info is None else route.urgent_repair(head, base, body, info["body"])
+
+
+def _log_urgent(head: str, number: int, body: str) -> None:
+    """One line per admitted repair, beside the logs of the overrides."""
+    path = os.path.expanduser(os.environ.get("URGENT_FIX_AUDIT_LOG", "~/.claude/urgent-fix-audit.log"))
+    reason = _route().urgent_reason(body)
+    try:
+        with open(path, "a", encoding="utf-8") as log:
+            log.write(f"{dt.datetime.now(dt.timezone.utc).isoformat()} {head} repairs #{number}: {reason}; not yet checked: "
+                      "the reviewer's comment and the head commit (CI does that)\n")
+    except OSError:
+        pass
+
+
+def _urgent_denial(head: str, number: int, body: str) -> str | None:
+    """What still refuses an urgent repair here: its own text, or a second pull request for its issue."""
+    gaps = _route().urgent_text_gaps(body)
+    if gaps:
+        return ("PR denied: `Urgent-fix:` is stated, but " + "; ".join(gaps) + ".\n"
+                "Protocol: docs/plans/03-DELIVERY.md § Urgent repair.")
+    for row in _open_prs() or []:
+        if str(row.get("head_ref") or "").startswith(f"issue/{number}-"):
+            return (f"PR denied: PR #{row.get('number')} already repairs issue #{number} (`duplicate_work_package_pr`); "
+                    "put this work on its branch.")
+    _log_urgent(head, number, body)
+    return None
+
+
 def _project_multiplicity_denial(head: str) -> str | None:
     """Refuse a second open PR for the same project (`duplicate_work_package_pr`), or None.
 
@@ -756,7 +812,8 @@ def _project_multiplicity_denial(head: str) -> str | None:
     legacy = re.match(r"^issue/([0-9]+)-", head or "")
     if key is None and legacy is None:
         return None
-    rows = _open_prs()
+    rows = [row for row in _open_prs() or []
+            if _repaired_issue(row.get("head_ref") or "", row.get("base_ref") or "", row.get("body") or "") is None]
     if not rows:
         return None
     if key is not None:
@@ -983,7 +1040,10 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         # (another project/<KEY>, a wp/<KEY>-… sibling, or a transitional issue/<anchor> lane
         # of the same project) is refused before the roll-up early return so a project PR is
         # covered too.
-        duplicate_project = _project_multiplicity_denial(head)
+        # An urgent repair straight to main waits for no project PR.
+        repaired = _repaired_issue(head, base, body or "")
+        duplicate_project = (_project_multiplicity_denial(head) if repaired is None
+                             else _urgent_denial(head, repaired, body or ""))
         if duplicate_project is not None:
             return False, duplicate_project
 

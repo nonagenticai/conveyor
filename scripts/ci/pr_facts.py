@@ -13,6 +13,9 @@ WHICH ISSUES A PULL REQUEST CLOSES. The union of three sources, because a merge 
   * the closing keywords in the commit messages: this repository squashes with COMMIT_MESSAGES, so
     they reach `main` and close the issue without any mention in the body.
 
+`urgent_review` is the comment or review that an urgent fix points to, as GitHub has it: `pr_route.py`
+decides whether it is an agreement at this head.
+
 `author_permission` is GitHub's answer for the PR author, not a label or a claim.
 
 A fact that cannot be read, or a list GitHub cut short, is refused by name (exit 2). It is never
@@ -35,6 +38,7 @@ from typing import Any
 
 SCHEMA = "pr-facts/v1"
 DEFAULT_BRANCH = "main"
+REPO = "nonagenticai/conveyor"
 CET = dt.timezone(dt.timedelta(hours=1))
 # Two rules, two dates. They start together, and neither depends on the other.
 # Every closed issue is judged: a pull request GitHub recorded before this moment is refused only for
@@ -51,6 +55,10 @@ CLOSING_RE = re.compile(
 )
 # GitHub reads no closing keyword inside code or an HTML comment of a pull request body.
 INERT_RE = re.compile(r"<!--.*?-->|^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[^\n]*$|`[^`\n]+`", re.S | re.M)
+# `Urgent-review: <full commit id> <link to the comment or review>` in the body of an urgent fix.
+URGENT_REVIEW_RE = re.compile(
+    r"^[ \t]*Urgent-review:[ \t]*(?P<sha>[0-9a-f]{40})[ \t]+(?P<url>https://github\.com/(?P<repo>[\w.-]+/[\w.-]+)/"
+    r"(?:pull|issues)/(?P<n>\d+)#(?P<kind>issuecomment|pullrequestreview)-(?P<id>\d+))[ \t]*$", re.M)
 CLOSING_QUERY = """query($owner:String!,$name:String!,$pr:Int!,$after:String){repository(owner:$owner,name:$name){
 pullRequest(number:$pr){closingIssuesReferences(first:100,after:$after){totalCount pageInfo{hasNextPage endCursor}
 nodes{number repository{nameWithOwner}}}}}}"""
@@ -199,6 +207,24 @@ def is_sync(pull: dict) -> bool:
     return branch_model.is_sync(pull["head"]["ref"], pull["base"]["ref"])
 
 
+def urgent_review(repo: str, pull: dict) -> dict | None:
+    """The comment or review the body points to, or None when it names none in this repository."""
+    named = URGENT_REVIEW_RE.search(live_text(pull.get("body")))
+    if named is None or named["repo"].lower() != repo.lower():
+        return None
+    what = "the comment that `Urgent-review:` names"
+    if named["kind"] == "issuecomment":
+        row = gh_object(what, f"repos/{repo}/issues/comments/{named['id']}")
+        number = int(row["issue_url"].rsplit("/", 1)[1])
+    else:
+        row = gh_object(what, f"repos/{repo}/pulls/{named['n']}/reviews/{named['id']}")
+        number = int(named["n"])
+    return {"url": named["url"], "number": number, "login": row["user"]["login"], "text": row.get("body") or "",
+            "state": row.get("state"), "commit": row.get("commit_id"),
+            # Anybody can comment on a public repository; an app only where it is installed.
+            "insider": row.get("author_association") in ("OWNER", "MEMBER", "COLLABORATOR") or row["user"]["type"] == "Bot"}
+
+
 def collect(repo: str, number: int) -> dict:
     api = f"repos/{repo}"
     pull = gh_object("the pull request", f"{api}/pulls/{number}")
@@ -228,8 +254,10 @@ def collect(repo: str, number: int) -> dict:
     facts = {
         "schema": SCHEMA, "repo": repo, "pull_request": pull, "changed_files": files,
         "commits": commits, "closing_issues": issues, "closing_elsewhere": elsewhere,
-        "author_permission": None,
+        "author_permission": None, "urgent_review": None,
     }
+    if base == DEFAULT_BRANCH and head_ref.startswith(("issue/", "fix/")):
+        facts["urgent_review"] = urgent_review(repo, pull)
     if base == DEFAULT_BRANCH and head_ref.startswith("fix/") and head_repo not in (None, repo):
         facts["author_permission"] = gh_object(
             f"the permission of {author}", f"{api}/collaborators/{author}/permission").get("permission")

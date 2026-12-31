@@ -1326,6 +1326,14 @@ def brings_new_work(pr: dict[str, Any], merged: dict[str, Any]) -> bool:
     return bool(closes) and closes <= still_open and not closes & delivered
 
 
+def _repair_beside_project(pr: dict[str, Any], other: dict[str, Any]) -> bool:
+    """An urgent repair next to a project PR, whose list names every package of the project."""
+    return any(
+        one.get("urgent") and _string(two.get("head_ref")).startswith("project/")
+        for one, two in ((pr, other), (other, pr))
+    )
+
+
 def multiplicity_gaps(
     resolved: dict[str, Any],
     pr: dict[str, Any],
@@ -1349,6 +1357,8 @@ def multiplicity_gaps(
             state = _string(other.get("state")).upper()
             merged = _is_merged(other)
             if state == "CLOSED" and not merged:
+                continue
+            if not merged and _repair_beside_project(pr, other):
                 continue
             if _pr_matches_wp(other, wp_id):
                 if number is not None:
@@ -1401,6 +1411,8 @@ def multiplicity_gaps(
             merged = _is_merged(other)
             if merged or state == "CLOSED":
                 continue
+            if pr.get("urgent") or other.get("urgent"):
+                continue  # an urgent repair waits for no project PR (pr_route.py)
             if current_anchor_lane and is_transitional_anchor_lane(other, issues):
                 continue
             other_keys = pr_project_keys(other, record, issues, issue_index)

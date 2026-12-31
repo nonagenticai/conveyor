@@ -41,9 +41,12 @@ THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract"; SPEC_V2 §5.8)
 - Every missing artefact or key is named in the report, so one edit fixes the body.
 - ADR 0044 HIERARCHY TARGET (`--head-ref`/`--base-ref`, `--record`): a work-package head
   `wp/<project-key>-<wp8>-<slug>` must target `project/<KEY>` (`wp/` -> `main` is refused
-  `wrong_base`); a `project/<KEY>` or `tranche/<n>-<slug>` head is a roll-up PR (no `Closes #N`)
-  and is delegated to `branch_model.rollup_verdict` — its base, the project/tranche completeness
-  and the `Rolls-up: project <KEY>` / `Rolls-up: tranche <n>` marker; a legacy
+  `wrong_base`); a `project/<KEY>` or `tranche/<n>-<slug>` head is a roll-up PR and is delegated to
+  `branch_model.rollup_verdict` — its base, the project/tranche completeness
+  and the `Rolls-up: project <KEY>` / `Rolls-up: tranche <n>` marker. A tranche PR
+  repeats `Closes #N` for every open issue its projects closed (`tranche_issue_left_open`); those were
+  judged in the PR that brought them. An urgent fix (`pr_route.py`) waits for no tranche, no package
+  before it and no project PR. A legacy
   `issue/<n>-<slug>` head still targets `main`. Without `--head-ref`/`--base-ref` (an older
   caller) the target check is not applied.
 
@@ -90,6 +93,7 @@ import branch_model  # noqa: E402  (ADR 0044 hierarchy: PR target and roll-up ve
 import contract_bundle  # `--bundle`: the issue and PR facts from one file (#4588)
 import issue_contract as contract
 import pr_facts
+import pr_route
 import sequencing as sequencing_rules
 import work_package_lineage as lineage
 
@@ -1074,7 +1078,7 @@ def _fetch_open_prs(repo: str, query: str = "state=open") -> list[dict] | None:
         "--paginate",
         f"repos/{repo}/pulls?{query}&per_page=100",
         "--jq",
-        ".[] | {number, head_ref: .head.ref, body, labels: [.labels[].name], "
+        ".[] | {number, head_ref: .head.ref, base_ref: .base.ref, title, body, labels: [.labels[].name], "
         "state: .state, created_at: .created_at, merged_at: .merged_at}",
     ]
     try:
@@ -1255,6 +1259,62 @@ def nested_task_gaps(issue: dict, part: str, args: argparse.Namespace, changed: 
     )
 
 
+def package_anchors(repo: str) -> dict[str, list[dict]]:
+    """Every anchor issue by the work package it carries: number, state and body."""
+    found: dict[str, list[dict]] = {}
+    for row in pr_facts.gh_rows(
+            "the package anchors", f"repos/{repo}/issues?labels={contract.WORK_PACKAGE_LABEL}&state=all&per_page=100",
+            "--jq", ".[] | select(.pull_request == null) | {number, state, body, labels: [.labels[].name]} | tojson"):
+        for wp_id in contract.wp_label_ids(row["labels"]):
+            found.setdefault(wp_id.lower(), []).append(row)
+    return found
+
+
+def tranche_closing(repo: str, tranche: str) -> dict[int, tuple[int, bool]]:
+    """Every issue the work of a tranche closes: the pull request that names it, and whether it is open.
+
+    GitHub closes an issue only from a pull request into the default branch, so the closing words of a
+    project PR do nothing until the tranche PR repeats them. The anchors of the listed packages count too.
+    Raises `pr_facts.Unreadable` when GitHub does not answer.
+    """
+    def landed(base: str) -> list[dict]:
+        rows = _fetch_open_prs(repo, f"state=closed&base={base}")
+        if rows is None:
+            raise pr_facts.Unreadable(f"the pull requests into {base} cannot be read")
+        return [row for row in rows if row["merged_at"] and not row["head_ref"].startswith("sync/")]
+
+    named: dict[int, int] = {}
+    packages: dict[str, int] = {}
+    into = landed(tranche)
+    for project in sorted({row["head_ref"] for row in into if row["head_ref"].startswith("project/")}):
+        into += landed(project)
+    for row in into:
+        for number in closed_numbers(f"{row['body'] or ''}\n\n{row['title'] or ''}", repo):
+            named.setdefault(number, row["number"])
+        if row["head_ref"].startswith("project/"):
+            packages.update({entry["id"]: row["number"] for entry in lineage.package_list(row["body"])[0]})
+    known = package_anchors(repo) if packages else {}
+    states = {}
+    for wp_id, by in packages.items():
+        for anchor in known.get(wp_id, []):
+            named.setdefault(anchor["number"], by)
+            states[anchor["number"]] = anchor["state"]
+    return {
+        number: (by, (states.get(number) or pr_facts.gh_object(f"issue #{number}", f"repos/{repo}/issues/{number}")["state"]) == "open")
+        for number, by in named.items()}
+
+
+def _mark_repairs(repo: str, prs: list[dict]) -> None:
+    """Mark the open pull requests that are urgent repairs. One whose issue cannot be read is not marked."""
+    for row in prs:
+        named = pr_route.ISSUE_HEAD_RE.match(row["head_ref"])
+        if row["state"] != "open" or named is None or pr_route.urgent_reason(row.get("body")) is None:
+            continue
+        with contextlib.suppress(pr_facts.Unreadable):
+            issue = pr_facts.gh_object(f"issue #{named[1]}", f"repos/{repo}/issues/{named[1]}")
+            row["urgent"] = pr_route.urgent_repair(row["head_ref"], row["base_ref"], row["body"], issue["body"]) is not None
+
+
 def _judge(args: argparse.Namespace, work: Path) -> int:
     """The PR's own rules once, then every issue it closes. All must pass."""
     facts = pr_facts.load(args.facts)
@@ -1285,6 +1345,17 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
         f"`closes_other_repository`: {name} cannot be judged here; link it without a closing keyword"
         for name in (elsewhere if every_issue else ())
     ]
+    below: dict[int, tuple[int, bool]] = {}
+    if head_ref.startswith("tranche/"):
+        try:
+            below = tranche_closing(args.repo, head_ref)
+        except pr_facts.Unreadable as error:
+            pr_gaps.append(f"`tranche_issues_unreadable`: {error}")
+        left = sorted({number for number, (_, is_open) in below.items() if is_open} - {row["number"] for row in issues})
+        if left:
+            pr_gaps.append(
+                "`tranche_issue_left_open`: GitHub closes an issue only from a PR into main, so these would stay open after "
+                "the merge. Add to the body: " + ", ".join(f"Closes #{number}" for number in left))
     if not issues:
         if pr_gaps:
             print(f"not carried — missing: {'; '.join(pr_gaps)}")
@@ -1292,12 +1363,14 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
         print("the PR closes no issue; the branch target and roll-up rules pass")
         return 0
 
+    urgent = pr_route.urgent_fix(facts)[0]
     args.pr_body = write("pr.md", body)
     args.changed_files = write("changed.txt", "\n".join(sorted(changed)))
     args.commit_shas = write("commits.txt", "\n".join(row["sha"] for row in facts["commits"]))
     args.head_sha = pull["head"]["sha"]
     args.pr_file = write("pr.json", json.dumps({
         **_pr_row(pull),
+        "urgent": urgent,
         "closes": [row["number"] for row in issues],
         "closes_open": [row["number"] for row in issues if row.get("state") == "open"],
     }))
@@ -1309,6 +1382,7 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
     if others is None:
         pr_gaps.append("`work_package_pr_list_unreadable`: the PR list is unreadable")
     else:
+        _mark_repairs(args.repo, others)
         enriched = _enrich_pr_wp_labels(args.repo, others, every_issue=every_issue)
         args.prs = write("prs.json", json.dumps(enriched))
 
@@ -1326,7 +1400,10 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
         number, names = row["number"], labels[row["number"]]
         part = issue_part(body, number)
         anchor = next((anchors[wp] for wp in contract.wp_label_ids(names) if wp in anchors), None)
-        if contract.TASK_LABEL in names and anchor is not None:
+        if number in below:
+            # Its artefacts and tests were judged in the pull request that brought the work into the tranche.
+            code, said = 0, f"judged in PR #{below[number][0]}; the tranche only closes it"
+        elif contract.TASK_LABEL in names and anchor is not None:
             # A task lands inside its work package's PR; without the anchor `task_pr_forbidden` holds.
             text = part or issue_part(body, anchor) or body
             gaps = nested_task_gaps(row, text, args, changed)
@@ -1334,6 +1411,7 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
             said = f"not carried — missing: {'; '.join(gaps)}" if gaps else f"a task of anchor #{anchor}"
         else:
             one = copy.copy(args)
+            one.urgent = urgent and pr_route.urgent_reason(row.get("body")) == pr_route.urgent_reason(body)
             one.issue_number, one.issue_created = number, row["created_at"][:10]
             one.issue_body = write(f"issue-{number}.md", row.get("body") or "")
             one.issue_labels = write(f"labels-{number}.json", json.dumps(names))
@@ -1900,6 +1978,7 @@ def _check(args: argparse.Namespace, bundle: contract_bundle.Bundle | None = Non
         sequencing_table, sequencing_error = sequencing_rules.load_sequencing_table(
             sequencing_path
         )
+    urgent = getattr(args, "urgent", False)
     if created >= SEQUENCING_SINCE or is_anchor:
         sequencing_gaps = [
             f"`unit_unsequenced`: {gap}"
@@ -1912,6 +1991,11 @@ def _check(args: argparse.Namespace, bundle: contract_bundle.Bundle | None = Non
                 sequencing_error=sequencing_error if sequencing_table is None else None,
             )
         ]
+        if sequencing_gaps and urgent and sequencing_table is not None:
+            # Something broken on live does not wait for its tranche; its package must still be approved.
+            sequencing_gaps = [
+                f"`unit_unsequenced`: {gap}" for gap in contract.repair_gaps(issue_labels, sequencing_table)
+            ]
     lineage_gaps_list: list[str] = []
     if lineage_enforced:
         if open_prs_error:
@@ -1945,8 +2029,8 @@ def _check(args: argparse.Namespace, bundle: contract_bundle.Bundle | None = Non
                 require_produced_gates=created >= contract.PRODUCED_GATE_SINCE,
                 strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
                 issue_state=produced_state,
-                tranche_table=tranche_table,
-                tranche_source=tranche_source,
+                tranche_table=None if urgent else tranche_table,
+                tranche_source=None if urgent else tranche_source,
                 tranche_error=tranche_error,
             )
         ]

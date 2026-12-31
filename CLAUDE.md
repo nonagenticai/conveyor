@@ -42,14 +42,11 @@ checks are `scripts/ci/branch_model.py` and `scripts/ci/work_package_lineage.py`
   project PR** after a red. Task commits are pushed before the PR opens (branch pushes run
   only the free `preflight.yml` compile/lint loop); the PR opens once when
   `bash scripts/ci/gate-affected.sh` is green. No draft PRs, no push/draft to probe CI.
-- **Legacy exemption (forward-only).** Lanes in flight before 2026-12-27T00:00:00Z — an existing
-  `issue/<n>-<slug>` branch or PR, a batch head — keep the legacy protocol: one unit issue = one
-  branch `issue/<n>-<slug>` = **exactly one PR** (`Closes #<n>`), slices as commits on that
-  branch. They are never re-branched or re-PR'd for the new model. A **transitional**
-  `issue/<anchor>-<slug>` branch whose anchor carries `wp:<uuid>` on the same project is accepted
-  until the anchor migrates. The `wp/**` hook/PR-contract enforcement and the `wp/**`
-  `preflight.yml` trigger are wired by the gate-wiring lane (#3834 and siblings); until they
-  land, an anchor lane opens its one PR from `issue/<anchor>-<slug>`.
+- **Only a finished tranche reaches `main`.** Older `issue/<n>-<slug>` branches have no exemption: their
+  work moves to `project/<KEY>`. The one other way is an **urgent repair** of something broken on live, from
+  `issue/<n>-<slug>`: `Urgent-fix:` in the PR and the issue, `Urgent-review:` with the full head commit id,
+  and a `## Undo` section (`docs/plans/03-DELIVERY.md` § Which branch may target main).
+- **Scenarios live in the anchor issue of the package.** The project PR copies them; CI refuses a difference.
 - Before `git checkout -b` / `git switch -c` / `git worktree add -b`, run the `issue-pickup`
   skill or perform its checks. No issue → no branch → no work.
 - An issue body follows `03-DELIVERY.md`'s **issue content contract**: Definition of Ready, BDD

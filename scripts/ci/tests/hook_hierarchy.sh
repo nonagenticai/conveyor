@@ -33,6 +33,8 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 ROOT = os.path.abspath(sys.argv[1])
 ONLY = sys.argv[2]
@@ -151,6 +153,44 @@ def scenario_hbm1() -> bool:
             pr_guard, f"gh pr create --head issue/39-x --base main --body '{COMPLETE_BODY}'"
         )
         ok &= check("HBM.1", "second project PR via anchor refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
+    return urgent_repairs() and ok
+
+
+def urgent_repairs() -> bool:
+    """An urgent repair to main waits for no project PR (pr_route.py); CI judges the reviewer's comment."""
+    ok = True
+    why_line = "Urgent-fix: the login page answers 500 for every tenant"
+    link = "https://github.com/nonagenticai/conveyor/issues/39#issuecomment-900"
+    full = COMPLETE_BODY + f"\n{why_line}\nUrgent-review: {'a' * 40} {link}\n\n## Undo\nRevert the merge commit; no data changes.\n"
+
+    def said(label, word, body=full, issue=why_line, head="issue/39-x", base="main", row=None, other_issue=None):
+        nonlocal ok
+        issues = {"39": {"labels": ["unit", "ALPHA"], "state": "OPEN", "body": issue},
+                  "40": {"labels": ["unit", "ALPHA"], "state": "OPEN", "body": other_issue or ""}}
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "urgent.log"
+            with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_ISSUES_JSON=json.dumps(issues), URGENT_FIX_AUDIT_LOG=str(log),
+                           CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([row or {"number": 71, "head_ref": "project/ALPHA", "base_ref": "tranche/2-x"}])):
+                allowed, why = decide_allow(pr_guard, f"gh pr create --head {head} --base {base} --body '{body}'")
+            logged = log.read_text() if log.exists() else ""
+        good = allowed and "#39" in logged and "not yet checked" in logged if word is None else not allowed and word in why and not logged
+        ok &= check("HBM.1", label, good, f"{why[:120]} | {logged}")
+
+    dup = "duplicate_work_package_pr"
+    said("a repair beside the project PR is allowed and logged", None)
+    said("without the line it is refused", dup, body=full.replace(why_line, ""))
+    said("with the line only in the PR it is refused", dup, issue="")
+    said("with another reason in the issue it is refused", dup, issue=why_line + " again")
+    said("without the undo it is refused", "## Undo", body=full.replace("## Undo", "## Notes"))
+    said("with a short commit id it is refused", "Urgent-review", body=full.replace("a" * 40, "a" * 10))
+    said("a project PR never qualifies", dup, head="project/ALPHA", base="tranche/2-x", body="Rolls-up: project ALPHA\n" + full)
+    repair = {"number": 72, "head_ref": "issue/40-y", "base_ref": "main", "body": full.replace("#39", "#40")}
+    said("a repair beside a repair of another issue is allowed", None, row=repair, other_issue=why_line)
+    said("two PRs for one issue are refused", dup, row={**repair, "head_ref": "issue/39-y", "body": full})
+    with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_ISSUES_JSON=json.dumps({"40": {"labels": ["unit", "ALPHA"], "state": "OPEN", "body": why_line}}),
+                   CONVEYOR_PR_OPEN_PRS_JSON=json.dumps([repair])):
+        allowed, why = decide_allow(pr_guard, "gh pr create --head project/ALPHA --base tranche/2-tranche-2 --body 'Rolls-up: project ALPHA'")
+    ok &= check("HBM.2", "the project PR beside a repair is allowed", allowed, why)
     return ok
 
 

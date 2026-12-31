@@ -11,8 +11,12 @@ WHICH BRANCH MAY TARGET MAIN
   fix/<slug>           a small fix from outside: a person's fork, whose author GitHub says cannot
                        write to this repository
   issue/ or fix/       an urgent fix: `Urgent-fix: <reason>` in the pull request body, and the same
-                       line in the body of an issue it closes. The issue keeps the record. The
-                       exception waives the branch rule only; the issue's contract still applies.
+                       line in the body of an issue it closes. The issue keeps the record. The body also
+                       has a `## Undo` section and a line `Urgent-review: <full head commit id> <link>`.
+                       The link is a comment on this pull request or its issue with the line
+                       `Urgent-review: agreed <the same id>`, or an approving review of that commit. A
+                       push makes both void. Such a fix also waits for no project PR and no tranche or
+                       package that comes first; the rest of the issue's contract still applies.
   automation/, dependabot/   opened by the bot that owns the prefix
 
 THE MERGE QUEUE. A pull request's own run may be days old, so its green says nothing about today. The
@@ -41,7 +45,11 @@ AUTOMATION_AUTHORS = {
 URGENT_RE = re.compile(r"^[ \t]*Urgent-fix:[ \t]*(\S.*?)[ \t]*$", re.I | re.M)
 MIN_REASON = 20
 WRITERS = {"admin", "maintain", "write"}
-URGENT_WAY = "an urgent fix states `Urgent-fix: <reason>` in the PR body and in the issue it closes"
+URGENT_WAY = ("an urgent fix states `Urgent-fix: <reason>` in the PR body and in the issue it closes, with a `## Undo` "
+              "section and `Urgent-review: <full head commit id> <link to the reviewer's comment>`")
+UNDO_RE = re.compile(r"^#{2,4}[ \t]+Undo\b[^\n]*\n(?P<text>.*?)(?=^#{1,4}[ \t]|\Z)", re.I | re.M | re.S)
+AGREED_RE = re.compile(r"^[ \t]*Urgent-review:[ \t]*agreed[ \t]+(?:at[ \t]+)?([0-9a-f]{40})[ \t]*$", re.I | re.M)
+ISSUE_HEAD_RE = re.compile(r"^issue/(\d+)-.")
 QUEUE_REF_RE = re.compile(r"^(?:refs/heads/)?gh-readonly-queue/(?P<base>.+)/pr-(?P<n>\d+)-[0-9a-f]{7,40}$")
 # GitHub appends the number to the squash subject; a title may end with an issue number of its own.
 SUBJECT_RE = re.compile(r"\(#(\d+)\)$")
@@ -64,16 +72,67 @@ def urgent_reason(text: str | None) -> str | None:
     return reason if len(reason) >= MIN_REASON and not reason.startswith("<") else None
 
 
+def urgent_text_gaps(body: str | None) -> list[str]:
+    """What the text of an urgent fix lacks. The hook asks this too, before there is a pull request."""
+    gaps = []
+    # Commands stand in code, so only comments are taken out here.
+    undo = UNDO_RE.search(re.sub(r"<!--.*?-->", "", (body or "").replace("\r\n", "\n"), flags=re.S))
+    said = undo["text"].strip().strip("`").strip() if undo else ""
+    if len(said) < MIN_REASON or said.startswith("<"):
+        gaps.append("the body has no `## Undo` section that says how to take it back")
+    if not pr_facts.URGENT_REVIEW_RE.search(pr_facts.live_text(body)):
+        gaps.append("the body has no line `Urgent-review: <full commit id> <link to the reviewer's comment>`")
+    return gaps
+
+
+def urgent_repair(head: str, base: str, body: str | None, issue_body: str | None) -> int | None:
+    """The issue that an `issue/<n>-` pull request to main repairs, when both state the same reason.
+
+    This decides only which pull requests are compared with each other. Whether the repair may merge is
+    `urgent_fix`, in the run of that pull request itself.
+    """
+    named = ISSUE_HEAD_RE.match(head or "")
+    reason = urgent_reason(body)
+    if named is None or base != pr_facts.DEFAULT_BRANCH or reason is None or reason != urgent_reason(issue_body):
+        return None
+    number = int(named[1])
+    return number if (pr_facts.REPO, number) in pr_facts.body_keywords(body or "", pr_facts.REPO) else None
+
+
 def urgent_fix(facts: dict) -> tuple[bool, str]:
     """Whether the exception holds, and the record or what it still lacks."""
     pull = facts["pull_request"]
     reason = urgent_reason(pull.get("body"))
-    if reason is None:
+    if (reason is None or pull["base"]["ref"] != pr_facts.DEFAULT_BRANCH
+            or not pull["head"]["ref"].startswith(("issue/", "fix/"))):
         return False, ""
-    for issue in facts["closing_issues"]:
-        if urgent_reason(issue.get("body")) == reason:
-            return True, f"urgent fix by {pull['user']['login']} for issue #{issue['number']}: {reason}"
-    return False, "; `Urgent-fix:` is stated, but no issue this PR closes carries the same line"
+    issue = next((row for row in facts["closing_issues"] if urgent_reason(row.get("body")) == reason), None)
+    if issue is None:
+        return False, "; `Urgent-fix:` is stated, but no issue this PR closes carries the same line"
+    gaps = urgent_text_gaps(pull.get("body"))
+    sha, review = pull["head"]["sha"], facts.get("urgent_review")
+    named = pr_facts.URGENT_REVIEW_RE.search(pr_facts.live_text(pull.get("body")))
+    if named and named["sha"] != sha:
+        gaps.append(f"`Urgent-review:` names {named['sha'][:12]}, which is not the current head {sha}: a push makes a review void")
+    elif named and not review:
+        gaps.append("the comment that `Urgent-review:` names is not in this repository")
+    elif named:
+        agreed = sha in AGREED_RE.findall(pr_facts.live_text(review["text"])) and (review["state"], review["commit"]) in ((None, None), ("COMMENTED", sha))
+        if review["number"] not in {pull["number"], *(row["number"] for row in facts["closing_issues"])}:
+            gaps.append(f"the reviewer's comment belongs to #{review['number']}, not to this PR or an issue it closes")
+        elif not agreed and (review["state"], review["commit"]) != ("APPROVED", sha):
+            gaps.append(f"{review['url']} does not say `Urgent-review: agreed {sha}`")
+        elif not review["insider"]:
+            gaps.append(f"{review['login']}, who agreed, is an account from outside this repository")
+    if gaps:
+        return False, "; `Urgent-fix:` is stated, but " + "; ".join(gaps)
+    author, reviewer = pull["user"]["login"], review["login"]
+    trust = ("; one login wrote both the PR and the review, so that the reviewer is independent rests on trust"
+             if author.lower() == reviewer.lower() else "")
+    return True, (
+        f"urgent fix by {author} for issue #{issue['number']}: {reason}; {reviewer} agreed at {sha} ({review['url']}){trust}; "
+        "the undo is in the PR; that it solves one problem rests on the reviewer; waived: the branch rule, one PR per project, "
+        "and the order of the tranches and packages")
 
 
 def outside_author(facts: dict) -> bool:

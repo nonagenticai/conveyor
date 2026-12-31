@@ -47,11 +47,11 @@ goes into `main`.
   the A3 plan. The engine does not know it, and the project PR is refused `package_id_replaced`.
 - **Anchor issue.** The work package's anchor issue carries the `work-package` label and its
   `wp:<uuid>` label (the `wbs_node(kind='work_package')` id from `docs/design/data/msp.json`,
-  never invented). It carries the claim, the discussion and the task nesting, and it is closed by
-  the project PR (`Closes #<anchor>`).
+  never invented). It carries the claim, the discussion, the task nesting and the scenarios of the
+  package. The project PR names it (`Closes #<anchor>`), and the tranche PR closes it.
 - **Task = issue or commit, never a branch or PR.** A task issue carries the `task` label and
   `wp:<uuid>`, is nested under the anchor (native sub-issue) and lands as a commit on the
-  work-package branch; it closes with `Closes #<task>` in the project PR body. A task never gets its
+  work-package branch; the project PR body names it with `Closes #<task>`. A task never gets its
   own branch or PR — refused `task_pr_forbidden`.
 - **A second PR** for a project whose PR is open, or for a `wp:<uuid>` whose work is delivered, is refused
   `duplicate_work_package_pr`. After the merge, the same work may have another PR only when that PR closes
@@ -68,21 +68,18 @@ goes into `main`.
   `merge_group` for the tranche→main roll-up) + at most one fix run after a red. Task commits are pushed before the PR
   opens (branch pushes run only the free `preflight.yml` compile/lint loop); the PR opens once
   when `scripts/ci/gate-affected.sh` is green.
-- **Transitional branch form:** an `issue/<anchor>-<slug>` branch whose anchor carries
-  `wp:<uuid>` on the same project is accepted until the anchor migrates. The pure resolver and
-  contract are `scripts/ci/work_package_lineage.py`; its harness is
-  `scripts/ci/tests/work_package_lineage.sh`.
+- **No other branch form reaches `main`.** An `issue/<anchor>-<slug>` branch does so only as an urgent
+  repair (§ Which branch may target main). Other work on one moves to its `project/<KEY>` branch. The
+  resolver is `scripts/ci/work_package_lineage.py`; its harness is `scripts/ci/tests/work_package_lineage.sh`.
 
-**Legacy exemption (forward-only).** Lanes in flight before 2026-12-27T00:00:00Z — an existing
-`issue/<n>-<slug>` branch or PR, a batch head — keep the legacy protocol described in § The unit
-below (one issue = one branch = exactly one PR) and are never reopened, re-branched or re-PR'd
-for the new model. The hooks (`block-unissued-pr.py`, `block-unready-claim.py`,
-`block-over-cap-lane.py`), `board.yml` and `board.py --branch-claim` accept `wp/` branches
-(the hook-gate-wiring lane, issue #4166); the `wp/**` `preflight.yml` trigger is the
-CI-budget lane (#3832/#3837) and the PR-contract lineage wiring is #3834/#3847.
+**Older lanes have no exemption for `main`.** Since 2026-12-31, 00:00 Dutch time, the time of the check
+counts and not the age of the work: an `issue/<n>-<slug>` branch or a batch from before moves to its
+`project/<KEY>` branch, or is an urgent repair. The hooks (`block-unready-claim.py`,
+`block-over-cap-lane.py`), `board.yml` and `board.py --branch-claim` accept `wp/` branches;
+`block-unissued-pr.py` refuses a new PR from one.
 
-**One issue = one deliverable = one branch = exactly one PR.** *(Legacy protocol — in-flight
-lanes created before 2026-12-27T00:00:00Z only; new work uses the project lineage above.)*
+**One issue = one deliverable = one branch = exactly one PR.** *(Only for an urgent repair, and for
+reading older PRs; other work uses the project lineage above.)*
 
 **Integration branch policy — the ADR 0044 hierarchy (accepted 2026-12-29; D4).** From 2026-12-27
 (`docs/decisions/0044-hierarchical-branch-merge-ci.md`,
@@ -92,14 +89,22 @@ lanes created before 2026-12-27T00:00:00Z only; new work uses the project lineag
 main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slug>  <-  task commits
 ```
 
+**A finished project goes live only when its whole tranche closes.** `ci-public.yml` pushes an image only
+from `main` (step "push to ghcr.io (main only)" and job `publish-service-images`), and a project PR ends in
+its tranche. An urgent repair is the only other way to `main`.
+
+**Not checked yet:** a tranche PR does not refuse when a package in it needs a package of another tranche whose
+result is not on `main`. Until the early-delivery unit adds that check, the reviewer of the tranche PR looks at it.
+
 - **Branch shapes.** `tranche/<n>-<slug>` is a long-living branch cut from `main`;
   `project/<KEY>` is a long-living branch cut from its tranche branch;
   `wp/<project-key>-<wp8>-<slug>` is a work-package branch that is merged into
   `project/<KEY>` without a PR; a task is a commit (or nested `task` issue) on the
   work-package branch, never a branch or PR (`task_branch_forbidden`, `task_pr_forbidden`).
-- **PRs.** A project PR `project/<KEY>` → `tranche/<n>-<slug>` carries `Rolls-up: project <KEY>`, closes
+- **PRs.** A project PR `project/<KEY>` → `tranche/<n>-<slug>` carries `Rolls-up: project <KEY>`, names
   the anchor of each package (`Closes #<anchor>`) and its tasks (`Closes #<task>`), and lists the
-  packages (§ The PR). A tranche PR `tranche/<n>-<slug>` → `main` carries `Rolls-up: tranche <n>`. A
+  packages (§ The PR). A tranche PR `tranche/<n>-<slug>` → `main` carries `Rolls-up: tranche <n>`
+  and `Closes #<n>` for every issue its projects named. A
   wrong base is refused `wrong_base`, a missing or mismatched marker `rollup_marker_missing`.
 - **Roll-up ladder.** A project branch merges into its tranche branch only when its PR lists every work
   package in scope (the accepted scope baseline when present, else all its WBS work packages) and every
@@ -149,17 +154,36 @@ tool meets the same rule as one opened with `gh`.
   - A queue run takes 22 to 28 minutes and the queue builds one PR at a time. A PR that must land on
     the last day needs its queue run to start by about 23:25.
   - Facts that cannot be read refuse the PR. Before midnight the step only reports.
-- **An urgent fix** states `Urgent-fix: <reason>` on its own line in the PR body, and the same line in
-  the body of an issue the PR closes. The job prints who used it, for which issue and why. The
-  exception waives the branch rule only: the issue's contract still applies.
-  It is for a repair of something that is broken in live conveyor, never for a new feature. Such a repair
+- **Urgent repair.** The PR body states `Urgent-fix: <reason>` on its own line, and so does an issue the PR
+  closes. It is for a repair of something that is broken in live conveyor, never for a new feature. Such a repair
   may go to `main` on its own when all four conditions hold (owner decision of 2026-12-31):
   1. it solves one problem;
   2. an independent reviewer agrees at the exact head;
   3. all checks are green;
   4. the way to undo it is written down.
 
-  The check reads only the line and the issue. The author and the reviewer answer for the four conditions.
+  The PR body shows the second and the fourth, and `pr-contract` refuses it otherwise:
+
+  ```markdown
+  Closes #<n>
+  Urgent-fix: <the same reason as in the issue>
+  Urgent-review: <full commit id of the head> <link to the reviewer's comment>
+
+  ## Undo
+  <how to take it back, one sentence at least>
+  ```
+
+  The reviewer writes `Urgent-review: agreed <the same full commit id>` in a comment on the issue or the PR,
+  or approves that commit in a review. A push makes the agreement void: it needs a new one for the new head.
+  Before the PR exists, the comment goes on the issue. A comment from an account outside this repository does
+  not count.
+  What the check cannot see: that the PR solves one problem rests on the reviewer. When the author and
+  the reviewer use one login, that the reviewer is independent rests on trust, and the log says so.
+
+  Such a repair waits for no open project PR, no tranche and no package before it. The rest holds: its work
+  package exists and is in the approved scope, and the contract of the issue applies. The project PR still
+  lists that package. Only `issue/<n>-<slug>` and `fix/<slug>` to `main` qualify, never `wp/`, `project/` or
+  `tranche/`. The log names the author, the issue, the reason, the reviewer, the commit and what was waived.
 - **A `fix/` branch in this repository is refused**, whoever opened it.
 - **A batch reaches `main` as a tranche roll-up**:
   1. Take in newer work one level at a time, never `main` directly into a project or a package:
@@ -183,8 +207,10 @@ tool meets the same rule as one opened with `gh`.
      cancelled package leaves the scope by a change request and a new approved scope baseline.
   3. Write the evidence with `rollup_scenarios.py receipt` and accept each package in the programme
      record on that merge commit. Then publish the record again.
-  4. Open one PR `tranche/<n>-<slug>` → `main` with `Rolls-up: tranche <n>`. Repeat `Closes #<n>` and
-     the parts: GitHub closes an issue only from a PR into `main`. Enqueue it with
+  4. Open one PR `tranche/<n>-<slug>` → `main` with `Rolls-up: tranche <n>`. Repeat `Closes #<n>`
+     for every issue that its projects named, without their parts: GitHub closes an issue only from a PR
+     into `main`. A missing one is refused `tranche_issue_left_open`, and the message prints the lines to
+     add. Enqueue it with
      `gh pr merge <n> --auto`. Every project of the tranche must be complete (`tranche_incomplete`),
      so a part of a tranche cannot reach `main` this way.
      The checks read every commit, file and closed issue, also past GitHub's page limits. GitHub keeps
@@ -208,7 +234,6 @@ tool meets the same rule as one opened with `gh`.
   data (`docs/design/scripts/publish-data.sh`), let the publisher run, then run the checks again. Every other check keeps the pinned snapshot, and a branch may pin a newer one
   than `main` does. A package PR from before the change for a project that the pinned snapshot does not know is refused
   `unknown_project`.
-- **An urgent fix needs an approved work package too.** Its reason waives the branch rule only.
 - "batch" in a branch name exempts a docs-only PR only when the PR closes at
   least two issues.
 
@@ -613,7 +638,7 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
 through `policy` (it is not a standalone required context). An unsigned claim marker reds `policy`
 and therefore `checks`, failing the whole PR (measured on conveyor#2022).
 
-**Work-package claim — new work from 2026-12-27 (owner direction 2026-12-27, ADR 0043).** The
+**Work-package claim (ADR 0043).** The
 claim is made on the work-package anchor issue (`work-package` + `wp:<uuid>`): check
 `git ls-remote --heads origin "wp/*-<wp8>-*"` and `gh pr list --state all --search "wp:<uuid>"`
 as well as the anchor's four checks; any hit is the same work package — resume it. Create the
@@ -621,10 +646,8 @@ branch `wp/<project-key>-<wp8>-<slug>` from the anchor, run
 `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
 ready), push its claim marker before the work, and record the branch in the anchor's `## Claim`
 block. Tasks are commits on that branch or nested `task` issues (native sub-issues); they never
-create a branch or PR. The `wp/**` hooks accept the `wp/` branch and PR; the `wp/**`
-`preflight.yml` trigger lands with the CI-budget lane (#3832/#3837) — until then push the branch
-and `gh workflow run preflight.yml --ref <branch>` for the compile loop. The legacy
-`issue/N-<slug>` claim below applies to in-flight work only.
+create a branch or PR. A push to the branch runs `preflight.yml`. The package lands on `project/<KEY>`
+without a PR of its own. The `issue/N-<slug>` claim above is for an urgent repair.
 
 Write the `## Claim` block in the same operation — it is the machine-readable half of the claim:
 
@@ -883,9 +906,7 @@ hooks, workflow triggers and contracts above still enforce the legacy `issue/<n>
 `scripts/ci/work_package_lineage.py` holds the target rules (`lineage_verdict`, `parse_branch`,
 `duplicate_work_package_pr`, `task_pr_forbidden`). The repo hooks, `board.yml` and
 `board.py --branch-claim` accept `wp/` branches; a new PR from one is refused
-(`scripts/ci/work_package_claim.py`, issue #4166). The remaining `wp/**` wiring — the `preflight.yml` trigger (#3832/#3837), the PR
-contract (#3834/#3847) and the other listed files — is the gate-wiring/CI-budget lanes' work.
-The full conflict report is `docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md`.
+(`scripts/ci/work_package_claim.py`, issue #4166). `preflight.yml` runs on `wp/**`. The full conflict report is `docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md`.
 
 All the hooks **fail open** on an unparseable command: a parse gap must never block every
 session. The protocol text is authoritative; the hooks are the seatbelt. Their cases live in
@@ -893,7 +914,9 @@ session. The protocol text is authoritative; the hooks are the seatbelt. Their c
 
 ## The PR — exactly one
 
-**One PR per project** (new work, ADR 0044) or per legacy issue. The project's one non-draft PR
+### One pull request per project
+
+**One PR per project** (ADR 0044), or one per urgent repair. The project's one non-draft PR
 `project/<KEY>` → `tranche/<n>-<slug>` carries `Rolls-up: project <KEY>`, `Closes #<anchor>` for each
 package, one `Closes #<task>` per task issue, the four delivery artefacts, the evidence and the list of
 packages. A second open PR for the same project or the same `wp:<uuid>` (`duplicate_work_package_pr`), a
@@ -918,6 +941,49 @@ Scenario: <claim>
 Verify: `<command>`
 ````
 
+**Before the project PR opens, write the scenarios in the anchor issue of each package.** CI takes them from
+there and compares: the list has all of them and no others, with the same steps and the same command.
+On 2026-12-30 none of the 383 live packages had a scenario in the record, and 25 had an anchor with their live id.
+So for most projects this comes first:
+
+1. Take the package's full id from the programme record (`docs/design/data/msp.json`, or `wbs.list`).
+2. Give the package one anchor issue with the labels `work-package`, `<KEY>` and `wp:<full uuid>`. An anchor
+   with an older id gets the id of the record; ids are compared in full, never on their first characters.
+3. Write the scenarios in the body of the anchor, and copy that part into the project PR. For example:
+
+````markdown
+## Parts and acceptance criteria
+
+```gherkin
+@verify=LOGIN.1
+Scenario: an expired session is sent to the login page
+  Given a session that ended an hour ago
+  When the person opens the board
+  Then the login page opens and the board shows nothing
+```
+
+Verify: `cargo test -p server --test login_session -- expired_session_is_sent_to_login`
+````
+
+Each command names a test or check that exists in this repository and that the project adds or changes. When
+an existing test already proves the scenario, say why in both places, below the `Verify:` line:
+`Unchanged-check: LOGIN.1 — <reason of at least one sentence>`. CI shows that reason to the reviewer. CI cannot
+tell whether a test proves its scenario, or which package a commit belongs to; the reviewer judges that.
+
+| Refusal | What to do |
+|---|---|
+| `package_anchor_missing`, `package_anchor_empty`, `package_anchor_ambiguous` | give the package one anchor with its full id, and write the scenarios there |
+| `package_scenario_missing`, `package_scenario_unsourced`, `package_scenario_differs` | make the list equal to the anchor |
+| `package_check_unnamed`, `package_check_untouched` | name a test that exists; add or change it, or state `Unchanged-check:` |
+| `package_scenario_after_merge` | move the `live:` or `produced:` scenario to the acceptance issue of the tranche |
+| `attestation_outdated`, `receipt_list_changed` | the list changed after the tests: run the attestation again |
+
+**A scenario that needs the live service cannot be proven here.** The work is live only after its tranche has
+merged. So a package has scenarios that a test proves at the head of the PR. The live proof is a scenario of
+the tranche's acceptance issue, which the packages name with `acceptance-blocked-by`. After the merge and the
+deployment, `release-manager` runs it against the deployed commit and the scheduled acceptance records it. It
+is needed to close the tranche, not to merge it, so it blocks no merge.
+
 Every `@verify` id in the body must be in that list, because the engine wants a result for each id it
 finds there. A package that was delivered before stays in the list too, with its scenarios.
 
@@ -935,10 +1001,10 @@ gh pr create --base tranche/<n>-<slug> --head project/<KEY> \
 # after the merge: the evidence for `wbs.update status=accepted`, the same for each package
 python3 scripts/ci/rollup_scenarios.py receipt --repo nonagenticai/conveyor --pr <n> --out receipt.json
 
-# issue lane (until 31 December 2026, 00:00 Dutch time; after that only an urgent fix):
+# an urgent repair, and nothing else (§ Which branch may target main):
 gh pr create --base main --head issue/N-<slug> \
   --title "#N <issue title>" \
-  --body-file -   # Closes #N, What, Why, evidence, Resume, risks
+  --body-file -   # Closes #N, Urgent-fix, Urgent-review, ## Undo, the four artefacts
 ```
 
 - Non-draft, never a second PR for the same issue, never a push "to see CI".
@@ -951,14 +1017,15 @@ gh pr create --base main --head issue/N-<slug> \
   the budget is the PR's full run, the fix run and the merge). Red twice → `status:blocked`, an
   owned, dated register row or coach card, + handoff; stop pushing. preflight dispatches are the
   compile loop and are not counted.
-- Do not merge `origin/main` on every push. The queue tests the group against current main; merge
-  main only when the PR is conflicted or a required context reds because its base moved — then once.
+- Take in the base only when the PR must be up to date or conflicts, then once: a project takes in its
+  tranche, and only the tranche takes in `main`.
 - Before blaming the PR, check `main`: if main is red on the same job, this issue is the
   messenger, not the cause. Record it; do not "fix" someone else's red in this PR. If a required context blocks the merge, the fix is in scope and the issue says so.
 - **Definition-of-done gate before merge** (above): every scenario in the issue has an evidence row
   at the PR head, the gate passed at that exact sha, the named tests ran, and every CARRIED-BY-#9
   part was re-checked on merged main. A green check is not the DoD.
-- **Merge = enqueue.** main carries a `merge_queue` ruleset, so a green PR merges through the
+- **Merge = enqueue, for a PR into `main`.** A project PR is squash-merged into its tranche without a queue.
+  main carries a `merge_queue` ruleset, so a green PR merges through the
   queue: `gh pr merge <n> --auto` (no `--squash`, no `--delete-branch`) enqueues it, and the queue
   squashes on the latest base. `--delete-branch` is rejected outright on a queue repo; deleting
   the branch is a separate step after the merge.

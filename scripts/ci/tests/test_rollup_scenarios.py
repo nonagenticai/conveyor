@@ -22,6 +22,7 @@ os.chdir(ROOT)
 sys.path.insert(0, str(ROOT / "scripts/ci"))
 import branch_model  # noqa: E402
 import pr_facts  # noqa: E402
+import rollup_scenarios  # noqa: E402
 import sequencing  # noqa: E402
 import work_package_claim  # noqa: E402
 import work_package_lineage as lineage  # noqa: E402
@@ -33,6 +34,7 @@ LIVE, MADE = "9" * 40, "2027-01-04T08:00:00Z"
 # A1 and A2 share their first 8 characters, as 335 of the 352 open packages do.
 A1, A2, B1 = "11111111-2222-4333-8444-555500000a01", "11111111-9999-4333-8444-555500000a02", "33333333-2222-4333-8444-555500000b01"
 TITLES = {A1: "first", A2: "second", B1: "third"}
+CHECK = "crates/actions/tests/action_contract.rs"  # a test file that exists; every fixture scenario names it
 failed = False
 
 
@@ -78,7 +80,7 @@ def case_name(name):
 def scenarios(ids):
     return "".join(
         f"```gherkin\n@verify={i}\nScenario: {i}\n  Given a\n  When b\n  Then c\n```\n"
-        f"Verify: `crates/actions/tests/fixture.rs::{case_name(i)}` — {i}\n\n" for i in ids)
+        f"Verify: `crates/actions/tests/action_contract.rs::{case_name(i)}` — {i}\n\n" for i in ids)
 
 
 def issue(number, ids=(), labels=("unit",), state="open"):
@@ -156,6 +158,7 @@ def world():
         f"repos/{REPO}/pulls/13": merged(13, wp_branch(B1), "project/BETA", f"Closes #23\nwork package {B1}", "3" * 40),
         f"repos/{REPO}/issues/23": issue(23, OWN[B1], state="closed"),
         "graphql/12": links(), "graphql/13": links(),
+        f"repos/{REPO}/pulls?state=closed&base=tranche/0-start&per_page=100": [],
         f"repos/{REPO}/pulls?state=closed&base=project/ALPHA&per_page=100": []}
 
 
@@ -167,13 +170,23 @@ def anchors_of(key):
     return f"repos/{REPO}/issues?labels=work-package,{key}&state=all&sort=created&direction=desc&per_page=1"
 
 
-def show(known, row, files=("scripts/ci/x.py",), message="x", closes=()):
+PACKAGE_ANCHORS = f"repos/{REPO}/issues?labels=work-package&state=all&per_page=100"
+
+
+def anchors(body):
+    """The anchor issue of every package a project PR lists, with the same scenarios."""
+    return [{**issue(410 + n, labels=("work-package", "ALPHA", f"wp:{entry['id']}")), "body": entry["text"]}
+            for n, entry in enumerate(lineage.package_list(body)[0])]
+
+
+def show(known, row, files=(CHECK,), message="x", closes=()):
     """Add the open pull request under test."""
     number = row["number"]
     row["changed_files"] = len(files)
     ref = row["head"]["ref"]
     if ref.startswith("project/"):
         known.update({pushes(ref): [{"after": row["head"]["sha"], "timestamp": "2027-01-04T07:45:00Z"}],
+                      PACKAGE_ANCHORS: anchors(row["body"]),
                       anchors_of(ref[8:]): [{"number": 41, "created_at": "2027-01-04T07:40:00Z"}]})
     known.update({
         f"repos/{REPO}/pulls/{number}": row, f"graphql/{number}": links(*closes),
@@ -206,7 +219,7 @@ ROUTE = step("name: the PR's branch may target main")
 
 def dod(*ids):
     """A unit's evidence table."""
-    rows = "\n".join(f"| `@verify={i}` | `crates/actions/tests/fixture.rs::{case_name(i)}` | pass | {HEAD_SHA[:7]} |" for i in ids)
+    rows = "\n".join(f"| `@verify={i}` | `crates/actions/tests/action_contract.rs::{case_name(i)}` | pass | {HEAD_SHA[:7]} |" for i in ids)
     return f"\n\n## Definition of done\n\n| Scenario | Command | Result | SHA |\n|---|---|---|---|\n{rows}\n"
 
 
@@ -247,18 +260,18 @@ def attest(known, number, rec, results):
     return done.returncode, done.stdout + done.stderr
 
 
-def contract(row, issues, others=(), files=("scripts/ci/x.py",), known=None, rec=None):
+def contract(row, issues, others=(), files=("scripts/ci/x.py",), known=None, rec=None, opened=(), agreed=None, tree=ROOT):
     """Run `pr_contract.py` as the `pr-contract` job does."""
     known = dict(known or {})
-    known[f"repos/{REPO}/pulls?state=open&per_page=100"] = []
+    known[f"repos/{REPO}/pulls?state=open&per_page=100"] = list(opened)
     known[f"repos/{REPO}/pulls?state=closed&base={row['base']['ref']}&per_page=100"] = list(others)
     facts = {"schema": pr_facts.SCHEMA, "repo": REPO, "pull_request": row, "changed_files": list(files),
              "closing_issues": issues, "commits": [{"sha": HEAD_SHA, "commit": {"message": "x"}}],
-             "closing_elsewhere": [], "author_permission": None}
+             "closing_elsewhere": [], "author_permission": None, "urgent_review": agreed}
     (SB / "facts.json").write_text(json.dumps(facts), encoding="utf-8")
     (SB / "rec.json").write_text(json.dumps(rec or record(A2="open")), encoding="utf-8")
     (SB / "gh.json").write_text(json.dumps(known), encoding="utf-8")
-    done = subprocess.run([sys.executable, "scripts/ci/pr_contract.py", "--facts", SB / "facts.json", "--tree", ROOT,
+    done = subprocess.run([sys.executable, "scripts/ci/pr_contract.py", "--facts", SB / "facts.json", "--tree", tree,
                            "--record", SB / "rec.json", "--sequencing-table", SB / "rec.json"], capture_output=True,
                           text=True, env={**os.environ, "PATH": f"{BIN}:{os.environ['PATH']}"})
     return done.returncode, done.stdout + done.stderr
@@ -424,11 +437,12 @@ def scenario_6():
     # MQTOKEN.1-5 (#4680): a script that no CI job runs. The attestation runs it itself, or refuses.
     for name, want in (("MQFLOW.1", 0), ("MQFLOW.9", 1)):
         body = project_body({A1: OWN[A1], A2: [name]}).replace(
-            f"crates/actions/tests/fixture.rs::{case_name(name)}", f"python3 scripts/ci/tests/test_merge_flow.py {name}")
-        code, out = rollup(*ALPHA[:2], body, rec=record(**WAITING))
+            f"crates/actions/tests/action_contract.rs::{case_name(name)}", f"python3 scripts/ci/tests/test_merge_flow.py {name}")
+        code, out = rollup(*ALPHA[:2], body, rec=record(**WAITING), change=lambda known: known[f"repos/{REPO}/pulls/50/files"].append(
+            {"filename": "scripts/ci/tests/test_merge_flow.py"}) or known[f"repos/{REPO}/pulls/50"].update(changed_files=2))
         check(f"a script that no CI job runs is run here, and {name} gives exit {want}", code == want and f"{name} [script]" in out, out)
     plan, attested = SB / "plan.json", SB / "attested.json"
-    plan.write_text(json.dumps({"required": {"p": ["FIX.1"]}}), encoding="utf-8")
+    plan.write_text(json.dumps({"required": {"p": ["FIX.1"]}, "list_digest": "d"}), encoding="utf-8")
     for said, rows, want in (("passed", [{"id": "FIX.1", "passed": True}], 0),
                              ("was postponed", [{"id": "FIX.1", "passed": True, "deferred": True}], 1),
                              ("is absent", [{"id": "FIX.2", "passed": True}], 1), ("has no result", [], 1)):
@@ -506,10 +520,15 @@ def trees(merge="t" * 40):
             f"repos/{REPO}/git/commits/{HEAD_SHA}": {"tree": {"sha": "t" * 40}}}
 
 
-def attested_rows(**change):
+def digest(body):
+    return rollup_scenarios.list_digest(REPO, pull(12, "project/ALPHA", "tranche/0-start", body))
+
+
+def attested_rows(body=None, **change):
     rows = [{"id": f"FIX.{n}", "passed": True, "deferred": False, "detail": ""} for n in (1, 2, 3)]
     rows[2].update(change)
-    return {"schema": "unit-verification/v1", "producer": "scenario-attest", "head_sha": HEAD_SHA, "scenarios": rows}
+    return {"schema": "unit-verification/v1", "producer": "scenario-attest", "head_sha": HEAD_SHA, "scenarios": rows,
+            "list_digest": digest(project_body() if body is None else body)}
 
 
 def scenario_9():
@@ -538,6 +557,7 @@ def scenario_9():
         ("a scenario that did not pass", (known, 12, attested_rows(passed=False)), "receipt_scenario_unproven"),
         ("a postponed scenario", (known, 12, attested_rows(deferred=True)), "receipt_scenario_unproven"),
         ("a scenario the record does not name", (known, 12, {**attested_rows(), "scenarios": attested_rows()["scenarios"][:2]}), "receipt_scenario_unproven"),
+        ("a list that was edited after the tests", (known, 12, attested_rows(project_body({A1: ["FIX.1"], A2: ["FIX.3"]}))), "receipt_list_changed"),
         ("a record of another commit", (known, 12, {**attested_rows(), "head_sha": "c" * 40}), "receipt_record_missing"),
     ):
         code, proof, out = receipt(*args)
@@ -801,16 +821,100 @@ def ready_issue(number, tranche, extra="", labels=("unit",)):
     return row
 
 
-def scenario_15():
-    """An urgent fix needs an approved work package, like any other unit."""
-    def said(rec, tranche=0):
-        body = f"Closes #31\n{WHY}"
-        return contract(pull(50, "issue/31-x", "main", body), [ready_issue(31, tranche, WHY)], rec=rec)
+SMALL = SB / "tree"  # these cases need no search through the tests of the whole repository
+SMALL.mkdir(exist_ok=True)
+REVIEW = f"https://github.com/{REPO}/pull/50#issuecomment-900"
+AGREED = {"url": REVIEW, "number": 50, "login": "reviewer", "text": f"Urgent-review: agreed {HEAD_SHA}", "state": None, "commit": None, "insider": True}
 
-    code, out = said(record())
-    check("an urgent fix without a work package is refused", code == 1 and "unit_unsequenced" in out and "wp:<uuid>" in out, out)
-    code, out = said(record(), 1)
-    check("and one of a later tranche", code == 1 and "not the authorised active tranche" in out, out)
+
+def urgent(number, why=WHY):
+    return f"Closes #{number}\n{why}\nUrgent-review: {HEAD_SHA} {REVIEW}\n\n## Undo\n\nRevert the merge commit; no data changes.\n"
+
+
+def scenario_15():
+    """An urgent fix needs an approved work package, and waits for no project PR and no tranche."""
+    later = record(A2="open")
+    later["tranches"].append({"id": "tr8", "number": 8, "name": "Tranche 8", "state": "planned"})
+    later["projects"][0]["meta"] = {"tranche": 8}
+    later["wbs_dependencies"] = [{"from": A2, "to": B1, "kind": "needs"}]
+    later["wbs_nodes"][2]["status"] = "open"
+    later["dependencies"] = {"edges": [{"from": "ALPHA", "to": "BETA", "kind": "needs"}]}
+    order = ("unit_unsequenced", "duplicate_work_package_pr")
+
+    def said(rec, body=None, labels=("unit", "ALPHA", f"wp:{A2}"), head="issue/31-x", base="main", why=WHY, agreed=AGREED, **more):
+        body = urgent(31) if body is None else body
+        return contract(pull(50, head, base, body), [ready_issue(31, 0, why, labels)], rec=rec, agreed=agreed, tree=SMALL, **more)[1]
+
+    out = said(record(), labels=("unit",))
+    check("an urgent fix without a work package is refused", "unit_unsequenced" in out and "wp:<uuid>" in out, out)
+    out = said(later, labels=("unit", f"wp:{A1[:-1]}f"))
+    check("and one with a package that the record does not have", "names no WBS node" in out, out)
+    unapproved = copy.deepcopy(later)
+    unapproved["project_baselines"] = unapproved["project_baselines"][1:]
+    check("and one whose package has no approved scope", "no accepted scope baseline" in said(unapproved))
+    # Measured on #4594: its package is in tranche 8, and only tranche 0 is authorised.
+    out = said(later)
+    check("an urgent fix does not wait for its tranche or for the packages before it", not any(word in out for word in order), out)
+    for name, change in (("without the line", {"body": urgent(31).replace(WHY, "")}), ("with the line only in the PR", {"why": ""}),
+                         ("with the line only in the issue", {"body": "Closes #31"}), ("with another reason in the issue", {"why": WHY + " again"}),
+                         ("without the undo", {"body": urgent(31).replace("## Undo", "## Notes")}), ("without a reviewer", {"agreed": None}),
+                         ("with a review of another commit", {"body": urgent(31).replace(HEAD_SHA, "c" * 40)}),
+                         ("from a package branch", {"head": wp_branch(A2), "base": "project/ALPHA"}),
+                         ("from a project branch", {"head": "project/ALPHA", "base": "tranche/0-start"})):
+        out = said(later, **change)
+        check(f"but it does {name}", "unit_unsequenced" in out, out)
+
+    # One PR per project: a repair and the project PR do not stop each other. The same work twice still does.
+    def other(number, head, body="", base="main", labels=()):
+        return pull(number, head, base, body, labels=[{"name": name} for name in labels])
+
+    project, wp_pr = other(51, "project/ALPHA", project_body(), "tranche/0-start"), other(52, wp_branch(A2), f"work package {A2}", "project/ALPHA")
+    second = other(53, "issue/32-y", urgent(32), labels=("ALPHA",))
+    known = {f"repos/{REPO}/issues/31": ready_issue(31, 0, WHY, ("unit", f"wp:{A2}")), f"repos/{REPO}/issues/32": ready_issue(32, 0, WHY, ("unit", "ALPHA"))}
+    dup = "duplicate_work_package_pr"
+    for name, opened, want in (("the project PR", project, False), ("a repair of another issue", second, False),
+                               ("a PR of the same package", wp_pr, True), ("another repair of the same issue", other(54, "issue/31-z", urgent(31)), True)):
+        out = said(later, opened=[opened], known=known)
+        check(f"a repair beside {name} is {'refused' if want else 'admitted'}", (dup in out) == want, out)
+    out = said(later, body="Closes #31", opened=[project], known=known)
+    check("an ordinary PR beside the project PR is still refused", dup in out, out)
+    anchor = issue(41, labels=("work-package", "ALPHA", f"wp:{A1}"))
+    for name, opened, change, want in (
+            ("a repair", second, {}, False), ("a repair that its issue does not record", second, {f"repos/{REPO}/issues/32": ready_issue(32, 0, "", ("unit", "ALPHA"))}, True),
+            ("a repair whose issue cannot be read", second, {f"repos/{REPO}/issues/32": None}, True), ("an ordinary issue PR", other(53, "issue/32-y", "Closes #32", labels=("ALPHA",)), {}, True)):
+        answers = {key: value for key, value in {**known, **change}.items() if value is not None}
+        code, out = contract(pull(50, "project/ALPHA", "tranche/0-start", project_body() + "\nCloses #41\n"), [anchor], rec=record(**WAITING), opened=[opened], known=answers, tree=SMALL)
+        check(f"the project PR beside {name} is {'refused' if want else 'admitted'}", (dup in out) == want, out)
+
+
+def scenario_19():
+    """A tranche closes the issues of its projects: GitHub closes them only from a PR into main."""
+    done = {**merged(12, "project/ALPHA", "tranche/0-start", project_body() + "\nCloses #41\nCloses #42\n", "2" * 40)}
+    old = merged(13, wp_branch(A1), "project/ALPHA", "Closes #31", "3" * 40)
+    sync = merged(14, "sync/0-main", "tranche/0-start", "Closes #99", "4" * 40)
+    INTO = f"repos/{REPO}/pulls?state=closed&base=tranche/0-start&per_page=100"
+    known = {PACKAGE_ANCHORS: [], f"repos/{REPO}/pulls?state=closed&base=project/ALPHA&per_page=100": [old, pull(15, wp_branch(A2), "project/ALPHA", "Closes #98", state="closed")],
+             **{f"repos/{REPO}/issues/{n}": issue(n, state=state) for n, state in ((31, "open"), (41, "open"), (42, "closed"))}}
+    anchor, unit_issue = issue(41, labels=("work-package", "ALPHA", f"wp:{A1}")), issue(31, ["FIX.7"], ("unit", "ALPHA"))
+
+    def said(closes, others=(done, sync), **change):
+        issues = [row for row in (anchor, unit_issue, issue(77, ["FIX.9"])) if row["number"] in closes]
+        body = "Rolls-up: tranche 0\n\n" + "".join(f"Closes #{n}\n" for n in closes)
+        return contract(pull(50, "tranche/0-start", "main", body), issues, known={**known, INTO: list(others), **change}, rec=record(), tree=SMALL)
+
+    code, out = said((41, 31))
+    check("a tranche PR that closes the issues of its projects passes, without their evidence again", code == 0, out)
+    code, out = said((41,))
+    check("one that leaves an issue open is refused, with the line to add", code == 1 and "tranche_issue_left_open" in out and "Closes #31" in out and "Closes #42" not in out, out)
+    code, out = said(())
+    check("so is one that closes nothing, and all are named", code == 1 and "Closes #31" in out and "Closes #41" in out, out)
+    check("a sync and a PR that did not merge ask for nothing", "#99" not in out and "#98" not in out, out)
+    code, out = said((41, 31), **{PACKAGE_ANCHORS: anchors(project_body())})
+    check("the anchor of a listed package is closed too", code == 1 and "Closes #410, Closes #411" in out, out)
+    code, out = said((41, 31, 77))
+    check("an issue that no project closed needs its own evidence", code == 1 and "#77" in out, out)
+    code, out = contract(pull(50, *TRANCHE), [], known={INTO: [done]}, rec=record(), tree=SMALL)
+    check("an unreadable list is no pass", code != 0 and "tranche_issues_unreadable" in out, out)
 
 
 def scenario_16():
@@ -896,10 +1000,58 @@ As a maintainer, I want the package on its project branch, so that it is accepte
     way(None, "the finished tranche enters main, whatever main pins", pull(50, *TRANCHE), record())
 
 
+def scenario_18():
+    """The scenarios come from the anchor issue of the package, and name a check that its work touched."""
+    full = project_body()
+
+    def anchor(change):
+        def apply(known):
+            change(known[PACKAGE_ANCHORS])
+        return apply
+
+    def text(old, new, at=0):
+        return anchor(lambda rows: rows[at].update(body=rows[at]["body"].replace(old, new)))
+
+    for name, want, change in (
+        ("a package without an anchor issue is refused, and told where to write", f"`package_anchor_missing`: work package {A2}", anchor(lambda rows: rows.pop())),
+        ("an anchor with another id is refused, with both ids, even when the first 8 characters agree", f"#411 carries `wp:{A2[:8]}-0000-7000-8000-000000000000`",
+         anchor(lambda rows: rows[1].update(labels=[{"name": name} for name in ("work-package", "ALPHA", f"wp:{A2[:8]}-0000-7000-8000-000000000000")]))),
+        ("an anchor without scenarios is refused, and told where to write", "`package_anchor_empty`: anchor #410", anchor(lambda rows: rows[0].update(body="## Claim"))),
+        ("two anchors for one package are refused", "`package_anchor_ambiguous`", anchor(lambda rows: rows.append({**rows[0], "number": 499}))),
+        ("a scenario of the anchor that the PR leaves out is refused", "FIX.8", anchor(lambda rows: rows[0].update(body=rows[0]["body"] + scenarios(["FIX.8"])))),
+        ("a scenario that only the PR has is refused", "`package_scenario_unsourced`", text(scenarios(["FIX.2"]).strip(), "")),
+        ("another command than the anchor has is refused", "`package_scenario_differs`", text(case_name("FIX.1"), "case_other")),
+        ("another outcome than the anchor has is refused", "`package_scenario_differs`", text("Then c", "Then something stronger")),
+    ):
+        refused_list(name, want, full, change=change)
+    code, out = rollup(*ALPHA, rec=record(**WAITING), change=lambda known: known.pop(PACKAGE_ANCHORS))
+    check("unreadable anchors are no pass", code == 2, out)
+    code, out = rollup(*ALPHA, rec=record(**WAITING), change=text("\n", "\r\n"))
+    check("other line ends are the same scenario", code == 0, out)
+
+    # Measured by the reviewer: `python3 -I scripts/ci/pr_route.py --help` passed for seven packages.
+    def named(command, reason=""):
+        old = f"Verify: `{CHECK}::{case_name('FIX.3')}` — FIX.3"
+        assert old in full
+        return full.replace(old, f"Verify: `{command}` — FIX.3{reason}")
+
+    refused_list("a command that is no test is refused", "`package_check_unnamed`", named("python3 -I scripts/ci/pr_route.py --help"))
+    refused_list("a test that does not exist is refused", "`package_check_unnamed`", named("crates/actions/tests/nowhere.rs::x"))
+    refused_list("a live scenario cannot be proven before the merge", "`package_scenario_after_merge`", named("live: service_endpoint.test"))
+    other = "python3 scripts/ci/tests/test_merge_flow.py MQFLOW.1"
+    refused_list("a test that the project did not touch is refused", "`package_check_untouched`", named(other))
+    refused_list("a reason of one word does not lift that", "`package_check_untouched`", named(other, "\n\nUnchanged-check: FIX.3 — exists"))
+    refused_list("nor does the reason of another scenario", "`package_check_untouched`",
+                 named(other, "\n\nUnchanged-check: FIX.9 — this test already covers the behaviour that moved"))
+    code, out = rollup(*ALPHA[:2], named(other, "\n\nUnchanged-check: FIX.3 — this test already covers the behaviour that moved"), rec=record(**WAITING))
+    check("a stated reason lifts it, and the reviewer sees it", "package_check_untouched" not in out and "::notice" in out
+          and "FIX.3" in out and "already covers the behaviour" in out, out)
+
+
 def main():
     global failed
     any_failed = False
-    for name in sys.argv[1:] or [f"RSCN.{n}" for n in range(1, 18)]:
+    for name in sys.argv[1:] or [f"RSCN.{n}" for n in range(1, 20)]:
         failed = False
         print(f"── {name}")
         globals()[f"scenario_{name.split('.')[1]}"]()

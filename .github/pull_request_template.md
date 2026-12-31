@@ -29,7 +29,8 @@ scripts/ci/pr_contract.py over this body and the linked issue; a missing story, 
 row or unfilled DoD evidence cell fails the PR. Copy them from the issue verbatim. A small fix may
 leave the artefacts empty. A PR that closes several issues repeats the four sections for each one, as
 `###` headings under its own `## #<n>: <title>`; every closed issue is checked.
-An urgent fix adds the line `Urgent-fix: <reason>` here and in the issue it closes. -->
+An urgent repair adds `Urgent-fix: <reason>` here and in the issue it closes, `Urgent-review: <full head
+commit id> <link to the reviewer's comment>`, and a `## Undo` section. -->
 
 ## User story
 <As a …, I want …, so that ….>
