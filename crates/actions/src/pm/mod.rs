@@ -1624,6 +1624,10 @@ pub struct ChangeRequestIn {
     /// The scope/schedule/cost/risk impact block (SPEC_V2 §5.5): an object carrying at least
     /// one of `scope`, `schedule`, `cost` or `risk`. It is stored in the change's `meta`.
     pub impact: Value,
+    /// The ids of the work packages and deliverables the approval is to cover. The gate shows
+    /// them to its approver and covers exactly these; an id named later needs a new gate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub covers_node_ids: Option<Vec<Uuid>>,
 }
 
 /// `changes.request`'s result.
@@ -1711,6 +1715,11 @@ async fn changes_request(
         None,
     )
     .await?;
+    let mut change_meta = json!({ "impact": input.impact });
+    if let Some(ids) = input.covers_node_ids {
+        change_meta["covers_node_ids"] = json!(ids);
+    }
+    let covers = store::spine::change_requested_coverage(&change_meta);
     let change = store::spine::insert_register_tx(
         &mut *tx,
         ctx.tenant,
@@ -1733,7 +1742,7 @@ async fn changes_request(
             msp: Default::default(),
             // The store validates the block (at least one of the four impact keys) in
             // `insert_register_tx`; the numeric `impact` column stays empty for a change.
-            meta: json!({ "impact": input.impact }),
+            meta: change_meta,
         },
     )
     .await
@@ -1750,7 +1759,11 @@ async fn changes_request(
         None,
         json!({
             "change_id": change.id.to_string(),
-            "description": format!("Approve change {}", change.id),
+            "description": store::spine::change_gate_description(
+                &format!("Approve change {}", change.id),
+                &covers,
+            ),
+            (store::spine::REQUESTED_COVERAGE): covers,
             "evidence": evidence,
         }),
     )
@@ -1949,19 +1962,14 @@ pub(crate) async fn apply_gate_effect_tx(
                 tracing::error!(%error, "gate effect: approve change");
                 ActionError::internal()
             })?;
-        // The decision covers the ids the change names now. A baseline gate names its change too,
+        // The decision covers the ids its gate asked for. A baseline gate names its change too,
         // but it decides the baseline, so the write is for a `change` gate only.
-        store::spine::record_approved_change_coverage_tx(
-            &mut *tx,
-            tenant,
-            approval.approval.id,
-            change_id,
-        )
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "gate effect: record the change's coverage");
-            ActionError::internal()
-        })?;
+        store::spine::record_approved_change_coverage_tx(&mut *tx, tenant, approval.approval.id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "gate effect: record the change's coverage");
+                ActionError::internal()
+            })?;
     }
     if let (Some(project_id), Some(items)) = (
         approval.approval.project_id,

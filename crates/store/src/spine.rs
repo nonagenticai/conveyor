@@ -3522,8 +3522,8 @@ pub struct ApprovedChange {
     pub id: Uuid,
     /// The baseline the change was requested against.
     pub baseline_ref: Option<Uuid>,
-    /// The ids the row named in `meta.covers_node_ids` when the gate was approved (a JSON
-    /// array); null for an approval that recorded none.
+    /// The ids the gate asked its approver to cover (a JSON array); null for an approval that
+    /// recorded none.
     pub covers_node_ids: Value,
 }
 
@@ -3554,26 +3554,48 @@ pub async fn approved_changes_tx(
     .await
 }
 
-/// Record on an approved `change` gate the node ids its change names at the decision.
+/// The `meta` key under which a `change` gate freezes the node ids it asks to cover.
+pub const REQUESTED_COVERAGE: &str = "requested_covers_node_ids";
+
+/// The node ids a change row names in `meta.covers_node_ids`, in their recorded order.
+pub fn change_requested_coverage(meta: &Value) -> Vec<String> {
+    meta.get("covers_node_ids")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The question a `change` gate puts to its approver: its own text, then the node ids the
+/// approval would cover. A change that names none keeps the text alone.
+pub fn change_gate_description(text: &str, covers: &[String]) -> String {
+    if covers.is_empty() {
+        return text.to_owned();
+    }
+    format!(
+        "{text}. The approval covers these work package and deliverable ids: {}",
+        covers.join(", ")
+    )
+}
+
+/// Record on an approved `change` gate the node ids it asked its approver to cover: the ones
+/// frozen on the gate at the request ([`REQUESTED_COVERAGE`]), whatever the row says by now.
 pub async fn record_approved_change_coverage_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     approval_id: Uuid,
-    change_id: Uuid,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "UPDATE approval a
-            SET meta = a.meta || jsonb_build_object(
-                    'covers_node_ids',
-                    CASE WHEN jsonb_typeof(r.meta->'covers_node_ids') = 'array'
-                         THEN r.meta->'covers_node_ids' ELSE '[]'::jsonb END)
-           FROM project_register_item r
-          WHERE a.tenant_id = $1 AND a.id = $2 AND a.gate = 'change'
-            AND r.tenant_id = a.tenant_id AND r.id = $3 AND r.kind = 'change'",
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object(
+                    'covers_node_ids', COALESCE(meta->$3::text, '[]'::jsonb))
+          WHERE tenant_id = $1 AND id = $2 AND gate = 'change'",
     )
     .bind(tenant.as_uuid())
     .bind(approval_id)
-    .bind(change_id)
+    .bind(REQUESTED_COVERAGE)
     .execute(&mut *conn)
     .await?;
     Ok(())
