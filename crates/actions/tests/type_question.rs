@@ -483,6 +483,15 @@ async fn an_agent_cannot_answer_its_own_question() {
         .execute(&trial.pg.super_pool)
         .await
         .expect("make the agent a member");
+    // The tenant lets machines send ideas and decide approvals; the question itself must refuse.
+    sqlx::query(
+        "INSERT INTO channel_action_grant (tenant_id, channel_kind, action, allowed)
+         VALUES ($1, 'mcp', 'projects.from_intent', true), ($1, 'mcp', 'approvals.decide', true)",
+    )
+    .bind(trial.seeded.tenant_id)
+    .execute(&trial.pg.super_pool)
+    .await
+    .expect("grant the machine channel");
 
     let (status, draft) = trial.idea("dev:helper", IDEA).await;
     assert_eq!(status, 201, "{draft}");
@@ -492,6 +501,7 @@ async fn an_agent_cannot_answer_its_own_question() {
         .answer("dev:helper", question.id, "approve", "1")
         .await;
     assert!((400..500).contains(&status), "{status} {refused}");
+    assert_ne!(refused["type"], "action-forbidden", "{refused}");
     assert_eq!(trial.only_question(&project).await.status, "pending");
     assert_eq!(
         trial.project(&project).await["project_type_code"],
