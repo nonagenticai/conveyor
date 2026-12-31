@@ -46,6 +46,9 @@
   {"name": "a placeholder in a demo credit is marked", "door": "demo",
    "in": [{"ref": "22222222-2222-4222-8222-222222222222"}, {"ref": "TBD by somebody"}, "not measured yet", {"note": "n/a"}, {"id": null}, {"note": {"unknown": 1}}],
    "out": [{"ref": "22222222-2222-4222-8222-222222222222"}, {"ref": "placeholder"}, "placeholder", {"withheld": "placeholder"}, {"id": "placeholder"}, {"withheld": "placeholder"}]},
+  {"name": "a placeholder that is a field name is marked", "door": "demo",
+   "in": [{"ref": {"id": "22222222-2222-4222-8222-222222222222", "none": "a made-up sentence"}}],
+   "out": [{"ref": {"id": "22222222-2222-4222-8222-222222222222", "withheld": "placeholder"}}]},
   {"name": "a word that contains a placeholder is none", "door": "demo",
    "in": [{"ref": "a national nonesuch"}, "docs/example/file.md"], "out": ["docs/example/file.md"]},
   {"name": "a demo credit without references is empty", "door": "demo", "in": "a made-up sentence", "out": []}

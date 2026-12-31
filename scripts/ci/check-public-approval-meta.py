@@ -135,7 +135,7 @@ class Rule:
             kept: dict[str, Any] = {}
             for name, item in value.items():
                 if self.form("evidence", name) is None:
-                    if mark and names_placeholder(item):
+                    if mark and names_placeholder({name: item}):
                         kept[WITHHELD] = PLACEHOLDER
                     continue
                 if isinstance(item, dict | list):

@@ -199,7 +199,7 @@ fn references(value: &Value, mark: bool) -> Option<Value> {
             let mut kept = Map::new();
             for (field, value) in fields {
                 if form("evidence", field).is_none() {
-                    if mark && names_placeholder(value) {
+                    if mark && (is_placeholder(field) || names_placeholder(value)) {
                         kept.insert(WITHHELD.to_owned(), json!(PLACEHOLDER));
                     }
                     continue;
@@ -221,7 +221,7 @@ fn references(value: &Value, mark: bool) -> Option<Value> {
 }
 
 /// Whether a value holds a placeholder text, as `scripts/verify-project.py` reads it: a null counts,
-/// and so does a field name inside a nested object.
+/// and so does a field name.
 fn names_placeholder(value: &Value) -> bool {
     match value {
         Value::Null => true,

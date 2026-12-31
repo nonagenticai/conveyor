@@ -20,6 +20,7 @@ import copy
 import http.server
 import importlib.util
 import json
+import random
 import re
 import shutil
 import subprocess
@@ -108,7 +109,9 @@ def appmeta_6():
 
 def demo(evidence):
     """The verdict of the demo-credit check on one published credit."""
-    verify = load(ROOT / "scripts/verify-project.py", "verify_project")
+    verify = sys.modules.get("verify_project") or load(
+        ROOT / "scripts/verify-project.py", "verify_project"
+    )
 
     class Record:
         msp = {"demo_credits": [{"deliverable_id": ROW, "evidence": evidence}]}
@@ -136,6 +139,23 @@ def appmeta_7():
         assert not demo(evidence), f"the stored credit is refused: {evidence}"
         assert not demo(RULE.demo(evidence)), f"the published credit is refused: {evidence}"
     assert not demo(RULE.demo([{"note": SENTENCE}])), "a credit without a reference is no evidence"
+    # The same for evidence of any shape: what the check refuses, it refuses after the rule too.
+    dice = random.Random(4720)
+    leaves = [ROW, "docs/example/file.md", "#12", SENTENCE, "tbd", "N/A", "none", "", None, 5, True]
+    names = ["ref", "id", "kind", "path", "evidence", "note", "unknown", "none"]
+
+    def grow(depth):
+        kind = dice.random()
+        if depth == 0 or kind < 0.45:
+            return dice.choice(leaves)
+        if kind < 0.7:
+            return [grow(depth - 1) for _ in range(dice.randint(0, 3))]
+        return {dice.choice(names): grow(depth - 1) for _ in range(dice.randint(0, 3))}
+
+    refused = [evidence for evidence in (grow(4) for _ in range(20000)) if not demo(evidence)]
+    assert len(refused) > 1000, "the shapes reach the refusal"
+    for evidence in refused:
+        assert not demo(RULE.demo(evidence)), f"a refused credit passes: {evidence}"
     # Without the mark the placeholder disappears and the reference beside it passes.
     with mutated("names_placeholder", lambda _value: False):
         assert all(demo(RULE.demo(e)) for e in placeholders[:4]), "the mark keeps the credit refused"
