@@ -1486,7 +1486,9 @@ async fn call_as(
     idempotency_key: Option<String>,
     request_id: &str,
 ) -> Result<Value, ActionError> {
-    let outcome = invoke(
+    // On the heap: every step awaits this, and the chain has many steps. Inline, the invocation's
+    // state is repeated at each of them and the executor outgrows a thread's stack.
+    let outcome = Box::pin(invoke(
         pool,
         registry(),
         tenant,
@@ -1508,7 +1510,7 @@ async fn call_as(
             usage: None,
             credential_alias: None,
         },
-    )
+    ))
     .await?;
     Ok(internal_output(&outcome.body).clone())
 }

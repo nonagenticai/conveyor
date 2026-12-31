@@ -199,7 +199,19 @@ impl Changes {
 /// Write the work package's change and push it to the lane, or stop with a reason.
 ///
 /// A refusal here leaves the workspace to the executor's one exit, which closes it.
-pub(super) async fn author(
+///
+/// Boxed, so the chain's future does not carry the state of a phase most runs never enter.
+pub(super) fn author<'a>(
+    ctx: &'a Delivery<'a>,
+    anatomy: &'a ReleaseAnatomy,
+    agent_id: Option<Uuid>,
+    spec: &'a WorkPackageSpecRecord,
+    steps: &'a BTreeMap<i32, RunStepRow>,
+) -> Pin<Box<dyn Future<Output = Result<Authored, Stop>> + Send + 'a>> {
+    Box::pin(write_change(ctx, anatomy, agent_id, spec, steps))
+}
+
+async fn write_change(
     ctx: &Delivery<'_>,
     anatomy: &ReleaseAnatomy,
     agent_id: Option<Uuid>,
@@ -269,7 +281,10 @@ pub(super) async fn author(
             None => open_workspace(ctx, slot, steps).await?,
         };
         let request = request(spec, &ctx.title, &answers, &feedback);
-        let round = agent_round(ctx, anatomy, agent_id, slot, &workspace, &request, steps).await?;
+        let round = Box::pin(agent_round(
+            ctx, anatomy, agent_id, slot, &workspace, &request, steps,
+        ))
+        .await?;
         match round {
             Round::Question(question) => {
                 if answers.len() == MAX_QUESTIONS {
@@ -281,7 +296,7 @@ pub(super) async fn author(
                     return Err(refuse(ctx, at, "delivery_package_unclear", &detail).await);
                 }
                 close_left_workspaces(ctx.pool, ctx.tenant, ctx.app_key, ctx.run_id).await?;
-                match ask(ctx, slot, &question, steps).await? {
+                match Box::pin(ask(ctx, slot, &question, steps)).await? {
                     Some(answer) => answers.push(Answer { question, answer }),
                     None => return Ok(Authored::Parked),
                 }
@@ -293,9 +308,11 @@ pub(super) async fn author(
             }
             Round::Done { revision, paths } => {
                 rounds += 1;
-                let checked = check(ctx, slot, &workspace, revision, &paths, steps).await?;
+                let checked =
+                    Box::pin(check(ctx, slot, &workspace, revision, &paths, steps)).await?;
                 if checked.failures.is_empty() {
-                    let written = push(ctx, &workspace, revision, rounds, &checked).await?;
+                    let written =
+                        Box::pin(push(ctx, &workspace, revision, rounds, &checked)).await?;
                     close_left_workspaces(ctx.pool, ctx.tenant, ctx.app_key, ctx.run_id).await?;
                     return Ok(Authored::Written(written));
                 }
@@ -539,7 +556,7 @@ async fn agent_round(
     )
     .await?;
     let prefix = step_key(ctx, at);
-    let result = run_authoring_step(
+    let result = Box::pin(run_authoring_step(
         ctx.pool,
         ctx.tenant,
         ctx.run_id,
@@ -553,7 +570,7 @@ async fn agent_round(
             id: &workspace.id,
             tools: &AGENT_TOOLS,
         },
-    )
+    ))
     .await;
     let mut record = json!({});
     let said = match result {
@@ -1283,7 +1300,16 @@ fn workspace_prefix(run_id: Uuid) -> String {
 ///
 /// The run's own rows say which those are, so any dispatch can do it, including one that finds
 /// the run already ended. A workspace the coding service no longer knows is closed.
-pub(in crate::executor) async fn close_left_workspaces(
+pub(in crate::executor) fn close_left_workspaces<'a>(
+    pool: &'a PgPool,
+    tenant: TenantId,
+    app_key: &'a str,
+    run_id: Uuid,
+) -> Pin<Box<dyn Future<Output = Result<(), ExecutorFailure>> + Send + 'a>> {
+    Box::pin(close_each(pool, tenant, app_key, run_id))
+}
+
+async fn close_each(
     pool: &PgPool,
     tenant: TenantId,
     app_key: &str,
