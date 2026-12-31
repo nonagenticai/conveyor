@@ -904,9 +904,11 @@ async fn the_writing_agent_cannot_approve_its_own_work() {
             .await
             .expect_err("the author cannot approve");
     assert_eq!(refusal.status, 409, "{}: {}", refusal.code, refusal.detail);
-    assert_eq!(
-        refusal.code, "requester_cannot_decide",
-        "{}",
+    assert!(
+        refusal
+            .detail
+            .contains("the requester cannot decide their own gate"),
+        "refused because the agent wrote the change: {}",
         refusal.detail
     );
     assert_eq!(a.h.run_row(run).await.0, "waiting_approval");
