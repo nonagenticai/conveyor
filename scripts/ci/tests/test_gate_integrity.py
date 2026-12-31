@@ -137,38 +137,57 @@ class IgnoredMappedTests(unittest.TestCase):
             self.assertFalse(any("live case" in problem for problem in problems), problems)
 
     def test_real_gates_refuse_their_ignored_mapped_tests(self) -> None:
-        # T13's wire tests are un-ignored by #3133 so its gate is green; the T13 negative
-        # fixture (a mapped test re-marked #[ignore] refused by name) lives in test_audit_t13.py.
-        expected = {
-            "S17": (
-                ROOT / "scripts" / "check-s17-benchmark-gate.py",
-                (
-                    "apps/server/tests/sandbox_live.rs::the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes",
-                ),
-            ),
-        }
-        for key, (script, refs) in expected.items():
+        # T13's wire tests are un-ignored by #3133, S16's live inference test is bound
+        # hermetically (#3133) and S17's deployment-gated live sandbox test is bound to its
+        # hermetic proofs (#4494), so no real gate maps an #[ignore]d test. The refusal is
+        # proven directly on the sandbox_live ref and on an S17 gate that re-maps it.
+        lib = load_module("gate_evidence_sandbox_refusal", EVIDENCE_LIB)
+        ref = (
+            "apps/server/tests/sandbox_live.rs::"
+            "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes"
+        )
+        problems = lib.ignored_test_problems(ROOT, [ref])
+        self.assertTrue(problems, "an ignored mapped test must be refused")
+        self.assertIn("apps/server/tests/sandbox_live.rs", problems[0])
+        self.assertIn("the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes", problems[0])
+
+        # S16 and S17 no longer map an #[ignore]d live test; their hermetic mappings pass.
+        for key, script in (
+            ("S16", ROOT / "scripts" / "check-s16-ledger-gate.py"),
+            ("S17", ROOT / "scripts" / "check-s17-benchmark-gate.py"),
+        ):
             completed = subprocess.run(
                 [sys.executable, "-I", str(script), "--self-test"],
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
             )
-            self.assertNotEqual(completed.returncode, 0, f"{key} must refuse ignored tests")
-            output = completed.stdout + completed.stderr
-            for ref in refs:
-                file_part, name = ref.split("::", 1)
-                self.assertIn(file_part, output, f"{key} refusal must name {file_part}")
-                self.assertIn(name, output, f"{key} refusal must name {name}")
+            self.assertEqual(
+                completed.returncode, 0, f"{key} hermetic mapping: {completed.stdout}{completed.stderr}"
+            )
 
-        # S16 no longer maps an #[ignore]d live test; its hermetic mapping passes.
-        s16 = subprocess.run(
-            [sys.executable, "-I", str(ROOT / "scripts" / "check-s16-ledger-gate.py"), "--self-test"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
+        # Negative fixture: re-mapping the ignored live test into the S17 gate is refused by name.
+        module = load_module(
+            "check_s17_gate_ignored", ROOT / "scripts" / "check-s17-benchmark-gate.py"
         )
-        self.assertEqual(s16.returncode, 0, s16.stdout + s16.stderr)
+        original = module.CLAUSES
+        try:
+            clause = next(iter(original))
+            module.CLAUSES = {
+                **original,
+                clause: original[clause]
+                + (("apps/server/tests/sandbox_live.rs", "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes"),),
+            }
+            problems = module.mapping_problems()
+            self.assertTrue(
+                any(
+                    "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes" in problem
+                    for problem in problems
+                ),
+                problems,
+            )
+        finally:
+            module.CLAUSES = original
 
 
 class ReceiptBinding(unittest.TestCase):
