@@ -2485,6 +2485,19 @@ async fn procedures_review_source(
         // The lifecycle's legal path is draft -> in_review -> approved (the domain refuses a
         // direct draft -> approved). A review IS the in-review step: the reviewer is the person
         // the gate waited for, so both transitions happen in this one act.
+        store::approval::record_approver_tx(
+            &mut *tx,
+            ctx.tenant,
+            store::approval::ApprovedRecord::GovernedAsset,
+            asset.id,
+            ctx.actor_id,
+            decider,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "record the source's approver");
+            ActionError::internal()
+        })?;
         if asset.status == AssetStatus::Draft {
             store::governance::transition_asset_with_prior_tx(
                 &mut *tx,

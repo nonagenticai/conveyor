@@ -1626,8 +1626,8 @@ pub struct AppUserPrincipal {
 }
 
 /// The gates that close a project or a tranche. By default, until the tenant setting of #4717
-/// exists, a closure needs a person's approval (`approved_for_closure_tx`); the gate set itself
-/// is the closure route.
+/// exists, a project's `closure` gate needs a person's approval (`approved_for_closure_tx`); the
+/// gate set itself is the closure route.
 pub const CLOSURE_GATES: [&str; 4] = ["closure", "projects.close", "pm.close", "tranches.review"];
 
 /// The gate that carries a project's closure decision.
@@ -1922,6 +1922,59 @@ pub async fn record_approver_tx(
         .execute(&mut *conn)
         .await?;
     Ok(())
+}
+
+/// Record on a governed asset the approver a gate's decision names: `meta.approval`, with the
+/// kind stored on that decision.
+///
+/// Called in the gate's own transaction, before the asset's status changes.
+pub async fn record_gate_approver_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset_id: Uuid,
+    approval_id: Uuid,
+    approver_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE governed_asset a
+            SET meta = a.meta || jsonb_build_object('approval', jsonb_build_object(
+                    'approver_id', d.approver_id, 'decided_by_kind', d.decided_by_kind,
+                    'approved_at', now()))
+           FROM (SELECT approver_id, decided_by_kind FROM approval_decision
+                  WHERE tenant_id = $1 AND approval_id = $3 AND approver_id = $4
+                    AND decision = 'approve'
+                  ORDER BY created_at DESC LIMIT 1) d
+          WHERE a.tenant_id = $1 AND a.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(asset_id)
+    .bind(approval_id)
+    .bind(approver_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// The metadata a caller may write: `next` without its own `approval` entry, with the entry the
+/// approval recorded on `current` kept.
+///
+/// `meta.approval` is written by [`record_approver_tx`] and [`record_gate_approver_tx`] only.
+pub(crate) fn with_recorded_approval(
+    next: &serde_json::Value,
+    current: Option<&serde_json::Value>,
+) -> serde_json::Value {
+    let recorded = current.and_then(|meta| meta.get("approval"));
+    let mut meta = next.clone();
+    if recorded.is_some() && !meta.is_object() {
+        meta = serde_json::json!({});
+    }
+    if let Some(map) = meta.as_object_mut() {
+        map.remove("approval");
+        if let Some(recorded) = recorded {
+            map.insert("approval".to_owned(), recorded.clone());
+        }
+    }
+    meta
 }
 
 /// Read one principal's kind/subject for the `card_done` decision checks.

@@ -422,8 +422,9 @@ async fn an_agent_prepares_requests_and_carries_out_a_closure() {
     }
 }
 
-/// A closure gate that is pending or rejected keeps a standalone project from being archived, a
-/// draft too, also when the gate names no closure asset.
+/// A closure gate that is pending, rejected, expired or voided keeps a standalone project from
+/// being archived, a draft too, also when the gate names no closure asset; an approved one that
+/// names no closure asset does so as well.
 /// @verify=CLOSUREROUTE.9
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_undecided_or_rejected_closure_keeps_a_standalone_project() {
@@ -453,7 +454,15 @@ async fn an_undecided_or_rejected_closure_keeps_a_standalone_project() {
         ("rejected", json!({})),
         ("pending", json!({"closure_asset_id": Uuid::now_v7()})),
         ("rejected", json!({"closure_asset_id": Uuid::now_v7()})),
+        ("expired", json!({})),
+        ("voided", json!({})),
+        ("approved", json!({})),
     ] {
+        let refusal = if decided == "approved" {
+            "closure_asset_missing"
+        } else {
+            "closure_gate_pending"
+        };
         sqlx::query("UPDATE approval SET status = $2, meta = $3 WHERE id = $1")
             .bind(gate)
             .bind(decided)
@@ -472,7 +481,7 @@ async fn an_undecided_or_rejected_closure_keeps_a_standalone_project() {
             set_status(&pg, &project, open).await;
             let (status, body) = call(&running, "projects.archive", json!({"id": project})).await;
             assert_eq!(status, 409, "{decided} {meta}, {open} by {kind}: {body}");
-            assert_eq!(body["type"], "closure_gate_pending", "{body}");
+            assert_eq!(body["type"], refusal, "{body}");
             assert_eq!(project_status(&running, &project).await, open);
         }
     }

@@ -601,11 +601,52 @@ pub(crate) async fn refuse_pending_closure_gate_tx(
         return Err(ActionError::new(
             409,
             "closure_gate_pending",
-            "a closure gate on the project is pending; by default, until the tenant setting \
-             exists, a person's approval must decide it first",
+            "a closure gate on the project is pending; it must be decided first",
         ));
     }
     Ok(())
+}
+
+/// Refuse while the project holds any closure gate of this lifecycle, whatever its status.
+///
+/// For a standalone project whose closure gates all name no closure asset: none of them can
+/// authorise the close, and one that was approved, expired or voided is not the absence of a
+/// closure decision.
+pub(crate) async fn refuse_unsettled_closure_gate_tx(
+    conn: &mut PgConnection,
+    tenant: store::TenantId,
+    project_id: Uuid,
+    since: Option<chrono::DateTime<chrono::Utc>>,
+) -> Result<(), ActionError> {
+    refuse_pending_closure_gate_tx(&mut *conn, tenant, project_id, since).await?;
+    let status: Option<String> = sqlx::query_scalar(
+        "SELECT status FROM approval
+          WHERE tenant_id = $1 AND project_id = $2 AND gate = 'closure'
+            AND ($3::timestamptz IS NULL OR created_at > $3)
+          ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(since)
+    .fetch_optional(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "pm: read the closure gates");
+        ActionError::internal()
+    })?;
+    match status.as_deref() {
+        None => Ok(()),
+        Some("approved") => Err(ActionError::new(
+            409,
+            "closure_asset_missing",
+            "the closure gate does not name the closure asset it authorises",
+        )),
+        Some(status) => Err(ActionError::new(
+            409,
+            "closure_gate_pending",
+            format!("the closure gate is {status}; it does not authorise the close"),
+        )),
+    }
 }
 
 /// `pm.charter` — create the project, its charter and the charter gate.
@@ -1880,6 +1921,7 @@ async fn approve_asset(
     conn: &mut PgConnection,
     tenant: store::TenantId,
     asset_id: Uuid,
+    approval_id: Uuid,
     approver: Uuid,
 ) -> Result<(), ActionError> {
     let asset = store::governance::get_asset_tx(&mut *conn, tenant, asset_id)
@@ -1889,6 +1931,20 @@ async fn approve_asset(
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("governed_asset"))?;
+    if matches!(asset.status, AssetStatus::Draft | AssetStatus::InReview) {
+        store::approval::record_gate_approver_tx(
+            &mut *conn,
+            tenant,
+            asset_id,
+            approval_id,
+            approver,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "gate effect: record the asset's approver");
+            ActionError::internal()
+        })?;
+    }
     match asset.status {
         AssetStatus::Draft => {
             store::governance::transition_asset_tx(
@@ -1973,7 +2029,7 @@ pub(crate) async fn apply_gate_effect_tx(
             .and_then(|raw| raw.parse::<Uuid>().ok())
     };
     if let Some(asset_id) = id_of("charter_asset_id") {
-        approve_asset(&mut *tx, tenant, asset_id, approver).await?;
+        approve_asset(&mut *tx, tenant, asset_id, approval.approval.id, approver).await?;
     }
     // A closure request opens its gate with the draft closure asset it authorises. The
     // gate's deciding approver approves the asset — never the actor who wrote it. Only the
@@ -1981,7 +2037,7 @@ pub(crate) async fn apply_gate_effect_tx(
     if approval.approval.gate == store::approval::PROJECT_CLOSURE_GATE
         && let Some(asset_id) = id_of("closure_asset_id")
     {
-        approve_asset(&mut *tx, tenant, asset_id, approver).await?;
+        approve_asset(&mut *tx, tenant, asset_id, approval.approval.id, approver).await?;
     }
     if let Some(baseline_id) = id_of("baseline_id") {
         store::spine::approve_baseline_tx(&mut *tx, tenant, baseline_id, approver)

@@ -857,6 +857,84 @@ async fn a_governed_asset_approval_records_its_decider() {
     }
 }
 
+/// The approval through a family's own `transition` is recorded too. The record is the server's:
+/// a caller cannot write it on a draft, and an edit after the approval keeps it.
+/// @verify=PERSON.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_transition_records_the_approver_and_an_edit_keeps_it() {
+    let (pg, running, seeded) = fixture().await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let claimed = json!({"approval": {"approver_id": "someone", "decided_by_kind": "human"}});
+    for (family, kind) in [
+        ("requirements", "human"),
+        ("principles", "agent"),
+        ("decisions", "human"),
+    ] {
+        register(&pg, support::REVIEWER, kind).await;
+        grant_agents(&pg, &seeded, &[&format!("{family}.transition")]).await;
+        let mut meta = claimed.clone();
+        meta["note"] = json!("first");
+        let (status, body) = running
+            .invoke(
+                &format!("{family}.create"),
+                TOKEN,
+                json!({"title": format!("Recorded {family}"), "body": "Its body.", "meta": meta}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{family}: {body}");
+        assert_eq!(
+            output(&body)["meta"],
+            json!({"note": "first"}),
+            "{family}: a draft carries no approval"
+        );
+        let id = text(output(&body), "id");
+        for (subject, to) in [(TOKEN, "in_review"), (support::REVIEWER, "approved")] {
+            let (status, body) = running
+                .invoke(
+                    &format!("{family}.transition"),
+                    subject,
+                    json!({"id": id, "to": to}),
+                    None,
+                    None,
+                    None,
+                )
+                .await;
+            assert_eq!(status, 200, "{family} to {to}: {body}");
+        }
+        let read = || async {
+            sqlx::query_as::<_, (Value, i64)>(
+                "SELECT meta, version::bigint FROM governed_asset WHERE id = $1::uuid",
+            )
+            .bind(&id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the asset")
+        };
+        let (approved, version) = read().await;
+        assert_recorded(&approved, reviewer, kind);
+
+        let mut meta = claimed.clone();
+        meta["note"] = json!("second");
+        let (status, body) = running
+            .invoke(
+                &format!("{family}.update"),
+                TOKEN,
+                json!({"id": id, "meta": meta}),
+                Some(&format!("\"{version}\"")),
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{family}: {body}");
+        let (edited, _) = read().await;
+        assert_eq!(edited["note"], "second", "{family}: {edited}");
+        assert_eq!(edited["approval"], approved["approval"], "{family}");
+    }
+}
+
 fn assert_recorded(meta: &Value, approver: Uuid, kind: &str) {
     let approval = &meta["approval"];
     assert_eq!(approval["approver_id"], approver.to_string(), "{meta}");

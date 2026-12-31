@@ -645,10 +645,10 @@ pub(crate) async fn assert_project_can_close(
     let since = reopened_at(&project)?;
     let gate = crate::pm::latest_gate_tx(&mut *tx, tenant, project_id, "closure", since).await?;
     // A standalone project with no closure decision keeps the #302 output gate only. Once a
-    // closure gate exists, it governs the close even for a standalone project, and one that is
-    // still undecided refuses the close although it names no closure asset.
+    // closure gate exists, it governs the close even for a standalone project, whatever its
+    // status and although it names no closure asset.
     if project.programme_id.is_none() && gate.is_none() {
-        return crate::pm::refuse_pending_closure_gate_tx(&mut *tx, tenant, project_id, since)
+        return crate::pm::refuse_unsettled_closure_gate_tx(&mut *tx, tenant, project_id, since)
             .await;
     }
     if project.programme_id.is_some() {
@@ -719,8 +719,8 @@ pub(crate) async fn assert_project_can_close(
         ));
     }
     // close_gate.bpmn's "record the owner or SRO decision": by default, until the tenant setting
-    // of #4717 exists, a closure needs at least one approving decision on this gate stored as
-    // human by an account registered as a person now.
+    // of #4717 exists, a closure needs the gate's required number of approving decisions, each
+    // stored as human by an account registered as a person now.
     let human_approved = approval_store::approved_for_closure_tx(&mut *tx, tenant, gate_id)
         .await
         .map_err(|error| {
@@ -731,9 +731,9 @@ pub(crate) async fn assert_project_can_close(
         return Err(ActionError::new(
             409,
             "closure_human_decision_required",
-            "the closure gate carries no human approval decision; by default, until the tenant \
-             setting exists, the process records the owner or SRO decision, not a rule, agent or \
-             self-approved waiver",
+            "the closure gate carries too few approval decisions by a person; by default, until \
+             the tenant setting exists, the process records the owner or SRO decision, not a \
+             rule, agent or self-approved waiver",
         ));
     }
     // conveyor#4608: the decision must be about the current scope. A terminal project is already

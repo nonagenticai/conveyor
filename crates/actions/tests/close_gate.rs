@@ -848,3 +848,58 @@ async fn a_closure_request_after_a_reopening_opens_one_new_gate() {
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "{body}");
 }
+
+/// A standalone project with a closure gate that names no closure asset does not close, whatever
+/// the gate's status; without such a gate it closes as before.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_closure_gate_without_an_asset_holds_a_standalone_project() {
+    let (pg, running, seeded) = fixture().await;
+    for (gate, refusal) in [
+        (Some("pending"), Some("closure_gate_pending")),
+        (Some("rejected"), Some("closure_gate_pending")),
+        (Some("expired"), Some("closure_gate_pending")),
+        (Some("voided"), Some("closure_gate_pending")),
+        (Some("approved"), Some("closure_asset_missing")),
+        (None, None),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "projects.create",
+                TOKEN,
+                json!({"title": format!("Standalone {gate:?}"), "project_type_code": "delivery"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+        let project = body["output"]["id"].as_str().expect("the id").to_owned();
+        sqlx::query("UPDATE project SET status = 'active' WHERE id = $1::uuid")
+            .bind(&project)
+            .execute(&pg.super_pool)
+            .await
+            .expect("activate the project");
+        if let Some(gate) = gate {
+            sqlx::query(
+                "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by)
+                 VALUES ($1, $2::uuid, 'closure', 'gate', $3, $4)",
+            )
+            .bind(seeded.tenant_id)
+            .bind(&project)
+            .bind(gate)
+            .bind(seeded.user_id)
+            .execute(&pg.super_pool)
+            .await
+            .expect("insert the closure gate");
+        }
+        let approval = close_approval(&pg, &running, &seeded, &project).await;
+        let (status, body) = close_with(&running, &project, approval).await;
+        match refusal {
+            Some(refusal) => {
+                assert_eq!(status, 409, "{gate:?}: {body}");
+                assert_eq!(body["type"], refusal, "{gate:?}: {body}");
+            }
+            None => assert_eq!(status, 200, "{body}"),
+        }
+    }
+}

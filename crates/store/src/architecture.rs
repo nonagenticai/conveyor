@@ -1972,7 +1972,10 @@ pub async fn create_artifact_tx(
         .bind(new.scope.clone().unwrap_or_default())
         .bind(new.document_id)
         .bind(new.contract_id)
-        .bind(new.meta.clone().unwrap_or_else(|| json!({})))
+        .bind(new.meta.as_ref().map_or_else(
+            || json!({}),
+            |meta| crate::approval::with_recorded_approval(meta, None),
+        ))
         .bind(new.author_id)
         .fetch_one(&mut *conn)
         .await?;
@@ -2105,7 +2108,12 @@ pub async fn update_artifact_tx(
         .bind(&patch.scope)
         .bind(patch.document_id)
         .bind(patch.contract_id)
-        .bind(&patch.meta)
+        .bind(
+            patch
+                .meta
+                .as_ref()
+                .map(|meta| crate::approval::with_recorded_approval(meta, Some(&current.meta))),
+        )
         .bind(patch.artifact_type_id)
         .fetch_optional(&mut *conn)
         .await?;
