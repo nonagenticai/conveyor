@@ -3696,6 +3696,108 @@ mod tests {
         }
     }
 
+    /// @verify=PROTMERGE.15 — each address of one command is a request.
+    #[test]
+    fn every_address_of_one_command_is_judged() {
+        let judged = |input: Value| in_tool("", "execute_command", &input);
+        let api = "https://api.github.com/repos";
+        let wrote = |branch: &str| Kind::Branch {
+            branches: vec![branch.to_owned()],
+            paths: None,
+        };
+        let kinds = |found: Vec<Found>| found.into_iter().map(|one| one.kind).collect::<Vec<_>>();
+        let refs = "acme/site/git/refs/heads";
+        assert_eq!(
+            kinds(judged(json!({"command": format!(
+                "curl -X DELETE {api}/{refs}/lane-1 {api}/{refs}/release/1"
+            )}))),
+            vec![wrote("lane-1"), wrote("release/1")]
+        );
+        for program in ["curl -X PUT", "wget --method=PUT"] {
+            let found = judged(json!({"command": format!(
+                "{program} {api}/acme/other/pulls/1/merge {api}/acme/site/pulls/7/merge"
+            )}));
+            let repos: Vec<_> = found.iter().map(|one| one.repo.as_deref()).collect();
+            assert_eq!(
+                repos,
+                vec![Some("acme/other"), Some("acme/site")],
+                "{program}"
+            );
+        }
+        // A document that is not shown counts beside another request too.
+        let found = judged(json!({"command": format!(
+            "curl -d @q.json {api}/{refs}/lane-1 https://api.github.com/graphql"
+        )}));
+        assert!(
+            found
+                .iter()
+                .any(|one| one.kind == Kind::Unpinned && one.repo.is_none()),
+            "{found:?}"
+        );
+        // A range of `curl` is no name, a number is a word, and the last `query` is sent.
+        let range = Kind::Branch {
+            branches: vec![],
+            paths: None,
+        };
+        assert_eq!(
+            kinds(judged(json!({"command": format!(
+                "curl -X DELETE {api}/{refs}/release-[1-3]"
+            )}))),
+            vec![range]
+        );
+        assert_eq!(
+            kinds(judged(json!({"command": "gh", "args": ["pr", "merge", 7]}))),
+            vec![Kind::Unpinned]
+        );
+        let two = "gh api graphql \
+            -f query='mutation { enablePullRequestAutoMerge(input: {}) { id } }' \
+            -f query='mutation { mergePullRequest(input: {}) { id } }'";
+        assert_eq!(judged(json!({"command": two})).len(), 2);
+        // `-G` sends the data in the address, also among other letters.
+        let read = format!("curl -sG -d ref=main {api}/acme/site/contents/migrations/9.sql");
+        assert_eq!(judged(json!({"command": read})), vec![]);
+        let not_an_option = format!("curl -X PUT -d -G {api}/acme/site/pulls/7/merge");
+        assert_eq!(judged(json!({"command": not_an_option})).len(), 1);
+    }
+
+    /// @verify=PROTMERGE.25 — a method that stands apart from its address counts.
+    #[test]
+    fn a_method_beside_or_before_an_address_is_read() {
+        let branch = "/repos/acme/site/git/refs/heads/main";
+        for input in [
+            json!({"url": format!("https://api.github.com{branch}"),
+                "options": {"method": "PATCH", "body": "{\"sha\": \"1\"}"}}),
+            json!({"route": format!("PATCH {branch}"), "sha": "1"}),
+        ] {
+            let found = in_tool("", "fetch", &input);
+            assert_eq!(found.len(), 1, "{input}: {found:?}");
+            let kind = Kind::Branch {
+                branches: vec!["main".to_owned()],
+                paths: None,
+            };
+            assert_eq!(found[0].kind, kind, "{input}");
+        }
+        let file = "/repos/acme/site/contents/migrations/9.sql";
+        let written = json!({"url": format!("https://api.github.com{file}"),
+            "options": {"method": "PUT", "body": "{\"branch\": \"lane-1\"}"}});
+        let found = in_tool("", "fetch", &written);
+        let kind = Kind::Branch {
+            branches: vec!["lane-1".to_owned()],
+            paths: Some(vec!["migrations/9.sql".to_owned()]),
+        };
+        assert_eq!(
+            found.iter().map(|one| &one.kind).collect::<Vec<_>>(),
+            vec![&kind]
+        );
+        for input in [
+            json!({"url": format!("https://api.github.com{branch}"), "options": {"method": "GET"}}),
+            json!({"route": format!("GET {branch}")}),
+            json!({"route": "GET /repos/acme/site/pulls/7/merge"}),
+        ] {
+            assert_eq!(in_tool("", "fetch", &input), vec![], "{input}");
+        }
+    }
+
     /// @verify=PROTMERGE.27 — one word that reads, or that names a pull request, does not say what
     /// an unknown tool does.
     #[test]
