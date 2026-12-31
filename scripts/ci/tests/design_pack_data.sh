@@ -529,14 +529,25 @@ printf 'tracked actions\n' >"$pub/docs/design/data/actions.json"
 # A stub producer: test_rework_register.py proves the derivation; this scenario proves that the
 # publish calls it with the fresh rows and pages and ships what it wrote.
 mkdir -p "$pub/scripts"
+cp "$root/scripts/rework_register.py" "$pub/scripts/rework_register.py"
 cat >"$pub/scripts/derive_rework_register.py" <<'PY'
+import json
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rework_register import SCHEMA, content_digest, snapshot_identity
 
 args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
 assert (Path(args["--snapshot"]) / "msp.json").is_file(), "the producer ran before the snapshot"
 assert (Path(args["--outputs-dir"]) / "output-fixture.html").is_file(), "the pages are not passed"
-Path(args["--out"]).write_text('{"register":"fresh"}\n')
+register = {
+    "schema": SCHEMA, **snapshot_identity(Path(args["--snapshot"])), "packages": [],
+    "summary": {"packages": 0}, "audit": {"ran": True, "found": 0},
+    "covers": {"projects": ["FIXTURE"]}, "derivation": {"inputs": "fresh"},
+}
+register["derivation"]["content"] = content_digest(register)
+Path(args["--out"]).write_text(json.dumps(register) + "\n")
 PY
 commit_all "$pub" "publish fixture"
 git init -q --bare "$tmp/pub-origin.git"
@@ -566,6 +577,7 @@ done
 if [ "$manifest_only" = 0 ]; then
   printf '{"schema":"design-snapshot/v1","record":"fresh"}\n' >"$out/snapshot.json"
   printf '{"msp":"fresh"}\n' >"$out/msp.json"
+  printf '{"projects":[{"key":"FIXTURE"}]}\n' >"$out/programme.json"
   if [ -n "$outputs" ]; then
     mkdir -p "$outputs"
     printf '<html>fixture page</html>\n' >"$outputs/output-fixture.html"
@@ -619,6 +631,7 @@ manifest = {
     "schema": "design-snapshot/v1",
     "tenant": "nonagentic",
     "generated_at": "2026-12-11T00:00:00Z",
+    "git_sha": "0123456789abcdef0123456789abcdef01234567",
     "files": files,
 }
 (data / "manifest.json").write_text(
@@ -672,6 +685,8 @@ data = Path(sys.argv[1]).parent
 for entry in manifest["files"]:
     raw = (data / entry["path"]).read_bytes()
     assert hashlib.sha256(raw).hexdigest() == entry["sha256"], entry["path"]
+register = json.loads((data / "rework.json").read_text(encoding="utf-8"))
+assert register["derivation"]["inputs"] == "fresh", "the bundle ships another register"
 PY
 echo "design_pack_data: --data-only runs without a homepage and prints the push and dispatch (SNAPDATA.4)"
 echo "design_pack_data: --data-only stages data and docs from one snapshot, homepage-free (DOCS.1)"

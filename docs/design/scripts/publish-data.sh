@@ -109,9 +109,13 @@ if [ "$data_only" = 1 ]; then
     cp "$data/actions.json" "$tmp/data/actions.json"
   fi
   # The register of exactly these rows travels with them, so no consumer has to read another
-  # snapshot's. The pack build embeds it in snapshot.js.
+  # snapshot's. The pack build embeds it in snapshot.js. Its rules only report: a failure ships
+  # "not calculated" with the reason and stops nothing.
+  stopped=""
   python3 "$root/scripts/derive_rework_register.py" \
-    --snapshot "$tmp/data" --outputs-dir "$tmp/docs" --out "$tmp/data/rework.json"
+    --snapshot "$tmp/data" --outputs-dir "$tmp/docs" --out "$tmp/data/rework.json" ||
+    stopped="the producer stopped (exit $?)"
+  python3 "$root/scripts/rework_register.py" --snapshot "$tmp/data" --settle --reason "$stopped"
   # Hash the bundle's final bytes: the snapshot wrote its manifest before the tracked inputs
   # were copied in.
   "$conveyor" snapshot --manifest-only --out "$tmp/data"
@@ -305,10 +309,16 @@ fi
 
 # 3. The rework register and its gap report, derived from the snapshot just taken. The producer
 #    runs pass 1 of the standards generator itself, on the same rows.
+#    The rules only report: a failure publishes "not calculated" with the reason.
+stopped=""
 python3 "$root/scripts/derive_rework_register.py" \
   --snapshot "$tmp/data" --outputs-dir "$tmp/docs" \
   --out "$tmp/conformance/rework.json" \
-  --gaps-out "$tmp/conformance/conformance-gap-register.json"
+  --gaps-out "$tmp/conformance/conformance-gap-register.json" ||
+  stopped="the producer stopped (exit $?)"
+python3 "$root/scripts/rework_register.py" --snapshot "$tmp/data" --settle --reason "$stopped" \
+  --at "$tmp/conformance/rework.json" \
+  --gaps-at "$tmp/conformance/conformance-gap-register.json"
 gaps_args=(--gaps "$tmp/conformance/conformance-gap-register.json")
 
 # 3b. The FINAL snapshot carries the register. It keeps the first snapshot's `generated_at`: the
@@ -322,6 +332,9 @@ if [ -z "${GENERATED_AT:-}" ]; then
     'import json,sys; print(json.load(open(sys.argv[1]))["generated_at"])' "$tmp/data/manifest.json")")
 fi
 "$conveyor" "${snapshot_args[@]}" --conformance "$tmp/conformance/rework.json"
+# The snapshot leaves out a register that is not its own; the pack then still says so.
+python3 "$root/scripts/rework_register.py" --snapshot "$tmp/data" --settle \
+  --gaps-at "$tmp/conformance/conformance-gap-register.json"
 
 # 3b-2. The delivery record carries the unit corpus (#1579 P1.2).
 python3 "$root/scripts/proof/merge-delivery-corpus.py" \

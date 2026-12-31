@@ -7,8 +7,18 @@ changed after it was derived, another snapshot's or silent about the projects it
 `RegisterError`: "no register" is never "no open package". A project without an open package
 passes only because the register names it in `covers.projects`.
 
+The rules behind the register only report (owner decision 2026-12-31): they may never stop a build,
+an image, a release or a publication. When they cannot run, the register says so: its `state` is
+`not_calculated`, with the reason, and it holds no package list that could read as "none open".
+`for_a_build` accepts that document and `announce` shows it. Every other reader gets
+`NotCalculated`, which is a `RegisterError`: a closure refuses and no card is cleared.
+
 Usage:
     python3 scripts/rework_register.py --snapshot /tmp/snap/data --out /tmp/rework.json
+        Copy the snapshot's register. Exit 1 when it has none, or one that is not calculated.
+    python3 scripts/rework_register.py --snapshot /tmp/snap/data --settle [--reason TEXT]
+        For builds and publishes, after the producer. Whatever that did, the snapshot then has its
+        own register or one that is not calculated. --at and --gaps-at name files elsewhere.
 """
 
 from __future__ import annotations
@@ -16,6 +26,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -31,10 +42,16 @@ TRACKED_INPUT_DIR = ROOT / "docs" / "design" / "data"
 SCHEMA = "conveyor-rework/v1"
 LEDGER = ROOT / "docs" / "evidence" / "rework-register.json"
 PRODUCER = "python3 scripts/derive_rework_register.py"
+NOT_CALCULATED = "not_calculated"
+SNAPSHOT_JS = "window.CONVEYOR_SNAPSHOT = "
 
 
 class RegisterError(RuntimeError):
     """The snapshot has no usable register."""
+
+
+class NotCalculated(RegisterError):
+    """The rules could not run for this snapshot; which packages are open is unknown."""
 
 
 def tracked_input_view(
@@ -102,6 +119,8 @@ def validate(register: dict[str, Any], identity: dict[str, str], name: object) -
     """Refuse a register that cannot answer for this snapshot."""
     if register.get("schema") != SCHEMA:
         raise RegisterError(f"{name}: schema is {register.get('schema')!r}, expected {SCHEMA!r}")
+    if is_not_calculated(register):
+        raise NotCalculated(f"{name} is not calculated: {register.get('reason')}")
     packages = register.get("packages")
     if not isinstance(packages, list):
         raise RegisterError(f"{name} has no package list")
@@ -135,8 +154,6 @@ def validate(register: dict[str, Any], identity: dict[str, str], name: object) -
                 f"{name} is for another snapshot: {field} is {register.get(field)!r}, "
                 f"the snapshot's is {expected!r}"
             )
-
-
     derivation = register.get("derivation")
     if not isinstance(derivation, dict) or not derivation.get("content"):
         raise RegisterError(f"{name} has no content digest to prove it whole")
@@ -174,6 +191,101 @@ def read_register(snapshot: Path) -> dict[str, Any]:
     return register
 
 
+def is_not_calculated(register: object) -> bool:
+    return isinstance(register, dict) and register.get("state") == NOT_CALCULATED
+
+
+def written_identity(snapshot: Path) -> dict[str, Any]:
+    """The commit and time the manifest names, or null: a build does not stop on a missing one."""
+    try:
+        manifest = load(Path(snapshot) / "manifest.json")
+    except RegisterError:
+        manifest = {}
+    return {name: manifest.get(name) for name in ("git_sha", "generated_at")}
+
+
+def not_calculated(snapshot: Path, reason: str) -> dict[str, Any]:
+    """The register of a snapshot whose rules could not run. It has no list, so nothing counts 0."""
+    return {
+        "schema": SCHEMA, **written_identity(snapshot), "state": NOT_CALCULATED,
+        "reason": reason, "audit": {"ran": False},
+    }
+
+
+def gaps_not_calculated(register: dict[str, Any]) -> dict[str, Any]:
+    """The gap report that goes with it: the same state, and no list of gaps."""
+    return {
+        "version": 1, "state": NOT_CALCULATED, "reason": register["reason"],
+        "snapshot": {name: register.get(name) for name in ("git_sha", "generated_at")},
+    }
+
+
+def for_a_build(register: dict[str, Any], snapshot: Path, path: Path) -> dict[str, Any]:
+    """What a build or publish may ship: this snapshot's register, or its "not calculated"."""
+    try:
+        check_register(register, snapshot, path)
+    except NotCalculated:
+        if register != not_calculated(snapshot, str(register.get("reason") or "")) or not str(
+            register.get("reason") or ""
+        ).strip():
+            raise RegisterError(
+                f"{path} is not calculated, but not in the form for this snapshot"
+            ) from None
+    return register
+
+
+def announce(register: dict[str, Any], step: str) -> None:
+    """Show the state in the step's log, and as an annotation on GitHub."""
+    text = f"{step}: rework register NOT CALCULATED: {register['reason']}"
+    print(text, file=sys.stderr)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        print(f"::warning::{text.replace('%', '%25')}", file=sys.stderr)
+
+
+def settle(snapshot: Path, path: Path, gaps: Path | None, reason: str) -> dict[str, Any]:
+    """After any producer run: a register that a build can ship, never an error about a rule.
+
+    A `reason` says that the producer stopped: what lies there is then not what it would write.
+    """
+    try:
+        if reason:
+            raise RegisterError(reason)
+        register = for_a_build(load(path), snapshot, path)
+    except Exception as error:  # a build goes on whatever is wrong with this file
+        cause = str(error) if isinstance(error, RegisterError) else type(error).__name__
+        for prefix in (f"{path.parent}/", f"{Path(snapshot)}/", f"{ROOT}/"):
+            cause = cause.replace(prefix, "")
+        register = not_calculated(
+            snapshot, reason or f"the producer left no usable register ({cause})"
+        )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(register, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        embed(register, snapshot)
+    if is_not_calculated(register):
+        announce(register, "rework_register")
+        if gaps:
+            gaps.parent.mkdir(parents=True, exist_ok=True)
+            gaps.write_text(
+                json.dumps(gaps_not_calculated(register), indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+    return register
+
+
+def embed(register: dict[str, Any], snapshot: Path) -> None:
+    """`snapshot.js` repeats the register; a snapshot that has none written yet is left alone."""
+    path = Path(snapshot) / "snapshot.js"
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    if not text.startswith(SNAPSHOT_JS + "{"):
+        return
+    payload = json.loads(text[len(SNAPSHOT_JS):].rstrip().rstrip(";"))
+    payload["rework"] = register
+    path.write_text(
+        SNAPSHOT_JS + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n",
+        encoding="utf-8",
+    )
+
+
 def build(snapshot_dir: Path, outputs_dir: Path | None = None) -> dict[str, Any]:
     """The register for one snapshot, or an error that says how to produce it."""
     snapshot = Path(snapshot_dir).resolve()
@@ -192,8 +304,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, required=True)
     parser.add_argument("--outputs-dir", type=Path, default=None)
-    parser.add_argument("--out", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--out", type=Path)
+    mode.add_argument("--settle", action="store_true")
+    parser.add_argument("--reason", default="", help="with --settle: the producer stopped, and how")
+    parser.add_argument("--at", type=Path, help="with --settle: the register, if not rework.json")
+    parser.add_argument("--gaps-at", type=Path, help="with --settle: the gap report beside it")
     args = parser.parse_args(argv)
+    if args.settle:
+        settle(args.snapshot, args.at or args.snapshot / "rework.json", args.gaps_at, args.reason)
+        return 0
     try:
         register = build(args.snapshot, args.outputs_dir)
     except RegisterError as error:

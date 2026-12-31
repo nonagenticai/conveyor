@@ -10,6 +10,10 @@
 @verify=RWR.9 the standards generator refuses another snapshot's register, and a changed one
 @verify=RWR.10 a project with no open package passes only when the register names it as covered
 @verify=RWR.11 rework-project.py, rework-batch.py and materialise-rework.py stop without a register
+@verify=RWR.12 no rule and no register can stop the image build or the release; both show the reason
+@verify=RWR.13 no rule and no register can stop a publication; the pack and the bundle show the reason
+@verify=RWR.14 "not calculated" is never read as "none open": it closes no project and clears no card
+@verify=RWR.15 the baseline checks of the archived audit report again, and stop nothing
 
 Offline: a small fixture snapshot; no design pack, database or network.
 Run: python3 -I scripts/ci/tests/test_rework_register.py
@@ -24,6 +28,8 @@ import importlib.util
 import io
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -130,6 +136,18 @@ BROKEN = {
         "has no package list",
     ),
     "no covered projects": (register(covers=None), "does not say which projects it covers"),
+    # What a build writes when the rules could not run. For a closure it is no register.
+    "not calculated": (
+        {"schema": "conveyor-rework/v1", **SNAPSHOT, "state": "not_calculated",
+         "reason": "a waiver expired", "audit": {"ran": False}},
+        "not calculated: a waiver expired",
+    ),
+    # A package list does not make it one.
+    "not calculated with an empty list": (
+        {**register(packages=[], summary={"packages": 0}), "state": "not_calculated",
+         "reason": "a waiver expired"},
+        "not calculated",
+    ),
     # GREEN has no package here: without its name that is "not judged", never "0 open".
     "a project left out": (
         register(covers={"projects": ["RED"]}), "does not cover 1 project"
@@ -158,6 +176,9 @@ class Fixture(unittest.TestCase):
                 ]
             },
             "msp": {"tranches": []}, "architecture": {}, "work": {},
+            "secrets": {}, "organisation": {
+                name: [] for name in ("industries", "departments", "jobs", "releases", "bindings")
+            },
             "artefacts": {"governed_assets": [], "documents": []},
         }.items():
             self.write(self.data / f"{name}.json", document)
@@ -595,7 +616,8 @@ class Standards(Fixture):
         output = self.base / "out"
         for name in ("rework.json", "rework.js"):
             for label, (document, needle) in BROKEN.items():
-                if not isinstance(document, dict):
+                # The generator belongs to the build: it shows "not calculated" (RWR.12).
+                if not isinstance(document, dict) or label == "not calculated":
                     continue
                 with self.subTest(f"{label} in {name}"):
                     self.place(name, document)
@@ -617,6 +639,330 @@ class Standards(Fixture):
                     self.assertIn(needle, errors.getvalue())
                     self.assertFalse(output.exists(), "a record was written")
             (self.data / name).unlink()
+
+
+FINDING = {
+    "id": "report-only-fixture", "standard": "MSP", "spec": "§8.3", "severity": "P1",
+    "title": "fixture", "problem": "fixture", "evidence": [{"source": "fixture"}],
+    "acceptance": "python3 fixture.py", "owner_project": "RED",
+}
+WAIVER = {
+    "accepted_by": "fixture", "accepted_at": "2020-01-01", "decision_ref": "fixture",
+    "expires": "2020-01-02", "reason": "fixture",
+}
+# Every step of the build that is not about the register; the real ones need the whole record.
+OTHER_STEPS = (
+    "scripts/verify-claims.py", "scripts/build-coverage.py", "scripts/build-v2-coverage.py",
+    "scripts/ci/check-claims-feed.py", "scripts/model-artefacts.py",
+    "scripts/build-programme-plan.py", "scripts/proof/extraction-index.py",
+    "scripts/normalize-outputs-provenance.py", "scripts/proof/merge-delivery-corpus.py",
+)
+# `conveyor snapshot`: the rows, the register when it is this snapshot's, and the manifest.
+CONVEYOR = '''#!/usr/bin/env python3
+import hashlib, json, shutil, sys
+from pathlib import Path
+rows, args = Path(__file__).parent / "rows", sys.argv[2:]
+option = lambda name: args[args.index(name) + 1] if name in args else None
+out = Path(option("--out"))
+identity = json.loads((rows / "data/manifest.json").read_text())
+if "--manifest-only" not in args:
+    shutil.copytree(rows / "data", out, dirs_exist_ok=True)
+    shutil.copytree(rows / "docs", out.parent / "docs", dirs_exist_ok=True)
+    payload = {"schema": "design-snapshot/v1", "generated_at": identity["generated_at"]}
+    if option("--conformance"):
+        register = json.loads(Path(option("--conformance")).read_text())
+        assert register["schema"] == "conveyor-rework/v1"
+        if all(register.get(n) == identity[n] for n in ("git_sha", "generated_at")):
+            (out / "rework.json").write_text(json.dumps(register))
+            payload["rework"] = register
+    (out / "snapshot.js").write_text(f"window.CONVEYOR_SNAPSHOT = {json.dumps(payload)};\\n")
+def entry(path, name):
+    raw = path.read_bytes()
+    return {"path": name, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw), "records": 0}
+files = [entry(p, p.relative_to(out).as_posix()) for p in sorted(out.rglob("*"))
+         if p.is_file() and p.name != "manifest.json"]
+files += [entry(p, "../docs/" + p.relative_to(out.parent / "docs").as_posix())
+          for p in sorted((out.parent / "docs").rglob("*")) if p.is_file()]
+(out / "manifest.json").write_text(json.dumps({**identity, "files": files}))
+'''
+
+
+class ReportOnly(Fixture):
+    """The real build and publish scripts over a copy of the repository's own rule inputs.
+
+    Only the steps in OTHER_STEPS and the `conveyor` binary are stand-ins.
+    """
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        holder = tempfile.TemporaryDirectory(prefix="rwr-repository-")
+        cls.addClassCleanup(holder.cleanup)
+        cls.template = Path(holder.name) / "repository"
+        inputs = load("derive_rework_register", SCRIPTS / "derive_rework_register.py").REPOSITORY_INPUTS
+        for pattern in (
+            *inputs, "scripts/*.py", "scripts/ci/*.py", "scripts/ci/*.sh", "scripts/templates/*",
+            "docs/design/scripts/*",
+        ):
+            for source in ROOT.glob(pattern):
+                target = cls.template / source.relative_to(ROOT)
+                if source.is_file() and not target.exists():
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(source, target)
+        for name in OTHER_STEPS:
+            (cls.template / name).parent.mkdir(parents=True, exist_ok=True)
+            (cls.template / name).write_text("")
+        (cls.template / "scripts/ci/fetch-design-pack.sh").write_text("")
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.root = self.base / "repository"
+        shutil.copytree(self.template, self.root)
+        self.pack = self.root / "docs/design"
+        self.stub = self.base / "stub"
+        shutil.copytree(self.data, self.stub / "rows/data")
+        shutil.copytree(self.base / "docs", self.stub / "rows/docs")
+        self.conveyor = self.stub / "conveyor"
+        self.conveyor.write_text(CONVEYOR)
+        self.conveyor.chmod(0o755)
+        self.run_in_root("git", "init", "-q")
+        self.run_in_root("git", "-c", "user.name=f", "-c", "user.email=f@f", "-c",
+                         "core.hooksPath=/dev/null", "commit", "-q", "--allow-empty", "-m", "fixture")
+        self.run_in_root(str(self.conveyor), "snapshot", "--out", str(self.pack / "data"))
+
+    def run_in_root(self, *command: str) -> str:
+        environment = {
+            name: value for name, value in os.environ.items()
+            if name not in ("GITHUB_ACTIONS", "PACK_DATA_REF", "PACK_DATA_PIN", "CONVEYOR_BIN")
+        }
+        environment.update(
+            HOMEPAGE=str(self.base / "homepage"), BUNDLE_DIR=str(self.base / "bundle"), **self.extra
+        )
+        done = subprocess.run(
+            command, cwd=self.root, capture_output=True, text=True, check=False, env=environment
+        )
+        self.assertEqual(done.returncode, 0, f"{command} stopped\n{done.stdout}\n{done.stderr}")
+        return done.stdout + done.stderr
+
+    extra: dict[str, str] = {}
+
+    # ── the four paths, each with the commands its workflow or operator runs ──────────────────
+    def build(self) -> tuple[Path, str]:
+        """The image build of ci-public.yml and the two image builds of release.yml."""
+        return self.pack, self.run_in_root("bash", "scripts/ci/build-design-pack.sh")
+
+    def publication(self) -> tuple[Path, str]:
+        """publish-pack.yml: build, copy the register to its ledger, check, then push the ref."""
+        output = self.run_in_root("bash", "scripts/ci/design-pack.sh", "--build", "--no-fetch")
+        shutil.copy2(self.pack / "data/rework.json", self.root / "docs/evidence/rework-register.json")
+        return self.pack, output
+
+    def bundle(self) -> tuple[Path, str]:
+        """The operator's database half; the pack build that installs it follows."""
+        self.extra = {"CONVEYOR_BIN": str(self.conveyor)}
+        output = self.run_in_root("bash", "docs/design/scripts/publish-data.sh", "--data-only")
+        return self.base / "bundle/docs/design", output
+
+    def live(self) -> tuple[Path, str]:
+        """The operator's whole publish into the pack and the homepage mirror."""
+        (self.base / "homepage/design").mkdir(parents=True)
+        self.extra = {"CONVEYOR_BIN": str(self.conveyor)}
+        output = self.run_in_root("bash", "docs/design/scripts/publish-data.sh")
+        return self.pack, output
+
+    # ── what can go wrong ─────────────────────────────────────────────────────────────────────
+    def finding(self, **changes: object) -> None:
+        path = self.root / "docs/evidence/v1-conformance-findings.json"
+        ledger = json.loads(path.read_text())
+        ledger["findings"].append({**FINDING, **changes})
+        self.write(path, ledger)
+
+    def append(self, name: str, text: str) -> None:
+        with (self.root / name).open("a") as handle:
+            handle.write(text)
+
+    FAILURES = {
+        "a rule failure": (lambda self: self.finding(problem=""), "has no problem"),
+        "an expired waiver": (lambda self: self.finding(waiver=WAIVER), "waiver expired at 2020-01-02"),
+        "an unforeseen error": (
+            lambda self: self.append("scripts/conformance_rules.py",
+                                     "\n\ndef build_register(*_):\n    raise KeyError('fixture')\n"),
+            "KeyError: 'fixture'",
+        ),
+        "rules that do not load": (
+            lambda self: self.append("scripts/conformance_rules.py", "\nthis is not Python\n"),
+            "the producer stopped",
+        ),
+        "a producer that dies": (
+            lambda self: self.write(self.root / "scripts/derive_rework_register.py",
+                                    "import os, signal\nos.kill(os.getpid(), signal.SIGKILL)\n"),
+            "the producer stopped",
+        ),
+        "a producer that writes no usable register": (
+            lambda self: self.write(self.root / "scripts/derive_rework_register.py", ""),
+            "no usable register",
+        ),
+        "a changed mask": (
+            lambda self: self.append("crates/pack/src/snapshot.rs", "\nstatic NEW_PATTERN: u8 = 0;\n"),
+            "masks",
+        ),
+    }
+
+    def install(self, document: object) -> None:
+        for target in (self.pack / "data", self.stub / "rows/data"):
+            (target / "rework.json").unlink(missing_ok=True)
+            if document is not None:
+                self.write(target / "rework.json", document)
+
+    def shown(self, pack: Path, output: str, reason: str) -> None:
+        """The step went on, and everything it wrote says that the register is not calculated."""
+        document = json.loads((pack / "data/rework.json").read_text())
+        self.assertEqual(document["state"], "not_calculated")
+        self.assertIn(reason, document["reason"])
+        self.assertNotIn("packages", document, "a list would read as a count")
+        self.assertNotIn("summary", document)
+        self.assertEqual({name: document[name] for name in SNAPSHOT}, SNAPSHOT)
+        self.assertNotIn(str(self.root), json.dumps(document))
+        self.assertIn("NOT CALCULATED", output)
+        self.assertIn(reason, output)
+        # RWR.14, over the very file that was shipped.
+        (self.data / "rework.json").write_bytes((pack / "data/rework.json").read_bytes())
+        self.refused_closure()
+
+    def refused_closure(self) -> None:
+        for check in CHECKS:
+            for project in ("RED", "GREEN"):
+                passed, detail = self.judge(check, project)
+                self.assertFalse(passed, f"{check} {project}")
+                self.assertIn("not calculated", detail)
+
+    def checked(self) -> str:
+        """The register's check that publish-pack.yml runs before it pushes the ref."""
+        return self.run_in_root("node", "docs/design/scripts/check-data.cjs")
+
+    def shown_in_the_pack(self, pack: Path, reason: str) -> None:
+        output = self.checked()
+        output += self.run_in_root("node", "docs/design/scripts/check-standards.cjs",
+                                   "--data", str(pack / "data"), "--documents", str(pack))
+        self.assertEqual(output.count("NOT CALCULATED"), 2, output)
+        self.assertNotRegex(output, r"\b0 packages")
+        for name in ("index.html", *[row["document"]["path"].rsplit("/", 1)[1] for row in json.loads(
+                (pack / "data/standards.json").read_text())["artefacts"][:3]]):
+            self.assertIn("not calculated", (pack / "docs/standards" / name).read_text(), name)
+        gaps = json.loads((self.root / "docs/evidence/conformance-gap-register.json").read_text())
+        self.assertEqual(gaps["state"], "not_calculated")
+        self.assertNotIn("gaps", gaps, "an empty list would read as no gap")
+        ledger = json.loads((self.root / "docs/evidence/rework-register.json").read_text())
+        self.assertEqual(ledger, json.loads((pack / "data/rework.json").read_text()))
+
+    def survives(self, step: str, *labels: str) -> None:
+        for label in labels or ("a rule failure", "an expired waiver", "a producer that dies"):
+            break_it, reason = self.FAILURES[label]
+            for installed, document in (("missing", None), ("foreign", register(git_sha="b" * 40))):
+                with self.subTest(f"{label}, {installed} register"):
+                    self.setUp()
+                    self.install(document)
+                    break_it(self)
+                    pack, output = getattr(self, step)()
+                    self.shown(pack, output, reason)
+                    if step != "bundle":
+                        self.shown_in_the_pack(pack, reason)
+
+    def test_rwr12_nothing_stops_the_image_build_or_the_release(self) -> None:
+        self.survives("build", *self.FAILURES)
+
+    def test_rwr13_nothing_stops_the_pack_publication(self) -> None:
+        self.survives("publication")
+
+    def test_rwr13_nothing_stops_the_data_bundle(self) -> None:
+        self.survives("bundle")
+
+    def test_rwr13_nothing_stops_the_live_publish(self) -> None:
+        self.survives("live")
+
+    def test_rwr12_every_image_is_built_through_the_tested_command(self) -> None:
+        for name, count in (("ci-public.yml", 1), ("release.yml", 2)):
+            text = (ROOT / ".github/workflows" / name).read_text()
+            self.assertGreaterEqual(text.count("bash scripts/ci/build-design-pack.sh"), count, name)
+        text = (ROOT / ".github/workflows/publish-pack.yml").read_text()
+        self.assertIn("bash scripts/ci/design-pack.sh --build", text)
+
+    def test_rwr12_working_rules_replace_any_register_on_every_path(self) -> None:
+        """The control: without a failure each path ships the real register, also after one."""
+        not_calculated = BROKEN["not calculated"][0]
+        for step in ("build", "publication", "bundle", "live"):
+            for installed, document in (
+                ("missing", None), ("foreign", register(git_sha="b" * 40)),
+                ("not calculated", not_calculated),
+            ):
+                with self.subTest(f"{step}, {installed}"):
+                    self.setUp()
+                    self.install(document)
+                    pack, output = getattr(self, step)()
+                    shipped = json.loads((pack / "data/rework.json").read_text())
+                    READER.validate(shipped, SNAPSHOT, step)
+                    self.assertGreater(len(shipped["packages"]), 0)
+                    self.assertNotIn("NOT CALCULATED", output)
+                    if step != "bundle":
+                        self.assertNotIn("NOT CALCULATED", self.checked())
+
+    def test_rwr12_a_rule_that_never_ends_is_stopped(self) -> None:
+        self.append("scripts/conformance_rules.py",
+                    "\n\ndef build_register(*_):\n    import time\n    time.sleep(30)\n")
+        self.extra = {"REWORK_REGISTER_SECONDS": "3"}
+        pack, output = self.build()
+        self.shown(pack, output, "did not finish")
+
+    def test_rwr14_a_reason_with_a_private_value_is_masked(self) -> None:
+        self.finding(id="someone" + "@example.org", problem="")
+        pack, output = self.build()
+        self.shown(pack, output, "***@redacted")
+        self.assertNotIn("someone" + "@", (pack / "data/rework.json").read_text() + output)
+
+    def test_rwr14_a_package_check_is_never_cleared_by_a_failure(self) -> None:
+        self.finding(problem="")
+        done = subprocess.run(  # not run_in_root: this one has to refuse
+            [sys.executable, "scripts/derive_rework_register.py", "--check", "wsjf_inputs:RED"],
+            cwd=self.root, capture_output=True, text=True, check=False,
+        )
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("is cleared", done.stdout)
+
+
+class Baseline(unittest.TestCase):
+    """The checks of the archived audit's strict mode, which had not come back."""
+
+    HEADER = {
+        "version": 1, "accepted_at": "x", "accepted_by": "x", "approver": "x",
+        "acceptance_ref": "x", "delegation_ref": "x",
+        "snapshot": {"git_sha": "x", "generated_at": "x", "manifest_sha256": "x", "outputs": 1},
+    }
+    ENTRY = {"rule": "r", "subject": "s", "severity": "P1", "owner": "o",
+             "disposition": "rework", "expires": "2999-01-01"}
+    GAP = {"rule": "r", "subject": "s", "severity": "P1", "detail": "d"}
+
+    def report(self, entry: dict, *gaps: dict, header: dict | None = None) -> dict:
+        rules = load("conformance_rules", SCRIPTS / "conformance_rules.py")
+        return rules.baseline_report(
+            list(gaps), {**(self.HEADER if header is None else header), "entries": [entry]}
+        )
+
+    def test_rwr15_each_baseline_check_reports_and_stops_nothing(self) -> None:
+        clean = self.report(self.ENTRY, self.GAP)
+        self.assertEqual((clean["findings"], clean["closed"]), ([], []))
+        for label, found, needle in (
+            ("header", self.report(self.ENTRY, self.GAP, header={}), "header is missing approver"),
+            ("snapshot", self.report(self.ENTRY, self.GAP, header={}), "snapshot is missing git_sha"),
+            ("owner", self.report({**self.ENTRY, "owner": " "}, self.GAP), "no owner: r s"),
+            ("disposition", self.report({**self.ENTRY, "disposition": "x"}, self.GAP),
+             "no valid disposition: r s"),
+            ("expired", self.report({**self.ENTRY, "expires": "2020-01-01"}, self.GAP),
+             "baseline expired: r s"),
+            ("new", self.report(self.ENTRY, self.GAP, {**self.GAP, "subject": "t"}), "new P1: r t"),
+            ("worse", self.report(self.ENTRY, {**self.GAP, "severity": "P0"}), "worsened to P0: r s"),
+        ):
+            with self.subTest(label):
+                self.assertTrue(any(needle in text for text in found["findings"]), found)
+        self.assertEqual(self.report(self.ENTRY)["closed"], ["r s"])
 
 
 if __name__ == "__main__":

@@ -9,6 +9,11 @@ reviews, removes private values, checks the result with the reader's own rules
 digest of the inputs and one of the content, so a reader sees a changed register and `--ensure`
 sees changed inputs.
 
+It reports and never stops a build (owner decision 2026-12-31). With `--out` and `--ensure`, the two
+modes that builds and publishes use, any failure writes a register that says "not calculated" with
+the reason, and the exit is 0. `--check` and the closure factories, which import `publish_beside`,
+still get the error.
+
 Known limits:
 - The findings of `check-registers.py` are NOT an input: that checker was archived in
   conveyor#4353. Its benefits-map findings are here as `benefit_profile_incomplete` and a missing
@@ -22,6 +27,8 @@ Known limits:
 Usage:
     python3 scripts/derive_rework_register.py --snapshot DIR --out FILE
         Always derive. `DIR/../docs` holds the output pages (override with --outputs-dir).
+        --gaps-out also writes the gap report; its `baseline` lists what the accepted baseline
+        tolerates no longer or not yet.
     python3 scripts/derive_rework_register.py --ensure
         Keep the installed pack's register when it is valid for the installed snapshot and its
         inputs are unchanged; else derive and install it, with its ledger copy.
@@ -36,6 +43,7 @@ import hashlib
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -48,7 +56,10 @@ import conformance_rules as rules  # noqa: E402
 import private_refs  # noqa: E402
 from rework_register import (  # noqa: E402
     RegisterError,
+    announce,
     content_digest,
+    gaps_not_calculated,
+    not_calculated,
     read_register,
     snapshot_identity,
     tracked_input_view,
@@ -56,6 +67,8 @@ from rework_register import (  # noqa: E402
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+# A real derivation takes seconds. A rule that never ends would stop a build as surely as an error.
+SECONDS = int(os.environ.get("REWORK_REGISTER_SECONDS") or 300)
 PACK_LABEL = "docs/design/data"
 PACK = ROOT / PACK_LABEL
 LEDGER = ROOT / "docs/evidence/rework-register.json"
@@ -306,6 +319,7 @@ def derive(
             for path in DEEP_REVIEWS:
                 findings.extend(rules.deep_review_findings(path, dataset.output_standard))
             baseline = rules.read_json(BASELINE)
+            report["baseline"] = rules.baseline_report(gaps, baseline)
             register = rules.build_register(
                 gaps, baseline, {"findings": findings}, standard, dataset, label
             )
@@ -392,6 +406,40 @@ def ensure() -> str:
     return f"{outcome} {describe(register)}"
 
 
+def public_reason(error: BaseException) -> str:
+    """Why there is no register, safe to publish: masked like the register, or withheld."""
+    known = isinstance(error, (RegisterError, SystemExit))
+    text = str(error) if known else f"{type(error).__name__}: {error}"
+    text = " ".join(text.replace(f"{ROOT}/", "").split()) or type(error).__name__
+    try:
+        return str(json.loads(published({"reason": text}))["reason"])[:400]
+    except Exception:
+        return (
+            "the cause is withheld, because the masks for private values could not be applied to "
+            "it; `python3 scripts/derive_rework_register.py --check any` shows it"
+        )
+
+
+def report_only(error: BaseException, args: argparse.Namespace) -> int:
+    """No register for this build. Write that, show why, and let the build go on."""
+    register = not_calculated(args.snapshot, public_reason(error))
+    if args.ensure or args.out.resolve() == (args.snapshot / "rework.json").resolve():
+        write_beside(register, args.snapshot)
+    else:
+        write(register, args.out)
+    if args.ensure:
+        write(register, LEDGER)
+    gaps = GAP_REPORT if args.ensure else args.gaps_out
+    if gaps:
+        write(gaps_not_calculated(register), gaps)
+    announce(register, "derive_rework_register")
+    return 0
+
+
+def too_long(*_: object) -> None:
+    raise RegisterError(f"the derivation did not finish in {SECONDS} seconds")
+
+
 def describe(register: dict[str, Any]) -> str:
     return (
         f"{register['summary']['packages']} package(s) {register['summary'].get('by_severity')} "
@@ -416,6 +464,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.ensure and (args.snapshot != PACK or args.outputs_dir or args.issues):
         parser.error("--ensure works on the installed pack only")
+    if not args.check:
+        signal.signal(signal.SIGALRM, too_long)
+        signal.alarm(SECONDS)
     try:
         if args.ensure:
             print(f"derive_rework_register: {ensure()}")
@@ -430,9 +481,16 @@ def main(argv: list[str] | None = None) -> int:
                 write(report, args.gaps_out)
             print(f"derive_rework_register: wrote {describe(register)}")
             return 0
-    except RegisterError as error:
+    except (Exception, SystemExit) as error:
+        signal.alarm(0)
+        if not args.check:
+            return report_only(error, args)
+        if not isinstance(error, RegisterError):
+            raise
         print(f"derive_rework_register: {error}", file=sys.stderr)
         return 2
+    finally:
+        signal.alarm(0)
     if args.check in {package["key"] for package in register["packages"]}:
         print(f"derive_rework_register: {args.check} is still open", file=sys.stderr)
         return 1
