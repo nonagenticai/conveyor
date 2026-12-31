@@ -281,36 +281,45 @@ async fn every_json_route_measures_its_body() {
         .await;
 }
 
-/// 250,000 cells, each with a value, a formula and a format, through the action route.
+/// Two workbooks of 250,000 cells, each with a value, a formula and a format, through the action
+/// route. The first one fits in a file and is exported. The second one has the costliest values;
+/// it is parsed, validated and run, and only the size of its file refuses it.
 ///
 /// @verify=REQMEM.5
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_largest_workbook_is_admitted() {
     let fixture = fixture().await;
-    let row = |cells: usize| {
-        let cell = r#"{"v":"1","f":"A1","fmt":"decimal"}"#;
-        format!("[{}]", vec![cell; cells].join(","))
+    let row = |cell: &str, cells: usize| format!("[{}]", vec![cell; cells].join(","));
+    let body = |rows: &[&str]| {
+        format!(
+            r#"{{"input":{{"as":"document","workbook":{{"sheets":[{{"name":"S","rows":[{}]}}]}}}}}}"#,
+            rows.join(",")
+        )
     };
-    let (long, short) = (row(3), row(2));
-    let mut rows = vec![long.as_str(); 50_000];
-    rows.extend(vec![short.as_str(); 50_000]);
-    let body = format!(
-        r#"{{"input":{{"workbook":{{"sheets":[{{"name":"S","rows":[{}]}}]}}}}}}"#,
-        rows.join(",")
-    );
-    let started = std::time::Instant::now();
-    let response = fixture
-        .post("/api/actions/sheets.export/invocations", "dev:alice", body)
-        .await;
-    let status = response.status().as_u16();
-    let answer: Value = response.json().await.expect("a JSON answer");
-    println!("sheets.export answered {status} in {:?}", started.elapsed());
-    assert_eq!(
-        status, 200,
-        "{} {} {}",
-        answer["type"], answer["detail"], answer["errors"]
-    );
-    fixture.wait_for("after the export", |used| used == 0).await;
+    let number = row(r#"{"v":1,"f":"A1","fmt":"decimal"}"#, 100);
+    let text = r#"{"v":"1","f":"A1","fmt":"decimal"}"#;
+    let (long, short) = (row(text, 3), row(text, 2));
+    let mut costliest = vec![long.as_str(); 50_000];
+    costliest.extend(vec![short.as_str(); 50_000]);
+    for (body, expected, code) in [
+        (body(&vec![number.as_str(); 2_500]), 200, Value::Null),
+        (body(&costliest), 422, json!("package_too_large")),
+    ] {
+        let started = std::time::Instant::now();
+        let response = fixture
+            .post("/api/actions/sheets.export/invocations", "dev:alice", body)
+            .await;
+        let status = response.status().as_u16();
+        let answer: Value = response.json().await.expect("a JSON answer");
+        println!("sheets.export answered {status} in {:?}", started.elapsed());
+        assert_eq!(
+            status, expected,
+            "{} {} {}",
+            answer["type"], answer["detail"], answer["errors"]
+        );
+        assert_eq!(answer["errors"][0]["code"], code, "{}", answer["errors"]);
+        fixture.wait_for("after the export", |used| used == 0).await;
+    }
 }
 
 /// @verify=REQMEM.7
