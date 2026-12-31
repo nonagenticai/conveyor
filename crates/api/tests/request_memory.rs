@@ -856,10 +856,9 @@ async fn the_reservations_of_one_tenant_leave_room_for_another() {
         let part = Bytes::from(vec![b' '; 2 * MIB]);
         upload.send(part).await.expect("the upload goes on");
     }
-    wait_until(&memory, "with more of each", |used| {
-        used >= claimed + 4 * 2 * MIB - 3 * FLOOR
-    })
-    .await;
+    // Three times the first and its reservation, and once each of the others.
+    let claimed = 16 * MIB + 3 * (1 + 2 * MIB) + 3 * (1 + 2 * MIB + 2 * 96);
+    wait_until(&memory, "with more of each", |used| used == claimed).await;
     for request in requests {
         assert!(!request.is_finished(), "an upload without a reservation");
         request.abort();

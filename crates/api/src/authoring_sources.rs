@@ -209,7 +209,10 @@ pub async fn upload_source(
                 })?);
             }
             _ => {
-                let _ = field.bytes().await;
+                field
+                    .bytes()
+                    .await
+                    .map_err(|error| ApiError::bad_request(format!("unreadable field: {error}")))?;
             }
         }
     }
