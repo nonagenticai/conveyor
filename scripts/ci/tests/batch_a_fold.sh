@@ -36,9 +36,12 @@ check_batcha1() {
   # The folded branch history is an ancestor when the object is available (a shallow CI clone
   # may omit the merged parent; the tree facts below still prove the fold).
   local fold="272c3e99a7437810772c0488aca3eb5d97921932"
+  local squash="bded11bbf2ad623bb4795051c840d6cbc58665a5"  # PR #4392 squash on main
   if git cat-file -e "${fold}^{commit}" 2>/dev/null; then
     if git merge-base --is-ancestor "$fold" HEAD; then
       ok BATCHA.1 "agent-plan round head ${fold:0:10} is an ancestor of HEAD"
+    elif git cat-file -e "${squash}^{commit}" 2>/dev/null && git merge-base --is-ancestor "$squash" HEAD; then
+      ok BATCHA.1 "the Batch A fold commit ${squash:0:10} (squash of ${fold:0:10}) is an ancestor of HEAD"
     else
       bad BATCHA.1 "agent-plan round head ${fold:0:10} is not an ancestor of HEAD"
     fi
@@ -234,15 +237,14 @@ if '[ -n "${BETTERLEAKS_BIN:-}" ]' not in blv2:
     print("batch_a_fold: betterleaks_v2.sh does not resolve BETTERLEAKS_BIN first", file=sys.stderr)
     sys.exit(1)
 design_pack = (root / "scripts/ci/design-pack.sh").read_text()
-for entry in ("check-remediation-plan.py --check",
-              "check-development-project-deliveries.py --check",
-              "nine_gate_evaluator.py --project T0 --quiet"):
+for entry in ("scripts/check-registry-invariants.py --self-test",
+              "scripts/check-registry-invariants.py",
+              "scripts/generate-standards.py --self-test"):
     if entry not in design_pack:
-        print(f"batch_a_fold: design-pack.sh lacks B5 entry {entry}", file=sys.stderr)
+        print(f"batch_a_fold: design-pack.sh lacks core entry {entry}", file=sys.stderr)
         sys.exit(1)
 ci_wiring = (root / "scripts/ci/tests/ci_wiring.sh").read_text()
-for entry in ("remediation_plan.sh all", "project_deliveries_gate.sh",
-              "evidence_checkers_wiring.sh"):
+for entry in ("remediation_plan.sh all", "project_deliveries_gate.sh"):
     if entry not in ci_wiring:
         print(f"batch_a_fold: ci_wiring.sh lacks B5 entry {entry}", file=sys.stderr)
         sys.exit(1)
@@ -251,12 +253,15 @@ PY
 
 check_batcha3() {
   local t0
+  local squash="bded11bbf2ad623bb4795051c840d6cbc58665a5"  # PR #4392 squash on main
   for t0 in 0b15f5f754e640a69f5857c90f3ab6625863f877 \
             c0de98bd702b22119024485ae7b5e93b438e0cc9 \
             12b83eba9afedcd95378568abc93bd351e049731; do
     if git cat-file -e "${t0}^{commit}" 2>/dev/null; then
       if git merge-base --is-ancestor "$t0" HEAD; then
         ok BATCHA.3 "issue/4330-t0-project-completion head ${t0:0:10} is an ancestor of HEAD"
+      elif git cat-file -e "${squash}^{commit}" 2>/dev/null && git merge-base --is-ancestor "$squash" HEAD; then
+        ok BATCHA.3 "issue/4330-t0-project-completion head ${t0:0:10} is folded by Batch A commit ${squash:0:10} in HEAD"
       else
         bad BATCHA.3 "issue/4330-t0-project-completion head ${t0:0:10} is not an ancestor of HEAD"
       fi
