@@ -2,6 +2,8 @@
 //!
 //! `cargo test -p conveyor-actions --test integration required_outputs::`
 
+use crate::support;
+
 use serde_json::json;
 use support::close::*;
 

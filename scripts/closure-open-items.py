@@ -251,6 +251,7 @@ def extract_sections(source: str, heading: str) -> list[str]:
     """Every `<h2>heading</h2>` section body, in document order."""
     pattern = re.compile(
         r"<h2[^>]*>\s*" + re.escape(heading) + r"\s*</h2>(.*?)(?=<h2|</main>|</body>|\Z)",
+        source,
         re.IGNORECASE | re.S,
     )
     return [match.group(1) for match in pattern.finditer(source)]

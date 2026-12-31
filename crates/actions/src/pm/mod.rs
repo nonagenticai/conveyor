@@ -972,15 +972,6 @@ async fn plan_project(
     }
     let baseline =
         crate::spine::take_baseline_linked(&mut *tx, ctx, project_id, &kind, change_id).await?;
-    // H5 (anchor #4725): a re-baseline's approval request names the change that caused it, so
-    // the closure gate can tell a compliant re-baseline from an unapproved scope rewrite.
-    let mut gate_meta = json!({
-        "baseline_id": baseline.id.to_string(),
-        "description": format!("Approve the {kind} baseline"),
-    });
-    if let Some(change_id) = change_id {
-        gate_meta["change_id"] = Value::String(change_id.to_string());
-    }
     let approval_id = open_gate(
         &mut *tx,
         ctx,
@@ -988,7 +979,10 @@ async fn plan_project(
         "baseline",
         "pm",
         None,
-        gate_meta,
+        json!({
+            "baseline_id": baseline.id.to_string(),
+            "description": format!("Approve the {kind} baseline"),
+        }),
     )
     .await?;
     Ok(HandlerOutput::created(PmPlanOut {

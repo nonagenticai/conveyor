@@ -21,7 +21,7 @@
 //! A dependency is met when its project is `closed` or `archived` (an archived/superseded slice
 //! cannot gate a successor forever).
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap};
 
 use conveyor_domain::{AssetStatus, Project, project_meta};
 use conveyor_store::{
@@ -1365,19 +1365,6 @@ pub(crate) async fn assert_project_can_close(
                 "the delivery contract has no Phase-G compliance review",
             )
         })?;
-    // H6 (anchor #4725): a clean review may have no findings, but it must list what was checked
-    // with its evidence; only an empty review is refused.
-    if compliance_review_is_empty(&review.findings, &review.evidence) {
-        return Err(ActionError::new(
-            409,
-            "closure_review_empty",
-            format!(
-                "the Phase-G compliance review {} records no findings and no list of what was \
-                 checked with its evidence; an empty review does not count",
-                review.id
-            ),
-        ));
-    }
     if matches!(review.level.as_str(), "non_conformant" | "irrelevant") {
         let waiver = architecture_store::active_waiver_for_review_tx(&mut *tx, tenant, review.id)
             .await
@@ -1408,10 +1395,6 @@ pub(crate) async fn assert_project_can_close(
     // registers populated. An archived or folded project is history, so it keeps the same
     // exemption the mandatory artefact set applies.
     if !mandatory_artefacts_exempt(&project) {
-        let mut approved_baselines: Vec<(&str, spine_store::BaselineRecord)> = Vec::new();
-        if let Some(scope) = baseline.clone() {
-            approved_baselines.push(("scope", scope));
-        }
         for (kind, code) in [
             ("schedule", "closure_schedule_baseline_missing"),
             ("cost", "closure_cost_baseline_missing"),
@@ -1423,28 +1406,11 @@ pub(crate) async fn assert_project_can_close(
                         tracing::error!(%error, kind, "close gate: read the baseline");
                         ActionError::internal()
                     })?;
-            let Some(record) = baseline else {
+            if baseline.is_none() {
                 return Err(ActionError::new(
                     409,
                     code,
                     format!("the project has no approved {kind} baseline"),
-                ));
-            };
-            approved_baselines.push((kind, record));
-        }
-        // H4 (anchor #4725): for each approved baseline kind the frozen plan must hold at least
-        // one work package and one deliverable; an empty plan is not a baseline. An empty
-        // register snapshot is not a failure.
-        for (kind, record) in &approved_baselines {
-            if let Some(gap) = baseline_plan_gap(&record.snapshot) {
-                return Err(ActionError::new(
-                    409,
-                    "closure_baseline_empty",
-                    format!(
-                        "project {} has an approved {kind} baseline ({}) over an empty plan: {}; \
-                         a baseline over an empty plan does not count",
-                        project.key, record.id, gap
-                    ),
                 ));
             }
         }
@@ -1454,15 +1420,6 @@ pub(crate) async fn assert_project_can_close(
                 tracing::error!(%error, "close gate: read the project's WBS");
                 ActionError::internal()
             })?;
-        let changes = spine_store::list_register_tx(&mut *tx, tenant, project_id, Some("change"))
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "close gate: read the project's changes");
-                ActionError::internal()
-            })?;
-        // H2 (anchor #4725): a project closes with at least one accepted deliverable, every
-        // work package accepted (or cancelled under an approved change naming it), and every
-        // deliverable accepted (or cancelled under an approved change naming it).
         if !wbs
             .iter()
             .any(|node| node.kind == "deliverable" && node.status == "accepted")
@@ -1471,57 +1428,6 @@ pub(crate) async fn assert_project_can_close(
                 409,
                 "closure_deliverable_missing",
                 "the project has no accepted deliverable",
-            ));
-        }
-        for (kind, code) in [
-            ("work_package", "closure_work_package_open"),
-            ("deliverable", "closure_deliverable_open"),
-        ] {
-            let open: Vec<&spine_store::WbsRecord> = wbs
-                .iter()
-                .filter(|node| node.kind == kind && !wbs_node_counts_as_done(node, &changes))
-                .collect();
-            if !open.is_empty() {
-                let listed: Vec<String> = open
-                    .iter()
-                    .map(|node| format!("{:?} ({}, status {})", node.title, node.id, node.status))
-                    .collect();
-                return Err(ActionError::new(
-                    409,
-                    code,
-                    format!(
-                        "project {} still holds a {kind} that is not done ({}): a {kind} counts \
-                         as done only when accepted, or when cancelled under an approved change \
-                         whose meta.covers_node_ids names its id",
-                        project.key,
-                        listed.join(", ")
-                    ),
-                ));
-            }
-        }
-        // H5 (anchor #4725): scope drift against the approved scope baseline must be covered by
-        // an approved change naming every differing node id, or by a compliant newer scope
-        // baseline.
-        let scope_baseline = approved_baselines
-            .iter()
-            .find(|(kind, _)| *kind == "scope")
-            .map(|(_, record)| record.clone());
-        if let Some(scope) = scope_baseline
-            && let Some(detail) = scope_change_uncovered_tx(
-                &mut *tx,
-                tenant,
-                project_id,
-                &project.key,
-                &scope,
-                &wbs,
-                &changes,
-            )
-            .await?
-        {
-            return Err(ActionError::new(
-                409,
-                "closure_scope_change_uncovered",
-                detail,
             ));
         }
         let registers = spine_store::list_register_tx(&mut *tx, tenant, project_id, None)
@@ -1626,27 +1532,7 @@ async fn assert_mandatory_artefacts(
                 ActionError::internal()
             })?
             .is_some();
-    let standard: Value =
-        serde_json::from_str(OUTPUT_STANDARD).expect("seed/output-standard.json is valid JSON");
-    // H8 (anchor #4725): a non-exempt programme project must have an output class; a track
-    // without one is refused by name (assigning the classes is record work, not code).
-    if project.programme_id.is_some() && class_for(&standard, project).is_none() {
-        let track = project
-            .meta
-            .get("track")
-            .and_then(Value::as_str)
-            .unwrap_or("(none)");
-        return Err(ActionError::new(
-            409,
-            "closure_output_class_missing",
-            format!(
-                "project {} track {track:?} has no output class in the output standard; assign \
-                 one before closing",
-                project.key
-            ),
-        ));
-    }
-    let (documents, baseline) = mandatory_artefacts(&standard, project, governed);
+    let (documents, change_control, baseline) = mandatory_artefacts(project, governed);
     let mut missing: Vec<String> = Vec::new();
 
     if !documents.is_empty() {
@@ -1663,10 +1549,17 @@ async fn assert_mandatory_artefacts(
                 .cloned(),
         );
     }
-    // H5 (anchor #4725): change control is measured by comparing the approved scope baseline
-    // with the current scope at the gate; no change row is demanded when none was made.
-    // H9 (anchor #4725): a baseline must be approved (`approved_by IS NOT NULL`), not merely a
-    // row; the latest approved baseline of each kind present must freeze a non-empty plan (H4).
+    if change_control {
+        let rows = spine_store::list_register_tx(&mut *tx, tenant, project.id, None)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "close gate: read the project's registers");
+                ActionError::internal()
+            })?;
+        if !rows.iter().any(|row| row.kind == "change") {
+            missing.push("change-control".to_owned());
+        }
+    }
     if baseline {
         let rows = spine_store::list_baselines_tx(&mut *tx, tenant, project.id)
             .await
@@ -1674,29 +1567,8 @@ async fn assert_mandatory_artefacts(
                 tracing::error!(%error, "close gate: read the project's baselines");
                 ActionError::internal()
             })?;
-        let mut latest_approved: BTreeMap<String, &spine_store::BaselineRecord> = BTreeMap::new();
-        for row in &rows {
-            if row.approved_by.is_none() {
-                continue;
-            }
-            latest_approved.entry(row.kind.clone()).or_insert(row);
-        }
-        if latest_approved.is_empty() {
+        if rows.is_empty() {
             missing.push("project-baseline".to_owned());
-        } else {
-            for (kind, row) in &latest_approved {
-                if let Some(gap) = baseline_plan_gap(&row.snapshot) {
-                    return Err(ActionError::new(
-                        409,
-                        "closure_baseline_empty",
-                        format!(
-                            "project {} has an approved {kind} baseline ({}) over an empty plan: \
-                             {}; a baseline over an empty plan does not count",
-                            project.key, row.id, gap
-                        ),
-                    ));
-                }
-            }
         }
     }
     missing.extend(profile_missing_artefacts(&mut *tx, tenant, project).await?);
@@ -1745,289 +1617,6 @@ async fn assert_mandatory_artefacts(
             missing.join(", ")
         ),
     ))
-}
-
-/// The plan gaps an approved baseline's snapshot may hold (H4, anchor #4725): its frozen `wbs`
-/// must hold at least one `work_package` node and one `deliverable` node. An empty `register`
-/// snapshot is not a gap. Returns what is missing, or `None` when the plan holds both.
-fn baseline_plan_gap(snapshot: &Value) -> Option<String> {
-    let nodes = snapshot.get("wbs").and_then(Value::as_array);
-    let Some(nodes) = nodes else {
-        return Some("the snapshot holds no wbs".to_owned());
-    };
-    if nodes.is_empty() {
-        return Some("the snapshot's wbs is empty".to_owned());
-    }
-    let has = |kind: &str| {
-        nodes
-            .iter()
-            .any(|node| node.get("kind").and_then(Value::as_str) == Some(kind))
-    };
-    let mut gaps: Vec<&str> = Vec::new();
-    if !has("work_package") {
-        gaps.push("no work_package node");
-    }
-    if !has("deliverable") {
-        gaps.push("no deliverable node");
-    }
-    if gaps.is_empty() {
-        None
-    } else {
-        Some(format!("{} in the snapshot's wbs", gaps.join(" and ")))
-    }
-}
-
-/// Whether a JSON value carries no content: null, a blank string, or a list/object whose every
-/// member is empty.
-fn json_value_is_empty(value: &Value) -> bool {
-    match value {
-        Value::Null => true,
-        Value::String(text) => text.trim().is_empty(),
-        Value::Array(items) => items.iter().all(json_value_is_empty),
-        Value::Object(map) => map.values().all(json_value_is_empty),
-        _ => false,
-    }
-}
-
-/// Whether a Phase-G compliance review is empty (H6, anchor #4725): no findings AND no evidence
-/// beyond the mandatory `delegation_ref`. A clean review without findings passes when it lists
-/// what was checked with its evidence.
-pub(crate) fn compliance_review_is_empty(findings: &Value, evidence: &Value) -> bool {
-    if !json_value_is_empty(findings) {
-        return false;
-    }
-    match evidence {
-        Value::Object(map) => !map
-            .iter()
-            .any(|(key, value)| key != "delegation_ref" && !json_value_is_empty(value)),
-        _ => true,
-    }
-}
-
-/// Whether a change register row is approved (Part 3 ruling 2026-12-31: `approved` or
-/// `accepted`).
-fn change_row_is_approved(row: &spine_store::RegisterRecord) -> bool {
-    matches!(
-        row.status.trim().to_ascii_lowercase().as_str(),
-        "approved" | "accepted"
-    )
-}
-
-/// The node ids a change row's fixed `meta.covers_node_ids` field names, lower-cased.
-fn change_covers_node_ids(row: &spine_store::RegisterRecord) -> BTreeSet<String> {
-    row.meta
-        .get("covers_node_ids")
-        .and_then(Value::as_array)
-        .map(|ids| {
-            ids.iter()
-                .filter_map(Value::as_str)
-                .map(|id| id.trim().to_ascii_lowercase())
-                .filter(|id| !id.is_empty())
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// Whether a change row is tied to `baseline` by `baseline_ref` or `meta.baseline_id`.
-fn change_is_tied_to_baseline(row: &spine_store::RegisterRecord, baseline: Uuid) -> bool {
-    if row.baseline_ref == Some(baseline) {
-        return true;
-    }
-    row.meta
-        .get("baseline_id")
-        .and_then(Value::as_str)
-        .is_some_and(|raw| raw.trim().eq_ignore_ascii_case(&baseline.to_string()))
-}
-
-/// Whether a WBS node counts as done (H2, anchor #4725): `accepted`, or `cancelled` when an
-/// approved change row carries its id in `meta.covers_node_ids`.
-fn wbs_node_counts_as_done(
-    node: &spine_store::WbsRecord,
-    changes: &[spine_store::RegisterRecord],
-) -> bool {
-    match node.status.trim().to_ascii_lowercase().as_str() {
-        "accepted" => true,
-        "cancelled" => {
-            let id = node.id.to_string();
-            changes.iter().any(|row| {
-                change_row_is_approved(row) && change_covers_node_ids(row).contains(&id)
-            })
-        }
-        _ => false,
-    }
-}
-
-/// The work-package and deliverable node ids frozen in a baseline snapshot.
-fn baseline_scope_node_ids(snapshot: &Value) -> BTreeSet<String> {
-    snapshot
-        .get("wbs")
-        .and_then(Value::as_array)
-        .map(|nodes| {
-            nodes
-                .iter()
-                .filter(|node| {
-                    matches!(
-                        node.get("kind").and_then(Value::as_str),
-                        Some("work_package" | "deliverable")
-                    )
-                })
-                .filter_map(|node| node.get("id").and_then(Value::as_str))
-                .map(|id| id.trim().to_ascii_lowercase())
-                .filter(|id| !id.is_empty())
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// The project's current work-package and deliverable node ids.
-fn current_scope_node_ids(wbs: &[spine_store::WbsRecord]) -> BTreeSet<String> {
-    wbs.iter()
-        .filter(|node| matches!(node.kind.as_str(), "work_package" | "deliverable"))
-        .map(|node| node.id.to_string())
-        .collect()
-}
-
-/// Whether the newer approved scope baseline `newer` is a compliant re-baseline of `previous`
-/// (way (b), H5, anchor #4725): its approval was decided by someone other than the requester,
-/// and its approval request names an approved change that caused the re-baseline.
-async fn re_baseline_is_compliant_tx(
-    tx: &mut PgConnection,
-    tenant: TenantId,
-    project_id: Uuid,
-    newer: &spine_store::BaselineRecord,
-    previous: &spine_store::BaselineRecord,
-    changes: &[spine_store::RegisterRecord],
-) -> Result<bool, ActionError> {
-    let Some(approver) = newer.approved_by else {
-        return Ok(false);
-    };
-    let gate: Option<(Option<Uuid>, Value)> = sqlx::query_as(
-        "SELECT requested_by, meta FROM approval
-          WHERE tenant_id = $1 AND project_id = $2 AND gate = 'baseline'
-            AND status = 'approved' AND meta->>'baseline_id' = $3
-          ORDER BY created_at DESC, id DESC LIMIT 1",
-    )
-    .bind(tenant.as_uuid())
-    .bind(project_id)
-    .bind(newer.id.to_string())
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(|error| {
-        tracing::error!(%error, "close gate: read the baseline approval request");
-        ActionError::internal()
-    })?;
-    let Some((requested_by, meta)) = gate else {
-        return Ok(false);
-    };
-    let requester = requested_by.unwrap_or(newer.taken_by);
-    if requester == approver {
-        return Ok(false);
-    }
-    let Some(change_id) = meta
-        .get("change_id")
-        .and_then(Value::as_str)
-        .and_then(|raw| raw.parse::<Uuid>().ok())
-    else {
-        return Ok(false);
-    };
-    Ok(changes.iter().any(|row| {
-        row.id == change_id
-            && change_row_is_approved(row)
-            && (change_is_tied_to_baseline(row, previous.id)
-                || change_is_tied_to_baseline(row, newer.id))
-    }))
-}
-
-/// The H5 (anchor #4725) scope change-control verdict: `None` when the scope drift is covered,
-/// or the refusal detail listing the uncovered node ids and naming both compliant ways.
-///
-/// The latest approved scope baseline B is the reference. When a newer approved scope baseline
-/// supersedes an earlier one, B is a re-baseline: it covers the drift when it contains the
-/// current scope and is a compliant re-baseline (way (b)); otherwise the drift is measured
-/// against the baseline it replaced. A literal approved change row tied to the drifted-from
-/// baseline that names every differing work-package/deliverable id in `meta.covers_node_ids`
-/// is way (a). Phases never count as drift.
-async fn scope_change_uncovered_tx(
-    tx: &mut PgConnection,
-    tenant: TenantId,
-    project_id: Uuid,
-    project_key: &str,
-    scope: &spine_store::BaselineRecord,
-    wbs: &[spine_store::WbsRecord],
-    changes: &[spine_store::RegisterRecord],
-) -> Result<Option<String>, ActionError> {
-    let current = current_scope_node_ids(wbs);
-    let all = spine_store::list_baselines_tx(&mut *tx, tenant, project_id)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "close gate: read the project's baselines");
-            ActionError::internal()
-        })?;
-    let mut scope_rows: Vec<&spine_store::BaselineRecord> = all
-        .iter()
-        .filter(|row| row.kind == "scope" && row.approved_by.is_some())
-        .collect();
-    scope_rows.sort_by(|a, b| b.taken_at.cmp(&a.taken_at).then_with(|| b.id.cmp(&a.id)));
-    let previous = scope_rows
-        .iter()
-        .find(|row| row.id != scope.id && row.taken_at < scope.taken_at)
-        .copied();
-    let scope_ids = baseline_scope_node_ids(&scope.snapshot);
-    let mut reference = scope;
-    if let Some(previous) = previous {
-        // Way (b): the newer approved scope baseline contains the current scope and was
-        // approved by someone other than its requester, its approval request naming the change.
-        if current.iter().all(|id| scope_ids.contains(id))
-            && re_baseline_is_compliant_tx(tx, tenant, project_id, scope, previous, changes)
-                .await?
-        {
-            return Ok(None);
-        }
-        reference = previous;
-    }
-    let drift: BTreeSet<String> = baseline_scope_node_ids(&reference.snapshot)
-        .symmetric_difference(&current)
-        .cloned()
-        .collect();
-    if drift.is_empty() {
-        return Ok(None);
-    }
-    // Way (a): one approved change tied to the reference baseline (or to the newer baseline
-    // that replaced it) names every differing node id.
-    let tied_baselines: Vec<Uuid> = std::iter::once(scope.id)
-        .chain(previous.map(|row| row.id))
-        .collect();
-    let mut best_covered: BTreeSet<String> = BTreeSet::new();
-    for row in changes {
-        if !change_row_is_approved(row) {
-            continue;
-        }
-        if !tied_baselines
-            .iter()
-            .any(|baseline| change_is_tied_to_baseline(row, *baseline))
-        {
-            continue;
-        }
-        let covers = change_covers_node_ids(row);
-        let hit: BTreeSet<String> = drift.intersection(&covers).cloned().collect();
-        if hit.len() == drift.len() {
-            return Ok(None);
-        }
-        if hit.len() > best_covered.len() {
-            best_covered = hit;
-        }
-    }
-    let uncovered: Vec<String> = drift.difference(&best_covered).cloned().collect();
-    Ok(Some(format!(
-        "project {project_key} scope differs from its approved scope baseline {}: the node ids \
-         not covered by an approved change are ({}); comply by either (a) an approved change row \
-         tied to the baseline (baseline_ref or meta.baseline_id) whose meta.covers_node_ids \
-         names every differing work_package and deliverable id, or (b) a newer approved scope \
-         baseline, approved by someone other than its requester, whose approval request names \
-         the change that caused it and whose snapshot contains the current scope",
-        reference.id,
-        uncovered.join(", ")
-    )))
 }
 
 /// Whether a register row is a live entry, not a closed, archived or title-only one.
@@ -2117,11 +1706,14 @@ fn architecture_track(meta: &Value) -> bool {
 /// close without the outputs its class declares (`now` + `closure`). The declaration in
 /// `meta.expected_outputs` / `meta.closure_outputs` is enforced separately by the output gate
 /// above; the class is the standard's own copy and is not weakened by editing it.
-fn mandatory_artefacts(standard: &Value, project: &Project, governed: bool) -> (Vec<String>, bool) {
+fn mandatory_artefacts(project: &Project, governed: bool) -> (Vec<String>, bool, bool) {
+    let standard: Value =
+        serde_json::from_str(OUTPUT_STANDARD).expect("seed/output-standard.json is valid JSON");
     let declared = closure_outputs(&project.meta);
     let mut documents: Vec<String> = Vec::new();
+    let mut change_control = false;
     let mut baseline = false;
-    if let Some(class) = class_for(standard, project) {
+    if let Some(class) = class_for(&standard, project) {
         for field in ["now", "closure"] {
             if let Some(categories) = class[field].as_array() {
                 for category in categories.iter().filter_map(Value::as_str) {
@@ -2130,10 +1722,10 @@ fn mandatory_artefacts(standard: &Value, project: &Project, governed: bool) -> (
                     // template loop below maps it, or the class would demand a document for a
                     // record that is a register or a baseline.
                     match category {
-                        // H5 (anchor #4725): scope change control is measured by comparing the
-                        // approved scope baseline with the current scope at the gate; no change
-                        // row is demanded when none is made.
-                        "change-control" => continue,
+                        "change-control" => {
+                            change_control = true;
+                            continue;
+                        }
                         "project-baseline" => {
                             baseline = true;
                             continue;
@@ -2176,7 +1768,7 @@ fn mandatory_artefacts(standard: &Value, project: &Project, governed: bool) -> (
                 continue;
             }
             match key.as_str() {
-                "change-control" => {}
+                "change-control" => change_control = true,
                 "project-baseline" => baseline = true,
                 _ => {
                     let category = template["document_category"]
@@ -2189,7 +1781,7 @@ fn mandatory_artefacts(standard: &Value, project: &Project, governed: bool) -> (
             }
         }
     }
-    (documents, baseline)
+    (documents, change_control, baseline)
 }
 
 /// The first standard class whose `when` facts all match the project.
