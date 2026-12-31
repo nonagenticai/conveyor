@@ -52,7 +52,8 @@ Usage:
     python3 scripts/ci/nine_gate_evaluator.py --snapshot DIR --evidence-dir DIR \
         --manifest-dir DIR --claims-ledger PATH --out DIR --json
 
-Exit: 0 the report was produced (whatever the gate verdicts); 2 usage or unreadable snapshot.
+Exit: 0 every gate of every evaluated project is PASS; 1 a gate is FAIL or UNKNOWN (#4677, each one
+is named on stderr); 2 usage or unreadable snapshot.
 """
 
 from __future__ import annotations
