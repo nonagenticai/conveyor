@@ -69,6 +69,7 @@ ROOT = Path(sys.argv[1])
 TAG = sys.argv[2]
 
 ACTIONS_SRC = "crates/actions/src/sdr.rs"
+HELPER_SRC = "crates/actions/src/lead_handover.rs"
 STORE_SRC = "crates/store/src/sdr.rs"
 TEST_SRC = "crates/actions/tests/sdr.rs"
 MIGRATION = "migrations/0248_sdr_conversation.sql"
@@ -127,6 +128,24 @@ def require(problems, text, needle, label):
 def require_regex(problems, text, pattern, label, description):
     if not re.search(pattern, text, re.S):
         problems.append(f"{label} lacks {description}")
+
+
+def function_code(text, name):
+    """The code of one top-level function, without its comments; empty when it is absent."""
+    found = re.search(rf"^(?:pub(?:\([^)]*\))? )?async fn {name}\(.*?^}}", text, re.S | re.M)
+    return re.sub(r"//[^\n]*", "", found.group(0)) if found else ""
+
+
+def require_shared_qualification(problems, src):
+    """sdr.qualify records through the helper lead.qualify uses, and that helper inserts the row."""
+    helper = "record_qualification_tx"
+    require(problems, function_code(src, "sdr_qualify"), f"{helper}(", f"{ACTIONS_SRC} sdr_qualify")
+    body = function_code(read(HELPER_SRC), helper)
+    for call in ("is_suppressed_tx(", "insert_qualification_tx("):
+        require(problems, body, f"store::lead_handover::{call}", f"{HELPER_SRC} {helper}")
+    for own in ("insert_qualification_tx", "INSERT INTO lead_qualification"):
+        if own in src:
+            problems.append(f"{ACTIONS_SRC} has a qualification insert of its own: {own!r}")
 
 
 def rls_problems(problems, migration, table):
@@ -192,7 +211,7 @@ def check_wve_1_2():
     for name in ("sdr.policy_set", "sdr.policy_get", "sdr.qualify", "sdr.handover"):
         require(problems, src, f'name = "{name}"', ACTIONS_SRC)
 
-    require(problems, src, "store::lead_handover::insert_qualification_tx", ACTIONS_SRC)
+    require_shared_qualification(problems, src)
     require(problems, src, "store::lead_handover::insert_handover_tx", ACTIONS_SRC)
     require(problems, src, "store::lead_handover::get_handover_by_card_tx", ACTIONS_SRC)
     require(problems, src, "store::lead_handover::get_qualification_tx", ACTIONS_SRC)
@@ -378,7 +397,7 @@ def check_wve_1_5():
         require(problems, src, code, ACTIONS_SRC)
     require(problems, src, "store::lead_handover::is_suppressed_tx", ACTIONS_SRC)
     require(problems, src, "fn score_criteria", ACTIONS_SRC)
-    require(problems, src, "store::lead_handover::insert_qualification_tx", ACTIONS_SRC)
+    require_shared_qualification(problems, src)
     require(problems, src, "store::sdr::insert_sdr_qualification_tx", ACTIONS_SRC)
     require(problems, src, "the SDR policy {:?} requires criterion", ACTIONS_SRC)
     require(problems, store, "pub async fn insert_sdr_qualification_tx", STORE_SRC)
