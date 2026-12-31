@@ -14,7 +14,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-python3 - <<'PY'
+python3 - "$@" <<'PY'
 import contextlib
 import datetime as dt
 import io
@@ -31,13 +31,24 @@ import walk_live as w
 
 for name in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY"):
     os.environ.pop(name, None)
+SCENARIOS = {"WALKLIVE-MOVED.1", "WALKLIVE-MOVED.2", "WALKLIVE-MOVED.3"}
+SELECTED = set(sys.argv[1:])
+if SELECTED - SCENARIOS:
+    print(f"walk_live: unknown scenario(s): {sorted(SELECTED - SCENARIOS)}", file=sys.stderr)
+    sys.exit(2)
 failures = []
 
 
-def ok(condition, label):
+def ok(condition, label, scenario=None):
+    if SELECTED and scenario not in SELECTED:
+        return
     print(f"{'ok' if condition else 'FAIL'}: {label}")
     if not condition:
         failures.append(label)
+
+
+def wants(scenario):
+    return not SELECTED or scenario in SELECTED
 
 
 def quiet(call, *args):
@@ -313,17 +324,21 @@ def published(sha, **evidence):
                          "run_ids": {key: "job-1"}, **evidence}}
 
 
-def run_report(results, sha, value=None, live=None, state="arrived"):
+def run_report(results, sha, value=None, live=None, state="arrived", moved=None, with_text=False):
     os.environ.update({f"{k.upper()}_RESULT": v for k, v in results.items()}, DEPLOY_STATE=state,
                       GITHUB_RUN_ID="100")
+    if moved is None:
+        os.environ.pop("CORPUS_MOVED", None)
+    else:
+        os.environ["CORPUS_MOVED"] = moved
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp, "e.json")
         if value is not None:
             path.write_text(json.dumps(value))
         hub.writes.clear()
-        code, _ = quiet(w.main, ["report", "--repo", "o/r", "--sha", sha, "--live-sha", live or sha,
-                                 "--evidence", str(path), "--run-url", "https://example.invalid/run/1"])
-    return code, list(hub.writes)
+        code, text = quiet(w.main, ["report", "--repo", "o/r", "--sha", sha, "--live-sha", live or sha,
+                                    "--evidence", str(path), "--run-url", "https://example.invalid/run/1"])
+    return (code, list(hub.writes), text) if with_text else (code, list(hub.writes))
 
 
 RED = {**GREEN, "corpus": "failure", "publish": "skipped"}
@@ -519,6 +534,11 @@ def jobs(text):
     return dict(zip(parts[1::2], parts[2::2]))
 
 
+def step_text(job_body, name):
+    match = re.search(rf"(?m)^      - name: {re.escape(name)}\n(.*?)(?=^      - name: |\Z)", job_body, re.S)
+    return match.group(1) if match else ""
+
+
 PUBLISH_IF = ("${{ github.ref == 'refs/heads/main' && needs.walk-corpus.result == 'success'"
               " && needs.walk-corpus.outputs.moved != 'true' }}")
 
@@ -548,6 +568,11 @@ def wiring_gaps(live, gate):
         gaps.append("the report cannot see whether a cancelled run was replaced")
     if live.count("steps.after.outputs.moved != 'true'") != 3 or "outputs.moved != 'true'" not in rows["publish"]:
         gaps.append("a corpus that ran on two versions gives a verdict")
+    moved_guard = step_text(rows["walk-corpus"], "a moved deploy gives no verdict")
+    if ("steps.after.outputs.moved == 'true'" not in moved_guard
+            or "python3 scripts/ci/walk_live.py moved " not in moved_guard
+            or "set -euo pipefail" not in moved_guard):
+        gaps.append("a moved deploy is not a non-success outcome")
     if "\n    name: publish ${{ needs.walk-corpus.outputs.live_sha }}\n" not in rows["publish"]:
         gaps.append("the run does not say which version it published")
     if "CORPUS_MOVED: ${{ needs.walk-corpus.outputs.moved }}" not in rows["walk-live-report"]:
@@ -584,6 +609,8 @@ for label, mutant in (
     ("a shell that does not stop on failure", (live.replace("set -euo pipefail", "set -uo pipefail; set +e", 1), gate)),
     ("a corpus job under another name", (live.replace("\n  walk-corpus:\n", "\n  walk-corpus:\n    name: corpus\n", 1), gate)),
     ("a corpus without its verdict", (live.replace("walk_live.py verdict", "walk_live.py --help", 1), gate)),
+    ("a moved deploy with no non-success guard",
+     (re.sub(r"      - name: a moved deploy gives no verdict\n(?:        .*\n|\n)+", "", live, count=1), gate)),
     ("a publish on always()", (live.replace(PUBLISH_IF, "${{ always() }}", 1), gate)),
     ("a publish on always() beside the old condition", (live.replace(PUBLISH_IF, PUBLISH_IF.replace("${{ ", "${{ always() || "), 1), gate)),
     ("a gate that waits for the corpus", (live, gate.replace("  walk-gate:\n", "  walk-gate:\n    needs: [walk-corpus]\n", 1))),
@@ -614,6 +641,136 @@ ok(late.count("python3 scripts/ci/issue_integrity.py --unproven-closures") == 1
    and "if: ${{ !cancelled() }}" in late.partition("issue_integrity.py --unproven-closures")[0].partition("walk_live.py overdue")[2]
    and "pull-requests: read" in late and "|| true" not in late,
    "walk-live.wiring: the list of unproven closures is kept there, also after an overdue version")
+
+# ── WALKLIVE-MOVED: a deploy that moves mid-run gives no verdict, never success ──────────────
+MOVED_RESULTS = {**GREEN, "corpus": "failure", "publish": "skipped"}
+real_git_moved = w.git
+
+
+def moved_record(**changed):
+    value = record(**changed)
+    value["target"] = {"deployed_sha": TARGET, "deployed_sha_after": NEWER, "run_id": 4100}
+    return value
+
+
+def unmoved_record(**changed):
+    value = record(**changed)
+    value["target"] = {"deployed_sha": TARGET, "deployed_sha_after": TARGET, "run_id": 4100}
+    return value
+
+
+def run_moved(value, live=TARGET):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp, "walk-evidence.json")
+        path.write_text(json.dumps(value))
+        return quiet(w.main, ["moved", "--sha", live, "--evidence", str(path)])
+
+
+if wants("WALKLIVE-MOVED.1"):
+    moved_failed = moved_record(result="failed", detail="no element matches h1")
+    code, text = run_moved(moved_failed)
+    ok(code == 1,
+       "WALKLIVE-MOVED.1: a moved deploy with failed rows fails the corpus job (run conclusion not success)",
+       "WALKLIVE-MOVED.1")
+    ok(corpus[0]["key"] in text and "no element matches h1" in text
+       and "no verdict was given because the deployed version moved" in text,
+       "WALKLIVE-MOVED.1: the run names the failed scenario and that no verdict was given because the deployed version moved",
+       "WALKLIVE-MOVED.1")
+    ok(w.outcome_of(MOVED_RESULTS, "arrived", lambda: True, True)[0] is None
+       and w.outcome_of(MOVED_RESULTS, "arrived", lambda: False, True)[0] == "red"
+       and "a newer version went live during the corpus and no newer run tests it"
+       in w.outcome_of(MOVED_RESULTS, "arrived", lambda: False, True)[1],
+       "WALKLIVE-MOVED.1: moved is judged before the failed stage: no verdict when a newer run exists, red without one",
+       "WALKLIVE-MOVED.1")
+    hub.issues, hub.writes, hub.runs, hub.published = [], [], "101\n100\n99\n", None
+    w.git = fake_git
+    code, writes, text = run_report(MOVED_RESULTS, TARGET, moved_failed, moved="true", with_text=True)
+    ok(code == 0 and writes == [],
+       "WALKLIVE-MOVED.1: moved with failed rows opens no walk-live-red issue while a newer run exists",
+       "WALKLIVE-MOVED.1")
+    ok(corpus[0]["key"] in text and "no element matches h1" in text
+       and "no verdict was given because the deployed version moved" in text,
+       "WALKLIVE-MOVED.1: the report log names the failed scenario and records no verdict because the deployed version moved",
+       "WALKLIVE-MOVED.1")
+    hub.issues, hub.writes, hub.runs = [], [], "100\n99\n"
+    code, writes = run_report(MOVED_RESULTS, TARGET, moved_failed, moved="true")
+    ok(writes == ["label create", "issue create"]
+       and "a newer version went live during the corpus and no newer run tests it" in hub.issues[0]["body"]
+       and corpus[0]["key"] in hub.issues[0]["body"],
+       "WALKLIVE-MOVED.1: with no newer run the red no-newer-run outcome stays and names the failed scenario",
+       "WALKLIVE-MOVED.1")
+    guard = step_text(jobs(live)["walk-corpus"], "a moved deploy gives no verdict")
+    ok("steps.after.outputs.moved == 'true'" in guard and "walk_live.py moved " in guard,
+       "WALKLIVE-MOVED.1: the workflow carries the non-success step that makes the run conclusion not success",
+       "WALKLIVE-MOVED.1")
+
+if wants("WALKLIVE-MOVED.2"):
+    moved_passed = moved_record()
+    code, text = run_moved(moved_passed)
+    ok(code == 1 and "no verdict was given because the deployed version moved" in text
+       and TARGET in text and NEWER in text,
+       "WALKLIVE-MOVED.2: a moved deploy with every scenario passing fails the run and names both deployed versions",
+       "WALKLIVE-MOVED.2")
+    ok(w.outcome_of(MOVED_RESULTS, "arrived", lambda: True, True)[0] is None
+       and w.outcome_of({**GREEN, "publish": "skipped"}, "arrived", lambda: False, True)[0] == "red"
+       and w.outcome_of({**GREEN, "publish": "skipped"}, "arrived", lambda: False, True)[1]
+       == "a newer version went live during the corpus and no newer run tests it",
+       "WALKLIVE-MOVED.2: moved with a newer run is no verdict; without one the existing red outcome stays",
+       "WALKLIVE-MOVED.2")
+    hub.issues, hub.writes, hub.runs = [], [], "101\n100\n99\n"
+    w.git = fake_git
+    code, writes, text = run_report(MOVED_RESULTS, TARGET, moved_passed, moved="true", with_text=True)
+    ok(code == 0 and writes == [] and "no verdict was given because the deployed version moved" in text,
+       "WALKLIVE-MOVED.2: no walk-live-red issue is written for the superseded version while a newer run exists",
+       "WALKLIVE-MOVED.2")
+    hub.issues, hub.writes, hub.runs = [], [], "100\n99\n"
+    code, writes = run_report(MOVED_RESULTS, TARGET, moved_passed, moved="true")
+    ok(writes == ["label create", "issue create"]
+       and "a newer version went live during the corpus and no newer run tests it" in hub.issues[0]["body"],
+       "WALKLIVE-MOVED.2: with no newer run the existing red outcome still opens the issue",
+       "WALKLIVE-MOVED.2")
+    publish_if = re.search(r"(?m)^    if: (.*)$", jobs(live)["publish"]).group(1)
+    ok(publish_if == PUBLISH_IF and "needs.walk-corpus.result == 'success'" in publish_if
+       and "needs.walk-corpus.outputs.moved != 'true'" in publish_if,
+       "WALKLIVE-MOVED.2: publish stays skipped when the deployed version moved",
+       "WALKLIVE-MOVED.2")
+    guard_mutant = re.sub(r"      - name: a moved deploy gives no verdict\n(?:        .*\n|\n)+", "", live, count=1)
+    ok(guard_mutant != live and wiring_gaps(guard_mutant, gate) != [],
+       "WALKLIVE-MOVED.2: removing the moved non-success guard is refused",
+       "WALKLIVE-MOVED.2")
+
+if wants("WALKLIVE-MOVED.3"):
+    unmoved_passed = unmoved_record()
+    ok(w.outcome_of(GREEN, "arrived", lambda: False, False) == ("green", "")
+       and verdict(unmoved_passed)[0] == 0
+       and re.search(r"(?m)^    if: (.*)$", jobs(live)["publish"]).group(1) == PUBLISH_IF,
+       "WALKLIVE-MOVED.3: an unmoved all-passed record keeps the green verdict and runs publish",
+       "WALKLIVE-MOVED.3")
+    hub.issues, hub.writes, hub.runs = [], [], ""
+    w.git = fake_git
+    code, writes = run_report(GREEN, TARGET, unmoved_passed, moved="false")
+    ok(code == 0 and writes == [],
+       "WALKLIVE-MOVED.3: an unmoved all-passed record writes no red issue",
+       "WALKLIVE-MOVED.3")
+    unmoved_failed = unmoved_record(result="failed", detail="no element matches h1")
+    code, text = verdict(unmoved_failed)
+    ok(code == 1 and corpus[0]["key"] in text and "no element matches h1" in text,
+       "WALKLIVE-MOVED.3: an unmoved failed scenario row makes the verdict step red and names it",
+       "WALKLIVE-MOVED.3")
+    ok(w.outcome_of({**GREEN, "corpus": "failure", "publish": "skipped"}, "arrived", lambda: False, False)
+       == ("red", "the live corpus did not pass"),
+       "WALKLIVE-MOVED.3: an unmoved failed corpus keeps the red verdict",
+       "WALKLIVE-MOVED.3")
+    hub.issues, hub.writes, hub.runs = [], [], ""
+    code, writes = run_report({**GREEN, "corpus": "failure", "publish": "skipped"}, TARGET, unmoved_failed,
+                              moved="false")
+    ok(writes == ["label create", "issue create"]
+       and "the live corpus did not pass" in hub.issues[0]["body"]
+       and corpus[0]["key"] in hub.issues[0]["body"],
+       "WALKLIVE-MOVED.3: an unmoved failed corpus reports the walk-live-red issue",
+       "WALKLIVE-MOVED.3")
+
+w.git = real_git_moved
 
 print(f"walk_live: {len(failures)} failing")
 sys.exit(1 if failures else 0)
