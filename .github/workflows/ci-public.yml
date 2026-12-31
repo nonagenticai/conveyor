@@ -1200,6 +1200,12 @@ jobs:
       - name: "lint: A4 acceptance dossier and re-baseline recorder"
         id: lint_a4_rebaseline
         run: bash scripts/ci/tests/programme_rebaseline_record.sh all
+      # Acceptance rules several tranche-0 packages share (#4590): the Large Solution exclusion and
+      # the one-login-one-database audit rule. Offline and seconds; in the policy job because a
+      # docs-only change to SPEC_V2 skips checks-fast and could reverse the exclusion unseen.
+      - name: "lint: shared acceptance rules (Large Solution exclusion, one login one database)"
+        id: lint_shared_acceptance
+        run: bash scripts/ci/tests/shared_acceptance_rules.sh all
       - name: "lint: workflow cancel guard"
         id: lint_cancel_guard
         run: bash scripts/ci/tests/workflow_cancel_guard.sh
@@ -1304,6 +1310,7 @@ jobs:
           --step lint_migration_ledger=${{ steps.lint_migration_ledger.outcome }}
           --step lint_gate_text=${{ steps.lint_gate_text.outcome }}
           --step lint_cancel_guard=${{ steps.lint_cancel_guard.outcome }}
+          --step lint_shared_acceptance=${{ steps.lint_shared_acceptance.outcome }}
           --step lint_a4_rebaseline=${{ steps.lint_a4_rebaseline.outcome }}
           --step dco=${{ steps.dco.outcome }}
           --step gov_dataarch=${{ steps.gov_dataarch.outcome }}
