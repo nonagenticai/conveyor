@@ -857,14 +857,14 @@ pub fn StatusRail() -> impl IntoView {
     // read would fail the whole stream and leave the rail stale, so it is not named.
     let subscription = RwSignal::new(None::<sse::Subscription>);
     Effect::new(move |_| {
-        let Some(tenant) = ctx.active_tenant() else {
-            return;
-        };
         subscription.update(|slot| {
             if let Some(old) = slot.take() {
                 old.abort();
             }
         });
+        let Some(tenant) = ctx.active_tenant() else {
+            return;
+        };
         let mut topics = vec!["tenant".to_owned()];
         if ctx.has_action("presence.list") {
             topics.push(format!("presence:{}", tenant.tenant_id));

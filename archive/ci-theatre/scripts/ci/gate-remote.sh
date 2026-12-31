@@ -127,7 +127,7 @@ else
 fi
 if command -v redis-server >/dev/null 2>&1; then echo "provision: redis-server present"; else echo "provision: redis-server missing" >&2; fail=1; fi
 if [ -x "$HOME/.claude/scripts/cargo-guard.py" ]; then echo "provision: cargo-guard.py present"; else echo "provision: $HOME/.claude/scripts/cargo-guard.py missing" >&2; fail=1; fi
-toolchain="1.100.0"
+toolchain="1.101.0"
 if [ -f "$HOME/gate/$REPO_NAME/rust-toolchain.toml" ]; then
   got="$(sed -n 's/^channel[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' "$HOME/gate/$REPO_NAME/rust-toolchain.toml" | head -1)"
   [ -n "$got" ] && toolchain="$got"

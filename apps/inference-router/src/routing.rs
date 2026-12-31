@@ -22,10 +22,12 @@ use futures_util::StreamExt;
 use crate::catalog::Catalog;
 use crate::contract::chunks::ChatCompletionChunk;
 use crate::contract::schemas::{ChatCompletionRequest, ChatCompletionResponse};
+use crate::platform_model::{self, PlatformModel};
 use crate::policy::ResolvedHop;
 use crate::provider::{self, AttemptOptions, Provider, UpstreamError};
 use crate::scheduler::{Scheduler, SchedulerConfig};
 use crate::tenant_provider::TenantProviderStore;
+use crate::tiers::{MEDIUM_MODEL, PaidTier, SMALL_MODEL};
 use uuid::Uuid;
 
 /// The `X-IR-Error-Classification` header, exactly as the live service spells it.
@@ -41,102 +43,146 @@ pub const DEFAULT_CHAIN_MIN_HOP: Duration = Duration::from_secs(60);
 /// The local default model and the provider that serves it.
 pub const LOCAL_MODEL: &str = "local-llm";
 pub const LOCAL_PROVIDER: &str = "pgx-local";
-/// The only model identifier permitted to reach the `deepseek` provider.
-pub const LARGE_MODEL: &str = "large";
-/// The paid provider whose dispatch requires BOTH `large` AND the entitlement.
+pub use crate::tiers::{EXTRA_LARGE_ENTITLEMENT, LARGE_ENTITLEMENT, LARGE_MODEL};
+/// The paid provider whose dispatch requires a paid tier even when its catalog entry declares no
+/// tier alias and no price.
 pub const DEEPSEEK_PROVIDER: &str = "deepseek";
-/// The plan entitlement required for model `large` (and therefore for `deepseek`).
-pub const LARGE_ENTITLEMENT: &str = "inference-router:large";
 /// Refusal classification when `large` is requested without the verified entitlement.
 pub const LARGE_REQUIRES_ENTITLEMENT: &str = "large_requires_entitlement";
 /// Refusal classification when `deepseek` is targeted with any other model id.
 pub const DEEPSEEK_REQUIRES_LARGE_MODEL: &str = "deepseek_requires_large_model";
+/// Refusal classification when a provider reserved for a paid tier is targeted with another model.
+pub const PROVIDER_RESERVED_FOR_TIER: &str = "provider_reserved_for_tier";
 
 /// The verified authority the router carries for one request. Default is unprivileged.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct DispatchAccess {
     /// True only when the caller's verified licence plan carries [`LARGE_ENTITLEMENT`].
     pub large_entitled: bool,
+    /// True only when that plan carries [`EXTRA_LARGE_ENTITLEMENT`].
+    pub extra_large_entitled: bool,
 }
 
 impl DispatchAccess {
     pub fn from_identity(identity: &crate::auth::CallerIdentity) -> Self {
         Self {
             large_entitled: identity.has_entitlement(LARGE_ENTITLEMENT),
+            extra_large_entitled: identity.has_entitlement(EXTRA_LARGE_ENTITLEMENT),
         }
     }
-}
 
-/// True when the request names the reserved `large` model identifier.
-pub fn is_large_model(model: &str) -> bool {
-    model == LARGE_MODEL
+    fn allows(self, tier: PaidTier) -> bool {
+        match tier {
+            PaidTier::Large => self.large_entitled,
+            PaidTier::ExtraLarge => self.extra_large_entitled,
+        }
+    }
 }
 
 fn is_deepseek_provider(provider: &str) -> bool {
     provider.trim().eq_ignore_ascii_case(DEEPSEEK_PROVIDER)
 }
 
-/// The refusal for a verified-but-unentitled (or unverified) `large` request.
-pub fn large_requires_entitlement_refusal() -> Refusal {
-    Refusal::detail(
-        StatusCode::FORBIDDEN,
-        "Model 'large' requires a verified licence carrying the inference-router:large entitlement",
-        LARGE_REQUIRES_ENTITLEMENT,
-    )
-}
-
-fn deepseek_requires_large_model_refusal(model: &str) -> Refusal {
+/// The refusal for a verified-but-unentitled (or unverified) request for a paid tier.
+pub fn paid_tier_refusal(tier: PaidTier) -> Refusal {
     Refusal::detail(
         StatusCode::FORBIDDEN,
         format!(
-            "Provider 'deepseek' is reachable only with model identifier 'large' (requested '{model}')"
+            "Model '{}' requires a verified licence carrying the {} entitlement",
+            tier.model(),
+            tier.entitlement()
         ),
-        DEEPSEEK_REQUIRES_LARGE_MODEL,
+        tier.refusal(),
     )
 }
 
-/// `large` itself is never served without the verified entitlement, whichever provider it names.
-fn check_model_access(model: &str, access: DispatchAccess) -> Result<(), Refusal> {
-    if is_large_model(model) && !access.large_entitled {
-        return Err(large_requires_entitlement_refusal());
+/// The paid tiers a provider is reserved for; empty when any model may reach it.
+///
+/// Read from the catalog entry, not from the provider's name: an operator can point a paid tier
+/// at another vendor, and the reservation has to follow the tier. The `deepseek` name stays
+/// reserved on its own so that an entry written without aliases or prices is still closed.
+fn reserved_tiers(catalog: &Catalog, provider: &str) -> Vec<PaidTier> {
+    let mut tiers: Vec<PaidTier> = catalog
+        .provider(provider.trim())
+        .filter(|entry| entry.is_paid())
+        .map(|entry| {
+            PaidTier::ALL
+                .into_iter()
+                .filter(|tier| entry.model_aliases.contains_key(tier.model()))
+                .collect()
+        })
+        .unwrap_or_default();
+    if is_deepseek_provider(provider) && !tiers.contains(&PaidTier::Large) {
+        tiers.push(PaidTier::Large);
     }
-    Ok(())
+    tiers
 }
 
-/// The provider-level gate: `deepseek` requires model `large` AND the verified entitlement.
-/// This is checked on every route shape (pin, alias, model id, policy hop, chain selection), so a
-/// legacy catalog alias can never reach deepseek regardless of how the catalog is written.
+fn reserved_provider_refusal(provider: &str, tiers: &[PaidTier], model: &str) -> Refusal {
+    let names: Vec<String> = tiers
+        .iter()
+        .map(|tier| format!("'{}'", tier.model()))
+        .collect();
+    Refusal::detail(
+        StatusCode::FORBIDDEN,
+        format!(
+            "Provider '{provider}' is reachable only with model identifier {} (requested '{model}')",
+            names.join(" or ")
+        ),
+        if is_deepseek_provider(provider) {
+            DEEPSEEK_REQUIRES_LARGE_MODEL
+        } else {
+            PROVIDER_RESERVED_FOR_TIER
+        },
+    )
+}
+
+/// A paid tier is never served without its verified entitlement, whichever provider it names.
+fn check_model_access(model: &str, access: DispatchAccess) -> Result<(), Refusal> {
+    match PaidTier::from_model(model) {
+        Some(tier) if !access.allows(tier) => Err(paid_tier_refusal(tier)),
+        _ => Ok(()),
+    }
+}
+
+/// The provider-level gate: a provider reserved for a paid tier requires that tier AND its
+/// verified entitlement. This is checked on every route shape (pin, alias, model id, policy hop,
+/// chain selection), so a legacy catalog alias can never reach a paid provider.
 fn check_provider_access(
+    catalog: &Catalog,
     provider: &str,
     request_model: &str,
     access: DispatchAccess,
 ) -> Result<(), Refusal> {
     check_model_access(request_model, access)?;
-    if is_deepseek_provider(provider) {
-        if !is_large_model(request_model) {
-            return Err(deepseek_requires_large_model_refusal(request_model));
-        }
-        if !access.large_entitled {
-            return Err(large_requires_entitlement_refusal());
-        }
+    let tiers = reserved_tiers(catalog, provider);
+    let named = PaidTier::from_model(request_model).is_some_and(|tier| tiers.contains(&tier));
+    if tiers.is_empty() || named {
+        return Ok(());
     }
-    Ok(())
+    Err(reserved_provider_refusal(provider, &tiers, request_model))
 }
 
-/// Whether a provider may be a chain candidate for this request. A disallowed deepseek is
+/// Whether a provider may be a chain candidate for this request. A disallowed paid provider is
 /// filtered out of default/routing chains rather than allowed to serve a later failover hop.
-fn provider_dispatch_allowed(provider: &str, request_model: &str, access: DispatchAccess) -> bool {
-    check_provider_access(provider, request_model, access).is_ok()
+fn provider_dispatch_allowed(
+    catalog: &Catalog,
+    provider: &str,
+    request_model: &str,
+    access: DispatchAccess,
+) -> bool {
+    check_provider_access(catalog, provider, request_model, access).is_ok()
 }
 
 fn check_policy_access(
+    catalog: &Catalog,
     hops: &[ResolvedHop],
     request_model: &str,
     access: DispatchAccess,
 ) -> Result<(), Refusal> {
     check_model_access(request_model, access)?;
     for hop in hops {
-        check_provider_access(&hop.hop.target.provider, request_model, access)?;
+        check_provider_access(catalog, &hop.hop.target.provider, request_model, access)?;
     }
     Ok(())
 }
@@ -460,6 +506,16 @@ pub struct RouterService {
     last_rejection: Arc<std::sync::Mutex<Option<ReloadRejection>>>,
     /// Tenant BYO provider runtime store; `None` in tests that exercise only the boot catalog.
     tenant_providers: Option<Arc<TenantProviderStore>>,
+    /// The two inputs of the active snapshot. One lock, so a file reload and an operator's
+    /// selection cannot each install a snapshot built from the other's old value.
+    sources: Arc<std::sync::Mutex<CatalogSources>>,
+}
+
+struct CatalogSources {
+    /// The catalog as the YAML file declares it.
+    base: Catalog,
+    /// The operator's paid-model selections, laid over it.
+    platform: Vec<PlatformModel>,
 }
 
 enum Route {
@@ -606,6 +662,10 @@ impl RouterService {
         chain_min_hop: Duration,
         scheduler_config: SchedulerConfig,
     ) -> Result<Self, BuildError> {
+        let sources = CatalogSources {
+            base: catalog.clone(),
+            platform: Vec::new(),
+        };
         let mut providers: BTreeMap<String, Arc<dyn Provider>> = BTreeMap::new();
         for entry in catalog.enabled() {
             providers.insert(
@@ -629,6 +689,7 @@ impl RouterService {
             scheduler: Arc::new(Scheduler::new(scheduler_config)),
             last_rejection: Arc::new(std::sync::Mutex::new(None)),
             tenant_providers: None,
+            sources: Arc::new(std::sync::Mutex::new(sources)),
         })
     }
 
@@ -675,8 +736,68 @@ impl RouterService {
         self.apply_catalog(catalog, sha)
     }
 
-    /// Apply an already-parsed catalog as the next generation (test seam and reload body).
+    /// Apply an already-parsed catalog as the next generation (test seam and reload body). The
+    /// operator's paid-model selections are laid over it again.
     pub fn apply_catalog(&self, catalog: Catalog, source_sha256: String) -> ReloadOutcome {
+        let mut sources = self.sources.lock().expect("catalog sources lock");
+        let effective = platform_model::overlay(&catalog, &sources.platform);
+        let outcome = self.install(effective, source_sha256);
+        if matches!(outcome, ReloadOutcome::Applied { .. }) {
+            sources.base = catalog;
+        }
+        outcome
+    }
+
+    /// Replace the operator's paid-model selections. A set that changes nothing keeps the active
+    /// generation, so the poller can call this on every tick.
+    pub fn apply_platform_models(&self, models: Vec<PlatformModel>) -> ReloadOutcome {
+        let mut sources = self.sources.lock().expect("catalog sources lock");
+        let current = self.snapshot();
+        if sources.platform == models {
+            return ReloadOutcome::Unchanged {
+                generation: current.generation,
+            };
+        }
+        let effective = platform_model::overlay(&sources.base, &models);
+        let outcome = self.install(effective, current.source_sha256.clone());
+        if matches!(outcome, ReloadOutcome::Applied { .. }) {
+            sources.platform = models;
+        }
+        outcome
+    }
+
+    /// The operator's selections serving right now.
+    pub fn platform_models(&self) -> Vec<PlatformModel> {
+        self.sources
+            .lock()
+            .expect("catalog sources lock")
+            .platform
+            .clone()
+    }
+
+    /// The provider that serves `alias` right now, with the upstream model it is asked for.
+    pub fn alias_provider(&self, alias: &str) -> Option<(Arc<dyn Provider>, String)> {
+        let snap = self.snapshot();
+        let entry = snap.catalog.provider(snap.catalog.alias_owner(alias)?)?;
+        let provider = snap.providers.get(&entry.name)?;
+        let model = entry.model_aliases.get(alias).unwrap_or(&entry.model);
+        Some((Arc::clone(provider), model.clone()))
+    }
+
+    /// The catalog as the YAML file declares it, without the operator's selections.
+    pub fn base_catalog(&self) -> Catalog {
+        self.sources
+            .lock()
+            .expect("catalog sources lock")
+            .base
+            .clone()
+    }
+
+    /// Build and swap in the next snapshot. An invalid candidate leaves the active one untouched.
+    fn install(&self, catalog: Catalog, source_sha256: String) -> ReloadOutcome {
+        if let Err(error) = catalog.validate() {
+            return self.reject_reload(source_sha256, error.to_string());
+        }
         let current = self.snapshot();
         let mut providers: BTreeMap<String, Arc<dyn Provider>> = BTreeMap::new();
         let mut changed = Vec::new();
@@ -874,8 +995,18 @@ impl RouterService {
                 provider,
                 model_override,
             } => {
-                self.complete_pinned(&snap, &provider, model_override.as_deref(), request, access)
-                    .await
+                let small_model = model_override.as_deref();
+                match self.small_overflow(&snap, request, x_provider, &provider) {
+                    Some((medium, medium_model)) => {
+                        let medium = (medium.as_str(), medium_model.as_deref());
+                        self.complete_small(&snap, &provider, small_model, medium, request, access)
+                            .await
+                    }
+                    None => {
+                        self.complete_pinned(&snap, &provider, small_model, request, access)
+                            .await
+                    }
+                }
             }
             Route::Chain(chain) => self.complete_chain(&snap, &chain, request, access).await,
             Route::Refused(refusal) => CompletionOutcome {
@@ -1234,12 +1365,12 @@ impl RouterService {
     ) -> Result<(), Refusal> {
         check_model_access(&request.model, access)?;
         if let Some(hops) = policy {
-            return check_policy_access(hops, &request.model, access);
+            return check_policy_access(&self.catalog(), hops, &request.model, access);
         }
         let snap = self.snapshot();
         if let Some(name) = x_provider.map(str::trim).filter(|name| !name.is_empty()) {
             if snap.catalog.provider(name).is_some() {
-                check_provider_access(name, &request.model, access)?;
+                check_provider_access(&snap.catalog, name, &request.model, access)?;
             }
             return Ok(());
         }
@@ -1247,9 +1378,9 @@ impl RouterService {
             return Ok(());
         }
         if let Some(owner) = snap.catalog.alias_owner(&request.model) {
-            check_provider_access(owner, &request.model, access)?;
+            check_provider_access(&snap.catalog, owner, &request.model, access)?;
         } else if let Some(owner) = snap.catalog.model_id_owner(&request.model) {
-            check_provider_access(owner, &request.model, access)?;
+            check_provider_access(&snap.catalog, owner, &request.model, access)?;
         }
         Ok(())
     }
@@ -1325,8 +1456,18 @@ impl RouterService {
                 provider,
                 model_override,
             } => {
-                self.stream_pinned(&snap, &provider, model_override.as_deref(), request, access)
-                    .await
+                let small_model = model_override.as_deref();
+                match self.small_overflow(&snap, request, x_provider, &provider) {
+                    Some((medium, medium_model)) => {
+                        let medium = (medium.as_str(), medium_model.as_deref());
+                        self.stream_small(&snap, &provider, small_model, medium, request, access)
+                            .await
+                    }
+                    None => {
+                        self.stream_pinned(&snap, &provider, small_model, request, access)
+                            .await
+                    }
+                }
             }
             Route::Chain(chain) => self.stream_chain(&snap, &chain, request, access).await,
             Route::Refused(refusal) => StreamOutcome {
@@ -1463,6 +1604,184 @@ impl RouterService {
         self.stream(request, x_provider, policy).await
     }
 
+    /// Where a `small` request goes when the small host cannot answer it: the free `medium`
+    /// provider, as `(provider, upstream model)`.
+    ///
+    /// `None` keeps the ordinary pinned dispatch: a caller that pinned a provider asked for that
+    /// provider, a catalog may forbid failover for the name, and a paid `medium` must never be
+    /// spent on a request that asked for the free tier.
+    fn small_overflow(
+        &self,
+        snap: &CatalogSnapshot,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        small: &str,
+    ) -> Option<(String, Option<String>)> {
+        let pinned = x_provider.is_some_and(|name| !name.trim().is_empty());
+        let forbidden = snap
+            .catalog
+            .no_failover_aliases
+            .iter()
+            .any(|alias| alias == SMALL_MODEL);
+        if pinned || forbidden || request.model != SMALL_MODEL {
+            return None;
+        }
+        let owner = snap.catalog.alias_owner(MEDIUM_MODEL)?;
+        let entry = snap.catalog.provider(owner)?;
+        if owner == small || entry.is_paid() || !snap.providers.contains_key(owner) {
+            return None;
+        }
+        Some((
+            owner.to_owned(),
+            entry.model_aliases.get(MEDIUM_MODEL).cloned(),
+        ))
+    }
+
+    /// Why the small host should not be asked at all, or `None` when it should be tried.
+    fn small_skip_reason(
+        &self,
+        snap: &CatalogSnapshot,
+        request: &ChatCompletionRequest,
+        small: &str,
+    ) -> Option<&'static str> {
+        if self.scheduler.is_open(small) {
+            return Some("breaker_open");
+        }
+        snap.catalog
+            .provider(small)
+            .and_then(|entry| entry.capabilities.as_ref())
+            .and_then(|capabilities| crate::scheduler::unfit_reason(capabilities, request))
+    }
+
+    /// Book what a failed small attempt says about the host. A full slot is the normal state of a
+    /// serial engine and a 400 is about the request, so neither opens the breaker.
+    fn record_small_failure(&self, small: &str, error: &UpstreamError) {
+        if !matches!(
+            error,
+            UpstreamError::QueueRejected { .. } | UpstreamError::BadRequest { .. }
+        ) {
+            self.scheduler.record_failure(small);
+        }
+    }
+
+    /// `small`, tried once on its own host without queueing, then answered by `medium`.
+    async fn complete_small(
+        &self,
+        snap: &CatalogSnapshot,
+        small: &str,
+        small_model: Option<&str>,
+        medium: (&str, Option<&str>),
+        request: &ChatCompletionRequest,
+        access: DispatchAccess,
+    ) -> CompletionOutcome {
+        let mut attempts = Vec::new();
+        let reason = match (
+            self.small_skip_reason(snap, request, small),
+            snap.providers.get(small),
+        ) {
+            (Some(reason), _) => reason,
+            (None, None) => "unconfigured",
+            (None, Some(provider)) => {
+                let started = Instant::now();
+                let options = AttemptOptions {
+                    budget: None,
+                    slot_wait: Some(Duration::ZERO),
+                };
+                let result =
+                    dispatch_complete(small, provider, request, small_model, options).await;
+                attempts.push(attempt_of(
+                    small,
+                    PATH_ROUTED,
+                    small_model,
+                    started,
+                    &result,
+                ));
+                match result {
+                    Ok(upstream) => {
+                        self.scheduler.record_success(small);
+                        let mut response = upstream.response;
+                        if !crate::empty::every_choice_blank(&response) {
+                            response.served_provider = Some(small.to_owned());
+                            return CompletionOutcome {
+                                response: Ok(response),
+                                attempts,
+                                served_hop: None,
+                            };
+                        }
+                        "upstream_empty_response"
+                    }
+                    Err(error) => {
+                        self.record_small_failure(small, &error);
+                        error.classification()
+                    }
+                }
+            }
+        };
+        tracing::info!(provider = small, reason, "small request answered by medium");
+        let mut outcome = self
+            .complete_pinned(snap, medium.0, medium.1, request, access)
+            .await;
+        attempts.append(&mut outcome.attempts);
+        outcome.attempts = attempts;
+        outcome
+    }
+
+    /// The streaming twin of [`Self::complete_small`]; the first chunk is the failover boundary.
+    async fn stream_small(
+        &self,
+        snap: &CatalogSnapshot,
+        small: &str,
+        small_model: Option<&str>,
+        medium: (&str, Option<&str>),
+        request: &ChatCompletionRequest,
+        access: DispatchAccess,
+    ) -> StreamOutcome {
+        let mut attempts = Vec::new();
+        let reason = match (
+            self.small_skip_reason(snap, request, small),
+            snap.providers.get(small),
+        ) {
+            (Some(reason), _) => reason,
+            (None, None) => "unconfigured",
+            (None, Some(provider)) => {
+                let started = Instant::now();
+                let options = AttemptOptions {
+                    budget: None,
+                    slot_wait: Some(Duration::ZERO),
+                };
+                let result = open_stream(provider, small, small_model, request, options).await;
+                attempts.push(attempt_of_stream(
+                    small,
+                    PATH_ROUTED_STREAM,
+                    small_model,
+                    started,
+                    result.as_ref().err(),
+                ));
+                match result {
+                    Ok(served) => {
+                        self.scheduler.record_success(small);
+                        return StreamOutcome {
+                            stream: Ok(served),
+                            attempts,
+                            served_hop: None,
+                        };
+                    }
+                    Err(error) => {
+                        self.record_small_failure(small, &error);
+                        error.classification()
+                    }
+                }
+            }
+        };
+        tracing::info!(provider = small, reason, "small stream answered by medium");
+        let mut outcome = self
+            .stream_pinned(snap, medium.0, medium.1, request, access)
+            .await;
+        attempts.append(&mut outcome.attempts);
+        outcome.attempts = attempts;
+        outcome
+    }
+
     async fn stream_pinned(
         &self,
         snap: &CatalogSnapshot,
@@ -1472,7 +1791,7 @@ impl RouterService {
         access: DispatchAccess,
     ) -> StreamOutcome {
         let mut attempts = Vec::new();
-        if let Err(refusal) = check_provider_access(name, &request.model, access) {
+        if let Err(refusal) = check_provider_access(&snap.catalog, name, &request.model, access) {
             return StreamOutcome {
                 stream: Err(refusal),
                 attempts,
@@ -1550,7 +1869,7 @@ impl RouterService {
         let clock = ChainClock::new(self.chain_deadline, self.chain_min_hop);
         let mut attempted: Vec<String> = Vec::new();
         for (index, name) in chain.iter().enumerate() {
-            if !provider_dispatch_allowed(name, &request.model, access) {
+            if !provider_dispatch_allowed(&snap.catalog, name, &request.model, access) {
                 continue;
             }
             let Some(provider) = snap.providers.get(name) else {
@@ -1671,7 +1990,7 @@ impl RouterService {
         tenant_id: Option<&str>,
     ) -> StreamOutcome {
         let mut attempts = Vec::new();
-        if let Err(refusal) = check_policy_access(hops, &request.model, access) {
+        if let Err(refusal) = check_policy_access(&snap.catalog, hops, &request.model, access) {
             return StreamOutcome {
                 stream: Err(refusal),
                 attempts,
@@ -1786,6 +2105,18 @@ impl RouterService {
         provider_has_capacity(&snap, name)
     }
 
+    /// The declared context window (tokens) of a provider in the active catalog, when its
+    /// catalog entry states one. A provider absent from the catalog or without a declared
+    /// window answers `None`: the Laya gate then makes no context-fit ruling for it.
+    pub fn provider_context_window(&self, name: &str) -> Option<u32> {
+        let snap = self.snapshot();
+        snap.catalog
+            .provider(name)?
+            .capabilities
+            .as_ref()?
+            .context_window
+    }
+
     /// The dispatch decision: explicit `X-Provider` pin, alias auto-pin, model-id auto-pin, or
     /// the default chain. The route hint is record-only since #2842 and never influences this.
     fn route(
@@ -1806,7 +2137,8 @@ impl RouterService {
                     "unknown_provider",
                 ));
             };
-            if let Err(refusal) = check_provider_access(name, &request.model, access) {
+            if let Err(refusal) = check_provider_access(&snap.catalog, name, &request.model, access)
+            {
                 return Route::Refused(refusal);
             }
             // A pinned dispatch forwards the caller's model verbatim unless it is one of this
@@ -1842,7 +2174,9 @@ impl RouterService {
         }
 
         if let Some(owner) = snap.catalog.alias_owner(&request.model) {
-            if let Err(refusal) = check_provider_access(owner, &request.model, access) {
+            if let Err(refusal) =
+                check_provider_access(&snap.catalog, owner, &request.model, access)
+            {
                 return Route::Refused(refusal);
             }
             let entry = snap
@@ -1858,7 +2192,9 @@ impl RouterService {
         // A model id exactly one enabled provider serves is that provider's answer: pin it, so a
         // request for one model can never be answered by another provider's model.
         if let Some(owner) = snap.catalog.model_id_owner(&request.model) {
-            if let Err(refusal) = check_provider_access(owner, &request.model, access) {
+            if let Err(refusal) =
+                check_provider_access(&snap.catalog, owner, &request.model, access)
+            {
                 return Route::Refused(refusal);
             }
             return Route::Pinned {
@@ -1874,7 +2210,9 @@ impl RouterService {
                 .catalog
                 .enabled()
                 .map(|entry| entry.name.clone())
-                .filter(|name| provider_dispatch_allowed(name, &request.model, access))
+                .filter(|name| {
+                    provider_dispatch_allowed(&snap.catalog, name, &request.model, access)
+                })
                 .collect();
             if pool.is_empty() {
                 return Route::Refused(Refusal::detail(
@@ -1930,7 +2268,7 @@ impl RouterService {
             .default_chain
             .iter()
             .filter(|name| snap.providers.contains_key(*name))
-            .filter(|name| provider_dispatch_allowed(name, &request.model, access))
+            .filter(|name| provider_dispatch_allowed(&snap.catalog, name, &request.model, access))
             .cloned()
             .collect();
         if pool.is_empty() {
@@ -1980,7 +2318,7 @@ impl RouterService {
         access: DispatchAccess,
     ) -> CompletionOutcome {
         let mut attempts = Vec::new();
-        if let Err(refusal) = check_provider_access(name, &request.model, access) {
+        if let Err(refusal) = check_provider_access(&snap.catalog, name, &request.model, access) {
             return CompletionOutcome {
                 response: Err(refusal),
                 attempts,
@@ -2092,7 +2430,7 @@ impl RouterService {
         let mut index = 0;
         while index < chain.len() {
             let name = &chain[index];
-            if !provider_dispatch_allowed(name, &request.model, access) {
+            if !provider_dispatch_allowed(&snap.catalog, name, &request.model, access) {
                 index += 1;
                 continue;
             }
@@ -2225,7 +2563,7 @@ impl RouterService {
         tenant_id: Option<&str>,
     ) -> CompletionOutcome {
         let mut attempts = Vec::new();
-        if let Err(refusal) = check_policy_access(hops, &request.model, access) {
+        if let Err(refusal) = check_policy_access(&snap.catalog, hops, &request.model, access) {
             return CompletionOutcome {
                 response: Err(refusal),
                 attempts,
@@ -2797,6 +3135,10 @@ default_chain: [pgx-local, deepseek]
         catalog: Catalog,
         providers: BTreeMap<String, Arc<dyn Provider>>,
     ) -> RouterService {
+        let sources = CatalogSources {
+            base: catalog.clone(),
+            platform: Vec::new(),
+        };
         let snapshot = CatalogSnapshot {
             catalog: Arc::new(catalog),
             providers,
@@ -2812,6 +3154,7 @@ default_chain: [pgx-local, deepseek]
             scheduler: Arc::new(Scheduler::new(SchedulerConfig::default())),
             last_rejection: Arc::new(std::sync::Mutex::new(None)),
             tenant_providers: None,
+            sources: Arc::new(std::sync::Mutex::new(sources)),
         }
     }
 

@@ -122,6 +122,31 @@ default) or `unconfigured`. Only verified hints are advertised: `tts`, `asr` and
 3. the action's declared `auth` secret (e.g. the licence-token envelope);
 4. none, when the action declares the credential optional.
 
+A run's `credential_alias` is a grant of one secret, not a first choice. A call that carries one
+sends exactly that secret, or is refused `409 tool_not_ready` naming the alias before anything is
+called: when it is not sealed, holds no bearer token (a GitHub App credential, a key), or holds a
+minted licence token for a destination that may not receive one. Steps 2 to 4 apply only to a call
+without an alias. For `strata_rag` and `strata_ingest`, the alias `<service>.token` names the
+service's own credential: the sealed secret or, for the deployment URL, the minted licence token.
+
+A toolkit whose tools run inside conveyor (`ops`, `media_production`, `erp`, `youtube`, `research`)
+sends no such bearer: its handlers open the service credentials they need themselves. An alias there
+would name one secret while the work used another, so `tool_bindings.create` and
+`tool_bindings.update` refuse it (`422`, field `credential_alias`, code `not_used_by_tool`), and a
+call through a row that already carries one is refused `409 tool_not_ready`. Clearing the alias
+repairs the row.
+
+The seeded `github` and `coding` bindings (`seed/tenant-tool-bindings.json`) name no alias. The coding
+service serves both toolkits, reads no credential of ours on its in-cluster address and takes the
+tenant from the engine's tenant header. For GitHub it uses its own mounted user token first and its
+App otherwise. Condition: if conveyor's address for the coding service ever moves to a gateway, a
+token is required and these bindings must name one again.
+
+Before a rollout, `conveyor admin binding-credentials --tenant <slug>` lists every enabled binding
+with the KIND of secret its alias names (`raw_bearer`, `minted_envelope`, `token_envelope`, `app_json`,
+`no_bearer`, `missing`, `unreadable`) and what a call does with it. It reads in a read-only
+transaction, calls nothing and never prints a secret.
+
 A licence-gated destination's refusal maps to `403 action-licence-refused` naming the required
 app key: `speech` for `tts`, `transcription` for `asr`, and `conveyor` for `image_gen`.
 

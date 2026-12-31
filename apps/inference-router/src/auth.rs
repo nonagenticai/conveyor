@@ -19,6 +19,7 @@ use axum::http::{HeaderMap, StatusCode};
 use serde::Deserialize;
 
 use crate::routing::Refusal;
+use crate::tiers::PaidTier;
 
 /// The app every licence must be issued for.
 pub const EXPECTED_APP: &str = "inference-router";
@@ -52,6 +53,22 @@ pub struct Presentation {
     pub absent_outcome: &'static str,
 }
 
+/// The scope name licence introspection uses for the paid-only add-on budget.
+pub const PAID_ADDON_SCOPE: &str = "paid";
+
+/// One budget add-on reported by licence introspection (`addons`).
+///
+/// The paid-only add-on is an entry with scope [`PAID_ADDON_SCOPE`] and `active: true`; its cap
+/// and remaining ride beside the licence's shared budget so a paid-tier request can reserve
+/// against that scope without spending the local one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Addon {
+    pub scope: String,
+    pub cap_tokens: Option<i64>,
+    pub remaining_tokens: Option<i64>,
+    pub active: bool,
+}
+
 /// A licence the server vouched for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Licence {
@@ -65,6 +82,17 @@ pub struct Licence {
     /// `plan.entitlements` from the introspected payload. A missing plan or missing list is
     /// empty — absence is never an entitlement.
     pub entitlements: Vec<String>,
+    /// `addons` from the introspected payload. A missing or empty list is no add-on.
+    pub addons: Vec<Addon>,
+}
+
+impl Licence {
+    /// The licence's active paid-only add-on, if it carries one.
+    pub fn active_paid_addon(&self) -> Option<&Addon> {
+        self.addons
+            .iter()
+            .find(|addon| addon.scope.eq_ignore_ascii_case(PAID_ADDON_SCOPE) && addon.active)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,6 +131,8 @@ pub struct CallerIdentity {
     pub subject_id: Option<String>,
     /// The plan entitlements carried by a verified licence. Always empty on every asserted path.
     pub entitlements: Vec<String>,
+    /// The add-ons carried by a verified licence. Always empty on every asserted path.
+    pub addons: Vec<Addon>,
 }
 
 impl CallerIdentity {
@@ -112,8 +142,14 @@ impl CallerIdentity {
         self.verified && self.entitlements.iter().any(|entry| entry == entitlement)
     }
 
-    pub fn large_entitled(&self) -> bool {
-        self.has_entitlement(crate::routing::LARGE_ENTITLEMENT)
+    /// The caller's own active paid-only add-on, only from a verified licence.
+    pub fn active_paid_addon(&self) -> Option<&Addon> {
+        if !self.verified {
+            return None;
+        }
+        self.addons
+            .iter()
+            .find(|addon| addon.scope.eq_ignore_ascii_case(PAID_ADDON_SCOPE) && addon.active)
     }
 }
 
@@ -415,6 +451,9 @@ struct Payload {
     license_id: Option<String>,
     app: Option<AppInfo>,
     plan: Option<PlanInfo>,
+    /// The licence's budget add-ons; absent or `null` is none.
+    #[serde(default)]
+    addons: Option<Vec<AddonInfo>>,
     expires_at: Option<String>,
     /// The licence server's answer to "who is this token?": the only value allowed to vouch for
     /// a cross-tenant delegation.
@@ -431,6 +470,16 @@ struct PlanInfo {
     /// A licence plan's entitlements; absent or `null` is the empty list.
     #[serde(default)]
     entitlements: Option<Vec<String>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct AddonInfo {
+    #[serde(default)]
+    scope: String,
+    cap_tokens: Option<i64>,
+    remaining_tokens: Option<i64>,
+    #[serde(default)]
+    active: bool,
 }
 
 impl Introspector {
@@ -508,6 +557,17 @@ impl Introspector {
             .plan
             .and_then(|plan| plan.entitlements)
             .unwrap_or_default();
+        let addons = payload
+            .addons
+            .unwrap_or_default()
+            .into_iter()
+            .map(|addon| Addon {
+                scope: addon.scope,
+                cap_tokens: addon.cap_tokens,
+                remaining_tokens: addon.remaining_tokens,
+                active: addon.active,
+            })
+            .collect();
         Resolution::new(
             Verdict::Resolved(Licence {
                 tenant_id,
@@ -516,6 +576,7 @@ impl Introspector {
                 expires_at: payload.expires_at,
                 subject_id: payload.subject_id,
                 entitlements,
+                addons,
             }),
             "resolved",
         )
@@ -562,6 +623,7 @@ pub async fn authorize(
         verified: false,
         subject_id: None,
         entitlements: Vec::new(),
+        addons: Vec::new(),
     };
     if mode == Mode::Off {
         // The inert path: no header is read, no request is made, nothing is counted.
@@ -599,6 +661,7 @@ pub async fn authorize(
             verified: true,
             subject_id: licence.subject_id.clone(),
             entitlements: licence.entitlements.clone(),
+            addons: licence.addons.clone(),
         }),
         Verdict::Denied => {
             if enforced {
@@ -621,16 +684,17 @@ pub async fn authorize(
     }
 }
 
-/// The forced gate for the `large` model / `deepseek` provider.
+/// The forced gate for a paid tier (`large`, `extra-large`).
 ///
 /// Unlike [`authorize`], this path ignores `introspect_mode` and `fail_open`: a missing token is
 /// refused, an outage is a 503, and only a licence the server actually introspected with the
-/// `plan.entitlements` carrying [`crate::routing::LARGE_ENTITLEMENT`] is admitted. It goes
+/// `plan.entitlements` carrying that tier's entitlement is admitted. It goes
 /// through the same [`Introspector`] and cache, so revocation / plan change stays bounded by the
 /// existing cache TTLs.
-pub async fn authorize_large(
+pub async fn authorize_tier(
     introspector: &Introspector,
     headers: &HeaderMap,
+    tier: PaidTier,
 ) -> Result<CallerIdentity, Refusal> {
     let header = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
     let caller = crate::metrics::caller_label(header("x-app-id"));
@@ -657,12 +721,16 @@ pub async fn authorize_large(
             if !licence
                 .entitlements
                 .iter()
-                .any(|entry| entry == crate::routing::LARGE_ENTITLEMENT)
+                .any(|entry| entry == tier.entitlement())
             {
                 return Err(Refusal::detail(
                     StatusCode::FORBIDDEN,
-                    "The verified licence for this caller does not carry the inference-router:large entitlement required for model 'large'",
-                    crate::routing::LARGE_REQUIRES_ENTITLEMENT,
+                    format!(
+                        "The verified licence for this caller does not carry the {} entitlement required for model '{}'",
+                        tier.entitlement(),
+                        tier.model()
+                    ),
+                    tier.refusal(),
                 ));
             }
             Ok(CallerIdentity {
@@ -671,6 +739,7 @@ pub async fn authorize_large(
                 verified: true,
                 subject_id: licence.subject_id,
                 entitlements: licence.entitlements,
+                addons: licence.addons,
             })
         }
         Verdict::Denied => Err(denied("licence_not_active")),
@@ -1092,13 +1161,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn authorize_large_requires_a_verified_entitlement_even_when_unlicensed_or_denied() {
-        let refused = authorize_large(
+    async fn authorize_tier_requires_a_verified_entitlement_even_when_unlicensed_or_denied() {
+        let refused = authorize_tier(
             &Introspector::new(
                 "http://127.0.0.1:1/x".to_owned(),
                 Duration::from_millis(100),
             ),
             &HeaderMap::new(),
+            PaidTier::Large,
         )
         .await
         .expect_err("no token");
@@ -1106,9 +1176,10 @@ mod tests {
         assert_eq!(refused.headers[0].1, "unlicensed");
 
         let (_seen, no_entitlement) = introspector(active_payload(), 200).await;
-        let refused = authorize_large(
+        let refused = authorize_tier(
             &no_entitlement,
             &headers(&[("authorization", format!("Bearer {TOKEN}"))]),
+            PaidTier::Large,
         )
         .await
         .expect_err("no entitlement");
@@ -1119,9 +1190,10 @@ mod tests {
         );
 
         let (_seen, inactive) = introspector(json!({"active": false}), 200).await;
-        let refused = authorize_large(
+        let refused = authorize_tier(
             &inactive,
             &headers(&[("authorization", format!("Bearer {TOKEN}"))]),
+            PaidTier::Large,
         )
         .await
         .expect_err("inactive");
@@ -1129,13 +1201,14 @@ mod tests {
 
         let (_seen, entitled) =
             introspector(entitled_payload(json!(["inference-router:large"])), 200).await;
-        let identity = authorize_large(
+        let identity = authorize_tier(
             &entitled,
             &headers(&[("authorization", format!("Bearer {TOKEN}"))]),
+            PaidTier::Large,
         )
         .await
         .expect("entitled");
         assert!(identity.verified);
-        assert!(identity.large_entitled());
+        assert!(identity.has_entitlement(PaidTier::Large.entitlement()));
     }
 }

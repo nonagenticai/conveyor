@@ -422,7 +422,9 @@ async fn invoke_call(
     // action's own tenant-wide secret (or none at all), which is exactly the credential leak
     // this refusal prevents. Typed `409` before any network call, like every other unready
     // binding (§11.3 step 1).
-    if tool.credential_alias.is_none() && tool.auth_adapter != "none" {
+    if tool.credential_alias.is_none()
+        && crate::bound_credential::requires_alias(&tool.auth_adapter)
+    {
         return Err(not_ready(format!(
             "{} requires a sealed credential (auth adapter {:?}) and this binding carries no \
              credential_alias: set tool_binding.credential_alias to the tenant secret's name",
@@ -718,8 +720,8 @@ async fn invoke_call(
         depth: request.depth + 1,
         app_key: ctx.app_key.clone(),
         usage,
-        // The binding's sealed credential alias — the one thing the target action must use
-        // instead of its own tenant-wide secret (§11.3).
+        // §11.3 step 4: the binding's sealed credential alias — the one credential the target
+        // action may use. The engine sends exactly that one or refuses the call by name.
         credential_alias: tool.credential_alias.clone(),
     };
 
@@ -763,6 +765,16 @@ async fn invoke_call(
         .await;
     crate::progress::release(progress_key.as_ref());
     let latency_ms = i32::try_from(started.elapsed().as_millis()).unwrap_or(i32::MAX);
+
+    // The engine refused the credential the binding names (RQ-07, AS-25 svc-25.4): nothing was
+    // called, so there is no `tool_call` to ledger. The invocation and its audit row stand.
+    let result = match result {
+        Err(mut error) if crate::bound_credential::is_refusal(&error) => {
+            error.detail = format!("{}: {}", call.tool, error.detail);
+            return Err(error);
+        }
+        other => other,
+    };
 
     // ── 6: normalise, redact, cap ────────────────────────────────────────────────────────
     let redact: Vec<String> = tool

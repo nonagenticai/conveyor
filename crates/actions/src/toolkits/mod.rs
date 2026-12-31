@@ -11,6 +11,8 @@
 //!   toolkit's bindings so the broker refuses new runs `409 tool_not_ready` before any call.
 //! * [`usage`] — `tools.usage`, every published tool version with its calls in a window and the
 //!   zero-use subset named.
+//! * [`credential_kinds`] — the kind of secret each enabled binding names, for `conveyor admin
+//!   binding-credentials`; never a value.
 //! * [`manifest`] — the embedded `seed/toolkits/*.json` declarations these three read.
 //!
 //! Most toolkits are **external estate services** the conveyor reaches over HTTP, which is
@@ -24,6 +26,7 @@
 pub mod bindings;
 pub mod catalogue;
 pub mod contract;
+pub mod credential_kinds;
 pub mod manifest;
 pub mod probe;
 pub mod publish;

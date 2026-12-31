@@ -814,6 +814,29 @@ mod tests {
         }
     }
 
+    /// RQ-07 — a binding's alias is honoured by every tool of an external toolkit and by none of
+    /// an internal one, drafts included. A toolkit that mixed the two would make the refusal at
+    /// `tool_bindings.create` depend on which tool is called.
+    // @verify=T13.RQ07.10
+    #[test]
+    fn a_toolkit_carries_a_bound_credential_exactly_when_it_is_external() {
+        for ToolkitManifest { key, tools, .. } in
+            manifests().expect("the embedded manifests validate")
+        {
+            for tool in tools {
+                let action = &tool.action;
+                let spec = crate::registry()
+                    .get(action)
+                    .unwrap_or_else(|| panic!("{key} names the unknown action {action}"));
+                assert_eq!(
+                    crate::bound_credential::carries_alias(&spec.handler),
+                    !is_internal_toolkit(key),
+                    "{key} dispatches {action}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn a_key_outside_the_shape_is_refused() {
         assert!(key_shape("coding"));

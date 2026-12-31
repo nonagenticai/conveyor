@@ -76,7 +76,26 @@ static ALLOW_LOOPBACK_FOR_TESTS: std::sync::atomic::AtomicBool =
 #[cfg(any(test, debug_assertions))]
 #[doc(hidden)]
 pub fn allow_loopback_targets_for_tests() {
-    ALLOW_LOOPBACK_FOR_TESTS.store(true, std::sync::atomic::Ordering::SeqCst);
+    set_loopback_targets_allowed_for_tests(true);
+}
+
+/// Restore the loopback test hatch to a previous state; returns the state it replaced.
+///
+/// The hatch is process-wide, and the merged integration-test binary arms it in some tests for
+/// their loopback stubs. A test that asserts literal loopback targets are refused toggles it off
+/// for its own checks and restores the previous value afterwards.
+#[cfg(any(test, debug_assertions))]
+#[doc(hidden)]
+pub fn set_loopback_targets_allowed_for_tests(allowed: bool) -> bool {
+    ALLOW_LOOPBACK_FOR_TESTS.swap(allowed, std::sync::atomic::Ordering::SeqCst)
+}
+
+/// Undo the test-only hatch so a test that asserts literal loopback refusal is not affected by
+/// another test in the same process that enabled it.
+#[cfg(any(test, debug_assertions))]
+#[doc(hidden)]
+pub fn disallow_loopback_targets_for_tests() {
+    ALLOW_LOOPBACK_FOR_TESTS.store(false, std::sync::atomic::Ordering::SeqCst);
 }
 
 fn loopback_targets_allowed_for_tests() -> bool {
@@ -88,6 +107,18 @@ fn loopback_targets_allowed_for_tests() -> bool {
     {
         false
     }
+}
+
+/// The scheme, host and port of a provider address, for telling two addresses apart.
+pub(crate) fn origin_of(url: &str) -> Option<String> {
+    let url = reqwest::Url::parse(url.trim()).ok()?;
+    Some(url.origin().ascii_serialization())
+}
+
+/// The lower-case host of a provider address.
+pub(crate) fn host_of(url: &str) -> Option<String> {
+    let url = reqwest::Url::parse(url.trim()).ok()?;
+    url.host_str().map(str::to_ascii_lowercase)
 }
 
 /// Reject a literal private/loopback/link-local/metadata host before constructing a BYO HTTP
@@ -440,6 +471,34 @@ pub struct ProviderStatus {
     pub error_total: u64,
 }
 
+/// The bearer an entry is called with, or `None` to send none.
+fn entry_api_key(entry: &ProviderEntry) -> Result<Option<String>, BuildError> {
+    if let Some(key) = entry
+        .overlay
+        .as_ref()
+        .and_then(|overlay| overlay.api_key.clone())
+    {
+        return Ok(Some(key));
+    }
+    match (&entry.api_key_env, &entry.upstream_auth_env) {
+        // A priced provider's key: absent or blank means "send no bearer", exactly as the
+        // live service treats an unset `api_key_env`.
+        (Some(variable), _) => Ok(std::env::var(variable).ok().filter(|v| !v.is_empty())),
+        // Owner-hardware credential: there is no unauthenticated fallback.
+        (None, Some(variable)) => {
+            let value = std::env::var(variable).unwrap_or_default();
+            if value.trim().is_empty() {
+                return Err(BuildError::MissingCredential {
+                    name: entry.name.clone(),
+                    variable: variable.clone(),
+                });
+            }
+            Ok(Some(value))
+        }
+        (None, None) => Ok(None),
+    }
+}
+
 /// Build the trait object for an enabled catalog entry.
 pub fn build(
     entry: &ProviderEntry,
@@ -448,6 +507,23 @@ pub fn build(
     match entry.protocol {
         crate::catalog::Protocol::Openai => {
             Ok(Box::new(openai::OpenAiProvider::new(entry, slot_wait)?))
+        }
+        crate::catalog::Protocol::Anthropic if entry.overlay.is_some() => {
+            let endpoint = entry
+                .endpoint
+                .clone()
+                .ok_or_else(|| BuildError::MissingEndpoint {
+                    name: entry.name.clone(),
+                })?;
+            Ok(Box::new(anthropic::AnthropicProvider::new(
+                entry.name.clone(),
+                endpoint,
+                entry_api_key(entry)?,
+                entry.model.clone(),
+                Duration::from_secs_f64(entry.timeout),
+                entry.max_concurrent,
+                slot_wait,
+            )?))
         }
         other => Err(BuildError::UnsupportedProtocol {
             name: entry.name.clone(),

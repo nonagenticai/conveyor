@@ -148,6 +148,19 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     };
+    // The operator's paid-model selections, before the first request. A read that fails here is
+    // retried by the poller; the catalog's own providers serve meanwhile.
+    if let Err(error) =
+        conveyor_inference_router::platform_model::refresh(&router_service, &pool, sealer.as_ref())
+            .await
+    {
+        tracing::error!(%error, "platform model selections not loaded at boot");
+    }
+    conveyor_inference_router::platform_model::spawn_poller(
+        router_service.clone(),
+        pool.clone(),
+        sealer.clone(),
+    );
     let slot_wait = std::time::Duration::from_secs_f64(config.provider_slot_wait_seconds);
     let tenant_providers = std::sync::Arc::new(
         conveyor_inference_router::tenant_provider::TenantProviderStore::new(

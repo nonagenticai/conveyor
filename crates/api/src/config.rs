@@ -2,9 +2,10 @@
 //! environment.
 //!
 //! ⚠️ The `DATABASE_*` defaults point at the compose stack (CONTRACT §10) and carry the
-//! LOCAL DEVELOPMENT passwords from `scripts/db-roles.sql`. A deployed process sets them
-//! explicitly; the default exists so `cargo run -p conveyor-server -- migrate` works on a
-//! fresh checkout without a shell full of exports.
+//! LOCAL DEVELOPMENT passwords from `scripts/db-roles.sql`. The default exists so
+//! `cargo run -p conveyor-server -- migrate` works on a fresh checkout without a shell full of
+//! exports. Outside development [`Config::database_url_for`] refuses it: a deployed process that
+//! lost a variable stops instead of dialling a database it was never given.
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
@@ -37,6 +38,71 @@ pub enum ConfigError {
     /// A variable is present but malformed.
     #[error("{name} is invalid: {reason}")]
     Invalid { name: &'static str, reason: String },
+    /// A deployed process was not given this variable.
+    #[error("{name} is not set: outside development there is no default database")]
+    Missing { name: &'static str },
+}
+
+/// The connections one conveyor process opens. All of them reach the service's ONE database;
+/// they differ in the role and in whether the pooler sits between.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DatabaseConnection {
+    /// `DATABASE_URL` — the runtime role through pgbouncer.
+    Runtime,
+    /// `DATABASE_MIGRATE_URL` — the owner, direct.
+    Migrate,
+    /// `DATABASE_LISTEN_URL` — the runtime role, direct.
+    Listen,
+}
+
+impl DatabaseConnection {
+    const ALL: [Self; 3] = [Self::Runtime, Self::Migrate, Self::Listen];
+
+    fn variable(self) -> &'static str {
+        match self {
+            Self::Runtime => "DATABASE_URL",
+            Self::Migrate => "DATABASE_MIGRATE_URL",
+            Self::Listen => "DATABASE_LISTEN_URL",
+        }
+    }
+
+    fn development_default(self) -> &'static str {
+        match self {
+            Self::Runtime => DEFAULT_RUNTIME_URL,
+            Self::Migrate => DEFAULT_MIGRATE_URL,
+            Self::Listen => DEFAULT_LISTEN_URL,
+        }
+    }
+}
+
+/// The database and role a URL names. The URL itself carries a password, so a parse failure
+/// reports the variable and never the value.
+fn database_and_role(
+    connection: DatabaseConnection,
+    url: &str,
+) -> Result<(String, String), ConfigError> {
+    let invalid = |reason: &str| ConfigError::Invalid {
+        name: connection.variable(),
+        reason: reason.to_owned(),
+    };
+    let parsed = url::Url::parse(url).map_err(|_| invalid("it is not a Postgres URL"))?;
+    if !matches!(parsed.scheme(), "postgres" | "postgresql") {
+        return Err(invalid("it is not a Postgres URL"));
+    }
+    let options: sqlx::postgres::PgConnectOptions = url
+        .parse()
+        .map_err(|_| invalid("it is not a Postgres URL, or a parameter in it is not valid"))?;
+    let database = options
+        .get_database()
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| invalid("it names no database"))?;
+    // sqlx fills an absent role with the name of the operating-system user, so ask the URL itself.
+    let names_role =
+        !parsed.username().is_empty() || parsed.query_pairs().any(|(key, _)| key == "user");
+    if !names_role || options.get_username().is_empty() {
+        return Err(invalid("it names no role"));
+    }
+    Ok((database.to_owned(), options.get_username().to_owned()))
 }
 
 /// A configuration value that must never reach a log line.
@@ -670,6 +736,72 @@ impl Config {
     /// The game/walk client id `/config.json` answers on the game and walk hosts.
     pub fn game_client_id(&self) -> Option<&str> {
         self.auth.oidc_game_client_id.as_deref()
+    }
+
+    /// The URL for one connection, refused unless it is this service's own (CON-07: one service =
+    /// one database = one database user).
+    ///
+    /// Outside development: the variable must be set (the compose default is a refusal, whether
+    /// it was inherited or typed), every connection this process was given must name the same
+    /// database, and neither the runtime nor its listen connection may use the migration owner's
+    /// role, whose rights bypass the grants that keep the ledgers append-only. A variable the
+    /// process was not given is judged only when it is asked for: the migrate container carries one
+    /// URL, not three. `scripts/check-database-settings.py` answers the same question for a
+    /// deployment's secret before a rollout; both are held to the same cases
+    /// (`crates/api/tests/fixtures/database_settings_cases.json`).
+    pub fn database_url_for(&self, connection: DatabaseConnection) -> Result<&str, ConfigError> {
+        let url = self.raw_database_url(connection);
+        if !self.is_production() {
+            return Ok(url);
+        }
+        if url == connection.development_default() {
+            return Err(ConfigError::Missing {
+                name: connection.variable(),
+            });
+        }
+        let (database, role) = database_and_role(connection, url)?;
+        for other in DatabaseConnection::ALL {
+            let other_url = self.raw_database_url(other);
+            if other == connection || other_url == other.development_default() {
+                continue;
+            }
+            let (other_database, other_role) = database_and_role(other, other_url)?;
+            if other_database != database {
+                return Err(ConfigError::Invalid {
+                    name: connection.variable(),
+                    reason: format!(
+                        "it names database {database:?} and {} names {other_database:?}; one \
+                         service has one database",
+                        other.variable()
+                    ),
+                });
+            }
+            // Runtime and Listen are both the runtime role; only Migrate is the owner.
+            let owner_and_runtime = (connection == DatabaseConnection::Migrate)
+                != (other == DatabaseConnection::Migrate);
+            if owner_and_runtime && other_role == role {
+                return Err(ConfigError::Invalid {
+                    name: connection.variable(),
+                    reason: format!(
+                        "it connects as {role:?}, the role {} uses; the runtime never runs as \
+                         the migration owner",
+                        other.variable()
+                    ),
+                });
+            }
+        }
+        Ok(url)
+    }
+
+    /// Without surrounding white space: a trailing newline from a secret must not make the
+    /// development default look like another URL.
+    fn raw_database_url(&self, connection: DatabaseConnection) -> &str {
+        match connection {
+            DatabaseConnection::Runtime => &self.database_url,
+            DatabaseConnection::Migrate => &self.database_migrate_url,
+            DatabaseConnection::Listen => &self.database_listen_url,
+        }
+        .trim()
     }
 
     /// True unless `APP_ENV` is an explicit development/test value

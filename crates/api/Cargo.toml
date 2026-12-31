@@ -32,6 +32,8 @@ serde_json = { workspace = true }
 # The live design routes' content ETag is the sha256 of the exact response bytes.
 sha2 = { workspace = true }
 sqlx = { workspace = true }
+# The database URL as its author wrote it: sqlx fills an absent role by itself (CON-07).
+url = "2"
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tokio-stream = { workspace = true }

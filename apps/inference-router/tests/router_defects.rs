@@ -202,6 +202,10 @@ async fn chat_stub(State(stub): State<CountingStub>, Json(body): Json<Value>) ->
 /// @verify=IRDEF.7
 #[tokio::test]
 async fn byo_hostname_resolving_to_loopback_is_refused_at_connect() {
+    // The one integration binary runs in a single process under the work-package test runner; an
+    // earlier hatch test in the same process may have enabled the debug-only loopback hatch.
+    #[cfg(debug_assertions)]
+    provider::disallow_loopback_targets_for_tests();
     let hits = Arc::new(AtomicUsize::new(0));
     let app = Router::new()
         .route("/v1/chat/completions", post(chat_stub))
@@ -243,7 +247,9 @@ async fn byo_hostname_resolving_to_loopback_is_refused_at_connect() {
     assert_eq!(hits.load(Ordering::SeqCst), 0);
 
     // Literal private IPs skip hyper's DNS resolver, so build_byo must refuse them before any
-    // client is constructed. No test hatch is enabled in this test binary.
+    // client is constructed. Other tests in the merged binary arm the process-wide loopback
+    // test hatch for their own stubs; check with the hatch off and restore it afterwards.
+    let previous_hatch = provider::set_loopback_targets_allowed_for_tests(false);
     let literal_blocked = [
         format!("http://127.0.0.1:{}/v1", address.port()),
         format!("http://[::1]:{}/v1", address.port()),
@@ -255,8 +261,9 @@ async fn byo_hostname_resolving_to_loopback_is_refused_at_connect() {
         "https://[fc00::1]/v1".to_owned(),
         "https://[::ffff:127.0.0.1]/v1".to_owned(),
     ];
+    let mut failures = Vec::new();
     for target in &literal_blocked {
-        let error = provider::build_byo(
+        match provider::build_byo(
             "byo:literal-blocked",
             "openai",
             target,
@@ -264,15 +271,19 @@ async fn byo_hostname_resolving_to_loopback_is_refused_at_connect() {
             "byo-model",
             &json!({}),
             Duration::from_secs(2),
-        )
-        .err()
-        .unwrap_or_else(|| panic!("{target} must be refused"));
-        assert!(
-            error
-                .to_string()
-                .contains("loopback, private, link-local or metadata"),
-            "{target}: {error}"
-        );
+        ) {
+            Err(error) => {
+                if !error
+                    .to_string()
+                    .contains("loopback, private, link-local or metadata")
+                {
+                    failures.push(format!("{target}: {error}"));
+                }
+            }
+            Ok(_) => failures.push(format!("{target} must be refused")),
+        }
     }
+    provider::set_loopback_targets_allowed_for_tests(previous_hatch);
+    assert!(failures.is_empty(), "{failures:?}");
     assert_eq!(hits.load(Ordering::SeqCst), 0);
 }

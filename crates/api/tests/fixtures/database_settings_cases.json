@@ -1,0 +1,42 @@
+{
+  "purpose": "One set of database settings and the start-up verdict on each (CON-07, conveyor#4074). The server's own rule (crates/api/tests/database_ownership.rs) and the rollout check (scripts/check-database-settings.py --self-test) both read it, so they agree on every case listed here; a URL of another shape is not proven. A case changes the accepted settings below; null leaves a variable out; <default> is that variable's development default.",
+  "settings": {
+    "DATABASE_URL": "postgres://app@pooler:6432/conveyor",
+    "DATABASE_MIGRATE_URL": "postgres://owner@primary/conveyor",
+    "DATABASE_LISTEN_URL": "postgres://app@primary:5432/conveyor"
+  },
+  "cases": [
+    { "name": "the deployed shape", "change": {}, "accepted": true },
+    { "name": "white space around a URL", "change": { "DATABASE_URL": " postgres://app@pooler:6432/conveyor\n" }, "accepted": true },
+    { "name": "an ssl mode in mixed case", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?sslmode=Verify-Full" }, "accepted": true },
+    { "name": "the database and role in the query", "change": { "DATABASE_URL": "postgresql://pooler?dbname=conveyor&user=app" }, "accepted": true },
+    { "name": "a parameter that sqlx ignores", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?target=any" }, "accepted": true },
+    { "name": "a missing runtime URL", "change": { "DATABASE_URL": null }, "accepted": false },
+    { "name": "a missing migration URL", "change": { "DATABASE_MIGRATE_URL": null }, "accepted": false },
+    { "name": "a missing listen URL", "change": { "DATABASE_LISTEN_URL": null }, "accepted": false },
+    { "name": "a blank URL", "change": { "DATABASE_URL": "  \n" }, "accepted": false },
+    { "name": "the runtime development default", "change": { "DATABASE_URL": "<default>" }, "accepted": false },
+    { "name": "every development default, with trailing white space", "change": { "DATABASE_URL": "<default>\n", "DATABASE_MIGRATE_URL": "<default> ", "DATABASE_LISTEN_URL": "<default>\t" }, "accepted": false },
+    { "name": "another database", "change": { "DATABASE_LISTEN_URL": "postgres://app@primary/billing" }, "accepted": false },
+    { "name": "another database in the query", "change": { "DATABASE_LISTEN_URL": "postgres://app@primary/conveyor?dbname=billing" }, "accepted": false },
+    { "name": "an empty database in the query", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?dbname=" }, "accepted": false },
+    { "name": "no database", "change": { "DATABASE_URL": "postgres://app@pooler" }, "accepted": false },
+    { "name": "the runtime as the migration owner", "change": { "DATABASE_URL": "postgres://owner@pooler/conveyor" }, "accepted": false },
+    { "name": "listen as the migration owner, encoded", "change": { "DATABASE_LISTEN_URL": "postgres://%6Fwner@primary/conveyor" }, "accepted": false },
+    { "name": "listen as the migration owner in the query", "change": { "DATABASE_LISTEN_URL": "postgres://app@primary/conveyor?user=owner" }, "accepted": false },
+    { "name": "no role", "change": { "DATABASE_URL": "postgres://pooler/conveyor" }, "accepted": false },
+    { "name": "an empty role in the query", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?user=" }, "accepted": false },
+    { "name": "an unknown ssl mode", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?sslmode=on" }, "accepted": false },
+    { "name": "an empty ssl mode", "change": { "DATABASE_LISTEN_URL": "postgres://app@primary/conveyor?ssl-mode=" }, "accepted": false },
+    { "name": "a port that is not a number", "change": { "DATABASE_URL": "postgres://app@pooler:db/conveyor" }, "accepted": false },
+    { "name": "a port in the query that is out of range", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?port=65536" }, "accepted": false },
+    { "name": "a host address that is a name", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?hostaddr=pooler" }, "accepted": false },
+    { "name": "a statement cache that is not a number", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?statement-cache-capacity=many" }, "accepted": false },
+    { "name": "a host address with an interface", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?hostaddr=fe80::1%25eth0" }, "accepted": false },
+    { "name": "a password that is not UTF-8", "change": { "DATABASE_URL": "postgres://app:caf%E9@pooler/conveyor" }, "accepted": false },
+    { "name": "a role without a host, the host in the query", "change": { "DATABASE_URL": "postgres://app@/conveyor?host=pooler" }, "accepted": false },
+    { "name": "a host with a space", "change": { "DATABASE_URL": "postgres://app@pool er/conveyor" }, "accepted": false },
+    { "name": "another kind of database", "change": { "DATABASE_URL": "mysql://app@pooler/conveyor" }, "accepted": false },
+    { "name": "not a URL", "change": { "DATABASE_URL": "conveyor" }, "accepted": false }
+  ]
+}

@@ -13,7 +13,7 @@
 //! * @verify=SYNCGH.1 `ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts`
 //! * @verify=SYNCGH.2 `ghchp1_2_repeated_sync_is_idempotent_and_retains_history`
 //! * @verify=SYNCGH.3 `sync_github_fetches_check_runs_with_bounded_concurrency_and_dedupes`
-//! * @verify=SYNCGH.4 `sync_github_declares_a_240000_ms_timeout`
+//! * @verify=SYNCGH.4 `sync_github_declares_a_600000_ms_timeout`
 //! * @verify=SYNCGH.5 the live sync on nonagenticai/conveyor after deploy: a produced
 //!   outcome deferred to `acceptance-blocked-by #1285`; no offline test proves it
 //!
@@ -22,10 +22,15 @@
 //! * @verify=SYNCPAGE.1 `sync_github_paginates_pull_requests_until_a_short_page`
 //! * @verify=SYNCPAGE.2 `sync_github_dedupes_pull_requests_across_page_boundaries`
 //! * @verify=SYNCPAGE.3 `sync_github_bounds_check_run_fetch_to_the_head_window`
+//!
+//! conveyor#4577 (development_projects.sync_github completes after pull-list pagination):
+//!
+//! * @verify=SYNCTO.1 `sync_github_bounds_check_run_fetch_to_the_head_window`
+//! * @verify=SYNCTO.2 `sync_github_declares_a_600000_ms_timeout`
 
 use crate::support;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
 use axum::Router;
@@ -961,15 +966,16 @@ async fn ghchp3_1_unit_state_read_from_synced_rows_without_github() {
 
 // ── SYNCGH.3 / SYNCGH.4 (conveyor#4437) ─────────────────────────────────────────────────
 
-/// @verify=SYNCGH.4 — the action declares a 240000 ms timeout.
+/// @verify=SYNCGH.4 — the action declares a 600000 ms timeout.
+/// @verify=SYNCTO.2 — the raised timeout is 600000 ms (was 240000).
 #[test]
-fn sync_github_declares_a_240000_ms_timeout() {
+fn sync_github_declares_a_600000_ms_timeout() {
     let spec = registry()
         .get("development_projects.sync_github")
         .expect("development_projects.sync_github is registered");
     assert_eq!(
-        spec.timeout_ms, 240_000,
-        "the sync reads ~100 PR head SHAs and upserts ~4,450 rows; at 120 s it rolled back (conveyor#4437)"
+        spec.timeout_ms, 600_000,
+        "the paginated sync walled out four attempts at 240 s (conveyor#4577; 231.9 s pre-pagination)"
     );
 }
 
@@ -1209,12 +1215,90 @@ async fn sync_github_dedupes_pull_requests_across_page_boundaries() {
     stub.shutdown();
 }
 
-/// @verify=SYNCPAGE.3 — the check-run fan-out stays bounded to the 100-head window: an open PR
-/// beyond the first page is checked, a merged PR beyond the window is not.
+/// @verify=SYNCPAGE.3 — the check-run fan-out stays bounded and an open PR beyond the first
+/// page is still read.
+/// @verify=SYNCTO.1 — check runs are read only for the heads that matter, in priority order
+/// under the 100-head cap: the default branch head, every open PR head while under the cap,
+/// any PR referencing an open work package awaiting acceptance while under the cap, and the 20
+/// most recently merged PR heads while under the cap; every pull request across both pages is
+/// still synced.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn sync_github_bounds_check_run_fetch_to_the_head_window() {
     let (pg, seeded, admin, _implementer, repository_id) = setup().await;
-    let mut state = StubState::default();
+
+    // One open work package awaiting acceptance; merged PR #4300 references it by its UUID.
+    // A work package owes its card (`wbs_node_work_package_card_required`, migration 0097), so
+    // the fixture seeds project → board → list → card_type → card like any real work package.
+    let work_package = Uuid::parse_str("01a2c136-9811-79c7-8bbe-e33cac272b92").expect("wp uuid");
+    let project_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, $2, 'Pending acceptance project') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("WP-{}", Uuid::now_v7().simple()))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the project");
+    let board_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO board (tenant_id, project_id, name)
+         VALUES ($1, $2, 'Pending acceptance board') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the board");
+    let list_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         VALUES ($1, $2, 'Active', 0, 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the list");
+    let card_type_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'feature', 'Feature') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the card type");
+    let card_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position, created_by)
+         VALUES ($1, $2, $3, $4, 'Pending acceptance work package', 0, $5) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board_id)
+    .bind(list_id)
+    .bind(card_type_id)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the card");
+    sqlx::query(
+        "INSERT INTO wbs_node (id, tenant_id, project_id, kind, title, status, card_id)
+         VALUES ($1, $2, $3, 'work_package', 'Pending acceptance work package', 'open', $4)",
+    )
+    .bind(work_package)
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .bind(card_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the open work package");
+
+    let main_sha = hex_sha(0xaa03);
+    let oldest_head = hex_sha(0x5000);
+    let open_head = hex_sha(0x7777);
+    let pending_head = hex_sha(0x4300);
+    let old_head = hex_sha(0x4423);
+    let mut state = StubState {
+        branches: vec![branch_fixture("main", &main_sha)],
+        ..StubState::default()
+    };
+    // Page 1: 100 merged fillers (merged 2026-12-28), older than the recent-merge window.
     for index in 0..100u64 {
         let number = 8000 - index;
         let head_sha = hex_sha(0x5000 + index);
@@ -1228,8 +1312,40 @@ async fn sync_github_bounds_check_run_fetch_to_the_head_window() {
             Some((&merge_sha, "2026-12-28T00:00:00Z")),
         ));
     }
-    let open_head = hex_sha(0x7777);
-    let pr_head = hex_sha(0x4423);
+    // Page 2: 25 merges of 2026-12-29 (only the newest 20 are in the window), the old merged
+    // PR #4423 (unreferenced), the old merged PR #4300 (pending acceptance) and an open PR.
+    for index in 0..25u64 {
+        let number = 8500 + index;
+        let head_sha = hex_sha(0x8000 + index);
+        let merge_sha = hex_sha(0x9000 + index);
+        state.pulls.push(pull_fixture(
+            number,
+            1_200_000 + index,
+            &format!("issue/{number}-recent"),
+            &head_sha,
+            "",
+            Some((&merge_sha, "2026-12-29T00:00:00Z")),
+        ));
+    }
+    state.pulls.push(pull_fixture(
+        4423,
+        800_423,
+        "issue/4423-old",
+        &old_head,
+        "work package body",
+        Some((
+            "3407a5cecb46c41dc4dd5ccb7fa6ea174c2a50e3",
+            "2026-12-01T00:00:00Z",
+        )),
+    ));
+    state.pulls.push(pull_fixture(
+        4300,
+        800_430,
+        "issue/4300-old",
+        &pending_head,
+        &format!("## Work packages\n\n| {work_package} |"),
+        Some((&hex_sha(0x9999), "2026-12-01T00:00:00Z")),
+    ));
     state.pulls.push(pull_fixture(
         4424,
         800_424,
@@ -1238,19 +1354,8 @@ async fn sync_github_bounds_check_run_fetch_to_the_head_window() {
         "",
         None,
     ));
-    state.pulls.push(pull_fixture(
-        4423,
-        800_423,
-        "wp/T0-10b4a322-sync",
-        &pr_head,
-        "work package body",
-        Some((
-            "3407a5cecb46c41dc4dd5ccb7fa6ea174c2a50e3",
-            "2026-12-29T10:23:16Z",
-        )),
-    ));
     let stub = GhStub::start(state).await;
-    let _ = ok_with_sources(
+    let output = ok_with_sources(
         &pg,
         seeded.tenant,
         admin,
@@ -1260,27 +1365,62 @@ async fn sync_github_bounds_check_run_fetch_to_the_head_window() {
     )
     .await;
 
+    // Every pull request across both pages is still synced (100 + 25 + 3 = 128).
+    assert_eq!(output["pull_requests"], 128, "{output}");
+    assert_eq!(
+        count(&pg, "github_pull_request_fact", repository_id).await,
+        128
+    );
+    let old_pr_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM github_pull_request_fact
+          WHERE repository_id = $1 AND number = 4423",
+    )
+    .bind(repository_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count PR #4423");
+    assert_eq!(
+        old_pr_rows, 1,
+        "PR #4423 is still a synced pull-request fact"
+    );
+
     let calls = stub.calls();
     let check_calls: Vec<&String> = calls
         .iter()
         .filter(|call| call.starts_with("check-runs:"))
         .collect();
+    let check_shas: BTreeSet<&str> = check_calls
+        .iter()
+        .map(|call| call.strip_prefix("check-runs:").unwrap_or(call.as_str()))
+        .collect();
+
+    // Default branch head + the open PR head + the pending-acceptance PR head + the newest 20
+    // merged PR heads (numbers 8524 down to 8505, indices 24..5).
+    let mut expected: BTreeSet<String> = BTreeSet::new();
+    expected.insert(main_sha.clone());
+    expected.insert(open_head.clone());
+    expected.insert(pending_head.clone());
+    for index in 5..25u64 {
+        expected.insert(hex_sha(0x8000 + index));
+    }
+    let expected_refs: BTreeSet<&str> = expected.iter().map(String::as_str).collect();
+    assert_eq!(
+        check_shas, expected_refs,
+        "the check-run reads are the default branch, the open PR, the pending-acceptance PR and the 20 newest merges: {check_calls:?}"
+    );
     assert_eq!(
         check_calls.len(),
-        100,
-        "the check-run reads stay at the 100-head bound: {calls:?}"
+        expected.len(),
+        "one check-run read per selected head: {check_calls:?}"
     );
     assert!(
-        check_calls
-            .iter()
-            .any(|call| call.ends_with(&format!(":{open_head}"))),
-        "the open PR beyond the first page is checked: {check_calls:?}"
+        !check_shas.contains(old_head.as_str()),
+        "the old merged PR #4423 references no open work package and is not read: {check_calls:?}"
     );
     assert!(
-        check_calls
-            .iter()
-            .all(|call| !call.ends_with(&format!(":{pr_head}"))),
-        "the merged PR outside the window is not checked: {check_calls:?}"
+        !check_shas.contains(oldest_head.as_str()),
+        "the oldest 2026-12-28 merged head is outside the recent-merge window: {check_calls:?}"
     );
+    assert_eq!(output["check_runs"], 0, "{output}");
     stub.shutdown();
 }

@@ -108,6 +108,18 @@ pub enum TokenOrigin {
     TenantSecret,
     /// A cached minted licence bundle token.
     MintedBundleToken,
+    /// The sealed secret a tool binding's `credential_alias` names.
+    BoundAlias,
+}
+
+/// Where one strata call goes, and whether a minted licence envelope may go there.
+pub(crate) struct StrataDestination {
+    /// The base URL (no trailing slash).
+    pub(crate) base_url: String,
+    /// Where the URL came from.
+    pub(crate) url_origin: UrlOrigin,
+    /// Whether the URL is the deployment's standard dependency.
+    pub(crate) accepts_minted_envelope: bool,
 }
 
 /// One resolved strata dependency. `Debug` redacts the token.
@@ -279,19 +291,18 @@ pub async fn resolve_strata_dependency(
     service: StrataService,
     subject: Option<Uuid>,
 ) -> Result<StrataDependency, StrataDependencyError> {
-    let (base_url, url_origin) = resolve_base_url(&mut *conn, tenant, service).await?;
+    let StrataDestination {
+        base_url,
+        url_origin,
+        accepts_minted_envelope,
+    } = resolve_strata_destination(&mut *conn, tenant, service).await?;
     let allow_mint = matches!(&url_origin, UrlOrigin::Environment(_));
-    let allow_minted_envelope = allow_mint
-        || crate::service_endpoint::service::is_deployment_standard_destination(
-            service.key(),
-            &base_url,
-        );
     let (token, token_origin) = resolve_token(
         &mut *conn,
         tenant,
         service,
         allow_mint,
-        allow_minted_envelope,
+        accepts_minted_envelope,
     )
     .await?;
     Ok(StrataDependency {
@@ -301,6 +312,25 @@ pub async fn resolve_strata_dependency(
         url_origin,
         token_origin,
         actor: resolve_actor(subject),
+    })
+}
+
+/// Resolve one strata service's destination alone, for a caller that brings its own credential.
+pub(crate) async fn resolve_strata_destination(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    service: StrataService,
+) -> Result<StrataDestination, StrataDependencyError> {
+    let (base_url, url_origin) = resolve_base_url(&mut *conn, tenant, service).await?;
+    let accepts_minted_envelope = matches!(&url_origin, UrlOrigin::Environment(_))
+        || crate::service_endpoint::service::is_deployment_standard_destination(
+            service.key(),
+            &base_url,
+        );
+    Ok(StrataDestination {
+        base_url,
+        url_origin,
+        accepts_minted_envelope,
     })
 }
 

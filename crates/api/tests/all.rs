@@ -32,6 +32,8 @@ mod board_cursor;
 mod board_rls;
 #[path = "capability_readiness.rs"]
 mod capability_readiness;
+#[path = "channel_callback.rs"]
+mod channel_callback;
 #[path = "channel_inbound.rs"]
 mod channel_inbound;
 #[path = "channel_policy.rs"]
@@ -100,6 +102,8 @@ mod copilot_truncated;
 mod copilot_turn;
 #[path = "copilot_turn_dedupe.rs"]
 mod copilot_turn_dedupe;
+#[path = "database_ownership.rs"]
+mod database_ownership;
 #[path = "design_live.rs"]
 mod design_live;
 #[path = "document_outputs.rs"]
@@ -208,6 +212,8 @@ mod race_move;
 mod rbac_policy;
 #[path = "readiness_probe.rs"]
 mod readiness_probe;
+#[path = "record_cache.rs"]
+mod record_cache;
 #[path = "reports_match_sql.rs"]
 mod reports_match_sql;
 #[path = "repositories_crud.rs"]
@@ -244,6 +250,8 @@ mod toolkit_publication;
 mod unit_readiness_parity;
 #[path = "version.rs"]
 mod version;
+#[path = "walk_auth_session.rs"]
+mod walk_auth_session;
 #[path = "web_hosts.rs"]
 mod web_hosts;
 #[path = "webhook_shape.rs"]
@@ -261,3 +269,5 @@ mod keybind_gap_readiness;
 mod meetings;
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
+#[path = "watched_body.rs"]
+mod watched_body;

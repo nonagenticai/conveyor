@@ -155,7 +155,7 @@ assert "shard_plan: ${{ steps.classify.outputs.shard_plan }}" in wf
 assert 'echo "shard_plan=full"' in wf and 'echo "shard_of=8"' in wf
 assert "shard_matrix: ${{ steps.classify.outputs.shard_matrix }}" in wf
 
-# The required `checks` aggregate keeps its main-branch needs (the nine contexts are unchanged).
+# The required `checks` aggregate keeps its main-branch needs (the eight contexts).
 checks = re.search(r"(?ms)^  checks:\n(.*?)^  [a-z][a-z0-9-]*:\n", wf)
 assert checks, "ci-public.yml has no checks job"
 needs_line = next(

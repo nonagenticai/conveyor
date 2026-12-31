@@ -236,7 +236,7 @@
         ],
         "procedure_ref": "proc-implement",
         "executor_kind": "delivery",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → delivery → backend",
         "memory": "work-package hot + one digest",
@@ -384,7 +384,7 @@
         ],
         "procedure_ref": "proc-arch",
         "executor_kind": "internal_agent",
-        "model_ref": "tier-high",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → delivery → architecture",
         "memory": "work-package hot + one digest",
@@ -795,7 +795,7 @@
           "architecture"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-high",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → delivery → solution architecture",
         "memory": "project hot + architecture digest",
@@ -1059,7 +1059,7 @@
         ],
         "procedure_ref": "proc-pm",
         "executor_kind": "procedure",
-        "model_ref": "laya + tier-flash",
+        "model_ref": "laya + medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → project office",
         "memory": "portfolio digest + project hot",
@@ -1089,7 +1089,7 @@
           "project_management"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → project office → work package",
         "memory": "work-package hot + project digest",
@@ -1760,7 +1760,7 @@
           "analysis"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → project office → analysis",
         "memory": "project brief hot + one digest",
@@ -1879,7 +1879,7 @@
           "program_management"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → project office → benefits",
         "memory": "benefit profile hot + one digest",
@@ -2022,7 +2022,7 @@
           "program_management"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → project office → risk",
         "memory": "risk register hot + one digest",
@@ -2157,7 +2157,7 @@
         ],
         "procedure_ref": "proc-incident",
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → operations",
         "memory": "incident hot + postmortem digest",
@@ -2248,7 +2248,7 @@
           "analysis"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → delivery → product",
         "memory": "work-package hot + one digest",
@@ -2395,7 +2395,7 @@
           "testing"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → verification",
         "memory": "work-package hot + review digest",
@@ -2496,7 +2496,7 @@
           "testing"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → verification",
         "memory": "work-package hot + one digest",
@@ -2579,7 +2579,7 @@
           "testing"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → verification → quality",
         "memory": "evidence pack hot + one digest",
@@ -2802,7 +2802,7 @@
           "program_management"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → project office → programme",
         "memory": "programme definition hot + one digest",
@@ -3010,7 +3010,7 @@
           "kata"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → improvement → kata",
         "memory": "kata hot + improvement digest",
@@ -3170,7 +3170,7 @@
           "architecture"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-high",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → delivery → system architecture",
         "memory": "project hot + architecture digest",
@@ -3501,7 +3501,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → evidence → information_specialist",
         "memory": "search strategy hot + one digest",
@@ -3736,7 +3736,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → evidence → screening_reviewer",
         "memory": "screening queue hot + one digest",
@@ -3895,7 +3895,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → evidence → systematic_reviewer",
         "memory": "protocol hot + one digest",
@@ -4062,7 +4062,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → health economics → health_economist",
         "memory": "economic model hot + one digest",
@@ -4229,7 +4229,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → health economics → biostatistician",
         "memory": "analysis hot + one digest",
@@ -4416,7 +4416,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → assessment → hta_analyst",
         "memory": "assessment hot + one digest",
@@ -4631,7 +4631,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → assessment → report_author",
         "memory": "report template hot + one digest",
@@ -4818,7 +4818,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → guidelines → guideline_methodologist",
         "memory": "guideline methods hot + one digest",
@@ -5013,7 +5013,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → guidelines → terminology_curator",
         "memory": "terminology hot + one digest",
@@ -5144,7 +5144,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → assessment → research_lead",
         "memory": "research programme hot + one digest",
@@ -5367,7 +5367,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → evidence → data_extractor",
         "memory": "extraction schema hot + one digest",
@@ -5546,7 +5546,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → evidence → appraiser",
         "memory": "appraisal hot + one digest",
@@ -5689,7 +5689,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → assessment → legal_analyst",
         "memory": "legal sources hot + one digest",
@@ -5872,7 +5872,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → health-technology-assessment → guidelines → legal_governance_owner",
         "memory": "legal governance hot + one digest",
@@ -6113,7 +6113,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → research governance → research_lead",
         "memory": "research programme hot + one digest",
@@ -6320,7 +6320,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → research governance → research_governance_owner",
         "memory": "methods gate hot + one digest",
@@ -6471,7 +6471,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → research governance → legal_governance_owner",
         "memory": "legal governance hot + one digest",
@@ -6622,7 +6622,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → discovery → information_specialist",
         "memory": "search strategy hot + one digest",
@@ -6857,7 +6857,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → discovery → screening_reviewer",
         "memory": "screening queue hot + one digest",
@@ -7016,7 +7016,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → evidence → systematic_reviewer",
         "memory": "protocol hot + one digest",
@@ -7183,7 +7183,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → evidence → data_extractor",
         "memory": "extraction schema hot + one digest",
@@ -7362,7 +7362,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → evidence → appraiser",
         "memory": "appraisal hot + one digest",
@@ -7505,7 +7505,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → synthesis → methodologist",
         "memory": "protocol design hot + one digest",
@@ -7704,7 +7704,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → synthesis → statistician",
         "memory": "analysis spec hot + one digest",
@@ -7883,7 +7883,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → synthesis → synthesis_author",
         "memory": "synthesis hot + one digest",
@@ -8054,7 +8054,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → legal → legal_analyst",
         "memory": "legal sources hot + one digest",
@@ -8237,7 +8237,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → legal → terminology_curator",
         "memory": "terminology hot + one digest",
@@ -8368,7 +8368,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → output → report_author",
         "memory": "report template hot + one digest",
@@ -8539,7 +8539,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → research → output → publication_manager",
         "memory": "publication gate hot + one digest",
@@ -8706,7 +8706,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → strategy → research_lead",
         "memory": "research programme hot + one digest",
@@ -8913,7 +8913,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → strategy → research_governance_owner",
         "memory": "methods gate hot + one digest",
@@ -9064,7 +9064,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → strategy → legal_governance_owner",
         "memory": "legal governance hot + one digest",
@@ -9215,7 +9215,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → marketing → information_specialist",
         "memory": "search strategy hot + one digest",
@@ -9450,7 +9450,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → marketing → screening_reviewer",
         "memory": "screening queue hot + one digest",
@@ -9609,7 +9609,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → marketing → systematic_reviewer",
         "memory": "protocol hot + one digest",
@@ -9776,7 +9776,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → marketing → data_extractor",
         "memory": "extraction schema hot + one digest",
@@ -9955,7 +9955,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → marketing → appraiser",
         "memory": "appraisal hot + one digest",
@@ -10098,7 +10098,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → strategy → methodologist",
         "memory": "protocol design hot + one digest",
@@ -10297,7 +10297,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → strategy → statistician",
         "memory": "analysis spec hot + one digest",
@@ -10476,7 +10476,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → strategy → synthesis_author",
         "memory": "synthesis hot + one digest",
@@ -10647,7 +10647,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → sales → legal_analyst",
         "memory": "legal sources hot + one digest",
@@ -10830,7 +10830,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → marketing → terminology_curator",
         "memory": "terminology hot + one digest",
@@ -10961,7 +10961,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → sales → report_author",
         "memory": "report template hot + one digest",
@@ -11132,7 +11132,7 @@
           "research"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-medium",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → sales → publication_manager",
         "memory": "publication gate hot + one digest",
@@ -11299,7 +11299,7 @@
           "architecture"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-high",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → delivery → strategic architecture",
         "memory": "strategy hot + architecture digest",
@@ -11594,7 +11594,7 @@
           "architecture"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-high",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → delivery → enterprise architecture",
         "memory": "enterprise architecture hot + standards digest",
@@ -11925,7 +11925,7 @@
           "architecture"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-high",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → delivery → domain architecture",
         "memory": "domain hot + architecture digest",
@@ -12245,7 +12245,7 @@
           "architecture"
         ],
         "executor_kind": "internal_agent",
-        "model_ref": "tier-high",
+        "model_ref": "medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → delivery → programme architecture",
         "memory": "programme hot + architecture digest",

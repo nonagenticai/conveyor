@@ -27,7 +27,8 @@ HARD=(
   # require a non-identifier terminator.
   '\.internal([^A-Za-z0-9_-]|$)'
   '100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}'
-  'ts\.net'
+  # Same boundary rule as \.internal: `parts.netloc` is a Python attribute, not a host.
+  'ts\.net([^A-Za-z0-9_-]|$)'
   'strato-(server|vps)'
   'nonagenticai/gitops-production'
   # The estate's node names are the same kind of private fact as a hostname. They are

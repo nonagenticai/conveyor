@@ -10,6 +10,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use conveyor_actions::registry::assert_registry_consistent;
+use conveyor_api::config::DatabaseConnection;
 use conveyor_api::{AppState, Config, ConfigError, app, openapi};
 use conveyor_store as store;
 use sqlx::PgPool;
@@ -17,8 +18,8 @@ use tokio::net::TcpListener;
 use uuid::Uuid;
 
 use conveyor_server::{
-    admin, bus_relay, export, programme_export, record_worker, seed, session, shutdown,
-    slot_sync_relay, snapshot, telemetry, worker,
+    admin, andon_refresh, bus_relay, export, programme_export, record_worker, seed, session,
+    shutdown, slot_sync_relay, snapshot, telemetry, worker,
 };
 
 #[derive(Debug, Parser)]
@@ -378,6 +379,13 @@ enum AdminCommand {
         /// Write the exported trace here (recording mode).
         #[arg(long, conflicts_with = "expect")]
         write: Option<PathBuf>,
+    },
+    /// Report, for every enabled tool binding of a tenant, the KIND of secret it names and whether
+    /// a call would send it (read-only; calls nothing; never prints a secret).
+    BindingCredentials {
+        /// The tenant slug.
+        #[arg(long)]
+        tenant: String,
     },
     /// Seed the canonical `media_discovery` BYO row and `media_discovery.token` from each
     /// tenant's existing sealed `licence.token` (idempotent; never prints a token).
@@ -915,6 +923,8 @@ async fn serve() -> Result<(), RunError> {
     // `slot_sync_outbox` row in their own transaction, and this task pushes pending rows to
     // strata on a short cadence (DB row claims + owner advisory locks make it replica-safe).
     slot_sync_relay::spawn(state.pool.clone());
+    // The per-tenant gauges are refreshed beside the listener, so a scrape never waits for them.
+    andon_refresh::spawn(state.metrics.clone(), state.pool.clone());
     let listener = TcpListener::bind(bind_addr).await?;
     tracing::info!(addr = %listener.local_addr()?, dev_auth, "listening");
     axum::serve(listener, app(state))
@@ -951,7 +961,8 @@ async fn worker() -> Result<(), RunError> {
 /// start with the missing file named rather than dead-lettering every tenant's refresh.
 async fn record_worker(root: Option<PathBuf>) -> Result<(), RunError> {
     let config = Config::from_env()?;
-    let pool = record_worker::connect_pool(&config.database_url).await?;
+    let pool =
+        record_worker::connect_pool(config.database_url_for(DatabaseConnection::Runtime)?).await?;
     let root = root
         .or_else(|| std::env::var_os("CONVEYOR_RECORD_ROOT").map(PathBuf::from))
         .unwrap_or_else(|| PathBuf::from("."));
@@ -1036,7 +1047,7 @@ async fn migrate(
         ));
     }
     // The migrator takes a SESSION advisory lock: it must bypass pgbouncer.
-    let pool = store::connect(&config.database_migrate_url).await?;
+    let pool = store::connect(config.database_url_for(DatabaseConnection::Migrate)?).await?;
     store::migrate(&pool).await?;
     tracing::info!(
         migrations = store::MIGRATOR.iter().count(),
@@ -1270,7 +1281,7 @@ async fn migrate(
 
 async fn auth(command: AuthCommand) -> Result<(), RunError> {
     let config = Config::from_env()?;
-    let pool = store::connect(&config.database_migrate_url).await?;
+    let pool = store::connect(config.database_url_for(DatabaseConnection::Migrate)?).await?;
     match command {
         AuthCommand::Token {
             tenant,
@@ -1418,7 +1429,7 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
     }
 
     let config = Config::from_env()?;
-    let pool = store::connect(&config.database_migrate_url).await?;
+    let pool = store::connect(config.database_url_for(DatabaseConnection::Migrate)?).await?;
     match command {
         AdminCommand::Actions { command } => match command {
             ActionsCommand::Ingest {
@@ -1527,6 +1538,15 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
                 }
             }
             return Ok(());
+        }
+        AdminCommand::BindingCredentials { tenant } => {
+            let tenant_id = store::tenants::id_by_slug(&pool, &tenant)
+                .await?
+                .ok_or_else(|| RunError::Refused(format!("no tenant {tenant:?}")))?;
+            let report = conveyor_actions::toolkits::credential_kinds::report(&pool, tenant_id)
+                .await
+                .map_err(RunError::Refused)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
         }
         AdminCommand::MediaDiscoveryBackfill { dry_run } => {
             let report = admin::media_discovery_backfill::run(&pool, dry_run)

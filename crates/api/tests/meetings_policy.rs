@@ -99,6 +99,8 @@ async fn a_meeting_pins_its_type_version() {
 async fn a_job_seat_writes_a_participant_decision() {
     let f = meetings::fixture().await;
     let job = meetings::job_binding(&f.pg, f.seeded.tenant_id, Some("board")).await;
+    // Alice holds the seat the binding is pinned on: only the binding's holder may act for it.
+    meetings::hold_job_binding(&f.pg, f.seeded.tenant_id, f.seeded.user_id, job).await;
     let meeting = meetings::schedule(&f, "board", Some(meetings::policy()), None).await;
     let meeting_id = meetings::id_of(&meeting);
     meetings::open(&f, &meeting_id).await;

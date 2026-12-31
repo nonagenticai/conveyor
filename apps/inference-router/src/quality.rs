@@ -13,6 +13,8 @@ use crate::laya::TrafficClass;
 
 /// Maximum characters of the request excerpt stored with a quality sample.
 pub const MAX_REQUEST_EXCERPT_CHARS: usize = 4000;
+/// The share of the excerpt the system prompt may take.
+const MAX_SYSTEM_EXCERPT_CHARS: usize = 1500;
 /// Maximum judge attempts per sample.
 pub const MAX_JUDGE_ATTEMPTS: i32 = 3;
 
@@ -137,8 +139,8 @@ fn bound_chars(text: &str, max_chars: usize) -> String {
     format!("{head}…{tail}")
 }
 
-/// A bounded excerpt of the request judged for quality: the last user message plus a compact
-/// count/name list of the declared tools. Never includes tool descriptions or parameter schemas.
+/// A bounded excerpt of the request judged for quality: the system prompt, the last user message
+/// and a compact count/name list of the declared tools. Never includes tool descriptions or parameter schemas.
 pub fn request_excerpt(request: &ChatCompletionRequest) -> Option<String> {
     let question = request.messages.iter().rev().find_map(|message| {
         (message.role == Role::User)
@@ -155,18 +157,70 @@ pub fn request_excerpt(request: &ChatCompletionRequest) -> Option<String> {
     if question.is_none() && tools.is_empty() {
         return None;
     }
+    let system: Vec<String> = request
+        .messages
+        .iter()
+        .filter(|message| message.role == Role::System)
+        .filter_map(|message| message_text(&message.content))
+        .collect();
     let mut excerpt = String::new();
+    if !system.is_empty() {
+        // Bounded on its own, so a long system prompt never pushes the question out.
+        excerpt.push_str("SYSTEM:\n");
+        excerpt.push_str(&bound_chars(&system.join("\n"), MAX_SYSTEM_EXCERPT_CHARS));
+        excerpt.push('\n');
+    }
     if let Some(question) = question {
         excerpt.push_str("QUESTION:\n");
         excerpt.push_str(&question);
     }
     if !tools.is_empty() {
-        if !excerpt.is_empty() {
+        if !excerpt.is_empty() && !excerpt.ends_with('\n') {
             excerpt.push('\n');
         }
         excerpt.push_str(&format!("TOOLS ({}): {}", tools.len(), tools.join(", ")));
     }
     Some(bound_chars(&excerpt, MAX_REQUEST_EXCERPT_CHARS))
+}
+
+/// Longest request excerpt or answer text forwarded to the judge prompt.
+pub const JUDGE_TEXT_CHAR_LIMIT: usize = 8000;
+
+/// The fixed judge rubric system prompt: score how well the answer addresses the request in
+/// explicit 0.25 bands, judging a short verdict by its own task.
+pub const JUDGE_SYSTEM_PROMPT: &str = "You are a strict evaluator. Score how well the ANSWER \
+    addresses the QUESTION, on a 0.0 to 1.0 scale in explicit 0.25 bands: 1.0 = complete, \
+    correct and directly answers the question; a correct short answer, including a short JSON \
+    verdict that follows the request's instructions, is complete and scores 1.0 even when only \
+    a brief reply was asked for; 0.75 = mostly correct with minor gaps; 0.5 = partially correct \
+    or incomplete; 0.25 = largely incorrect, evasive or only loosely related; 0.0 = wrong, empty, \
+    unrelated or answers a different question. Reply with only a strict JSON object of the form \
+    {\"score\": <number from 0.0 to 1.0>} and no other text.";
+
+/// The completeness rule carried by every judge prompt: a correct short answer is complete.
+pub const SHORT_ANSWER_COMPLETE_RULE: &str = "A correct short answer is complete: do not \
+    penalise an answer for being short when it follows the request's instructions.";
+
+/// Build the judge's user message from a stored request excerpt and the response text. Carries
+/// the request's system prompt (the excerpt's `SYSTEM:` section) and question, states that a
+/// correct short answer is complete, and bounds both texts to `JUDGE_TEXT_CHAR_LIMIT`.
+pub fn judge_prompt(request_excerpt: Option<&str>, response_text: &str) -> String {
+    // `request_excerpt` already stores the `QUESTION:` prefix. Strip any leading copies here so
+    // the judge prompt carries exactly one QUESTION section, while an old row without the prefix
+    // still gets one.
+    let mut question = request_excerpt.unwrap_or_default().trim_start();
+    while let Some(rest) = question.strip_prefix("QUESTION:") {
+        question = rest.trim_start();
+    }
+    let question: String = question.chars().take(JUDGE_TEXT_CHAR_LIMIT).collect();
+    // An excerpt that opens with the system prompt already names its own sections.
+    let question = if question.starts_with("SYSTEM:") {
+        question
+    } else {
+        format!("QUESTION:\n{question}")
+    };
+    let answer: String = response_text.chars().take(JUDGE_TEXT_CHAR_LIMIT).collect();
+    format!("{question}\n\n{SHORT_ANSWER_COMPLETE_RULE}\n\nANSWER:\n{answer}")
 }
 
 /// Store one quality sample. The judge fields may be filled later by [`record_judge_result`].
@@ -343,4 +397,29 @@ pub async fn refresh_judge_metrics(pool: &PgPool) -> Result<(i64, f64), sqlx::Er
     let backlog = judge_backlog(pool).await?;
     crate::metrics::set_laya_judge_backlog(backlog.0, backlog.1);
     Ok(backlog)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// @verify=TIER.10
+    #[test]
+    fn the_excerpt_carries_the_system_prompt() {
+        let request: ChatCompletionRequest = serde_json::from_value(serde_json::json!({
+            "model": "medium",
+            "messages": [
+                {"role": "system", "content": format!("Answer in Dutch. {}", "x".repeat(9000))},
+                {"role": "user", "content": "What is the capital of France?"}
+            ]
+        }))
+        .expect("request");
+        let excerpt = request_excerpt(&request).expect("an excerpt");
+        assert!(
+            excerpt.starts_with("SYSTEM:\nAnswer in Dutch."),
+            "{excerpt}"
+        );
+        assert!(excerpt.contains("\nQUESTION:\nWhat is the capital of France?"));
+        assert!(excerpt.chars().count() <= MAX_REQUEST_EXCERPT_CHARS);
+    }
 }

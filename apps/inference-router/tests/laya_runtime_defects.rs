@@ -123,6 +123,18 @@ async fn start_laya(delay_ms: u64) -> LayaStub {
                     "choice": "no_external_or_tools",
                     "probabilities": {"no_external_or_tools": 0.9, "needs_external_or_tools": 0.1},
                     "confidence": 0.8
+                },
+                "difficulty": {
+                    "type": "choice",
+                    "choice": "easy",
+                    "probabilities": {"easy": 0.9, "hard": 0.1, "unclear": 0.0},
+                    "confidence": 0.8
+                },
+                "work_kind": {
+                    "type": "choice",
+                    "choice": "answer",
+                    "probabilities": {"answer": 0.9, "reasoning": 0.1, "external": 0.0},
+                    "confidence": 0.8
                 }
             },
             "usage": {"input_tokens": 12, "output_tokens": 0}
@@ -602,7 +614,7 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
     assert_eq!(still.version, seeded.version);
     assert_eq!(history_rows(&db.pool, tenant(), "tool_free_short").await, 1);
 
-    // (d) Low judged quality under an enabled enforce policy backs off to Off/disabled, bumps
+    // (d) Low judged quality under an enabled enforce policy backs off to Shadow/disabled, bumps
     // the version, records the backoff evidence and counts the quality-floor breach.
     let enforced_b = enforce_policy(tenant_b(), TrafficClass::ToolBearing, 1);
     store_policy(&db.pool, &enforced_b)
@@ -654,7 +666,7 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
         .expect("load backed-off policy")
         .expect("backed-off policy exists");
     assert_eq!(backed_off.version, enforced_b.version + 1);
-    assert_eq!(backed_off.mode, PolicyMode::Off);
+    assert_eq!(backed_off.mode, PolicyMode::Shadow);
     assert!(!backed_off.enabled);
     assert_eq!(backed_off.evidence["backoff"], json!(true));
     assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
@@ -911,6 +923,17 @@ async fn pinned_and_policy_routed_beat_holdout_and_judge_skips_without_token() {
         holdout_before + 1.0,
         "the unpinned, unrouted request is the holdout control arm"
     );
+
+    // A caller that names a tier gets that tier: the gate neither samples nor reroutes it.
+    for tier in ["small", "medium", "large", "extra-large", "tier-medium"] {
+        let mut named = request.clone();
+        named.model = tier.to_owned();
+        let named = evaluate_gate(&state, Some(TENANT), &named, None, false)
+            .await
+            .expect("the enforce policy evaluates");
+        assert_eq!(named.decision.reason, "pinned", "{tier}");
+        assert!(named.arm.is_none(), "{tier}");
+    }
 
     // Through the HTTP path a pinned request serves the pinned provider, records the pinned
     // gate reason, and spawns no quality sample (arm None).

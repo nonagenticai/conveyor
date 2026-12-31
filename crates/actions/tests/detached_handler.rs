@@ -293,3 +293,54 @@ async fn a_refused_detached_call_is_ledgered() {
         "a refused call is ledgered exactly once"
     );
 }
+
+/// RQ-07 — a detached handler never sees the credential a binding names, so a call that carries one
+/// is refused by name before the handler runs. The refusal claims nothing: the same idempotency
+/// key then serves the call without an alias.
+// @verify=T13.RQ07.13
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_detached_call_that_names_a_credential_is_refused_before_the_handler() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let call = |alias: Option<&str>| {
+        let mut request = request(&seeded, "alias-key");
+        request.action = "test.detached_fail".to_owned();
+        request.credential_alias = alias.map(str::to_owned);
+        conveyor_actions::invoke(
+            &pg.runtime,
+            conveyor_actions::registry(),
+            seeded.tenant,
+            request,
+        )
+    };
+
+    let error = call(Some("svc.binding"))
+        .await
+        .expect_err("the alias cannot be honoured");
+    assert_eq!(error.status, 409, "{error}");
+    assert_eq!(error.code, "tool_not_ready");
+    assert!(error.detail.contains("svc.binding"), "{error}");
+    assert_eq!(error.errors[0].field, "credential_alias");
+    assert_eq!(error.errors[0].code, "not_used_by_tool");
+
+    let (invocations, audits): (i64, i64) = sqlx::query_as(
+        "SELECT
+             (SELECT count(*) FROM action_invocation
+               WHERE tenant_id = $1 AND action = 'test.detached_fail' AND outcome = 'refused'),
+             (SELECT count(*) FROM audit_event
+               WHERE tenant_id = $1 AND action = 'test.detached_fail')",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the refused call's bookkeeping");
+    assert_eq!(
+        (invocations, audits),
+        (1, 1),
+        "the refusal is recorded once"
+    );
+
+    // The probe's own answer proves that the handler is reached without an alias.
+    let error = call(None).await.expect_err("the probe refuses");
+    assert_eq!(error.code, "probe_refused", "{error}");
+}

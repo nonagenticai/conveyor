@@ -1032,3 +1032,155 @@ async fn task_projection() {
         "a card with no task rows carries an empty list, never an invented task"
     );
 }
+
+/// @verify=DB.LAT.1 — one set-based statement inserts a version's pages and keeps the
+/// on-conflict (tenant, version, path) semantics of the previous row-per-page loop.
+#[tokio::test]
+async fn pages_of_one_version_are_written_set_based_with_on_conflict_semantics() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-pages-set").await;
+    let pages: Vec<record::record_page::NewPage> = (0..300)
+        .map(|index| record::record_page::NewPage {
+            path: format!("docs/standards/page-{index:03}.html"),
+            bytes: format!("<!doctype html><title>page {index}</title>").into_bytes(),
+        })
+        .collect();
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let inserted = record::record_page::insert_pages_tx(&mut tx, tenant, 11, &pages)
+        .await
+        .expect("set-based insert");
+    tx.commit().await.expect("commit");
+    assert_eq!(inserted, 300, "every page of the version is inserted");
+
+    let stored: i64 = sqlx::query_scalar("SELECT count(*) FROM record_page WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count");
+    assert_eq!(stored, 300);
+
+    // Re-running the same version changes no row and inserts nothing (ON CONFLICT DO NOTHING).
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let rewritten = record::record_page::insert_pages_tx(&mut tx, tenant, 11, &pages)
+        .await
+        .expect("idempotent re-run");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        rewritten, 0,
+        "an existing (tenant, version, path) row is left untouched"
+    );
+
+    // A mixed set inserts only the new path.
+    let mut next = pages.clone();
+    next.push(record::record_page::NewPage {
+        path: "docs/standards/page-new.html".to_owned(),
+        bytes: b"new".to_vec(),
+    });
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let mixed = record::record_page::insert_pages_tx(&mut tx, tenant, 11, &next)
+        .await
+        .expect("mixed insert");
+    tx.commit().await.expect("commit");
+    assert_eq!(mixed, 1, "only the new path inserts; conflicts are ignored");
+    let total: i64 = sqlx::query_scalar("SELECT count(*) FROM record_page WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count");
+    assert_eq!(total, 301);
+}
+
+/// @verify=DB.LAT.2 — pruning a snapshot version also deletes its record_page rows, while the
+/// retained newest two versions keep theirs.
+#[tokio::test]
+async fn prune_removes_pages_of_pruned_versions_and_keeps_retained() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-prune-pages").await;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::bump_tx(&mut tx, tenant).await.expect("bump");
+    for version in 1..=4_i64 {
+        record::insert_snapshot_tx(&mut tx, tenant, version, None, Utc::now(), "{}")
+            .await
+            .expect("snapshot");
+        record::record_page::insert_pages_tx(
+            &mut tx,
+            tenant,
+            version,
+            &[
+                record::record_page::NewPage {
+                    path: format!("docs/standards/v{version}.html"),
+                    bytes: format!("version {version}").into_bytes(),
+                },
+                record::record_page::NewPage {
+                    path: "docs/standards/shared.html".to_owned(),
+                    bytes: format!("shared {version}").into_bytes(),
+                },
+            ],
+        )
+        .await
+        .expect("pages");
+    }
+    // A pre-existing historical page whose snapshot was already pruned stays untouched: this
+    // unit bounds future pruning, it never bulk-deletes the existing history (#4504).
+    record::record_page::insert_pages_tx(
+        &mut tx,
+        tenant,
+        99,
+        &[record::record_page::NewPage {
+            path: "docs/standards/historical.html".to_owned(),
+            bytes: b"historical".to_vec(),
+        }],
+    )
+    .await
+    .expect("historical page");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let pruned = record::prune_snapshots_tx(&mut tx, tenant)
+        .await
+        .expect("prune");
+    tx.commit().await.expect("commit");
+    assert_eq!(pruned, 2, "v1 and v2 are outside the newest two");
+
+    let retained: Vec<i64> = sqlx::query_scalar(
+        "SELECT DISTINCT version FROM record_page WHERE tenant_id = $1 ORDER BY version",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("page versions");
+    assert_eq!(
+        retained,
+        vec![3, 4, 99],
+        "the retained versions keep pages and the pre-existing historical page is untouched"
+    );
+    let pruned_pages: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM record_page WHERE tenant_id = $1 AND version <= 2",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count");
+    assert_eq!(
+        pruned_pages, 0,
+        "pages of pruned versions are deleted with their snapshots"
+    );
+    let kept: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM record_page WHERE tenant_id = $1 AND version = 4")
+            .bind(tenant.as_uuid())
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count");
+    assert_eq!(kept, 2, "the newest version keeps all its pages");
+    let served = record::record_page::page_at_latest_snapshot(
+        &db.runtime,
+        tenant,
+        "docs/standards/shared.html",
+    )
+    .await
+    .expect("read")
+    .expect("the retained newest page is readable");
+    assert_eq!(served.version, 4);
+    assert_eq!(served.content, b"shared 4");
+}

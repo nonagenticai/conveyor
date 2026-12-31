@@ -3,10 +3,11 @@
 
 Idempotent: for each declared toolkit binding and each named capability agent the script ensures
 an enabled agent-targeted `tool_binding` pinned to the latest published toolkit version, with the
-declared effect ceiling and sealed credential alias, and ensures the agent declares `tools.call`.
-An existing binding at the latest version is kept; one whose credential alias differs is updated
-through `tool_bindings.update`; a stale version or wrong ceiling is retired and recreated. The
-result is checked against the declaration's expected tool set before the script succeeds.
+declared effect ceiling and credential alias, and ensures the agent declares `tools.call`. An alias
+of null means the binding names no credential, which only `github` and `coding` may do. An existing binding at the latest version is kept;
+one whose credential alias differs is updated, or cleared, through `tool_bindings.update`; a stale
+version or wrong ceiling is retired and recreated. Every entry is checked before the first write, so
+a mistake in the declaration changes nothing.
 
 The deployed action surface is the only transport — the operator path recorded for this estate:
 
@@ -25,7 +26,9 @@ Environment:
 
 from __future__ import annotations
 
+import contextlib
 import copy
+import io
 import json
 import os
 import subprocess
@@ -37,6 +40,11 @@ DECLARATION = ROOT / "seed" / "tenant-tool-bindings.json"
 
 # The projection's own order (`SideEffect::rank`): a tool above the binding's ceiling is skipped.
 EFFECT_RANK = {"read": 0, "write": 1, "spend": 2, "destructive": 3}
+
+# The toolkits whose binding may name no credential. The coding service serves both and reads no
+# credential of ours on its in-cluster address. If CONVEYOR_EXTERNAL_CODING_URL ever points at a
+# gateway, that gateway needs a token, and these bindings have to name one again.
+NO_CREDENTIAL_TOOLKITS = frozenset({"github", "coding"})
 
 
 def fail(message: str) -> None:
@@ -173,6 +181,8 @@ def _enabled_binding_for(invoke_fn, agent_id: str, toolkit: str) -> dict | None:
             f"agent {agent_id}: {len(matching)} enabled {toolkit} bindings; "
             "the unique key allows exactly one"
         )
+    if matching and matching[0].get("version") is None:
+        fail(f"agent {agent_id}: the {toolkit} binding carries no version; cannot change it")
     return matching[0] if matching else None
 
 
@@ -206,19 +216,27 @@ def _create_binding(
     return binding
 
 
-def apply_bindings(invoke_fn, declaration: dict, agents: dict[str, dict]) -> list[dict]:
-    """Reconcile every declared toolkit binding for its listed agents."""
+def plan_bindings(invoke_fn, declaration: dict, agents: dict[str, dict]) -> list[dict]:
+    """Check every entry of the declaration against the tenant. Reads only.
+
+    A mistake in a later entry has to stop the script before the first entry is written.
+    """
     by_version = _toolkit_tools_by_version(_list_all_tools(invoke_fn))
     latest = _latest_toolkit_versions(by_version)
-    recorded: list[dict] = []
+    planned: list[dict] = []
+    seen: set[tuple[str, str]] = set()
     for entry in declaration.get("bindings", []):
         toolkit = entry["toolkit_key"]
         ceiling = entry.get("effect_ceiling", "read")
         alias = entry.get("credential_alias")
         if ceiling not in EFFECT_RANK:
             fail(f"{toolkit}: unknown effect ceiling {ceiling!r}")
-        if not isinstance(alias, str) or not alias.strip():
-            fail(f"{toolkit}: a seeded tenant binding must name its sealed credential alias")
+        if alias is None and "credential_alias" in entry:
+            if toolkit not in NO_CREDENTIAL_TOOLKITS:
+                fail(f"{toolkit}: a seeded tenant binding must name its sealed credential alias")
+        elif not isinstance(alias, str) or not alias.strip():
+            # A missing member or an empty name is a mistake, not a decision for no credential.
+            fail(f"{toolkit}: credential_alias must be a sealed secret's name, or null for none")
         latest_version = latest.get(toolkit)
         if latest_version is None:
             fail(f"{toolkit}: the published catalogue has no tools")
@@ -243,6 +261,36 @@ def apply_bindings(invoke_fn, declaration: dict, agents: dict[str, dict]) -> lis
             agent = agents.get(key)
             if agent is None:
                 fail(f"{key}: the declaration names an agent this tenant does not have")
+            if (toolkit, key) in seen:
+                fail(f"{key}: the declaration names the {toolkit} toolkit twice")
+            seen.add((toolkit, key))
+            # Refuses a tenant state that the write pass could not reconcile.
+            _enabled_binding_for(invoke_fn, agent["id"], toolkit)
+        planned.append(
+            {
+                "toolkit": toolkit,
+                "ceiling": ceiling,
+                "alias": alias,
+                "latest_version": latest_version,
+                "resolved": resolved,
+                "agent_keys": agent_keys,
+            }
+        )
+    return planned
+
+
+def apply_bindings(invoke_fn, declaration: dict, agents: dict[str, dict]) -> list[dict]:
+    """Reconcile every declared toolkit binding for its listed agents.
+
+    Nothing is written until the whole declaration has been checked. The writes are separate calls,
+    so one that the server refuses still leaves the earlier ones; running again finishes the rest.
+    """
+    recorded: list[dict] = []
+    for entry in plan_bindings(invoke_fn, declaration, agents):
+        toolkit, ceiling, alias = entry["toolkit"], entry["ceiling"], entry["alias"]
+        latest_version, resolved = entry["latest_version"], entry["resolved"]
+        for key in entry["agent_keys"]:
+            agent = agents[key]
             agent_id = agent["id"]
             allowed = _ensure_tools_call(invoke_fn, agent, key)
             binding = _enabled_binding_for(invoke_fn, agent_id, toolkit)
@@ -257,32 +305,25 @@ def apply_bindings(invoke_fn, declaration: dict, agents: dict[str, dict]) -> lis
             ):
                 current_alias = binding.get("credential_alias") or None
                 if current_alias != alias:
-                    version = binding.get("version")
-                    if version is None:
-                        fail(
-                            f"{key}: the existing {toolkit} binding carries no version; "
-                            "cannot update its credential alias"
-                        )
+                    # The action keeps the stored alias when the member is null or absent, so
+                    # clearing one has its own flag.
+                    change = (
+                        {"clear_credential_alias": True}
+                        if alias is None
+                        else {"credential_alias": alias}
+                    )
                     invoke_fn(
                         "tool_bindings.update",
-                        {
-                            "id": binding["id"],
-                            "_version": version,
-                            "credential_alias": alias,
-                        },
+                        {"id": binding["id"], "_version": binding["version"], **change},
                     )
                     binding = _enabled_binding_for(invoke_fn, agent_id, toolkit)
-                    outcome = "alias_updated"
+                    outcome = "alias_cleared" if alias is None else "alias_updated"
                 else:
                     outcome = "unchanged"
             else:
-                version = binding.get("version")
-                if version is None:
-                    fail(
-                        f"{key}: the existing {toolkit} binding carries no version; "
-                        "cannot retire it"
-                    )
-                invoke_fn("tool_bindings.retire", {"id": binding["id"], "_version": version})
+                invoke_fn(
+                    "tool_bindings.retire", {"id": binding["id"], "_version": binding["version"]}
+                )
                 binding = _create_binding(
                     invoke_fn, key, agent_id, toolkit, ceiling, alias, latest_version
                 )
@@ -320,6 +361,10 @@ def apply_bindings(invoke_fn, declaration: dict, agents: dict[str, dict]) -> lis
 
 
 # ── self-test ──────────────────────────────────────────────────────────────────────────────
+
+
+# The actions of this script that change nothing.
+READS = frozenset({"tools.list", "capability_agents.get", "tool_bindings.list"})
 
 
 class FakeConveyor:
@@ -380,8 +425,11 @@ class FakeConveyor:
             binding = next(row for row in self.bindings if row["id"] == payload["id"])
             if payload.get("_version") != binding["version"]:
                 raise AssertionError("stale _version on tool_bindings.update")
-            if "credential_alias" in payload:
-                binding["credential_alias"] = payload["credential_alias"]
+            # The action's own rule: null or absent keeps the alias, the flag clears it.
+            if payload.get("clear_credential_alias"):
+                binding["credential_alias"] = None
+            elif payload.get("credential_alias") is not None:
+                binding["credential_alias"] = payload["credential_alias"] or None
             if "effect_ceiling" in payload:
                 binding["effect_ceiling"] = payload["effect_ceiling"]
             if "enabled" in payload:
@@ -513,6 +561,56 @@ def self_test() -> int:
     ) and not any(action in ("tool_bindings.create", "tool_bindings.update", "tool_bindings.retire") for action in fake.actions()),
           str(fake.calls))
 
+    # A declaration that names no credential clears the stored alias on the same rows.
+    unaliased = copy.deepcopy(declaration)
+    for entry in unaliased["bindings"]:
+        entry["credential_alias"] = None
+    before = {row["id"] for row in fake.bindings if row["enabled"]}
+    fake.calls.clear()
+    cleared = apply_bindings(fake, unaliased, agents)
+    check("a null alias clears the stored one in place", all(
+        row["outcome"] == "alias_cleared" and row["credential_alias"] is None for row in cleared
+    ) and {row["binding_id"] for row in cleared} == before
+      and all(row["credential_alias"] is None for row in fake.bindings if row["enabled"]),
+          str(cleared))
+    fake.calls.clear()
+    check("clearing is idempotent", all(
+        row["outcome"] == "unchanged" for row in apply_bindings(fake, unaliased, agents)
+    ) and "tool_bindings.update" not in fake.actions(), str(fake.calls))
+    fresh = FakeConveyor(tools, agents, [])
+    apply_bindings(fresh, unaliased, agents)
+    check("a fresh binding without an alias names none", all(
+        "credential_alias" not in payload
+        for action, payload in fresh.calls if action == "tool_bindings.create"
+    ) and len(fresh.bindings) == 3, str(fresh.calls))
+
+    # A missing or empty alias is a mistake, and no other toolkit may go without; neither writes.
+    for name, mutate in (
+        ("missing", lambda entry: entry.pop("credential_alias")),
+        ("empty", lambda entry: entry.update(credential_alias=" ")),
+        ("null for another toolkit", lambda entry: entry.update(
+            toolkit_key="webscraper", credential_alias=None, expected_tools=["scrape"])),
+    ):
+        unclear = copy.deepcopy(declaration)
+        mutate(unclear["bindings"][0])
+        clean = FakeConveyor(
+            tools + tools_for("webscraper", 1, {"scrape": "read"}), agents, []
+        )
+        try:
+            apply_bindings(clean, unclear, agents)
+        except SystemExit:
+            check(f"an alias that is {name} fails closed", not clean.bindings)
+        else:
+            check(f"an alias that is {name} fails closed", False)
+
+    # The committed declaration: the coding service serves both toolkits and takes no credential.
+    seeded = json.loads(DECLARATION.read_text(encoding="utf-8"))["bindings"]
+    check("the seeded github and coding bindings name no credential", {
+        entry["toolkit_key"] for entry in seeded
+    } == {"github", "coding"} and all(
+        "credential_alias" in entry and entry["credential_alias"] is None for entry in seeded
+    ), str(seeded))
+
     # Missing agent fails closed.
     bad_agents = {"backend_engineer": agents["backend_engineer"]}
     bad = FakeConveyor(tools, bad_agents, [])
@@ -535,6 +633,35 @@ def self_test() -> int:
     else:
         check("a mismatched expected tool set fails closed", False)
 
+    # A mistake in the LAST entry, or a tenant state the last agent cannot be reconciled from, stops
+    # the script before the first entry is written. The first entry alone would write three times.
+    last = declaration["bindings"][1]
+    twin = [{**stale, "id": name, "toolkit_version": 2} for name in ("twin-1", "twin-2")]
+    unversioned = [{key: value for key, value in stale.items() if key != "version"}]
+    for name, change, existing in (
+        ("ceiling", {"effect_ceiling": "all"}, []),
+        ("alias", {"credential_alias": ""}, []),
+        ("toolkit", {"toolkit_key": "nowhere"}, []),
+        ("expected tool set", {"expected_tools": ["jobs_get"]}, []),
+        ("empty tool set", {"expected_tools": []}, []),
+        ("empty agent list", {"agent_keys": []}, []),
+        ("agent", {"agent_keys": ["backend_engineer", "nobody"]}, []),
+        ("repeated agent", {"agent_keys": ["backend_engineer", "backend_engineer"]}, []),
+        ("agent with two enabled bindings", {}, twin),
+        ("binding without a version", {}, unversioned),
+    ):
+        late = {**declaration, "bindings": [declaration["bindings"][0], {**last, **change}]}
+        untouched = FakeConveyor(tools, agents, existing)
+        try:
+            apply_bindings(untouched, late, agents)
+        except SystemExit:
+            stopped = True
+        else:
+            stopped = False
+        written = [action for action in untouched.actions() if action not in READS]
+        check(f"a mistake in the last entry leaves nothing written ({name})",
+              stopped and not written, str(written))
+
     if failures:
         print(f"FAILED: {failures} self-test case(s)")
         return 1
@@ -544,7 +671,9 @@ def self_test() -> int:
 
 def main(argv: list[str]) -> int:
     if "--self-test" in argv:
-        return self_test()
+        # Most cases expect a refusal; its message would read as a failure in a CI log.
+        with contextlib.redirect_stderr(io.StringIO()):
+            return self_test()
     declaration = json.loads(DECLARATION.read_text(encoding="utf-8"))
     tenant = os.environ.get("TENANT", declaration.get("tenant", "nonagentic"))
     actor = os.environ.get("ACTOR_ID", "").strip()

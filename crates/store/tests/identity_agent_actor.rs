@@ -1,7 +1,7 @@
 //! W1: `store::identity::agent_actor` requires an active capability agent as well as an active
 //! principal.
 //!
-//! Parity with `store::meetings::agent_owns_participant_tx` (session-6 fix `917c4a8d4f`): the
+//! Parity with `store::meetings::holds_participant_tx` (session-6 fix `917c4a8d4f`): the
 //! attribution lookup must not resolve the principal of a retired or draft agent. It returns
 //! `None` for an inactive `capability_agent`, for an inactive `app_user` principal, and for an
 //! agent that does not exist, so the caller falls back to the tenant actor.

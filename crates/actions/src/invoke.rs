@@ -216,7 +216,9 @@ pub struct InvokeRequest {
     /// The broker sets this from `tool_binding.credential_alias`; **no transport may** — an
     /// HTTP or MCP caller cannot name a secret the tenant's grant did not bind. When present,
     /// `invoke_external` opens THIS sealed tenant secret and sends it as the bearer instead
-    /// of the destination action's own compiled-in `auth` name.
+    /// of the destination action's own compiled-in `auth` name, or refuses the call by name; it
+    /// never tries another secret (`bound_credential`). An action whose handler sends no such
+    /// bearer (every in-process one) is refused when this is set, never run without it.
     pub credential_alias: Option<String>,
 }
 
@@ -1112,6 +1114,20 @@ async fn tenant_service_url(pool: &PgPool, tenant: TenantId, service: &str) -> O
     }
 }
 
+/// Where a call to a service outside the endpoint catalogue goes: the tenant's own row, else the
+/// deployment's environment.
+pub(crate) async fn uncatalogued_base(
+    pool: &PgPool,
+    tenant: TenantId,
+    service: &str,
+) -> Option<String> {
+    match tenant_service_url(pool, tenant, service).await {
+        Some(url) => Some(url),
+        None if !crate::service_endpoint::service::reads_env(service) => None,
+        None => service_url(service),
+    }
+}
+
 /// The v2 registration's closed settings, with the top-level `model` and `provider` folded in as
 /// the pre-v2 settings readers expect. Returns `None` when the row itself is absent or empty so
 /// the caller can fall back to its legacy read.
@@ -1168,7 +1184,7 @@ async fn tenant_service_settings(
 
 /// The engine refusal for a strata dependency resolution failure, matching the knowledge
 /// retrieval mapping so the external `retrieval.query` path keeps the same typed errors.
-fn strata_dependency_action_error(
+pub(crate) fn strata_dependency_action_error(
     error: crate::integrations::strata_dependency::StrataDependencyError,
     action: &str,
 ) -> ActionError {
@@ -2869,6 +2885,35 @@ pub async fn invoke_with_timeout(
         sources,
     };
 
+    // RQ-07: a binding's credential is sent exactly as named or the call is refused. A handler that
+    // never sends one would ignore the alias and use another secret, so it does not run.
+    if let Some(alias) = request.credential_alias.as_deref()
+        && let crate::resolve::ResolvedHandler::Compiled(handler) = &spec.handler
+        && !crate::bound_credential::carries_alias(handler)
+    {
+        // The refusal is made before this call claims its idempotency key, so it must not release
+        // a claim that another call may hold under the same key.
+        let unclaimed = InvokeRequest {
+            idempotency_key: None,
+            ..request.clone()
+        };
+        record_failure(
+            pool,
+            ctx.action,
+            spec.version,
+            &ctx.call(),
+            &input_hash,
+            &unclaimed,
+            "refused",
+            "refused",
+            0,
+            // No call was made: there is no upstream answer to classify.
+            None,
+        )
+        .await;
+        return Err(crate::bound_credential::not_carried(ctx.action, alias));
+    }
+
     // T13 (SPEC_V2 §11.3): the tool broker is dispatched here, on the pool, because it must
     // resolve the run's binding in a read-only transaction, call the destination through the
     // declared external action, and write the `tool_call` ledger AFTER that handler transaction
@@ -4280,6 +4325,7 @@ async fn invoke_external(
     );
     let mut endpoint_record = None;
     let mut strata_dependency = None;
+    let mut strata_alias_source = None;
     let strata_target = match canonical_service.as_str() {
         "strata_rag" => Some(crate::integrations::strata_dependency::StrataService::Rag),
         "strata_ingest" => Some(crate::integrations::strata_dependency::StrataService::Ingest),
@@ -4293,24 +4339,45 @@ async fn invoke_external(
         // conveyor#3533 P3): tenant override URL or the deployment standard dependency, the
         // tenant `<service>.token` or the cached minted licence bundle token (deployment URL
         // only), and the subject actor. The token is resolved here, never opened as a generic
-        // secret candidate below.
+        // secret candidate below. A binding that names another sealed secret gets exactly that
+        // secret; the service's own `<service>.token` name means the uniform rule itself.
+        let bound_alias = request
+            .credential_alias
+            .as_deref()
+            .filter(|alias| *alias != strata_target.secret_name());
         match store::begin_scoped(pool, ctx.tenant).await {
             Ok(mut tx) => {
-                let resolved = crate::integrations::strata_dependency::resolve_strata_dependency(
-                    &mut tx,
-                    ctx.tenant,
-                    strata_target,
-                    Some(ctx.actor_id),
-                )
-                .await;
+                let resolved = match bound_alias {
+                    Some(alias) => {
+                        crate::bound_credential::strata(
+                            &mut tx,
+                            ctx.tenant,
+                            strata_target,
+                            Some(ctx.actor_id),
+                            call.name,
+                            alias,
+                        )
+                        .await
+                    }
+                    None => crate::integrations::strata_dependency::resolve_strata_dependency(
+                        &mut tx,
+                        ctx.tenant,
+                        strata_target,
+                        Some(ctx.actor_id),
+                    )
+                    .await
+                    .map(|dependency| (dependency, None))
+                    .map_err(|error| strata_dependency_action_error(error, call.name)),
+                };
                 let _ = tx.rollback().await;
                 match resolved {
-                    Ok(dependency) => {
+                    Ok((dependency, source)) => {
+                        strata_alias_source = source;
                         let base = dependency.base_url.clone();
                         strata_dependency = Some(dependency);
                         Ok(Some(base))
                     }
-                    Err(error) => Err(strata_dependency_action_error(error, call.name)),
+                    Err(error) => Err(error),
                 }
             }
             Err(error) => {
@@ -4341,17 +4408,17 @@ async fn invoke_external(
         endpoint_record = row;
         Ok(row_url)
     } else {
-        let tenant_url = tenant_service_url(pool, ctx.tenant, service).await;
-        Ok(match tenant_url {
-            Some(url) => Some(url),
-            None if !crate::service_endpoint::service::reads_env(service) => None,
-            None => service_url(service),
-        })
+        Ok(uncatalogued_base(pool, ctx.tenant, service).await)
     };
     let base = match resolved_base {
         Ok(base) => base,
         Err(error) => {
             let elapsed = started.elapsed().as_millis() as i32;
+            let outcome = if crate::bound_credential::is_refusal(&error) {
+                "refused"
+            } else {
+                "error"
+            };
             record_failure(
                 pool,
                 call.name,
@@ -4359,8 +4426,8 @@ async fn invoke_external(
                 ctx,
                 &input_hash,
                 request,
-                "error",
-                "error",
+                outcome,
+                outcome,
                 elapsed,
                 // No call was made: there is no upstream answer to classify.
                 None,
@@ -4510,33 +4577,75 @@ async fn invoke_external(
         None => call.method,
     };
 
-    // Credential precedence (M5T spec §2): the run's `credential_alias` (the broker's grant),
-    // then the tenant's sealed `<canonical>.token`, then the action's declared `auth` secret
-    // mapped to its canonical name (a legacy alias name is never read — migration 0267 drops
-    // the `inference.token` / `llm.token` / `laya.token` rows). All are opened under the
-    // caller's tenant, never compiled in and never read from the environment; the first one that
-    // exists and carries a bearer wins. A licence JSON envelope is unwrapped by
-    // `bearer_from_secret`, so only the token goes on the wire. A missing required `auth` is a
-    // typed 503 (the caller treats an unreachable/unconfigured destination as an outage, never
-    // as a decision).
+    // Credential selection (M5T spec §2). A binding's `credential_alias` is a grant of ONE sealed
+    // secret: the call carries exactly that one, or is refused by name before anything is sent
+    // (RQ-07). Only a call without an alias resolves the tenant's sealed `<canonical>.token`, then
+    // the action's declared `auth` secret mapped to its canonical name (a legacy alias name is
+    // never read — migration 0267 drops the `inference.token` / `llm.token` / `laya.token` rows).
+    // All are opened under the caller's tenant, never compiled in and never read from the
+    // environment. A licence JSON envelope is unwrapped, so only the token goes on the wire. A
+    // missing required `auth` is a typed 503 (the caller treats an unreachable/unconfigured
+    // destination as an outage, never as a decision).
     let mut bearer: Option<String> = None;
-    // The envelope provenance of the credential the ALIAS resolved to (conveyor#2359 P8). Only a
-    // `licences`-sourced alias is ever re-mint eligible; a fallback to another secret must not
-    // lend its provenance to the alias.
+    // The envelope provenance of the alias's credential (conveyor#2359 P8): only a
+    // `licences`-sourced alias is ever re-mint eligible.
     let mut alias_source: Option<String> = None;
-    // Whether the requested alias is the candidate that actually supplied the bearer. A refusal
-    // of a fallback credential must not be counted against the alias the caller asked for.
+    // Whether the sealed secret the alias names supplied the bearer. Only the strata services' own
+    // `<service>.token` alias can be served by the deployment's minted token instead; a refusal of
+    // that token must not be counted against the alias.
     let mut alias_supplied = false;
     if let Some(dependency) = &strata_dependency {
         bearer = Some(dependency.token.clone());
+        alias_source = strata_alias_source;
+        alias_supplied = request.credential_alias.is_some()
+            && dependency.token_origin
+                != crate::integrations::strata_dependency::TokenOrigin::MintedBundleToken;
+    } else if let Some(alias) = request.credential_alias.as_deref() {
+        let mut tx = store::begin_scoped(pool, ctx.tenant)
+            .await
+            .map_err(|_| ActionError::internal())?;
+        let opened = crate::bound_credential::open(
+            &mut tx,
+            ctx.tenant,
+            call.name,
+            alias,
+            crate::service_endpoint::service::is_deployment_standard_destination(
+                &canonical_service,
+                &base,
+            ),
+        )
+        .await;
+        let _ = tx.rollback().await;
+        match opened {
+            Ok(credential) => {
+                bearer = Some(credential.token);
+                alias_source = credential.source;
+                alias_supplied = true;
+            }
+            Err(error) => {
+                let elapsed = started.elapsed().as_millis() as i32;
+                record_failure(
+                    pool,
+                    call.name,
+                    call.version,
+                    ctx,
+                    &input_hash,
+                    request,
+                    "refused",
+                    "refused",
+                    elapsed,
+                    // No call was made, so there is no refusal to classify.
+                    None,
+                )
+                .await;
+                settle_claim(&claim_settled);
+                return Err(error);
+            }
+        }
     } else {
         let canonical_auth = auth.map(crate::service_endpoint::service::canonical_secret_name);
         let tenant_secret = crate::service_endpoint::service::credential_name(&canonical_service);
-        let mut candidates: Vec<&str> = Vec::new();
-        if let Some(alias) = request.credential_alias.as_deref() {
-            candidates.push(alias);
-        }
-        candidates.push(&tenant_secret);
+        let mut candidates: Vec<&str> = vec![&tenant_secret];
         if let Some(name) = canonical_auth.as_deref()
             && !candidates.contains(&name)
         {
@@ -4567,10 +4676,6 @@ async fn invoke_external(
                                 "refusing a minted licence envelope for a tenant-chosen destination"
                             );
                             continue;
-                        }
-                        alias_supplied = Some(name) == request.credential_alias.as_deref();
-                        if alias_supplied {
-                            alias_source = source;
                         }
                         bearer = Some(token);
                         break;
@@ -5190,10 +5295,10 @@ async fn invoke_external(
             "the upstream refused the engine's credential"
         );
         // Only a 401/403 refusal of a binding-supplied alias is counted (conveyor#2359 P8): the
-        // second refusal inside the window quarantines the alias. A refusal of a FALLBACK bearer
-        // (the alias was absent, so `<service>.token` or the declared secret supplied it) says
-        // nothing about the alias and must not quarantine it. The envelope's provenance is
-        // recorded with the refusal; only a `licences`-sourced alias becomes re-mint eligible.
+        // second refusal inside the window quarantines the alias. A refusal of the deployment's
+        // minted strata token says nothing about the alias and must not quarantine it. The
+        // envelope's provenance is recorded with the refusal; only a `licences`-sourced alias
+        // becomes re-mint eligible.
         if matches!(status.as_u16(), 401 | 403)
             && alias_supplied
             && let Some(alias) = request.credential_alias.as_deref()
@@ -5337,7 +5442,8 @@ async fn invoke_external(
     // A successful call after the window clears the alias's refusals: the credential works again
     // (re-sealed, rotated, or the destination recovered). Best effort — the call already
     // succeeded, so a reset failure is logged, never turned into an action failure.
-    if let Some(alias) = request.credential_alias.as_deref()
+    if alias_supplied
+        && let Some(alias) = request.credential_alias.as_deref()
         && let Err(error) = store::credential_health::record_success(pool, ctx.tenant, alias).await
     {
         tracing::warn!(%error, action = call.name, alias, "reset the credential refusal count");

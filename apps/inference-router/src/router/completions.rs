@@ -127,7 +127,7 @@ pub async fn create_chat_completion(
     // translated, not axum's extractor body: FastAPI answers an invalid body with a 422 JSON
     // document (`detail[0] = {type, loc, msg, input}`), while axum's rejection is a text/plain
     // 400. The captured `completion_validation` golden is the former.
-    let request: ChatCompletionRequest =
+    let mut request: ChatCompletionRequest =
         match axum::Json::<ChatCompletionRequest>::from_bytes(&body) {
             Ok(axum::Json(request)) => request,
             Err(rejection) => return validation_refusal(&body, &rejection).into_response(),
@@ -136,7 +136,19 @@ pub async fn create_chat_completion(
     // provider or the ledger.
     // Whose request this is: the caller's own tenant, or one a vouched allow-listed subject
     // named. Resolved once, before any policy, budget or ledger decision, so all three agree.
-    let (identity, effective) = match state.caller_for_model(&headers, &request.model).await {
+    let caller = match state.caller(&headers).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal.into_response(),
+    };
+    // Another vendor's model name becomes the tier it means before anything reads the model, so
+    // routing, the entitlement gate, the policy and the ledger all see the same name.
+    if let Some(tier) = requested_tier(&state, &caller, &request.model).await {
+        request.model = tier.to_owned();
+    }
+    let (identity, effective) = match state
+        .prove_for_model(&headers, caller, &request.model)
+        .await
+    {
         Ok(caller) => caller,
         Err(refusal) => return refusal.into_response(),
     };
@@ -200,24 +212,23 @@ pub async fn create_chat_completion(
         return refusal.into_response();
     }
     // The pre-spend gate is at ADMISSION: every path that can spend money passes through here
-    // first, including the failover attempts and the (future) canary forward.
+    // first, including the failover attempts and the (future) canary forward. Paid tiers reserve
+    // from the licence's paid-only add-on scope; local tiers keep the shared budget.
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
-    let gate = state
-        .deps()
-        .budget
-        .reserve(tenant, estimate_tokens(&request))
-        .await;
-    if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
-        crate::metrics::record_unrouted("budget");
-        crate::metrics::record_router_pre_dispatch(
-            "buffered",
-            "budget_refused",
-            pre_dispatch_started.elapsed(),
-        );
-        let refusal = budget_refusal(&gate);
-        refusal.log(&request.model, effective.tenant_id.as_deref(), None);
-        return refusal.into_response();
-    }
+    let gate = match admit_budget(&state, &identity, tenant, &request).await {
+        Ok(gate) => gate,
+        Err(gate) => {
+            crate::metrics::record_unrouted("budget");
+            crate::metrics::record_router_pre_dispatch(
+                "buffered",
+                "budget_refused",
+                pre_dispatch_started.elapsed(),
+            );
+            let refusal = budget_refusal(&gate);
+            refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+            return refusal.into_response();
+        }
+    };
     crate::metrics::record_router_pre_dispatch(
         "buffered",
         "admitted",
@@ -365,6 +376,51 @@ pub(crate) fn estimate_tokens(request: &ChatCompletionRequest) -> i64 {
     (chars / 4).max(1)
 }
 
+/// The pre-spend admission for one request.
+///
+/// A paid tier (`large`, `extra-large`) reserves from the licence's own active paid-only add-on
+/// scope, carrying the scope, cap and remaining the licence introspection reported. A paid call
+/// with an absent or inactive paid add-on is refused with the same budget refusal billing's own
+/// `no_active_budget` verdict produces, never served. Local tiers (`small`, `medium`) keep the
+/// shared budget and never reserve from — or get rate limited by — the paid add-on.
+async fn admit_budget(
+    state: &AppState,
+    identity: &CallerIdentity,
+    tenant: &str,
+    request: &ChatCompletionRequest,
+) -> Result<crate::billing::GateDecision, crate::billing::GateDecision> {
+    let estimated = estimate_tokens(request);
+    if crate::tiers::PaidTier::from_model(&request.model).is_some() {
+        let Some(addon) = identity.active_paid_addon() else {
+            return Err(crate::billing::GateDecision {
+                reason: crate::billing::GateReason::NoActiveBudget,
+                reservation_id: None,
+                remaining_tokens: Some(0),
+                cap_tokens: None,
+            });
+        };
+        let scope = crate::billing::PaidScope {
+            scope: addon.scope.as_str(),
+            cap_tokens: addon.cap_tokens,
+            remaining_tokens: addon.remaining_tokens,
+        };
+        let gate = state
+            .deps()
+            .budget
+            .reserve_paid(tenant, estimated, scope)
+            .await;
+        if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
+            return Err(gate);
+        }
+        return Ok(gate);
+    }
+    let gate = state.deps().budget.reserve(tenant, estimated).await;
+    if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
+        return Err(gate);
+    }
+    Ok(gate)
+}
+
 /// The measured 429 body: FastAPI wraps the detail, and the detail carries the numbers so the
 /// caller can see how far over its cap it is rather than having to ask an operator.
 fn budget_refusal(decision: &crate::billing::GateDecision) -> Refusal {
@@ -384,6 +440,31 @@ fn budget_refusal(decision: &crate::billing::GateDecision) -> Refusal {
         }),
         headers: vec![("X-IR-Error-Classification", "budget_exceeded".to_owned())],
     }
+}
+
+/// The tier a vendor model name means for this caller, or `None` to leave the name alone.
+///
+/// A tenant whose own policy names that very model bought it with its own credential: rewriting it
+/// would send the tenant to the platform's provider instead.
+async fn requested_tier(
+    state: &AppState,
+    (identity, effective): &(CallerIdentity, EffectiveTenant),
+    model: &str,
+) -> Option<&'static str> {
+    let tier = crate::tiers::canonical(model, &state.router().catalog())?;
+    if state.config().policy_mode == PolicyMode::On
+        && let Some(tenant) = effective.tenant_id.as_deref()
+        && !auth::has_commercial_access(
+            &state.config().commercial_platform_tenant_ids,
+            identity,
+            Some(tenant),
+        )
+        && let Some(active) = state.deps().policy.get_active(tenant).await
+        && active.names_model(model)
+    {
+        return None;
+    }
+    Some(tier)
 }
 
 /// The tenant's active policy, if one applies to this request.
@@ -727,8 +808,12 @@ fn stream_outcome(status: &'static str, capture: &StreamCapture) -> &'static str
 /// the fixed 8 decimals the cost event carries (`metering.py:411-429`). A provider the catalog
 /// does not know prices at zero, and negative token counts never price negative — the reference's
 /// `max(0.0, …)` clamp.
+///
+/// `cached_tokens` is the part of `input_tokens` the provider served from its prompt cache, priced
+/// at the entry's cached rate when it declares one.
 fn cost_usd(
     input_tokens: i64,
+    cached_tokens: i64,
     output_tokens: i64,
     entry: Option<&crate::catalog::ProviderEntry>,
 ) -> String {
@@ -737,7 +822,13 @@ fn cost_usd(
     };
     let input_tokens = input_tokens.max(0) as f64;
     let output_tokens = output_tokens.max(0) as f64;
-    let usd = (input_tokens * entry.cost_input_per_1m + output_tokens * entry.cost_output_per_1m)
+    let cached_tokens = (cached_tokens.max(0) as f64).min(input_tokens);
+    let cached_price = entry
+        .cost_cached_input_per_1m
+        .unwrap_or(entry.cost_input_per_1m);
+    let usd = ((input_tokens - cached_tokens) * entry.cost_input_per_1m
+        + cached_tokens * cached_price
+        + output_tokens * entry.cost_output_per_1m)
         / 1_000_000.0;
     format!("{:.8}", usd.max(0.0))
 }
@@ -770,7 +861,12 @@ fn cost_event(
         output_tokens,
         cache_creation_input_tokens: usage.map_or(0, |usage| usage.cache_creation_input_tokens),
         cache_read_input_tokens: usage.map_or(0, |usage| usage.cache_read_input_tokens),
-        cost_usd: cost_usd(input_tokens, output_tokens, catalog_entry),
+        cost_usd: cost_usd(
+            input_tokens,
+            usage.map_or(0, |usage| usage.cache_read_input_tokens),
+            output_tokens,
+            catalog_entry,
+        ),
         latency_ms: attempt.latency.as_millis() as i64,
         schema_id: Some("default".to_owned()),
         fallback_used,
@@ -1207,22 +1303,20 @@ async fn stream_completion(
         return refusal.into_response();
     }
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
-    let gate = state
-        .deps()
-        .budget
-        .reserve(tenant, estimate_tokens(&request))
-        .await;
-    if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
-        crate::metrics::record_unrouted("budget");
-        crate::metrics::record_router_pre_dispatch(
-            "stream",
-            "budget_refused",
-            pre_dispatch_started.elapsed(),
-        );
-        let refusal = budget_refusal(&gate);
-        refusal.log(&request.model, effective.tenant_id.as_deref(), None);
-        return refusal.into_response();
-    }
+    let gate = match admit_budget(&state, &identity, tenant, &request).await {
+        Ok(gate) => gate,
+        Err(gate) => {
+            crate::metrics::record_unrouted("budget");
+            crate::metrics::record_router_pre_dispatch(
+                "stream",
+                "budget_refused",
+                pre_dispatch_started.elapsed(),
+            );
+            let refusal = budget_refusal(&gate);
+            refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+            return refusal.into_response();
+        }
+    };
     crate::metrics::record_router_pre_dispatch(
         "stream",
         "admitted",
@@ -1734,12 +1828,23 @@ impl Stream for RelayStream {
         match polled {
             Poll::Pending => Poll::Pending,
             Poll::Ready(Some(Ok(chunk))) => Poll::Ready(Some(Ok(this.emit(chunk)))),
-            Poll::Ready(Some(Err(_))) => {
-                // The reference lets the provider error end the iterator; the capture records
-                // the hash of what did arrive and the row says `upstream_error`.
+            Poll::Ready(Some(Err(error))) => {
+                // The capture records the hash of what did arrive and the row says
+                // `upstream_error`. The caller is told too: without a frame, half an answer looks
+                // like a whole one. No `[DONE]` follows, because the answer is not complete.
+                // The provider's own words stay out: an error body can echo the token it refused.
+                tracing::warn!(
+                    classification = error.classification(),
+                    "stream failed midway"
+                );
                 this.capture.mark_broken();
+                this.sent_done = true;
                 this.finalise(STREAM_UPSTREAM_ERROR);
-                Poll::Ready(None)
+                Poll::Ready(Some(Ok(stream_error_frame(&Refusal::detail(
+                    StatusCode::BAD_GATEWAY,
+                    "the provider failed before the answer was complete",
+                    error.classification(),
+                )))))
             }
             Poll::Ready(None) => {
                 // Set before the frame is yielded: reaching this line IS completion.
@@ -1793,6 +1898,11 @@ async fn finalise_stream(
                 .usage
                 .as_ref()
                 .and_then(|usage| i32::try_from(usage.prompt_tokens).ok()),
+            completion_tokens: capture
+                .usage
+                .as_ref()
+                .and_then(|usage| i32::try_from(usage.completion_tokens).ok()),
+            ttft_ms,
             status: if status == STREAM_COMPLETED {
                 "ok"
             } else {
@@ -1882,6 +1992,8 @@ async fn record_unopened_stream(
             response_sha256: None,
             response_json_valid: None,
             prompt_tokens: None,
+            completion_tokens: None,
+            ttft_ms: None,
             status: status.as_u16().to_string(),
             stream_status: None,
         },
@@ -1949,7 +2061,12 @@ fn stream_cost_event(
         output_tokens,
         cache_creation_input_tokens: usage.map_or(0, |usage| usage.cache_creation_input_tokens),
         cache_read_input_tokens: usage.map_or(0, |usage| usage.cache_read_input_tokens),
-        cost_usd: cost_usd(input_tokens, output_tokens, catalog_entry),
+        cost_usd: cost_usd(
+            input_tokens,
+            usage.map_or(0, |usage| usage.cache_read_input_tokens),
+            output_tokens,
+            catalog_entry,
+        ),
         latency_ms: attempt.latency.as_millis() as i64,
         schema_id: Some("default".to_owned()),
         fallback_used,

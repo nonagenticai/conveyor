@@ -45,6 +45,7 @@ pub mod blog_commission;
 pub mod blog_start;
 // #2377 U2: the book campaign's editions, download tokens, assets, follow-up, waitlist and coaching.
 pub mod book;
+pub(crate) mod bound_credential;
 // T13 (SPEC_V2 §11.3): the tool broker — resolve, gate, validate, dispatch and ledger one call.
 pub mod broker;
 // #1317 (GEMBA-WALK U5): the running image's own build identity.

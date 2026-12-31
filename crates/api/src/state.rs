@@ -6,7 +6,7 @@ use axum::http::HeaderMap;
 use conveyor_auth::{AuthConfig, AuthError, Session, Verifier};
 use sqlx::PgPool;
 
-use crate::config::Config;
+use crate::config::{Config, DatabaseConnection};
 use crate::metrics::Metrics;
 
 /// Everything a handler may read. Cloned per request (all members are cheap handles).
@@ -45,13 +45,16 @@ impl AppState {
     /// Build the state for a serving process. The pool connects now, so a broken database
     /// is a startup failure rather than a first-request failure.
     pub async fn connect(config: Config) -> Result<Self, AppStateError> {
-        let pool = conveyor_store::connect(&config.database_url).await?;
+        let pool =
+            conveyor_store::connect(config.database_url_for(DatabaseConnection::Runtime)?).await?;
         // `connect` first round-trips a NOTIFY between two connections taken from this URL.
         // A pooled URL opens fine and then delivers nothing, so the probe — not the connect —
         // is what refuses a misconfigured `DATABASE_LISTEN_URL` at startup.
-        let listen = conveyor_store::EventListen::connect(&config.database_listen_url)
-            .await
-            .map_err(AppStateError::Listen)?;
+        let listen = conveyor_store::EventListen::connect(
+            config.database_url_for(DatabaseConnection::Listen)?,
+        )
+        .await
+        .map_err(AppStateError::Listen)?;
         let auth = Authenticator::new(config.auth.clone())?
             .with_licences(config.licences_base_url.as_deref(), &config.app_key)?;
         let (services, warnings) = crate::services::Services::from_config(&config);
@@ -94,6 +97,9 @@ impl AppState {
 /// Startup failures while building [`AppState`].
 #[derive(Debug, thiserror::Error)]
 pub enum AppStateError {
+    /// A database URL is missing or is not this service's own.
+    #[error("config: {0}")]
+    Config(#[from] crate::config::ConfigError),
     /// The database or pooler is unreachable.
     #[error("database: {0}")]
     Database(#[from] sqlx::Error),
@@ -181,9 +187,12 @@ impl Authenticator {
 
     /// The caller's identity, keeping the SELECTED tenant when one was selected.
     ///
-    /// `/api/me` needs the memberships always and the active tenant when there is one. The ONE
-    /// case with no selection is a caller holding several memberships who names none — the
-    /// bootstrap the switcher exists for. Every other request still refuses that caller.
+    /// `/api/me` needs the memberships always and the active tenant when there is one. There are
+    /// two cases with no selection: a caller holding several memberships who names none — the
+    /// bootstrap the switcher exists for — and a human holding none at all (a platform admin
+    /// before any membership, or a principal awaiting provisioning). Both are answered with the
+    /// identity alone; tenant-scoped routes use `session` / `require_session` and keep refusing
+    /// them with 401.
     pub async fn identity_or_active(
         &self,
         pool: &PgPool,
@@ -197,6 +206,18 @@ impl Authenticator {
             Err(AuthError::ActiveTenantRequired { .. }) => {
                 let identity = self.identity_session(pool, headers).await?;
                 Ok((identity, None))
+            }
+            // A human with zero memberships has no tenant to select; `/api/me` must still be
+            // able to answer `memberships: []` so a platform admin can reach `/platform` and a
+            // non-admin sees an honest "no workspace" screen instead of a failed sign-in. Only
+            // a human principal is admitted: a machine principal without a membership stays 401.
+            Err(AuthError::NotProvisioned { count: 0 }) => {
+                let identity = self.identity_session(pool, headers).await?;
+                if identity.principal.kind == conveyor_auth::PrincipalKind::Human {
+                    Ok((identity, None))
+                } else {
+                    Err(AuthError::NotProvisioned { count: 0 })
+                }
             }
             Err(error) => Err(error),
         }

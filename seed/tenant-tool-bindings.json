@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "note": "The conveyor tenant's seeded tool_binding rows (conveyor#3178, T14/T13). Each entry names one published toolkit, the effect ceiling the binding carries, the sealed credential alias the broker resolves, and the capability agents that hold the durable, enabled agent-targeted grant. Agent targets are the self-development role agents; their job bindings arrive through the companion arming unit, so the agent grant is the durable default every run of that agent resolves. `expected_tools` is the exact tool set the ceiling resolves on the latest published version. Applied idempotently through the deployed action surface by scripts/ci/apply-tenant-tool-bindings.py; never a platform-wide token.",
+  "note": "The conveyor tenant's seeded tool_binding rows (conveyor#3178, T14/T13). Each entry names one published toolkit, the effect ceiling the binding carries, the sealed credential alias a call sends, and the capability agents that hold the durable, enabled agent-targeted grant. Agent targets are the self-development role agents; their job bindings arrive through the companion arming unit, so the agent grant is the durable default every run of that agent resolves. `expected_tools` is the exact tool set the ceiling resolves on the latest published version. Applied idempotently through the deployed action surface by scripts/ci/apply-tenant-tool-bindings.py; never a platform-wide token. `credential_alias` is null for both toolkits: the coding service serves them, reads no credential of ours on its in-cluster address and takes the tenant from the engine's tenant header; for GitHub it uses its own mounted user token first and its App otherwise. If conveyor's address for the coding service ever moves to a gateway, a token is required and these bindings must name one again.",
   "tenant": "nonagentic",
   "bindings": [
     {
       "toolkit_key": "github",
       "effect_ceiling": "write",
-      "credential_alias": "github.token",
+      "credential_alias": null,
       "agent_keys": [
         "backend_engineer"
       ],
@@ -53,7 +53,7 @@
     {
       "toolkit_key": "github",
       "effect_ceiling": "read",
-      "credential_alias": "github.token",
+      "credential_alias": null,
       "agent_keys": [
         "qa_engineer",
         "reviewer"
@@ -79,7 +79,7 @@
     {
       "toolkit_key": "coding",
       "effect_ceiling": "write",
-      "credential_alias": "licence.token",
+      "credential_alias": null,
       "agent_keys": [
         "backend_engineer",
         "qa_engineer"
@@ -119,7 +119,7 @@
     {
       "toolkit_key": "coding",
       "effect_ceiling": "read",
-      "credential_alias": "licence.token",
+      "credential_alias": null,
       "agent_keys": [
         "reviewer"
       ],
