@@ -19,7 +19,8 @@ This module is the one work-package claim instrument the local hook
 
 1. Does the branch resolve to an OPEN work-package anchor issue (`work-package` + `wp:<uuid>`
    whose UUID ends with the branch `wp8`, and the anchor carries the branch's project-key
-   label)?
+   label)? When the branch short form fits several work packages, the claim is refused with
+   their full ids, and `--wp <uuid>` says which one is meant.
 2. When the sequencing gate is in force (exactly one tranche in state `authorised` or
    `in_review`), is the work package in that tranche's accepted scope baseline with every
    `needs` prerequisite accepted? The pure rule is `issue_contract.wp_baseline_gaps`; when no
@@ -98,11 +99,21 @@ def parse_ref(ref: str) -> dict[str, Any] | None:
     return parsed
 
 
-def matching_anchors(ref: str, anchors: Any) -> list[dict[str, Any]]:
+def _in_project(issue: Any, project: str) -> bool:
+    return any(label.lower() == project.lower() for label in _labels(issue))
+
+
+def _fits(parsed: dict[str, Any], wp_id: str, wp: str | None = None) -> bool:
+    named = (wp or "").strip().lower()
+    return lineage.branch_fits(parsed, wp_id) and (not named or wp_id.lower() == named)
+
+
+def matching_anchors(ref: str, anchors: Any, wp: str | None = None) -> list[dict[str, Any]]:
     """The anchor issues (`work-package` + `wp:<uuid>`) that the id in `ref` fits.
 
     Pure over its inputs. A branch with the full id fits that package only. Should the last
-    8 characters fit several anchors, then `anchor_gaps` refuses to choose.
+    8 characters fit several anchors, then `anchor_gaps` refuses to choose unless `wp` names
+    the one meant.
     """
     parsed = parse_ref(ref)
     if parsed is None:
@@ -114,7 +125,7 @@ def matching_anchors(ref: str, anchors: Any) -> list[dict[str, Any]]:
         labels = _labels(issue)
         if WORK_PACKAGE_LABEL not in labels:
             continue
-        if not any(lineage.branch_fits(parsed, wp_id) for wp_id in _wp_ids(labels)):
+        if not any(_fits(parsed, wp_id, wp) for wp_id in _wp_ids(labels)):
             continue
         out.append(issue)
     return out
@@ -133,7 +144,7 @@ def old_form(parsed: dict[str, Any], anchors: Any) -> list[str]:
     })
 
 
-def anchor_gaps(ref: str, anchors: Any) -> list[str]:
+def anchor_gaps(ref: str, anchors: Any, wp: str | None = None) -> list[str]:
     """Why `ref` has no usable work-package anchor (empty when it resolves to an open one)."""
     parsed = parse_ref(ref)
     if parsed is None:
@@ -142,10 +153,10 @@ def anchor_gaps(ref: str, anchors: Any) -> list[str]:
         ]
     project = parsed["project_key"]
     wp8 = parsed["wp8"].lower()
-    matches = matching_anchors(ref, anchors)
+    matches = matching_anchors(ref, anchors, wp)
     if not matches:
         gap = (
-            f"no work-package anchor issue (label `{WORK_PACKAGE_LABEL}` + `wp:…{wp8}`) "
+            f"no work-package anchor issue (label `{WORK_PACKAGE_LABEL}` + `wp:{wp or '…' + wp8}`) "
             f"exists for project {project} wp8 {wp8}"
         )
         older = old_form(parsed, anchors)
@@ -161,11 +172,7 @@ def anchor_gaps(ref: str, anchors: Any) -> list[str]:
             f"#{issue.get('number')}" for issue in matches if issue.get("number") is not None
         )
         return [f"work-package anchor {numbers or wp8} is closed, not open"]
-    project_matches = [
-        issue
-        for issue in open_matches
-        if any(label.lower() == project.lower() for label in _labels(issue))
-    ]
+    project_matches = [issue for issue in open_matches if _in_project(issue, project)]
     if not project_matches:
         numbers = ", ".join(
             f"#{issue.get('number')}" for issue in open_matches if issue.get("number") is not None
@@ -174,46 +181,53 @@ def anchor_gaps(ref: str, anchors: Any) -> list[str]:
             f"work-package anchor {numbers or wp8} does not carry the project-key label "
             f"`{project}` for branch `{ref}`"
         ]
-    named = {
-        wp_id: issue.get("number")
-        for issue in project_matches
+    # A closed anchor counts too: the branch may be meant for that one, and the claim would then
+    # be judged on another work package.
+    fitting = {
+        wp_id: issue
+        for issue in matches
+        if _in_project(issue, project)
         for wp_id in _wp_ids(_labels(issue))
-        if lineage.branch_fits(parsed, wp_id)
+        if _fits(parsed, wp_id, wp)
     }
-    if len(named) > 1:
-        fits = ", ".join(f"#{number} `wp:{wp_id}`" for wp_id, number in sorted(named.items()))
+    if len(fitting) > 1:
+        listed = ", ".join(
+            f"wp:{wp_id} (#{issue.get('number')})" for wp_id, issue in sorted(fitting.items())
+        )
         return [
-            f"`{wp8}` fits {len(named)} open work packages of {project}: {fits}; name the full id in "
-            f"the branch, `wp/{project}-<uuid>-<slug>`"
+            f"`{wp8}` fits {len(fitting)} work packages of {project}: {listed}; name the one meant "
+            "by its full id (`--wp <uuid>`, or `WP_ID=<uuid>` before the git command)"
         ]
     return []
 
 
-def resolve_anchor(ref: str, anchors: Any) -> dict[str, Any] | None:
+def resolve_anchor(ref: str, anchors: Any, wp: str | None = None) -> dict[str, Any] | None:
     """The open anchor issue for `ref` (with its project-key label matching), or None."""
-    if anchor_gaps(ref, anchors):
+    if anchor_gaps(ref, anchors, wp):
         return None
     parsed = parse_ref(ref)
     assert parsed is not None
-    for issue in matching_anchors(ref, anchors):
-        if _state(issue) in ("", "OPEN") and any(
-            label.lower() == parsed["project_key"].lower() for label in _labels(issue)
-        ):
+    for issue in matching_anchors(ref, anchors, wp):
+        if _state(issue) in ("", "OPEN") and _in_project(issue, parsed["project_key"]):
             return issue
     return None
 
 
 def claim_gaps(
-    ref: str, anchors: Any, sequencing_table: Any = None
+    ref: str, anchors: Any, sequencing_table: Any = None, wp: str | None = None
 ) -> list[str]:
     """The work-package claim gaps for `ref`: anchor resolution, then sequencing when in force."""
-    gaps = anchor_gaps(ref, anchors)
+    gaps = anchor_gaps(ref, anchors, wp)
     if gaps:
         return gaps
-    anchor = resolve_anchor(ref, anchors)
+    anchor = resolve_anchor(ref, anchors, wp)
     parsed = parse_ref(ref)
     assert parsed is not None
-    labels = [f"wp:{wp_id}" for wp_id in _wp_ids(_labels(anchor)) if lineage.branch_fits(parsed, wp_id)]
+    labels = [
+        f"wp:{wp_id}"
+        for wp_id in _wp_ids(_labels(anchor))
+        if _fits(parsed, wp_id, wp)
+    ]
     if not labels:
         return [f"work-package anchor #{anchor.get('number')} carries no `wp:<uuid>` label"]
     gaps.extend(contract.wp_baseline_gaps(labels, sequencing_table))
@@ -227,15 +241,17 @@ def verdict(
     *,
     sequencing_error: str | None = None,
     at: dt.datetime | None = None,
+    wp: str | None = None,
 ) -> dict[str, Any]:
     """The `work-package-claim/v1` record for `ref` over the given anchor and sequencing inputs."""
-    gaps = claim_gaps(ref, anchors, sequencing_table)
-    anchor = resolve_anchor(ref, anchors)
+    gaps = claim_gaps(ref, anchors, sequencing_table, wp)
+    anchor = resolve_anchor(ref, anchors, wp)
     parsed = parse_ref(ref)
     wp_id = None
-    if anchor is not None:
-        wp_ids = _wp_ids(_labels(anchor))
-        wp_id = next((value for value in wp_ids if lineage.branch_fits(parsed, value)), None)
+    if anchor is not None and parsed is not None:
+        wp_id = next(
+            (value for value in _wp_ids(_labels(anchor)) if _fits(parsed, value, wp)), None
+        )
     moment = at or dt.datetime.now(dt.timezone.utc)
     record: dict[str, Any] = {
         "schema": SCHEMA,
@@ -338,6 +354,26 @@ def _self_test() -> int:
     check("project-key mismatch is refused", not wrong_project["ready"])
     not_wp = verdict("issue/4166-x", anchors)
     check("legacy issue branch is not a wp claim", not not_wp["ready"] and "not a work-package branch" in not_wp["gaps"][0])
+    shared = anchors + [
+        {
+            "number": 3862,
+            "state": "OPEN",
+            "labels": [
+                {"name": "work-package"},
+                {"name": "ARCH-BIZ"},
+                {"name": "wp:aaaaaaaa-0000-4000-8000-111100d7ae4c"},
+            ],
+        }
+    ]
+    ambiguous = verdict("wp/ARCH-BIZ-00d7ae4c-example", shared)
+    check(
+        "a short id shared by two packages is refused with both full ids",
+        not ambiguous["ready"]
+        and "wp:b9e20b7d-9223-5649-b4a8-8c8900d7ae4c (#3861)" in ambiguous["gaps"][0]
+        and "wp:aaaaaaaa-0000-4000-8000-111100d7ae4c (#3862)" in ambiguous["gaps"][0],
+    )
+    chosen = verdict("wp/ARCH-BIZ-00d7ae4c-example", shared, wp="aaaaaaaa-0000-4000-8000-111100d7ae4c")
+    check("--wp names the one meant", chosen["ready"] and chosen["anchor"] == 3862)
     return 1 if failures else 0
 
 
@@ -345,6 +381,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo", default=REPO, help="owner/name (default nonagenticai/conveyor)")
     parser.add_argument("--ref", help="the wp/<project-key>-<wp8>-<slug> branch ref")
+    parser.add_argument("--wp", help="the full work-package id, when several share the branch wp8")
     parser.add_argument("--anchors", help="an offline JSON list of anchor issues")
     parser.add_argument("--sequencing", help="the sequencing record (snapshot dir or JSON)")
     parser.add_argument("--json", action="store_true", help="emit the work-package-claim/v1 record")
@@ -368,7 +405,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"work_package_claim: anchors unreadable: {error}", file=sys.stderr)
         return 2
     table, error = load_sequencing(args.sequencing)
-    record = verdict(args.ref, anchors, table, sequencing_error=error)
+    record = verdict(args.ref, anchors, table, sequencing_error=error, wp=args.wp)
     if args.json:
         print(json.dumps(record))
     elif record["ready"]:

@@ -28,7 +28,9 @@ THE RULES
   every typed `needs` prerequisite work package must be `accepted`; zero or several active
   tranches leave the gate not in force (same rule as R2, #3788).
 - Acceptance (`work_package_acceptance/v1`) requires a merged work-package PR, its merge SHA and
-  a passing receipt for every `@verify` scenario at that merge SHA.
+  a passing receipt at that merge SHA for exactly the scenarios on the work package's card or,
+  when the card carries none, for every `@verify` scenario of the PR. `scenario_rule` in the
+  verdict says which of the two applied.
 - Project board: one GitHub Project projection per conveyor project — its work packages, delivery
   PRs, anchor and nested task issues only.
 - Forward-only: a PR created before the UTC boundary `2026-12-27T00:00:00Z` (`EFFECTIVE_SINCE`)
@@ -266,6 +268,157 @@ def programme_rows(body: str) -> dict[str, str]:
     return rows
 
 
+WP_ROW_KEYS = ("work package", "work packages", "work_package", "wp")
+# The headings of an id column. The second group counts only when the first is absent, because a
+# `Work package` column beside a `Node` column holds the title.
+ID_COLUMNS = (
+    ("node", "node id", "wbs node", "wbs node id", "work package id", "work package node id"),
+    (*WP_ROW_KEYS, "id", "uuid"),
+)
+LISTED_ID_RE = re.compile(rf"(?:[\s`*,;+&]|<br(?: ?/)?>|and\b)*(?:wp:)?({UUID_IN_RE.pattern})(?![\w-])", re.IGNORECASE)
+
+
+def _leading_ids(value: str) -> tuple[list[str], bool]:
+    """The full ids a cell starts with, and whether it holds nothing else."""
+    ids: list[str] = []
+    position = 0
+    while match := LISTED_ID_RE.match(value, position):
+        ids.append(match.group(1).lower())
+        position = match.end()
+    return ids, not value[position:].strip("`*,;. ")
+
+
+def named_work_packages(body: str) -> list[str]:
+    """The work packages a PR body names as its own, by their full ids.
+
+    Two fixed places count, each under a heading of the second level:
+
+    - `## Programme`: a `Work package` row that holds only ids, in the table directly under the
+      heading;
+    - `## Work packages`: the id column of its tables, when the section holds nothing but tables.
+      Text there, before or after, can say that the packages are not delivered, so it voids the
+      section.
+
+    An id anywhere else is a mention. The engine applies the same rule
+    (`conveyor_domain::work_package_identity`); `tests/fixtures/work_package_identity.json` is
+    checked against both.
+    """
+    return read_work_packages(body)[0]
+
+
+def unclear_work_packages(body: str) -> list[str]:
+    """The work packages a PR body lists in such a place without meeting the rule.
+
+    They are not named, but the PR may well deliver them: a voided section, a cell with more text,
+    two id columns, a longer heading or one of another level. An open PR keeps blocking them.
+    """
+    return read_work_packages(body)[1]
+
+
+def read_work_packages(body: str) -> tuple[list[str], list[str]]:
+    """The named and the unclear work packages of a PR body."""
+    ids: list[str] = []
+    unclear: list[str] = []
+    listed: list[str] = []
+    section = ""
+    # The table that counts is over, or the section is void.
+    closed = False
+    rows = 0
+    fence = ""
+    comment = False
+    # The id columns of the table being read; None before its heading row.
+    columns: list[int] | None = None
+    lines = (body or "").split("\n")
+    for index, raw in enumerate(lines):
+        line = raw.strip()
+        text = bool(line)
+        cells: list[str] | None = None
+        if comment or line.startswith("<!--") and not fence and not raw.startswith(("    ", "\t")):
+            # What follows a comment on its last line is text, never a row.
+            end = line.find("-->")
+            comment = end < 0
+            text = False
+            if not comment:
+                line, comment = _without_comments(line[end + 3 :], lines[index + 1 :])
+                text = bool(line)
+        elif fence:
+            if line.startswith(fence) and not line.strip(fence[0]):
+                fence = ""
+        elif raw.startswith(("    ", "\t")):
+            pass
+        elif line.startswith("~~~") or (line.startswith("```") and "`" not in line.lstrip("`")):
+            fence = line[: len(line) - len(line.lstrip(line[0]))]
+        else:
+            line, comment = _without_comments(line, lines[index + 1 :])
+            text = bool(line)
+            title = line.lstrip("#")
+            level = len(line) - len(title)
+            if 1 <= level <= 6 and title.startswith(" "):
+                ids.extend(listed)
+                listed = []
+                title = title.strip("# ").lower()
+                section = title.split(" (")[0]
+                closed, rows, columns = level != 2 or section != title, 0, None
+                continue
+            if len(line) >= 2 and line.startswith("|") and line.endswith("|"):
+                cells = [cell.strip() for cell in line[1:-1].replace("\\|", " ").split("|")]
+        if section == "programme":
+            if cells is None:
+                closed = closed or text or rows > 0
+                continue
+            rows += 1
+            if len(cells) == 2 and cells[0].strip("*` ").lower() in WP_ROW_KEYS:
+                found, alone = _leading_ids(cells[1])
+                (listed if alone and not closed else unclear).extend(found)
+        elif section in ("work package", "work packages"):
+            if cells is None:
+                columns = None
+                if text:
+                    closed = True
+                    unclear.extend(listed)
+                    listed = []
+            elif columns is None:
+                columns = _id_columns(cells)
+            else:
+                for column in columns:
+                    bare = cells[column] if column < len(cells) else ""
+                    bare = bare.strip("*` ").lower().removeprefix("wp:")
+                    if UUID_RE.match(bare):
+                        (listed if len(columns) == 1 and not closed else unclear).append(bare)
+    named = list(dict.fromkeys(ids + listed))
+    return named, [wp_id for wp_id in dict.fromkeys(unclear) if wp_id not in named]
+
+
+def _without_comments(line: str, later: list[str]) -> tuple[str, bool]:
+    """The line without its comments, and whether the last one continues on the next line.
+
+    `<!--` inside a code span, or never closed, is text.
+    """
+    start = line.find("<!--")
+    while start >= 0:
+        if line.count("`", 0, start) % 2:
+            start = line.find("<!--", start + 4)
+            continue
+        end = line.find("-->", start + 4)
+        if end < 0:
+            if any("-->" in row for row in later):
+                return line[:start].strip(), True
+            break
+        line = line[:start] + line[end + 3 :]
+        start = line.find("<!--", start)
+    return line.strip(), False
+
+
+def _id_columns(cells: list[str]) -> list[int]:
+    """The columns of a heading row that say they hold ids. Only a single one is clear."""
+    names = [cell.strip("*` ").lower() for cell in cells]
+    for headings in ID_COLUMNS:
+        found = [index for index, name in enumerate(names) if name in headings]
+        if found:
+            return found
+    return []
+
+
 def _row_value(rows: dict[str, str], *names: str) -> str | None:
     for name in names:
         if name.lower() in rows:
@@ -310,6 +463,7 @@ def normalize_record(record: Any) -> dict[str, Any]:
         raise ValueError("record must be a JSON object")
     msp = record.get("msp") if isinstance(record.get("msp"), dict) else {}
     programme = record.get("programme") if isinstance(record.get("programme"), dict) else {}
+    work = record.get("work") if isinstance(record.get("work"), dict) else {}
 
     def pick(key: str) -> list:
         value = record.get(key)
@@ -317,6 +471,8 @@ def normalize_record(record: Any) -> dict[str, Any]:
             value = msp.get(key)
         if value is None and key == "projects":
             value = programme.get("projects")
+        if value is None and key == "cards":
+            value = work.get("cards")
         return [row for row in value or [] if isinstance(row, dict)] if isinstance(value, list) else []
 
     return {
@@ -325,11 +481,15 @@ def normalize_record(record: Any) -> dict[str, Any]:
         "wbs_nodes": pick("wbs_nodes"),
         "project_baselines": pick("project_baselines"),
         "wbs_dependencies": pick("wbs_dependencies"),
+        "cards": pick("cards"),
     }
 
 
 def load_record_source(source: str | Path) -> dict[str, Any]:
-    """Read the record from a snapshot directory (msp.json + programme.json) or one JSON file."""
+    """Read the record from a snapshot directory or one JSON file.
+
+    The directory holds msp.json and, when present, programme.json and work.json (the cards).
+    """
     path = Path(source).expanduser()
     if path.is_dir():
         msp_path = path / "msp.json"
@@ -339,6 +499,9 @@ def load_record_source(source: str | Path) -> dict[str, Any]:
         data: dict[str, Any] = {"msp": json.loads(msp_path.read_text(encoding="utf-8"))}
         if programme_path.is_file():
             data["programme"] = json.loads(programme_path.read_text(encoding="utf-8"))
+        work_path = path / "work.json"
+        if work_path.is_file():
+            data["work"] = json.loads(work_path.read_text(encoding="utf-8"))
         return normalize_record(data)
     return normalize_record(json.loads(path.read_text(encoding="utf-8")))
 
@@ -522,15 +685,17 @@ def _extract_wp_identity(pr: dict[str, Any]) -> tuple[str | None, list[Gap]]:
     """The PR's work-package UUID from its `wp:` label and/or Programme table row."""
     gaps: list[Gap] = []
     label_ids = _wp_ids_from_labels(_labels(pr))
-    body_raw = _row_value(programme_rows(pr.get("body") or ""), "work package", "work_package", "wp")
-    body_id: str | None = None
-    if body_raw is not None:
-        body_id = _uuid_in(body_raw)
-        if body_id is None:
+    body = _string(pr.get("body"))
+    body_ids = named_work_packages(body)
+    body_id = next(iter(body_ids), None)
+    if body_id is None:
+        body_raw = _row_value(programme_rows(body), *WP_ROW_KEYS)
+        if body_raw is not None:
             gaps.append(
                 Gap(
                     "malformed_work_package",
-                    f"the Programme `Work package` row {body_raw!r} names no work-package UUID",
+                    f"the Programme `Work package` row {body_raw!r} names no work package: the "
+                    "table directly under `## Programme` holds only the full id there",
                 )
             )
     if len(label_ids) > 1:
@@ -540,7 +705,7 @@ def _extract_wp_identity(pr: dict[str, Any]) -> tuple[str | None, list[Gap]]:
                 f"the PR carries more than one wp:<uuid> label: {', '.join(label_ids)}",
             )
         )
-    if label_ids and body_id and label_ids[0] != body_id:
+    if label_ids and body_ids and label_ids[0].lower() not in body_ids:
         gaps.append(
             Gap(
                 "work_package_conflict",
@@ -1071,8 +1236,8 @@ def _wp_ids_of_pr(
 ) -> list[str]:
     """Every work-package UUID a PR names.
 
-    Sources, in order: `wp:<uuid>` labels on the PR, the Programme `Work package` row of the
-    PR body, and — when an issue index is supplied — the anchor issue each `Closes #<n>` line
+    Sources, in order: `wp:<uuid>` labels on the PR, the ids its body names
+    (`named_work_packages`), and — when an issue index is supplied — the anchor issue each `Closes #<n>` line
     names that carries a `wp:<uuid>` label (the transitional `issue/<anchor>-<slug>` lane).
     The lineage identity contract (`_extract_wp_identity`) still requires the PR's own label
     or Programme row; this best-effort set is for multiplicity and board projection only.
@@ -1082,29 +1247,14 @@ def _wp_ids_of_pr(
         value = _uuid_in(raw) or raw.strip()
         if value and value not in ids:
             ids.append(value)
-    raw_row = _row_value(
-        programme_rows(_string(pr.get("body"))), "work package", "work_package", "wp"
-    )
-    if raw_row:
-        for match in UUID_IN_RE.findall(raw_row):
-            if match not in ids:
-                ids.append(match)
+    for value in named_work_packages(_string(pr.get("body"))):
+        if value not in ids:
+            ids.append(value)
     if issue_index:
         for number in CLOSES_RE.findall(_string(pr.get("body"))):
             for value in issue_index.get(int(number), ()):
                 if value not in ids:
                     ids.append(value)
-    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
-    if branch and branch["kind"] == "wp" and not ids:
-        # The full id in the branch, or the one full id in the body that belongs to the branch. The body
-        # decides, so a branch from before 2026-12-31 with the first 8 characters counts here as well.
-        said = {value.lower() for value in UUID_IN_RE.findall(_string(pr.get("body")))}
-        found = (
-            {branch["wp_id"]} if branch["wp_id"] else {value for value in said if branch_fits(branch, value)}
-            or {value for value in said if not branch_contradicts(branch, value)}
-        )
-        if len(found) == 1:
-            ids.extend(found)
     return ids
 
 
@@ -1161,6 +1311,21 @@ def package_list(body: str | None) -> tuple[list[dict[str, Any]], list[Gap]]:
     return entries, _dedupe(gaps)
 
 
+def _branch_fits(pr: dict[str, Any], wp_id: str, project_key: str | None) -> bool:
+    """Whether the PR branch may mean wp_id (it fits, or it carries the older first-8 form).
+
+    The branch is still only a hint: a full id elsewhere on the PR decides. The project-key
+    label on the branch must match when it is known.
+    """
+    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
+    return bool(
+        branch
+        and branch["kind"] == "wp"
+        and not branch_contradicts(branch, wp_id)
+        and (not project_key or branch["project_key"].lower() == project_key.lower())
+    )
+
+
 def _pr_matches_wp(
     pr: dict[str, Any], wp_id: str, issue_index: dict[int, list[str]] | None = None
 ) -> bool:
@@ -1174,25 +1339,24 @@ def _pr_matches_wp(
     )
 
 
-def _wp_id_of_pr(
-    pr: dict[str, Any],
-    candidates: Any = (),
-    issue_index: dict[int, list[str]] | None = None,
-) -> str | None:
-    """Best-effort work-package identity of a PR for multiplicity and board projection.
+def _pr_lacks_id(
+    pr: dict[str, Any], wp_id: str, project_key: str | None = None, record: Any = None
+) -> bool:
+    """Whether the PR may deliver wp_id without saying so clearly.
 
-    When candidate work-package ids are supplied (the board projection passes every WBS
-    `work_package` id of the project) the PR names the first of them that it carries in full.
-    The PR's own identities are computed once, not per candidate.
+    Its branch fits wp_id while no full id says which work package it is, or its body lists wp_id
+    where it does not count (`unclear_work_packages`).
+
+    An id that the record does not hold says nothing, as in the engine.
     """
-    ids = _wp_ids_of_pr(pr, issue_index)
-    lowered = {identity.strip().lower() for identity in ids}
-    for candidate in sorted(str(value) for value in (candidates or ())):
-        if candidate.strip().lower() in lowered:
-            return candidate
-    if ids:
-        return ids[0]
-    return None
+    named = {identity.strip().lower() for identity in _wp_ids_of_pr(pr)}
+    target = str(wp_id).strip().lower()
+    if target not in named and target in unclear_work_packages(_string(pr.get("body"))):
+        return True
+    nodes = record.get("wbs_nodes") if isinstance(record, dict) else None
+    if nodes:
+        named &= {_string(node.get("id")).lower() for node in nodes if isinstance(node, dict)}
+    return _branch_fits(pr, wp_id, project_key) and not named
 
 
 def project_key_of_wp(wp_id: Any, record: Any) -> str | None:
@@ -1394,6 +1558,20 @@ def multiplicity_gaps(
                         "duplicate_work_package_pr",
                         f"PR #{other.get('number')} ({other.get('head_ref')}) already delivers "
                         f"work package {wp_id}; combine the two: put this work on that PR's branch",
+                    )
+                )
+            elif state != "CLOSED" and not merged and _pr_lacks_id(
+                other,
+                wp_id,
+                project_key_of_wp(wp_id, record) or resolved.get("project_key"),
+                record,
+            ):
+                gaps.append(
+                    Gap(
+                        "work_package_pr_id_missing",
+                        f"open PR #{other.get('number')} ({other.get('head_ref')}) names no work "
+                        f"package by its full id, or lists {wp_id} where it does not count, so it "
+                        "may already deliver it",
                     )
                 )
     # A project has one PR (ADR 0044, amended 2026-12-31): project/<KEY> -> its tranche. A second OPEN
@@ -1738,11 +1916,29 @@ def acceptance_gaps(
                 "re-applied",
             )
         )
+    # The engine knows a PR by its body and branch, not by its labels; so does this check.
+    target = str(wp_id).strip().lower()
+    known = {
+        node_id.lower()
+        for node_id, item in nodes.items()
+        if _string(item.get("kind")).strip().lower() == "work_package"
+    }
+
+    def names_it(row: dict[str, Any]) -> bool:
+        return target in named_work_packages(_string(row.get("body")))
+
+    def lacks_id(row: dict[str, Any]) -> bool:
+        named, unclear = read_work_packages(_string(row.get("body")))
+        return target in unclear or (
+            _branch_fits(row, target, None) and not known.intersection(named)
+        )
+
     if wp_id is not None:
         for candidate in pull_requests or []:
             if not isinstance(candidate, dict):
                 continue
-            if not _pr_matches_wp(candidate, str(wp_id)):
+            unnamed = lacks_id(candidate)
+            if not unnamed and not names_it(candidate):
                 continue
             candidate_state = _string(candidate.get("state")).upper()
             candidate_merged = (
@@ -1753,6 +1949,15 @@ def acceptance_gaps(
             # Only an OPEN sibling blocks acceptance; a closed-unmerged PR is abandoned.
             # A missing state is treated as open (fail-closed).
             if candidate_merged or candidate_state == "CLOSED":
+                continue
+            if unnamed:
+                gaps.append(
+                    Gap(
+                        "acceptance_open_pr_id_missing",
+                        f"open PR #{candidate.get('number')} names no work package by its full "
+                        f"id, or lists {wp_id} where it does not count, so it may deliver it",
+                    )
+                )
                 continue
             gaps.append(
                 Gap(
@@ -1827,12 +2032,22 @@ def acceptance_gaps(
                     f"{actual_merge}",
                 )
             )
-        pr_wp = _wp_id_of_pr(pr)
-        if wp_id is not None and not _pr_matches_wp(pr, str(wp_id)):
+        if wp_id is not None and lacks_id(pr):
+            gaps.append(
+                Gap(
+                    "acceptance_pr_id_missing",
+                    f"PR #{pr_number} does not name {wp_id} clearly: only its branch fits, or the "
+                    "id stands beside other text. It counts alone in the `Work package` row "
+                    "directly under `## Programme`, or in a `## Work packages` section that "
+                    "holds nothing but tables",
+                )
+            )
+        elif wp_id is not None and not names_it(pr):
+            named = ", ".join(named_work_packages(_string(pr.get("body")))) or "none"
             gaps.append(
                 Gap(
                     "acceptance_pr_wrong_wp",
-                    f"PR #{pr_number} delivers work package {pr_wp or 'none'}, not {wp_id}",
+                    f"PR #{pr_number} delivers work package {named}, not {wp_id}",
                 )
             )
         scenario_ids = [
@@ -1848,9 +2063,66 @@ def acceptance_gaps(
     scenario_receipts: Any = receipts
     if scenario_receipts is None:
         scenario_receipts = evidence.get("scenarios") or evidence.get("receipts") or {}
+    rule, own = acceptance_scenario_rule(record, node)
+    if rule == "unreadable":
+        gaps.append(
+            Gap(
+                "acceptance_card_unreadable",
+                f"the scenarios on the card of work package {wp_id} cannot be read from this "
+                "record; use one that holds the cards (work.json)",
+            )
+        )
+    elif rule == "card" and scenario_ids:
+        for verify_id in own:
+            if verify_id not in scenario_ids:
+                gaps.append(
+                    Gap(
+                        "acceptance_scenario_not_in_pr",
+                        f"PR #{pr_number} does not carry scenario `{verify_id}` of work package "
+                        f"{wp_id}",
+                    )
+                )
+        for verify_id in _normalise_receipts(scenario_receipts):
+            if verify_id not in own:
+                gaps.append(
+                    Gap(
+                        "acceptance_scenario_not_own",
+                        f"scenario `{verify_id}` is not on the card of work package {wp_id}",
+                    )
+                )
+        scenario_ids = own
     if scenario_ids:
         gaps.extend(receipt_gaps(scenario_ids, scenario_receipts, [merge_sha] if merge_sha else []))
     return _dedupe(gaps)
+
+
+def acceptance_scenario_rule(
+    record: dict[str, Any], node: dict[str, Any] | None
+) -> tuple[str, list[str]]:
+    """Which scenarios an acceptance needs receipts for, and the card's own ones.
+
+    `card`: the work package's card carries scenarios; exactly those count. `pull_request`: it
+    carries none, or there is no card; every scenario of the PR counts. `unreadable`: the record
+    does not say, because it lacks the card or marks its scenarios as unreadable. That never
+    passes for "none".
+    """
+    if node is None or "card_id" not in node:
+        return "unreadable", []
+    if node["card_id"] is None:
+        return "pull_request", []
+    card = next((row for row in record["cards"] if row.get("id") == node["card_id"]), None)
+    if card is None or card.get("spec_unreadable"):
+        return "unreadable", []
+    spec = card.get("spec")
+    if spec is None:
+        return "pull_request", []
+    scenarios = spec.get("scenarios") if isinstance(spec, dict) else None
+    if not isinstance(scenarios, list):
+        return "unreadable", []
+    own = [_string(row.get("verify")).strip() if isinstance(row, dict) else "" for row in scenarios]
+    if not all(own):
+        return "unreadable", []
+    return ("card", list(dict.fromkeys(own))) if own else ("pull_request", [])
 
 
 def acceptance_verdict(
@@ -1860,9 +2132,14 @@ def acceptance_verdict(
     receipts: Any = None,
 ) -> dict[str, Any]:
     gaps = acceptance_gaps(record, acceptance, pull_requests, receipts)
+    acc = acceptance if isinstance(acceptance, dict) else {}
+    wp_id = acc.get("work_package_id") or acc.get("wp_id") or acc.get("id")
+    record = normalize_record(record)
+    node = _nodes_by_id(record).get(str(wp_id))
     return {
         "schema": ACCEPTANCE_SCHEMA,
         "ready": not gaps,
+        "scenario_rule": acceptance_scenario_rule(record, node)[0],
         "gaps": _gap_dicts(gaps),
         "gap_codes": sorted({gap.code for gap in gaps}),
     }
@@ -2006,13 +2283,21 @@ def project_board(
         if not isinstance(pr, dict):
             continue
         # A PR names its work package(s) through its `wp:` labels, its Programme `Work package`
-        # row, its branch wp8 and — through the issue index — its closing anchor. One PR may
+        # row and — through the issue index — its closing anchor. One PR may
         # name more than one work package (the owner's one-PR direction for a whole project):
         # every work package it names takes it as its delivery PR, so the board never shows a
-        # delivered work package as having no PR.
-        for wp_id in sorted(wp_ids):
-            if not _pr_matches_wp(pr, wp_id, issue_index=issue_wp_index):
-                continue
+        # delivered work package as having no PR. A PR that names none is shown on the one work
+        # package of this project its branch wp8 fits; when several share that wp8, on none.
+        delivered = [wp_id for wp_id in wp_ids if _pr_matches_wp(pr, wp_id, issue_wp_index)]
+        branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
+        if (
+            branch
+            and branch.get("project_key") == key
+            and not _wp_ids_of_pr(pr, issue_wp_index)
+        ):
+            fitting = [wp_id for wp_id in wp_ids if _pr_lacks_id(pr, wp_id, key)]
+            delivered = fitting if len(fitting) == 1 else []
+        for wp_id in sorted(delivered):
             current = best_pr.get(wp_id)
             if current is None or rank(pr) > rank(current):
                 best_pr[wp_id] = pr
