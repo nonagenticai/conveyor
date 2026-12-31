@@ -721,8 +721,34 @@ async fn approvals_request(
             "a gate opened for an action must carry that action's name as its gate",
         ));
     }
-    let target =
-        resolve_request_target(input.action.as_deref(), input.input.as_ref(), input.target)?;
+    // A change of who decides carries its own terms: the server writes what the approver reads
+    // and what the change is compared with, and the requester's text only follows it.
+    let policy_change = match (input.action.as_deref(), input.input.as_ref()) {
+        (Some("approval_policies.set"), Some(change)) => {
+            super::policies::requested_change_tx(&mut *tx, &ctx, change).await?
+        }
+        _ => None,
+    };
+    let (target, description) = match &policy_change {
+        Some(change) => {
+            if input.target.is_some_and(|target| target != change.action) {
+                return Err(invalid(
+                    "target",
+                    "invalid_value",
+                    "the target of a policy change is the action the policy governs",
+                ));
+            }
+            let mut description = change.description.clone();
+            if let Some(note) = &input.description {
+                description.push_str(&format!(" Note by the requester: {note:?}."));
+            }
+            (Some(change.action.clone()), Some(description))
+        }
+        None => (
+            resolve_request_target(input.action.as_deref(), input.input.as_ref(), input.target)?,
+            input.description,
+        ),
+    };
 
     // A gate with no parent is legitimate in exactly one shape: it *is* the approval for a named
     // destructive action, and its `meta.target` says what that call will mutate. That string is
@@ -748,7 +774,7 @@ async fn approvals_request(
 
     let mut meta = serde_json::Map::new();
     for (key, value) in [
-        ("description", input.description),
+        ("description", description),
         ("proposed_answer", input.proposed_answer),
         ("target", target),
         ("change_id", input.change_id.map(|id| id.to_string())),
@@ -756,6 +782,13 @@ async fn approvals_request(
         if let Some(value) = value {
             meta.insert(key.to_owned(), Value::String(value));
         }
+    }
+    if let Some(change) = &policy_change {
+        meta.insert(
+            "content_hash".to_owned(),
+            Value::String(change.content_hash.clone()),
+        );
+        meta.insert("policy_change".to_owned(), change.terms.clone());
     }
     if let Some(allowed) = input.allowed_decisions {
         // #2181 P3: the panel may only be offered decisions the server accepts. The vocabulary
@@ -792,7 +825,12 @@ async fn approvals_request(
     if input.requires_answer == Some(true) {
         meta.insert("requires_answer".to_owned(), Value::Bool(true));
     }
-    if let Some(proposed) = input.proposed_input {
+    // What a policy change proposes is its input, never another text by the requester.
+    let proposed_input = match &policy_change {
+        Some(_) => input.input,
+        None => input.proposed_input,
+    };
+    if let Some(proposed) = proposed_input {
         meta.insert("proposed_input".to_owned(), proposed);
     }
     // #744: a gate that accepts a `lean_proof` names the specification the certificate must

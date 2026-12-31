@@ -50,7 +50,7 @@ V2_COVERAGE_REL = "docs/evidence/v2-coverage.json"
 ADM_JSON_REL = "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json"
 ADM_DOC_REL = "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
 EXPECTED_LIVE_PENDING = {
-    "ADM-B-GAP-02", "ADM-B-GAP-04", "ADM-C-GAP-07", "ADM-F-GAP-03", "ADM-F-GAP-04",
+    "ADM-B-GAP-02", "ADM-C-GAP-07", "ADM-F-GAP-03", "ADM-F-GAP-04",
     "ADM-G-GAP-05", "ADM-G-GAP-06", "ADM-G-GAP-07", "ADM-H-GAP-01", "ADM-H-GAP-02",
     "ADM-P-GAP-06",
 }
@@ -249,7 +249,7 @@ def validate_doc(text, dims, baseline, stage, ids):
 
 
 def validate_gap_register(payload, adm_doc, maturity_text):
-    """Pin the ADM gap register totals and the 11 live-pending ids against the JSON and docs."""
+    """Pin the ADM gap register totals and the 10 live-pending ids against the JSON and docs."""
     errors = []
     if not isinstance(payload, dict) or not payload:
         return ["ADM-PHASE-ARTEFACTS.json payload is missing or empty"]
@@ -270,16 +270,16 @@ def validate_gap_register(payload, adm_doc, maturity_text):
         gid = str(gap.get("id", ""))
         text = str(gap.get("text", ""))
         if ("closed 2026-12-22" in text or "closed-locally 2026-12-23" in text
-                or "closed 2026-12-25" in text):
+                or "closed 2026-12-25" in text or "closed 2026-12-29" in text):
             closed.add(gid)
         elif "live-pending" in text.lower():
             live.add(gid)
         else:
-            errors.append(f"ADM gap {gid} is neither closed 2026-12-22/2026-12-23/2026-12-25 nor live-pending")
-    if len(closed) != 42:
-        errors.append(f"ADM gap register closed count is {len(closed)}, expected 42")
-    if len(live) != 11:
-        errors.append(f"ADM gap register live-pending count is {len(live)}, expected 11")
+            errors.append(f"ADM gap {gid} is neither closed 2026-12-22/2026-12-23/2026-12-25/2026-12-29 nor live-pending")
+    if len(closed) != 43:
+        errors.append(f"ADM gap register closed count is {len(closed)}, expected 43")
+    if len(live) != 10:
+        errors.append(f"ADM gap register live-pending count is {len(live)}, expected 10")
     if live != EXPECTED_LIVE_PENDING:
         errors.append(
             f"ADM gap live-pending ids differ: missing={sorted(EXPECTED_LIVE_PENDING - live)} "
@@ -290,8 +290,8 @@ def validate_gap_register(payload, adm_doc, maturity_text):
             errors.append(f"ADM-PHASES.md does not name live-pending gap {gid}")
         if gid not in maturity_text:
             errors.append(f"maturity-reassessment-2026-12-22.md does not name live-pending gap {gid}")
-    for needle in ("Gap register (53 rows)", "Closure state (53 rows)", "42 closed",
-                   "11 open — live-pending"):
+    for needle in ("Gap register (53 rows)", "Closure state (53 rows)", "43 closed",
+                   "10 open — live-pending"):
         if needle not in adm_doc:
             errors.append(f"ADM-PHASES.md lacks the gap-register statement {needle!r}")
     # The maturity reassessment document is dated 2026-12-22 and keeps that snapshot's own

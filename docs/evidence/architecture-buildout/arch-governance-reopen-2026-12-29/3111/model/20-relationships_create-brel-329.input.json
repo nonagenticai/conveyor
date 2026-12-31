@@ -1,0 +1,9 @@
+{
+ "kind": "serving",
+ "meta": {
+  "authoring_key": "brel-329"
+ },
+ "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+ "source_id": "01a2c1ce-6697-7787-8297-327162807e39",
+ "target_id": "01a2c1ce-4c20-7c84-8368-aae369bcc87e"
+}

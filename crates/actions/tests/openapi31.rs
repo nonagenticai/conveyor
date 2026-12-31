@@ -6,6 +6,15 @@
 //!
 //! @verify=t15-wp0.2
 //! Scenario: a 3.1 document the import cannot carry whole is refused and leaves no draft
+//!
+//! @verify=OAPAR.7
+//! Scenario: what is still not carried is refused by name
+//!
+//! @verify=OAPAR.8
+//! Scenario: a document expands within a fixed bound or is refused by name
+//!
+//! @verify=OAPAR.10
+//! Scenario: a path item keeps its own members beside a reference or is refused by name
 
 use crate::support;
 
@@ -100,6 +109,8 @@ fn beside_a_good_operation(path: &str, item: Value) -> Value {
                 "additionalProperties": false
             },
             "M": {"type": "integer"}
+        }, "securitySchemes": {
+            "key": {"type": "apiKey", "in": "query", "name": "key"}
         }}
     })
 }
@@ -145,16 +156,55 @@ async fn an_openapi31_document_imports_whole_or_leaves_no_draft() {
             ),
         ),
         (
-            "path_parameter",
+            "required_header",
             "openapi_parameter_unsupported",
             beside_a_good_operation(
-                "/items/{id}",
+                "/items",
                 json!({"get": {
-                    "operationId": "item",
+                    "operationId": "items",
                     "parameters": [{
-                        "name": "id", "in": "path", "required": true,
+                        "name": "X-Region", "in": "header", "required": true,
                         "schema": {"type": "string"}
                     }],
+                    "responses": ok
+                }}),
+            ),
+        ),
+        (
+            "object_query",
+            "openapi_parameter_unsupported",
+            beside_a_good_operation(
+                "/items",
+                json!({"get": {
+                    "operationId": "items",
+                    "parameters": [{
+                        "name": "filter", "in": "query", "style": "deepObject",
+                        "schema": {"type": "object"}
+                    }],
+                    "responses": ok
+                }}),
+            ),
+        ),
+        (
+            "unresolved_parameter",
+            "openapi_unresolved_ref",
+            beside_a_good_operation(
+                "/items",
+                json!({"get": {
+                    "operationId": "items",
+                    "parameters": [{"$ref": "#/components/parameters/Absent"}],
+                    "responses": ok
+                }}),
+            ),
+        ),
+        (
+            "api_key",
+            "openapi_security_unsupported",
+            beside_a_good_operation(
+                "/items",
+                json!({"get": {
+                    "operationId": "items",
+                    "security": [{"key": []}],
                     "responses": ok
                 }}),
             ),
@@ -200,4 +250,167 @@ async fn an_openapi31_document_imports_whole_or_leaves_no_draft() {
             .await
             .expect("count the drafts");
     assert_eq!(drafts, 0, "a refused document leaves no draft");
+}
+
+/// The status and body of one import.
+async fn import(running: &support::Running, key: &str, document: &Value) -> (u16, Value) {
+    running
+        .invoke(
+            "toolkits.import_openapi",
+            "dev:alice",
+            json!({
+                "key": key,
+                "title": key,
+                "document": document,
+                "base_url": "https://whole.example.com",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+async fn draft_count(pg: &support::Pg) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM governed_asset WHERE kind = 'tool_draft'")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the drafts")
+}
+
+/// `POST /x` whose body refers to six levels of components, four references each, that end in a
+/// description of `leaf` bytes. It expands to 4096 copies of that description.
+fn six_levels(leaf: usize) -> Value {
+    let mut schemas = serde_json::Map::new();
+    for level in 0..6 {
+        let next = json!({"$ref": format!("#/components/schemas/L{}", level + 1)});
+        schemas.insert(
+            format!("L{level}"),
+            json!({
+                "type": "object",
+                "properties": {"a": next, "b": next, "c": next, "d": next},
+                "additionalProperties": false
+            }),
+        );
+    }
+    schemas.insert(
+        "L6".to_owned(),
+        json!({"type": "string", "description": "d".repeat(leaf)}),
+    );
+    json!({
+        "openapi": "3.1.0",
+        "info": {"title": "Levels", "version": "1.0.0"},
+        "paths": {"/x": {"post": {
+            "operationId": "x",
+            "requestBody": {"content": {"application/json": {
+                "schema": {"$ref": "#/components/schemas/L0"}
+            }}},
+            "responses": {"200": {"description": "ok"}}
+        }}},
+        "components": {"schemas": schemas}
+    })
+}
+
+#[tokio::test]
+async fn a_document_expands_within_a_fixed_bound_or_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let _ = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = import(&running, "past_the_bound", &six_levels(20 * 1024)).await;
+    // The code alone: an unexpected answer holds the whole expansion.
+    let code = body["errors"][0]["code"].as_str().unwrap_or_default();
+    assert_eq!((status, code), (422, "openapi_too_large"));
+    assert_eq!(draft_count(&pg).await, 0, "a refused document leaves none");
+
+    // The same shape with a short description stays importable.
+    let (status, _) = import(&running, "within_the_bound", &six_levels(8)).await;
+    assert_eq!(status, 201);
+    assert_eq!(draft_count(&pg).await, 1);
+}
+
+#[tokio::test]
+async fn a_path_item_keeps_its_members_beside_a_reference_or_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let _ = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let document = |version: &str, item: Value| {
+        json!({
+            "openapi": version,
+            "info": {"title": "Shared", "version": "1.0.0"},
+            "paths": {"/x": item},
+            "components": {
+                "x-items": {
+                    "Shared": {"get": {
+                        "operationId": "shared",
+                        "responses": {"200": {"description": "ok"}}
+                    }},
+                    "Linked": {
+                        "$ref": "#/components/x-items/Shared",
+                        "parameters": [
+                            {"name": "q", "in": "query", "schema": {"type": "string"}}
+                        ]
+                    }
+                },
+                "x-operations": {"Read": {
+                    "operationId": "read",
+                    "responses": {"200": {"description": "ok"}}
+                }}
+            }
+        })
+    };
+    let shared = "#/components/x-items/Shared";
+    let read = "#/components/x-operations/Read";
+    let parameters = json!([{"name": "q", "in": "query", "schema": {"type": "string"}}]);
+    let operation = json!({"operationId": "own", "responses": {"200": {"description": "ok"}}});
+
+    let mut answers = Vec::new();
+    let mut expected = Vec::new();
+    for version in ["3.0.3", "3.1.0"] {
+        for (name, item, refused) in [
+            (
+                "parameters",
+                json!({"$ref": shared, "parameters": parameters}),
+                true,
+            ),
+            (
+                "operation",
+                json!({"$ref": shared, "post": operation}),
+                true,
+            ),
+            (
+                "linked",
+                json!({"$ref": "#/components/x-items/Linked"}),
+                true,
+            ),
+            (
+                "operation_parameters",
+                json!({"get": {"$ref": read, "parameters": parameters}}),
+                true,
+            ),
+            // The import reads the effect class, so it is a member like any other.
+            (
+                "operation_effect",
+                json!({"get": {"$ref": read, "x-effect": "destructive"}}),
+                true,
+            ),
+            // An annotation changes nothing about the calls.
+            (
+                "annotated",
+                json!({"$ref": shared, "summary": "Shared"}),
+                false,
+            ),
+        ] {
+            let key = format!("{name}_{}", version.replace('.', "_"));
+            let (status, body) = import(&running, &key, &document(version, item)).await;
+            let code = body["errors"][0]["code"].as_str().unwrap_or_default();
+            answers.push(format!("{key}: {status} {code}"));
+            expected.push(if refused {
+                format!("{key}: 422 openapi_ref_sibling")
+            } else {
+                format!("{key}: 201 ")
+            });
+        }
+    }
+    assert_eq!(answers, expected);
 }

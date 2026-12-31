@@ -66,6 +66,9 @@ pub enum IngestError {
         /// One line per breaking change.
         changes: Vec<String>,
     },
+    /// The document's references expand past the bound.
+    #[error(transparent)]
+    TooLarge(#[from] TooLarge),
     /// The database refused the write.
     #[error("database: {0}")]
     Database(#[from] sqlx::Error),
@@ -151,42 +154,148 @@ fn sanitize(text: &str) -> String {
         .collect()
 }
 
-/// Resolve a same-document `$ref` chain (the stored spec must stand alone).
-pub(crate) fn resolve(value: &Value, root: &Value, depth: usize) -> Value {
-    if depth > 32 {
-        return value.clone();
-    }
-    match value {
-        Value::Object(map) => {
-            if let Some(reference) = map.get("$ref").and_then(Value::as_str)
-                && let Some(target) = pointer(root, reference)
-            {
-                return resolve(target, root, depth + 1);
-            }
-            Value::Object(
-                map.iter()
-                    .map(|(key, nested)| (key.clone(), resolve(nested, root, depth + 1)))
-                    .collect(),
-            )
+/// How deep [`resolve`] follows references, counted in nested values and references together.
+const MAX_DEPTH: usize = 32;
+
+/// How much one document may expand to, in the bytes its copies allocate. The largest service
+/// document at hand on 2026-12-30, half a megabyte with recursive schemas, needs about 92 MB.
+const MAX_EXPANSION_BYTES: usize = 128 * 1024 * 1024;
+
+/// What a list spends on one item: a value, and as much again while the list grows.
+pub(crate) const VALUE_BYTES: usize = 64;
+
+/// What the allocator adds to a text.
+const TEXT_BYTES: usize = 16;
+
+/// `serde_json` keeps the members of an object in tree nodes of this size. A node holds up to
+/// eleven, and at least [`NODE_MEMBERS`] when the object needs more than one.
+const NODE_BYTES: usize = 640;
+const NODE_MEMBERS: usize = 6;
+
+/// The document's references expand past [`MAX_EXPANSION_BYTES`].
+#[derive(Debug, thiserror::Error)]
+#[error("the document expands to more than {} MiB", MAX_EXPANSION_BYTES / (1024 * 1024))]
+pub struct TooLarge;
+
+/// What is left of one document's bound. A depth limit alone does not bound the work: every
+/// level may refer to the next one several times, and each reference is a copy.
+pub(crate) struct Expansion {
+    left: usize,
+}
+
+impl Expansion {
+    pub(crate) fn new() -> Self {
+        Self {
+            left: MAX_EXPANSION_BYTES,
         }
-        Value::Array(items) => Value::Array(
-            items
-                .iter()
-                .map(|item| resolve(item, root, depth + 1))
-                .collect(),
-        ),
-        other => other.clone(),
+    }
+
+    /// The bytes counted so far.
+    #[cfg(test)]
+    pub(crate) fn spent(&self) -> usize {
+        MAX_EXPANSION_BYTES - self.left
+    }
+
+    /// Counts `bytes` before they are read or copied.
+    pub(crate) fn take(&mut self, bytes: usize) -> Result<(), TooLarge> {
+        self.left = self.left.checked_sub(bytes).ok_or(TooLarge)?;
+        Ok(())
     }
 }
 
+/// Resolve a same-document `$ref` chain (the stored spec must stand alone).
+///
+/// Below [`MAX_DEPTH`] a reference is copied as it stands. One `expansion` serves a whole
+/// document, so many small expansions are bounded like a single large one.
+pub(crate) fn resolve(
+    value: &Value,
+    root: &Value,
+    depth: usize,
+    expansion: &mut Expansion,
+) -> Result<Value, TooLarge> {
+    Ok(match value {
+        Value::Object(map) => {
+            if depth <= MAX_DEPTH
+                && let Some(reference) = map.get("$ref").and_then(Value::as_str)
+            {
+                expansion.take(TEXT_BYTES + reference.len())?;
+                if let Some(target) = pointer(root, reference) {
+                    return resolve(target, root, depth + 1, expansion);
+                }
+            }
+            expansion.take(NODE_BYTES * map.len().div_ceil(NODE_MEMBERS))?;
+            let mut copy = serde_json::Map::new();
+            for (key, nested) in map {
+                expansion.take(TEXT_BYTES + key.len())?;
+                copy.insert(key.clone(), resolve(nested, root, depth + 1, expansion)?);
+            }
+            Value::Object(copy)
+        }
+        Value::Array(items) => {
+            expansion.take(VALUE_BYTES * (items.len() + 1))?;
+            Value::Array(
+                items
+                    .iter()
+                    .map(|item| resolve(item, root, depth + 1, expansion))
+                    .collect::<Result<_, _>>()?,
+            )
+        }
+        Value::String(text) => {
+            expansion.take(TEXT_BYTES + text.len())?;
+            Value::String(text.clone())
+        }
+        other => other.clone(),
+    })
+}
+
+/// A copy of a value whose references are already resolved, counted like any other.
+pub(crate) fn copy(value: &Value, expansion: &mut Expansion) -> Result<Value, TooLarge> {
+    resolve(value, &Value::Null, MAX_DEPTH + 1, expansion)
+}
+
+/// The value a chain of references ends in, read in place: nothing is copied or expanded.
+/// A chain longer than [`MAX_DEPTH`] answers the reference it stopped at.
+pub(crate) fn follow<'a>(
+    mut value: &'a Value,
+    root: &'a Value,
+    expansion: &mut Expansion,
+) -> Result<&'a Value, TooLarge> {
+    for _ in 0..=MAX_DEPTH {
+        let Some(reference) = value.get("$ref").and_then(Value::as_str) else {
+            break;
+        };
+        expansion.take(VALUE_BYTES + reference.len())?;
+        match pointer(root, reference) {
+            Some(target) => value = target,
+            None => break,
+        }
+    }
+    Ok(value)
+}
+
+/// The value a same-document reference names. An escape RFC 6901 does not define names nothing.
 pub(crate) fn pointer<'a>(root: &'a Value, reference: &str) -> Option<&'a Value> {
     let path = reference.strip_prefix("#/")?;
     let mut current = root;
     for segment in path.split('/') {
-        let segment = segment.replace("~1", "/").replace("~0", "~");
-        current = current.get(&segment)?;
+        current = current.get(&unescape(segment)?)?;
     }
     Some(current)
+}
+
+/// A reference token as the key it names: `~0` is `~`, `~1` is `/` and any other `~` is invalid.
+fn unescape(token: &str) -> Option<String> {
+    let mut parts = token.split('~');
+    let mut key = parts.next()?.to_owned();
+    for part in parts {
+        let (escaped, rest) = match part.strip_prefix('0') {
+            Some(rest) => ('~', rest),
+            None => ('/', part.strip_prefix('1')?),
+        };
+        key.push(escaped);
+        key.push_str(rest);
+    }
+    Some(key)
 }
 
 /// Parse a service document into external actions.
@@ -201,6 +310,7 @@ pub fn discover(
         .map_err(|error| IngestError::Parse(error.to_string()))?;
 
     let mut out = Vec::new();
+    let mut expansion = Expansion::new();
     for (path, item) in spec.paths.paths.iter() {
         let openapiv3::ReferenceOr::Item(item) = item else {
             continue;
@@ -225,7 +335,7 @@ pub fn discover(
             }
             let operation = serde_json::to_value(operation)
                 .map_err(|error| IngestError::Parse(error.to_string()))?;
-            let operation = resolve(&operation, &document, 0);
+            let operation = resolve(&operation, &document, 0, &mut expansion)?;
 
             let input = operation
                 .pointer("/requestBody/content/application~1json/schema")
@@ -345,7 +455,7 @@ pub fn breaking_changes(approved: &Value, next: &DiscoveredAction) -> Vec<String
             }
         }
     }
-    let previous_required: Vec<&str> = approved
+    let previous_required: std::collections::BTreeSet<&str> = approved
         .get("required")
         .and_then(Value::as_array)
         .map(|items| items.iter().filter_map(Value::as_str).collect())
@@ -353,7 +463,7 @@ pub fn breaking_changes(approved: &Value, next: &DiscoveredAction) -> Vec<String
     // A field that is now required and was not before is breaking whether it was optional
     // or absent: a client that does not send it fails either way.
     for field in &next.required {
-        if !previous_required.contains(&field.as_str()) {
+        if !previous_required.contains(field.as_str()) {
             changes.push(format!("input field {field:?} is newly required"));
         }
     }
@@ -536,6 +646,62 @@ mod tests {
         assert!(
             changes.iter().any(|line| line.contains("output field")),
             "{changes:?}"
+        );
+    }
+
+    #[test]
+    fn a_reference_with_an_undefined_escape_names_nothing() {
+        let root = json!({"a~b": 1, "a/b": 2, "~1": 3});
+        for (reference, value) in [
+            ("#/a~0b", Some(1)),
+            ("#/a~1b", Some(2)),
+            ("#/~01", Some(3)),
+            ("#/a~b", None),
+            ("#/a~2b", None),
+            ("#/a~", None),
+        ] {
+            let named = pointer(&root, reference).and_then(Value::as_i64);
+            assert_eq!(named, value, "{reference}");
+        }
+    }
+
+    #[test]
+    fn a_service_document_expands_within_a_fixed_bound_or_is_refused() {
+        let document = |leaf: usize| {
+            let mut schemas = serde_json::Map::new();
+            for level in 0..6 {
+                let next = json!({"$ref": format!("#/components/schemas/L{}", level + 1)});
+                schemas.insert(
+                    format!("L{level}"),
+                    json!({"type": "object", "properties": {"a": next, "b": next, "c": next, "d": next}}),
+                );
+            }
+            schemas.insert(
+                "L6".to_owned(),
+                json!({"type": "string", "description": "d".repeat(leaf)}),
+            );
+            let document = json!({
+                "openapi": "3.0.3",
+                "info": {"title": "Levels", "version": "1.0.0"},
+                "paths": {"/x": {"post": {
+                    "operationId": "levels.read",
+                    "requestBody": {"content": {"application/json": {
+                        "schema": {"$ref": "#/components/schemas/L0"}
+                    }}},
+                    "responses": {"200": {"description": "ok"}}
+                }}},
+                "components": {"schemas": schemas}
+            });
+            serde_json::to_vec(&document).expect("a document")
+        };
+        let refused = discover("levels", &document(40 * 1024), &[])
+            .err()
+            .map(|error| error.to_string())
+            .unwrap_or_default();
+        assert!(refused.contains("expands to more than"), "{refused:?}");
+        assert_eq!(
+            discover("levels", &document(8), &[]).expect("parse").len(),
+            1
         );
     }
 }

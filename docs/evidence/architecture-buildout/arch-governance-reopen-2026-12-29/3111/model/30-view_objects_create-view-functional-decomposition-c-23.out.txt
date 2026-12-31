@@ -1,0 +1,18 @@
+{
+ "bounds": {
+  "h": 80,
+  "w": 220,
+  "x": 320,
+  "y": 2000
+ },
+ "created_at": "2026-12-29T12:38:58.163318Z",
+ "element_id": "01a2c1ce-8164-7af7-bca4-59ad6026c402",
+ "id": "01a2c1cf-9cbf-7ccb-8cd2-fdf0806f4e7d",
+ "kind": "element",
+ "position": 93.0,
+ "style": {},
+ "updated_at": "2026-12-29T12:38:58.163318Z",
+ "version": 1,
+ "view_id": "01a2ab58-81df-764b-8f59-5063803a3a5a"
+}
+---ERR---

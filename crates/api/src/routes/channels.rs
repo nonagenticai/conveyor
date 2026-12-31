@@ -18,8 +18,9 @@
 
 use axum::Json;
 use axum::body::Bytes;
-use axum::extract::{Path, State};
-use axum::http::HeaderMap;
+use axum::extract::rejection::BytesRejection;
+use axum::extract::{FromRequest, Path, Request, State};
+use axum::http::StatusCode;
 use conveyor_actions::channel::connectors;
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::{ChannelAuthority, Role};
@@ -31,6 +32,22 @@ use uuid::Uuid;
 
 use crate::error::{ApiError, ProblemDetail};
 use crate::state::AppState;
+
+/// The transport limit of an update, the same as the router's own. A gateway's
+/// `{action, input}` envelope may carry a document, so it is not smaller.
+pub const MAX_INBOUND_BODY_BYTES: usize = 16 * 1024 * 1024;
+
+/// The framework's own refusal of a body, as a problem document.
+fn unreadable(rejection: BytesRejection) -> ApiError {
+    if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
+        return ApiError::new(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "update_too_large",
+            format!("an update is limited to {MAX_INBOUND_BODY_BYTES} bytes"),
+        );
+    }
+    ApiError::bad_request(rejection.body_text())
+}
 
 /// One inbound acknowledgement. Always `200` unless the platform must retry.
 #[derive(Clone, Serialize, ToSchema)]
@@ -58,8 +75,7 @@ pub struct InboundAck {
 pub async fn channel_inbound(
     State(state): State<AppState>,
     Path(binding_id): Path<Uuid>,
-    headers: HeaderMap,
-    body: Bytes,
+    request: Request,
 ) -> Result<Json<InboundAck>, ApiError> {
     let Some((tenant, binding)) = store::channel::find_binding_by_id(&state.pool, binding_id)
         .await
@@ -105,12 +121,16 @@ pub async fn channel_inbound(
         tracing::error!(%error, "commit the inbound channel read");
         ApiError::internal("the channel binding could not be read")
     })?;
-    if !(spec.authenticate)(&headers, &binding.config, &secrets) {
+    if !(spec.authenticate)(request.headers(), &binding.config, &secrets) {
         return Err(ApiError::unauthorized(
             "the channel inbound credential is missing or does not match",
         ));
     }
 
+    // Read only now that the caller is known.
+    let body = Bytes::from_request(request, &state)
+        .await
+        .map_err(unreadable)?;
     let Some(inbound) = (spec.parse)(&body, &binding.config) else {
         tracing::info!(binding = %binding_id, "an inbound update was consumed as a no-op");
         return Ok(Json(ack(None)));

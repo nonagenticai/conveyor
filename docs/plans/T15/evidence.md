@@ -101,4 +101,5 @@ state `closed`).
 Open item: **T15-R1** (`01a22c6f-61a1-7535-ad4a-193aa70ce875`). The fixture above covers one
 construct. Measured 2026-12-30 on the image built from main@`ccadabac0b`, other OpenAPI 3.1
 constructs still imported with content dropped and `tool_authoring.validate` called the draft valid.
-The fix is on work package `9a034f8d` (#4080); the row stays open until its tests have passed in CI.
+The fix is #4689 (#4605), merged into `project/T15` as `7cd37ca035`; it replaces the import code first
+written on work package `9a034f8d` (#4080). Closing the row is a live record act.

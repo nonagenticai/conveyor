@@ -98,16 +98,10 @@ guard_run() {
   rm -f "$log"; return 1
 }
 
-# The design pack first: the cheapest checks, and the same list CI's design-pack job runs —
-# scripts/ci/design-pack.sh is the one source (#1086). Before this step the header's claim
-# "the same checks the repository's CI runs" was false for the thirty data checks.
-if [ "$NO_FETCH" = 1 ]; then
-  echo "==> design pack (data): local refs only (--no-fetch)"
-  bash scripts/ci/design-pack.sh --data --no-fetch
-else
-  echo "==> design pack (data): the list ci-public runs"
-  bash scripts/ci/design-pack.sh --data
-fi
+# The design pack's core invariants first (conveyor#4578): coverage schema, standards
+# generation and action registry consistency, offline on the checked-out tree.
+echo "==> design pack (core invariants)"
+bash scripts/ci/design-pack.sh --core
 
 # The retry proof is sub-second and local (loopback only): a transient GitHub 618 must not
 # red a required check, and the flag set that prevents it is tested here, not in production.
@@ -353,7 +347,7 @@ fi
 guard_run "${NEXTEST_ARGS[@]}"
 guard_run test --doc --locked
 
-# One source with CI's `checks-fast` and gate-affected.sh (#2201): the served-spec lock is
+# One source with CI's `checks-lint` and gate-affected.sh (#2201): the served-spec lock is
 # regenerated from the built binary and a stale committed file is refused with the named operation.
 echo "==> served-spec lock"
 guard_run build --locked -q -p conveyor-server --bin conveyor

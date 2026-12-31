@@ -1,0 +1,10 @@
+{
+ "documentation": "Turns a qualified lead into a governed typed sales card and runs the sales procedure.",
+ "kind": "capability",
+ "meta": {
+  "authoring_key": "c-11",
+  "layer": "strategy"
+ },
+ "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+ "name": "C-11 Sales"
+}

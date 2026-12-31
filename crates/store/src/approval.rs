@@ -167,9 +167,9 @@ pub enum ApprovalStoreError {
     /// A meeting tried to resolve a work-package `card_done` gate.
     #[error("a work-package card_done gate is decided through its close chain, not a meeting")]
     WorkPackageGateMeetingUnsupported,
-    /// A meeting tried to resolve a run-scoped development gate (the delivery executor's
-    /// review/merge gate); it is decided only through `approvals.decide`.
-    #[error("a run-scoped development gate is decided through approvals.decide, not a meeting")]
+    /// A meeting tried to resolve a development gate (run-scoped or project-scoped); it is
+    /// decided only through `approvals.decide`.
+    #[error("a development gate is decided through approvals.decide, not a meeting")]
     DevelopmentGateMeetingUnsupported,
     /// The database refused the statement.
     #[error(transparent)]
@@ -1611,6 +1611,33 @@ pub async fn app_user_principal_tx(
     .await
 }
 
+/// Whether persons approved this gate: at least `required_decisions` approving decisions that are
+/// stored as `human` and were made by an account registered as a person.
+///
+/// Read when a closure is used, so a decision stored before its account was registered as an agent
+/// does not count. The stored rows are not changed.
+pub async fn approved_by_persons_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let approved: Option<bool> = sqlx::query_scalar(
+        "SELECT (SELECT count(*)
+                   FROM approval_decision d
+                   JOIN app_user u ON u.id = d.approver_id
+                  WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                    AND d.decision = 'approve' AND d.decided_by_kind = 'human'
+                    AND u.kind = 'human') >= GREATEST(a.required_decisions, 1)
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(approved.unwrap_or(false))
+}
+
 /// The latest approved gate named `gate` whose `meta.target` is exactly `target`, with at least
 /// one approving decision: the decision that authorises a transition on the object `target` names.
 ///
@@ -2207,12 +2234,12 @@ pub async fn record_meeting_decisions_tx(
     {
         return Err(ApprovalStoreError::WorkPackageGateMeetingUnsupported);
     }
-    // A run-scoped development gate (the delivery executor's review/merge gate) is decided only
-    // through `approvals.decide`: a meeting may not resolve it at all, like the work-package
-    // card_done gate above. The meeting route lets a human record a position for any participant
-    // (a colleague's seat), so excluding the starter and the implementer seat-by-seat is not a
-    // separation — the whole meeting door is closed and `approvals.decide` is the only one.
-    if row.kind == "development" && row.run_id.is_some() {
+    // A development gate (the delivery executor's run-scoped review/merge gate or a
+    // project-scoped gate, no run) is decided only through `approvals.decide`: a meeting may not
+    // resolve it at all, like the work-package card_done gate above. Excluding the starter and
+    // the implementer seat-by-seat is not a separation — the whole meeting door is closed and
+    // `approvals.decide` is the only one.
+    if row.kind == "development" {
         return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
     }
     for seat in rows {

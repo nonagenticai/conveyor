@@ -170,18 +170,22 @@ receives only the secret its own binding names.
 
 ### Import fidelity (D8, acceptance 8)
 
-Until this work package the import refused only a typed `$ref` written directly in an operation.
-Other constructs were dropped and the draft still validated. The import now refuses each by name:
+At main@`ccadabac0b` the import refused only a typed `$ref` written directly in an operation. Other
+constructs were dropped and the draft still validated. Since #4689 a document imports whole or is
+refused by name. A path or query parameter is carried: it becomes a property of the tool's closed
+input schema, and a call puts its value back in its place, percent-encoded. What is not carried:
 
 Construct | Refusal
 ---|---
 a `$ref` with a sibling `type`, also inside a referenced component | `openapi_typed_ref`
-a 3.1 `$ref` with another constraining sibling | `openapi_ref_sibling`
-a `$ref` that names nothing in the document | `openapi_unresolved_ref`
+a 3.1 `$ref` with another constraining sibling; in every 3.x version, a path item or operation with members beside its `$ref` | `openapi_ref_sibling`
+a `$ref` that names nothing in the document, or is nested too deeply to resolve | `openapi_unresolved_ref`
 a `$ref` cycle | `openapi_recursive_ref`
 a `HEAD`, `OPTIONS`, `TRACE` or 3.2 operation | `openapi_method_unsupported`
-a path or query parameter, or a required header or cookie | `openapi_parameter_unsupported`
-a request body with no `application/json` schema | `openapi_request_body_unsupported`
+a required header or cookie; a path parameter that is not a scalar; a query parameter that is neither a scalar nor an array of scalars; another serialisation style; a path template that does not match its parameters | `openapi_parameter_unsupported`
+a request body with no `application/json` schema, or a `GET` or `DELETE` body a query cannot carry | `openapi_request_body_unsupported`
+a security requirement that one bearer token does not meet, such as an API key | `openapi_security_unsupported`
+a document whose references expand past the fixed bound | `openapi_too_large`
 
 `webhooks` and `callbacks` describe calls the service makes, not tools a job calls, so a document
 that carries them still imports.
@@ -197,7 +201,7 @@ Acceptance | Test
 5 | `test:crates/actions/tests/tool_authoring.rs::publication_refuses_an_unbounded_draft_and_defaults_the_class_to_read`
 6 | `test:crates/actions/tests/tool_authoring.rs::a_destructive_tool_needs_a_named_approver`
 7 | `test:crates/actions/tests/tool_authoring.rs::promotion_is_not_an_admin_toggle`
-8 | `test:crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused` · `test:crates/actions/tests/openapi31.rs::an_openapi31_document_imports_whole_or_leaves_no_draft`
+8 | `test:crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused` · `test:crates/actions/tests/openapi31.rs::an_openapi31_document_imports_whole_or_leaves_no_draft` · `test:crates/actions/tests/openapi_parameters.rs::a_document_with_parameters_imports_whole_and_places_every_value`
 
 `crates/actions/tests/tool_scope_baseline.rs::the_tool_authoring_scope_baseline_is_the_running_system`
 (`t15-wp0.1`) puts this section to a migrated database and the running server.

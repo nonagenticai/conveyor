@@ -1,0 +1,16 @@
+SET
+layers
+strategy|38
+business|126
+st14
+01a2ab4b-afc6-75cf-b3de-7b8e3115a2e4|{"layer": "strategy", "authoring_key": "st-14"}|ST-14 Sales (deferred)|1
+sample-ids
+c-01|01a2ab48-7580-7ca0-b1df-5d4713a9af29|1|{"layer": "strategy", "authoring_key": "c-01"}
+vs-01|01a2ab4a-600f-7de6-b280-b315cbd3ce27|1|{"layer": "strategy", "authoring_key": "vs-01"}
+st-01|01a2ab4a-a45d-7bb3-95f1-93a5fc4f1a40|1|{"layer": "strategy", "authoring_key": "st-01"}
+ba-01|01a2ab4b-bd14-7754-99bf-4198c456ace2|1|{"layer": "business", "authoring_key": "ba-01"}
+br-01|01a2ab4c-57da-77e8-b3d7-0d99dbbc9c7f|1|{"layer": "business", "authoring_key": "br-01"}
+bf-01|01a2ab4e-f7b6-7d36-86d6-7a13230b26dd|1|{"layer": "business", "authoring_key": "bf-01"}
+bp-01|01a2ab50-16cc-7b22-a8c6-16a86a8ce01b|1|{"layer": "business", "authoring_key": "bp-01"}
+bs-01|01a2ab51-44c9-7ced-8d18-6bee9e853a39|1|{"layer": "business", "authoring_key": "bs-01"}
+bo-01|01a2ab55-92ba-79fd-b58f-42fad4ea4e2e|1|{"layer": "business", "authoring_key": "bo-01"}

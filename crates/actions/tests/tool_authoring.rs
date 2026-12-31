@@ -62,16 +62,16 @@ impl Stub {
 }
 
 /// One tenant, the shared server and a run that can be bound.
-struct Fixture {
-    pg: support::Pg,
-    tenant: TenantId,
-    tenant_id: Uuid,
+pub(crate) struct Fixture {
+    pub(crate) pg: support::Pg,
+    pub(crate) tenant: TenantId,
+    pub(crate) tenant_id: Uuid,
     running: support::Running,
     reviewer: String,
 }
 
 impl Fixture {
-    async fn new() -> Fixture {
+    pub(crate) async fn new() -> Fixture {
         let pg = support::Pg::fresh().await;
         let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
         let running = support::Running::start(&pg).await;
@@ -84,7 +84,7 @@ impl Fixture {
         }
     }
 
-    async fn invoke(&self, action: &str, token: &str, input: Value) -> (u16, Value) {
+    pub(crate) async fn invoke(&self, action: &str, token: &str, input: Value) -> (u16, Value) {
         let (status, body) = self
             .running
             .invoke(action, token, input, None, None, None)
@@ -95,7 +95,7 @@ impl Fixture {
     }
 
     /// One project and one running run — the binding's first-class target.
-    async fn run(&self) -> (Uuid, Uuid) {
+    pub(crate) async fn run(&self) -> (Uuid, Uuid) {
         let mut tx = store::begin_scoped(&self.pg.owner, self.tenant)
             .await
             .expect("scoped tx");
@@ -230,7 +230,7 @@ impl Fixture {
     }
 
     /// Bind one published toolkit version to a run, optionally narrowed to a tool subset.
-    async fn bind(
+    pub(crate) async fn bind(
         &self,
         run_id: Uuid,
         toolkit_key: &str,
@@ -345,7 +345,12 @@ impl Fixture {
     }
 
     /// Import, validate, request publication, decide it as the reviewer, publish.
-    async fn publish_approved(&self, key: &str, document: Value, base_url: &str) -> Value {
+    pub(crate) async fn publish_approved(
+        &self,
+        key: &str,
+        document: Value,
+        base_url: &str,
+    ) -> Value {
         let (status, imported) = self
             .invoke(
                 "toolkits.import_openapi",
@@ -1601,6 +1606,14 @@ async fn publication_requires_a_passing_replay_for_every_operation() {
             "/widgets/{id}": {
                 "get": {
                     "operationId": "getWidget",
+                    "parameters": [
+                        {
+                            "name": "id",
+                            "in": "path",
+                            "required": true,
+                            "schema": {"type": "string"}
+                        }
+                    ],
                     "responses": {"200": {"description": "one widget"}}
                 }
             }

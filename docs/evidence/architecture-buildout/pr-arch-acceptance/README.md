@@ -81,3 +81,24 @@ the original note is kept for the record.
 No approval row, no owner row and no live record are written by this work package. All tests
 remain preflight pending and live-pending until the main thread integrates them and a compiling
 preflight/test run reports their verdict.
+
+## Live read-back (2026-12-29)
+
+The procedure rows PR-ARCH-09…PR-ARCH-14 were published in the tenant on 2026-12-26 (read back
+with `procedures.get`: status `published`, version 1, lock_version 2):
+
+| Procedure | Procedure id | Published | Status |
+|---|---|---|---|
+| PR-ARCH-09 | `01a2b152-84a1-7759-917e-26ec5586cc5a` | 2026-12-26 | published |
+| PR-ARCH-10 | `01a2b152-9999-719e-8a9a-492a60d45341` | 2026-12-26 | published |
+| PR-ARCH-11 | `01a2b152-adcf-7900-b821-e2dde0eebdb2` | 2026-12-26 | published |
+| PR-ARCH-12 | `01a2b152-c2a0-7566-892d-aa4fb630e690` | 2026-12-26 | published |
+| PR-ARCH-13 | `01a2b152-d687-7a9e-b332-edcddda0795c` | 2026-12-26 | published |
+| PR-ARCH-14 | `01a2b152-eab0-7ba8-843e-ba4e7f17a2ca` | 2026-12-26 | published |
+
+This note remains the locally authored source evidence for the acceptance tests; the tests'
+compile and live verdicts stay preflight pending, and no approval row or owner row is written by
+this work package. The live read-back of the publication is recorded in
+`docs/evidence/governance-baseline/procedures-publication-prepared.md` (PR-ARCH-11…14) and
+`docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md`
+(PR-ARCH-09…10).

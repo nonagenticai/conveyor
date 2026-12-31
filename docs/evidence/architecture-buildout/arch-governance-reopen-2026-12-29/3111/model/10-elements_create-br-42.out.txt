@@ -1,0 +1,15 @@
+{
+ "created_at": "2026-12-29T12:37:31.930010Z",
+ "documentation": "Leads the research capability: protocol, corpus, evidence, appraisal, synthesis and publication (C-23).",
+ "id": "01a2c1ce-4c20-7c84-8368-aae369bcc87e",
+ "kind": "business_role",
+ "meta": {
+  "authoring_key": "br-42",
+  "layer": "business"
+ },
+ "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+ "name": "BR-42 Research lead",
+ "updated_at": "2026-12-29T12:37:31.930010Z",
+ "version": 1
+}
+---ERR---

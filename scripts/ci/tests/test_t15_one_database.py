@@ -30,6 +30,7 @@ OWNERS = {"conveyor-store", "conveyor-actions", "conveyor-api"}
 SERVICE = "server"
 ROUTE = (
     "crates/actions/src/tool_authoring.rs",
+    "crates/actions/src/tool_authoring/",
     "crates/actions/src/broker.rs",
     "crates/actions/src/toolkits/",
     "crates/store/src/tool_authoring.rs",
