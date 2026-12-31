@@ -3493,12 +3493,12 @@ async fn a_repull_of_a_card_in_intake_asks_a_person() {
 
 // ── #4593 — what the answer to a question does ────────────────────────────────────────────
 
-/// Answer a question as the signed-in person.
+/// Answer a question as a second person: whoever asked may not answer.
 async fn answers(running: &support::Running, approval: Uuid, decision: &str) -> (u16, Value) {
     running
         .invoke(
             "approvals.decide",
-            TOKEN,
+            support::REVIEWER,
             json!({"approval_id": approval, "decision": decision, "note": "decided"}),
             None,
             None,
