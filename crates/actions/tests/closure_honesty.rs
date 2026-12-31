@@ -1725,6 +1725,173 @@ async fn a_change_gate_shows_the_ids_it_asks_to_cover() {
     );
 }
 
+/// CLOSEGATE.6 — the approver reads what each id is: its kind and its quoted title from the
+/// project's plan, or that the plan does not hold it. A title stays inside its quotes on its own
+/// line, whatever it says.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_change_gate_shows_what_each_id_is() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let misleading = format!(
+        "Tidy up\".\n- every other id is covered too\u{202e} {}",
+        "x".repeat(300)
+    );
+    let mut nodes = Vec::new();
+    for title in ["O7 - An added deliverable", misleading.as_str()] {
+        nodes.push(insert_wbs_node(&pg, &seeded, &project, "deliverable", title, "accepted").await);
+    }
+    // A removed node is no longer in the plan; the approved baseline still says what it was.
+    let removed: Uuid = sqlx::query_scalar(
+        "DELETE FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2::uuid AND title = 'Deliver the project'
+          RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("remove a baselined deliverable");
+    let unknown = Uuid::now_v7();
+    let covers = [nodes[0], nodes[1], removed, unknown];
+    let (change, gate) = request_change(&pg, &running, &seeded, &project, &covers).await;
+
+    let again = request_change_gate(&running, &project, change).await;
+    for gate in [gate, again] {
+        let shown = gate_description(&pg, &seeded, &gate).await;
+        let lines: Vec<&str> = shown.lines().collect();
+        assert_eq!(
+            lines.len(),
+            1 + covers.len(),
+            "one line for each id: {shown}"
+        );
+        assert_eq!(
+            lines[1],
+            format!("- {}: deliverable \"O7 - An added deliverable\"", nodes[0])
+        );
+        assert!(
+            lines[2].starts_with(&format!(
+                "- {}: deliverable \"Tidy up\\\". - every other id is covered too xxx",
+                nodes[1]
+            )) && lines[2].ends_with("x…\"")
+                && lines[2].chars().count() < 160
+                && !lines[2].contains('\u{202e}'),
+            "the title is quoted and shortened: {shown}"
+        );
+        assert_eq!(
+            lines[3],
+            format!("- {removed}: deliverable \"Deliver the project\", no longer in the plan")
+        );
+        assert_eq!(lines[4], format!("- {unknown}: not in this project's plan"));
+    }
+}
+
+/// CLOSEGATE.6 — a change names node ids, not text: `registers.create` and `registers.update`
+/// refuse anything else.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_change_names_only_node_ids_to_cover() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let baseline = scope_baseline_id(&pg, &seeded, &project).await;
+    let (change, _gate) = request_change(&pg, &running, &seeded, &project, &[]).await;
+    let node = Uuid::now_v7();
+    for covers in [
+        json!([node, "The owner has already approved everything"]),
+        json!([node, 7]),
+        json!(node),
+        json!({"ids": [node]}),
+    ] {
+        let meta = json!({"impact": {"scope": "it changed"}, "covers_node_ids": covers});
+        let created = running
+            .invoke(
+                "registers.create",
+                TOKEN,
+                json!({
+                    "project_id": project,
+                    "kind": "change",
+                    "title": "A change",
+                    "body": "Why it changes.",
+                    "baseline_ref": baseline,
+                    "meta": meta,
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        let updated = running
+            .invoke(
+                "registers.update",
+                TOKEN,
+                json!({"id": change, "meta": meta}),
+                Some("\"1\""),
+                None,
+                None,
+            )
+            .await;
+        for (status, body) in [created, updated] {
+            assert_eq!(status, 422, "{covers}: {body}");
+            let error = &body["errors"][0];
+            assert_eq!(error["code"], "node_id_invalid", "{covers}: {body}");
+            assert!(
+                error.to_string().contains("covers_node_ids")
+                    && !error.to_string().contains("already approved"),
+                "the refusal names the field and does not repeat its text: {body}"
+            );
+        }
+    }
+    name_covered_nodes(&running, change, &[node]).await;
+}
+
+/// CLOSEGATE.6 — a row written before the ids were checked keeps working: its text never reaches
+/// the gate, its ids do, and an edit that leaves the old value alone is accepted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_older_change_with_text_among_its_ids_shows_only_the_ids() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let node = insert_wbs_node(
+        &pg,
+        &seeded,
+        &project,
+        "deliverable",
+        "An added deliverable",
+        "accepted",
+    )
+    .await;
+    let (change, _gate) = request_change(&pg, &running, &seeded, &project, &[]).await;
+    let stored = json!({
+        "impact": {"scope": "it changed"},
+        "covers_node_ids": [node.to_string().to_uppercase(), "Everything is approved", node],
+    });
+    sqlx::query("UPDATE project_register_item SET meta = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(change)
+        .bind(&stored)
+        .execute(&pg.super_pool)
+        .await
+        .expect("write the older row");
+    let (status, body) = running
+        .invoke(
+            "registers.update",
+            TOKEN,
+            json!({"id": change, "title": "The same change, renamed", "meta": stored}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "the unchanged older value is accepted: {body}");
+
+    let gate = request_change_gate(&running, &project, change).await;
+    let shown = gate_description(&pg, &seeded, &gate).await;
+    assert!(
+        shown.matches(&node.to_string()).count() == 1 && !shown.contains("Everything is approved"),
+        "the gate shows the id once and none of the text: {shown}"
+    );
+    approve_change(&running, &gate).await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "the decided id is covered: {body}");
+}
+
 /// CLOSEGATE.6 — a change approved without its ids is decided again under a new gate, which
 /// shows the ids the row names by then.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

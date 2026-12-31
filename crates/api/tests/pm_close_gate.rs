@@ -863,6 +863,124 @@ async fn a_closed_project_keeps_its_answer_whatever_the_closure_rules_find() {
     running.shutdown().await;
 }
 
+/// Run `close` while another transaction holds an uncommitted reopening of `project`, and commit
+/// that reopening once the close waits for the row. The wait is read from the server
+/// (`pg_blocking_pids`), so the order is fixed and nothing sleeps.
+async fn close_during_a_reopening(
+    pg: &support::Pg,
+    project: Uuid,
+    close: impl Future<Output = (u16, Value)>,
+) -> (u16, Value) {
+    let mut reopening = pg.super_pool.begin().await.expect("begin the reopening");
+    let holder: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
+        .fetch_one(&mut *reopening)
+        .await
+        .expect("the reopening's backend");
+    sqlx::query(
+        "UPDATE project
+            SET status = 'active', version = version + 1,
+                meta = meta || jsonb_build_object('reopened_at', now())
+          WHERE id = $1",
+    )
+    .bind(project)
+    .execute(&mut *reopening)
+    .await
+    .expect("reopen the project");
+    let commit_when_awaited = async {
+        tokio::time::timeout(std::time::Duration::from_secs(30), async {
+            loop {
+                let waiting: bool = sqlx::query_scalar(
+                    "SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                                     WHERE $1 = ANY(pg_blocking_pids(pid)))",
+                )
+                .bind(holder)
+                .fetch_one(&pg.super_pool)
+                .await
+                .expect("read the blocked backends");
+                if waiting {
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("the close waits for the project row");
+        reopening.commit().await.expect("commit the reopening");
+    };
+    let (answer, ()) = tokio::join!(close, commit_when_awaited);
+    answer
+}
+
+/// Anchor #4725: `pm.close` starts while the project is closed and a reopening commits before it
+/// writes. The project is active again, so it meets the closure rules: the closure decided before
+/// the reopening does not close it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pm_close_during_a_reopening_meets_the_closure_rules() {
+    let (pg, running, seeded, bindings) = fixture().await;
+    let project = support::close::closable_project(&pg, &running, &seeded).await;
+    let project_id: Uuid = project.parse().expect("the project uuid");
+    let (status, body) = close(&pg, seeded.tenant, &running, bindings.pm, project_id).await;
+    assert_eq!(status, 201, "the clean project closes: {body}");
+    let events = project_events(&pg, seeded.tenant_id, project_id).await;
+    let (_, version) = project_row(&pg, project_id).await;
+
+    let input = json!({
+        "job_binding_id": bindings.pm,
+        "project_id": project_id,
+        "closure": "The request is delivered and the project is closed.",
+        "reason": "Delivered",
+    });
+    let gate = support::approved_gate(&pg, seeded.tenant, &running, PM, "pm.close", &input).await;
+    let (status, body) = close_during_a_reopening(
+        &pg,
+        project_id,
+        running.invoke_approved("pm.close", PM, input, None, gate),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_gate_missing", "{body}");
+    assert_eq!(
+        project_row(&pg, project_id).await,
+        ("active".to_owned(), version + 1),
+        "only the reopening wrote the project"
+    );
+    assert_eq!(
+        project_events(&pg, seeded.tenant_id, project_id).await,
+        events,
+        "a refused close appends no project event"
+    );
+    running.shutdown().await;
+}
+
+/// Anchor #4725: the same order for `projects.close` on a project it would read as open. A close
+/// and a reopening commit before it writes, so the closure decided before them does not count.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn projects_close_during_a_reopening_meets_the_closure_rules() {
+    let (pg, running, seeded, _bindings) = fixture().await;
+    let project = support::close::closable_project(&pg, &running, &seeded).await;
+    let project_id: Uuid = project.parse().expect("the project uuid");
+    let (before, version) = project_row(&pg, project_id).await;
+    assert_eq!(before, "active");
+
+    let input = json!({"id": project});
+    let gate =
+        support::approved_gate(&pg, seeded.tenant, &running, PM, "projects.close", &input).await;
+    let (status, body) = close_during_a_reopening(
+        &pg,
+        project_id,
+        running.invoke_approved("projects.close", PM, input, None, gate),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_review_stale", "{body}");
+    assert_eq!(
+        project_row(&pg, project_id).await,
+        ("active".to_owned(), version + 1),
+        "only the reopening wrote the project"
+    );
+    running.shutdown().await;
+}
+
 /// conveyor#4608: an approval that closed the project once does not close it after a reopening,
 /// although no newer scope baseline exists.
 /// @verify=STALECLOSE.15
