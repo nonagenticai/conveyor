@@ -3002,6 +3002,157 @@ mod tests {
         }
     }
 
+    /// @verify=PROTMERGE.15 — an address in a command line is judged like the request it makes, for
+    /// `gh`, `curl` and `wget`, and also where a variable holds a part of it.
+    #[test]
+    fn an_address_in_a_command_line_is_judged() {
+        let judged = |input: &Value| in_tool("", "execute_command", input);
+        for (command, repo) in [
+            ("gh api -X PUT repos/$GITHUB_REPOSITORY/pulls/7/merge", None),
+            (
+                "gh api -X PUT \"repos/$(gh repo view -q .n)/pulls/7/merge\"",
+                None,
+            ),
+            ("gh api -X PUT \"$BASE/pulls/$N/merge\"", None),
+            ("gh api repos/$REPO/merges -f base=main -f head=x", None),
+            ("gh api -X PUT repos/acme/$NAME/pulls/7/merge", None),
+            ("gh api -X PATCH repos/$REPO -f default_branch=x", None),
+            ("gh api graphql -F query=@merge.graphql", None),
+            (
+                "api -X PUT repos/acme/site/pulls/7/merge",
+                Some("acme/site"),
+            ),
+            ("repo edit acme/site --default-branch x", Some("acme/site")),
+            (
+                "curl -X PUT https://api.github.com/repos/acme/site/pulls/7/merge",
+                Some("acme/site"),
+            ),
+            (
+                "curl -sSXPUT -H 'Accept: x' -d '{}' \"$GITHUB_API_URL/repos/acme/site/pulls/7/merge\"",
+                Some("acme/site"),
+            ),
+            (
+                "curl https://api.github.com/repos/acme/site/merges -d '{\"base\": \"main\"}'",
+                Some("acme/site"),
+            ),
+            (
+                "wget -qO- --method=PUT https://api.github.com/repos/acme/site/pulls/7/merge",
+                Some("acme/site"),
+            ),
+            (
+                "curl https://api.github.com/graphql -d '{\"query\": \"mutation { mergePullRequest(input: {}) { id } }\"}'",
+                None,
+            ),
+            ("curl https://api.github.com/graphql -d @merge.json", None),
+        ] {
+            let found = judged(&json!({"command": command}));
+            assert_eq!(found.len(), 1, "{command}: {found:?}");
+            assert_eq!(found[0].kind, Kind::Unpinned, "{command}");
+            assert_eq!(found[0].repo.as_deref(), repo, "{command}");
+        }
+        let args = json!({"args": ["api", "-X", "PUT", "repos/acme/site/pulls/7/merge"]});
+        assert_eq!(in_tool("", "gh", &args).len(), 1);
+        for command in [
+            "curl https://api.github.com/repos/acme/site/pulls/7/merge",
+            "curl -X POST https://api.github.com/repos/acme/site/issues -d '{\"title\": \"t\"}'",
+            "curl -X PUT https://gitlab.com/api/v4/repos/a/b/pulls/7/merge",
+            "curl https://api.github.com/graphql -d '{\"query\": \"{ viewer { login } }\"}'",
+            "curl -d 'text=pulls/7/merge' https://chat.test/send",
+            "gh api repos/$REPO/pulls/7",
+            "gh api -X POST repos/$REPO/pulls -f title=t",
+        ] {
+            assert_eq!(judged(&json!({"command": command})), vec![], "{command}");
+        }
+    }
+
+    /// @verify=PROTMERGE.26 — a GraphQL commit that names its repository and branch is judged by
+    /// them.
+    #[test]
+    fn a_graphql_commit_is_judged_by_its_branch() {
+        const COMMIT: &str = "mutation CreateCommitOnBranch($input: CreateCommitOnBranchInput!) {
+            createCommitOnBranch(input: $input) { commit { oid } } }";
+        let input = json!({
+            "branch": {"repositoryNameWithOwner": "acme/site", "branchName": "issue/7-lane"},
+            "message": {"headline": "#7 add: a guide"},
+            "fileChanges": {"additions": [{"path": "guides/a.md", "contents": "eA=="}],
+                "deletions": [{"path": "b.md"}]},
+        });
+        let wrote = |paths: Option<&[&str]>| Found {
+            name: "GraphQL createCommitOnBranch".to_owned(),
+            repo: Some("acme/site".to_owned()),
+            kind: Kind::Branch {
+                branches: vec!["issue/7-lane".to_owned()],
+                paths: paths.map(|paths| paths.iter().map(|&path| path.to_owned()).collect()),
+            },
+        };
+        let inline = "mutation { createCommitOnBranch(input: {branch: {repositoryNameWithOwner: \
+            \"acme/site\", branchName: $b}, message: {headline: \"x\"}, expectedHeadOid: \"1\"}) \
+            { commit { oid } } }";
+        for (body, want) in [
+            (
+                json!({"query": COMMIT, "variables": {"input": input}}),
+                wrote(Some(&["guides/a.md", "b.md"])),
+            ),
+            (
+                json!({"query": COMMIT, "variables": json!({"input": input}).to_string()}),
+                wrote(Some(&["guides/a.md", "b.md"])),
+            ),
+            (
+                json!({"query": inline, "variables": {"b": "issue/7-lane"}}),
+                wrote(None),
+            ),
+        ] {
+            let found = request("POST", "https://api.github.com/graphql", body.clone());
+            assert_eq!(found, vec![want.clone()], "{body}");
+            assert_eq!(in_tool("", "graphql", &body), vec![want], "{body}");
+        }
+        // What cannot be read is not taken for a lane.
+        let twice = format!("{COMMIT} mutation B {{ createCommitOnBranch(input: {{}}) {{ x }} }}");
+        let hidden = inline.replace("$b", "$c # branchName: $b\n");
+        let lane = json!({"input": input, "b": "issue/7-lane"});
+        for (query, variables) in [
+            (COMMIT.to_owned(), json!({})),
+            (COMMIT.to_owned(), json!({"other": input})),
+            (
+                COMMIT.to_owned(),
+                json!({"input": {"branch": {"id": "REF_1"}}, "lane": input}),
+            ),
+            (twice, lane.clone()),
+            (hidden, lane),
+        ] {
+            let body = json!({"query": query, "variables": variables});
+            let found = request("POST", "https://api.github.com/graphql", body.clone());
+            assert_eq!(found.len(), 1, "{body}: {found:?}");
+            assert_eq!(found[0].kind, Kind::Unpinned, "{body}");
+        }
+    }
+
+    /// @verify=PROTMERGE.15 — a tool that makes another branch the default one is judged like the
+    /// request that does.
+    #[test]
+    fn a_tool_that_sets_the_default_branch_is_recognised() {
+        let site = json!({"repo": "acme/site", "default_branch": "x"});
+        for (tool, input) in [
+            ("update_repository", site.clone()),
+            ("edit_repo_settings", site.clone()),
+            (
+                "set_default_branch",
+                json!({"repo": "acme/site", "branch": "x"}),
+            ),
+        ] {
+            let found = in_tool("", tool, &input);
+            let want = unpinned(tool.to_owned(), Some("acme/site".to_owned()));
+            assert!(found.contains(&want), "{tool}: {found:?}");
+        }
+        for (tool, input) in [
+            ("update_repository", json!({"repo": "acme/site"})),
+            ("get_repository", site.clone()),
+            ("create_repository", site),
+        ] {
+            assert_eq!(in_tool("", tool, &input), vec![], "{tool}");
+        }
+    }
+
     /// @verify=PROTMERGE.18 — a name with several steps merges when one of them does.
     #[test]
     fn a_later_step_that_merges_is_recognised() {

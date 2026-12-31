@@ -925,6 +925,16 @@ async fn a_registered_mcp_tool_cannot_write_to_a_protected_branch() {
         json!({"files": files, "message": "m"})
     };
     let one = json!({"path": "migrations/9.sql", "content": "x"});
+    let commit = |branch: &str, path: &str| {
+        json!({
+            "query": "mutation($input: CreateCommitOnBranchInput!) {
+                createCommitOnBranch(input: $input) { commit { oid } } }",
+            "variables": {"input": {
+                "branch": {"repositoryNameWithOwner": "acme/site", "branchName": branch},
+                "fileChanges": {"additions": [{"path": path, "contents": "eA=="}]},
+            }},
+        })
+    };
 
     for (tool, input) in [
         (
@@ -969,6 +979,12 @@ async fn a_registered_mcp_tool_cannot_write_to_a_protected_branch() {
         (
             "git_push",
             json!({"path": "/srv/site", "remote": "origin", "branch": "HEAD"}),
+        ),
+        ("graphql", commit("main", "migrations/9.sql")),
+        (
+            "execute_command",
+            json!({"command":
+                "curl -X PUT https://api.github.com/repos/acme/site/pulls/7/merge"}),
         ),
         // Where the work is kept says nothing about what a push changes.
         (
@@ -1036,6 +1052,8 @@ async fn a_registered_mcp_tool_cannot_write_to_a_protected_branch() {
             "execute_command",
             json!({"command": "gh pr merge 7 --squash -R acme/other"}),
         ),
+        ("graphql", commit("issue/7-lane", "migrations/9.sql")),
+        ("graphql", commit("main", "guides/a.md")),
         // A file on some other system.
         (
             "write_file",
