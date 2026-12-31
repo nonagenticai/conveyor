@@ -6,6 +6,19 @@
 # No real machine is involved. A fake `ssh` runs the remote command on this machine under another
 # HOME, a fake gate does what the case asks, and git and the stamp script are the real ones.
 # Two fake machines, alpha and beta, live under one temporary directory.
+#
+# @verify=gatehost.1 — no configured machine is a clear error; an option-shaped name is refused.
+# @verify=gatehost.2 — the developer's own machine is refused before any gate runs.
+# @verify=gatehost.3 — machines are tried in order; busy exits 75, unreachable exits 69.
+# @verify=gatehost.4 — the gate's exit code is returned unchanged; a red gate is not retried.
+# @verify=gatehost.5 — only the exact pushed commit is judged.
+# @verify=gatehost.6 — the stamp follows only a real pass; an old stamp is removed first.
+# @verify=gatehost.7 — a refused Rust step is shown as refused and never counts as passed.
+# @verify=gatehost.8 — a run cleans up after itself, also when interrupted or killed.
+# @verify=gatehost.9 — another run on the same machine is never touched.
+# @verify=gatehost.10 — the refusal and the delivery document name the command.
+# @verify=gatehost.11 — no machine is named in the repository or in the command's own messages.
+# @verify=gatehost.12 — the gate's own Rust route compiles nothing.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 WANT="${1:-all}"
