@@ -2,8 +2,8 @@
 //!
 //! The registered kind of the account decides whether a decision is a person's, on every surface.
 //! An account registered as agent-operated (`seed/agent_operated_accounts.json`) is never a
-//! person. By default, until the tenant setting of #4717 exists, a closure needs a person's
-//! approving decision; the person-only closure rule itself lives on #4717.
+//! person. By default a closure needs a person's approving decision; the tenant's setting that
+//! gives a kind of gate to an agent role is `agent_autonomy.rs` (#4717).
 
 use crate::arch;
 use crate::support;
@@ -147,16 +147,26 @@ async fn decided_by_a_later_agent(pg: &support::Pg, gate: Uuid) {
         .expect("register the account as an agent");
 }
 
-/// The tenant's policy row for `action` names `approver` as the kind that decides.
+/// The tenant's policy row for `action` names `approver` as the kind that decides. An agent is
+/// named with its role, by the person who set it (#4717).
 async fn policy_names(pg: &support::Pg, seeded: &support::Seeded, action: &str, approver: &str) {
     sqlx::query(
-        "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind)
-         VALUES ($1, $2, 'required', 'forbidden', $3)
-         ON CONFLICT (tenant_id, action) DO UPDATE SET approver_kind = excluded.approver_kind",
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions, updated_by)
+         VALUES ($1, $2, 'required', 'forbidden', $3, $4, $5)
+         ON CONFLICT (tenant_id, action) DO UPDATE
+            SET approver_kind = excluded.approver_kind, conditions = excluded.conditions,
+                updated_by = excluded.updated_by",
     )
     .bind(seeded.tenant_id)
     .bind(action)
     .bind(approver)
+    .bind(if approver == "agent" {
+        json!({"agent_role": "governance"})
+    } else {
+        json!({})
+    })
+    .bind(seeded.user_id)
     .execute(&pg.super_pool)
     .await
     .expect("a policy that names the approver");
@@ -251,13 +261,12 @@ async fn the_registered_kind_of_the_account_is_used() {
     );
 }
 
-/// By default, until the tenant setting of #4717 exists, a closure gate with no policy row and no
-/// delegation still needs a person's decision. A policy row may name a machine kind (the policy
-/// refusal moved to #4717) and its decision is stored as that machine, never human; a delegation
-/// is stored as a rule; a person's decision is stored human.
+/// By default a closure gate with no policy row and no delegation needs a person's decision. The
+/// tenant's policy row may give the gate to an agent role (#4717) and that decision is stored as
+/// the agent's, never human; a delegation is stored as a rule; a person's decision is stored human.
 /// @verify=PERSON.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn by_default_a_closure_is_decided_by_a_person_until_the_tenant_setting_exists() {
+async fn by_default_a_closure_is_decided_by_a_person() {
     let (pg, running, seeded) = fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
     for gate_name in conveyor_store::approval::CLOSURE_GATES {
@@ -1217,8 +1226,8 @@ async fn a_review_outcome_records_the_registered_kind_of_its_decider() {
 
 /// A decision through the registered agent-operated account is stored as the agent it is, never
 /// as a person, also when the account row and the decision label say human. A closure approved
-/// only by it is refused `closure_human_decision_required` by default until the tenant setting of
-/// #4717 exists; a real human account's decision passes.
+/// only by it is refused `closure_human_decision_required` when the tenant does not give the
+/// closure to an agent role; a real human account's decision passes.
 /// @verify=PERSON.10
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_agent_operated_accounts_decision_is_never_a_persons() {
@@ -1303,6 +1312,8 @@ async fn an_agent_operated_accounts_decision_is_never_a_persons() {
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert_eq!(rows[0]["approver_id"], agent_id.to_string(), "{rows:?}");
     assert_eq!(rows[0]["decided_by_kind"], "agent", "{rows:?}");
+    // The tenant gave the closure back to a person: the agent's decision no longer carries it.
+    policy_names(&pg, &seeded, "closure", "human").await;
     let approval = close_approval(&pg, &running, &seeded, &project).await;
     let (status, body) = close_with(&running, &project, approval).await;
     assert_eq!(

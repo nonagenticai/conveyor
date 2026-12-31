@@ -274,9 +274,10 @@ async fn decided_by_kind_is_derived_from_the_actor_never_from_the_input() {
         "INSERT INTO approval_policy
              (tenant_id, action, approval, self_approval, approver_kind, conditions,
               required_decisions, updated_by)
-         VALUES ($1, 'review', 'required', 'forbidden', 'agent', '{}'::jsonb, 1, $2)
+         VALUES ($1, 'review', 'required', 'forbidden', 'agent',
+                 '{\"agent_role\": \"quality\"}'::jsonb, 1, $2)
          ON CONFLICT (tenant_id, action) DO UPDATE
-            SET approver_kind = 'agent', updated_by = excluded.updated_by",
+            SET approver_kind = 'agent', conditions = excluded.conditions, updated_by = excluded.updated_by",
     )
     .bind(seeded.tenant_id)
     .bind(seeded.user_id)
@@ -333,7 +334,11 @@ async fn decided_by_kind_is_derived_from_the_actor_never_from_the_input() {
     assert_eq!(human.2, json!({"channel": "web"}));
     // The channel is DERIVED from the principal, so an agent's decision must not be filed
     // as a web one — this pair is the assertion that the derivation is real (S06 decision 8).
-    assert_eq!(machine.2, json!({"channel": "mcp"}));
+    assert_eq!(
+        machine.2,
+        json!({"channel": "mcp", "agent_role": "quality"}),
+        "the transport, and the role the tenant's setting names"
+    );
     assert_eq!(
         event_count(&pg, seeded.tenant_id, APPROVED, approval_id).await,
         1

@@ -16,6 +16,11 @@
 //! answers with `required` / `forbidden` when the row is missing, so a tenant that has decided
 //! nothing gets the strict behaviour it never opted out of. Only `set` writes a row.
 //!
+//! The same row carries the tenant's **autonomy setting** (conveyor#4717): `approver_kind =
+//! 'agent'` with `conditions = {"agent_role": "…"}`, written by a person, gives this kind of gate to
+//! an agent role. [`agent_role_for`] is its one reader; anything it cannot read as exactly that
+//! leaves the decision with a person, and [`always_person`] names the gates no row can give away.
+//!
 //! `action` is the action's own name, which is the same string `approval.gate` carries for a
 //! destructive gate — that equality is what lets the decide path read this policy for the gate it
 //! is about to resolve without any caller naming the action again.
@@ -50,6 +55,13 @@ pub enum ApprovalPolicyStoreError {
         "SPEC_V2 §5.4 / D77: self-approval `allowed` requires a tenant with exactly one active human member"
     )]
     SelfApprovalAllowed,
+    /// A row would give the gate to an agent without being the tenant's autonomy setting: it names
+    /// no known role, no person set it, or the gate stays with a person whatever the tenant chose.
+    #[error("an agent role cannot be given this gate: {why}")]
+    AgentRoleRefused {
+        /// What is missing.
+        why: &'static str,
+    },
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -123,6 +135,94 @@ impl std::str::FromStr for SelfApproval {
             }),
         }
     }
+}
+
+/// The name of the autonomy setting's one condition, and of the role on a decision's `via`.
+pub const AGENT_ROLE: &str = "agent_role";
+
+/// The role an agent judges a gate as, when the tenant gave that kind of gate to an agent role.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AgentRole {
+    /// The quality role.
+    Quality,
+    /// The release role.
+    Release,
+    /// The governance role.
+    Governance,
+    /// The operations role.
+    Operations,
+}
+
+impl AgentRole {
+    /// The stored spelling.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Quality => "quality",
+            Self::Release => "release",
+            Self::Governance => "governance",
+            Self::Operations => "operations",
+        }
+    }
+
+    /// The role a JSON value names; `None` for anything else.
+    pub fn parse(value: Option<&Value>) -> Option<Self> {
+        match value.and_then(Value::as_str) {
+            Some("quality") => Some(Self::Quality),
+            Some("release") => Some(Self::Release),
+            Some("governance") => Some(Self::Governance),
+            Some("operations") => Some(Self::Operations),
+            _ => None,
+        }
+    }
+
+    /// The role of a policy row's conditions, which hold that one term and nothing else. A term
+    /// this build does not know could narrow the setting, so it is not read as one.
+    pub fn from_conditions(conditions: &Value) -> Option<Self> {
+        let terms = conditions.as_object()?;
+        if terms.len() != 1 {
+            return None;
+        }
+        Self::parse(terms.get(AGENT_ROLE))
+    }
+}
+
+/// Whether a gate is decided by a person whatever the tenant's policy or a delegation says.
+///
+/// The list is code, not configuration: real-money payments, erasing for good (every deletion and
+/// the personal data in it), the autonomy setting and the other approval policies, a repository's
+/// gate set, what makes work visible outside, the strategy statements and the research acts a
+/// person accepts. A first publication cannot be told from a later one on the gate, so the gates
+/// that make work visible outside stay with a person altogether.
+pub fn always_person(gate: &str) -> bool {
+    gate.starts_with("erp.payment_")
+        || gate.ends_with(".delete")
+        || gate.ends_with("_delete")
+        || matches!(
+            gate,
+            "architecture.assessments_remove"
+                | "custom_fields.clear_value"
+                | "members.remove"
+                | "prompt_recipes.discard"
+                | "approval_policies.set"
+                | "dev.gate_set_set"
+                | "site.publish_page"
+                | "content.page_open_pr"
+                | "content.page_merge"
+                | "content.newsletter_send"
+                | "development_projects.deploy_gate"
+                | "strategy.claim.approve"
+                | "strategy.brand_identity.approve"
+                | "research.protocol.lock"
+                | "research.observation.accept"
+                | "research.observation.supersede"
+                | "research.claim.accept"
+                | "research.claim.supersede"
+                | "research.screening.complete"
+                | "research.output.publish"
+                | "research.output.signoff"
+                | "research.extraction.accept"
+                | "research.appraisal.judge"
+        )
 }
 
 /// One tenant's decision about one action.
@@ -299,6 +399,62 @@ pub async fn sole_holder_approver(
     sole_human_tx(conn).await
 }
 
+/// The agent role the tenant gave this kind of gate to. **The one reader of the autonomy setting.**
+///
+/// `None` leaves the decision with a person: no row, a row for another approver kind, a missing,
+/// unreadable or unknown role, a row that no person set, and every [`always_person`] gate.
+pub async fn agent_role_for(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+) -> Result<Option<AgentRole>, sqlx::Error> {
+    if always_person(gate) {
+        return Ok(None);
+    }
+    let row: Option<(Value, Option<Uuid>)> = sqlx::query_as(
+        "SELECT conditions, updated_by FROM approval_policy
+          WHERE tenant_id = $1 AND action = $2 AND approver_kind = 'agent'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(gate)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((conditions, Some(set_by))) = row else {
+        return Ok(None);
+    };
+    let Some(role) = AgentRole::from_conditions(&conditions) else {
+        return Ok(None);
+    };
+    let by_a_person = crate::approval::account_is_person_tx(&mut *conn, set_by).await?;
+    Ok(by_a_person.then_some(role))
+}
+
+/// Refuse a row that names an agent and is not the autonomy setting [`agent_role_for`] reads, so
+/// no writer stores one that looks like a decision and is none.
+async fn refuse_unreadable_agent_role(
+    conn: &mut PgConnection,
+    policy: &ApprovalPolicy,
+    updated_by: Option<Uuid>,
+) -> Result<(), ApprovalPolicyStoreError> {
+    if policy.approver_kind != ApproverKind::Agent {
+        return Ok(());
+    }
+    let by_a_person = match updated_by {
+        Some(set_by) => crate::approval::account_is_person_tx(conn, set_by).await?,
+        None => false,
+    };
+    let why = if always_person(&policy.action) {
+        "this gate stays with a person"
+    } else if AgentRole::from_conditions(&policy.conditions).is_none() {
+        "conditions must be exactly one known agent_role"
+    } else if !by_a_person {
+        "only a person gives a gate to an agent role"
+    } else {
+        return Ok(());
+    };
+    Err(ApprovalPolicyStoreError::AgentRoleRefused { why })
+}
+
 /// Insert or replace the tenant's policy for one action.
 pub async fn set(
     conn: &mut PgConnection,
@@ -311,6 +467,7 @@ pub async fn set(
     if policy.self_approval == SelfApproval::Allowed && sole_human_tx(conn).await?.is_none() {
         return Err(ApprovalPolicyStoreError::SelfApprovalAllowed);
     }
+    refuse_unreadable_agent_role(&mut *conn, policy, updated_by).await?;
     sqlx::query(
         "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind,
                                       conditions, expires_at, required_decisions, updated_by)
@@ -380,12 +537,21 @@ pub async fn allows_self_approval(
 /// policy is the strict `human` default. The union's vocabulary adds `auto` (T6's earned
 /// auto-merge policy), whose decisions are the deterministic policy engine's, so a `rule`
 /// decider satisfies it. The writer still refuses a requester deciding their own gate.
+///
+/// An agent is admitted only by the autonomy setting ([`agent_role_for`]), and an
+/// [`always_person`] gate admits a person alone.
 pub async fn allows_approver_kind(
     conn: &mut PgConnection,
     tenant: TenantId,
     action: &str,
     decider: conveyor_domain::DeciderKind,
 ) -> Result<bool, ApprovalPolicyStoreError> {
+    if decider == conveyor_domain::DeciderKind::Agent {
+        return Ok(agent_role_for(conn, tenant, action).await?.is_some());
+    }
+    if always_person(action) {
+        return Ok(decider == conveyor_domain::DeciderKind::Human);
+    }
     let policy = match get(&mut *conn, tenant, action).await? {
         Some(policy) => policy,
         None => ApprovalPolicy::default_for(action),

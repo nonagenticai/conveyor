@@ -780,6 +780,16 @@ async fn approvals_request(
             ),
         ));
     }
+    // conveyor#4717: only a person changes the approval policies, the autonomy setting among them,
+    // so only a person asks for the change.
+    if gate == "approval_policies.set"
+        && decider_kind_tx(&mut *tx, &ctx).await? != DeciderKind::Human
+    {
+        return Err(person_only(
+            ctx.action,
+            "only a person requests a change of an approval policy",
+        ));
+    }
     let card_id = input.card_id;
     // The tenant's policy row is the quorum FLOOR (SPEC_V2 §5.4, §6.7). `pm::open_gate` applies
     // the same rule to the project gates; `approvals.request` is the other door that opens a
@@ -2495,6 +2505,11 @@ pub(crate) async fn decider_kind_tx(
     )
 }
 
+/// The refusal of an act that only a person may do, under the decision writer's own code.
+pub(crate) fn person_only(action: &str, why: &str) -> ActionError {
+    ActionError::new(403, "human_only_gate", format!("{action:?}: {why}"))
+}
+
 /// A store failure on the decide path.
 ///
 /// Everything is [`approval_error`]'s, with one exception: `InvalidRequirement` (a zero
@@ -2865,9 +2880,10 @@ pub(crate) async fn decisions_by_approval(
 ///
 /// A gate over one released version, not over a run: the target is the row id the approval must
 /// name, the gate name is the publishing action's own name, and the approval must carry **at
-/// least one `human` decision** — an agent, rule or triage decision is recorded evidence, never a
-/// person's act. A tenant's `approval_policy` row may waive the gate; a missing row is `required`
-/// (the #282 default). The requester-cannot-decide rule is enforced by the store's one decision
+/// least one decision that counts** (`store::approval::counts_as_authorised_tx`): a person's, or
+/// an agent's under the tenant's setting that gives this gate to an agent role. Any other agent,
+/// rule or triage decision is recorded evidence. A tenant's `approval_policy` row may waive the
+/// gate; a missing row is `required` (the #282 default). The requester-cannot-decide rule is enforced by the store's one decision
 /// writer, so this function never re-checks it.
 pub async fn require_human_gate_tx(
     tx: &mut PgConnection,
@@ -2952,20 +2968,27 @@ pub async fn require_human_gate_tx(
         })?;
     // The account decides too: a decision stored before its account was registered as an agent does
     // not count (conveyor#4616).
-    let mut human = false;
+    let mut authorised = false;
     for decision in decisions
         .iter()
-        .filter(|decision| decision.decision == "approve" && decision.decided_by_kind == "human")
+        .filter(|decision| decision.decision == "approve")
     {
-        human = human
-            || store::approval::account_is_person_tx(&mut *tx, decision.approver_id)
-                .await
-                .map_err(|error| {
-                    tracing::error!(%error, "read the publication approver's account");
-                    ActionError::internal()
-                })?;
+        authorised = authorised
+            || store::approval::counts_as_authorised_tx(
+                &mut *tx,
+                ctx.tenant,
+                gate,
+                decision.approver_id,
+                &decision.decided_by_kind,
+                decision.via.as_ref(),
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read the publication approver's account");
+                ActionError::internal()
+            })?;
     }
-    if !human {
+    if !authorised {
         return Err(ActionError::new(
             403,
             "human_decision_required",

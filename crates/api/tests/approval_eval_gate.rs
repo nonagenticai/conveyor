@@ -215,9 +215,10 @@ async fn fixture() -> (
         "INSERT INTO approval_policy
              (tenant_id, action, approval, self_approval, approver_kind, conditions,
               required_decisions, updated_by)
-         VALUES ($1, 'eval_inputs', 'required', 'forbidden', 'agent', '{}'::jsonb, 1, $2)
+         VALUES ($1, 'eval_inputs', 'required', 'forbidden', 'agent',
+                 '{\"agent_role\": \"quality\"}'::jsonb, 1, $2)
          ON CONFLICT (tenant_id, action) DO UPDATE
-            SET approver_kind = 'agent', updated_by = excluded.updated_by",
+            SET approver_kind = 'agent', conditions = excluded.conditions, updated_by = excluded.updated_by",
     )
     .bind(seeded.tenant_id)
     .bind(seeded.user_id)

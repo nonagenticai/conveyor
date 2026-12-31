@@ -2452,6 +2452,17 @@ async fn procedures_review_source(
             ));
         }
     }
+    // conveyor#4717: an agent admitted by the tenant's setting reviews in the role it names.
+    let agent_role = if decider == DeciderKind::Agent {
+        store::approval_policy::agent_role_for(&mut *tx, ctx.tenant, "procedures.review_source")
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read the source-review role");
+                ActionError::internal()
+            })?
+    } else {
+        None
+    };
     let decision = input.decision.trim();
     if decision != "approve" && decision != "reject" {
         return Err(invalid(
@@ -2536,6 +2547,7 @@ async fn procedures_review_source(
                     "by": ctx.actor_id,
                     "kind": decider.as_str(),
                     "delegation_ref": input.delegation_ref,
+                    "agent_role": agent_role.map(store::approval_policy::AgentRole::as_str),
                 }),
             );
         }

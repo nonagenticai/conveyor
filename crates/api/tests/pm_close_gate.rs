@@ -802,9 +802,8 @@ async fn pm_close_refuses_a_malformed_reopening_time() {
     running.shutdown().await;
 }
 
-/// conveyor#4616: by default, until the tenant setting of #4717 exists, a closure whose gate was
-/// decided by an account registered as an agent now closes nothing. The named `pm.close`
-/// approval itself is not person-only until #4717.
+/// conveyor#4616: by default a closure whose gate was decided by an account registered as an agent
+/// now closes nothing. The named `pm.close` approval itself is not person-only.
 /// @verify=PERSON.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_closure_gate_decided_by_an_agent_account_does_not_close_by_default() {
@@ -865,10 +864,7 @@ async fn a_closure_gate_decided_by_an_agent_account_does_not_close_by_default() 
     let (status, body) = running
         .invoke_approved("pm.close", PM, input, None, approval)
         .await;
-    assert_eq!(
-        status, 201,
-        "the named approval is not person-only until the tenant setting: {body}"
-    );
+    assert_eq!(status, 201, "the named approval is not person-only: {body}");
     assert!(
         !project_events(&pg, seeded.tenant_id, project_id)
             .await

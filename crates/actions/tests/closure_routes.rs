@@ -1,6 +1,6 @@
-//! The closure decision has one way in: `projects.close_request` opens the gate and, by default
-//! until the tenant setting of #4717 exists, a person's approval decides it through
-//! `approvals.decide`.
+//! The closure decision has one way in: `projects.close_request` opens the gate and, by default, a
+//! person's approval decides it through `approvals.decide`. The tenant's setting that gives it to
+//! an agent role is `agent_autonomy.rs`'s subject (#4717).
 //!
 //! Every other action that could open, record, approve or skip a closure is refused, and a refused
 //! attempt leaves an approved closure as it was. Preparing and requesting a closure stays open to
@@ -270,9 +270,8 @@ async fn a_programme_is_not_created_closed() {
     assert_eq!(output(&body)["status"], "active", "{body}");
 }
 
-/// Until the tenant setting of #4717 exists, closing a programme still meets the closure
-/// conditions (`programmes_update_runs_the_closure_gate_before_closing`) for any actor; the
-/// closure-person rule itself lives on #4717.
+/// Closing a programme meets the closure conditions
+/// (`programmes_update_runs_the_closure_gate_before_closing`) for any actor.
 /// @verify=CLOSUREROUTE.6
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_programme_close_meets_the_closure_conditions_until_the_tenant_setting_exists() {
@@ -487,8 +486,8 @@ async fn an_undecided_or_rejected_closure_keeps_a_standalone_project() {
     }
 }
 
-/// An unstarted standalone project (draft, active or paused) archives by any actor while the
-/// person-only closure rule is on #4717; a draft outside a programme is the unchanged case.
+/// An unstarted standalone project (draft, active or paused) archives by any actor; a draft
+/// outside a programme is the unchanged case.
 /// @verify=CLOSUREROUTE.13
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_draft_active_or_paused_standalone_project_is_archived() {

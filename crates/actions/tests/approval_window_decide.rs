@@ -77,11 +77,14 @@ async fn a_gate_older_than_the_list_window_is_still_decidable() {
         .await
         .expect("scope the gate-policy write");
     sqlx::query(
-        "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind)
-         VALUES ($1, $2, 'required', 'forbidden', 'agent')",
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions, updated_by)
+         VALUES ($1, $2, 'required', 'forbidden', 'agent',
+                 '{\"agent_role\": \"quality\"}'::jsonb, $3)",
     )
     .bind(seeded.tenant_id)
     .bind(GATE)
+    .bind(seeded.user_id)
     .execute(&mut *tx)
     .await
     .expect("declare the gate agent-decidable");

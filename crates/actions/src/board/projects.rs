@@ -1968,9 +1968,8 @@ async fn projects_pause(
 /// A `closed` project archives on the status guard alone (unchanged). A `draft`, `active` or
 /// `paused` non-programme project archives through the close gate
 /// (`assert_project_can_close`: declared closure outputs published, closure reviews closed, any
-/// closure gate approved by a distinct person's approval, by default until the tenant setting of
-/// #4717 exists), and an active/paused project must still
-/// be unstarted — no start recorded, no run, no card beyond its start card, no WBS node
+/// closure gate approved by a distinct person, or by an agent role the tenant gave the closure
+/// to), and an active/paused project must still be unstarted — no start recorded, no run, no card beyond its start card, no WBS node
 /// (`store::project::project_is_unstarted_tx`). A started project, a programme project
 /// (which closes through its closure gate), and any other status are refused `409`; an absent
 /// project is `404`.

@@ -2789,10 +2789,12 @@ pub async fn close_item_tx(
     // decision writer refuses the requester's own decision regardless.
     let self_approval_allowed = false;
     // On a gate a seat counts as a person only when its account is registered as one, and in a
-    // meeting a closure is decided by persons alone. Any other seat is left out of the tally.
-    let closure = gate
-        .as_ref()
-        .is_some_and(|gate| crate::approval::is_closure_gate(&gate.gate));
+    // meeting a closure and an always-a-person gate are decided by persons alone. Any other seat
+    // is left out of the tally.
+    let persons_only = gate.as_ref().is_some_and(|gate| {
+        crate::approval::is_closure_gate(&gate.gate)
+            || crate::approval_policy::always_person(&gate.gate)
+    });
     let mut decisions: Vec<SeatDecision> = Vec::new();
     let mut cast_approve = 0_i32;
     let mut cast_reject = 0_i32;
@@ -2821,7 +2823,7 @@ pub async fn close_item_tx(
         }
         if gate.is_some() {
             let counts = if position.participant_kind == "job_binding" {
-                !closure
+                !persons_only
             } else {
                 crate::approval::account_is_person_tx(&mut *conn, position.participant_id).await?
             };

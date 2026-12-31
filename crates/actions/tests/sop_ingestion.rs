@@ -2203,17 +2203,24 @@ async fn reviewer_id(pg: &support::Pg) -> uuid::Uuid {
 
 /// The tenant's decision about who may decide the source-review gate (§5.4 / migration 0093).
 async fn declare_review_gate(pg: &support::Pg, seeded: &support::Seeded, approver_kind: &str) {
+    let conditions = if approver_kind == "agent" {
+        json!({"agent_role": "quality"})
+    } else {
+        json!({})
+    };
     sqlx::query(
         "INSERT INTO approval_policy
              (tenant_id, action, approval, self_approval, approver_kind, conditions,
               required_decisions, updated_by)
-         VALUES ($1, 'procedures.review_source', 'required', 'forbidden', $2, '{}'::jsonb, 1, $3)
+         VALUES ($1, 'procedures.review_source', 'required', 'forbidden', $2, $4, 1, $3)
          ON CONFLICT (tenant_id, action) DO UPDATE
-            SET approver_kind = excluded.approver_kind, updated_by = excluded.updated_by",
+            SET approver_kind = excluded.approver_kind, conditions = excluded.conditions,
+                updated_by = excluded.updated_by",
     )
     .bind(seeded.tenant_id)
     .bind(approver_kind)
     .bind(seeded.user_id)
+    .bind(conditions)
     .execute(&pg.super_pool)
     .await
     .expect("declare the source-review gate");
@@ -2317,6 +2324,7 @@ async fn a_policy_naming_the_agent_admits_it() {
     let (_, state, meta) = asset_row(&pg, &asset_id).await;
     assert_eq!(state, "approved");
     assert_eq!(meta["review"]["kind"], "agent");
+    assert_eq!(meta["review"]["agent_role"], "quality");
 
     running.shutdown().await;
 }

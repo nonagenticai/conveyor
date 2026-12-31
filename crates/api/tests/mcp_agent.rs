@@ -404,11 +404,13 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
         .await
         .expect("scope the gate-policy write");
     sqlx::query(
-        "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind)
-         VALUES ($1, 'design_choice', 'required', 'forbidden', 'agent')
-         ON CONFLICT (tenant_id, action) DO UPDATE SET approver_kind = 'agent'",
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions, updated_by)
+         VALUES ($1, 'design_choice', 'required', 'forbidden', 'agent',
+                 '{\"agent_role\": \"quality\"}'::jsonb, $2)",
     )
     .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
     .execute(&mut *tx)
     .await
     .expect("declare the design gate agent-decidable");
@@ -488,8 +490,8 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
     .expect("seed the earned waiver for projects.close");
     tx.commit().await.expect("commit the earned waiver");
 
-    // 5. Close. Until the tenant setting of #4717 exists the closure-person rule is not here:
-    // the tenant's earned waiver for `projects.close` admits the agent's close.
+    // 5. Close. This project has no closure gate; the tenant's earned waiver for
+    // `projects.close` admits the agent's close.
     let closed = mcp
         .call(
             "projects_close",

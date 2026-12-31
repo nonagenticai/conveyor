@@ -263,12 +263,14 @@ async fn request_agent_decidable_gate(
         .await
         .expect("scope the gate-policy write");
     sqlx::query(
-        "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind)
-         VALUES ($1, $2, 'required', 'forbidden', 'agent')
-         ON CONFLICT (tenant_id, action) DO UPDATE SET approver_kind = 'agent'",
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions, updated_by)
+         VALUES ($1, $2, 'required', 'forbidden', 'agent',
+                 '{\"agent_role\": \"quality\"}'::jsonb, $3)",
     )
     .bind(seeded.tenant_id)
     .bind(GATE)
+    .bind(seeded.user_id)
     .execute(&mut *tx)
     .await
     .expect("declare the gate agent-decidable");

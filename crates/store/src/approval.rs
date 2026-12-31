@@ -24,7 +24,7 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::approval_policy;
+use crate::approval_policy::{self, AGENT_ROLE, AgentRole};
 use crate::parent::{Parent, ParentError, ensure_optional_parent_tx};
 use crate::run::{RunStoreError, transition_run_tx};
 use crate::version_of;
@@ -513,6 +513,11 @@ pub async fn record_review_outcome_tx(
 ) -> Result<Approval, ApprovalStoreError> {
     if is_closure_gate(input.gate) {
         return Err(ApprovalStoreError::ClosureGateReserved {
+            gate: input.gate.to_owned(),
+        });
+    }
+    if input.decided_by_kind != "human" && approval_policy::always_person(input.gate) {
+        return Err(ApprovalStoreError::HumanOnlyGate {
             gate: input.gate.to_owned(),
         });
     }
@@ -1625,9 +1630,9 @@ pub struct AppUserPrincipal {
     pub active: bool,
 }
 
-/// The gates that close a project or a tranche. By default, until the tenant setting of #4717
-/// exists, a project's `closure` gate needs a person's approval (`approved_for_closure_tx`); the
-/// gate set itself is the closure route.
+/// The gates that close a project or a tranche. By default a project's `closure` gate needs a
+/// person's approval; a tenant may give that kind of gate to an agent role
+/// (`approved_for_closure_tx`). The gate set itself is the closure route.
 pub const CLOSURE_GATES: [&str; 4] = ["closure", "projects.close", "pm.close", "tranches.review"];
 
 /// The gate that carries a project's closure decision.
@@ -1737,26 +1742,51 @@ pub fn is_closure_gate(gate: &str) -> bool {
     CLOSURE_GATES.contains(&gate)
 }
 
-/// Whether persons approved this gate: at least `required_decisions` approving decisions stored
-/// as `human` by accounts registered as people and not on the agent-operated registration.
+/// Whether an approving decision counts where a person's act is needed: a person's own decision,
+/// or, on a gate the tenant gave to an agent role, the decision an agent took under that setting.
 ///
-/// Read when the approval is used, so a decision stored before its account was registered as an
-/// agent does not count. The stored rows are not changed. By default, until the tenant setting of
-/// #4717 exists, a closure needs such decisions. A decision by a job's meeting seat names no
-/// account and does not count.
+/// A person's is stored as `human` by an account registered as a person and not on the
+/// agent-operated registration. An agent's, or a rule's under its delegation, carries the role the
+/// decision writer recorded (`via.agent_role`) and counts only while the setting stands. Both are
+/// read when the approval is used: a decision stored before its account was registered as an agent,
+/// and an agent's decision after the tenant gave the gate back to a person, do not count.
+pub async fn counts_as_authorised_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+    approver_id: Uuid,
+    decided_by_kind: &str,
+    via: Option<&Value>,
+) -> Result<bool, sqlx::Error> {
+    if decided_by_kind == "human" {
+        return account_is_person_tx(conn, approver_id).await;
+    }
+    let judged_as = AgentRole::parse(via.and_then(|via| via.get(AGENT_ROLE)));
+    if !matches!(decided_by_kind, "agent" | "rule") || judged_as.is_none() {
+        return Ok(false);
+    }
+    let role = approval_policy::agent_role_for(conn, tenant, gate).await?;
+    Ok(role.is_some())
+}
+
+/// Whether this closure gate is approved: at least `required_decisions` approving decisions that
+/// count ([`counts_as_authorised_tx`]). By default those are persons' decisions.
+///
+/// The stored rows are not changed. A decision by a job's meeting seat names no account and does
+/// not count.
 pub async fn approved_for_closure_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     approval_id: Uuid,
 ) -> Result<bool, sqlx::Error> {
-    let required: Option<i32> = sqlx::query_scalar(
-        "SELECT required_decisions FROM approval WHERE tenant_id = $1 AND id = $2",
+    let approval: Option<(String, i32)> = sqlx::query_as(
+        "SELECT gate, required_decisions FROM approval WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(approval_id)
     .fetch_optional(&mut *conn)
     .await?;
-    let Some(required) = required else {
+    let Some((gate, required)) = approval else {
         return Ok(false);
     };
     #[derive(sqlx::FromRow)]
@@ -1764,9 +1794,10 @@ pub async fn approved_for_closure_tx(
         decision: String,
         decided_by_kind: String,
         approver_id: Uuid,
+        via: Option<Value>,
     }
     let decisions: Vec<DecisionRef> = sqlx::query_as(
-        "SELECT decision, decided_by_kind, approver_id
+        "SELECT decision, decided_by_kind, approver_id, via
            FROM approval_decision
           WHERE tenant_id = $1 AND approval_id = $2 AND approver_id IS NOT NULL",
     )
@@ -1774,16 +1805,23 @@ pub async fn approved_for_closure_tx(
     .bind(approval_id)
     .fetch_all(&mut *conn)
     .await?;
-    let mut persons = 0i32;
+    let mut counted = 0i32;
     for decision in decisions {
         if decision.decision == "approve"
-            && decision.decided_by_kind == "human"
-            && account_is_person_tx(&mut *conn, decision.approver_id).await?
+            && counts_as_authorised_tx(
+                &mut *conn,
+                tenant,
+                &gate,
+                decision.approver_id,
+                &decision.decided_by_kind,
+                decision.via.as_ref(),
+            )
+            .await?
         {
-            persons += 1;
+            counted += 1;
         }
     }
-    Ok(persons >= required.max(1))
+    Ok(counted >= required.max(1))
 }
 
 /// The closure-review document and the revision/content hash a closure decision saw.
@@ -2128,6 +2166,113 @@ pub async fn approved_gate_tx(
     .await
 }
 
+/// The project a closing gate closes: its own column, or the project its target names
+/// (`project/<id>/close`, `job_binding/<id>/project/<id>/close`).
+fn closing_project(project_id: Option<Uuid>, meta: &Value) -> Option<Uuid> {
+    project_id.or_else(|| {
+        let mut parts = meta.get("target")?.as_str()?.split('/');
+        parts.find(|part| *part == "project")?;
+        parts.next()?.parse().ok()
+    })
+}
+
+/// Whether the agent account is the capability agent the gate's run executes as.
+async fn is_run_agent_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    account: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let agent: Option<String> = sqlx::query_scalar(
+        "SELECT key FROM capability_agent
+          WHERE tenant_id = $1
+            AND id = (SELECT capability_agent_id FROM run WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(agent) = agent else {
+        return Ok(false);
+    };
+    let subject = app_user_principal_tx(&mut *conn, account)
+        .await?
+        .and_then(|account| account.oidc_subject);
+    Ok(subject == Some(crate::identity::agent_subject(tenant, &agent)))
+}
+
+/// Whether the record names this account as a maker of the work the gate judges.
+///
+/// The makers it names are: who the gate's card, or its run's card, is assigned to and who created
+/// it; the agent the run executes as; and on a gate that closes a project, who wrote its closure
+/// review, who owns the closure asset and who its cards are assigned to. An account the record does
+/// not name is not found here.
+async fn is_recorded_maker_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    account: Uuid,
+) -> Result<bool, sqlx::Error> {
+    #[derive(sqlx::FromRow)]
+    struct Judged {
+        gate: String,
+        run_id: Option<Uuid>,
+        project_id: Option<Uuid>,
+        meta: Value,
+        made_the_card: bool,
+    }
+    let judged: Judged = sqlx::query_as(
+        "SELECT a.gate, a.run_id, a.project_id, a.meta,
+                EXISTS (SELECT 1 FROM card c
+                         WHERE c.tenant_id = a.tenant_id
+                           AND (c.id = a.card_id
+                                OR c.id = (SELECT r.card_id FROM run r
+                                            WHERE r.tenant_id = a.tenant_id AND r.id = a.run_id))
+                           AND (c.assignee_id = $3 OR c.created_by = $3)) AS made_the_card
+           FROM approval a WHERE a.tenant_id = $1 AND a.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(account)
+    .fetch_one(&mut *conn)
+    .await?;
+    if judged.made_the_card {
+        return Ok(true);
+    }
+    if let Some(run_id) = judged.run_id
+        && is_run_agent_tx(&mut *conn, tenant, run_id, account).await?
+    {
+        return Ok(true);
+    }
+    if !is_closure_gate(&judged.gate) {
+        return Ok(false);
+    }
+    let Some(project_id) = closing_project(judged.project_id, &judged.meta) else {
+        return Ok(false);
+    };
+    let asset_id: Option<Uuid> = judged
+        .meta
+        .get("closure_asset_id")
+        .and_then(Value::as_str)
+        .and_then(|id| id.parse().ok());
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM document
+                         WHERE tenant_id = $1 AND project_id = $2
+                           AND category = 'closure-review' AND created_by = $3)
+             OR EXISTS (SELECT 1 FROM governed_asset
+                         WHERE tenant_id = $1 AND id = $4 AND owner_user_id = $3)
+             OR EXISTS (SELECT 1 FROM card c
+                          JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+                         WHERE c.tenant_id = $1 AND b.project_id = $2 AND c.assignee_id = $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(account)
+    .bind(asset_id)
+    .fetch_one(&mut *conn)
+    .await
+}
+
 /// Record one decision and apply it to the gate, in the caller's transaction.
 ///
 /// Order is deliberate: lock the gate, count the approvals that came before, ask the domain
@@ -2199,6 +2344,21 @@ pub async fn record_decision_tx(
     {
         return Err(ApprovalStoreError::CardDoneRoleExcluded);
     }
+    // conveyor#4717: the agent role the tenant gave this kind of gate to, when an agent decides
+    // it: as an agent, or as a rule under its delegation. `None` for a person, and for an agent
+    // without the setting: then the rules below are exactly those of a tenant that chose nothing.
+    let by_an_agent = match decision.decided_by_kind {
+        DeciderKind::Agent => true,
+        DeciderKind::Rule => app_user_principal_tx(&mut *conn, decision.approver_id)
+            .await?
+            .is_some_and(|account| account.kind == "agent"),
+        _ => false,
+    };
+    let agent_role = if by_an_agent && !is_card_done_chain {
+        approval_policy::agent_role_for(&mut *conn, tenant, &row.gate).await?
+    } else {
+        None
+    };
     // T6 (SPEC_V2 §5.4, §9.3) and T1 P1.3 / P4: a development project's implementing principal
     // can never decide the review, merge or deploy gate that judges its own work, and the
     // requester cannot decide the gate that judges their own work. This is the one writer every
@@ -2235,8 +2395,11 @@ pub async fn record_decision_tx(
     // development review/merge/deploy gate: the same `sole_holder_waiver` the implementer and
     // requester rules use (`decide_separation`), recorded in `via.sole_holder_waiver`. A
     // one-person tenant must still be able to decide a delivery gate on a run they started.
+    //
+    // conveyor#4717: an agent that decides under the tenant's setting is excluded as the starter
+    // on every run, not only a development one, and as a maker the record names.
     let run_starter: Option<Uuid> = match row.run_id {
-        Some(run_id) if row.kind == "development" => {
+        Some(run_id) if row.kind == "development" || agent_role.is_some() => {
             let stored: Option<Option<Uuid>> =
                 sqlx::query_scalar("SELECT started_by FROM run WHERE tenant_id = $1 AND id = $2")
                     .bind(tenant.as_uuid())
@@ -2251,8 +2414,11 @@ pub async fn record_decision_tx(
     };
     let requester_is_approver = requested_by == Some(decision.approver_id);
     let starter_is_approver = run_starter == Some(decision.approver_id);
+    let maker_is_approver = implementer == Some(decision.approver_id)
+        || (agent_role.is_some()
+            && is_recorded_maker_tx(&mut *conn, tenant, approval_id, decision.approver_id).await?);
     match decide_separation(
-        implementer == Some(decision.approver_id),
+        maker_is_approver,
         requester_is_approver || starter_is_approver,
         decision.decided_by_kind == DeciderKind::Human,
         sole_holder_waiver,
@@ -2405,24 +2571,9 @@ pub async fn record_decision_tx(
     // R2/R3 of the research capability (conveyor#3423): protocol lock, observation/claim
     // acceptance and supersession, screening completion, output publish and sign-off are
     // person-only acts too — a machine proposes, a person accepts.
-    // The named gates below are person-only, unconditionally.
-    if matches!(
-        gate.as_str(),
-        "strategy.claim.approve"
-            | "strategy.brand_identity.approve"
-            | "dev.gate_set_set"
-            | "research.protocol.lock"
-            | "research.observation.accept"
-            | "research.observation.supersede"
-            | "research.claim.accept"
-            | "research.claim.supersede"
-            | "research.screening.complete"
-            | "research.output.publish"
-            | "research.output.signoff"
-            | "research.extraction.accept"
-            | "research.appraisal.judge"
-    ) && decision.decided_by_kind != DeciderKind::Human
-    {
+    // conveyor#4717: payments, erasing for good, the autonomy setting itself and what becomes
+    // visible outside join them. The one list is `approval_policy::always_person`.
+    if approval_policy::always_person(&gate) && decision.decided_by_kind != DeciderKind::Human {
         return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
     }
     let approval = row.into_approval(prior)?;
@@ -2507,14 +2658,27 @@ pub async fn record_decision_tx(
     // The recorded override: under D77 the decision says, on the row itself, that the usual
     // exclusion did not apply. `via` is the decision's own surface document; the marker is added
     // beside it and nothing is invented for a decision that did not need the waiver.
+    //
+    // `agent_role` is the writer's alone: the role an agent judged as under the tenant's setting.
+    // A reader counts the decision by it, so one that a caller supplied is dropped.
     let mut decision_via = decision.via.clone();
+    if let Some(Value::Object(map)) = decision_via.as_mut() {
+        map.remove(AGENT_ROLE);
+    }
+    let mut recorded: Vec<(&str, Value)> = Vec::new();
     if sole_holder_waiver {
-        let mut value = match decision_via.take() {
+        recorded.push(("sole_holder_waiver", Value::Bool(true)));
+    }
+    if let Some(role) = agent_role {
+        recorded.push((AGENT_ROLE, Value::from(role.as_str())));
+    }
+    for (name, value) in recorded {
+        let mut map = match decision_via.take() {
             Some(Value::Object(map)) => map,
             _ => serde_json::Map::new(),
         };
-        value.insert("sole_holder_waiver".to_owned(), Value::Bool(true));
-        decision_via = Some(Value::Object(value));
+        map.insert(name.to_owned(), value);
+        decision_via = Some(Value::Object(map));
     }
     sqlx::query(
         "INSERT INTO approval_decision (tenant_id, approval_id, approver_id, decision, note,
@@ -2615,9 +2779,14 @@ pub async fn record_meeting_decisions_tx(
         return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
     }
     // A seat recorded as a human's decision must be a person's account (account kind and the
-    // agent-operated registration, not the label alone).
+    // agent-operated registration, not the label alone). A closing gate and an always-a-person
+    // gate take no other seat.
+    let persons_only = is_closure_gate(&row.gate) || approval_policy::always_person(&row.gate);
     for seat in rows {
         if seat.decided_by_kind != "human" {
+            if persons_only {
+                return Err(ApprovalStoreError::HumanOnlyGate { gate: row.gate });
+            }
             continue;
         }
         let person = match seat.approver_id {
