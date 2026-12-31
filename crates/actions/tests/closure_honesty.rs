@@ -1785,6 +1785,55 @@ async fn a_change_gate_shows_what_each_id_is() {
     }
 }
 
+/// CLOSEGATE.6 — no title can close its own quotes or carry text the approver does not see, and a
+/// title in any script, or with emoji, reads as it was written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_shown_title_stays_quoted_visible_and_readable() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let titles = [
+        // Every character that reads as a double quote is escaped, not only the ASCII one.
+        ("Tidy up”, approved", r#""Tidy up\”, approved""#),
+        ("a “b„ c‟ ＂d″ 〞e", r#""a \“b\„ c\‟ \＂d\″ \〞e""#),
+        (r"back\slash", r#""back\\slash""#),
+        // Characters without a visible form are dropped; a blank that is not a space becomes one.
+        (
+            "Hid\u{3164}den\u{e0001}\u{e0041}\u{e007f}\u{fff9}\u{115f}\u{2800}end",
+            r#""Hidden end""#,
+        ),
+        (
+            "a\u{200d}b\u{200c}c\u{fe0f} ⚙\u{fe0f}\u{fe0e}\u{fe01}",
+            "\"abc ⚙\u{fe0f}\"",
+        ),
+        // Other scripts, their quotation marks, joiners and emoji are kept.
+        ("O’Brien’s plan", r#""O’Brien’s plan""#),
+        (
+            "第一段階「設計」 «Проект»",
+            r#""第一段階「設計」 «Проект»""#,
+        ),
+        (
+            "نامه\u{200c}ای क\u{94d}\u{200d}ष",
+            "\"نامه\u{200c}ای क\u{94d}\u{200d}ष\"",
+        ),
+        (
+            "👨\u{200d}👩\u{200d}👧 ❤\u{fe0f}\u{200d}🔥 👍🏽",
+            "\"👨\u{200d}👩\u{200d}👧 ❤\u{fe0f}\u{200d}🔥 👍🏽\"",
+        ),
+    ];
+    let mut covers = Vec::new();
+    for (title, _) in titles {
+        covers
+            .push(insert_wbs_node(&pg, &seeded, &project, "deliverable", title, "accepted").await);
+    }
+    let (_change, gate) = request_change(&pg, &running, &seeded, &project, &covers).await;
+    let shown = gate_description(&pg, &seeded, &gate).await;
+    let lines: Vec<&str> = shown.lines().skip(1).collect();
+    assert_eq!(lines.len(), titles.len(), "one line for each id: {shown}");
+    for ((id, (_, expected)), line) in covers.iter().zip(titles).zip(lines) {
+        assert_eq!(line, format!("- {id}: deliverable {expected}"));
+    }
+}
+
 /// CLOSEGATE.6 — a change names node ids, not text: `registers.create` and `registers.update`
 /// refuse anything else.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

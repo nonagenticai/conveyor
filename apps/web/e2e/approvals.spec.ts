@@ -112,3 +112,24 @@ test("an ineligible tenant's refusal is shown with the server's field", async ({
   await expect(page.getByText(/exactly one active human member/)).toBeVisible();
   await expect(page.getByText(/self_approval/)).toBeVisible();
 });
+
+// #4725: a change gate puts one line per covered id; run together, the ids cannot be checked.
+const QUESTION = [
+  "Approve change 1. The approval covers these ids:",
+  '- 00000000-0000-4000-8000-000000000001: deliverable "First"',
+  '- 00000000-0000-4000-8000-000000000002: deliverable "Second"',
+].join("\n");
+
+test("a gate's question keeps its line breaks", async ({ page }) => {
+  await page.route("**/api/actions/approvals.list/invocations", (route: any) =>
+    json(route, { items: [{ ...GATE, description: QUESTION }], next_cursor: null }),
+  );
+  await page.route("**/api/actions/approval_policies.get/invocations", (route: any) =>
+    json(route, POLICY),
+  );
+
+  await page.goto("/approvals");
+  const question = page.locator(".approval-row p", { hasText: "Approve change 1." });
+  await expect(question).toBeVisible();
+  await expect.poll(async () => (await question.innerText()).split("\n").length).toBe(3);
+});

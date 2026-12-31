@@ -242,6 +242,8 @@ mod card_handoff;
 mod card_meta;
 #[path = "card_process_start.rs"]
 mod card_process_start;
+#[path = "channel_text.rs"]
+mod channel_text;
 #[path = "claim_release.rs"]
 mod claim_release;
 #[path = "close_gate.rs"]
