@@ -44,6 +44,13 @@ pub(crate) struct GithubState {
     pub(crate) files_status: u16,
     /// The head the pull request gets while its files are being read.
     pub(crate) moves_to: Option<String>,
+    /// Repositories that were renamed: the old name and the new one, both of one repository.
+    pub(crate) renamed: Vec<(String, String)>,
+    /// The status of reading a repository, where that is not 200.
+    pub(crate) repository_status: Vec<(String, u16)>,
+    /// The branches GitHub itself protects, and the status of reading a branch.
+    pub(crate) protected_branches: Vec<String>,
+    pub(crate) branch_status: u16,
     /// How many GitHub reads were made.
     pub(crate) reads: usize,
     /// Every write that left the server: its method and path, and its body.
@@ -82,6 +89,32 @@ async fn answer(
         .filter(|part| !part.is_empty())
         .collect();
     let (status, body) = match segments.as_slice() {
+        ["repos", owner, name] => {
+            let named = format!("{owner}/{name}").to_ascii_lowercase();
+            let status = state
+                .repository_status
+                .iter()
+                .find(|(of, _)| *of == named)
+                .map_or(200, |(_, status)| *status);
+            let current = state
+                .renamed
+                .iter()
+                .find(|(old, _)| *old == named)
+                .map_or(named, |(_, new)| new.clone());
+            // Two names have one id only when both are names of one repository.
+            let id = current
+                .bytes()
+                .fold(7_u64, |id, byte| (id * 31 + u64::from(byte)) % 1_000_003);
+            (status, json!({"id": id, "full_name": current}))
+        }
+        ["repos", _, _, "branches", branch @ ..] => {
+            let branch = branch.join("/");
+            let protected = state.protected_branches.contains(&branch);
+            (
+                state.branch_status,
+                json!({"name": branch, "protected": protected}),
+            )
+        }
         ["repos", _, _, "pulls", number] => (
             state.pull_status,
             json!({
@@ -132,6 +165,10 @@ impl GithubStub {
             pull_status: 200,
             files_status: 200,
             moves_to: None,
+            renamed: Vec::new(),
+            repository_status: Vec::new(),
+            protected_branches: Vec::new(),
+            branch_status: 200,
             reads: 0,
             writes: Vec::new(),
         }));
@@ -806,7 +843,8 @@ async fn unprotected_changes_merge_as_before() {
     assert_eq!(status, 200, "no protected path is touched: {merged}");
     assert_eq!(f.stub.take_writes().len(), 1);
 
-    // A read through the same gateway, and a repository without a gate set, cost no GitHub read.
+    // A read through the same gateway costs no GitHub read, and a repository without a gate set is
+    // only told apart from the protected one.
     let reads = f.stub.reads();
     let (status, read) = f
         .call(
@@ -820,6 +858,8 @@ async fn unprotected_changes_merge_as_before() {
     let (status, merged) = f.call(ALICE, "github.pulls_merge", other.clone()).await;
     assert_eq!(status, 200, "{merged}");
     assert_eq!(f.stub.take_writes()[1].1, other, "the request is untouched");
+    assert_eq!(f.stub.reads(), reads + 2, "each repository was identified");
+    let reads = f.stub.reads();
 
     // An empty list keeps the old behaviour even for a migration.
     set_protected(&f.pg, f.seeded.tenant, json!([])).await;
@@ -1058,4 +1098,144 @@ async fn a_delegated_decision_leaves_the_gate_open_for_a_person() {
     assert_eq!(status, 200, "{decided}");
     let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
     assert_eq!(status, 200, "{merged}");
+}
+
+/// @verify=PROTMERGE.12 — a tenant without protected paths merges as before, whatever GitHub answers
+/// about its repositories.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tenant_without_protected_paths_needs_no_lookup() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("migrations/9.sql")]).await;
+    f.stub.set(|state| {
+        state.repository_status = vec![(SITE.to_owned(), 500), ("acme/other".to_owned(), 500)];
+        state.pull_status = 500;
+        state.branch_status = 500;
+    });
+    f.import_widgets().await;
+    let merges = async |what: &str| {
+        for repo in [SITE, "acme/other"] {
+            let input = json!({"op": "pulls_merge", "repo": repo, "pull_number": 7});
+            let (status, merged) = f.call(ALICE, "github.pulls_merge", input).await;
+            assert_eq!(status, 200, "{what}: {merged}");
+            let path = format!("/repos/{repo}/contents/migrations/9.sql");
+            f.point_widgets("PUT", &path, &[], &["branch"]).await;
+            let input = json!({"branch": "release"});
+            let (status, written) = f.call(ALICE, "widgets.list", input).await;
+            assert_eq!(status, 200, "{what}: {written}");
+        }
+        assert_eq!(f.stub.take_writes().len(), 4, "{what}");
+        assert_eq!(f.stub.reads(), 0, "{what}: GitHub was not asked");
+    };
+
+    set_protected(&f.pg, f.seeded.tenant, json!([])).await;
+    merges("an empty list").await;
+    sqlx::query("DELETE FROM dev_gate_set WHERE tenant_id = $1")
+        .bind(f.seeded.tenant_id)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("remove the gate set");
+    merges("no gate set").await;
+}
+
+/// @verify=PROTMERGE.24 — protection belongs to the repository, not to the name it had when it was
+/// registered.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_renamed_repository_keeps_its_protection() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("migrations/9.sql")]).await;
+    f.import_widgets().await;
+    let merge = |repo: &str| {
+        let input = json!({"op": "pulls_merge", "repo": repo, "pull_number": 7});
+        f.call(ALICE, "github.pulls_merge", input)
+    };
+
+    // The stored name is the old one, then the new one; the merge names the other.
+    f.stub
+        .set(|state| state.renamed = vec![(SITE.to_owned(), "acme/web".to_owned())]);
+    f.expect_protected(&merge("acme/web").await, &["migrations/9.sql"]);
+    f.point_widgets(
+        "PUT",
+        "/repos/acme/web/contents/migrations/9.sql",
+        &[],
+        &["branch"],
+    )
+    .await;
+    let written = f.call(ALICE, "widgets.list", json!({})).await;
+    f.expect_protected(&written, &["acme/web"]);
+    // Its implementer is the same person under either name.
+    let reviewer = support::reviewer_id(&f.pg).await;
+    f.deliver_as(reviewer).await;
+    f.approve_as(support::REVIEWER, &format!("acme/web#7@{HEAD}:main"))
+        .await;
+    f.expect_protected(&merge("acme/web").await, &["migrations/9.sql"]);
+
+    set_address(&f.pg, f.seeded.tenant, "https://github.com/acme/web").await;
+    f.expect_protected(&merge(SITE).await, &["migrations/9.sql"]);
+
+    // Another repository is another repository, also when the credential cannot see it.
+    let (status, merged) = merge("acme/other").await;
+    assert_eq!(status, 200, "{merged}");
+    f.stub
+        .set(|state| state.repository_status = vec![("acme/other".to_owned(), 404)]);
+    let (status, merged) = merge("acme/other").await;
+    assert_eq!(status, 200, "{merged}");
+    assert_eq!(f.stub.take_writes().len(), 2);
+
+    // What cannot be told apart is refused, and the refusal says what to do.
+    for (unreadable, status, expected) in [
+        ("acme/web", 404, 409),
+        ("acme/web", 500, 503),
+        ("acme/other", 500, 503),
+    ] {
+        f.stub
+            .set(|state| state.repository_status = vec![(unreadable.to_owned(), status)]);
+        let (answered, refused) = merge("acme/other").await;
+        assert_eq!(answered, expected, "{unreadable} {status}: {refused}");
+        assert_eq!(refused["type"], json!("dev_gate_unreadable"), "{refused}");
+        let detail = refused["detail"].as_str().expect("detail");
+        assert!(detail.contains("repositories.update"), "{detail}");
+        assert_eq!(f.stub.take_writes(), vec![], "nothing was merged");
+    }
+}
+
+/// @verify=PROTMERGE.25 — a branch GitHub protects is as closed to a direct write as the default one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_write_to_a_protected_branch_is_refused() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(Vec::new()).await;
+    f.import_widgets().await;
+    f.point_widgets(
+        "PUT",
+        "/repos/acme/site/contents/{file}",
+        &["file"],
+        &["branch"],
+    )
+    .await;
+    f.stub
+        .set(|state| state.protected_branches = vec!["release/1".to_owned()]);
+    let write = |file: &str, branch: &str| {
+        f.call(
+            ALICE,
+            "widgets.list",
+            json!({"file": file, "branch": branch}),
+        )
+    };
+    let refused = write("migrations/9.sql", "release/1").await;
+    f.expect_protected(&refused, &["pull request"]);
+    for (file, branch) in [("migrations/9.sql", LANE), ("guides/a.md", "release/1")] {
+        let (status, written) = write(file, branch).await;
+        assert_eq!(status, 200, "{file} on {branch}: {written}");
+    }
+    assert_eq!(f.stub.take_writes().len(), 2);
+
+    // A branch that does not exist yet is not protected; one that cannot be read may be.
+    f.stub.set(|state| state.branch_status = 404);
+    let (status, written) = write("migrations/9.sql", "issue/8-new").await;
+    assert_eq!(status, 200, "{written}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+    f.stub.set(|state| state.branch_status = 500);
+    let (status, refused) = write("migrations/9.sql", LANE).await;
+    assert_eq!(status, 503, "{refused}");
+    assert_eq!(refused["type"], json!("dev_gate_unreadable"), "{refused}");
+    assert_eq!(f.stub.take_writes(), vec![]);
 }
