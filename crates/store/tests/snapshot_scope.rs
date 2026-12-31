@@ -2512,7 +2512,7 @@ async fn withheld_work_leaves_no_text_in_plan_nodes_or_card_parts() {
         .bind(tenant)
         .bind("Call Quillon Vastergard")
         .bind(f.bound_project)
-        .bind(None::<Uuid>)
+        .bind(Some(f.bound_card))
         .bind(Some(named_node))
         .fetch_one(&db.super_pool)
         .await
