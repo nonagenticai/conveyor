@@ -58,8 +58,11 @@ grep -q 'publish-choice-documents.py' docs/design/scripts/publish-data.sh
 
 fixture="$(mktemp -d)"
 trap 'rm -rf "$fixture"' EXIT
-mkdir -p "$fixture/repo/docs/design/scripts" "$fixture/repo/scripts" "$fixture/homepage/design"
+mkdir -p "$fixture/repo/docs/design/scripts" "$fixture/repo/scripts/ci" \
+  "$fixture/repo/crates/store/src" "$fixture/homepage/design"
 cp docs/design/scripts/publish-data.sh "$fixture/repo/docs/design/scripts/publish-data.sh"
+cp scripts/ci/check-public-approval-meta.py "$fixture/repo/scripts/ci/"
+cp crates/store/src/public_approval_meta.txt "$fixture/repo/crates/store/src/"
 cat > "$fixture/conveyor" <<'SH'
 #!/usr/bin/env bash
 out=""
@@ -72,9 +75,12 @@ done
 if [ -n "$out" ]; then
   mkdir -p "$out"
   printf '{"projects":[]}\n' > "$out/programme.json"
-  printf '{"tranches":[],"tranche_reviews":[],"tranche_reconciliation":[],"benefit_links":[],"benefit_realisation":[],"register_items":[],"wbs_nodes":[]}\n' > "$out/msp.json"
-  printf '{"contracts":[],"compliance_reviews":[],"waivers":[],"artifacts":[]}\n' > "$out/architecture.json"
+  printf '{"tranches":[],"tranche_reviews":[],"tranche_reconciliation":[],"benefit_links":[],"benefit_realisation":[],"register_items":[],"wbs_nodes":[],"demo_credits":[]}\n' > "$out/msp.json"
+  printf '{"approvals":[],"approval_decisions":[],"cards":[]}\n' > "$out/work.json"
+  printf '{"contracts":[],"compliance_reviews":[],"waivers":[],"artifacts":[],"board_decisions":[]}\n' > "$out/architecture.json"
   printf '{"governed_assets":[],"documents":[]}\n' > "$out/artefacts.json"
+  printf 'window.CONVEYOR_SNAPSHOT = {"work":%s,"architecture":%s,"msp":%s};\n' \
+    "$(cat "$out/work.json")" "$(cat "$out/architecture.json")" "$(cat "$out/msp.json")" > "$out/snapshot.js"
 fi
 exit 0
 SH

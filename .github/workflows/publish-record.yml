@@ -75,6 +75,8 @@ jobs:
       # No pandoc — the record needs the standards data, not the rendered pages.
       - name: install the published snapshot bundle into the checked-out docs/design/data
         run: bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
+      - name: approval metadata follows the reviewed list
+        run: python3 -I scripts/ci/check-public-approval-meta.py --pack docs/design/data
       # The conformance audit that derived the gap register was cut in #4369, so its last published
       # bytes are a tracked input. The bundle does not carry it: without it the generator reports
       # covered gaps as new findings (measured 2026-12-30: 614 findings against 597, and 103

@@ -161,6 +161,7 @@ bash scripts/ci/tests/walk_auth_session.sh || fail=1
 # remediation plan checker and its fixture harness, and the development-project deliveries
 # checker fixture. The DATA-list wiring fixture was archived with the 525-command list (#4578).
 bash scripts/ci/tests/promote_latest.sh || fail=1  # conveyor#4620 (@verify LATEST.1-5)
+bash scripts/ci/tests/public_approval_meta.sh || fail=1  # conveyor#4720 (@verify APPMETA.6-10)
 bash scripts/ci/tests/remediation_plan.sh all || fail=1
 bash scripts/ci/tests/project_deliveries_gate.sh || fail=1
 

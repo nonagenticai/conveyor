@@ -6,9 +6,12 @@
 #   word        one of the words on the line
 #   reference   a row id, a git or content hash, `#` and an issue or pull-request number, an address
 #               of this repository's issues, pull requests, commits or runs, or a path in it
-#   target      `<noun>/<row id>[/<verb>]` or a row id; any other text is published as `withheld`
+#   target      `<noun>/<row id>[/<verb>]` or a row id
 #   evidence    references under the `evidence` fields below, at any depth
 #   scenario    the scenario key or `@verify` id of the definition-of-done row it stands in
+#
+# A `meta` or `via` value with another form is published as the word `withheld`: the checks that read
+# the field must not find it absent. Everywhere else the value is dropped.
 
 # approval.meta. The closure checks compare the target; an absent target would pass them.
 meta target target

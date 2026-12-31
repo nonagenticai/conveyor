@@ -523,8 +523,10 @@ echo "design_pack_data: no input carries the previous half; the lease and push s
 # ── SNAPDATA.4 — the producer runs without a homepage and names the operator commands ──────────
 pub="$tmp/pub"
 make_repo "$pub"
-mkdir -p "$pub/docs/design/scripts" "$pub/docs/design/data"
+mkdir -p "$pub/docs/design/scripts" "$pub/docs/design/data" "$pub/scripts/ci" "$pub/crates/store/src"
 cp "$root/docs/design/scripts/publish-data.sh" "$pub/docs/design/scripts/publish-data.sh"
+cp "$root/scripts/ci/check-public-approval-meta.py" "$pub/scripts/ci/"
+cp "$root/crates/store/src/public_approval_meta.txt" "$pub/crates/store/src/"
 printf 'tracked actions\n' >"$pub/docs/design/data/actions.json"
 commit_all "$pub" "publish fixture"
 git init -q --bare "$tmp/pub-origin.git"
@@ -553,7 +555,14 @@ done
 [ -n "$out" ] || { echo "stub conveyor: no --out" >&2; exit 1; }
 if [ "$manifest_only" = 0 ]; then
   printf '{"schema":"design-snapshot/v1","record":"fresh"}\n' >"$out/snapshot.json"
-  printf '{"msp":"fresh"}\n' >"$out/msp.json"
+  work='{"approvals":[],"approval_decisions":[],"cards":[]}'
+  architecture='{"board_decisions":[]}'
+  msp='{"msp":"fresh","demo_credits":[]}'
+  printf '%s\n' "$work" >"$out/work.json"
+  printf '%s\n' "$architecture" >"$out/architecture.json"
+  printf '%s\n' "$msp" >"$out/msp.json"
+  printf 'window.CONVEYOR_SNAPSHOT = {"work":%s,"architecture":%s,"msp":%s};\n' \
+    "$work" "$architecture" "$msp" >"$out/snapshot.js"
   if [ -n "$outputs" ]; then
     mkdir -p "$outputs"
     printf '<html>fixture page</html>\n' >"$outputs/output-fixture.html"

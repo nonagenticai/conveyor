@@ -134,6 +134,7 @@ jobs:
               bash scripts/ci/design-pack.sh --build
             fi
             bash scripts/ci/design-pack.sh --core
+            python3 -I scripts/ci/check-public-approval-meta.py --pack docs/design/data
             # #1568: the app's build-control screen reads this snapshot. It is measured at
             # publish time from the authenticated Actions token; every unreadable field is
             # recorded as unknown and named in the snapshot's errors, never fabricated. A failed

@@ -100,6 +100,9 @@ if [ -n "${GENERATED_AT:-}" ]; then
 fi
 "$conveyor" "${snapshot_args[@]}"
 
+# #4720: the approval metadata in the new snapshot follows the reviewed list, or nothing is bundled.
+python3 -I "$root/scripts/ci/check-public-approval-meta.py" --pack "$tmp/data"
+
 # 1a. `--data-only`: the database-derived halves as a verified bundle, offline and homepage-free.
 #     The live ref stays the one writer's (the publisher); this path writes a directory carrying
 #     data/ and docs/ and the two operator commands that install it through that writer.
