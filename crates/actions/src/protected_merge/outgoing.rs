@@ -3837,6 +3837,118 @@ mod tests {
         }
     }
 
+    /// @verify=PROTMERGE.25 — a route's own names are filled in from the members beside it.
+    #[test]
+    fn a_route_is_read_with_its_parameters() {
+        let file = |branch: &str| Kind::Branch {
+            branches: vec![branch.to_owned()],
+            paths: Some(vec!["migrations/9.sql".to_owned()]),
+        };
+        let moved = Kind::Branch {
+            branches: vec!["main".to_owned()],
+            paths: None,
+        };
+        let contents = "/repos/{owner}/{repo}/contents/{path}";
+        for (input, kind) in [
+            (
+                json!({"route": format!("PUT {contents}"), "owner": "acme", "repo": "site",
+                    "path": "migrations/9.sql", "branch": "main", "content": "eA=="}),
+                file("main"),
+            ),
+            (
+                json!({"method": "PUT", "url": contents, "owner": "acme", "repo": "site",
+                    "path": "migrations/9.sql", "branch": "lane-1"}),
+                file("lane-1"),
+            ),
+            (
+                json!({"route": format!("PUT {contents}"), "parameters": {"owner": "acme",
+                    "repo": "site", "path": "migrations/9.sql", "branch": "main"}}),
+                file("main"),
+            ),
+            (
+                json!({"route": "PATCH /repos/{owner}/{repo}/git/refs/{ref}", "owner": "acme",
+                    "repo": "site", "ref": "heads/main", "sha": "1"}),
+                moved.clone(),
+            ),
+            (
+                json!({"route": "PATCH /repos/acme/site", "default_branch": "lane"}),
+                Kind::Unpinned,
+            ),
+            // Lane work, with the route filled in.
+            (
+                json!({"route": "PUT /repos/acme/site/contents/migrations/9.sql",
+                    "branch": "lane-1", "message": "m"}),
+                file("lane-1"),
+            ),
+            // A name that is not given is not shown.
+            (
+                json!({"route": "PUT /repos/acme/site/contents/{path}", "branch": "main"}),
+                moved.clone(),
+            ),
+        ] {
+            for server in ["", "mine https://api.githubcopilot.com/mcp/"] {
+                let found = in_tool(server, "octokit_request", &input);
+                assert_eq!(found.len(), 1, "{input}: {found:?}");
+                assert_eq!(found[0].kind, kind, "{input}");
+                assert_eq!(found[0].repo.as_deref(), Some("acme/site"), "{input}");
+            }
+        }
+        let read = json!({"route": format!("GET {contents}"), "owner": "acme", "repo": "site",
+            "path": "migrations/9.sql", "ref": "main"});
+        assert_eq!(in_tool("", "octokit_request", &read), vec![]);
+    }
+
+    /// @verify=PROTMERGE.25 — a request that sends a document writes, and so does a tool whose name
+    /// ends in the method.
+    #[test]
+    fn a_request_without_a_method_is_judged_by_what_it_sends() {
+        let url = "https://api.github.com/repos/acme/site/contents/migrations/9.sql";
+        let body = json!({"message": "m", "content": "eA==", "branch": "main"});
+        for tool in ["http_put", "requests_put", "http_request"] {
+            let found = in_tool("", tool, &json!({"url": url, "body": body}));
+            assert_eq!(found.len(), 1, "{tool}: {found:?}");
+            let kind = Kind::Branch {
+                branches: vec!["main".to_owned()],
+                paths: Some(vec!["migrations/9.sql".to_owned()]),
+            };
+            assert_eq!(found[0].kind, kind, "{tool}");
+        }
+        let branch = "https://api.github.com/repos/acme/site/git/refs/heads/release/1";
+        assert_eq!(in_tool("", "http_delete", &json!({"url": branch})).len(), 1);
+        for (tool, input) in [
+            ("http_get", json!({"url": url})),
+            ("fetch", json!({"url": url})),
+            ("http_get", json!({"url": url, "body": {}})),
+            ("delete_bookmark", json!({"url": branch})),
+            ("save_note", json!({"url": url, "body": "See this file."})),
+        ] {
+            assert_eq!(in_tool("", tool, &input), vec![], "{tool} {input}");
+        }
+    }
+
+    /// @verify=PROTMERGE.15 — only a request to GraphQL asks what a GraphQL document says.
+    #[test]
+    fn a_field_of_another_request_is_not_a_mutation() {
+        let judged = |command: &str| in_tool("", "execute_command", &json!({"command": command}));
+        let mutation = "mutation { mergePullRequest(input: {}) { id } }";
+        assert_eq!(
+            judged(&format!(
+                "gh api repos/acme/site/issues/7/comments -f body='{mutation}'"
+            )),
+            vec![]
+        );
+        let found = judged(&format!(
+            "gh api -X PUT repos/acme/site/contents/migrations/9.sql \
+             -f branch=main -f message='{mutation}'"
+        ));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(matches!(found[0].kind, Kind::Branch { .. }), "{found:?}");
+        assert_eq!(
+            judged(&format!("gh api $URL -f query='{mutation}'")).len(),
+            1
+        );
+    }
+
     /// @verify=PROTMERGE.27 — one word that reads, or that names a pull request, does not say what
     /// an unknown tool does.
     #[test]
