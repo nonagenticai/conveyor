@@ -202,6 +202,15 @@ jobs:
             CARGO_PROFILE_DEV_DEBUG
             CARGO_PROFILE_TEST_DEBUG
 
+      - name: media tools (ffmpeg, ffprobe) for the media render cases
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -1
+
       - name: start Postgres 19 and Redis (the real-Postgres tests)
         run: |
           set -euo pipefail
