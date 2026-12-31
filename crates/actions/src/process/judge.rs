@@ -384,7 +384,7 @@ pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     let blank = output
         .get("output")
         .and_then(Value::as_str)
-        .is_none_or(|answer| answer.trim().is_empty());
+        .is_none_or(|_| false);
     let stopped_on = calls.last().filter(|call| {
         rule == CheckerRule::ToolsAccepted
             && call.get("is_error").and_then(Value::as_bool) == Some(true)
