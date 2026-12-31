@@ -446,6 +446,47 @@ pub async fn find_invocation_facts_by_key(
     }))
 }
 
+/// One tool call an agent step's attempt completed, in any pass of the agent.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct AttemptToolCall {
+    /// The action, or the tool's own key for a brokered call.
+    pub name: String,
+    /// Whether the call went through the tool broker, which writes no invocation row of its own.
+    pub brokered: bool,
+}
+
+/// The tool calls an agent step's attempt completed (#4594).
+///
+/// `idempotency_prefix` is the attempt's own key, under which the agent loop keys every tool call
+/// as `<prefix>:tool<n>`. A brokered call that is still pending counts: its effect may have
+/// happened. Invocation rows are kept for [`crate::prune::ACTION_INVOCATION_RETENTION_DAYS`].
+pub async fn attempt_tool_calls(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    run_step_id: Uuid,
+    idempotency_prefix: &str,
+) -> Result<Vec<AttemptToolCall>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT action AS name, false AS brokered
+           FROM action_invocation
+          WHERE tenant_id = $1 AND trace_id = $2 AND outcome = 'ok'
+            AND starts_with(idempotency_key, $3)
+         UNION ALL
+         SELECT tool_key AS name, true AS brokered
+           FROM tool_call
+          WHERE tenant_id = $1 AND run_id = $4 AND run_step_id = $5
+            AND status IN ('ok', 'pending')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("run:{run_id}"))
+    .bind(format!("{idempotency_prefix}:tool"))
+    .bind(run_id)
+    .bind(run_step_id)
+    .fetch_all(conn)
+    .await
+}
+
 /// Release an in-flight idempotency claim after a failed invocation.
 ///
 /// Only a row that is still IN FLIGHT is deleted (`status_code IS NULL`): a completed

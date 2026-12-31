@@ -327,20 +327,35 @@ pub fn checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     }
 }
 
-/// Whether an `agent.run` output records a call that may have changed something.
+/// Whether `name` is an action that only reads.
 ///
-/// A call the registry does not know is counted as a write: the rerun must be safe, and an
-/// unknown tool cannot be shown to be.
+/// A name the registry does not know is not one: the rerun must be safe, and an unknown tool
+/// cannot be shown to be.
+fn only_reads(name: &str) -> bool {
+    crate::registry::registry()
+        .get(name)
+        .is_some_and(|spec| spec.effect == crate::spec::Effect::Read)
+}
+
+/// Whether an `agent.run` output records a call that may have changed something.
 fn agent_wrote(calls: &[Value]) -> bool {
     calls.iter().any(|call| {
         let refused = call.get("is_error").and_then(Value::as_bool) == Some(true);
         let reads = call
             .get("name")
             .and_then(Value::as_str)
-            .and_then(|name| crate::registry::registry().get(name))
-            .is_some_and(|spec| spec.effect == crate::spec::Effect::Read);
+            .is_some_and(only_reads);
         !refused && !reads
     })
+}
+
+/// Whether the calls an attempt recorded, over all its passes, may have changed something.
+///
+/// A brokered call always counts: its effect is data on the tool, not in this registry.
+pub fn attempt_wrote(calls: &[conveyor_store::actions::AttemptToolCall]) -> bool {
+    calls
+        .iter()
+        .any(|call| call.brokered || !only_reads(&call.name))
 }
 
 /// The checker's verdict on an `agent.run` step (#4594).
@@ -351,7 +366,8 @@ fn agent_wrote(calls: &[Value]) -> bool {
 /// an earlier error the agent recovered from does not count.
 ///
 /// A reject reruns the whole step, so a step that already wrote is never rejected here: its
-/// rerun would repeat the write, or be refused for it and lose the work that did succeed.
+/// rerun would repeat the write, or be refused for it and lose the work that did succeed. The
+/// output lists the agent's last pass only, so the executor also asks [`attempt_wrote`].
 pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     let verdict = checker_verdict(rule, output);
     if rule == CheckerRule::Always || !verdict.accepted {
