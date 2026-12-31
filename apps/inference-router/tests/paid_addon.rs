@@ -1152,11 +1152,10 @@ async fn an_addon_without_the_entitlement_is_refused_in_both_states() {
     assert!(fleet.extra_large.models().is_empty());
 }
 
-/// Owner ruling 2026-12-31: nobody has paid access now. With a default configuration and a
-/// licence that has no add-on and no paid entitlement, the paid switch is off and no name, pin or
-/// overflow reaches a paid provider.
+/// With the default configuration a licence without a paid entitlement or an add-on reaches no paid
+/// provider: not by a tier name, an alias, a provider's own model name, a pin or overflow.
 #[tokio::test]
-async fn by_default_no_tenant_has_access_to_a_paid_tier() {
+async fn a_licence_without_a_paid_entitlement_reaches_no_paid_provider() {
     let mut fleet = Fleet::start().await;
     let licences = start_licences(vec![(
         TOKEN_A.to_owned(),
