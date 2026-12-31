@@ -25,8 +25,10 @@
 //! static 404 for four hours on 2026-11-14. Every miss is `Cache-Control: no-store`; a hit
 //! carries a content `ETag` and `max-age=0, must-revalidate`, so a publish is visible on the
 //! next request. The built view is held for [`TTL`] in-process with a single-flight lock; a
-//! database failure serves the last good view with `Warning: 110` when one exists, and a
-//! `503` when none does.
+//! database failure on the data paths serves the last good view with `Warning: 110` when one
+//! exists, and a `503` when none does. The `Page(id)` route is fail-closed: its live existence
+//! check runs before any build or cache, and a database failure there answers `503` (`problem`,
+//! `Cache-Control: no-store`, `Retry-After: 5`) with no stale page.
 
 use std::borrow::Cow;
 use std::sync::Arc;
