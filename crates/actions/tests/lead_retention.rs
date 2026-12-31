@@ -844,7 +844,7 @@ async fn the_off_mode_count_matches_the_erasure_rule() {
         .await
         .expect("begin");
     let due = held(&mut tx, &seeded, 92, 0.0).await;
-    let unannounced = held(&mut tx, &seeded, 92, 0.0).await;
+    let _unannounced = held(&mut tx, &seeded, 92, 0.0).await;
     let too_young = held(&mut tx, &seeded, 89, 0.0).await;
     sqlx::query(
         "UPDATE lead_held_enquiry

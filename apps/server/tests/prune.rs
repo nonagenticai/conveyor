@@ -1050,7 +1050,8 @@ async fn lead_held_sweep_off_counts_and_logs_but_deletes_nothing() {
     .expect("lead.held.sweep with the switch off");
     drop(guard);
 
-    let rows: Vec<(Uuid, String, Option<String>, Option<chrono::DateTime<Utc>>)> = sqlx::query_as(
+    type HeldRow = (Uuid, String, Option<String>, Option<chrono::DateTime<Utc>>);
+    let rows: Vec<HeldRow> = sqlx::query_as(
         "SELECT id, status, address, expiry_notice_at
            FROM lead_held_enquiry
           WHERE tenant_id = $1",
