@@ -78,11 +78,11 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-31T09:34:53Z",
-  "source_sha": "1017fb4db345831408a7609d206d94bc12c36b95",
+  "recorded_at": "2026-12-31T10:39:03Z",
+  "source_sha": "0f40d0c4e1651d817d00d30c07a8e923370e543e",
   "scenario_files": {
     "acceptance/programme/T16.toml": "sha256:1f70c00346496f7d1204084d47d6b83e75f2d2b40b738b05ee6cba5ff9f32b2a",
-    "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
+    "scripts/programme-record.py": "sha256:1b4d6f29e0b72ca354fd95069d061ebdc117db9c0d11c9ad896263c428477424",
     "scripts/check-t16-sop-gate.py": "sha256:11cffc3e353c10b87c027d37ac51ecb5b1dad8f3c5a52fcea140f7465938d394",
     "scripts/ci/tests/t16_t17_ingest_authoring.sh": "sha256:69c19ab8bcedd282bbba4c88ecbf9003267d3b29a81a8e76c80a55ef42a0b985"
   }
