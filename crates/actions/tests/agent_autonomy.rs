@@ -25,8 +25,9 @@ use crate::person_decides::{close_approval, close_with, closure_gate, decision_r
 const ROLES: [&str; 4] = ["quality", "release", "governance", "operations"];
 
 /// Gates that stay with a person whatever the tenant chose: payments, erasing for good, the
-/// setting itself and the repository gate set. [`FIXED_GATES`] is the whole list.
-const PERSON_GATES: [&str; 12] = [
+/// setting itself, the repository gate set and what makes work visible outside. [`FIXED_GATES`] is
+/// the whole list.
+const PERSON_GATES: [&str; 14] = [
     "erp.payment_create",
     "erp.payment_capture",
     "erp.payment_refund",
@@ -37,8 +38,10 @@ const PERSON_GATES: [&str; 12] = [
     "wbs.delete",
     "projects.deliverable_delete",
     "custom_fields.clear_value",
+    "members.remove",
     "approval_policies.set",
     "dev.gate_set_set",
+    "site.publish_page",
 ];
 
 /// An active admin of the tenant whose account is registered as an agent.
@@ -840,15 +843,20 @@ async fn a_publication_given_to_an_agent_role_is_published_on_its_decision() {
     }
 }
 
-/// Why a gate stays with a person: the phrase of the approved change that covers it.
+/// Why a gate stays with a person: the phrase that covers it, from the approved change or from the
+/// list of fixed gates in the issue of the same unit (#4717).
 const PAYMENT: &str = "gates for real payments";
 const ERASURE: &str = "gates for erasing for good";
 const SETTING: &str = "only a person of the tenant can change this setting";
+/// From the issue: "personal-data erasure" and "first-time external visibility". A gate does not
+/// say whether it is the first time, so every one of these stays with a person.
+const PERSONAL_DATA: &str = "personal-data erasure";
+const VISIBLE: &str = "first-time external visibility";
 /// Decided by a person before the setting existed; the change keeps existing behaviour.
 const BEFORE: &str = "the rule of #4616 stays as it is";
 
 /// Every gate that stays with a person, with the phrase that covers it.
-const FIXED_GATES: [(&str, &str); 55] = [
+const FIXED_GATES: [(&str, &str); 61] = [
     ("erp.payment_cancel", PAYMENT),
     ("erp.payment_capture", PAYMENT),
     ("erp.payment_create", PAYMENT),
@@ -889,6 +897,12 @@ const FIXED_GATES: [(&str, &str); 55] = [
     ("view_objects.delete", ERASURE),
     ("wbs.delete", ERASURE),
     ("webhooks.delete", ERASURE),
+    ("members.remove", PERSONAL_DATA),
+    ("site.publish_page", VISIBLE),
+    ("content.page_open_pr", VISIBLE),
+    ("content.page_merge", VISIBLE),
+    ("content.newsletter_send", VISIBLE),
+    ("development_projects.deploy_gate", VISIBLE),
     ("approval_policies.set", SETTING),
     ("dev.gate_set_set", BEFORE),
     ("strategy.claim.approve", BEFORE),
@@ -911,15 +925,15 @@ const FIXED_GATES: [(&str, &str); 55] = [
 /// later stays with a person until somebody decides otherwise.
 const DELETIONS_WITHOUT_A_GATE: [&str; 2] = ["music.delete", "service_endpoint.delete"];
 
-/// Gates whose decision under an owner's delegation is accepted as a rule's, as before the
-/// setting existed. The setting cannot give them to an agent role.
+/// Gates outside the fixed list: a decision under an owner's delegation is accepted as a rule's,
+/// as before the setting existed.
 const DELEGATED_AS_BEFORE: [&str; 6] = [
-    "members.remove",
-    "site.publish_page",
-    "content.page_open_pr",
-    "content.page_merge",
-    "content.newsletter_send",
-    "development_projects.deploy_gate",
+    "charter",
+    "baseline",
+    "change",
+    "cards.archive",
+    "benefits.unlink",
+    "ops.k8s_scale",
 ];
 
 /// A person asks for the setting that gives `action` to an agent role.
@@ -1682,43 +1696,35 @@ async fn every_gate_that_stays_with_a_person_is_covered_by_the_change() {
     }
 }
 
-/// The change leaves other gates as they were: a decision under an owner's delegation is a
-/// rule's and is accepted, an agent without one is refused, and the setting changes neither.
+/// The change leaves other gates as they were in a tenant that chose nothing: a decision under an
+/// owner's delegation is a rule's and is accepted, and an agent without one is refused.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_delegated_decision_outside_the_fixed_gates_is_accepted_as_before() {
     let (pg, running, seeded) = fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
     for gate in DELEGATED_AS_BEFORE {
-        let (status, body) = ask_for_the_setting(&running, gate).await;
-        assert_eq!(status, 422, "{gate} is not given to an agent role: {body}");
         assert_eq!(stored_policy(&pg, &seeded, gate).await, None, "{gate}");
-
-        for row in [false, true] {
-            if row {
-                role_chosen(&pg, &seeded, gate, "operations").await;
-            }
-            a_person_decides_and_the_agent_does_not(
-                &pg,
-                &running,
-                &seeded,
-                &agent,
-                gate,
-                "without a delegation",
-            )
-            .await;
-            let approval = gate_for(&pg, &seeded, gate, seeded.user_id, None).await;
-            let (status, body) = decide(&running, &agent, approval, Some(&delegation)).await;
-            assert_eq!(status, 200, "{gate} under a delegation: {body}");
-            let rows = decision_rows(&pg, approval).await;
-            assert_eq!(rows.len(), 1, "{rows:?}");
-            assert_eq!(rows[0]["decided_by_kind"], "rule", "{gate}: {rows:?}");
-            assert_eq!(
-                rows[0]["via"]["agent_role"],
-                Value::Null,
-                "{gate}: {rows:?}"
-            );
-        }
+        a_person_decides_and_the_agent_does_not(
+            &pg,
+            &running,
+            &seeded,
+            &agent,
+            gate,
+            "without a delegation",
+        )
+        .await;
+        let approval = gate_for(&pg, &seeded, gate, seeded.user_id, None).await;
+        let (status, body) = decide(&running, &agent, approval, Some(&delegation)).await;
+        assert_eq!(status, 200, "{gate} under a delegation: {body}");
+        let rows = decision_rows(&pg, approval).await;
+        assert_eq!(rows.len(), 1, "{rows:?}");
+        assert_eq!(rows[0]["decided_by_kind"], "rule", "{gate}: {rows:?}");
+        assert_eq!(
+            rows[0]["via"]["agent_role"],
+            Value::Null,
+            "{gate}: {rows:?}"
+        );
     }
 }
 
