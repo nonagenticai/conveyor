@@ -718,7 +718,8 @@ def _closure_engine_composition(
     * the latest closure gate is approved by a distinct approver, carries a human approval
       decision, names an approved closure asset whose owner is not the approver, and (programme
       project) cites a published standing delegation;
-    * the project's tranche is authorised or closed;
+    * the project's tranche is the closure turn — the lowest-numbered non-retired tranche
+      that is not closed (a retired or absent tranche is refused);
     * the charter gate is approved; the scope, schedule and cost baselines are approved; a
       deliverable is accepted; the four running registers (risk, issue, assumption, dependency)
       are live (an archived or folded project is exempt from the v1-p83-6 plan-completeness set);
@@ -839,18 +840,40 @@ def _closure_engine_composition(
                     f"the closure gate's delegation_ref {delegation} is not a published output"
                 )
 
-    # 4. the project's tranche is authorised (or closed)
+    # 4. the project's tranche is the closure turn: the lowest-numbered non-retired tranche
+    #    that is not closed (the engine's assert_project_tranche_can_close_tx).
     if row.get("programme_id"):
+        programme_id = str(row.get("programme_id") or "")
         number = meta.get("tranche")
-        tranches = {
-            t.get("number"): t for t in (msp.get("tranches") or []) if isinstance(t, dict)
-        }
-        state = str((tranches.get(number) or {}).get("state") or "")
-        if state not in ("closed", "authorised", "in_review"):
+        programme_tranches = [
+            t
+            for t in (msp.get("tranches") or [])
+            if isinstance(t, dict)
+            and (not t.get("programme_id") or str(t.get("programme_id")) == programme_id)
+        ]
+        by_number = {t.get("number"): t for t in programme_tranches}
+        project_tranche = by_number.get(number)
+        state = str((project_tranche or {}).get("state") or "")
+        if project_tranche is None or state == "retired":
             problems.append(
-                f"the project's tranche {number} is {state or 'absent'}; the close requires "
-                "an authorised or closed tranche"
+                f"the project's tranche {number} is {state or 'absent'}; a retired or "
+                "undeclared tranche cannot close"
             )
+        else:
+            live_numbers: list[int] = []
+            for tranche in programme_tranches:
+                tranche_state = str(tranche.get("state") or "")
+                tranche_number = tranche.get("number")
+                if tranche_state in ("closed", "retired"):
+                    continue
+                if isinstance(tranche_number, int):
+                    live_numbers.append(tranche_number)
+            turn = min(live_numbers) if live_numbers else None
+            if turn is not None and number != turn:
+                problems.append(
+                    f"the project's tranche {number} is not the closure turn {turn}; only "
+                    "the lowest-numbered non-retired unclosed tranche can close"
+                )
 
     # 5. charter gate approved
     charter = [

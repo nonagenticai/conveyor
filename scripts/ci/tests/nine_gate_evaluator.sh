@@ -682,6 +682,57 @@ def gate(doc: dict, gate_id: str) -> dict:
     return ((doc.get("projects") or {}).get(KEY) or {}).get("gates", {}).get(gate_id, {})
 
 
+def g6_closure_turn_cases(tmp: pathlib.Path) -> None:
+    """#4677: G6 composes the engine's closure turn, not the old authorised/closed state."""
+    cases = []
+    for name, state, verdict, needle in (
+        ("paused", "paused", "PASS", ""),
+        ("planned", "planned", "PASS", ""),
+        ("out-of-turn", "planned", "FAIL", "closure turn 0"),
+        ("retired", "retired", "FAIL", "retired"),
+    ):
+        fixture = build(tmp / name, "green")
+        msp_path = fixture["data"] / "msp.json"
+        msp = json.loads(msp_path.read_text(encoding="utf-8"))
+        if name == "out-of-turn":
+            programme_path = fixture["data"] / "programme.json"
+            programme = json.loads(programme_path.read_text(encoding="utf-8"))
+            for project in programme.get("projects") or []:
+                if isinstance(project, dict) and project.get("key") == KEY:
+                    project.setdefault("meta", {})["tranche"] = 1
+            write_json(programme_path, programme)
+            msp["tranches"].append(
+                {
+                    "id": "tranche-1",
+                    "number": 1,
+                    "name": "Tranche 1",
+                    "programme_id": "prog-1",
+                    "state": "planned",
+                }
+            )
+        for tranche in msp.get("tranches") or []:
+            if isinstance(tranche, dict) and tranche.get("number") == 0:
+                tranche["state"] = state
+        write_json(msp_path, msp)
+        cases.append((name, fixture, verdict, needle))
+    for name, fixture, verdict, needle in cases:
+        proc = run_eval(fixture)
+        doc = parse_doc(proc)
+        if doc is None:
+            return
+        row = gate(doc, "G6")
+        if row.get("verdict") != verdict:
+            fail(
+                f"NINEGATE.1 G6 closure-turn {name}: verdict {row.get('verdict')}, expected {verdict}: "
+                f"{row.get('detail')!r}"
+            )
+        elif needle and needle not in str(row.get("detail")):
+            fail(
+                f"NINEGATE.1 G6 closure-turn {name}: detail does not name {needle!r}: "
+                f"{row.get('detail')!r}"
+            )
+
+
 def scenario_1() -> None:
     with tempfile.TemporaryDirectory(prefix="nine-gate-1-") as tmp:
         fixture = build(pathlib.Path(tmp), "green")
@@ -725,6 +776,7 @@ def scenario_1() -> None:
         for gate_id in GATES:
             if f"  {gate_id} " not in text_proc.stdout:
                 fail(f"NINEGATE.1 the printed report has no {gate_id} row")
+        g6_closure_turn_cases(pathlib.Path(tmp))
         if FAILURES:
             return
         ok("NINEGATE.1", "G1..G9 printed for FIXTURE with PASS/FAIL/UNKNOWN, checker and evidence (exit, receipt, sha); summary matches")
