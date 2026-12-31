@@ -565,6 +565,7 @@ jobs:
         run: |
           bash scripts/ci/tests/programme_structure_rules.sh
           python3 scripts/ci/tests/test_project_key_label.py
+          python3 scripts/ci/tests/test_duplicate_project_pr.py
 
       - name: programme governance decisions (static record)
         run: bash scripts/ci/tests/programme_governance_decisions.sh GOVDEC.1

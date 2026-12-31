@@ -1268,7 +1268,10 @@ def multiplicity_gaps(
         value = _string(key).strip()
         if value and value not in keys:
             keys.append(value)
-    if keys:
+    # Keys read from the linked issue only: they count against the project's own open pull request
+    # (`project/<KEY>`), not against a sibling lane or a pull request that is already merged.
+    issue_keys = {_string(key).strip() for key in resolved.get("project_keys") or []} - {"", *keys}
+    if keys or issue_keys:
         issue_index = _issue_wp_index(issues)
         current_anchor_lane = is_transitional_anchor_lane(pr, issues)
         for other in pull_requests or []:
@@ -1287,6 +1290,9 @@ def multiplicity_gaps(
                 continue
             other_keys = pr_project_keys(other, record, issues, issue_index)
             shared = [key for key in keys if key in other_keys]
+            other_branch = parse_branch(_string(other.get("head_ref") or other.get("head"))) or {}
+            if not merged and other_branch.get("kind") == "project":
+                shared += [key for key in (other_branch["project_key"],) if key in issue_keys]
             if not shared:
                 continue
             if number is not None:
