@@ -5,7 +5,7 @@ A library, not a gate: it has no command line, accepts nothing and writes nothin
 conformance audit that conveyor#4369 cut. Its strict mode came back as `baseline_report`, which
 lists and stops nothing (owner decision 2026-12-31: every rule returns, report only). Its
 baseline-writing, markdown and command-line modes, which hold no rule, did not come back. The rules
-of `check-registers.py`, another script, are still in `archive/ci-theatre/`.
+of `check-registers.py`, another script, are still archived.
 
 `fail` ends a derivation, never a build: the producer turns it into a register that says
 "not calculated" with the message as its reason.
