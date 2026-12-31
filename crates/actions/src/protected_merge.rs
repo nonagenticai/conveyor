@@ -194,6 +194,8 @@ fn stored_repository(address: &str) -> Stored {
     let path = path.split(['?', '#']).next().unwrap_or_default();
     let words: Vec<&str> = path.split('/').filter(|word| !word.is_empty()).collect();
     let named = match (host.as_str(), words.as_slice()) {
+        // Only a browser's address goes on after the name; `host:443/owner/name` has a port.
+        (_, words) if over_ssh && words.len() != 2 => None,
         ("github.com" | "www.github.com" | "ssh.github.com", [owner, name, ..])
         | ("api.github.com", ["repos", owner, name, ..]) => {
             store::repository::github_repo_slug(&format!("{owner}/{name}"))

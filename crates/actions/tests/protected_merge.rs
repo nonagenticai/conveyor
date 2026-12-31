@@ -758,6 +758,8 @@ async fn an_unreadable_answer_refuses_the_merge() {
         "work:acme/site.git",
         "git@github.com-work:acme/site.git",
         "ssh://git@github.com-work/acme/site.git",
+        "github.com:443/acme/site",
+        "git@github.com:22/acme/site",
         "https://github.com/acme",
         "github.com/acme",
         "site",
