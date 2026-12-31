@@ -158,8 +158,17 @@ async fn a_review_outcome_is_not_a_closure_decision() {
                 ),
             ] {
                 let (status, body) = call(&running, action, input).await;
-                assert_eq!(status, 422, "{action} {gate} by {kind}: {body}");
-                assert_eq!(body["type"], "closure_gate_internal", "{body}");
+                // #4629: over MCP, review.waive on a closure gate is a person decision, refused
+                // (403 person_decision_required) before the store's closure-gate check. A human
+                // caller and review.reject still meet that store refusal (422
+                // closure_gate_internal); neither records a closure gate.
+                let (want_status, want_type) = if kind == "agent" && action == "review.waive" {
+                    (403, "person_decision_required")
+                } else {
+                    (422, "closure_gate_internal")
+                };
+                assert_eq!(status, want_status, "{action} {gate} by {kind}: {body}");
+                assert_eq!(body["type"], want_type, "{action} {gate} by {kind}: {body}");
             }
         }
     }
