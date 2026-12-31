@@ -280,7 +280,7 @@ pub fn Approvals() -> impl IntoView {
                                     <p class="muted" data-testid="policy-self-approval">
                                         {"Self-approval: "}{self_approval.clone()}
                                     </p>
-                                    {row.description.clone().map(|text| view! { <p>{text}</p> })}
+                                    {row.description.clone().map(|text| view! { <p class="approval-question">{text}</p> })}
                                     {row.proposed_input.clone().map(|input| view! {
                                         <pre class="mono proposed">{pretty(&input)}</pre>
                                     })}

@@ -3580,25 +3580,80 @@ pub fn change_requested_coverage(meta: &Value) -> Vec<Uuid> {
 /// How much of a node's title a `change` gate shows; the id identifies the node.
 const SHOWN_TITLE_CHARS: usize = 80;
 
-/// A title as a quoted string on one line. Quotes inside it are escaped, line breaks become
-/// spaces and characters that reorder or hide text are dropped, so it cannot read as the gate's
-/// own words.
-fn quoted_title(title: &str) -> String {
-    let visible: String = title
-        .chars()
-        .map(|c| if c.is_whitespace() { ' ' } else { c })
-        .filter(|c| {
-            !c.is_control()
-                && !matches!(c, '\u{ad}' | '\u{61c}' | '\u{200b}'..='\u{200f}'
-                    | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
-        })
-        .collect();
-    let line = visible.split_whitespace().collect::<Vec<_>>().join(" ");
-    let mut shown: String = line.chars().take(SHOWN_TITLE_CHARS).collect();
-    if shown.len() < line.len() {
-        shown.push('…');
+/// Whether Unicode gives the character no visible form of its own: the
+/// `Default_Ignorable_Code_Point` property, which also covers the code points reserved for later
+/// ones, and the interlinear annotation marks.
+fn is_ignorable(c: char) -> bool {
+    matches!(c,
+        '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}'..='\u{1160}' | '\u{17b4}'..='\u{17b5}'
+        | '\u{180b}'..='\u{180f}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}'
+        | '\u{2060}'..='\u{206f}' | '\u{3164}' | '\u{fe00}'..='\u{fe0f}' | '\u{feff}'
+        | '\u{ffa0}' | '\u{fff0}'..='\u{fff8}' | '\u{1bca0}'..='\u{1bca3}'
+        | '\u{1d173}'..='\u{1d17a}' | '\u{e0000}'..='\u{e0fff}'
+        | '\u{fff9}'..='\u{fffb}')
+}
+
+/// Whether the character shows nothing but space: white space, or the empty Braille pattern.
+fn is_blank(c: char) -> bool {
+    c.is_whitespace() || c == '\u{2800}'
+}
+
+/// The characters of a title a reader can see, on one line, with single spaces between words. An
+/// ignorable character is kept only where writing needs it: one variation selector after a visible
+/// character, and a joiner between two of them. ASCII never needs either.
+fn visible_line(title: &str) -> String {
+    let is_visible = |c: char| !c.is_ascii() && !is_blank(c) && !c.is_control() && !is_ignorable(c);
+    let is_selector = |c: char| matches!(c, '\u{fe00}'..='\u{fe0f}');
+    let mut line = String::new();
+    let mut chars = title.chars().peekable();
+    while let Some(c) = chars.next() {
+        let before = line.chars().next_back();
+        let kept = match c {
+            _ if is_blank(c) => {
+                line.push(' ');
+                continue;
+            }
+            _ if is_selector(c) => before.is_some_and(is_visible),
+            '\u{200c}' | '\u{200d}' => {
+                before.is_some_and(|b| is_visible(b) || is_selector(b))
+                    && chars.peek().copied().is_some_and(is_visible)
+            }
+            _ => !c.is_control() && !is_ignorable(c),
+        };
+        if kept {
+            line.push(c);
+        }
     }
-    Value::String(shown).to_string()
+    line.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Whether the character reads as a double quotation mark, so that it could pass for the end of
+/// a quoted title. Guillemets and corner brackets do not.
+fn reads_as_double_quote(c: char) -> bool {
+    matches!(c,
+        '"' | '\u{2ba}' | '\u{2dd}' | '\u{2ee}' | '\u{5f4}' | '\u{201c}'..='\u{201f}' | '\u{2033}'
+        | '\u{2036}' | '\u{275d}'..='\u{275e}' | '\u{2e42}' | '\u{3003}'
+        | '\u{301d}'..='\u{301f}' | '\u{ff02}' | '\u{1f676}'..='\u{1f678}')
+}
+
+/// A title as a quoted string on one line. A character that reads as a double quote, and a
+/// backslash, follow a backslash; what a reader cannot see is dropped ([`visible_line`]). So it
+/// cannot read as the gate's own words.
+fn quoted_title(title: &str) -> String {
+    let line = visible_line(title);
+    let shown: String = line.chars().take(SHOWN_TITLE_CHARS).collect();
+    let mut quoted = String::from('"');
+    for c in shown.trim_end_matches(['\u{200c}', '\u{200d}']).chars() {
+        if c == '\\' || reads_as_double_quote(c) {
+            quoted.push('\\');
+        }
+        quoted.push(c);
+    }
+    if shown.len() < line.len() {
+        quoted.push('…');
+    }
+    quoted.push('"');
+    quoted
 }
 
 /// The question a `change` gate puts to its approver: its own text, then one line for each node

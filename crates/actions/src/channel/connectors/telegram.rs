@@ -7,6 +7,7 @@
 //! secret are **tenant secrets named in the binding config**, so a tenant configures its own
 //! bot through the web UI; there is no deployment-wide token or webhook secret.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use http::HeaderMap;
@@ -143,6 +144,120 @@ fn sender_principal(config: &Value, sender_ref: Option<&str>) -> Option<Uuid> {
     config.senders.get(sender_ref).copied()
 }
 
+/// The longest text `sendMessage` takes. Telegram measures a text in UTF-16 code units; that
+/// count is never below the number of characters, so a text within it fits either way.
+const MAX_TEXT_UNITS: usize = 4096;
+
+/// A first or last line longer than this is ordinary text, not a heading or an instruction.
+const MAX_FRAME_UNITS: usize = 512;
+
+fn utf16_units(text: &str) -> usize {
+    text.encode_utf16().count()
+}
+
+/// Whether a first or last line is kept whatever else is left out.
+fn is_frame(line: &str) -> bool {
+    utf16_units(line) <= MAX_FRAME_UNITS
+}
+
+/// Whether a line names one id of a list: `- <uuid>: ...`.
+fn is_id_line(line: &str) -> bool {
+    line.strip_prefix("- ")
+        .and_then(|rest| rest.split_once(": "))
+        .is_some_and(|(id, _)| Uuid::parse_str(id).is_ok())
+}
+
+/// The start of `line` within `units`, cut at a blank so no word or character is split; `None`
+/// when not even its first word fits.
+fn cut_at_blank(line: &str, units: usize) -> Option<&str> {
+    let mut used = 0;
+    let mut end = None;
+    for (index, c) in line.char_indices() {
+        if used > units {
+            break;
+        }
+        if c.is_whitespace() && index > 0 {
+            end = Some(index);
+        }
+        used += c.len_utf16();
+    }
+    end.map(|end| &line[..end])
+}
+
+/// What the reader of a shortened text must know: how much of it is missing.
+fn incomplete_notice(ids_left_out: usize, ids: usize, text_left_out: bool) -> String {
+    if ids_left_out == 0 {
+        return "INCOMPLETE MESSAGE: part of the text is not shown here. Read the full text in \
+                the app."
+            .to_owned();
+    }
+    let other = if text_left_out {
+        " Other text is left out too."
+    } else {
+        ""
+    };
+    format!(
+        "INCOMPLETE MESSAGE: {ids_left_out} of {ids} ids are not shown here. Read the full list \
+         in the app before you decide.{other}"
+    )
+}
+
+/// `text` as Telegram takes it: unchanged when it fits, otherwise shortened between its first line
+/// and its last, which says how to answer. The notice that it is incomplete stands before the
+/// shortened part and again directly before the last line. An id's line is shown whole or not at
+/// all.
+fn fit_text(text: &str) -> Cow<'_, str> {
+    if utf16_units(text) <= MAX_TEXT_UNITS {
+        return Cow::Borrowed(text);
+    }
+    // The text is longer than two such lines, so something is always left between them.
+    let mut middle: Vec<&str> = text.lines().collect();
+    let last = middle.pop_if(|line| is_frame(line));
+    let first = middle.first().copied().filter(|line| is_frame(line));
+    if first.is_some() {
+        middle.remove(0);
+    }
+    let ids = middle.iter().filter(|line| is_id_line(line)).count();
+
+    // Every line costs its text and one line break; the longest notice is reserved twice.
+    let longest_notice = utf16_units(&incomplete_notice(ids, ids, true))
+        .max(utf16_units(&incomplete_notice(0, 0, false)));
+    let frame: usize = first
+        .iter()
+        .chain(&last)
+        .map(|line| utf16_units(line) + 1)
+        .sum();
+    let mut room = MAX_TEXT_UNITS - frame - 2 * (longest_notice + 1);
+    let mut shown: Vec<Cow<'_, str>> = Vec::new();
+    let mut whole = 0;
+    for line in &middle {
+        let cost = utf16_units(line) + 1;
+        if cost > room {
+            // The line break and the ellipsis with its blank take three units.
+            if !is_id_line(line)
+                && let Some(start) = cut_at_blank(line, room.saturating_sub(3))
+            {
+                shown.push(Cow::Owned(format!("{start} …")));
+            }
+            break;
+        }
+        room -= cost;
+        shown.push(Cow::Borrowed(line));
+        whole += 1;
+    }
+    let left_out = &middle[whole..];
+    let ids_left_out = left_out.iter().filter(|line| is_id_line(line)).count();
+    let notice = incomplete_notice(ids_left_out, ids, left_out.len() > ids_left_out);
+
+    let mut lines: Vec<&str> = Vec::new();
+    lines.extend(first);
+    lines.push(&notice);
+    lines.extend(shown.iter().map(|line| &**line));
+    lines.push(&notice);
+    lines.extend(last);
+    Cow::Owned(lines.join("\n"))
+}
+
 fn send(request: SendRequest) -> SendFuture {
     Box::pin(async move {
         let Ok(config) = parse_config(&request.config) else {
@@ -165,7 +280,7 @@ fn send(request: SendRequest) -> SendFuture {
             token,
             &config.chat_id,
             config.topic_id,
-            &request.text,
+            &fit_text(&request.text),
         )
         .await;
         if outcome.ok {

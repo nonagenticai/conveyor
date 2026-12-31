@@ -713,7 +713,7 @@ fn OverviewTab(
                                     <tr data-testid="governance-pending-approval-row" data-id=row_id.clone()>
                                         <td class="mono">{gate}</td>
                                         <td>{kind}</td>
-                                        <td>{description}</td>
+                                        <td class="approval-question">{description}</td>
                                         <td>{requested_by}</td>
                                     </tr>
                                 }
