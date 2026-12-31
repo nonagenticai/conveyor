@@ -461,6 +461,53 @@ class ClaimOpenAcceptance(unittest.TestCase):
             ["the leftover item"],
         )
 
+    def test_every_open_items_section_counts_whatever_its_heading_adds(self) -> None:
+        ct = load_claim_truth()
+        table = (
+            "| Open item | Carrier | Status | Evidence |\n|---|---|---|---|\n"
+            "| the settled item | #1 (CLOSED) | discharged — done | `proof.json` |\n"
+        )
+        open_row = "| the leftover item | #2 | open | - |\n"
+        record = "## Open items of the earlier review — discharged\n\n"
+        none = "\n## Open items\n\nNone.\n"
+        html_table = (
+            "<table><tr><th>Open item</th><th>Status</th><th>Evidence</th></tr>"
+            "<tr><td>the settled item</td><td>discharged</td><td><code>proof.json</code></td></tr>"
+            "{row}</table>"
+        )
+        html_open = "<tr><td>the leftover item</td><td>open</td><td>-</td></tr>"
+        html_record = "<h2>Open items of the earlier review — discharged</h2>"
+        html_none = "<h2>Open items</h2><p>None.</p>"
+        cases = {
+            "a suffixed heading": (
+                "## Open items for the next tranche\n\n1. the leftover item\n" + none,
+                ["1. the leftover item"],
+            ),
+            "a proved discharge record": (record + table + none, []),
+            "an unproved row": (record + table + open_row + none, ["the leftover item"]),
+            "a list of unresolved items": (
+                "## Open items — unresolved\n\n- the leftover item\n" + none,
+                ["- the leftover item"],
+            ),
+            "two sections that state none": (none + "\n## Notes\n\nEnd.\n" + none, []),
+            "a suffixed heading in a page": (
+                "<h2>Open items for the next tranche</h2><ul><li>the leftover item</li></ul>"
+                + html_none,
+                ["the leftover item"],
+            ),
+            "a proved discharge record in a page": (
+                html_record + html_table.format(row="") + html_none,
+                [],
+            ),
+            "an unproved row in a page": (
+                html_record + html_table.format(row=html_open) + html_none,
+                ["the leftover item"],
+            ),
+        }
+        for name, (source, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(ct.closure_review_open_items(source), expected)
+
     def test_t12_fixture_false_green_before_refuse_after(self) -> None:
         # The fixture manifest carries the four open items T12 recorded before the 2026-12-20
         # acceptance decision (issue #3132); it is a fixture copy, not the live T12.toml, so

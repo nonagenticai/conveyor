@@ -1583,8 +1583,8 @@ async fn satisfy_mandatory_set(
     sqlx::query(
         "INSERT INTO project_register_item
             (tenant_id, project_id, kind, code, title, body, status, baseline_ref, meta)
-         VALUES ($1, $2, 'change', 'CHG-1', 'An approved change', 'A change to the baseline.',
-                 'approved', $3, '{\"impact\": {\"scope\": \"the accepted scope widens\"}}'::jsonb)",
+         VALUES ($1, $2, 'change', 'CHG-1', 'A requested change', 'A change to the baseline.',
+                 'open', $3, '{\"impact\": {\"scope\": \"the accepted scope widens\"}}'::jsonb)",
     )
     .bind(seeded.tenant_id)
     .bind(project_id)
@@ -1748,7 +1748,10 @@ async fn review(
                 "delegation_ref": delegation,
                 "findings": [],
                 "evidence": {
-                    "manifest": "acceptance/programme/T.toml",
+                    "checks": [{
+                        "check": "the project's acceptance manifest",
+                        "evidence": "acceptance/programme/T.toml",
+                    }],
                     "delegation_ref": delegation,
                 },
             }),
