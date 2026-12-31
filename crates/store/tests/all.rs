@@ -248,6 +248,8 @@ mod seed_programme;
 mod seed_programme_definition;
 #[path = "seed_runnability.rs"]
 mod seed_runnability;
+#[path = "snapshot_capabilities.rs"]
+mod snapshot_capabilities;
 #[path = "snapshot_compliance.rs"]
 mod snapshot_compliance;
 #[path = "snapshot_conformance.rs"]
