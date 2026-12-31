@@ -612,6 +612,8 @@ where
                         key: format!("project_request:{request_id}"),
                         title: "Project request".to_owned(),
                         description,
+                        problem_statement: String::new(),
+                        desired_outcome: String::new(),
                     });
                 }
             }
@@ -917,18 +919,24 @@ async fn read_project(
     tenant: TenantId,
     id: Uuid,
 ) -> Result<Option<ProjectFacts>, PromptStoreError> {
-    let row: Option<(String, String, String)> = sqlx::query_as(
-        "SELECT key, name, description FROM project WHERE tenant_id = $1 AND id = $2",
+    let row: Option<(String, String, String, String, String)> = sqlx::query_as(
+        "SELECT key, name, description,
+                COALESCE(meta->>'problem_statement', ''), COALESCE(meta->>'desired_outcome', '')
+           FROM project WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(id)
     .fetch_optional(&mut *conn)
     .await?;
-    Ok(row.map(|(key, title, description)| ProjectFacts {
-        key,
-        title,
-        description,
-    }))
+    Ok(row.map(
+        |(key, title, description, problem_statement, desired_outcome)| ProjectFacts {
+            key,
+            title,
+            description,
+            problem_statement,
+            desired_outcome,
+        },
+    ))
 }
 
 async fn read_card(

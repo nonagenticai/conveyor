@@ -103,6 +103,8 @@ fn facts() -> PromptFacts {
             key: "site".to_owned(),
             title: "Website".to_owned(),
             description: "The site".to_owned(),
+            problem_statement: String::new(),
+            desired_outcome: String::new(),
         }),
         card: Some(CardFacts {
             id: "0195".to_owned(),

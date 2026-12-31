@@ -1,9 +1,9 @@
 # project_start_request_analysis — the card `projects.create` files and starts (S13 §5.8).
 #
-# The start card carries the project's brief (problem statement, desired outcome, success
-# criteria, scope). READY analyses the brief and stores the analysis as a document; the move that
-# ends READY puts the card in the board's `active` lane, where the project's own card types take
-# over.
+# The brief is the project's own: its title, description, problem statement and desired outcome,
+# which the prompt's project section shows (the start card itself is empty). READY analyses the
+# brief and stores the analysis as a document; the move that ends READY puts the card in the
+# board's `active` lane, where the project's own card types take over.
 card_type: project_start_request_analysis
 capability: project_management
 outputs: []
@@ -88,17 +88,23 @@ processes:
         input_template:
           stage: ready
           phase: readying
+          # The one list of what the analysis must contain. The engine tells the agent these exact
+          # headings and refuses an answer that leaves one out or empty, before any judge.
+          required_sections:
+            - What the brief states
+            - In scope
+            - Out of scope
+            - Open questions
           messages:
             - role: user
               content: >-
                 Write the start-request analysis of this project now. Your reply is the analysis:
-                it is stored word for word as the project's analysis document. Use only the
-                project's title and description and this card. Write Markdown with four parts: what
-                the brief states, what is in scope, what is out of scope, and the open questions
-                the brief leaves. Add no requirement the brief does not state; anything missing is
-                an open question. If the brief is very short, say so and still write the four
-                parts. Do not describe this step, the process or your tools, and do not say what
-                you will do next.
+                it is stored word for word as the project's analysis document. The brief is the
+                project's title, description, problem statement and desired outcome, as far as
+                they are given; use nothing else. Add no requirement the brief does not state;
+                anything missing is an open question. If the brief is very short, say so and still
+                write every section. Do not describe this step, the process or your tools, and do
+                not say what you will do next.
       # The artefact is the process's, not the model's: the analysis is stored before the card
       # moves, so a move that is refused cannot lose it (the shape of `architecture_task.READY`).
       - position: 2

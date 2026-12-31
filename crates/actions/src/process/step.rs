@@ -1133,13 +1133,13 @@ pub(crate) async fn judge_and_record(
         return Ok(());
     }
 
-    // #4592: an agent that reports it did nothing has not done the step, whatever a judge scores.
-    let idle = (step.kind == "agent")
-        .then(|| judge::did_nothing(&output))
+    // #4592: an answer without the sections its step declares is refused, whatever a judge scores.
+    let incomplete = (step.kind == "agent")
+        .then(|| judge::sections_missing(&row.input, &output))
         .flatten();
 
     let Some(procedure_id) = step.procedure_id else {
-        if let Some(reason) = idle {
+        if let Some(reason) = incomplete {
             let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
             Box::pin(record_and_chain(
                 &mut tx,
@@ -1147,7 +1147,7 @@ pub(crate) async fn judge_and_record(
                 context,
                 step,
                 row,
-                Outcome::failed(format!("agent.did_nothing: {reason}")),
+                Outcome::failed(format!("agent.sections_missing: {reason}")),
                 next_position,
             ))
             .await?;
@@ -1205,12 +1205,12 @@ pub(crate) async fn judge_and_record(
     };
     let max_rejects = inspection.max_rejects();
 
-    if let Some(reason) = idle {
+    if let Some(reason) = incomplete {
         let verdict = judge::Verdict {
             accepted: false,
             score: None,
             reason,
-            raw: json!({"rule": "did_nothing", "accepted": false}),
+            raw: json!({"rule": judge::REQUIRED_SECTIONS, "accepted": false}),
         };
         let decided = StepDecision {
             rung: conveyor_domain::ladder::Rung::Rule,
@@ -1623,10 +1623,15 @@ async fn read_sop(
 pub async fn judge_case_input(
     pool: &PgPool,
     tenant: TenantId,
-    request: Value,
+    mut request: Value,
     row_input: &Value,
     run_id: Uuid,
 ) -> Result<Value, StepFailure> {
+    // The last attempt's refusal is for the agent. A judge that reads it judges the refusal, not
+    // the answer in front of it (#4592).
+    if let Some(input) = request.get_mut("input").and_then(Value::as_object_mut) {
+        input.remove(judge::JUDGE_REASON);
+    }
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
     let mut interruption_id = interruption_id_of(row_input);
     if interruption_id.is_none()
@@ -2225,8 +2230,7 @@ async fn laya_verdict(
             match judge::parse_verdict(answer, threshold) {
                 Ok(mut verdict) => {
                     if !verdict.accepted {
-                        verdict.reason =
-                            judge::refusal_reason(&verdict, threshold, acceptance_criteria);
+                        verdict.reason = judge::refusal_reason(&verdict, acceptance_criteria);
                     }
                     Ok(JudgeCall::Verdict {
                         verdict,
@@ -2952,7 +2956,10 @@ async fn carry_judge_reason(
         .unwrap_or_default();
     let mut value = input;
     if let Value::Object(map) = &mut value {
-        map.insert("_judge_reason".to_owned(), Value::String(reason.to_owned()));
+        map.insert(
+            judge::JUDGE_REASON.to_owned(),
+            Value::String(reason.to_owned()),
+        );
     }
     Ok(value)
 }

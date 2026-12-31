@@ -316,21 +316,23 @@ pub fn parse_verdict(response: &Value, threshold: Option<f64>) -> Result<Verdict
     Err(JudgeError::Unreadable)
 }
 
+/// The step-input member that carries the previous attempt's refusal to the next attempt.
+pub const JUDGE_REASON: &str = "_judge_reason";
+
+/// The step-input member naming the sections an agent's answer must carry.
+///
+/// The process declares them once: the agent is told these headings and its answer is held to them.
+pub const REQUIRED_SECTIONS: &str = "required_sections";
+
 /// The reason a rejection carries when the judge gave none.
 ///
-/// laya answers a bare score, so the retry was told nothing and repeated itself (#4592). The facts
-/// it needs are known here: how far the answer fell short, and every criterion it was held to.
-pub fn refusal_reason(verdict: &Verdict, threshold: Option<f64>, criteria: &Value) -> String {
+/// laya answers a bare score, so the retry was told nothing and repeated itself (#4592). It is told
+/// every criterion the answer was held to, and no score: a number says nothing about what to change.
+pub fn refusal_reason(verdict: &Verdict, criteria: &Value) -> String {
     if !verdict.reason.trim().is_empty() {
         return verdict.reason.clone();
     }
-    let mut reason = match verdict.score {
-        Some(score) => format!(
-            "the answer scored {score:.3} and needs {:.3}; the judge gave no explanation.",
-            threshold.unwrap_or(DEFAULT_THRESHOLD)
-        ),
-        None => "the judge refused the answer and gave no explanation.".to_owned(),
-    };
+    let mut reason = "the judge refused the answer and gave no explanation.".to_owned();
     let texts: Vec<&str> = criteria
         .as_array()
         .into_iter()
@@ -348,78 +350,62 @@ pub fn refusal_reason(verdict: &Verdict, threshold: Option<f64>, criteria: &Valu
     reason
 }
 
-/// What an agent says when it takes a missing tool for a missing permission.
-const SAYS_NO_TOOLS: [&str; 17] = [
-    "allowed actions: none",
-    "allowed actions of none",
-    "allowed actions for this step are none",
-    "no allowed actions",
-    "no permitted actions",
-    "no available actions",
-    "no actions available",
-    "no actions are permitted",
-    "no actions are available",
-    "no tools available",
-    "no tool actions",
-    "no tools to",
-    "any tools to",
-    "not have any tools",
-    "cannot call any tool",
-    "no tool calls can be made",
-    "no tool access",
-];
-
-/// What an agent says when it stopped there.
-const SAYS_IT_STOPPED: [&str; 19] = [
-    "cannot proceed",
-    "can't proceed",
-    "unable to proceed",
-    "cannot be completed",
-    "cannot be executed",
-    "could not be executed",
-    "cannot complete",
-    "unable to complete",
-    "cannot execute",
-    "unable to execute",
-    "cannot perform",
-    "unable to perform",
-    "no-op",
-    "step is blocked",
-    "stopping here",
-    "i will stop",
-    "i'll stop",
-    "nothing i can call",
-    "no actions to execute",
-];
-
-/// Why an agent's own answer says its step did nothing, or `None`.
-///
-/// The live judge scored such an answer 0.8002 and the run succeeded with nothing done (#4592), so
-/// this is a rule and not a score. It takes both claims, that there are no tools and that the agent
-/// therefore stopped, and an attempt that called no tool: an analysis that only mentions an action
-/// it could not take is not refused. The phrases are those of the recorded English answers; an
-/// answer worded otherwise is still the judge's to refuse.
-pub fn did_nothing(output: &Value) -> Option<String> {
-    let called = output
-        .get("tool_calls")
+/// The sections a step's input requires; empty for a step that declares none.
+pub fn required_sections(input: &Value) -> Vec<String> {
+    input
+        .get(REQUIRED_SECTIONS)
         .and_then(Value::as_array)
-        .is_some_and(|calls| !calls.is_empty());
-    if called {
-        return None;
-    }
-    let answer = output
-        .get("output")
-        .and_then(Value::as_str)?
-        .to_lowercase()
-        .replace(['*', '`', '"'], "")
-        .replace('\u{2019}', "'");
-    let answer = answer.split_whitespace().collect::<Vec<_>>().join(" ");
-    let says = |phrases: &[&str]| phrases.iter().any(|phrase| answer.contains(phrase));
-    (says(&SAYS_NO_TOOLS) && says(&SAYS_IT_STOPPED)).then(|| {
-        "the answer says the step did nothing. Having no tools is not a blocker: do the work the \
-         step asks for and put the complete result in the reply."
-            .to_owned()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Why an agent's answer lacks what its step promised, or `None`.
+///
+/// The live judge scored an answer that did nothing 0.8002 and the run succeeded (#4592), so this
+/// is a rule and not a score.
+pub fn sections_missing(input: &Value, output: &Value) -> Option<String> {
+    let answer = output.get("output").and_then(Value::as_str).unwrap_or("");
+    let missing =
+        conveyor_domain::output_standard::unwritten_sections(&required_sections(input), answer);
+    (!missing.is_empty()).then(|| {
+        format!(
+            "the answer has no text of its own under these required headings: {}.",
+            missing.join(" | ")
+        )
     })
+}
+
+/// What the engine adds to an agent step's own messages: the headings its answer is held to, and
+/// why the previous attempt was refused.
+///
+/// These are messages of the task, because the compiled prompt shows the step input as data the
+/// agent must not take instructions from.
+pub fn task_messages(input: &Value) -> Vec<String> {
+    let mut messages = Vec::new();
+    let sections = required_sections(input);
+    if !sections.is_empty() {
+        messages.push(format!(
+            "Your reply must contain these Markdown headings, copied exactly and not translated, \
+             each followed by at least one full sentence. Write the text itself in the language \
+             of the brief.\n\n## {}",
+            sections.join("\n## ")
+        ));
+    }
+    if let Some(reason) = input
+        .get(JUDGE_REASON)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|reason| !reason.is_empty())
+    {
+        messages.push(format!(
+            "Your previous answer to this step was refused: {reason}\n\nWrite the complete answer \
+             again and correct this."
+        ));
+    }
+    messages
 }
 
 /// The verdict of a deterministic checker.
@@ -839,39 +825,8 @@ inventory::submit! { ActionRegistration::new(laya_judge) }
 mod tests {
     use super::*;
 
-    fn answered(text: &str) -> Value {
-        json!({"output": text, "tool_calls": []})
-    }
-
-    /// @verify=STARTAN.4 — the recorded ways of saying it did nothing are recognised, and an
-    /// analysis that shares their words is not.
     #[test]
-    fn only_an_answer_that_did_nothing_is_called_that() {
-        for text in [
-            "The step has **no allowed actions** available and completed as a no-op.",
-            "I cannot proceed. This step lists **allowed actions: none**, so I will stop.",
-            "The `agent.run` step has no permitted actions, so it cannot be completed.",
-            "I do not have any tools to call. Stopping here as instructed.",
-        ] {
-            assert!(did_nothing(&answered(text)).is_some(), "{text}");
-        }
-        for text in [
-            "In scope: checkout. A buyer cannot proceed without an address.",
-            "Roles: a viewer (allowed actions: read). A refund cannot be completed twice.",
-            "## In scope\nOne list.\n\nThe card was not moved: no tools available in this step.",
-            "",
-        ] {
-            assert!(did_nothing(&answered(text)).is_none(), "{text}");
-        }
-        let acted = json!({
-            "output": "No tools available after that, so I cannot proceed.",
-            "tool_calls": [{"name": "cards.get"}],
-        });
-        assert!(did_nothing(&acted).is_none(), "an attempt that acted");
-    }
-
-    #[test]
-    fn a_reason_the_judge_gave_is_kept() {
+    fn a_reason_the_judge_gave_is_kept_and_a_score_is_never_one() {
         let refused = |reason: &str| Verdict {
             accepted: false,
             score: Some(0.6993),
@@ -880,14 +835,22 @@ mod tests {
         };
         let criteria = json!([{"name": "scope", "text": "Names the scope."}, "Is complete."]);
         assert_eq!(
-            refusal_reason(&refused("too short"), Some(0.7), &criteria),
+            refusal_reason(&refused("too short"), &criteria),
             "too short"
         );
         assert_eq!(
-            refusal_reason(&refused(" "), Some(0.7), &criteria),
-            "the answer scored 0.699 and needs 0.700; the judge gave no explanation. It must meet \
-             all of these: Names the scope. | Is complete."
+            refusal_reason(&refused(" "), &criteria),
+            "the judge refused the answer and gave no explanation. It must meet all of these: \
+             Names the scope. | Is complete."
         );
+    }
+
+    /// A step that declares no sections is neither checked nor told anything.
+    #[test]
+    fn a_step_without_sections_is_left_alone() {
+        let input = json!({"stage": "doing"});
+        assert_eq!(sections_missing(&input, &json!({"output": ""})), None);
+        assert!(task_messages(&input).is_empty());
     }
 
     #[test]

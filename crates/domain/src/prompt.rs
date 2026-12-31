@@ -288,6 +288,10 @@ pub struct ProjectFacts {
     pub title: String,
     /// `project.description`.
     pub description: String,
+    /// `project.meta->>'problem_statement'`; empty when the project states none.
+    pub problem_statement: String,
+    /// `project.meta->>'desired_outcome'`; empty when the project states none.
+    pub desired_outcome: String,
 }
 
 /// The card component (a run may have none — a copilot conversation is project-scoped).
@@ -990,6 +994,14 @@ fn render(source: PromptSource, section: &PromptSection, facts: &PromptFacts) ->
                 ));
                 if !project.description.trim().is_empty() {
                     out.push_str(&format!("project description: {}\n", project.description.trim()));
+                }
+                for (label, text) in [
+                    ("problem statement", &project.problem_statement),
+                    ("desired outcome", &project.desired_outcome),
+                ] {
+                    if !text.trim().is_empty() {
+                        out.push_str(&format!("{label}: {}\n", text.trim()));
+                    }
                 }
             }
             if let Some(card) = &facts.card {
@@ -1970,6 +1982,8 @@ mod tests {
                 key: "site".to_owned(),
                 title: "Website".to_owned(),
                 description: String::new(),
+                problem_statement: String::new(),
+                desired_outcome: String::new(),
             }),
             card: Some(CardFacts {
                 id: "0195".to_owned(),

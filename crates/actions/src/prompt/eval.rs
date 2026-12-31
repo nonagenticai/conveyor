@@ -179,6 +179,8 @@ fn parse_project(value: &Value) -> Option<ProjectFacts> {
         key: string_field(object, "key"),
         title: string_field(object, "title"),
         description: string_field(object, "description"),
+        problem_statement: string_field(object, "problem_statement"),
+        desired_outcome: string_field(object, "desired_outcome"),
     })
 }
 

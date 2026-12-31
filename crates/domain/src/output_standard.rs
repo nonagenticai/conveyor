@@ -153,7 +153,25 @@ fn heading_key(value: &str) -> String {
 
 /// The ATX headings of a Markdown body, normalised, ignoring fenced code.
 fn headings(markdown: &str) -> HashSet<String> {
-    let mut found = HashSet::new();
+    lines(markdown)
+        .into_iter()
+        .filter_map(|line| match line {
+            Line::Heading(_, key) => Some(key),
+            Line::Text(_) => None,
+        })
+        .collect()
+}
+
+/// One line of a Markdown body.
+enum Line<'a> {
+    /// An ATX heading: its level and its [`heading_key`].
+    Heading(usize, String),
+    /// Anything else, a line of fenced code included.
+    Text(&'a str),
+}
+
+fn lines(markdown: &str) -> Vec<Line<'_>> {
+    let mut found = Vec::new();
     let mut fence: Option<char> = None;
     for line in markdown.lines() {
         let trimmed = line.trim_start();
@@ -169,23 +187,59 @@ fn headings(markdown: &str) -> HashSet<String> {
             }
             continue;
         }
-        if fence.is_some() {
-            continue;
-        }
         let level = trimmed.chars().take_while(|value| *value == '#').count();
-        if !(1..=6).contains(&level) {
-            continue;
-        }
         let rest = &trimmed[level..];
-        if !rest.starts_with(char::is_whitespace) {
-            continue;
-        }
         let text = rest.trim().trim_end_matches('#').trim();
-        if !text.is_empty() {
-            found.insert(heading_key(text));
-        }
+        let heading = fence.is_none()
+            && (1..=6).contains(&level)
+            && rest.starts_with(char::is_whitespace)
+            && !text.is_empty();
+        found.push(if heading {
+            Line::Heading(level, heading_key(text))
+        } else {
+            Line::Text(line)
+        });
     }
     found
+}
+
+/// The fewest letters and digits a section needs to say something: a short sentence.
+const SECTION_MIN_CHARS: usize = 10;
+
+/// The `required` headings whose section is absent from `body` or says nothing, in order.
+///
+/// A section runs to the next heading of its own level or higher, or to the next required one.
+/// Only letters and digits count, so a dash or an empty list is not content; the language of the
+/// text does not matter.
+pub fn unwritten_sections(required: &[String], body: &str) -> Vec<String> {
+    let mut written: BTreeMap<String, usize> = BTreeMap::new();
+    let mut open: Option<(usize, String)> = None;
+    for line in lines(body) {
+        match line {
+            Line::Heading(level, key) => {
+                if required.iter().any(|section| heading_key(section) == key) {
+                    open = Some((level, key));
+                } else if open.as_ref().is_some_and(|(outer, _)| level <= *outer) {
+                    open = None;
+                }
+            }
+            Line::Text(text) => {
+                if let Some((_, key)) = &open {
+                    *written.entry(key.clone()).or_default() +=
+                        text.chars().filter(|value| value.is_alphanumeric()).count();
+                }
+            }
+        }
+    }
+    required
+        .iter()
+        .filter(|section| {
+            written
+                .get(&heading_key(section))
+                .is_none_or(|count| *count < SECTION_MIN_CHARS)
+        })
+        .cloned()
+        .collect()
 }
 
 /// One project class from the standard: the facts that select it and the output kinds it declares.
@@ -450,6 +504,30 @@ mod tests {
     fn a_heading_in_a_fenced_block_does_not_count() {
         let body = "# Vision\n\n```\n## Purpose\n## Outcomes\n## Boundary\n## Who it serves\n```\n";
         assert_eq!(missing_sections("vision", body).len(), 4);
+    }
+
+    /// A section counts when it says something, in any language, sub-headings included; a heading
+    /// alone, a dash and text outside the section do not.
+    #[test]
+    fn a_section_without_content_is_unwritten() {
+        let required = ["In scope".to_owned(), "Open questions".to_owned()];
+        let unwritten = |body: &str| unwritten_sections(&required, body);
+        assert!(
+            unwritten(
+                "# Analyse\n\n##  in SCOPE\n### Lijst\nEen artikel toevoegen.\n\n\
+                 ## Open questions\n- Wie beheert de lijst?\n"
+            )
+            .is_empty()
+        );
+        assert_eq!(unwritten("No tools, so no analysis."), required);
+        assert_eq!(
+            unwritten("## In scope\n-\n## Open questions\nWho owns the list?"),
+            ["In scope"]
+        );
+        assert_eq!(
+            unwritten("## In scope\n## Notes\nAdd an item.\n## Open questions\nWho owns it?"),
+            ["In scope"]
+        );
     }
 
     /// An unknown category is never blocked: the standard cannot say what it requires.

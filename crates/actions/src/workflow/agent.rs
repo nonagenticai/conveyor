@@ -1241,6 +1241,17 @@ async fn resolve_bound(
             )
         })?
         .unwrap_or_default();
+    messages.extend(
+        crate::process::judge::task_messages(node_input)
+            .into_iter()
+            .map(|content| AgentMessage {
+                role: "user".to_owned(),
+                content: Some(content),
+                tool_calls: Vec::new(),
+                tool_call_id: None,
+                name: None,
+            }),
+    );
 
     let context_budget = match node_input.get("context_budget") {
         None | Some(Value::Null) => None,
