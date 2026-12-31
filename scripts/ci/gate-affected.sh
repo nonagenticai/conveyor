@@ -525,6 +525,10 @@ run_check5_parallel() {
 }
 refusal_line() {
   printf 'gate-affected: REFUSED — failing: %s\n' "${FAILED_CHECKS:-unknown}"
+  # Not on the build machine itself, where this gate is already running through that command.
+  if [ -z "${GATE_ON_HOST:-}" ]; then
+    echo "gate-affected: re-run it on a build machine, not here: push the fix, then bash scripts/ci/gate-on-host.sh"
+  fi
 }
 # The final decision, one source for the main flow and the self-test: 1 when any check was
 # recorded, 0 when the run is green.

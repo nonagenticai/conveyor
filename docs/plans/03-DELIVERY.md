@@ -662,16 +662,27 @@ gate.
   fixtures), `.githooks/commit-msg` (Signed-off-by) and `.githooks/pre-push` (chains the shared
   `<git-common-dir>/hooks/pre-push`). Run `bash scripts/ci/push-check.sh` before every delivery
   push; never push unfinished commits.
-- Run the diff-scoped pre-PR gate `bash scripts/ci/gate-affected.sh` at the exact head before any
-  PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
+- Run the diff-scoped pre-PR gate (`gate-affected.sh`) at the exact head before any PR, on a build
+  machine through `bash scripts/ci/gate-on-host.sh` (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
   only when the diff touches their inputs; the full gate (`bash scripts/ci/gate.sh`) runs once at
   the final ready-lane head — the full gate once, not per push. The Rust compile/lint verdict is
   the repo's `preflight.yml`: when the diff has a Rust surface, `gate-affected.sh` refuses unless
   that workflow passed for exactly the HEAD it judges (`scripts/ci/preflight_verdict.py`), so
   push the branch and let preflight finish first. This closes the contradiction with the
-  2026-11-20 direction raised in #2847's PR for this gate; `gate.sh` still compiles locally. Both gates run locally — the local Docker path stays the
-  default and its secret scan requires `betterleaks 2.0.3`; the remote gate wrappers were removed
-  in conveyor#4369.
+  2026-11-20 direction raised in #2847's PR for this gate. `gate-on-host.sh` does not run the full `gate.sh`, which still compiles where it is
+  started; its Docker path stays the default and its secret scan requires `betterleaks 2.0.3`. The
+  earlier remote wrappers were removed in conveyor#4369.
+
+- **Where the gate runs (owner decision 2026-12-30, #4619).** Run the pre-PR gate with
+  `bash scripts/ci/gate-on-host.sh`, not on the machine you work on. It runs `gate-affected.sh` for
+  the exact pushed commit on a build machine, in its own checkout with its own database and Redis,
+  and removes all of that afterwards, also when it is interrupted. List the machines in
+  `GATE_HOSTS` or, one ssh destination per line, in the untracked `~/.config/conveyor/gate-hosts`;
+  this repository is public, so their names never go into it. They are tried in order, and the
+  machine you start it on is refused. Exit 75: all stayed busy. Exit 69: none was reachable, or
+  the run gave no verdict. Exit 2: refused before a gate ran. Any other code is the gate's own, and the
+  last line says which it was. Only a real pass writes the `conveyor-gate-ok` stamp. No Rust is
+  compiled there: such a step is listed as refused and never counts as passed.
 
 - **Gate-affected order and fail-fast (measured 2026-12-20).** `gate-affected.sh` runs its checks
   cheapest-first and **fails fast**: once a check fails, no later check runs (previously a stale

@@ -561,6 +561,9 @@ jobs:
           python3 scripts/ci/tests/rust_inputs.py
           bash scripts/ci/tests/mcp_gate.sh all
 
+      - name: the gate on a build machine, with a fake ssh and a fake gate (#4619)
+        run: bash scripts/ci/tests/gate_on_host.sh all
+
       - name: programme structure rules
         run: bash scripts/ci/tests/programme_structure_rules.sh
 
