@@ -3645,6 +3645,19 @@ async fn a_later_yes_lifts_an_earlier_no() {
     assert_eq!(root_runs_for(&pg, &seeded, &card, PUBLISHING_KEY).await, 1);
 }
 
+/// The coach's block mark, as an earlier version left it on a card.
+async fn mark_blocked(pg: &support::Pg, seeded: &support::Seeded, card: &str) {
+    sqlx::query(
+        "UPDATE card SET meta = meta || jsonb_build_object('coach_blocked', true)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(card).expect("card"))
+    .execute(&pg.super_pool)
+    .await
+    .expect("mark the card");
+}
+
 /// `@verify=COACHHO.50` — a person lifts a block: by starting the card, or with a yes to the question
 /// the coach asks instead of a remedy the block refuses. An automatic start does not.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -3654,12 +3667,8 @@ async fn a_person_lifts_a_block() {
     let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
     for asked in [false, true] {
         let card = create_card(&running, &board, &active, "feature", "blocked").await;
-        let defect = interrupted_by(&pg, &seeded, &running, &card, PUBLISHING_KEY).await;
         let other = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
-        let (status, body) = triage(&running, defect, "conveyor_defect", 0.95).await;
-        assert_eq!(status, 200, "{body}");
-        let (status, body) = remedy(&running, defect, Some("block")).await;
-        assert_eq!(status, 201, "{body}");
+        mark_blocked(&pg, &seeded, &card).await;
         let refused = engine_starts(&pg, &seeded, &card, FAILING_KEY)
             .await
             .expect_err("an automatic start of a blocked card");
@@ -3701,13 +3710,9 @@ async fn a_yes_from_before_a_block_asks_again() {
     let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
     let card = create_card(&running, &board, &active, "feature", "blocked later").await;
     let asked = interrupted_by(&pg, &seeded, &running, &card, PUBLISHING_KEY).await;
-    let defect = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
     let (class, detail) = derive_retry(&pg, &seeded, &running, asked).await;
     assert_eq!(class, "ask", "{detail}");
-    let (status, body) = triage(&running, defect, "conveyor_defect", 0.95).await;
-    assert_eq!(status, 200, "{body}");
-    let (status, body) = remedy(&running, defect, Some("block")).await;
-    assert_eq!(status, 201, "{body}");
+    mark_blocked(&pg, &seeded, &card).await;
 
     let question = pending_gates(&pg, &seeded, &card).await[0].0;
     let (status, body) = answers(&running, question, "approve").await;

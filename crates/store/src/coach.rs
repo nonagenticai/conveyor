@@ -901,7 +901,10 @@ pub async fn dispatch_refusal_tx(
     Ok(refused.then_some(RemedyEffect::AskRefused))
 }
 
-/// Whether a `block` remedy holds this card.
+/// Whether this card carries the coach's block mark (`meta.coach_blocked`).
+///
+/// The `block` remedy of today moves the card to the waiting lane and sets no mark; cards of an
+/// earlier version carry it.
 pub async fn is_blocked_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -918,10 +921,10 @@ pub async fn is_blocked_tx(
     Ok(blocked.unwrap_or(false))
 }
 
-/// Lift the `block` remedy that holds a card, and record on the card what lifted it.
+/// Lift the coach's block mark from a card, and record on the card what lifted it.
 ///
 /// The card's version stays: the caller may be in the middle of a write that already answered with
-/// it, and the block is the coach's own note, not the card's content.
+/// it, and the mark is the coach's own note, not the card's content.
 pub async fn lift_block_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
