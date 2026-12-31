@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — T19 Decision forums (meetings) (superseding, 2026-12-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="343bdc52d1dfa0fa8d503244d8dcbcdcc46182fe98ddd9c689c9b3b30c8ae94b" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c243-cf05-7e1e-82c4-5a2abad0c5a8" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>343bdc52d1dfa0fa8d503244d8dcbcdcc46182fe98ddd9c689c9b3b30c8ae94b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c243-cf05-7e1e-82c4-5a2abad0c5a8</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — T19 Decision forums (meetings) (superseding, 2026-12-29)</h1>
+<p>Supersedes the published closure reviews <code>01a2660f-ecb1-74bf-8b3a-e26e9341d121</code>,
+<code>01a2757e-a6a1-72b6-ae2b-09512a804836</code>, <code>01a2661a-b830-7113-8145-73f43f62af4c</code> and
+<code>01a2758b-4d67-754d-89bb-2135889585a5</code>. Reconciled 2026-12-29 against <code>origin/main</code>
+(<code>bded11bbf2</code>); every item listed open in the superseded reviews is measured on current evidence.</p>
+<h2>Outcome vs acceptance</h2>
+<p>The gate is SPEC_V2 §12 T19 / AS-14: the meeting is a card plus a typed record — an agenda item
+that decides names one approval, each qualifying seat records one position, <code>close_item</code> derives
+the item's outcome by arithmetic over the positions and the linked approval's stricter policy, an
+observer never counts, a human who requested the gate is always excluded (P4), a quorum miss
+defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a
+decision; the eight meetings suites and the web room spec pass.</p>
+<table><thead><tr><th>Acceptance criterion</th><th>Evidence</th><th>Result</th></tr></thead><tbody>
+<tr><td>A qualifying item is decided by the meeting's rule</td><td><code>crates/api/tests/meetings_decision.rs::majority_records_each_seat_and_keeps_dissent</code> (<code>@verify=svc-14.1</code>)</td><td>pass</td></tr>
+<tr><td>An item missing a required department is deferred</td><td><code>crates/api/tests/meetings_attendance.rs::a_missing_department_defers_inquorate</code> (<code>@verify=svc-14.2</code>)</td><td>pass</td></tr>
+<tr><td>A meeting cannot lower a linked approval's control</td><td><code>crates/api/tests/meetings_decision.rs::a_meeting_never_lowers_dual_control</code> (<code>@verify=svc-14.3</code>)</td><td>pass</td></tr>
+<tr><td>An asynchronous seat decision is recorded as the meeting's</td><td><code>crates/api/tests/meetings_human_seat.rs::the_owner_decides_on_web_and_mcp_via_meeting</code> (<code>@verify=svc-14.4</code>)</td><td>pass</td></tr>
+</tbody></table>
+<p>The behavioural manifest <code>acceptance/programme/T19.toml</code> binds the four scenarios and the
+<code>T19-meeting-gate</code> check (<code>scripts/check-t19-meeting-gate.py</code>), which inventories the eight
+meetings suites (<code>crates/api/tests/meetings_{policy,agenda,attendance,decision,outcomes,human_seat,metering,console}.rs</code>)
+and the web room spec <code>apps/web/e2e/meetings.spec.ts</code>; the recorded scenario runs pass at source
+<code>fc471404</code>.</p>
+<h2>Evidence</h2>
+<p>The items named open in the superseded reviews, discharged on current evidence:</p>
+<ul>
+<li><strong><code>meeting_type</code> authoring route</strong> — a reviewed policy asset publishes the next immutable
+<code>meeting_type</code> version (<code>published_meeting_type_id</code>):
+<code>crates/api/tests/meetings_authoring.rs::policy_publish_versions_meeting_type</code> (and the
+unreviewed/reused-type refusals in the same file).</li>
+<li><strong>T9 board / T10 cadence binding to meeting types</strong> —
+<code>crates/api/tests/meetings_binding.rs::board_sitting_uses_close_item</code>,
+<code>::cadence_materialise_is_idempotent</code>, <code>::the_cadence_item_resolves</code> (over <code>governance_body</code>
+and <code>programme_cadence.meeting_type_key</code>).</li>
+<li><strong>T19's wider MSP chain</strong> (charter, approved baseline, WBS/WSJF, SoAW + delivery contract,
+Phase-G review, demo credit) — recorded: <code>T19-baseline</code>, <code>T19-contract</code>, <code>T19-review</code>,
+<code>T19-wsjf</code>, <code>T19-demo-credits</code> and <code>T19-pi-cadence/plan/objectives</code> pass in the acceptance
+receipt.</li>
+<li><strong>The homepage mirror of the design pack</strong> — retired on 2026-11-18: <code>nonagentic.ai/design</code>
+308-redirects to the app-served pack and the vendored copy is gone (<code>docs/design/README.md</code>).</li>
+<li><strong>The superseded approval <code>t19_live_gate_web</code></strong> — no row remains in the live approval table
+(0 rows match).</li>
+<li><strong>The <code>/meetings</code> console and the eight meetings suites</strong> —
+<code>crates/api/tests/meetings_console.rs</code>, <code>apps/web/e2e/meetings.spec.ts</code> and
+<code>scripts/ci/tests/meetings_suites.sh</code>; the <code>T19-meeting-gate</code> self-test binds them.</li>
+<li>The superseded reviews themselves are unpublished (superseded by this one) so the project's
+published closure record carries this review only.</li>
+</ul>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Residual risks</h2>
+<ul>
+<li>The installed snapshot <code>8098254717</code> receipt for T19 is red on the programme-wide sequencing
+packages (<code>project_in_unauthorised_tranche:T19</code>, <code>project_started_before_prerequisite_done:T19</code>,
+<code>work_package_missing:T19</code>) and on a stale scenario-run receipt; these are programme-work
+packages, not T19 acceptance gaps.</li>
+</ul>
+<h2>Decision</h2>
+<p>Close T19 on delivered acceptance: every item listed open in the superseded closure reviews is
+discharged on merged evidence at <code>origin/main</code> <code>bded11bbf2</code>, and the behavioural manifest and its
+four scenarios remain bound at the head. Recorded 2026-12-29 under the published standing
+delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (rule decision by <code>conveyor-approver</code>
+<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, distinct from the requester). The live project row remains
+<code>active</code>; the status update and the tranche authorisation are separate live record acts.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision forums (meetings) · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

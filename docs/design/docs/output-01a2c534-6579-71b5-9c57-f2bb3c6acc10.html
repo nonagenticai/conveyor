@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>2013-THE-RESEARCHER-TOOL-SCHEMAS — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="f8dadeb07deb0b56c4c9dc039f02fb37fe70dff9d3df2e5fff87bf9fd807a142" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c534-7c3b-7926-ab32-244db042f09f" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f8dadeb07deb0b56c4c9dc039f02fb37fe70dff9d3df2e5fff87bf9fd807a142</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c534-7c3b-7926-ab32-244db042f09f</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Inception analysis — 2013-THE-RESEARCHER-TOOL-SCHEMAS</h1>
+<h2>Current state</h2>
+<p>Measured 2026-12-10 in issue #2013: <code>tool_entry</code> emitted <code>{"type":"object","properties":{}}</code> for every researcher tool, so the agent boundary accepted any object.</p>
+<h2>Reuse sources</h2>
+<p><code>conveyor-domain</code> was already a dependency of both the workflow and the actions crates. The action registry already exposed each closed input schema.</p>
+<h2>Build vs reuse</h2>
+<p>Reuse the existing input structs by moving them to <code>conveyor-domain</code>; build only the projection from struct to tool parameters.</p>
+<h2>Risks</h2>
+<p>A moved struct could change what an action accepts. The actions suites cover that.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>#2013 the researcher tool schemas are the actions closed schemas · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

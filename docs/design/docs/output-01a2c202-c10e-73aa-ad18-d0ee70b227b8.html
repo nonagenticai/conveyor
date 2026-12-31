@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — Content tool estate — content analysis and creation · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="5824deb33767ae194c05a543461361c160e0d632616d342679df49d4ae2b14a6" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-d49f-79e6-8e82-506c95a36cbd" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5824deb33767ae194c05a543461361c160e0d632616d342679df49d4ae2b14a6</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-d49f-79e6-8e82-506c95a36cbd</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Acceptance criteria — M5T Content tool estate — content analysis and creation</h1>
+<h2>Scenarios</h2>
+<p>The declared gate: M5T is accepted when the tool catalogue is published (kind, effect and service per action), the creation and analysis tools register and their blueprint phases resolve, all sixteen blueprints load with no silent gap, a tenant's registered endpoint and sealed credential are used, a video deliverable runs through the tenant provider, and a website review produces documents without changing anything live. The checks below are exactly the brief's seven Verify lines (docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md, Acceptance)</p>
+<ul>
+<li><code>M5T.1</code> (P0): docs/plans/merqi/M5T/tool-estate-spec.md is published with the service vocabulary, the tool catalogue and the per-tenant endpoint registry the brief names.</li>
+<li><code>M5T.2</code> (P0): the creation tools are registered and their phases resolve: crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs.</li>
+<li><code>M5T.3</code> (P0): the analysis and website tools are registered and their phases resolve: crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs.</li>
+<li><code>M5T.4</code> (P0): all sixteen blueprints load and unresolved.json is empty or every remaining row is explicit out-of-v1: crates/produce/tests/manifest.rs and crates/produce/blueprints/unresolved.json.</li>
+<li><code>M5T.5</code> (P0): a tool's call goes to the tenant's registered service endpoint with its sealed credential and the tenant row wins over the deployment default: crates/actions/tests/service_endpoint_engine.rs.</li>
+<li><code>M5T.6</code> (P0): a video deliverable is submitted to and polled from the tenant's provider and lands as a document, with the live leg recorded blocked: crates/actions/tests/video_contract.rs.</li>
+<li><code>M5T.7</code> (P0): the website-review acceptance records that the review and redesign specification are documents and no live website is modified: docs/plans/merqi/M5T/acceptance/website-review.md.</li>
+<li><code>MVDOC.3</code> (P0): merqi #3346: M5T.5 names an existing service_endpoint_* target with the CI-evidence pin wiring and the M5T.7 website-review document states its read-only rule: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M5T</code> (manifest <code>acceptance/programme/M5T.toml</code>, gate_checks: M5T.1, M5T.2, M5T.3, M5T.4, M5T.5, M5T.6, M5T.7).</li>
+<li><code>M5T.1</code>: docs/plans/merqi/M5T/tool-estate-spec.md is published with the service vocabulary, the tool catalogue and the per-tenant endpoint registry the brief names</li>
+<li><code>M5T.2</code>: the creation tools are registered and their phases resolve: crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs</li>
+<li><code>M5T.3</code>: the analysis and website tools are registered and their phases resolve: crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs</li>
+<li><code>M5T.4</code>: all sixteen blueprints load and unresolved.json is empty or every remaining row is explicit out-of-v1: crates/produce/tests/manifest.rs and crates/produce/blueprints/unresolved.json</li>
+<li><code>M5T.5</code>: a tool's call goes to the tenant's registered service endpoint with its sealed credential and the tenant row wins over the deployment default: crates/actions/tests/service_endpoint_engine.rs</li>
+<li><code>M5T.6</code>: a video deliverable is submitted to and polled from the tenant's provider and lands as a document, with the live leg recorded blocked: crates/actions/tests/video_contract.rs</li>
+<li><code>M5T.7</code>: the website-review acceptance records that the review and redesign specification are documents and no live website is modified: docs/plans/merqi/M5T/acceptance/website-review.md</li>
+<li><code>MVDOC.3</code>: merqi #3346: M5T.5 names an existing service_endpoint_* target with the CI-evidence pin wiring and the M5T.7 website-review document states its read-only rule: bash scripts/ci/tests/merqi_verify_docs.</li>
+</ul>
+<h2>Results</h2>
+<ul>
+<li>Receipt <code>docs/evidence/rework/M5T.json</code>: verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:50:01.456293+00:00): 1 pass, 10 fail.</li>
+<li>fail: M5T.2 (P0): exit 1: M5T.2 crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T</li>
+<li>fail: M5T.3 (P0): exit 1: M5T.3 crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T</li>
+<li>fail: M5T.4 (P0): exit 1: M5T.4: unresolved.json is empty or every remaining row is explicit out-of-v1
+M5T.4 crates/produce/tests/manifest.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T</li>
+<li>fail: M5T.5 (P0): exit 1: M5T.5 crates/actions/tests/service_endpoint_engine.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T</li>
+<li>fail: M5T.6 (P0): exit 1: M5T.6 crates/actions/tests/video_contract.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T</li>
+<li>fail: paperwork (P0): gate check(s) M5T.1, M5T.7 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = "document" for a document-only deliverable or replace them with behavioural evidence</li>
+<li>fail: M5T.1 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>fail: M5T.7 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour</li>
+<li>fail: scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run</li>
+<li>fail: gate (P0): the gate check 'M5T.1' did not pass; the gate check 'M5T.2' did not pass; the gate check 'M5T.3' did not pass; the gate check 'M5T.4' did not pass; the gate check 'M5T.5' did not pass; the gate check 'M5T.6' did not pass; the gate check 'M5T.7' did not pass</li>
+</ul>
+<h2>Status</h2>
+<p>not met — the recorded receipt verdict is <code>red</code> (10 failing check(s)).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Content tool estate — content analysis and creation · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

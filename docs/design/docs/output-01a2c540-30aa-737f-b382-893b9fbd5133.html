@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PROMPT-PARTS — Gap analysis · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="gap-analysis" data-provenance-version="2" data-provenance-hash="2e143fadce721670164bdf896e51b57c4d54c8241cfce6fe36d9769f8b3a1b35" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c592-e8bc-7c8a-8ff5-fa365ff075ad" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>gap-analysis</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>2e143fadce721670164bdf896e51b57c4d54c8241cfce6fe36d9769f8b3a1b35</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c592-e8bc-7c8a-8ff5-fa365ff075ad</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Gap analysis — PROMPT-PARTS</h1>
+<h2>Baseline</h2>
+<p>Before ADR 0041: no shared grouping of section kinds; over-budget prompts always refused; no
+validation/pruning of knowledge/procedure/context; audit and findings apply limited to <code>System</code>
+sections; no draft recipe version; draft candidates not measurable; activation ungated.</p>
+<h2>Target</h2>
+<p>The ADR 0041 behaviour, proved by PMP.1 to PMP.8.</p>
+<h2>Gaps and work packages</h2>
+<ul>
+<li>The code gaps were closed by PR #3471 at <code>3bb488be6e45b0d3a29df97c765167a94df27a4e</code>.</li>
+<li>Package 23853636 (decision ladder) is tested by PMP.3.</li>
+<li>Package 54bb221f (architecture contract and scope baseline): two tests cover the contract half. No passing test covers the baseline half.</li>
+<li>Packages 990f74ee and 7386d18a name subjects that no PMP scenario tests.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Prompt parts preparation and improvement loop · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

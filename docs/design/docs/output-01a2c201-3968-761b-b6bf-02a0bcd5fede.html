@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure Review — Data governance and management (the data maturity roadmap) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="7a1bea0a7aa085ad107019b025153a2b039e44e408d7846ea571acd3c07de6cf" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-51a6-7f36-a96c-c7b67c4162b1" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>7a1bea0a7aa085ad107019b025153a2b039e44e408d7846ea571acd3c07de6cf</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-51a6-7f36-a96c-c7b67c4162b1</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — C2 Data governance and management (the data maturity roadmap)</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate: every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios</p>
+<p>Live project row <code>01a289d0-adb4-79d1-b732-27a2ff7476d1</code>: status <code>active</code>, measured_status <code>proposed</code>, tranche 5, phase g.</p>
+<p><code>acceptance/programme/C2.toml</code> binds gate_checks C2-project, C2-plan, C2-governance, C2-architecture, C2-artefacts, C2-baseline, C2-contract, C2-review, C2-waivers, C2-pi-cadence, C2-wsjf, C2-demo-credits, C2-product, C2-artefact-standard, C2-rework (23 checks):</p>
+<table><thead><tr><th>Check</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>C2-project</code></td><td>C2's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td></tr>
+<tr><td><code>C2-plan</code></td><td>docs/plans/maturity/C2-data-governance-and-management.md carries the five data-management deliverables and the acceptance section</td></tr>
+<tr><td><code>C2-governance</code></td><td>every catalogued table resolves to an owner, a classification and a retention class in the data governance gate</td></tr>
+<tr><td><code>C2-architecture</code></td><td>every column has a definition and the catalogue, contexts and lifecycle checks are clean</td></tr>
+<tr><td><code>C2-artefacts</code></td><td>the C2 typed architecture record and its data-managment determination pass model-artefacts.py --check</td></tr>
+<tr><td><code>C2-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td></tr>
+<tr><td><code>C2-contract</code></td><td>a live board-approved delivery contract exists</td></tr>
+<tr><td><code>C2-review</code></td><td>the Phase-G review cites a published standing delegation</td></tr>
+<tr><td><code>C2-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td></tr>
+<tr><td><code>C2-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td></tr>
+<tr><td><code>C2-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td></tr>
+<tr><td><code>C2-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td></tr>
+<tr><td><code>C2-product</code></td><td>no open P0 product finding remains for the project</td></tr>
+<tr><td><code>C2-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td></tr>
+<tr><td><code>C2-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td></tr>
+<tr><td><code>DATA-MAT</code></td><td>data_maturity.sh DATA-MAT.1–3: the read-time data maturity model, the C1 improvement-baseline link and the external-store inventory: bash scripts/ci/tests/data_maturity.sh</td></tr>
+<tr><td><code>DATA-LIN.1</code></td><td>queries answer ancestors/descendants for a document, output page, card/run and strata pack: bash scripts/ci/tests/data_lineage.sh DATA-LIN.1</td></tr>
+<tr><td><code>DATA-LIN.2</code></td><td>an edge with no recorded target is refused as speculation: the gap is named and proven is false: bash scripts/ci/tests/data_lineage.sh DATA-LIN.2</td></tr>
+<tr><td><code>DATA-LIN.3</code></td><td>a record page resolves to its snapshot version, path, sha256 and cited documents: bash scripts/ci/tests/data_lineage.sh DATA-LIN.3</td></tr>
+<tr><td><code>DATA-LIN.4</code></td><td>the gap register closes or names each known gap: bash scripts/ci/tests/data_lineage.sh DATA-LIN.4</td></tr>
+<tr><td><code>DATA-LIN.5</code></td><td>the lineage query is a served data.* operation in the registry, OpenAPI lock and app surface: bash scripts/ci/tests/data_lineage.sh DATA-LIN.5</td></tr>
+<tr><td><code>DATA-LIN.6</code></td><td>fetched leaf ids are persisted per retrieval pack and exposed as knowledge evidence edges: bash scripts/ci/tests/data_lineage.sh DATA-LIN.6</td></tr>
+<tr><td><code>DATA-LIN.7</code></td><td>loose ledger references are closed honestly by typed FKs, shape checks and the typed reference registry: bash scripts/ci/tests/data_lineage.sh DATA-LIN.7</td></tr>
+</tbody></table>
+<p>The receipt <code>docs/evidence/rework/C2.json</code> records verdict <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (generated 2026-12-28T06:48:06.347656+00:00): 14 pass, 13 fail.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Project row <code>01a289d0-adb4-79d1-b732-27a2ff7476d1</code> (key <code>C2</code>), status <code>active</code>, version 3.</li>
+<li>Baselines: no project baseline row is recorded for this project in the snapshot.</li>
+<li>Contracts: statement_of_intent <code>01a2b65b-1c13-7e17-985a-547d49f54419</code> (draft).</li>
+<li>Phase-G reviews: no Phase-G compliance review is recorded.</li>
+<li>WBS: 9 phase.</li>
+<li>Published outputs: 0 documents across 0 categories.</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/C2.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/C2.json</code> (verdict red).</li>
+</ul>
+<h2>Open items</h2>
+<ul>
+<li>audit gap <code>mandatory_artefacts</code> (P1): missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards</li>
+<li>audit gap <code>project_in_unauthorised_tranche</code> (P1): project is active in tranche 5 whose state is 'planned'</li>
+<li>audit gap <code>project_started_before_prerequisite_done</code> (P1): project is active: needs prerequisite T11 is not FULLY DONE (status 'active'); needs prerequisite T9 is not FULLY DONE (status 'active')</li>
+<li>audit gap <code>unpublished_declared_output</code> (P1): declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-w</li>
+<li>audit gap <code>work_package_missing</code> (P1): no WBS work_package node is planned for the project</li>
+<li>audit gap <code>project_class_outputs</code> (P2): no output-standard class matches the project's facts</li>
+<li>audit gap <code>project_decision_record</code> (P2): no approved decision row names this project and no decision_record determination is recorded</li>
+<li>standards finding <code>std-pmp-change-control-c2</code> (P0, category change-control): missing Change requests, Impact, Decisions</li>
+<li>standards finding <code>std-pmp-project-baseline-c2</code> (P0, category project-baseline): missing Scope, Schedule, Cost, Approval</li>
+<li>standards finding <code>std-pmp-closure-review-c2</code> (P1, category closure-review): missing Outcome vs acceptance, Evidence, Open items, Decision</li>
+<li>standards finding <code>std-pmp-project-registers-c2</code> (P1, category project-registers): missing Risks, Issues, Assumptions, Dependencies, Benefits, Changes</li>
+<li>standards finding <code>std-safe-epic-c2</code> (P1, category epic): missing Epic, Features, Enablers, WSJF</li>
+<li>standards finding <code>std-togaf-delivery-contract-c2</code> (P1, category delivery-contract): missing Commitments, Compliance method, Approval</li>
+<li>standards finding <code>std-delivery-acceptance-criteria-c2</code> (P2, category acceptance-criteria): missing Scenarios, Verify commands, Results, Status</li>
+<li>standards finding <code>std-delivery-definition-of-done-c2</code> (P2, category definition-of-done): missing Acceptance criteria, Evidence at completion, Repo gate, Merge and closure</li>
+<li>standards finding <code>std-delivery-definition-of-ready-c2</code> (P2, category definition-of-ready): missing Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies</li>
+<li>standards finding <code>std-delivery-user-stories-c2</code> (P2, category user-stories): missing Personas, Stories, Scenarios, Verify</li>
+<li>standards finding <code>std-togaf-architecture-artifact-c2</code> (P2, category architecture-artifact): missing Metadata, Entries, Document</li>
+<li>standards finding <code>std-togaf-compliance-review-c2</code> (P2, category compliance-review): missing Relationship, Findings, Decision</li>
+<li>standards finding <code>std-togaf-phase-b-c2-b</code> (P2, category phase-b): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-c-c2-c</code> (P2, category phase-c): missing Contract and gate</li>
+<li>standards finding <code>std-togaf-phase-d-c2-d</code> (P2, category phase-d): missing Contract and gate</li>
+</ul>
+<h2>Decision</h2>
+<p>hold — the project row is <code>active</code> and the snapshot records 7 audit gap(s) (P1 5, P2 2) and 15 standards finding(s) (P0 2, P1 4, P2 9). The closure gate has not been approved and the project has not closed; the review recommends the project stays <code>active</code> until the open items are discharged.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Data governance and management (the data maturity roadmap) · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

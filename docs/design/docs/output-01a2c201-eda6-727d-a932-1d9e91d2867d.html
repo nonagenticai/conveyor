@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — As-is audit of the merqi applications · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="ab3b7a7a091385dbd626edb65ab2678559f234a7bf3b8f32854e1b51973cbfac" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c202-02bb-724d-a976-eab5cdd46066" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ab3b7a7a091385dbd626edb65ab2678559f234a7bf3b8f32854e1b51973cbfac</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c202-02bb-724d-a976-eab5cdd46066</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>User stories — M1 As-is audit of the merqi applications</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme manager</strong> — reads the project's gate and acceptance manifest and tracks the record against the snapshot.</li>
+<li><strong>The delivery team</strong> — delivers the project's WBS work packages and deliverables.</li>
+<li><strong>The project owner</strong> — decides the project's gate and closure.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the delivery team, I want M1 — architecture contract and scope baseline, so that the inventory, dispositions, drops and baselines are published and adopted at the tranche-14 review. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check.</li>
+<li>As the delivery team, I want M1 — As-is audit of the merqi applications: declared outputs and accepted evidence, so that the inventory, dispositions, drops and baselines are published and adopted at the tranche-14 review. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check.</li>
+<li>As the delivery team, I want M1 — Benefit profile six field groups (RQ-03), so that the inventory, dispositions, drops and baselines are published and adopted at the tranche-14 review. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li><code>M1-project</code>: M1's live project row records the measured snapshot status (active; reopened by the 2026-12-27 record reset).</li>
+<li><code>M1-review</code>: the Phase-G review cites a published standing delegation.</li>
+<li><code>M1-waivers</code>: no active waiver is expired or owned by its reviewer.</li>
+<li><code>M1-inventory</code>: docs/plans/merqi/M1/capability-inventory.md and its disposition, drop, duplication, procedure and baseline registers are published with rows.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project M1</code> runs <code>acceptance/programme/M1.toml</code> (4 checks: M1-project, M1-review, M1-waivers, M1-inventory).</li>
+<li><code>M1-inventory</code>: docs/plans/merqi/M1/capability-inventory.md and its disposition, drop, duplication, procedure and baseline registers are published with rows</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>As-is audit of the merqi applications · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

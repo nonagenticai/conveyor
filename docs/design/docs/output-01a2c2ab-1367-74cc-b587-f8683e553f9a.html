@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Phase-G Compliance Review — T7 Operations (Phase G) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="compliance-review" data-provenance-version="1" data-provenance-hash="fe772df686fe14e748c411d6544dddf269e9c1fe69849d8cafc78fc63c2a4b12" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c2ab-35c6-7bba-a819-bdbd05fcbf9a" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>compliance-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>fe772df686fe14e748c411d6544dddf269e9c1fe69849d8cafc78fc63c2a4b12</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c2ab-35c6-7bba-a819-bdbd05fcbf9a</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Phase-G Compliance Review — T7 Operations (Phase G)</h1>
+<h2>Relationship</h2>
+<p><code>compliant</code>. The live delivery contract <code>01a27ff6-51d2-739e-a567-cbc31aab3464</code> carries the Phase-G review <code>01a27ff7-cf06-7977-a57b-f2817604d413</code> (reviewed 2026-12-16, level <code>compliant</code>). The contract supersedes <code>01a23ac3-af34-78d0-8231-aa4c1307f33c</code>, whose review was <code>01a23ac3-c07a-7a0f-9d22-7b7656e475da</code> (<code>compliant</code>).</p>
+<h2>Findings</h2>
+<ul>
+<li><strong>mandatory_artefacts</strong> — The seven Phase A–D mandatory artefacts are produced and approved: stakeholder_map 01a2284f-37cb-71fd-a794-71b0b839e477, driver_goal_objective 01a2284f-6b26-7441-9cf2-d327858fa5f5, requirements_catalog 01a2284f-9f75-7ed0-9069-c0709596c157, solution_concept 01a23bc7-22b1-7be5-a434-29b7c76e299e, business_capability_map 01a23bc8-4f19-73ac-a7a2-77f42613b07f, data_entity_catalog 01a22850-38a8-7b34-ac4b-5f6934c317ce and technology_standards 01a22850-6bc7-7a84-8a4c-9333953439a7. The finding is closed.</li>
+<li><strong>gate-clauses</strong> — The T7 gate clauses pass on the executed suite (crates/actions/tests/ops.rs, ops_write.rs, destructive_gate.rs, ops_host.rs; 31 tests, docs/evidence/record/evidence/T7-acceptance.md) and the 2026-12-21 live proof docs/evidence/t7/live-proof.json.</li>
+<li><strong>live-proof</strong> — docs/evidence/t7/live-proof.json (executed_at 2026-12-21T07:31:16.290027Z): incident 01a2977e-6125-79c9-b37e-da7666832af2 open → triaged → mitigated → resolved; approval 01a2977e-95fa-7f6f-813d-4954a25aa967 (gate ops.mitigate, decided_by_kind human by conveyor-approver, distinct from requester FR); ops.k8s_restart read-back restarted_at_annotation ok; postmortem asset 01a29782-7f84-7e67-a3e5-5ad4c99139c0; fixture ops-proof cleaned up.</li>
+<li><strong>pod-list-residual</strong> — the_live_read_returns_the_pod_list (crates/actions/tests/ops_read.rs:204) remains #[ignore] behind its live-cluster env gate and no live ops.k8s_pods receipt is recorded; recorded as a residual risk outside the T7 gate clauses and not claimed executed.</li>
+<li><strong>retrospective-provenance</strong> — The review is recorded retrospectively under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b; the live review 01a27ff7-cf06-7977-a57b-f2817604d413 re-recorded the 2026-12-03 review 01a23ac3-c07a-7a0f-9d22-7b7656e475da on the re-issued live contract 01a27ff6-51d2-739e-a567-cbc31aab3464.</li>
+<li><strong>phase-e-g-artefacts</strong> — The adopted ADM profile 01a2b171-d8af-7965-a4a1-f84aa26de4c2 requires gap_analysis, candidate_solutions, project_context_diagram and benefits_diagram (phase e), implementation_migration_plan (phase f) and compliance_review (phase g); these artefacts are authored and approved with this closure.</li>
+<li><strong>waivers</strong> — No waiver is recorded for T7: the tenant's architecture.waivers set is empty for this project. No clause of the governing contract has been waived and no deviation has been accepted by waiver.</li>
+</ul>
+<h2>Waivers</h2>
+<p>No waiver is recorded for T7: the tenant's architecture.waivers set is empty for this project. No clause of the governing contract has been waived and no deviation has been accepted by waiver; each finding stands as recorded and the review level rests on the evidence and delegation the findings name.</p>
+<h2>Decision</h2>
+<p><code>compliant</code>, recorded on the review row <code>01a27ff7-cf06-7977-a57b-f2817604d413</code>. No waiver was needed to reach the level and no deviation was accepted in place of a clause. The delivery meets its acceptance on the measured evidence: the T7 gate clauses pass in the executed operations suite and the 2026-12-21 live proof docs/evidence/t7/live-proof.json, and the closure review <code>01a2a344-84ab-767c-b26d-999a5583661d</code> records no open items.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Operations · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
