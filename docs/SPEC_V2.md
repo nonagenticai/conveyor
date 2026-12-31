@@ -953,6 +953,8 @@ conveyor's own record of an issue holds no text. The same author can change the 
 - A CI result shows that the reviewed test passed on that commit; the review, not the gate, judges that the test covers
   the scenario. The artifact is kept for 90 days, so an older commit can no longer be recorded.
 - Unlinking a repository and linking it again makes every spec of that project too old, without a warning.
+- The comparison with the issue carries no weight today: on 2026-12-31 only 1 of 341 work-package issues held scenario
+  text. For all others the approver reads that there is nothing to compare with.
 
 **Gate order and refusal.** DoR at run start → work → DoD at done. The domain validator refuses first, the action
 returns the typed 422, and the database CHECK is the second door. The refusal codes are
