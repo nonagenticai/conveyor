@@ -26,6 +26,7 @@ use rmcp::transport::streamable_http_server::session::local::LocalSessionManager
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
+use crate::ActionError;
 use crate::invoke::{Authority, InvokeRequest, UsageContext, invoke};
 use crate::registry::registry;
 use crate::spec::ActionSpec;
