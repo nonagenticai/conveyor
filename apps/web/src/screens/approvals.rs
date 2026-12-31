@@ -20,6 +20,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, age, short_id};
 use crate::models::ApprovalOut;
+use crate::screens::type_question::{AnswerTold, QuestionCard, Told};
 use crate::screens::v2_data::{read_all_items, read_all_rows};
 use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
@@ -100,6 +101,11 @@ pub fn Approvals() -> impl IntoView {
     let data = load(ctx);
     let retry = Callback::new(move |_| data.refetch());
     let notice = RwSignal::new(Option::<String>::None);
+    let told = RwSignal::new(Option::<Told>::None);
+    let on_told = Callback::new(move |text: Told| {
+        told.set(Some(text));
+        data.refetch();
+    });
 
     // A requires-answer gate always sends its note, even when empty: the writer's 422 is then
     // surfaced on the screen instead of a decision being recorded without the answer. A normal
@@ -188,6 +194,7 @@ pub fn Approvals() -> impl IntoView {
             </header>
 
             {move || notice.get().map(|text| view! { <p class="notice">{text}</p> })}
+            <AnswerTold told=told/>
 
             {move || {
                 if !ctx.has_action("approvals.list") {
@@ -225,6 +232,18 @@ pub fn Approvals() -> impl IntoView {
                             // allows it; say why, do not hide the control.
                             let refusal =
                                 crate::approvals::self_gate_refusal(mine, &self_approval);
+                            if let Some(question) = row.question.clone() {
+                                return view! {
+                                    <QuestionCard
+                                        row=row.clone()
+                                        question=question
+                                        self_approval=self_approval
+                                        refusal=refusal
+                                        on_told=on_told
+                                    />
+                                }
+                                .into_any();
+                            }
                             let waive_gate = row.gate.clone();
                             let can_waive = can_write_policies && self_approval != "allowed";
                             // A requires-answer question gets a box, and its note travels with
@@ -354,6 +373,7 @@ pub fn Approvals() -> impl IntoView {
                                     </div>
                                 </article>
                             }
+                            .into_any()
                         }).collect_view();
                         view! {
                             {has_decision_docs.then(|| view! {

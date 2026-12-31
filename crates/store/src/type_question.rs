@@ -141,6 +141,9 @@ pub async fn latest_tx(
 
 /// Open the question. The caller holds the subject's row lock and saw no pending question.
 ///
+/// `description` is the question as one text, for a channel that shows text; `shown` holds the same
+/// words in parts, for a screen that shows the choices as buttons.
+///
 /// `requested_by` is the machine that raised it, which may then never answer it; `None` when a
 /// person's own idea raised it, because that person is the one who knows the answer.
 pub async fn open_tx(
@@ -149,6 +152,7 @@ pub async fn open_tx(
     subject: Subject,
     requested_by: Option<Uuid>,
     description: &str,
+    shown: &Value,
     choices: &Value,
 ) -> Result<Uuid, ApprovalStoreError> {
     let mut new = NewApproval::new(subject.gate(), subject.gate());
@@ -160,6 +164,7 @@ pub async fn open_tx(
         "requires_answer": true,
         "question_kind": subject.question_kind(),
         "description": description,
+        "shown": shown,
         "choices": choices,
         "target": subject.target(),
     });

@@ -549,6 +549,23 @@ pub struct PresenceItem {
     pub working: bool,
 }
 
+/// A question about the kind of a project or request (conveyor#4714).
+#[derive(Clone, Debug, Deserialize)]
+pub struct ApprovalQuestionOut {
+    pub question: String,
+    pub words: String,
+    pub after: String,
+    pub if_none: String,
+    pub choices: Vec<ApprovalChoiceOut>,
+}
+
+/// One answer a person can pick; its `title` is the note of the approving decision.
+#[derive(Clone, Debug, Deserialize)]
+pub struct ApprovalChoiceOut {
+    pub title: String,
+    pub explain: String,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 pub struct ApprovalOut {
     pub id: String,
@@ -575,6 +592,9 @@ pub struct ApprovalOut {
     pub proposed_answer: Option<String>,
     /// Whether a decision must carry an answer in its note (`meta.requires_answer`).
     pub requires_answer: bool,
+    /// The parts of a question about the kind of a project or request; absent on any other gate.
+    #[serde(default)]
+    pub question: Option<ApprovalQuestionOut>,
     /// The input the approved call will run with.
     #[serde(default)]
     pub proposed_input: Option<Value>,

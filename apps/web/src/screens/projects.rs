@@ -21,6 +21,7 @@ use crate::components::{Empty, ErrorPanel, StatusPill};
 use crate::models::{ProgrammeOut, ProjectOut, ProjectView};
 use crate::screens::boards::ProjectTypeSelect;
 use crate::screens::outputs::ProjectDeliverables;
+use crate::screens::type_question::type_title;
 use crate::screens::v2::load_projects;
 use crate::screens::v2_data::{read_all_items, read_all_rows};
 use crate::screens::work_package::WorkPackagePanel;
@@ -574,7 +575,10 @@ pub fn ProjectWorkspace() -> impl IntoView {
                                     {format!(
                                         "{} · {} · phase {}",
                                         project_for_header.status,
-                                        project_for_header.project_type_code.clone().unwrap_or_else(|| "no type".to_owned()),
+                                        project_for_header.project_type_code.as_ref().map_or_else(
+                                            || "no type".to_owned(),
+                                            |code| type_title(code).unwrap_or_else(|| code.clone()),
+                                        ),
                                         project_for_header.phase_code.clone().unwrap_or_else(|| "—".to_owned()),
                                     )}
                                 </p>

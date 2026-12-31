@@ -2687,6 +2687,7 @@ pub fn approval_out(record: &store::approval::ApprovalRecord) -> ApprovalOut {
             .get("requires_answer")
             .is_some_and(|value| value.as_bool() == Some(true) || value.as_str() == Some("true")),
         allowed_decisions: record.meta.get("allowed_decisions").cloned(),
+        question: crate::type_question::shown(&approval.kind, &record.meta),
         proposed_input: record.meta.get("proposed_input").cloned(),
         evidence: record
             .meta
