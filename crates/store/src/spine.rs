@@ -7083,10 +7083,10 @@ fn git_is_ancestor(older: &str, newer: &str) -> Result<bool, PlanStoreError> {
 }
 
 fn repo_root() -> std::path::PathBuf {
-    if let Ok(root) = std::env::var("CONVEYOR_REPO_ROOT") {
-        if !root.trim().is_empty() {
-            return root.into();
-        }
+    if let Ok(root) = std::env::var("CONVEYOR_REPO_ROOT")
+        && !root.trim().is_empty()
+    {
+        return root.into();
     }
     if let Ok(cwd) = std::env::current_dir() {
         let mut dir = cwd.as_path();

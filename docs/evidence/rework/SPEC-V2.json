@@ -144,7 +144,7 @@
           "crates/actions/tests/close_gate.rs": "sha256:a6f55f8fb62ec8cb36e42f1c217390ace09217a932fc6bbdd7ab8fac3766f30a",
           "crates/actions/tests/closure_evidence.rs": "sha256:4d8de520a612c11d88d5b9ec41304e594f7dded1f9648c96f5ca2588cd4477e2",
           "crates/actions/tests/closure_gate.rs": "sha256:b5a938ab7a41753e87487d2e95da163a0fa20197c87699215786126aff1eebb4",
-          "crates/actions/tests/programme_close.rs": "sha256:6e05a666415912fbe0ece29d1eede39f62fa0f1f4db3a737ed46e84620de2c1b",
+          "crates/actions/tests/programme_close.rs": "sha256:1ff7dba41202287fc36efc2d01e735e9d962cd98154bc8cb296a778b41f63979",
           "crates/api/tests/pm_close_gate.rs": "sha256:503c91e77b42b98c1271c716616dacab6d4e4ae25dcb86531930cd6e711c9b1c"
         },
         "tests_passed": [

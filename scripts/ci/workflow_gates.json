@@ -105,6 +105,16 @@
       "class": "non-pr-event",
       "reason": "Main push paths, daily schedule and workflow_dispatch to publish refs/heads/design-pack-live, which the production pods sync; no PR trigger and no required context.",
       "required_contexts": []
+    },
+    "branch-hierarchy.yml": {
+      "class": "pr-path-non-required",
+      "reason": "Pull-request advisory workflow for the ADR 0044 branch hierarchy; produces no required status context.",
+      "required_contexts": []
+    },
+    "work-package-gate.yml": {
+      "class": "pr-path-non-required",
+      "reason": "Advisory work-package PR completeness job gated on wp/ heads; produces no required status context.",
+      "required_contexts": []
     }
   }
 }

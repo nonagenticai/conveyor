@@ -177,7 +177,7 @@
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {
-          "crates/actions/src/board/projects.rs": "sha256:493241709a9d90f426a120f830d2c30d0c7bb33f1713d21766e962791b0ea417",
+          "crates/actions/src/board/projects.rs": "sha256:909b815b50c4fd68385080551ffc8294faa72350cdbaa5209b41e35d0efed34a",
           "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
           "crates/actions/src/control/approvals.rs": "sha256:4b82e977187c458485eadda38fddd77169f969212dc223df178c7fe546a85389",
           "crates/actions/src/control/run_create.rs": "sha256:f96e9e0a478d5079e7d66a888453897221a3dbf3fb6b6adbd17f9622fca8a6d8",
@@ -327,4 +327,3 @@
   "verdict": "red",
   "warnings": []
 }
-
