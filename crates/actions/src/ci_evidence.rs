@@ -1721,6 +1721,7 @@ fn tested(repository: &Value, test: &str) -> Value {
 /// Two of them at once would each see no other approved gate in [`closed_another_tx`]. The lock
 /// lasts until the transaction ends, so whoever comes second reads what the first one decided. The
 /// order is fixed, so two gates that share several tests cannot wait for each other.
+#[allow(dead_code)]
 pub(crate) async fn lock_tests_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
