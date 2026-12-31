@@ -171,6 +171,10 @@ pub enum ApprovalStoreError {
     /// decided only through `approvals.decide`.
     #[error("a development gate is decided through approvals.decide, not a meeting")]
     DevelopmentGateMeetingUnsupported,
+    /// A meeting tried to answer a type question: a vote names no choice, and a job seat is no
+    /// person. It is answered only through `approvals.decide`.
+    #[error("a type question is answered through approvals.decide, not a meeting")]
+    TypeQuestionMeetingUnsupported,
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -2223,6 +2227,16 @@ pub async fn record_meeting_decisions_tx(
     // `approvals.decide` is the only one.
     if row.kind == "development" {
         return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
+    }
+    // This writer never asks `type_question::may_answer_tx`, so it takes no type question.
+    let meta: Value =
+        sqlx::query_scalar("SELECT meta FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(approval_id)
+            .fetch_one(&mut *conn)
+            .await?;
+    if crate::type_question::Subject::of(&row.kind, &meta).is_some() {
+        return Err(ApprovalStoreError::TypeQuestionMeetingUnsupported);
     }
     for seat in rows {
         sqlx::query(

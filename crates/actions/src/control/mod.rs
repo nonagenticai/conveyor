@@ -424,6 +424,13 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
                 "{action:?}: a development gate is decided through approvals.decide, not a meeting"
             ),
         ),
+        store::ApprovalStoreError::TypeQuestionMeetingUnsupported => ActionError::new(
+            422,
+            "type_question_meeting_unsupported",
+            format!(
+                "{action:?}: a type question is answered through approvals.decide, not a meeting"
+            ),
+        ),
         store::ApprovalStoreError::Database(error) => store_error(error, action),
     }
 }

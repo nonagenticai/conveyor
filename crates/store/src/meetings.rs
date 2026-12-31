@@ -1219,6 +1219,9 @@ pub async fn agenda_add_tx(
                     .into(),
             });
         }
+        if crate::type_question::Subject::of(&kind, &meta).is_some() {
+            return Err(type_question_refused());
+        }
         if gate == crate::approval::CARD_DONE_GATE
             && let Some(card_id) = card_id
             && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
@@ -2674,14 +2677,14 @@ pub async fn close_item_tx(
     // human record a position for any participant, so excluding the starter and the implementer
     // seat-by-seat is not a separation.
     if resolved_kind == "approval" {
-        let row: Option<(String, Option<Uuid>, String)> = sqlx::query_as(
-            "SELECT gate, card_id, kind FROM approval WHERE tenant_id = $1 AND id = $2",
+        let row: Option<(String, Option<Uuid>, String, Value)> = sqlx::query_as(
+            "SELECT gate, card_id, kind, meta FROM approval WHERE tenant_id = $1 AND id = $2",
         )
         .bind(tenant.as_uuid())
         .bind(resolved_id)
         .fetch_optional(&mut *conn)
         .await?;
-        if let Some((gate, card_id, kind)) = row {
+        if let Some((gate, card_id, kind, meta)) = row {
             if gate == crate::approval::CARD_DONE_GATE
                 && let Some(card_id) = card_id
                 && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
@@ -2701,6 +2704,9 @@ pub async fn close_item_tx(
                              meeting"
                         .into(),
                 });
+            }
+            if crate::type_question::Subject::of(&kind, &meta).is_some() {
+                return Err(type_question_refused());
             }
         }
     }
@@ -3022,6 +3028,15 @@ pub async fn close_item_tx(
         counted_positions: counted,
         quorum: accepted.len(),
     })
+}
+
+/// A question about a type (conveyor#4714) is answered by a person who picks a choice; a vote does
+/// neither, so no meeting takes it.
+fn type_question_refused() -> MeetingStoreError {
+    MeetingStoreError::Unprocessable {
+        code: "type_question_meeting_unsupported",
+        detail: "a type question is answered through approvals.decide, not a meeting".into(),
+    }
 }
 
 async fn defer_item_tx(
