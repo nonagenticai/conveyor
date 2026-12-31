@@ -404,8 +404,9 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
 /// Reserved numbers stay allowed whether or not the owning lane has landed, so this test is
 /// green before and after it. The merged agent-plan round shipped 0333-0337 after main's 0329,
 /// 0330 and 0331 and the carrier's 0332_wbs_dependency; 0338_run_started_by.sql (the C1 delivery
-/// lane) ships beside them; 0339 is the next free number.
-const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262];
+/// lane) ships beside them; 0339 is the next free number on main, and this lane carries 0341.
+/// 0343 is unused and 0344 (owner_chat) is abandoned, both reserved for good.
+const RESERVED_GAPS: [i64; 12] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262, 343, 344];
 
 /// Numbers held by another in-flight lane on this branch alone. Main's `0267`–`0272`
 /// (self-development, #3501, #3532 and #3538, plus the 0272 slot sync secret trigger) were kept
