@@ -810,7 +810,8 @@
         "channels.policy_reset",
         "channels.policy_set",
         "channels.test",
-        "channels.unbind"
+        "channels.unbind",
+        "channels.webhook_repair"
       ]
     },
     {

@@ -51,6 +51,8 @@ pub struct ApiError {
     code: &'static str,
     detail: String,
     errors: Vec<FieldError>,
+    /// The `Retry-After` header value (seconds) for a 429/503 refusal that asks for a retry.
+    retry_after: Option<u64>,
 }
 
 impl ApiError {
@@ -61,7 +63,21 @@ impl ApiError {
             code,
             detail: detail.into(),
             errors: Vec::new(),
+            retry_after: None,
         }
+    }
+
+    /// 429 — the caller must retry after `retry_after_secs`; sets `Retry-After`.
+    pub fn too_many_requests(retry_after_secs: u64) -> Self {
+        let mut error = Self::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            "rate_limited",
+            format!(
+                "the channel inbound rate limit is exhausted; retry after {retry_after_secs} seconds"
+            ),
+        );
+        error.retry_after = Some(retry_after_secs.max(1));
+        error
     }
 
     /// 400 — the request is malformed.
@@ -201,15 +217,17 @@ impl IntoResponse for ApiError {
             request_id: None,
             errors: self.errors,
         };
-        (
-            self.status,
-            [(
-                header::CONTENT_TYPE,
-                HeaderValue::from_static("application/problem+json"),
-            )],
-            Json(problem),
-        )
-            .into_response()
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/problem+json"),
+        );
+        if let Some(retry_after) = self.retry_after
+            && let Ok(value) = HeaderValue::from_str(&retry_after.to_string())
+        {
+            headers.insert(header::RETRY_AFTER, value);
+        }
+        (self.status, headers, Json(problem)).into_response()
     }
 }
 
