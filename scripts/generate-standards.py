@@ -143,15 +143,20 @@ class GenerationError(Exception):
 
 # --- the snapshot --------------------------------------------------------------------------
 
-def load_gap_keys(path: Path) -> set[str]:
+def load_gap_keys(path: Path) -> tuple[set[str], str]:
+    """The gaps the rules found, or why that is unknown: no list of gaps is not "no gap"."""
     if not path.is_file():
-        return set()
-    document = json.loads(path.read_text(encoding="utf-8"))
+        return set(), "the gap report is missing"
+    try:
+        document = load_document(path)
+    except RegisterError:
+        return set(), "the gap report is unreadable"
+    gaps = document.get("gaps")
+    if is_not_calculated(document) or not isinstance(gaps, list):
+        return set(), str(document.get("reason") or "the gap report has no list of gaps")
     return {
-        f"{gap.get('rule')}:{gap.get('subject')}"
-        for gap in document.get("gaps") or []
-        if isinstance(gap, dict)
-    }
+        f"{gap.get('rule')}:{gap.get('subject')}" for gap in gaps if isinstance(gap, dict)
+    }, ""
 
 
 def load_snapshot(directory: Path) -> dict[str, Any]:
@@ -3455,6 +3460,7 @@ def generate(
     html_out: Path | None = None,
     covered_keys: set[str] | None = None,
     declared_phases: dict[str, str] | None = None,
+    gaps_unknown: str = "",
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     defects = pointer_defects(std, snapshot)
     defect_categories = {defect["category"] for defect in defects}
@@ -3507,7 +3513,7 @@ def generate(
                 artefact["package_published"] = False
     # Render only after the register has been resolved: the page and its hash must name the
     # published package, not the pre-register fallback.
-    note = str(register["reason"]) if is_not_calculated(register) else ""
+    note = str(register["reason"]) if is_not_calculated(register) else gaps_unknown
     document = build_document(std, snapshot, instances, findings, html_out, note)
     findings_doc = findings_document(findings, snapshot)
     return document, findings_doc
@@ -3523,6 +3529,7 @@ def check(
     covered_keys: set[str],
     declared_phases: dict[str, str] | None = None,
     findings_path: Path | None = None,
+    gaps_unknown: str = "",
 ) -> int:
     findings_path = findings_path or FINDINGS_PATH
     # The record names a package for every mandatory artefact that is not evidenced, so a
@@ -3543,6 +3550,7 @@ def check(
         register,
         covered_keys=covered_keys,
         declared_phases=declared_phases,
+        gaps_unknown=gaps_unknown,
     )
     problems: list[str] = pointer_problems(std, snapshot)
     if findings_path.is_file():
@@ -5342,11 +5350,13 @@ def main() -> int:
     for problem in pointer_problems(std, snapshot):
         print(f"generate-standards: WARNING broken source: {problem}", file=sys.stderr)
     gap_path = args.gaps or (ROOT / "docs" / "evidence" / "conformance-gap-register.json")
-    covered_keys = load_gap_keys(gap_path) if gap_path.is_file() else set()
+    covered_keys, gaps_unknown = load_gap_keys(gap_path)
+    if not (args.gaps or gap_path.is_file()):
+        gaps_unknown = ""  # nobody named a report: a record without one never claimed to use it
     if args.check:
         return check(
             std, snapshot, args.snapshot, args.outputs_dir, covered_keys, declared_phases,
-            findings_path=args.findings_out or FINDINGS_PATH,
+            findings_path=args.findings_out or FINDINGS_PATH, gaps_unknown=gaps_unknown,
         )
     register = None
     if args.register:
@@ -5357,8 +5367,11 @@ def main() -> int:
             return 1
         if is_not_calculated(register):
             announce(register, "generate-standards")
+    if gaps_unknown and not is_not_calculated(register):
+        announce({"reason": gaps_unknown}, "generate-standards")
     document, findings = generate(
-        std, snapshot, args.outputs_dir, register, args.html_out, covered_keys, declared_phases
+        std, snapshot, args.outputs_dir, register, args.html_out, covered_keys, declared_phases,
+        gaps_unknown,
     )
     if args.data_out:
         write_outputs(

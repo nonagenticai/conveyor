@@ -575,6 +575,12 @@ class Producer(Fixture):
             self.assertLessEqual(len(reason), 400)
             self.assertIn("standards findings failed (exit 1)", reason)
 
+    def test_rwr14_a_credential_in_an_error_is_masked(self) -> None:
+        secret = "fixture" + "word123"
+        for text in (f"password={secret}", f"api_key: {secret}", f"'token': '{secret}'",
+                     f"sk-{secret}", f"Password = \"{secret}\""):
+            self.assertNotIn(secret, self.producer.public_reason(ValueError(f"no {text} x")), text)
+
     def test_rwr14_settle_quotes_nothing_from_an_unusable_file(self) -> None:
         mail = "someone" + "@example.org"
         for document in (register(schema=mail), "{" + mail, register(git_sha=mail)):
@@ -968,6 +974,11 @@ class ReportOnly(Fixture):
         text = (ROOT / ".github/workflows/publish-pack.yml").read_text()
         self.assertIn("bash scripts/ci/design-pack.sh --build", text)
 
+    def test_rwr12_working_rules_give_the_build_a_register(self) -> None:
+        pack, output = self.build()
+        READER.validate(json.loads((pack / "data/rework.json").read_text()), SNAPSHOT, "build")
+        self.assertNotIn("NOT CALCULATED", output)
+
     def test_rwr12_working_rules_replace_any_register_on_every_path(self) -> None:
         """The control: without a failure each path ships the real register, also after one."""
         not_calculated = BROKEN["not calculated"][0]
@@ -1021,6 +1032,52 @@ class OtherReaders(Fixture):
         document = READER.not_calculated(self.data, self.REASON)
         self.write(self.gaps, READER.gaps_not_calculated(document))
         self.write(self.data / "rework.json", document)
+
+    def record(self) -> tuple[dict, str, str, str]:
+        """`publish-record.py`, as the record worker runs it: the gap report is all it knows."""
+        root = self.base / "repository"
+        if not root.exists():
+            inputs = load("derive_rework_register", SCRIPTS / "derive_rework_register.py")
+            copy_repository(root, inputs.REPOSITORY_INPUTS)
+        report = root / "docs/evidence/conformance-gap-register.json"
+        report.unlink(missing_ok=True)
+        if self.gaps.is_file():
+            shutil.copy2(self.gaps, report)
+        out, pages = self.base / "record", self.base / "pages"
+        done = subprocess.run(
+            [sys.executable, "scripts/publish-record.py", "--snapshot", str(self.data),
+             "--outputs-dir", str(self.base / "docs"), "--out", str(out), "--html-out", str(pages)],
+            cwd=root, capture_output=True, text=True, check=False,
+            env={**os.environ, "GITHUB_SHA": "0" * 40},
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        document = json.loads((out / "standards.json").read_text())
+        artefact = document["artefacts"][0]["id"]
+        return (document, (pages / "index.html").read_text(),
+                (pages / f"{artefact}.html").read_text(), done.stderr)
+
+    def test_rwr14_the_served_record_shows_it(self) -> None:
+        for label, report, reason in (
+            ("not calculated", self.gaps.read_text(), self.REASON),
+            ("unreadable", "{", "the gap report is unreadable"),
+            ("without a list", {}, "the gap report has no list of gaps"),
+            ("missing", None, "the gap report is missing"),
+        ):
+            with self.subTest(label):
+                self.gaps.unlink(missing_ok=True)
+                if report is not None:
+                    self.write(self.gaps, report)
+                document, index, page, log = self.record()
+                self.assertEqual(document["rework_register"],
+                                 {"state": "not_calculated", "reason": reason})
+                for text in (index, page):
+                    self.assertIn("Rework register: not calculated", text)
+                    self.assertIn(reason, text)
+                self.assertIn(f"NOT CALCULATED: {reason}", log)
+        self.write(self.gaps, {"gaps": []})
+        document, index, page, log = self.record()
+        self.assertNotIn("rework_register", document)
+        self.assertNotIn("not calculated", (index + page + log).lower())
 
     def test_rwr14_the_choice_documents_show_it(self) -> None:
         documents = load("publish_choice_documents_rwr", SCRIPTS / "publish-choice-documents.py")
@@ -1098,8 +1155,7 @@ class RepositoryLedgers(unittest.TestCase):
         (root / "docs/evidence/rework-apply.json").write_text("{")
         done = subprocess.run(
             [sys.executable, "scripts/ci/tests/test_rework_register.py", "Producer",
-             "ReportOnly.test_rwr12_a_rule_that_never_ends_is_stopped",
-             "ReportOnly.test_rwr12_working_rules_replace_any_register_on_every_path"],
+             "ReportOnly.test_rwr12_working_rules_give_the_build_a_register"],
             cwd=root, capture_output=True, text=True, check=False,
         )
         self.assertEqual(done.returncode, 0, done.stderr[-3000:])
