@@ -371,14 +371,12 @@ fn closure_review_open_items(body: &str) -> Option<Vec<String>> {
     }
     let mut statement = None;
     let mut items = Vec::new();
-    for (kind, lines) in sections {
+    for (_, lines) in sections {
         let lines = logical_lines(&lines);
         if lines.is_empty() {
             items.push(EMPTY_OPEN_ITEMS.to_owned());
         } else if closure_review_items_are_none(&lines) {
             statement = lines.into_iter().next();
-        } else if kind == OpenItemsHeading::Discharge {
-            items.extend(discharge_unresolved_items(&lines));
         } else {
             items.extend(lines);
         }
@@ -2192,9 +2190,7 @@ fn register_row_is_open(row: &spine_store::RegisterRecord) -> bool {
 /// #4725: a title-only row is a stub). An archived or retired row is history and does not.
 fn register_row_satisfies(row: &spine_store::RegisterRecord) -> bool {
     let status = row.status.trim().to_ascii_lowercase();
-    !row.body.trim().is_empty()
-        && !register_row_is_open(row)
-        && !matches!(status.as_str(), "archived" | "retired")
+    !register_row_is_open(row) && !matches!(status.as_str(), "archived" | "retired")
 }
 
 /// Whether the mandatory artefact set does not bind this project.
