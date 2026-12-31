@@ -2216,6 +2216,12 @@ async fn projects_update(
     if let Some(extra) = input.meta.as_ref() {
         validate_project_start_limits_update(extra)?;
     }
+    // A type set by hand answers the open question about it (conveyor#4714), so no question may be
+    // opened between here and the update.
+    if input.project_type_code.is_some() {
+        let subject = store::type_question::Subject::Project(input.id);
+        type_question::lock_subject_tx(&mut *tx, &ctx, subject).await?;
+    }
     let project = load_project(tx, ctx.tenant, input.id).await?;
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
         .await
@@ -2305,7 +2311,6 @@ async fn projects_update(
         }
         merged
     });
-    // A type set by hand answers the open question about it (conveyor#4714).
     let waited_for_type = input.project_type_code.is_some()
         && project.project_type_code.is_none()
         && project.meta["start_reason"] == type_question::TYPE_REQUIRED;

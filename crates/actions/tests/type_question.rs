@@ -1308,7 +1308,7 @@ async fn a_question_opened_during_a_change_by_hand_is_withdrawn() {
     trial.running.shutdown().await;
 }
 
-/// @verify=ASKTYPE.23 — an answer takes its subject before the question, as opening and
+/// @verify=ASKTYPE.25 — an answer takes its subject before the question, as opening and
 /// withdrawing do, so that the three cannot block each other.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_answer_waits_for_its_subject_without_holding_the_question() {

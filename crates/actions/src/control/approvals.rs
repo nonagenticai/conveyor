@@ -203,6 +203,11 @@ async fn approvals_decide(
     // The work-package close chain's laya rung is evaluated over the stored BDD spec and the
     // gate's evidence through the real three-call ladder path, before the decision is written.
     ensure_card_done_laya_evaluated(&mut *tx, &ctx, input.approval_id).await?;
+    // A type question's subject is locked before the question (conveyor#4714).
+    let type_question = type_question_of_tx(&mut *tx, ctx.tenant, input.approval_id).await?;
+    if let Some(subject) = type_question {
+        crate::type_question::lock_subject_tx(&mut *tx, &ctx, subject).await?;
+    }
     let approval = store::approval::record_decision_tx(
         &mut *tx,
         ctx.tenant,
@@ -223,7 +228,6 @@ async fn approvals_decide(
     //
     // A question about a type (conveyor#4714) is applied by its own module: the note names a
     // choice, and a declined one changes what the project says it waits for.
-    let type_question = type_question_of_tx(&mut *tx, ctx.tenant, &approval).await?;
     if let Some(store::type_question::Subject::Project(id)) = type_question
         && approval.status == ApprovalStatus::Rejected
     {
@@ -2360,18 +2364,13 @@ fn decider_kind(actor_kind: &str) -> DeciderKind {
 async fn type_question_of_tx(
     tx: &mut PgConnection,
     tenant: conveyor_store::TenantId,
-    approval: &conveyor_domain::Approval,
+    approval_id: Uuid,
 ) -> Result<Option<store::type_question::Subject>, ActionError> {
-    if !matches!(
-        approval.kind.as_str(),
-        store::type_question::PROJECT_GATE | store::project_request::CLARIFY_KIND
-    ) {
-        return Ok(None);
-    }
-    let record = store::approval::get_approval_tx(&mut *tx, tenant, approval.id)
+    let record = store::approval::get_approval_tx(&mut *tx, tenant, approval_id)
         .await
         .map_err(|error| approval_error(error, "approvals.decide"))?;
-    Ok(record.and_then(|record| store::type_question::Subject::of(&approval.kind, &record.meta)))
+    Ok(record
+        .and_then(|record| store::type_question::Subject::of(&record.approval.kind, &record.meta)))
 }
 
 /// A store failure on the decide path.

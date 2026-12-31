@@ -5,8 +5,9 @@
 //! every other. This module chooses the two to four choices, words them, reads the answer back
 //! and applies it in the decision's own transaction. The wording is `type_question/wording.json`.
 //!
-//! Lock order: the approval, then its subject. A handler that changes a subject withdraws its
-//! question before it touches the subject's row.
+//! Lock order: the subject, then its question. Whoever opens, answers or withdraws a question locks
+//! the project or request first ([`lock_subject_tx`]), so a question cannot be opened between a
+//! withdrawal and the change it belongs to, and the three cannot wait for each other in a circle.
 
 use std::sync::LazyLock;
 
@@ -125,9 +126,7 @@ pub(crate) async fn ask_project_tx(
     decision_id: Option<Uuid>,
     may_open: bool,
 ) -> Result<Asked, ActionError> {
-    store::type_question::lock_project_tx(&mut *tx, ctx.tenant, project_id)
-        .await
-        .map_err(|error| failed(&error))?;
+    lock_subject_tx(&mut *tx, ctx, Subject::Project(project_id)).await?;
     let project = read_project_tx(&mut *tx, ctx, project_id).await?;
     if project.project_type_code.is_some() {
         return Ok(Asked::Known);
@@ -423,12 +422,24 @@ pub(crate) async fn refresh_waiting_tx(
     .await
 }
 
-/// Withdraw a question whose subject no longer needs an answer.
+/// Lock the subject of a question before its question is read or changed.
+pub(crate) async fn lock_subject_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    subject: Subject,
+) -> Result<(), ActionError> {
+    store::type_question::lock_subject_tx(&mut *tx, ctx.tenant, subject)
+        .await
+        .map_err(|error| failed(&error))
+}
+
+/// Lock a subject and withdraw its question, which no longer needs an answer.
 pub(crate) async fn withdraw_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     subject: Subject,
 ) -> Result<(), ActionError> {
+    lock_subject_tx(&mut *tx, ctx, subject).await?;
     let voided = store::type_question::void_pending_tx(&mut *tx, ctx.tenant, subject)
         .await
         .map_err(|error| failed(&error))?;

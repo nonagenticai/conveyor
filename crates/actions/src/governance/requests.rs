@@ -459,7 +459,7 @@ async fn project_requests_create(
         }
     }
     // The answer may be given while the model was asked; it wins, and is not overwritten below.
-    store::type_question::lock_request_question_tx(&mut *tx, ctx.tenant, external_ref)
+    store::type_question::lock_request_by_ref_tx(&mut *tx, ctx.tenant, external_ref)
         .await
         .map_err(|error| store_error(error, action))?;
     let answered =

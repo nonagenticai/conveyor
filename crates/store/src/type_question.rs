@@ -7,7 +7,8 @@
 //! [`crate::project_request::CLARIFY_GATE`]. `meta.question_kind` tells either apart from every
 //! other approval, so a request may hold this question and one ordinary clarification.
 //!
-//! One question is pending per subject: the opener holds the subject's row lock.
+//! One question is pending per subject: whoever opens, answers or withdraws it holds the subject's
+//! row lock first ([`lock_subject_tx`]).
 
 use conveyor_domain::{DeciderKind, Decision, TenantId};
 use serde_json::{Value, json};
@@ -102,6 +103,27 @@ pub struct TypeQuestion {
     pub status: String,
     /// The approval's document.
     pub meta: Value,
+}
+
+/// Lock the row a question is about, before the question itself.
+pub async fn lock_subject_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    subject: Subject,
+) -> Result<(), sqlx::Error> {
+    match subject {
+        Subject::Project(id) => lock_project_tx(conn, tenant, id).await,
+        Subject::Request(id) => {
+            sqlx::query(
+                "SELECT 1 FROM project_request WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
+            )
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .execute(&mut *conn)
+            .await?;
+            Ok(())
+        }
+    }
 }
 
 /// Lock a project's row, so one caller at a time decides whether to ask about it.
@@ -238,24 +260,18 @@ pub async fn set_request_type_tx(
     Ok(done.rows_affected() == 1)
 }
 
-/// Lock the pending question about the request with this `external_ref`, before the request's own
-/// row: an answer that is being given is then finished or not started when the re-post reads it.
-pub async fn lock_request_question_tx(
+/// Lock the request with this `external_ref`, when there is one: an answer that is being given is
+/// then finished or not started when the re-post reads it.
+pub async fn lock_request_by_ref_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     external_ref: &str,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "SELECT a.id FROM approval a
-           JOIN project_request r ON r.tenant_id = a.tenant_id
-                                 AND a.meta->>'project_request_id' = r.id::text
-          WHERE r.tenant_id = $1 AND r.external_ref = $2 AND a.kind = $3
-            AND a.status = 'pending' AND a.meta->>'question_kind' = 'request_type'
-            FOR UPDATE OF a",
+        "SELECT 1 FROM project_request WHERE tenant_id = $1 AND external_ref = $2 FOR UPDATE",
     )
     .bind(tenant.as_uuid())
     .bind(external_ref)
-    .bind(CLARIFY_KIND)
     .execute(&mut *conn)
     .await?;
     Ok(())
