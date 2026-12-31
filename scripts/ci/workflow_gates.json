@@ -105,6 +105,16 @@
       "class": "non-pr-event",
       "reason": "Main push paths, daily schedule and workflow_dispatch to publish refs/heads/design-pack-live, which the production pods sync; no PR trigger and no required context.",
       "required_contexts": []
+    },
+    "branch-hierarchy.yml": {
+      "class": "non-pr-event",
+      "reason": "Runs on main push, schedule and workflow_dispatch only; ensures tranche/project branches and routes PR bases; no PR trigger and no required context.",
+      "required_contexts": []
+    },
+    "work-package-gate.yml": {
+      "class": "pr-path-non-required",
+      "reason": "Runs on wp/** pull_request only as an advisory work-package completeness verdict; produces no required status context.",
+      "required_contexts": []
     }
   }
 }
