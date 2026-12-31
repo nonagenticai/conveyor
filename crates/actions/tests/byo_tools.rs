@@ -956,6 +956,16 @@ async fn a_registered_mcp_tool_cannot_write_to_a_protected_branch() {
                 json!({"action": "push_files", "files": [one.clone()]}),
             ),
         ),
+        // A push writes the remote branch, not the local one.
+        (
+            "coding_action_git_push",
+            json!({"workspace_id": "w", "repo": "acme/site", "branch": "issue/7-lane",
+                "remote_branch": "release/1"}),
+        ),
+        (
+            "file_write",
+            json!({"repo": "acme/site", "branch": "main", "path": "migrations/9.sql"}),
+        ),
         // Without a repository it may be the protected one.
         (
             "push_files",
@@ -964,6 +974,12 @@ async fn a_registered_mcp_tool_cannot_write_to_a_protected_branch() {
     ] {
         g.refused(tool, input).await;
     }
+    // A push that names no branch says how to be judged.
+    let unnamed = json!({"workspace_id": "w", "repo": "acme/site"});
+    let (status, refused) = g.call("coding_action_git_push", &unnamed).await;
+    assert_eq!(status, 409, "{refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("name the branch"), "{refused}");
 
     for (tool, input) in [
         (
@@ -989,6 +1005,12 @@ async fn a_registered_mcp_tool_cannot_write_to_a_protected_branch() {
             "create_pull_request",
             at(None, json!({"base": "main", "head": "issue/7-lane"})),
         ),
+        (
+            "coding_action_git_push",
+            json!({"workspace_id": "w", "repo": "acme/site", "remote_branch": "issue/7-lane",
+                "base": "main"}),
+        ),
+        ("delete_branch", at(Some("issue/7-lane"), json!({}))),
         // A file on some other system.
         (
             "write_file",

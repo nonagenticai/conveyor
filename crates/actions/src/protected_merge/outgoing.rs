@@ -2009,7 +2009,15 @@ mod tests {
             in_tool("", "force_push", &site),
             vec![wrote("force_push", &[], None)]
         );
+        // The object can come first, or after a preposition.
+        for tool in ["file_write", "file_update", "write_to_file", "apply_diff"] {
+            let found = in_tool("", tool, &site);
+            assert_eq!(found, vec![wrote(tool, &[], None)], "{tool}");
+        }
         for tool in [
+            "branch_create",
+            "issue_write",
+            "create_from_file",
             "get_file",
             "list_commits",
             "create_branch",
@@ -2061,6 +2069,51 @@ mod tests {
         ] {
             assert_eq!(in_tool(server, tool, &arguments), vec![], "{tool}");
         }
+    }
+
+    /// @verify=PROTMERGE.26 — a push writes the remote branch, and its base is never the target.
+    #[test]
+    fn a_push_is_judged_by_the_branch_it_writes() {
+        let push = |more: Value| {
+            let mut input = json!({"workspace_id": "w", "repo": "acme/site"});
+            let object = input.as_object_mut().expect("an object");
+            object.extend(more.as_object().expect("an object").clone());
+            input
+        };
+        for (input, branches) in [
+            (push(json!({})), &[][..]),
+            (push(json!({"branch": "lane"})), &["lane"]),
+            (push(json!({"remote_branch": "lane"})), &["lane"]),
+            (
+                push(json!({"remote_branch": "lane", "base": "main"})),
+                &["lane"],
+            ),
+            (
+                push(json!({"branch": "lane", "remote_branch": "release/1"})),
+                &["lane", "release/1"],
+            ),
+        ] {
+            let kind = Kind::Branch {
+                branches: branches.iter().map(|&branch| branch.to_owned()).collect(),
+                paths: None,
+            };
+            for found in [
+                in_tool("", "coding_action_git_push", &input),
+                request("POST", "https://coding.test/api/git/push", input.clone()),
+            ] {
+                assert_eq!(found.len(), 1, "{input}: {found:?}");
+                assert_eq!(found[0].kind, kind, "{input}");
+            }
+        }
+        let new = json!({"repo": "a/b", "new_branch": "lane", "base_branch": "main", "path": "a"});
+        let found = in_tool("", "commit_files", &new);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            matches!(&found[0].kind, Kind::Branch { branches, .. } if *branches == ["lane"]),
+            "{found:?}"
+        );
+        let image = json!({"repository": "registry.test/app", "tag": "1"});
+        assert_eq!(in_tool("", "docker_push", &image), vec![]);
     }
 
     /// @verify=PROTMERGE.18 — a name with several steps merges when one of them does.

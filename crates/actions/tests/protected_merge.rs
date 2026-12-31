@@ -1357,6 +1357,18 @@ async fn a_gateway_commit_to_a_protected_branch_is_refused() {
         assert_eq!(status, 200, "{path} on {branch}: {written}");
         assert_eq!(f.stub.take_writes().len(), 1);
     }
+    // A branch that is deleted can be made again somewhere else.
+    let delete = |branch: &str| {
+        f.call(
+            ALICE,
+            "github.branches_delete",
+            json!({"op": "branches_delete", "repo": SITE, "branch": branch}),
+        )
+    };
+    f.expect_protected(&delete("release/1").await, &["pull request"]);
+    let (status, deleted) = delete(LANE).await;
+    assert_eq!(status, 200, "{deleted}");
+    assert_eq!(f.stub.take_writes().len(), 1);
 }
 
 /// @verify=PROTMERGE.12 — a model reads a conversation, so a merge that its history quotes is not
