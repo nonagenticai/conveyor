@@ -584,7 +584,7 @@ def workflow_document(text):
 
 
 def normalise_script(script):
-    """Logical shell lines: trailing space stripped, blank lines dropped, odd trailing `\` joins."""
+    r"""Logical shell lines: trailing space stripped, blank lines dropped, odd trailing `\` joins."""
     logical, pending, continued = [], "", False
     for raw in script.splitlines():
         line = raw.strip()
@@ -937,40 +937,40 @@ if wants("WALKLIVE-MOVED.1"):
     moved_failed = moved_record(result="failed", detail="no element matches h1")
     code, text = run_moved(moved_failed)
     ok(code == 1,
-       "WALKLIVE-MOVED.1: a moved deploy with failed rows fails the corpus job (run conclusion not success)",
+       "WALKLIVE-MOVED.1 a moved deploy with failed rows fails the corpus job (run conclusion not success)",
        "WALKLIVE-MOVED.1")
     ok(corpus[0]["key"] in text and "no element matches h1" in text
        and "no verdict was given because the deployed version moved" in text,
-       "WALKLIVE-MOVED.1: the run names the failed scenario and that no verdict was given because the deployed version moved",
+       "WALKLIVE-MOVED.1 the run names the failed scenario and that no verdict was given because the deployed version moved",
        "WALKLIVE-MOVED.1")
     ok(w.outcome_of(MOVED_RESULTS, "arrived", lambda: True, True)[0] is None
        and w.outcome_of(MOVED_RESULTS, "arrived", lambda: False, True)[0] == "red"
        and "a newer version went live during the corpus and no newer run tests it"
        in w.outcome_of(MOVED_RESULTS, "arrived", lambda: False, True)[1],
-       "WALKLIVE-MOVED.1: moved is judged before the failed stage: no verdict when a newer run exists, red without one",
+       "WALKLIVE-MOVED.1 moved is judged before the failed stage: no verdict when a newer run exists, red without one",
        "WALKLIVE-MOVED.1")
     hub.issues, hub.writes, hub.runs, hub.published = [], [], "101\n100\n99\n", None
     w.git = fake_git
     code, writes, text = run_report(MOVED_RESULTS, TARGET, moved_failed, moved="true", with_text=True)
     ok(code == 0 and writes == [],
-       "WALKLIVE-MOVED.1: moved with failed rows opens no walk-live-red issue while a newer run exists",
+       "WALKLIVE-MOVED.1 moved with failed rows opens no walk-live-red issue while a newer run exists",
        "WALKLIVE-MOVED.1")
     ok(corpus[0]["key"] in text and "no element matches h1" in text
        and "no verdict was given because the deployed version moved" in text,
-       "WALKLIVE-MOVED.1: the report log names the failed scenario and records no verdict because the deployed version moved",
+       "WALKLIVE-MOVED.1 the report log names the failed scenario and records no verdict because the deployed version moved",
        "WALKLIVE-MOVED.1")
     hub.issues, hub.writes, hub.runs = [], [], "100\n99\n"
     code, writes = run_report(MOVED_RESULTS, TARGET, moved_failed, moved="true")
     ok(writes == ["label create", "issue create"]
        and "a newer version went live during the corpus and no newer run tests it" in hub.issues[0]["body"]
        and corpus[0]["key"] in hub.issues[0]["body"],
-       "WALKLIVE-MOVED.1: with no newer run the red no-newer-run outcome stays and names the failed scenario",
+       "WALKLIVE-MOVED.1 with no newer run the red no-newer-run outcome stays and names the failed scenario",
        "WALKLIVE-MOVED.1")
     # A rollback is not a moved deploy: the run went back, so it is always red, never "no verdict".
     rollback_failed = rollback_record(result="failed", detail="no element matches h1")
     ok(w.outcome_of(RED, "arrived", lambda: True, False)[0] == "red"
        and w.outcome_of(RED, "arrived", lambda: False, False)[0] == "red",
-       "WALKLIVE-MOVED.1: a rollback record is red whether or not a newer run exists",
+       "WALKLIVE-MOVED.1 a rollback record is red whether or not a newer run exists",
        "WALKLIVE-MOVED.1")
     for runs, which in (("101\n100\n99\n", "with a newer run"), ("", "with no newer run")):
         hub.issues, hub.writes, hub.runs, hub.published = [], [], runs, None
@@ -981,16 +981,16 @@ if wants("WALKLIVE-MOVED.1"):
            and "no verdict" not in text
            and not re.search(r"\bmoved\b", text, re.I)
            and not re.search(r"\bmoved\b", hub.issues[0]["body"], re.I),
-           f"WALKLIVE-MOVED.1: a rollback {which} stays red with no moved or no-verdict text",
+           f"WALKLIVE-MOVED.1 a rollback {which} stays red with no moved or no-verdict text",
            "WALKLIVE-MOVED.1")
     hub.issues, hub.writes, hub.runs, hub.published = [], [], "101\n100\n99\n", None
     w.git = fake_git
     code, writes, text = run_report(MOVED_RESULTS, TARGET, None, moved="true", with_text=True)
     ok(f"({TARGET} -> {TARGET})" not in text and "version unknown" in text,
-       "WALKLIVE-MOVED.1: a moved report with no evidence record names no fake versions",
+       "WALKLIVE-MOVED.1 a moved report with no evidence record names no fake versions",
        "WALKLIVE-MOVED.1")
     ok(workflow_problem(live) is None,
-       "WALKLIVE-MOVED.1: the workflow carries the non-success step that makes the run conclusion not success",
+       "WALKLIVE-MOVED.1 the workflow carries the non-success step that makes the run conclusion not success",
        "WALKLIVE-MOVED.1")
 
 # @verify=WALKLIVE-MOVED.2
@@ -999,29 +999,29 @@ if wants("WALKLIVE-MOVED.2"):
     code, text = run_moved(moved_passed)
     ok(code == 1 and "no verdict was given because the deployed version moved" in text
        and TARGET in text and NEWER in text,
-       "WALKLIVE-MOVED.2: a moved deploy with every scenario passing fails the run and names both deployed versions",
+       "WALKLIVE-MOVED.2 a moved deploy with every scenario passing fails the run and names both deployed versions",
        "WALKLIVE-MOVED.2")
     ok(w.outcome_of(MOVED_RESULTS, "arrived", lambda: True, True)[0] is None
        and w.outcome_of({**GREEN, "publish": "skipped"}, "arrived", lambda: False, True)[0] == "red"
        and w.outcome_of({**GREEN, "publish": "skipped"}, "arrived", lambda: False, True)[1]
        == "a newer version went live during the corpus and no newer run tests it",
-       "WALKLIVE-MOVED.2: moved with a newer run is no verdict; without one the existing red outcome stays",
+       "WALKLIVE-MOVED.2 moved with a newer run is no verdict; without one the existing red outcome stays",
        "WALKLIVE-MOVED.2")
     hub.issues, hub.writes, hub.runs = [], [], "101\n100\n99\n"
     w.git = fake_git
     code, writes, text = run_report(MOVED_RESULTS, TARGET, moved_passed, moved="true", with_text=True)
     ok(code == 0 and writes == [] and "no verdict was given because the deployed version moved" in text,
-       "WALKLIVE-MOVED.2: no walk-live-red issue is written for the superseded version while a newer run exists",
+       "WALKLIVE-MOVED.2 no walk-live-red issue is written for the superseded version while a newer run exists",
        "WALKLIVE-MOVED.2")
     hub.issues, hub.writes, hub.runs = [], [], "100\n99\n"
     code, writes = run_report(MOVED_RESULTS, TARGET, moved_passed, moved="true")
     ok(writes == ["label create", "issue create"]
        and "a newer version went live during the corpus and no newer run tests it" in hub.issues[0]["body"],
-       "WALKLIVE-MOVED.2: with no newer run the existing red outcome still opens the issue",
+       "WALKLIVE-MOVED.2 with no newer run the existing red outcome still opens the issue",
        "WALKLIVE-MOVED.2")
     guard_mutant = wj(corpus_job(drop_step(MOVED_NAME)))
     ok(guard_mutant != live and workflow_problem(guard_mutant) is not None,
-       "WALKLIVE-MOVED.2: removing the moved non-success guard is refused",
+       "WALKLIVE-MOVED.2 removing the moved non-success guard is refused",
        "WALKLIVE-MOVED.2")
 
 # @verify=WALKLIVE-MOVED.3
@@ -1029,22 +1029,22 @@ if wants("WALKLIVE-MOVED.3"):
     unmoved_passed = unmoved_record()
     ok(w.outcome_of(GREEN, "arrived", lambda: False, False) == ("green", "")
        and verdict(unmoved_passed)[0] == 0,
-       "WALKLIVE-MOVED.3: an unmoved all-passed record keeps the green verdict and runs publish",
+       "WALKLIVE-MOVED.3 an unmoved all-passed record keeps the green verdict and runs publish",
        "WALKLIVE-MOVED.3")
     hub.issues, hub.writes, hub.runs = [], [], ""
     w.git = fake_git
     code, writes = run_report(GREEN, TARGET, unmoved_passed, moved="false")
     ok(code == 0 and writes == [],
-       "WALKLIVE-MOVED.3: an unmoved all-passed record writes no red issue",
+       "WALKLIVE-MOVED.3 an unmoved all-passed record writes no red issue",
        "WALKLIVE-MOVED.3")
     unmoved_failed = unmoved_record(result="failed", detail="no element matches h1")
     code, text = verdict(unmoved_failed)
     ok(code == 1 and corpus[0]["key"] in text and "no element matches h1" in text,
-       "WALKLIVE-MOVED.3: an unmoved failed scenario row makes the verdict step red and names it",
+       "WALKLIVE-MOVED.3 an unmoved failed scenario row makes the verdict step red and names it",
        "WALKLIVE-MOVED.3")
     ok(w.outcome_of({**GREEN, "corpus": "failure", "publish": "skipped"}, "arrived", lambda: False, False)
        == ("red", "the live corpus did not pass"),
-       "WALKLIVE-MOVED.3: an unmoved failed corpus keeps the red verdict",
+       "WALKLIVE-MOVED.3 an unmoved failed corpus keeps the red verdict",
        "WALKLIVE-MOVED.3")
     hub.issues, hub.writes, hub.runs = [], [], ""
     code, writes = run_report({**GREEN, "corpus": "failure", "publish": "skipped"}, TARGET, unmoved_failed,
@@ -1052,7 +1052,7 @@ if wants("WALKLIVE-MOVED.3"):
     ok(writes == ["label create", "issue create"]
        and "the live corpus did not pass" in hub.issues[0]["body"]
        and corpus[0]["key"] in hub.issues[0]["body"],
-       "WALKLIVE-MOVED.3: an unmoved failed corpus reports the walk-live-red issue",
+       "WALKLIVE-MOVED.3 an unmoved failed corpus reports the walk-live-red issue",
        "WALKLIVE-MOVED.3")
 
 w.git = real_git_moved
