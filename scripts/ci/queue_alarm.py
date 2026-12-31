@@ -657,6 +657,9 @@ def enqueue(repo: str, n: int) -> dict:
     return gh_json(["api", "graphql", "-f", f"query={ENQUEUE_Q}", "-F", f"id={node}"])
 
 
+HOLD_GUARD = "the `hold` label is set"
+
+
 def enqueue_guards(state: dict, pr: int, enqueued: str, current: str) -> list[str]:
     """Why the same head may NOT be enqueued after a green infra re-run (empty list = allowed).
 
@@ -676,7 +679,7 @@ def enqueue_guards(state: dict, pr: int, enqueued: str, current: str) -> list[st
         reasons.append(f"the head moved ({enqueued} -> {current})")
     try:
         if is_held(state):
-            reasons.append("the `hold` label is set")
+            reasons.append(HOLD_GUARD)
     except RuntimeError as exc:
         reasons.append(str(exc))
     return reasons
@@ -779,7 +782,9 @@ def infra_green(args, run: dict, pr: int, state: dict, enqueued: str, current: s
     drop_label(args.repo, pr, INFRA_LABEL)
     if guards:
         msg = ("Infra re-run is green, but this head was not re-enqueued: "
-               + "; ".join(guards) + ". The next push's run will queue it.")
+               + "; ".join(guards) + ".")
+        if HOLD_GUARD not in guards:
+            msg += " The next push's run will queue it."
     else:
         try:
             refuse_if_held(gh_json(["pr", "view", str(pr), "-R", args.repo, "--json", "labels"]))

@@ -21,7 +21,7 @@ NOW = dt.datetime(2026, 12, 31, tzinfo=dt.timezone.utc)
 # As in the programme record: T15 is a project of tranche 12, T13 of tranche 3, T9 of tranche 4.
 RECORD = board.normalize_programme_snapshot({"programme_projects": [
     {"key": "T15", "tranche": 12}, {"key": "T13", "tranche": 3}, {"key": "T9", "tranche": 4},
-    {"key": "S15", "tranche": 7}]})
+    {"key": "S15", "tranche": 7}, {"key": "PLATFORM", "tranche": None}]})
 
 
 def unit(labels, tranche=12, milestone="T12"):
@@ -76,9 +76,16 @@ class ProjectKeyLabel(unittest.TestCase):
         self.assertEqual(board.unit_tranche_number("", ["T13"], "T13", projects), 13)
         self.assertEqual(board.unit_tranche_number("", ["T4"], None, projects), 4)
         self.assertEqual(board.unit_tranche_number("", ["T13"], None, None), 13)
+        # Another label names the project, so T13 is the tranche label.
+        for project in ("S15", "PLATFORM"):
+            self.assertEqual(board.unit_tranche_number("", ["T13", project], None, projects), 13)
         report = next(r for r in board.governance_reports(
             [unit(["T13"], tranche=None, milestone=None)], [], snapshot=RECORD)
             if r["rule"] == "G4")
+        self.assertEqual(report["data"]["tranche"], 3)
+        direct = {**unit(["T13"], tranche=None, milestone=None), "parent": board.PROGRAMME_ISSUE}
+        report = next(r for r in board.governance_reports([direct], [], snapshot=RECORD)
+                      if r["rule"] == "G9")
         self.assertEqual(report["data"]["tranche"], 3)
         planned = plan(unit(["T13"], tranche=None, milestone=None), decisions={"programme": {"7": {
             "brief": "docs/plans/03-DELIVERY.md", "adm": "none (no architecture change)",

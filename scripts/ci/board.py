@@ -683,27 +683,35 @@ def programme_tranche_number(body: str) -> int | None:
     return None
 
 
-def project_tranches(snapshot) -> dict[str, int]:
-    """Project key -> tranche number, from the programme record; empty without one.
+def project_tranches(snapshot) -> dict[str, int | None]:
+    """Project key -> tranche number (None: in no tranche), from the programme record.
 
     `T0`-`T20` are project keys as well as tranche labels, and most of those projects are in a
     tranche with another number (T15 is in tranche 12), so a `T<n>` label alone is ambiguous.
     """
     rows = (snapshot or {}).get("programme_projects") or []
     return {
-        str(row["key"]): row["tranche"] for row in rows
-        if isinstance(row, dict) and row.get("key") and isinstance(row.get("tranche"), int)
+        str(row["key"]): row["tranche"] if isinstance(row.get("tranche"), int) else None
+        for row in rows if isinstance(row, dict) and row.get("key")
     }
 
 
 def label_tranche_number(labels, milestone=None, projects=None) -> int | None:
-    """The tranche the first T<n> label stands for: its project's, unless the milestone is T<n>."""
+    """The tranche the first T<n> label stands for.
+
+    It is the tranche itself when the milestone is T<n> or another label names the project;
+    otherwise T<n> can be the project key, and the project's tranche counts.
+    """
     numbers = tranche_numbers_in_labels(labels)
     if not numbers:
         return None
-    if numbers[0] == milestone_tranche_number(milestone):
-        return numbers[0]
-    return (projects or {}).get(f"T{numbers[0]}", numbers[0])
+    first, projects = numbers[0], projects or {}
+    named = any(str(label) in projects and not tranche_numbers_in_labels([label])
+                for label in labels)
+    if named or first == milestone_tranche_number(milestone):
+        return first
+    tranche = projects.get(f"T{first}")
+    return first if tranche is None else tranche
 
 
 def unit_tranche_number(

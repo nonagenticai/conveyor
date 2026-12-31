@@ -215,6 +215,7 @@ class HoldAlarm(unittest.TestCase):  # MQHOLD.7
                 self.assertEqual(mutations, [])
                 self.assertIn("`hold`", comment)
                 self.assertNotIn("by hand", comment)
+                self.assertNotIn("next push", comment)  # a push does not lift `hold`
 
     def test_unreadable_labels_are_not_re_enqueued(self):
         for value in UNREADABLE.values():

@@ -6,6 +6,8 @@
 
 Offline: `gh` is a stub. Usage: python3 scripts/ci/tests/test_package_names_an_anchor.py
 """
+import contextlib
+import io
 import json
 import os
 import stat
@@ -87,6 +89,18 @@ class PackageNamesAnAnchor(unittest.TestCase):
         self.assertTrue(refused({"40": answer(state="closed")}))
         with self.assertRaises(contract_bundle.MissingFact):
             refused({})
+
+    def test_the_dor_command_passes_the_bundle_facts(self):  # PKGANCHOR.1
+        row = {**UNIT, "state": "open", "title": "t"}
+        path = self.dir / "bundle.json"
+        path.write_text(json.dumps({
+            "schema": contract_bundle.SCHEMA, "repo": "o/r", "issue": row, "open_units": [row],
+            "open_units_complete": True, "issues": {"40": answer()}}))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(board, "gh", side_effect=AssertionError):
+            board.check_dor("o/r", 7, bundle_path=str(path))
+        self.assertIn("#7: not ready", out.getvalue())
+        self.assertNotIn(GAP, out.getvalue())
 
 
 if __name__ == "__main__":
