@@ -11,7 +11,9 @@ use crate::common;
 use conveyor_actions::InvokeRequest;
 use conveyor_auth::Role;
 use conveyor_domain::TenantId;
-use conveyor_server::tranche_driver::{ProgrammeOutcome, ReviewOutcome, SkipReason, StartAttempt};
+use conveyor_server::tranche_driver::{
+    MAX_AUTO_STARTS_PER_TRANCHE_PASS, ProgrammeOutcome, ReviewOutcome, SkipReason, StartAttempt,
+};
 use conveyor_server::{Config, tranche_driver, worker};
 use conveyor_store as store;
 use serde_json::{Value, json};
@@ -444,8 +446,8 @@ async fn the_driver_starts_ready_projects_in_dependency_order_and_skips_a_blocke
 async fn the_driver_iterates_every_live_tranche_and_skips_retired() {
     let fixture = Fixture::new().await;
 
-    // #4677: a planned tranche is work-authorised automatically — the driver starts its ready
-    // project instead of treating the tranche as inactive.
+    // #4677 brake: a planned tranche is work-authorised for human/session work, but the driver
+    // does not auto-start its ready project.
     let (planned_programme, planned_tranche) =
         fixture.programme_with_tranche("T0", "planned").await;
     let project = fixture
@@ -475,12 +477,29 @@ async fn the_driver_iterates_every_live_tranche_and_skips_retired() {
     }
     assert_eq!(
         fixture.runs_for(project).await,
-        1,
-        "the planned tranche's work starts"
+        0,
+        "a planned closure turn is not auto-started"
     );
+    match &reports[0].outcome {
+        ProgrammeOutcome::Advanced(advance) => {
+            assert!(advance.starts.is_empty(), "starts: {:?}", advance.starts);
+            assert!(
+                advance.skipped.iter().any(|skip| {
+                    skip.project_id == project
+                        && skip.reason
+                            == SkipReason::TrancheNotAuthorised {
+                                state: "planned".to_owned(),
+                            }
+                }),
+                "skipped: {:?}",
+                advance.skipped
+            );
+        }
+        other => panic!("a planned live tranche is advanced: {other:?}"),
+    }
 
-    // Two live tranches (1 and 2): every live tranche is evaluated; the driver no longer
-    // stalls on more than one active tranche.
+    // Two live tranches (1 and 2): every live tranche is evaluated, but only the authorised
+    // closure turn (tranche 1) auto-starts; tranche 2 is work-authorised but not auto-started.
     let (two_programme, first_tranche) = fixture.programme_with_tranche("T1", "authorised").await;
     let (status, body) = fixture
         .call(
@@ -507,6 +526,15 @@ async fn the_driver_iterates_every_live_tranche_and_skips_retired() {
         .execute(&fixture.db.super_pool)
         .await
         .expect("activate the second project for the fixture");
+    let outside_project = fixture
+        .create_project(two_programme, second_tranche, "DELTA")
+        .await;
+    sqlx::query("UPDATE project SET status = 'active' WHERE tenant_id = $1 AND id = $2")
+        .bind(fixture.tenant.as_uuid())
+        .bind(outside_project)
+        .execute(&fixture.db.super_pool)
+        .await
+        .expect("activate the non-closure project for the fixture");
 
     let reports = tranche_driver::advance(
         &fixture.db.runtime,
@@ -516,14 +544,33 @@ async fn the_driver_iterates_every_live_tranche_and_skips_retired() {
     )
     .await
     .expect("the driver pass");
-    match &reports[0].outcome {
-        ProgrammeOutcome::AdvancedAll(advances) => assert_eq!(advances.len(), 2),
-        other => panic!("every live tranche is evaluated: {other:?}"),
-    }
+    let ProgrammeOutcome::AdvancedAll(advances) = &reports[0].outcome else {
+        panic!("every live tranche is evaluated: {:?}", reports[0].outcome);
+    };
+    assert_eq!(advances.len(), 2);
+    assert_eq!(advances[0].tranche_number, 1);
+    assert_eq!(advances[1].tranche_number, 2);
     assert_eq!(
         fixture.runs_for(second_project).await,
         1,
-        "work in the first live tranche starts"
+        "work in the authorised closure turn starts"
+    );
+    assert_eq!(
+        fixture.runs_for(outside_project).await,
+        0,
+        "work in a non-closure live tranche is not auto-started"
+    );
+    let outside_skip = advances[1]
+        .skipped
+        .iter()
+        .find(|skip| skip.project_id == outside_project)
+        .expect("the non-closure project is reported skipped");
+    assert_eq!(
+        outside_skip.reason,
+        SkipReason::NotClosureTurn {
+            tranche: 2,
+            closure_turn: Some(1),
+        }
     );
 
     // A retired-only programme has no live tranche: nothing is done.
@@ -797,5 +844,246 @@ async fn the_driver_requests_a_new_review_after_a_reopening() {
             approval_id: second,
             status: "pending".to_owned(),
         }
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_driver_caps_auto_starts_per_pass_and_only_starts_the_authorised_closure_turn() {
+    let fixture = Fixture::new().await;
+    let (programme_id, tranche_one) = fixture.programme_with_tranche("T0", "authorised").await;
+    let first = fixture
+        .create_project(programme_id, tranche_one, "ALPHA")
+        .await;
+    let second = fixture
+        .create_project(programme_id, tranche_one, "BRAVO")
+        .await;
+    let third = fixture
+        .create_project(programme_id, tranche_one, "CHARLIE")
+        .await;
+    let fourth = fixture
+        .create_project(programme_id, tranche_one, "DELTA")
+        .await;
+    fixture.activate(first).await;
+    fixture.activate(second).await;
+    fixture.activate(third).await;
+    fixture.activate(fourth).await;
+
+    let (status, body) = fixture
+        .call(
+            "tranches.create",
+            json!({"programme_id": programme_id, "number": 2, "name": "T0.2"}),
+        )
+        .await;
+    assert_eq!(status, 201, "tranches.create second: {body}");
+    let tranche_two = id_of(&body["output"]["id"]);
+    sqlx::query(
+        "UPDATE programme_tranche SET state = 'authorised' WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(tranche_two)
+    .execute(&fixture.db.super_pool)
+    .await
+    .expect("authorise the second tranche");
+    let outside = fixture
+        .create_project(programme_id, tranche_two, "ECHO")
+        .await;
+    fixture.activate(outside).await;
+    fixture.publish_start_process().await;
+
+    let reports = tranche_driver::advance(
+        &fixture.db.runtime,
+        "conveyor",
+        fixture.tenant,
+        Some(programme_id),
+    )
+    .await
+    .expect("the first pass");
+    let ProgrammeOutcome::AdvancedAll(advances) = &reports[0].outcome else {
+        panic!(
+            "expected every live tranche advanced: {:?}",
+            reports[0].outcome
+        );
+    };
+    assert_eq!(advances.len(), 2);
+    let closure = advances
+        .iter()
+        .find(|advance| advance.tranche_number == 1)
+        .expect("the closure turn advance");
+    let other = advances
+        .iter()
+        .find(|advance| advance.tranche_number == 2)
+        .expect("the non-closure advance");
+    let started: Vec<&str> = closure
+        .starts
+        .iter()
+        .map(|start| start.keyas_str())
+        .collect();
+    assert_eq!(
+        started.len(),
+        MAX_AUTO_STARTS_PER_TRANCHE_PASS,
+        "the per-pass maximum holds: {:?}",
+        closure.starts
+    );
+    assert_eq!(started, vec!["ALPHA", "BRAVO"]);
+    for key in ["CHARLIE", "DELTA"] {
+        assert!(
+            closure.skipped.iter().any(|skip| {
+                skip.key == key
+                    && skip.reason
+                        == SkipReason::StartCapReached {
+                            limit: MAX_AUTO_STARTS_PER_TRANCHE_PASS,
+                        }
+            }),
+            "expected {key} skipped at the cap: {:?}",
+            closure.skipped
+        );
+    }
+    assert!(other.starts.is_empty(), "starts: {:?}", other.starts);
+    assert!(
+        other.skipped.iter().any(|skip| {
+            skip.project_id == outside
+                && skip.reason
+                    == SkipReason::NotClosureTurn {
+                        tranche: 2,
+                        closure_turn: Some(1),
+                    }
+        }),
+        "the non-closure tranche member is skipped: {:?}",
+        other.skipped
+    );
+    assert_eq!(fixture.runs_for(first).await, 1);
+    assert_eq!(fixture.runs_for(second).await, 1);
+    assert_eq!(fixture.runs_for(third).await, 0);
+    assert_eq!(fixture.runs_for(fourth).await, 0);
+    assert_eq!(fixture.runs_for(outside).await, 0);
+
+    let reports = tranche_driver::advance(
+        &fixture.db.runtime,
+        "conveyor",
+        fixture.tenant,
+        Some(programme_id),
+    )
+    .await
+    .expect("the second pass");
+    let ProgrammeOutcome::AdvancedAll(advances) = &reports[0].outcome else {
+        panic!(
+            "expected every live tranche advanced: {:?}",
+            reports[0].outcome
+        );
+    };
+    let closure = advances
+        .iter()
+        .find(|advance| advance.tranche_number == 1)
+        .expect("the closure turn advance");
+    let started: Vec<&str> = closure
+        .starts
+        .iter()
+        .map(|start| start.keyas_str())
+        .collect();
+    assert_eq!(started, vec!["CHARLIE", "DELTA"]);
+    assert_eq!(fixture.runs_for(third).await, 1);
+    assert_eq!(fixture.runs_for(fourth).await, 1);
+    assert_eq!(fixture.runs_for(outside).await, 0);
+
+    let reports = tranche_driver::advance(
+        &fixture.db.runtime,
+        "conveyor",
+        fixture.tenant,
+        Some(programme_id),
+    )
+    .await
+    .expect("the third pass");
+    match &reports[0].outcome {
+        ProgrammeOutcome::AdvancedAll(advances) => {
+            for advance in advances {
+                assert!(advance.starts.is_empty(), "starts: {:?}", advance.starts);
+            }
+        }
+        other => panic!("expected every live tranche advanced: {other:?}"),
+    }
+    assert_eq!(fixture.runs_for(outside).await, 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_driver_and_pending_retry_start_nothing_when_the_closure_turn_closes_into_a_planned_tranche()
+ {
+    let fixture = Fixture::new().await;
+    let (programme_id, tranche_one) = fixture.programme_with_tranche("T0", "authorised").await;
+    let (status, body) = fixture
+        .call(
+            "tranches.create",
+            json!({"programme_id": programme_id, "number": 2, "name": "T0.2"}),
+        )
+        .await;
+    assert_eq!(status, 201, "tranches.create second: {body}");
+    let tranche_two = id_of(&body["output"]["id"]);
+    let project = fixture
+        .create_project(programme_id, tranche_two, "LATER")
+        .await;
+    fixture.activate(project).await;
+    sqlx::query("UPDATE programme_tranche SET state = 'closed' WHERE tenant_id = $1 AND id = $2")
+        .bind(fixture.tenant.as_uuid())
+        .bind(tranche_one)
+        .execute(&fixture.db.super_pool)
+        .await
+        .expect("close the first tranche");
+    fixture.publish_start_process().await;
+    assert_eq!(
+        fixture.start_state(project).await.as_deref(),
+        Some("pending"),
+        "the project is pending before the passes"
+    );
+
+    let reports = tranche_driver::advance(
+        &fixture.db.runtime,
+        "conveyor",
+        fixture.tenant,
+        Some(programme_id),
+    )
+    .await
+    .expect("the driver pass");
+    let ProgrammeOutcome::AdvancedAll(advances) = &reports[0].outcome else {
+        panic!(
+            "expected every live tranche advanced: {:?}",
+            reports[0].outcome
+        );
+    };
+    let planned = advances
+        .iter()
+        .find(|advance| advance.tranche_id == tranche_two)
+        .expect("the planned closure turn advance");
+    assert!(planned.starts.is_empty(), "starts: {:?}", planned.starts);
+    assert!(
+        planned.skipped.iter().any(|skip| {
+            skip.project_id == project
+                && skip.reason
+                    == SkipReason::TrancheNotAuthorised {
+                        state: "planned".to_owned(),
+                    }
+        }),
+        "skipped: {:?}",
+        planned.skipped
+    );
+    assert_eq!(
+        fixture.runs_for(project).await,
+        0,
+        "a planned closure turn is not auto-started by the driver"
+    );
+
+    let started = conveyor_actions::board::projects::retry_pending_project_starts(
+        &fixture.db.runtime,
+        "conveyor",
+        fixture.tenant,
+    )
+    .await
+    .expect("the pending retry");
+    assert!(
+        started.is_empty(),
+        "pending retry starts nothing in a planned closure turn: {started:?}"
+    );
+    assert_eq!(fixture.runs_for(project).await, 0);
+    assert_eq!(
+        fixture.start_state(project).await.as_deref(),
+        Some("pending")
     );
 }

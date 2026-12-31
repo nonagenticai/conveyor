@@ -2,8 +2,12 @@
 //!
 //! One unattended pass over every programme in a tenant, driven by the `tranche.advance` job
 //! kind (`DEFAULT_SCHEDULES`, every five minutes, dispatched in `apps/server/src/worker.rs`).
-//! For every live tranche (#4677: every non-retired tranche is work-authorised automatically;
-//! `retired` rows are skipped, the driver no longer stalls on more than one active tranche):
+//! For every live tranche (#4677: every non-retired tranche is evaluated so `retired` rows are
+//! skipped and the driver no longer stalls on more than one active tranche). Automatic starts
+//! are braked: only a member in the closure turn (the lowest-numbered non-retired, non-closed
+//! tranche) whose tranche state is `authorised` or `in_review` is auto-started, at most
+//! [`MAX_AUTO_STARTS_PER_TRANCHE_PASS`] starts per tranche per pass; members of other live
+//! tranches are work-authorised for human/session work but are never auto-started:
 //!
 //! 1. It resolves the tranche's member projects (`project.tranche_id` wins, `meta.tranche` is
 //!    the legacy fallback — the same resolution `conveyor_store::spine::project_tranche_state_tx`
@@ -16,8 +20,10 @@
 //!    handed to the one project-start seam
 //!    (`conveyor_actions::board::projects::handoff_project_start` → `start_project_tx`) in
 //!    dependency order — a topological order over the member edges, with the project key as the
-//!    deterministic tiebreak. A member that is not ready is skipped with a typed reason and the
-//!    seam is never called for it.
+//!    deterministic tiebreak — only when the tranche is the closure turn and authorised
+//!    (`authorised` or `in_review`) and the per-pass maximum is not reached. A member that is
+//!    not ready, not in the automatic-start turn, or past the maximum is skipped with a typed
+//!    reason and the seam is never called for it.
 //! 3. When every member project is complete it opens a **pending** `tranches.review` gate for
 //!    `tranche/<id>/review` (`conveyor_actions::spine::tranche_review_target`) and records the
 //!    evidence it evaluated on the gate's `meta`. It never decides the gate and never writes an
@@ -53,6 +59,9 @@ pub const JOB_KIND: &str = "tranche.advance";
 /// The tranche states that made a tranche active before #4677. Kept for callers/tests that
 /// read the constant; the driver now iterates every non-retired tranche.
 pub const ACTIVE_TRANCHE_STATES: [&str; 2] = ["authorised", "in_review"];
+
+/// #4677 brake: the maximum automatic starts attempted per tranche per driver pass.
+pub const MAX_AUTO_STARTS_PER_TRANCHE_PASS: usize = 2;
 
 /// A project is complete when it is closed or archived — the predicate the dependency gate uses
 /// (`crates/actions/src/programme.rs:is_met`).
@@ -168,6 +177,25 @@ pub enum SkipReason {
     },
     /// The project already carries `meta.start_state = "started"`.
     AlreadyStarted,
+    /// The member's tranche is not the current closure turn (the lowest-numbered non-retired,
+    /// non-closed tranche), so the unattended pass does not auto-start it (#4677 brake).
+    NotClosureTurn {
+        /// The member's tranche number.
+        tranche: i32,
+        /// The programme's closure-turn number, when a non-closed tranche exists.
+        closure_turn: Option<i32>,
+    },
+    /// The member's tranche is the closure turn but not authorised (`authorised` or `in_review`),
+    /// so the unattended pass does not auto-start it (#4677 brake).
+    TrancheNotAuthorised {
+        /// The tranche's state.
+        state: String,
+    },
+    /// The per-pass automatic-start maximum was reached; the member starts on a later pass.
+    StartCapReached {
+        /// The per-pass maximum.
+        limit: usize,
+    },
     /// At least one prerequisite (`blocks`/`needs` edge) is not complete.
     PrerequisiteIncomplete {
         /// The blocking prerequisite project keys, sorted.
@@ -381,9 +409,17 @@ async fn advance_programme(
             outcome: ProgrammeOutcome::NoActiveTranche,
         });
     }
+    // #4677 brake: the closure turn is the lowest-numbered non-retired, non-closed tranche.
+    let closure_turn = tranches
+        .iter()
+        .filter(|tranche| tranche.state != "closed")
+        .map(|tranche| tranche.number)
+        .min();
     let mut advances = Vec::with_capacity(tranches.len());
     for tranche in &tranches {
-        advances.push(advance_tranche(pool, app_key, tenant, programme_id, tranche).await?);
+        advances.push(
+            advance_tranche(pool, app_key, tenant, programme_id, tranche, closure_turn).await?,
+        );
     }
     let outcome = if advances.len() == 1 {
         ProgrammeOutcome::Advanced(advances.into_iter().next().expect("one tranche advance"))
@@ -404,6 +440,7 @@ async fn advance_tranche(
     tenant: TenantId,
     programme_id: Uuid,
     tranche: &TrancheRow,
+    closure_turn: Option<i32>,
 ) -> Result<TrancheAdvance, DriverError> {
     let (members, prerequisites) = {
         let mut tx = begin_scoped(pool, tenant).await?;
@@ -452,8 +489,12 @@ async fn advance_tranche(
 
     let mut starts = Vec::new();
     let mut skipped = Vec::new();
-    // #4677: every non-retired tranche is work-authorised automatically — ready members are
-    // handed to the one start seam in dependency order in every live tranche.
+    // #4677 brake: every non-retired tranche is work-authorised for human/session work, but
+    // this unattended pass auto-starts only the closure turn whose state is authorised/in_review
+    // and at most MAX_AUTO_STARTS_PER_TRANCHE_PASS members per tranche per pass.
+    let in_closure_turn = closure_turn == Some(tranche.number);
+    let tranche_authorised = ACTIVE_TRANCHE_STATES.contains(&tranche.state.as_str());
+    let mut start_attempts = 0usize;
     let order = order_members(&members, &prerequisites);
     for project_id in order {
         let Some(member) = members.iter().find(|member| member.id == project_id) else {
@@ -502,6 +543,38 @@ async fn advance_tranche(
             });
             continue;
         }
+        if !in_closure_turn {
+            skipped.push(ProjectSkip {
+                project_id,
+                key: member.key.clone(),
+                reason: SkipReason::NotClosureTurn {
+                    tranche: tranche.number,
+                    closure_turn,
+                },
+            });
+            continue;
+        }
+        if !tranche_authorised {
+            skipped.push(ProjectSkip {
+                project_id,
+                key: member.key.clone(),
+                reason: SkipReason::TrancheNotAuthorised {
+                    state: tranche.state.clone(),
+                },
+            });
+            continue;
+        }
+        if start_attempts >= MAX_AUTO_STARTS_PER_TRANCHE_PASS {
+            skipped.push(ProjectSkip {
+                project_id,
+                key: member.key.clone(),
+                reason: SkipReason::StartCapReached {
+                    limit: MAX_AUTO_STARTS_PER_TRANCHE_PASS,
+                },
+            });
+            continue;
+        }
+        start_attempts += 1;
         match handoff_project_start(pool, app_key, tenant, project_id).await {
             Ok(outcome) => starts.push(ProjectStartOutcome {
                 project_id,

@@ -1019,6 +1019,10 @@ pub async fn handoff_project_start(
     Ok(outcome)
 }
 
+/// #4677 brake: at most this many pending starts are attempted per cadence tick. Other eligible
+/// pending projects stay pending for a later tick.
+pub const MAX_PENDING_START_RETRIES_PER_TICK: usize = 2;
+
 /// Retry every active project in `tenant` whose start is still pending (#2654 P9, UF9.1).
 ///
 /// `projects.create`, activation, cadence materialisation and `wip.pull` record a pending start
@@ -1028,6 +1032,14 @@ pub async fn handoff_project_start(
 /// still missing stays pending (the seam rewrites the named reason); a ready one starts exactly
 /// one run (or re-attaches to a live one) and the existing `record_started_meta` clears the
 /// pending state. Returns the run ids of the starts this pass created.
+///
+/// #4677 brake: an unattended pass cannot start work merely because a tranche is live. A
+/// programme-bound project is retried only when its tranche is the closure turn (the
+/// lowest-numbered non-retired, non-closed tranche of its programme) and that tranche carries
+/// the pre-#4677 authorisation state (`authorised` or `in_review`); other programme-bound
+/// pending projects stay pending. A standalone project (no programme) keeps its legacy pending
+/// retry path. At most [`MAX_PENDING_START_RETRIES_PER_TICK`] starts are attempted per tick;
+/// other eligible pending projects remain pending for a later tick.
 ///
 /// The listing runs in a tenant-scoped transaction because `project` is FORCE-RLS. A failure on
 /// one project rolls that project back and is logged; the remaining projects are still retried.
@@ -1042,9 +1054,40 @@ pub async fn retry_pending_project_starts(
             ActionError::internal()
         })?;
         let rows: Vec<Uuid> = sqlx::query_scalar(
-            "SELECT id FROM project
-              WHERE tenant_id = $1 AND status = 'active' AND meta->>'start_state' = $2
-              ORDER BY created_at, id",
+            "SELECT p.id
+               FROM project p
+              WHERE p.tenant_id = $1
+                AND p.status = 'active'
+                AND p.meta->>'start_state' = $2
+                AND (
+                     p.programme_id IS NULL
+                     OR EXISTS (
+                         SELECT 1
+                           FROM programme_tranche t
+                          WHERE t.tenant_id = p.tenant_id
+                            AND t.programme_id = p.programme_id
+                            AND t.state IN ('authorised', 'in_review')
+                            AND t.number = (
+                                 SELECT MIN(turn.number)
+                                   FROM programme_tranche turn
+                                  WHERE turn.tenant_id = p.tenant_id
+                                    AND turn.programme_id = p.programme_id
+                                    AND turn.state NOT IN ('closed', 'retired'))
+                            AND t.id = COALESCE(
+                                 p.tranche_id,
+                                 (SELECT legacy.id
+                                    FROM programme_tranche legacy
+                                   WHERE legacy.tenant_id = p.tenant_id
+                                     AND legacy.programme_id = p.programme_id
+                                     AND legacy.number = CASE
+                                         WHEN p.meta->>'tranche' ~ '^[0-9]+$'
+                                         THEN (p.meta->>'tranche')::int
+                                         ELSE NULL
+                                     END
+                                   LIMIT 1))
+                     )
+                )
+              ORDER BY p.created_at, p.id",
         )
         .bind(tenant.as_uuid())
         .bind(START_STATE_PENDING)
@@ -1062,7 +1105,8 @@ pub async fn retry_pending_project_starts(
     };
 
     let mut started = Vec::new();
-    for project_id in pending {
+    // Other eligible pending projects stay pending for a later tick (#4677 brake).
+    for project_id in pending.into_iter().take(MAX_PENDING_START_RETRIES_PER_TICK) {
         let mut tx = match store::begin_scoped(pool, tenant).await {
             Ok(tx) => tx,
             Err(error) => {
