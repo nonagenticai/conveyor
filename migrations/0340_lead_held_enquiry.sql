@@ -1,4 +1,4 @@
--- 0339_lead_held_enquiry.sql — enquiries over a soft limit are held for review (#4595).
+-- 0340_lead_held_enquiry.sql — enquiries over a soft limit are held for review (#4595).
 --
 -- `lead.capture` used to refuse an enquiry over its daily caps and store nothing. An enquiry over
 -- a soft limit is now stored here with its full content and triggers nothing: it is not a card,

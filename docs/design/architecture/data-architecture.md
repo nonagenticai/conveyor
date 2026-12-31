@@ -666,7 +666,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `lead` | work | force | mutable | 14 | `0208_campaign_lead_sales.sql` |
 | `lead_capture` | work | force | append-only | 8 | `0192_lead_capture.sql` |
 | `lead_handover` | work | force | append-only | 15 | `0212_lead_qualification_handover.sql` |
-| `lead_held_enquiry` | work | force | mutable | 12 | `0339_lead_held_enquiry.sql` |
+| `lead_held_enquiry` | work | force | mutable | 12 | `0340_lead_held_enquiry.sql` |
 | `lead_link` | work | force | append-only | 9 | `0256_crm_typed_links.sql` |
 | `lead_qualification` | work | force | append-only | 13 | `0212_lead_qualification_handover.sql` |
 | `list` | work | force | mutable | 11 | `0002_domain.sql` |

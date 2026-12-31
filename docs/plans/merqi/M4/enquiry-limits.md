@@ -1,7 +1,7 @@
 # Limits on inbound website enquiries
 
 **Issue:** #4595 · **Code:** `crates/actions/src/lead.rs`, `crates/actions/src/lead_held.rs` ·
-**Schema:** `migrations/0339_lead_held_enquiry.sql` · **Screen:** Sales (`/sales`)
+**Schema:** `migrations/0340_lead_held_enquiry.sql` · **Screen:** Sales (`/sales`)
 
 A daily limit decides what an enquiry *triggers*, not whether it is recorded. Two cases are still
 refused, and the sender is told: the review list is full, or a field is too large.

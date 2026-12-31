@@ -58,7 +58,7 @@ expected = {
     "0336_slot_sync_replay.sql",
     "0337_capability_agent_timeout_bound_1560.sql",
     "0338_run_started_by.sql",
-    "0339_lead_held_enquiry.sql",
+    "0340_lead_held_enquiry.sql",
 }
 files = sorted(p.name for p in mig.glob("*.sql"))
 versions = [int(name[:4]) for name in files]
@@ -72,8 +72,8 @@ for old in ("0332_surface_action_nonce.sql", "0333_portfolio_recommendation_trut
             "0336_capability_agent_timeout_bound_1560.sql"):
     if old in files:
         problems.append(f"old-numbered migration still present: {old}")
-if files and max(versions) != 339:
-    problems.append(f"highest migration version is {max(versions)}, expected 339")
+if files and max(versions) != 340:
+    problems.append(f"highest migration version is {max(versions)}, expected 340")
 if len(files) != 334:
     problems.append(f"expected 334 migration files, found {len(files)}")
 migrate = (root / "crates/store/src/migrate.rs").read_text()
@@ -81,13 +81,13 @@ for version, name in (
     (332, "wbs dependency"), (333, "surface action nonce"),
     (334, "portfolio recommendation truth"), (335, "authoring promote provenance"),
     (336, "slot sync replay"), (337, "capability agent timeout bound 1560"),
-    (338, "run started by"), (339, "lead held enquiry"),
+    (338, "run started by"), (340, "lead held enquiry"),
 ):
     if not re.search(rf'\(\s*{version},\s*"{re.escape(name)}"', migrate):
         problems.append(f"migrate.rs lacks ({version}, {name!r})")
 readme = (root / "migrations/README.md").read_text()
-if "0339_lead_held_enquiry.sql" not in readme or "0340" not in readme:
-    problems.append("migrations/README.md does not name the tail and next free 0340")
+if "0340_lead_held_enquiry.sql" not in readme or "0341" not in readme:
+    problems.append("migrations/README.md does not name the tail and next free 0341")
 folded = [
     "apps/web/tests/surface_action_caps.rs",
     "crates/actions/src/service_endpoint/attribution.rs",
