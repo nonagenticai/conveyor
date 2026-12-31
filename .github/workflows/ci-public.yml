@@ -938,6 +938,11 @@ jobs:
       - name: project acceptance behaviour (verify-project.py, #3733)
         run: bash scripts/ci/tests/verify_project_behavioural_checks.sh
 
+      # #4601: gate-evidence.yml records a branch's named tests with this runner. A self-skipped,
+      # missing or miscounted test must stay red.
+      - name: named-test evidence runner (self-test)
+        run: python3 -I scripts/ci/wp_test_evidence.py --self-test
+
       # #1139: cargo-audit 0.22.2 flakes at the advisory-DB fetch, and a rerun passes. Retry the
       # binary three times so a transient fetch cannot red the required context; a genuine
       # advisory finding fails all three attempts and still fails the job.
@@ -1198,6 +1203,12 @@ jobs:
       - name: "lint: A4 acceptance dossier and re-baseline recorder"
         id: lint_a4_rebaseline
         run: bash scripts/ci/tests/programme_rebaseline_record.sh all
+      # Acceptance rules several tranche-0 packages share (#4590): the Large Solution exclusion and
+      # the one-login-one-database audit rule. Offline and seconds; in the policy job because a
+      # docs-only change to SPEC_V2 skips checks-fast and could reverse the exclusion unseen.
+      - name: "lint: shared acceptance rules (Large Solution exclusion, one login one database)"
+        id: lint_shared_acceptance
+        run: bash scripts/ci/tests/shared_acceptance_rules.sh all
       - name: "lint: workflow cancel guard"
         id: lint_cancel_guard
         run: bash scripts/ci/tests/workflow_cancel_guard.sh
@@ -1302,6 +1313,7 @@ jobs:
           --step lint_migration_ledger=${{ steps.lint_migration_ledger.outcome }}
           --step lint_gate_text=${{ steps.lint_gate_text.outcome }}
           --step lint_cancel_guard=${{ steps.lint_cancel_guard.outcome }}
+          --step lint_shared_acceptance=${{ steps.lint_shared_acceptance.outcome }}
           --step lint_a4_rebaseline=${{ steps.lint_a4_rebaseline.outcome }}
           --step lint_database_settings=${{ steps.lint_database_settings.outcome }}
           --step dco=${{ steps.dco.outcome }}

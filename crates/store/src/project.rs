@@ -733,6 +733,19 @@ pub fn derive_key(title: &str) -> String {
     }
 }
 
+/// Whether `key` has the shape [`derive_project_key_tx`] writes: uppercase letters, digits and
+/// dashes, at most the 32 characters [`derive_key`] keeps plus a `-100` collision suffix.
+///
+/// A caller that looks a project up by a key it was given uses this to refuse anything else
+/// before the key reaches the database (a NUL is not a Postgres text value).
+pub fn is_derived_key_shape(key: &str) -> bool {
+    !key.is_empty()
+        && key.len() <= 36
+        && key
+            .bytes()
+            .all(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit() || byte == b'-')
+}
+
 /// How many collision suffixes a derived key may try before the caller is refused.
 pub const MAX_KEY_ATTEMPTS: u32 = 100;
 

@@ -1221,3 +1221,116 @@ async fn capture_static_strips_stray_leading_mu_line() {
     };
     assert_eq!(clean.markdown, "# Hello\n\nworld");
 }
+
+// ── TOOLSCHEMA.4 (#2013) ────────────────────────────────────────────────────────────────────
+
+/// Invoke one action as the seeded admin and return its outcome.
+async fn invoke_research(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    action: &str,
+    input: Value,
+) -> Result<conveyor_actions::InvokeOutcome, conveyor_actions::ActionError> {
+    conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        conveyor_actions::InvokeRequest {
+            action: action.to_owned(),
+            input,
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: seeded.user_id,
+            actor_kind: "user".to_owned(),
+            role: conveyor_auth::Role::Admin,
+            policy: Default::default(),
+            authority: conveyor_actions::Authority::Role,
+            credential_alias: None,
+            request_id: Some(format!("rid-{action}")),
+            trace_id: Some(format!("trace-{action}")),
+            depth: 0,
+            app_key: "conveyor-test".to_owned(),
+            usage: None::<conveyor_actions::UsageContext>,
+        },
+    )
+    .await
+}
+
+/// @verify=TOOLSCHEMA.4 — every action on the researcher's surface, invoked through the registry,
+/// takes a valid input past the schema and refuses an unknown field, a missing member and a
+/// wrongly typed member as `action-invalid-input`. The tenant has no credential and no service, so
+/// a valid input ends in a typed absence and nothing leaves the box.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_researcher_action_accepts_a_valid_input_and_refuses_a_malformed_one() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-toolschema", "alice", "Alice").await;
+    // (action, a valid input, one required member)
+    let cases = [
+        (
+            "research.repo_snapshot",
+            json!({"repo": "o/r", "ref": "main", "paths": ["docs/blog/*"]}),
+            "ref",
+        ),
+        (
+            "research.repo_read",
+            json!({"repo": "o/r", "commit": SHA, "path": "docs/blog/sources.toml"}),
+            "commit",
+        ),
+        (
+            "research.media_search",
+            json!({"query": "andon", "limit": 5}),
+            "query",
+        ),
+        (
+            "research.media_transcript",
+            json!({"item_id": "m1"}),
+            "item_id",
+        ),
+        ("research.papers_search", json!({"query": "andon"}), "query"),
+        (
+            "research.web_capture",
+            json!({"url": "https://example.test/page"}),
+            "url",
+        ),
+        (
+            "research.artifact_lookup",
+            json!({"repo": "o/r", "kind": "pr", "reference": "7"}),
+            "kind",
+        ),
+    ];
+    assert_eq!(
+        cases.each_ref().map(|case| case.0),
+        conveyor_workflow::blog_research::RESEARCH_TOOLS,
+        "one case per action on the surface"
+    );
+
+    for (action, valid, member) in cases {
+        if let Err(error) = invoke_research(&pg, &seeded, action, valid.clone()).await {
+            assert_ne!(
+                error.code, "action-invalid-input",
+                "{action} refused a valid input: {:?}",
+                error.errors
+            );
+        }
+
+        let mut unknown = valid.clone();
+        unknown["not_a_field"] = json!(true);
+        let mut missing = valid.clone();
+        missing.as_object_mut().expect("an object").remove(member);
+        let mut mistyped = valid;
+        mistyped[member] = json!(7);
+        for (label, input) in [
+            ("an unknown field", unknown),
+            ("a missing member", missing),
+            ("a wrongly typed member", mistyped),
+        ] {
+            let error = invoke_research(&pg, &seeded, action, input)
+                .await
+                .err()
+                .unwrap_or_else(|| panic!("{action} accepted {label}"));
+            assert_eq!(error.status, 422, "{action}, {label}: {}", error.detail);
+            assert_eq!(error.code, "action-invalid-input", "{action}, {label}");
+        }
+    }
+}
