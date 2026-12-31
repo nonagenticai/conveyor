@@ -1840,7 +1840,7 @@ pub(crate) async fn judge_tx(
 ) -> Result<Verdict, sqlx::Error> {
     let output = step.output.clone().unwrap_or(Value::Null);
     let written = conveyor_workflow::trace::hash_value(&output);
-    if step.output_hash.as_deref() != Some(written.as_str()) {
+    if step.version != 1 || step.output_hash.as_deref() != Some(written.as_str()) {
         return Ok(Verdict::Altered);
     }
     let Ok(proof) = serde_json::from_value::<ScenarioAttestationOut>(output) else {

@@ -247,7 +247,7 @@ pub fn Approvals() -> impl IntoView {
                                         let items = row
                                             .evidence
                                             .iter()
-                                            .map(crate::evidence::approver_text)
+                                            .map(crate::approver_text::approver_text)
                                             .collect::<Vec<_>>()
                                             .join("; ");
                                         let maker = row.evidence.iter().find_map(|item| {
