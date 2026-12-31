@@ -56,7 +56,7 @@ async fn a_builder_published_document_does_not_close() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
     // Every required document is authored by the close requester: the set has no independent
@@ -268,7 +268,7 @@ async fn take_new_scope_baseline(
     let change: Uuid = sqlx::query_scalar(
         "INSERT INTO project_register_item
              (tenant_id, project_id, kind, title, status, baseline_ref, meta)
-         SELECT tenant_id, project_id, 'change', 'Widen the scope', 'open', id,
+         SELECT tenant_id, project_id, 'change', 'Widen the scope', 'approved', id,
                 '{\"impact\": {\"scope\": \"the scope widens\"}}'::jsonb
            FROM project_baseline
           WHERE tenant_id = $1 AND project_id = $2::uuid AND kind = 'scope'
@@ -336,7 +336,17 @@ async fn insert_approved_baseline(
     sqlx::query(
         "INSERT INTO project_baseline
              (tenant_id, project_id, kind, snapshot, taken_by, approved_by)
-         VALUES ($1, $2::uuid, $3, '{}'::jsonb, $4, $4)",
+         SELECT $1, $2::uuid, $3,
+                COALESCE(
+                    (SELECT snapshot FROM project_baseline
+                      WHERE tenant_id = $1 AND project_id = $2::uuid AND kind = $3
+                        AND approved_by IS NOT NULL
+                      ORDER BY taken_at DESC, id DESC LIMIT 1),
+                    '{\"frozen\": true, \"register\": [], \"wbs\": [
+                        {\"id\": \"00000000-0000-7000-8000-000000000001\", \"kind\": \"work_package\", \"title\": \"A work package\", \"status\": \"accepted\"},
+                        {\"id\": \"00000000-0000-7000-8000-000000000002\", \"kind\": \"deliverable\", \"title\": \"A deliverable\", \"status\": \"accepted\"}
+                     ]}'::jsonb),
+                $4, $4",
     )
     .bind(seeded.tenant_id)
     .bind(project)

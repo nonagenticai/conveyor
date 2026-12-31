@@ -24,7 +24,7 @@ async fn a_programme_project_closes_through_the_one_gate() {
     let project = programme_project(&pg, &running, &seeded).await;
 
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
     satisfy_mandatory_set(&pg, &running, &seeded, &project, None).await;
@@ -306,7 +306,7 @@ async fn close_refuses_a_missing_mandatory_artefact() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
     satisfy_mandatory_set(&pg, &running, &seeded, &project, Some("project-wbs")).await;
@@ -340,7 +340,7 @@ async fn close_refuses_an_open_p0_rework_card() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project_keyed(&pg, &running, &seeded, "S14").await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
     satisfy_mandatory_set(&pg, &running, &seeded, &project, None).await;
@@ -414,7 +414,7 @@ async fn an_unexpired_waiver_suppresses_an_open_p0_finding() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project_keyed(&pg, &running, &seeded, "S14").await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
     satisfy_mandatory_set(&pg, &running, &seeded, &project, None).await;
@@ -454,7 +454,7 @@ async fn a_standalone_project_with_a_closure_gate_is_held_to_its_mandatory_set()
     assert_eq!(status, 201, "{created}");
     let project = text(output(&created), "id");
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     approve_closure_gate(&pg, &seeded, &project).await;
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
@@ -479,7 +479,7 @@ async fn an_archived_project_is_not_held_to_the_mandatory_set() {
     let project = programme_project(&pg, &running, &seeded).await;
     set_programme_meta(&running, &project, json!({"measured_status": "archived"})).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
     let gate = close_request(&running, &project, &delegation).await;
@@ -499,7 +499,7 @@ async fn a_viability_fold_is_not_held_to_the_mandatory_set() {
     let project = programme_project(&pg, &running, &seeded).await;
     set_programme_meta(&running, &project, json!({"viability": "fold"})).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
     let gate = close_request(&running, &project, &delegation).await;
@@ -517,7 +517,7 @@ async fn close_refuses_without_a_closure_gate() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
 
@@ -538,7 +538,7 @@ async fn close_refuses_a_pending_closure() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
     close_request(&running, &project, &delegation).await;
@@ -572,7 +572,7 @@ async fn close_refuses_without_a_contract() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let gate = close_request(&running, &project, &delegation).await;
     approve(&running, &gate).await;
 
@@ -588,7 +588,7 @@ async fn close_refuses_an_unauthorised_tranche() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
     let gate = close_request(&running, &project, &delegation).await;
@@ -760,7 +760,7 @@ async fn reviews_record_refuses_the_contract_requester() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
 
     let (status, body) = running
@@ -791,7 +791,7 @@ async fn reviews_get_reads_the_review_with_its_delegation() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     let review_id = review(&running, &project, &contract, &delegation).await;
 
@@ -874,7 +874,7 @@ async fn close_request_refuses_open_item() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
     charter(&running, &project).await;
-    baseline(&running, &project).await;
+    baseline(&pg, &running, &seeded, &project).await;
     let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
     review(&running, &project, &contract, &delegation).await;
     satisfy_mandatory_set(&pg, &running, &seeded, &project, Some("closure-review")).await;

@@ -199,10 +199,114 @@ pub async fn charter(running: &super::Running, project: &str) {
     approve(running, &text(output(&body), "approval_id")).await;
 }
 
-/// The three baselines the closure completeness gate reads. The WBS node is created once, under
-/// the scope baseline; the schedule and cost baselines freeze the same project with no new nodes.
-pub async fn baseline(running: &super::Running, project: &str) {
-    baseline_kind(running, project, "scope", true).await;
+/// A card the fixture's work package links to, placed directly in the board's done lane so the
+/// open-card rule does not count it: a compliant project has finished its work package.
+pub async fn done_card(
+    pg: &super::Pg,
+    running: &super::Running,
+    seeded: &super::Seeded,
+    project: &str,
+    name: &str,
+) -> String {
+    let project_id: Uuid = project.parse().expect("the project uuid");
+    let (board, lane): (Uuid, Uuid) = sqlx::query_as(
+        "SELECT b.id, l.id
+           FROM board b
+           JOIN list l ON l.tenant_id = b.tenant_id AND l.board_id = b.id
+          WHERE b.tenant_id = $1 AND b.project_id = $2
+            AND l.kind NOT IN ('done', 'archive')
+          ORDER BY l.position, l.id
+          LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the project's board and a live lane");
+    let (status, created) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": board,
+                "list_id": lane,
+                "name": name,
+                "card_type_code": "feature",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let card = text(output(&created), "id");
+    let done: Uuid = sqlx::query_scalar(
+        "SELECT id FROM list
+          WHERE tenant_id = $1 AND board_id = $2 AND kind IN ('done', 'archive')
+          ORDER BY (kind = 'done') DESC, position, id
+          LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the board's done lane");
+    sqlx::query(
+        "UPDATE card SET list_id = $3, prev_list_id = list_id, list_changed_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&card).expect("the card uuid"))
+    .bind(done)
+    .execute(&pg.super_pool)
+    .await
+    .expect("move the card to the done lane");
+    card
+}
+
+/// The three baselines the closure completeness gate reads. H4 (anchor #4725): an approved
+/// baseline must freeze a plan holding at least one work package and one deliverable, so the
+/// scope baseline creates both nodes (the work package linked to a finished card) and the
+/// schedule and cost baselines freeze the same plan.
+pub async fn baseline(
+    pg: &super::Pg,
+    running: &super::Running,
+    seeded: &super::Seeded,
+    project: &str,
+) {
+    let card = done_card(
+        pg,
+        running,
+        seeded,
+        project,
+        "The work package is delivered",
+    )
+    .await;
+    baseline_kind_wbs(
+        running,
+        project,
+        "scope",
+        json!([
+            {
+                "kind": "work_package",
+                "title": "Deliver the work package",
+                "card_id": card,
+                "business_value": 1,
+                "time_criticality": 1,
+                "risk_reduction": 1,
+                "job_size": 1,
+            },
+            {
+                "kind": "deliverable",
+                "title": "Deliver the project",
+                "business_value": 1,
+                "time_criticality": 1,
+                "risk_reduction": 1,
+                "job_size": 1,
+            },
+        ]),
+    )
+    .await;
     baseline_kind(running, project, "schedule", false).await;
     baseline_kind(running, project, "cost", false).await;
 }
@@ -222,6 +326,15 @@ pub async fn baseline_kind(running: &super::Running, project: &str, kind: &str, 
     } else {
         json!([])
     };
+    baseline_kind_wbs(running, project, kind, wbs).await;
+}
+
+pub async fn baseline_kind_wbs(
+    running: &super::Running,
+    project: &str,
+    kind: &str,
+    wbs: Value,
+) {
     let (status, body) = running
         .invoke(
             "projects.baseline",
@@ -592,9 +705,9 @@ pub async fn change_register_item(pg: &super::Pg, seeded: &super::Seeded, projec
     .expect("the project's scope baseline");
     sqlx::query(
         "INSERT INTO project_register_item
-            (tenant_id, project_id, kind, code, title, body, baseline_ref, meta)
+            (tenant_id, project_id, kind, code, title, body, status, baseline_ref, meta)
          VALUES ($1, $2, 'change', 'CHG-1', 'An approved change', 'A change to the baseline.',
-                 $3, '{\"impact\": {\"scope\": \"the accepted scope widens\"}}'::jsonb)",
+                 'approved', $3, '{\"impact\": {\"scope\": \"the accepted scope widens\"}}'::jsonb)",
     )
     .bind(seeded.tenant_id)
     .bind(project_id)
@@ -638,7 +751,7 @@ pub async fn satisfy_closure_completeness(pg: &super::Pg, seeded: &super::Seeded
             SET status = 'accepted',
                 evidence = '[{\"kind\": \"document\", \"id\": \"acceptance\"}]'::jsonb,
                 version = version + 1, updated_at = now()
-          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'deliverable'",
+          WHERE tenant_id = $1 AND project_id = $2 AND kind IN ('work_package', 'deliverable')",
     )
     .bind(seeded.tenant_id)
     .bind(project_id)

@@ -845,6 +845,8 @@ mod release_layers;
 mod release_withdraw;
 #[path = "repository_scope.rs"]
 mod repository_scope;
+#[path = "required_outputs.rs"]
+mod required_outputs;
 #[path = "research_analysis_engines.rs"]
 mod research_analysis_engines;
 #[path = "research_compat.rs"]
