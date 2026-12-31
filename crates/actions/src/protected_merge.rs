@@ -975,19 +975,21 @@ mod tests {
                 }
             }
         }
-        /// The text of the function around `at`, up to `at`.
+        /// The text of the function or method around `at`, up to `at`.
         fn before(text: &str, at: usize) -> &str {
-            let start = [
-                "\nfn ",
-                "\nasync fn ",
-                "\npub fn ",
-                "\npub async fn ",
-                "\npub(crate) async fn ",
-            ]
-            .iter()
-            .filter_map(|start| text[..at].rfind(start))
-            .max()
-            .unwrap_or(0);
+            let mut starts = Vec::new();
+            for indent in ["", "    "] {
+                for visible in ["", "pub ", "pub(crate) ", "pub(super) "] {
+                    for kind in ["fn ", "async fn "] {
+                        starts.push(format!("\n{indent}{visible}{kind}"));
+                    }
+                }
+            }
+            let start = starts
+                .iter()
+                .filter_map(|start| text[..at].rfind(start.as_str()))
+                .max()
+                .unwrap_or(0);
             &text[start..at]
         }
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");

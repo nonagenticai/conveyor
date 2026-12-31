@@ -232,6 +232,9 @@ const SELECTORS: &[&str] = &[
 /// Argument names that carry the address of a request to be made.
 const ADDRESSES: &[&str] = &["endpoint", "path", "route", "uri", "url"];
 
+/// Argument names that carry the body of a request to be made.
+const BODIES: &[&str] = &["body", "data", "json", "payload"];
+
 /// Argument names that say the target is a pull request.
 const PULL_ARGUMENTS: &[&str] = &[
     "mergerequestiid",
@@ -460,6 +463,7 @@ const FILE_TEXTS: &[&str] = &[
     "oldstring",
     "oldtext",
     "patch",
+    "text",
 ];
 
 /// Argument names that carry the files of a write; the names in such an object can be file names.
@@ -630,6 +634,16 @@ fn route_at(
         }
         "repos" if words.len() > 3 => (Some(format!("{}/{}", words[1], words[2])), 3),
         // A numeric id does not say which repository it is.
+        "repositories"
+            if words.len() == 2
+                && words[1].bytes().all(|byte| byte.is_ascii_digit())
+                && body.get("default_branch").is_some() =>
+        {
+            return Some(unpinned(
+                format!("{} /{}", method.to_ascii_uppercase(), words.join("/")),
+                None,
+            ));
+        }
         "repositories" if words.len() > 2 => (None, 2),
         _ => return None,
     };
@@ -854,8 +868,16 @@ fn general_document(
     if methods.is_empty() {
         methods.push(None);
     }
+    let bodies = bodies(object);
     for (_, text) in ADDRESSES.iter().flat_map(|key| texts(object, key)) {
-        out.extend(methods.iter().find_map(|method| address(*method, text)));
+        for body in &bodies {
+            let found = methods
+                .iter()
+                .find_map(|method| address(*method, text, body));
+            if let Some(found) = found.filter(|found| !out.contains(found)) {
+                out.push(found);
+            }
+        }
     }
     let mut fields = Vec::new();
     for (name, choice) in SELECTORS.iter().flat_map(|key| texts(object, key)) {
@@ -872,6 +894,23 @@ fn general_document(
         let object = Value::Object(object.clone());
         out.extend(write(Host::Unknown, choice, &object, &fields));
     }
+}
+
+/// Every body of the request that `object` describes, as a document; `null` for one that is absent
+/// or cannot be read.
+fn bodies(object: &Map<String, Value>) -> Vec<Value> {
+    let mut out: Vec<Value> = BODIES
+        .iter()
+        .flat_map(|name| object.iter().filter(move |(key, _)| squashed(key) == *name))
+        .map(|(_, body)| match body {
+            Value::String(text) => json_document(text).unwrap_or_default(),
+            body => body.clone(),
+        })
+        .collect();
+    if out.is_empty() {
+        out.push(Value::Null);
+    }
+    out
 }
 
 /// The merges in the texts of `value`: a JSON document, a form or a GraphQL document that a member
@@ -899,7 +938,16 @@ fn in_texts(value: &Value, key: &str, prose: bool, carrier: &[String], out: &mut
                 })
             });
             let prose = !request && (prose || known || chosen);
-            let file = !request && has(&["path", "filepath", "filename", "file"]);
+            // GraphQL's own address is no file.
+            let graphql = object.iter().any(|(key, path)| {
+                squashed(key) == "path"
+                    && path.as_str().is_some_and(|path| {
+                        segments(&decoded(path))
+                            .last()
+                            .is_some_and(|last| last.eq_ignore_ascii_case("graphql"))
+                    })
+            });
+            let file = !request && !graphql && has(&["path", "filepath", "filename", "file"]);
             // The texts of a set of files are files, whatever each is called.
             if prose && FILE_SETS.contains(&key) {
                 let nested = object.values().filter(|child| !child.is_string());
@@ -980,14 +1028,14 @@ fn is_graphql(text: &str) -> bool {
 
 /// The merge an HTTP request described inside a document makes. The pin of such a request cannot be
 /// seen, and without a method only a route that merges and nothing else counts.
-fn address(method: Option<&str>, text: &str) -> Option<Found> {
+fn address(method: Option<&str>, text: &str, body: &Value) -> Option<Found> {
     if method.is_some_and(reads) {
         return None;
     }
     let base = Url::parse("https://address.invalid/").ok()?;
     let url = base.join(text.trim()).ok()?;
     let query: Vec<(String, String)> = url.query_pairs().into_owned().collect();
-    let mut found = route(method.unwrap_or("PUT"), url.path(), &query, &Value::Null)?;
+    let mut found = route(method.unwrap_or("PUT"), url.path(), &query, body)?;
     match found.kind {
         Kind::Branch { .. } if method.is_none() => return None,
         Kind::Branch { .. } => {}
@@ -998,7 +1046,7 @@ fn address(method: Option<&str>, text: &str) -> Option<Found> {
 
 /// The merging mutation a GraphQL document names.
 fn mutation(document: &str) -> Option<Found> {
-    if !document.contains('{') {
+    if !document.contains('{') || !is_graphql(document) {
         return None;
     }
     let words: Vec<&str> = document
@@ -1082,6 +1130,12 @@ fn has_any(words: &[String], of: &[&str]) -> bool {
 /// around it is about one.
 fn says_merge(name: &str, on_a_pull: bool) -> bool {
     let words = tokens(name);
+    // A later step is about the pull request that an earlier one names.
+    let on_a_pull = on_a_pull
+        || has_any(&words, PULLS)
+        || words
+            .windows(2)
+            .any(|pair| pair[0] == "merge" && pair[1].starts_with("request"));
     words
         .split(|word| matches!(word.as_str(), "and" | "or" | "then"))
         .any(|phrase| phrase_merges(phrase, on_a_pull))
@@ -1108,8 +1162,12 @@ fn phrase_merges(phrase: &[String], on_a_pull: bool) -> bool {
     else {
         return false;
     };
+    let object = words[verb + 1..]
+        .iter()
+        .take_while(|word| !PREPOSITIONS.contains(word))
+        .last();
     if words[..verb].iter().any(|word| NOT_A_MERGE.contains(word))
-        || words.last().is_some_and(|word| NOT_A_MERGE.contains(word))
+        || object.is_some_and(|word| NOT_A_MERGE.contains(word))
     {
         return false;
     }
@@ -1220,9 +1278,11 @@ fn in_doubt(tool: &str) -> bool {
         word.is_some_and(|word| READS.contains(&word.as_str()))
     };
     let files = has_any(&words, FILE_OBJECTS);
+    // `issue_write` and `actions_run_trigger` name their object first.
     let object = words
         .iter()
         .take_while(|word| !PREPOSITIONS.contains(&word.as_str()))
+        .filter(|word| !matches!(word.as_str(), "trigger" | "write"))
         .last();
     let another_thing = object.is_some_and(|word| OTHER_THINGS.contains(&word.as_str()));
     let a_pull = !files && has_any(&words, PULLS);
