@@ -198,8 +198,8 @@ const GATEWAY: &[(Gateway, &[&str])] = &[
     ),
 ];
 
-/// The GraphQL mutations that merge, queue, write commits to a branch or delete it. They name node ids, so
-/// none can be tied to a repository.
+/// The GraphQL mutations that merge, queue, write commits to a branch or delete it. Most
+/// name only node ids, so none is tied to a repository.
 const MUTATIONS: &[&str] = &[
     "createcommitonbranch",
     "deleteref",
@@ -231,6 +231,31 @@ const SELECTORS: &[&str] = &[
     "tool",
     "toolname",
 ];
+
+/// Argument names that carry a command line, and the arguments of a command.
+const COMMANDS: &[&str] = &["argv", "cmd", "command", "commandline", "script"];
+const COMMAND_ARGUMENTS: &[&str] = &["args", "arguments"];
+
+/// The options of GitHub's command `gh` that take a value.
+const GH_LONG: &[&str] = &[
+    "author-email",
+    "body",
+    "body-file",
+    "cache",
+    "field",
+    "header",
+    "hostname",
+    "input",
+    "jq",
+    "match-head-commit",
+    "method",
+    "preview",
+    "raw-field",
+    "repo",
+    "subject",
+    "template",
+];
+const GH_SHORT: &str = "AbFfHpqRtX";
 
 /// Argument names that carry the address of a request to be made.
 const ADDRESSES: &[&str] = &["endpoint", "path", "route", "uri", "url"];
@@ -890,17 +915,18 @@ fn general_document(
             }
         }
     }
+    for found in command_lines(object) {
+        if !out.contains(&found) {
+            out.push(found);
+        }
+    }
     let mut fields = Vec::new();
     for (name, choice) in SELECTORS.iter().flat_map(|key| texts(object, key)) {
         if op_is_classed && name == "op" {
             continue;
         }
-        // A command line is no name, unless it runs GitHub's own command.
-        let mut parts = choice.split_whitespace();
-        if squashed(name) == "command"
-            && parts.clone().nth(1).is_some()
-            && !parts.any(|part| part == "gh")
-        {
+        // A command line is no name.
+        if squashed(name) == "command" && choice.split_whitespace().nth(1).is_some() {
             continue;
         }
         if fields.is_empty() {
@@ -1147,6 +1173,192 @@ fn number(value: Option<&Value>) -> u64 {
     }
 }
 
+// ── command lines ─────────────────────────────────────────────────────────────────────────
+
+/// What the command lines in `object` do through GitHub's own command.
+fn command_lines(object: &Map<String, Value>) -> Vec<Found> {
+    let listed = |names: &[&str]| -> Vec<Vec<Vec<String>>> {
+        object
+            .iter()
+            .filter(|(key, _)| names.contains(&squashed(key).as_str()))
+            .filter_map(|(_, value)| match value {
+                Value::String(line) => Some(commands(line)),
+                Value::Array(words) => {
+                    let words = words.iter().map(|word| word.as_str().map(str::to_owned));
+                    Some(vec![words.collect::<Option<Vec<_>>>()?])
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    let arguments = listed(COMMAND_ARGUMENTS);
+    let mut lines = listed(COMMANDS);
+    // `command` can be the program alone, with its arguments beside it.
+    if lines.is_empty() {
+        lines.push(vec![Vec::new()]);
+    }
+    let mut out = Vec::new();
+    for mut line in lines {
+        if let Some(last) = line.last_mut() {
+            last.extend(arguments.iter().flatten().flatten().cloned());
+        }
+        line.iter().for_each(|words| run(words, &mut out));
+    }
+    out
+}
+
+/// The commands of a line that a shell reads, each as its words without their quotes.
+fn commands(line: &str) -> Vec<Vec<String>> {
+    let mut commands = vec![Vec::new()];
+    let mut word: Option<String> = None;
+    let mut quote = None;
+    let mut chars = line.chars();
+    while let Some(ch) = chars.next() {
+        let ends_command = matches!(ch, '\n' | ';' | '&' | '|' | '(' | ')' | '`');
+        if quote == Some(ch) {
+            quote = None;
+        } else if ch == '\\' && quote != Some('\'') {
+            if let Some(next) = chars.next().filter(|next| *next != '\n') {
+                word.get_or_insert_default().push(next);
+            }
+        } else if quote.is_some() {
+            word.get_or_insert_default().push(ch);
+        } else if matches!(ch, '\'' | '"') {
+            quote = Some(ch);
+            word.get_or_insert_default();
+        } else if ch == '#' && word.is_none() {
+            // A comment runs to the end of its line.
+            chars.by_ref().take_while(|ch| *ch != '\n').for_each(drop);
+            commands.push(Vec::new());
+        } else if ends_command || ch.is_whitespace() {
+            if let (Some(word), Some(words)) = (word.take(), commands.last_mut()) {
+                words.push(word);
+            }
+            if ends_command {
+                commands.push(Vec::new());
+            }
+        } else {
+            word.get_or_insert_default().push(ch);
+        }
+    }
+    if let (Some(word), Some(words)) = (word, commands.last_mut()) {
+        words.push(word);
+    }
+    // A quote in a text that is no command, such as a here-document, hides what follows it.
+    if (quote.is_some() || line.contains("<<")) && line.contains('\n') {
+        commands.extend(line.lines().flat_map(self::commands));
+    }
+    commands
+}
+
+/// What one command does through `gh`, itself or in a command line that it is given.
+fn run(words: &[String], out: &mut Vec<Found>) {
+    let mut found = Vec::new();
+    if words.first().is_some_and(|word| word == "pr") {
+        // The arguments of `gh`, for a tool that runs nothing else.
+        found.extend(github_command(words));
+    }
+    for (at, word) in words.iter().enumerate() {
+        if word == "gh" || word.ends_with("/gh") {
+            found.extend(github_command(&words[at + 1..]));
+        }
+        let given = at.checked_sub(1).is_some_and(|before| {
+            let option = &words[before];
+            words[0] == "eval"
+                || (option.starts_with('-') && !option.starts_with("--") && option.ends_with('c'))
+        });
+        let substituted = word.split_once("$(").or_else(|| word.split_once('`'));
+        let line = (given && word.contains(char::is_whitespace)).then_some(word.as_str());
+        for line in line.into_iter().chain(substituted.map(|(_, rest)| rest)) {
+            for words in commands(line) {
+                run(&words, &mut found);
+            }
+        }
+    }
+    for found in found {
+        if !out.contains(&found) {
+            out.push(found);
+        }
+    }
+}
+
+/// The merge or write that `gh` makes with these arguments.
+fn github_command(words: &[String]) -> Option<Found> {
+    let mut named = Vec::new();
+    let mut options = Vec::new();
+    let mut words = words.iter().map(String::as_str);
+    while let Some(word) = words.next() {
+        if let Some(long) = word.strip_prefix("--") {
+            if let Some(option) = long.split_once('=') {
+                options.push(option);
+            } else if GH_LONG.contains(&long) {
+                options.push((long, words.next().unwrap_or_default()));
+            }
+        } else if let Some(short) = word.strip_prefix('-') {
+            // `-sR a/b` and `-XPUT`: the first letter that takes a value takes the rest.
+            if let Some(at) = short.find(|letter: char| GH_SHORT.contains(letter)) {
+                let (letter, value) = short[at..].split_at(1);
+                let value = match value {
+                    "" => words.next().unwrap_or_default(),
+                    value => value.strip_prefix('=').unwrap_or(value),
+                };
+                options.push((letter, value));
+            }
+        } else {
+            named.push(word);
+        }
+    }
+    let given = |names: &[&str]| -> Vec<&str> {
+        let given = options.iter().filter(|(name, _)| names.contains(name));
+        given.map(|(_, value)| *value).collect()
+    };
+    match named.as_slice() {
+        ["pr", "merge", pull @ ..] => {
+            // An address decides, then the last `--repo`. Else it is the folder's, which is not
+            // seen here.
+            let repo = match pull.iter().find(|pull| pull.contains("://")) {
+                Some(address) => slug(address),
+                None => given(&["R", "repo"]).last().and_then(|repo| {
+                    let host = repo.split('/').count() == 3 && !repo.contains("://");
+                    let named = repo.split_once('/').filter(|_| host);
+                    slug(named.map_or(*repo, |(_, rest)| rest))
+                }),
+            };
+            Some(unpinned("gh pr merge".to_owned(), repo))
+        }
+        ["api", addresses @ ..] => {
+            let fields = given(&["f", "raw-field", "F", "field"]);
+            if let Some(found) = fields
+                .iter()
+                .filter_map(|field| field.split_once('='))
+                .find_map(|(_, value)| mutation(value))
+            {
+                return Some(found);
+            }
+            let from_a_file = !given(&["input"]).is_empty();
+            if from_a_file && addresses.iter().any(|text| text.ends_with("graphql")) {
+                return Some(unpinned("gh api graphql".to_owned(), None));
+            }
+            let method = given(&["X", "method"]).last().copied();
+            let sends = from_a_file || !fields.is_empty();
+            let method = method.unwrap_or(if sends { "POST" } else { "GET" });
+            let body: Map<String, Value> = fields
+                .iter()
+                .filter_map(|field| field.split_once('='))
+                .map(|(name, value)| (name.to_owned(), Value::from(value)))
+                .collect();
+            let body = Value::Object(body);
+            let mut found = addresses
+                .iter()
+                .find_map(|text| address(Some(method), text, &body))?;
+            // `{owner}/{repo}` stands for the folder's.
+            found.repo = found.repo.as_deref().and_then(slug);
+            Some(found)
+        }
+        _ => None,
+    }
+}
+
 // ── tools that say what they do ───────────────────────────────────────────────────────────
 
 /// `name` in lower case without separators.
@@ -1320,6 +1532,10 @@ fn phrase_writes(phrase: &[String]) -> Option<Writes> {
 /// The write that `name` says it makes with these arguments, when they are about a git repository.
 fn write(host: Host, name: &str, arguments: &Value, fields: &[(String, String)]) -> Option<Found> {
     let writes = says_write(name)?;
+    let words = tokens(name);
+    // A push sends commits. Unless it says that it pushes files, a path beside it is where the
+    // work is kept.
+    let pushes = words.iter().any(|word| word == "push") && !has_any(&words, &["file", "files"]);
     let named = named_texts(arguments);
     let has = |names: &[&str]| {
         fields
@@ -1341,12 +1557,15 @@ fn write(host: Host, name: &str, arguments: &Value, fields: &[(String, String)])
     let about_a_repository = match host {
         Host::GitHub => true,
         Host::Other => false,
-        Host::Unknown => names_repository || has(BRANCH_ARGUMENTS),
+        Host::Unknown => {
+            names_repository
+                || has(BRANCH_ARGUMENTS)
+                || (words.iter().any(|word| word == "git") && pushes)
+        }
     };
     if !about_a_repository {
         return None;
     }
-    let words = tokens(name);
     let ends_as = |verb: &str| words.last().is_some_and(|word| word == verb);
     // A commit in a workspace stays there until it is pushed.
     if ends_as("commit") && !names_repository && has(&["workspaceid"]) {
@@ -1355,7 +1574,7 @@ fn write(host: Host, name: &str, arguments: &Value, fields: &[(String, String)])
     // A push names the local branch too, where it says which remote one it writes. Its base is
     // where a new branch starts, not what it writes.
     let mut targets = named.clone();
-    if ends_as("push") {
+    if pushes {
         let remote = has(&["remotebranch", "remoteref"]);
         targets.retain(|(key, _)| {
             let local = matches!(key.as_str(), "branch" | "branchname" | "ref" | "refname");
@@ -1368,8 +1587,8 @@ fn write(host: Host, name: &str, arguments: &Value, fields: &[(String, String)])
         kind: Kind::Branch {
             branches: branches(&targets)?,
             paths: match writes {
-                Writes::Files => paths(&named),
-                Writes::Branch => None,
+                Writes::Files if !pushes => paths(&named),
+                Writes::Files | Writes::Branch => None,
             },
         },
     })
