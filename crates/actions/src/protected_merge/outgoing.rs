@@ -309,6 +309,9 @@ const ROUTES: &[&str] = &[
 /// Argument names that carry the address of a request to be made.
 const ADDRESSES: &[&str] = &["endpoint", "path", "route", "uri", "url"];
 
+/// The methods that can stand before an address.
+const METHODS: &[&str] = &["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"];
+
 /// Argument names that carry the body of a request to be made.
 const BODIES: &[&str] = &["body", "data", "json", "payload"];
 
@@ -967,16 +970,38 @@ fn general_document(
             return;
         }
     }
-    let mut methods: Vec<Option<&str>> = ["method", "httpmethod"]
-        .iter()
-        .flat_map(|key| texts(object, key))
-        .map(|(_, method)| Some(method))
-        .collect();
+    fn methods_of(object: &Map<String, Value>) -> Vec<Option<&str>> {
+        ["method", "httpmethod"]
+            .iter()
+            .flat_map(|key| texts(object, key))
+            .map(|(_, method)| Some(method))
+            .collect()
+    }
+    let mut methods = methods_of(object);
+    let mut bodies = bodies(object);
+    // The options of a request can stand in a member of their own.
+    if methods.is_empty() {
+        for options in object.values().filter_map(Value::as_object) {
+            let named = methods_of(options);
+            if !named.is_empty() {
+                methods.extend(named);
+                bodies.extend(self::bodies(options));
+            }
+        }
+        // An absent body beside one that is given says nothing.
+        if bodies.iter().any(|body| !body.is_null()) {
+            bodies.retain(|body| !body.is_null());
+        }
+    }
     if methods.is_empty() {
         methods.push(None);
     }
-    let bodies = bodies(object);
     for (_, text) in ADDRESSES.iter().flat_map(|key| texts(object, key)) {
+        // `PATCH /repos/...` says its method itself.
+        let (methods, text) = match text.trim().split_once(' ') {
+            Some((method, rest)) if METHODS.contains(&method) => (vec![Some(method)], rest),
+            _ => (methods.clone(), text),
+        };
         for body in &bodies {
             let found = methods
                 .iter()
@@ -1387,8 +1412,15 @@ fn command_lines(object: &Map<String, Value>) -> Vec<Found> {
             .filter_map(|(key, value)| match value {
                 Value::String(line) => Some(commands(line)),
                 Value::Array(words) => {
-                    let words = words.iter().map(|word| word.as_str().map(str::to_owned));
-                    let words = words.collect::<Option<Vec<_>>>()?;
+                    let words: Vec<String> = words
+                        .iter()
+                        .map(|word| match word {
+                            Value::String(word) => word.clone(),
+                            Value::Number(number) => number.to_string(),
+                            // Whatever it is, it is not a name that can be read here.
+                            _ => "$".to_owned(),
+                        })
+                        .collect();
                     // A list holds the words of one command, or several command lines.
                     let lines = squashed(key) == "commands"
                         || words
@@ -1664,7 +1696,7 @@ fn run(words: &[String], out: &mut Vec<Found>) {
 }
 
 /// What a command names, and its options that have a value. `long` and `short` are the options that
-/// take one.
+/// take one. The `-G` and `--get` of `curl` are listed too, without a value.
 fn options<'a>(
     words: &'a [String],
     long: &[&str],
@@ -1679,10 +1711,16 @@ fn options<'a>(
                 options.push(option);
             } else if long.contains(&name) {
                 options.push((name, words.next().unwrap_or_default()));
+            } else if name == "get" {
+                options.push((name, ""));
             }
         } else if let Some(letters) = word.strip_prefix('-') {
             // `-sR a/b` and `-XPUT`: the first letter that takes a value takes the rest.
-            if let Some(at) = letters.find(|letter: char| short.contains(letter)) {
+            let at = letters.find(|letter: char| short.contains(letter));
+            if letters[..at.unwrap_or(letters.len())].contains('G') {
+                options.push(("G", ""));
+            }
+            if let Some(at) = at {
                 let (letter, value) = letters[at..].split_at(1);
                 let value = match value {
                     "" => words.next().unwrap_or_default(),
@@ -1703,9 +1741,9 @@ fn unseen(part: &str) -> bool {
 }
 
 /// Whether a branch or file is one that a command line does not show: `gh` also fills in `:branch`,
-/// and reads `@name` from a file.
+/// and reads `@name` from a file, and `[1-3]` is a range of `curl`.
 fn is_unseen_name(name: &str) -> bool {
-    unseen(name) || name.contains(':') || name.starts_with('@')
+    unseen(name) || name.contains([':', '[']) || name.starts_with('@')
 }
 
 /// `found` without the branches and files that the command line does not show.
@@ -1754,13 +1792,13 @@ fn with_names(text: &str) -> String {
     }
 }
 
-/// The merge or write that a request from a command line makes at one of `addresses`. `hidden` is
-/// whether its body is not shown.
-fn requested(method: &str, addresses: &[&str], body: &Value, hidden: bool) -> Option<Found> {
+/// The merges and writes that a command line's request makes, one at each of `addresses`. `hidden`
+/// is whether its body is not shown.
+fn requested(method: &str, addresses: &[&str], body: &Value, hidden: bool) -> Vec<Found> {
     addresses
         .iter()
         .filter(|text| !Url::parse(text).is_ok_and(|url| Host::is_other(&url)))
-        .find_map(|text| {
+        .filter_map(|text| {
             let text = with_names(text);
             let found =
                 address(Some(method), &text, body).or_else(|| unseen_route(method, &text, hidden));
@@ -1769,6 +1807,7 @@ fn requested(method: &str, addresses: &[&str], body: &Value, hidden: bool) -> Op
             found.repo = found.repo.as_deref().and_then(slug);
             Some(shown(found))
         })
+        .collect()
 }
 
 /// A write at an address whose route, or whose change of a repository, is not shown.
@@ -1827,7 +1866,7 @@ fn transfer(words: &[String], curl: bool) -> Vec<Found> {
         "post-data",
         "post-file",
     ]);
-    let by_get = words.iter().any(|word| word == "-G" || word == "--get");
+    let by_get = curl && !given(&["G", "get"]).is_empty();
     // With `wget` that letter is a time limit.
     let uploads = curl && !given(&["T", "upload-file"]).is_empty();
     let method = match given(&["X", "method", "request"]).last().copied() {
@@ -1849,24 +1888,24 @@ fn transfer(words: &[String], curl: bool) -> Vec<Found> {
         || !given(&["body-file", "post-file"]).is_empty()
         || data.iter().any(|text| text.starts_with('@'));
     let hidden = from_a_file || data.iter().any(|text| text.starts_with('$'));
-    let found = requested(method, &addresses, &body, hidden);
-    let mut out: Vec<Found> = found.into_iter().collect();
+    let mut out = requested(method, &addresses, &body, hidden);
     if addresses.iter().any(|text| is_graphql_address(text)) {
-        inside(&body, "", false, &[], &mut out);
-        out = out.into_iter().map(shown).collect();
+        let mut asked = Vec::new();
+        inside(&body, "", false, &[], &mut asked);
         let unseen = match body.get("query").and_then(Value::as_str) {
             Some(document) => is_unseen_document(document),
             None => from_a_file || unseen(&text),
         };
-        if out.is_empty() && unseen {
-            out.push(unpinned("curl graphql".to_owned(), None));
+        if asked.is_empty() && unseen {
+            asked.push(unpinned("curl graphql".to_owned(), None));
         }
+        out.extend(asked.into_iter().map(shown));
     }
     out
 }
 
-/// The merge or write that `gh` makes with these arguments.
-fn github_command(words: &[String]) -> Option<Found> {
+/// The merges and writes that `gh` makes with these arguments.
+fn github_command(words: &[String]) -> Vec<Found> {
     let (named, options) = options(words, GH_LONG, GH_SHORT);
     let given = |names: &[&str]| -> Vec<&str> {
         let given = options.iter().filter(|(name, _)| names.contains(name));
@@ -1883,7 +1922,7 @@ fn github_command(words: &[String]) -> Option<Found> {
                 [name] => repository(name),
                 _ => None,
             };
-            Some(unpinned("gh repo edit".to_owned(), repo))
+            vec![unpinned("gh repo edit".to_owned(), repo)]
         }
         // Without a name it is the local copy that is brought up to date.
         ["repo", "sync", rest @ ..] if !rest.is_empty() => {
@@ -1891,7 +1930,7 @@ fn github_command(words: &[String]) -> Option<Found> {
                 [name] => repository(name),
                 _ => None,
             };
-            Some(unpinned("gh repo sync".to_owned(), repo))
+            vec![unpinned("gh repo sync".to_owned(), repo)]
         }
         ["pr", "merge", pull @ ..] => {
             // An address decides, then the last `--repo`. Else it is the folder's, which is not
@@ -1902,7 +1941,7 @@ fn github_command(words: &[String]) -> Option<Found> {
                     .last()
                     .and_then(|name| repository(name)),
             };
-            Some(unpinned("gh pr merge".to_owned(), repo))
+            vec![unpinned("gh pr merge".to_owned(), repo)]
         }
         ["api", addresses @ ..] => {
             let fields = given(&["f", "raw-field", "F", "field"]);
@@ -1913,28 +1952,28 @@ fn github_command(words: &[String]) -> Option<Found> {
                 .map(|(name, value)| (name.to_owned(), Value::from(value)))
                 .collect();
             let body = Value::Object(body);
-            for text in fields
+            let asked: Vec<Found> = fields
                 .iter()
                 .filter_map(|field| Some(field.split_once('=')?.1))
-            {
-                if let Some(found) = commit_on_branch(text, Some(&body)) {
-                    return Some(shown(found));
-                }
-                if let Some(found) = mutation(text) {
-                    return Some(found);
-                }
+                .filter_map(|text| {
+                    let commit = commit_on_branch(text, Some(&body)).map(shown);
+                    commit.or_else(|| mutation(text))
+                })
+                .collect();
+            if !asked.is_empty() {
+                return asked;
             }
             let document = body.get("query").and_then(Value::as_str);
             let unseen = from_a_file || document.is_some_and(is_unseen_document);
             if unseen && addresses.iter().any(|text| is_graphql_address(text)) {
-                return Some(unpinned("gh api graphql".to_owned(), None));
+                return vec![unpinned("gh api graphql".to_owned(), None)];
             }
             let method = given(&["X", "method"]).last().copied();
             let sends = from_a_file || !fields.is_empty();
             let method = method.unwrap_or(if sends { "POST" } else { "GET" });
             requested(method, addresses, &body, from_a_file)
         }
-        _ => None,
+        _ => Vec::new(),
     }
 }
 
