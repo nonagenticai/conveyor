@@ -173,7 +173,7 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
     };
     let backed_off = derive_policy(tenant(), TrafficClass::ToolFreeShort, &backoff_evidence);
     assert_eq!(backed_off.version, loaded.version + 1);
-    assert_eq!(backed_off.mode, PolicyMode::Off);
+    assert_eq!(backed_off.mode, PolicyMode::Shadow);
     assert!(!backed_off.enabled);
     assert!(backed_off.evidence["backoff"].as_bool().unwrap());
     assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
@@ -184,7 +184,7 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
     assert_eq!(backed_off.evidence["outcome"], "quality_floor_breach");
     assert_eq!(backed_off.evidence["absolute_floor_breach"], json!(true));
     assert_eq!(backed_off.evidence["relative_control_breach"], json!(true));
-    assert_eq!(backed_off.evidence["breached_by"], "absolute_and_relative");
+    assert_eq!(backed_off.evidence["breached_by"], "relative_control");
     store_policy(&db.pool, &backed_off)
         .await
         .expect("store backoff");
@@ -197,7 +197,7 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
         .await
         .expect("load")
         .expect("exists");
-    assert_eq!(latest.mode, PolicyMode::Off);
+    assert_eq!(latest.mode, PolicyMode::Shadow);
     assert!(!latest.enabled);
 }
 
@@ -674,6 +674,9 @@ fn parse_config(pairs: &[(&str, &str)]) -> Result<Config, ConfigError> {
 /// @verify=LAYAGR-1.1
 #[test]
 fn quality_floor_evaluates_absolute_floor_without_control_samples() {
+    // #4621 P4: the small model is judged against the normal route on the same kind of
+    // request, not against a fixed floor, so scoring below the old absolute floor with no
+    // control arm is not a breach and backs off nothing.
     let floor = 0.8;
     let passing = QualitySummary {
         candidate_samples: 20,
@@ -681,27 +684,25 @@ fn quality_floor_evaluates_absolute_floor_without_control_samples() {
         candidate_avg: Some(0.82),
         control_avg: None,
     };
-    assert_eq!(passing.outcome(floor), "floor_ok");
-    assert_eq!(passing.outcome(0.82), "floor_ok");
-    let failing = QualitySummary {
+    assert_eq!(passing.outcome(floor), "insufficient_control_samples");
+    assert_eq!(passing.outcome(0.82), "insufficient_control_samples");
+    let below_floor = QualitySummary {
         candidate_samples: 20,
         control_samples: 0,
         candidate_avg: Some(0.79),
         control_avg: None,
     };
-    assert_eq!(failing.outcome(floor), "quality_floor_breach");
+    assert_eq!(below_floor.outcome(floor), "insufficient_control_samples");
     assert_eq!(
-        failing.evidence_json(floor)["absolute_floor_breach"],
-        json!(true)
+        below_floor.evidence_json(floor)["absolute_floor_breach"],
+        json!(true),
+        "the absolute floor is still reported, but never breaches on its own"
     );
     assert_eq!(
-        failing.evidence_json(floor)["relative_control_evaluated"],
+        below_floor.evidence_json(floor)["relative_control_evaluated"],
         json!(false)
     );
-    assert_eq!(
-        failing.evidence_json(floor)["breached_by"],
-        "absolute_floor"
-    );
+    assert_eq!(below_floor.evidence_json(floor)["breached_by"], json!(null));
     let insufficient = QualitySummary {
         candidate_samples: 19,
         control_samples: 0,
@@ -713,7 +714,7 @@ fn quality_floor_evaluates_absolute_floor_without_control_samples() {
         "insufficient_candidate_samples"
     );
 
-    // The absolute floor still backs off a policy when no control arm exists.
+    // Without a control arm the absolute floor does not back off a policy.
     let previous = enabled_policy();
     let derived = derive_policy(
         tenant(),
@@ -725,15 +726,15 @@ fn quality_floor_evaluates_absolute_floor_without_control_samples() {
             quality_floor: 0.8,
             max_routed_share_percent: previous.max_routed_share_percent,
             min_net_saving_ms: previous.min_net_saving_ms,
-            quality: Some(failing),
+            quality: Some(below_floor),
         },
     );
-    assert_eq!(derived.mode, PolicyMode::Off);
-    assert!(!derived.enabled);
-    assert_eq!(derived.evidence["reason"], "quality_floor_breach");
-    assert_eq!(derived.evidence["breached_by"], "absolute_floor");
-    assert_eq!(derived.evidence["quality_floor"], 0.8);
-    assert_eq!(derived.evidence["epsilon"], 0.05);
+    assert_eq!(
+        derived, previous,
+        "without a control arm the policy stays enabled exactly as stored"
+    );
+    assert_eq!(derived.mode, PolicyMode::Enforce);
+    assert!(derived.enabled);
 }
 
 /// @verify=LAYAGR-1.2
@@ -781,7 +782,7 @@ fn quality_floor_evaluates_relative_control_delta_with_evidence() {
             quality: Some(relative_breach),
         },
     );
-    assert_eq!(derived.mode, PolicyMode::Off);
+    assert_eq!(derived.mode, PolicyMode::Shadow);
     assert!(!derived.enabled);
     assert_eq!(derived.evidence["reason"], "quality_floor_breach");
     assert_eq!(derived.evidence["breached_by"], "relative_control");

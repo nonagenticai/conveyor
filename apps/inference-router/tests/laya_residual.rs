@@ -27,7 +27,8 @@ use conveyor_inference_router::catalog::Catalog;
 use conveyor_inference_router::config::{Config, LicenceToken};
 use conveyor_inference_router::contract::schemas::ChatCompletionRequest;
 use conveyor_inference_router::laya::{
-    LayaClient, LayaError, PROMPT_VERSION, RUBRIC_VERSION, TrafficClass, request_sha,
+    GateRequestFields, LayaClient, LayaError, PROMPT_VERSION, RUBRIC_VERSION, TrafficClass,
+    request_sha,
 };
 use conveyor_inference_router::laya_policy::{
     EvidenceSample, LayaPolicy, LayaPolicyCache, PolicyActor, PolicyEvidence, PolicyMode,
@@ -81,7 +82,20 @@ fn enforce_policy(tenant_id: Uuid, class: TrafficClass, version: i64) -> LayaPol
 
 // ── stubs ─────────────────────────────────────────────────────────────────────────────────────
 
-/// A Laya stub that waits `delay_ms` before answering with a small-safe binary answer.
+/// A small gate request field for direct `classify_within_for` calls.
+fn gate_fields(text: &str) -> GateRequestFields {
+    GateRequestFields {
+        request: text.to_owned(),
+        assistant_role: String::new(),
+        chars: text.chars().count(),
+        tokens: text.chars().count().div_ceil(4),
+        dropped_tokens: 0,
+        truncated: false,
+    }
+}
+
+/// A Laya stub that waits `delay_ms` before answering with easy/answer gate scores (and the
+/// legacy binary scores for shadow observation).
 async fn start_laya_delay(delay_ms: u64) -> (SocketAddr, Arc<AtomicUsize>) {
     #[derive(Clone)]
     struct StubState {
@@ -106,6 +120,18 @@ async fn start_laya_delay(delay_ms: u64) -> (SocketAddr, Arc<AtomicUsize>) {
                     "type": "choice",
                     "choice": "no_external_or_tools",
                     "probabilities": {"no_external_or_tools": 0.9, "needs_external_or_tools": 0.1},
+                    "confidence": 0.8
+                },
+                "difficulty": {
+                    "type": "choice",
+                    "choice": "easy",
+                    "probabilities": {"easy": 0.9, "hard": 0.1, "unclear": 0.0},
+                    "confidence": 0.8
+                },
+                "work_kind": {
+                    "type": "choice",
+                    "choice": "answer",
+                    "probabilities": {"answer": 0.9, "reasoning": 0.1, "external": 0.0},
                     "confidence": 0.8
                 }
             },
@@ -421,22 +447,14 @@ async fn permit_wait_timeout_returns_saturated_without_breaker_failure() {
     let holder_client = Arc::clone(&client);
     let holder = tokio::spawn(async move {
         holder_client
-            .classify_within_for(
-                TrafficClass::ToolFreeShort,
-                "diagnose this",
-                Duration::from_millis(1500),
-            )
+            .classify_within_for(&gate_fields("diagnose this"), Duration::from_millis(1500))
             .await
     });
     wait_hits(&hits, 1).await;
 
     // The waiter exhausts its tiny budget in the permit wait: Saturated, no breaker failure.
     let waiter = client
-        .classify_within_for(
-            TrafficClass::ToolFreeShort,
-            "diagnose that",
-            Duration::from_millis(50),
-        )
+        .classify_within_for(&gate_fields("diagnose that"), Duration::from_millis(50))
         .await;
     assert!(
         matches!(waiter, Err(LayaError::Saturated)),
@@ -460,11 +478,7 @@ async fn permit_wait_timeout_returns_saturated_without_breaker_failure() {
 
     // A zero budget after the permit is free is also Saturated and never touches the breaker.
     let expired = client
-        .classify_within_for(
-            TrafficClass::ToolFreeShort,
-            "expired budget",
-            Duration::ZERO,
-        )
+        .classify_within_for(&gate_fields("expired budget"), Duration::ZERO)
         .await;
     assert!(
         matches!(expired, Err(LayaError::Saturated)),
@@ -475,16 +489,12 @@ async fn permit_wait_timeout_returns_saturated_without_breaker_failure() {
     // The breaker is still closed, so the next call dials Laya and succeeds.
     let next = tokio::time::timeout(
         Duration::from_secs(3),
-        client.classify_within_for(
-            TrafficClass::ToolFreeShort,
-            "next call",
-            Duration::from_millis(1500),
-        ),
+        client.classify_within_for(&gate_fields("next call"), Duration::from_millis(1500)),
     )
     .await
     .expect("the next call finishes")
     .expect("the next call dials Laya once the breaker is closed");
-    assert_eq!(next.0.small_safe.choice, "small");
+    assert_eq!(next.0.difficulty.choice, "easy");
     assert!(!client.breaker_open());
     assert_eq!(
         hits.load(Ordering::SeqCst),
@@ -510,11 +520,7 @@ async fn dial_timeout_after_permit_records_breaker_failure() {
     .with_breaker(2, Duration::from_secs(60));
 
     let first = client
-        .classify_within_for(
-            TrafficClass::ToolFreeShort,
-            "slow dial one",
-            Duration::from_millis(100),
-        )
+        .classify_within_for(&gate_fields("slow dial one"), Duration::from_millis(100))
         .await;
     assert!(
         matches!(first, Err(LayaError::Timeout)),
@@ -528,11 +534,7 @@ async fn dial_timeout_after_permit_records_breaker_failure() {
     );
 
     let second = client
-        .classify_within_for(
-            TrafficClass::ToolFreeShort,
-            "slow dial two",
-            Duration::from_millis(100),
-        )
+        .classify_within_for(&gate_fields("slow dial two"), Duration::from_millis(100))
         .await;
     assert!(
         matches!(second, Err(LayaError::Timeout)),
@@ -546,11 +548,7 @@ async fn dial_timeout_after_permit_records_breaker_failure() {
     );
 
     let third = client
-        .classify_within_for(
-            TrafficClass::ToolFreeShort,
-            "open breaker",
-            Duration::from_millis(100),
-        )
+        .classify_within_for(&gate_fields("open breaker"), Duration::from_millis(100))
         .await;
     assert!(
         matches!(third, Err(LayaError::BreakerOpen)),
@@ -822,7 +820,7 @@ async fn derive_policy_still_backs_off_on_agreeing_low_quality_samples() {
         }),
     };
     let derived = derive_policy(tenant(), TrafficClass::ToolBearing, &evidence);
-    assert_eq!(derived.mode, PolicyMode::Off);
+    assert_eq!(derived.mode, PolicyMode::Shadow);
     assert!(!derived.enabled);
     assert_eq!(derived.version, previous.version + 1);
     assert_eq!(derived.evidence["backoff"], json!(true));
@@ -939,7 +937,7 @@ async fn default_policy_updater_backs_off_on_quality_floor_breach() {
         .expect("load default policy")
         .expect("default policy exists");
     assert_eq!(backed_off.version, 2);
-    assert_eq!(backed_off.mode, PolicyMode::Off);
+    assert_eq!(backed_off.mode, PolicyMode::Shadow);
     assert!(!backed_off.enabled);
     assert_eq!(backed_off.evidence["backoff"], json!(true));
     assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
@@ -951,7 +949,7 @@ async fn default_policy_updater_backs_off_on_quality_floor_breach() {
     assert_eq!(backed_off.evidence["quality_floor"], 0.8);
     assert_eq!(backed_off.evidence["epsilon"], 0.05);
     assert_eq!(backed_off.evidence["outcome"], "quality_floor_breach");
-    assert_eq!(backed_off.evidence["breached_by"], "absolute_and_relative");
+    assert_eq!(backed_off.evidence["breached_by"], "relative_control");
 
     let history = load_default_policy_history(&db.pool, class)
         .await
@@ -962,7 +960,7 @@ async fn default_policy_updater_backs_off_on_quality_floor_breach() {
         "admin seed plus updater backoff are audited"
     );
     assert_eq!(history[0]["version"], 2);
-    assert_eq!(history[0]["mode"], "off");
+    assert_eq!(history[0]["mode"], "shadow");
     assert_eq!(history[0]["enabled"], json!(false));
     assert_eq!(history[0]["actor_kind"], "policy_updater");
     assert!(history[0]["actor_ref_hash"].is_null());

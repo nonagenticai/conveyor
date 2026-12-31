@@ -32,8 +32,16 @@ mod internal_reads;
 mod laya_abstain;
 #[path = "laya_admin.rs"]
 mod laya_admin;
+#[path = "laya_decisions.rs"]
+mod laya_decisions;
 #[path = "laya_policy.rs"]
 mod laya_policy;
+#[path = "laya_prefilter.rs"]
+mod laya_prefilter;
+#[path = "laya_quality_control.rs"]
+mod laya_quality_control;
+#[path = "laya_questions.rs"]
+mod laya_questions;
 #[path = "laya_residual.rs"]
 mod laya_residual;
 #[path = "laya_rubric.rs"]

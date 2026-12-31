@@ -123,6 +123,18 @@ async fn start_laya(delay_ms: u64) -> LayaStub {
                     "choice": "no_external_or_tools",
                     "probabilities": {"no_external_or_tools": 0.9, "needs_external_or_tools": 0.1},
                     "confidence": 0.8
+                },
+                "difficulty": {
+                    "type": "choice",
+                    "choice": "easy",
+                    "probabilities": {"easy": 0.9, "hard": 0.1, "unclear": 0.0},
+                    "confidence": 0.8
+                },
+                "work_kind": {
+                    "type": "choice",
+                    "choice": "answer",
+                    "probabilities": {"answer": 0.9, "reasoning": 0.1, "external": 0.0},
+                    "confidence": 0.8
                 }
             },
             "usage": {"input_tokens": 12, "output_tokens": 0}
@@ -602,7 +614,7 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
     assert_eq!(still.version, seeded.version);
     assert_eq!(history_rows(&db.pool, tenant(), "tool_free_short").await, 1);
 
-    // (d) Low judged quality under an enabled enforce policy backs off to Off/disabled, bumps
+    // (d) Low judged quality under an enabled enforce policy backs off to Shadow/disabled, bumps
     // the version, records the backoff evidence and counts the quality-floor breach.
     let enforced_b = enforce_policy(tenant_b(), TrafficClass::ToolBearing, 1);
     store_policy(&db.pool, &enforced_b)
@@ -654,7 +666,7 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
         .expect("load backed-off policy")
         .expect("backed-off policy exists");
     assert_eq!(backed_off.version, enforced_b.version + 1);
-    assert_eq!(backed_off.mode, PolicyMode::Off);
+    assert_eq!(backed_off.mode, PolicyMode::Shadow);
     assert!(!backed_off.enabled);
     assert_eq!(backed_off.evidence["backoff"], json!(true));
     assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
