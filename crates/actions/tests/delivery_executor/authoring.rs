@@ -2306,6 +2306,31 @@ async fn an_undo_is_a_new_commit_with_the_accepted_files() {
     }
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_lost_answer_of_an_undo_does_not_undo_twice() {
+    let _serial = SERIAL.lock().await;
+    let _router = support::ROUTER_ENV.lock().await;
+    let a = author().await;
+    a.script([write("src/two.rs", "two\n"), done()]);
+    let first = a.start().await;
+    a.reaches_review(first).await;
+    a.reject(first, "Not this way.").await;
+
+    a.stub.world().lose_push_answer = true;
+    let undo = a.start_undo(first).await;
+    let failure = a.h.execute(undo).await.expect_err("the answer was lost");
+    assert!(failure.retryable, "{}", failure.detail);
+    assert_eq!(a.pushed().len(), 2, "the undo did land");
+
+    a.h.execute(undo).await.expect("run.execute");
+    let message = a.h.run_message(undo).await;
+    assert_eq!(a.h.run_row(undo).await.0, "succeeded", "{message:?}");
+    let pushed = a.pushed();
+    assert_eq!(pushed.len(), 2, "the retry adopts it");
+    assert_eq!(pushed[1].files.as_ref(), Some(&files_at_base()));
+    a.closed_workspaces();
+}
+
 /// @verify=AUTHOR.30
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_undo_is_never_proof_of_what_it_removed() {

@@ -101,6 +101,8 @@ struct GithubState {
     merged: bool,
     /// While set, the pull list still shows a merged pull request as open.
     merge_unlisted: bool,
+    /// Open the next pull request, or do the next merge, and drop the connection without an answer.
+    lose_answer: bool,
     /// The check runs by commit sha.
     checks: BTreeMap<String, Vec<Value>>,
 }
@@ -225,6 +227,11 @@ async fn job_status(
     axum::Json(doc)
 }
 
+/// End the request without an answer: the server closes the connection of a handler that panics.
+fn drop_connection() -> ! {
+    panic!("the stub drops the connection")
+}
+
 async fn github(
     axum::extract::State(state): axum::extract::State<Arc<StubState>>,
     axum::Json(body): axum::Json<Value>,
@@ -251,7 +258,16 @@ async fn github(
                     })),
                 );
             }
-            state.github.lock().expect("github").opened = Some(body.clone());
+            let lost = {
+                let mut github = state.github.lock().expect("github");
+                github.opened = Some(body.clone());
+                std::mem::take(&mut github.lose_answer)
+            };
+            if lost {
+                // GitHub has one open pull request per branch.
+                *state.pulls_create_conflict.lock().expect("pull conflict") = true;
+                drop_connection();
+            }
             (
                 axum::http::StatusCode::OK,
                 axum::Json(json!({
@@ -265,7 +281,27 @@ async fn github(
             )
         }
         "pulls_merge" => {
-            state.github.lock().expect("github").merged = true;
+            let (again, lost) = {
+                let mut github = state.github.lock().expect("github");
+                let again = std::mem::replace(&mut github.merged, true);
+                (again, std::mem::take(&mut github.lose_answer))
+            };
+            if again {
+                return (
+                    axum::http::StatusCode::METHOD_NOT_ALLOWED,
+                    axum::Json(json!({
+                        "error": {
+                            "code": "github_api_error",
+                            "message": "GitHub answered 405 Method Not Allowed: {\"message\": \
+                                        \"Pull Request is not mergeable\"}",
+                            "retryable": false,
+                        }
+                    })),
+                );
+            }
+            if lost {
+                drop_connection();
+            }
             (
                 axum::http::StatusCode::OK,
                 axum::Json(json!({
@@ -354,6 +390,7 @@ impl DeliveryStub {
                 head_sha: HEAD_SHA.to_owned(),
                 merged: false,
                 merge_unlisted: false,
+                lose_answer: false,
                 checks: BTreeMap::from([(
                     HEAD_SHA.to_owned(),
                     vec![
@@ -1935,6 +1972,143 @@ async fn a_check_that_turns_red_or_moves_after_the_gate_blocks_the_merge() {
         0,
         "a head that moved after the gate never merges"
     );
+}
+
+/// A run whose two gates are approved; its next dispatch does the merge.
+async fn ready_to_merge(h: &Harness) -> Uuid {
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+    h.execute(run).await.expect("run.execute");
+    h.approve(run, "development_projects.review").await;
+    h.execute(run).await.expect("run.execute");
+    h.approve(run, "development_projects.merge_gate").await;
+    run
+}
+
+/// @verify=AUTHOR.33
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_lost_merge_answer_does_not_end_the_run() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    let run = ready_to_merge(&h).await;
+    h.stub.github(|github| github.lose_answer = true);
+    let failure = h.execute(run).await.expect_err("the answer was lost");
+    assert!(failure.retryable, "{}", failure.detail);
+    assert!(
+        h.stub.state.github.lock().expect("github").merged,
+        "GitHub did the merge"
+    );
+
+    h.execute(run).await.expect("run.execute");
+    let message = h.run_message(run).await;
+    assert_eq!(h.run_row(run).await.0, "succeeded", "{message:?}");
+    assert_eq!(h.stub.github_ops("pulls_merge"), 1, "no second merge");
+    assert_eq!(h.stub.github_ops("pulls_create"), 1);
+    let steps = h.steps(run).await;
+    assert_eq!(steps.len(), 14, "one row per step");
+    assert_eq!(steps[11].1, "github.pulls_merge");
+    assert_eq!(steps[11].3["sha"], json!(MERGE_SHA));
+    let merge = h.evidence("merge").await;
+    assert_eq!(merge["github_fact"]["merge_sha"], json!(MERGE_SHA));
+    assert_eq!(merge["github_fact"]["head_sha"], json!(HEAD_SHA));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn only_a_merge_of_the_approved_head_with_green_checks_is_taken_over() {
+    let _serial = SERIAL.lock().await;
+    let merged = Some("2026-12-28T12:00:00Z");
+    for (head, merged_at, merge_sha, checks, class, says) in [
+        (
+            OTHER_SHA,
+            merged,
+            Some(MERGE_SHA),
+            "success",
+            "delivery_ci_stale",
+            "was merged at",
+        ),
+        (
+            HEAD_SHA,
+            None,
+            None,
+            "success",
+            "delivery_merge_refused",
+            "was closed without a merge",
+        ),
+        (
+            HEAD_SHA,
+            merged,
+            None,
+            "success",
+            "delivery_response_unreadable",
+            "does not name the merge commit",
+        ),
+        // Not `delivery_ci_red`: that would start a paid rework of code that is already merged.
+        (
+            HEAD_SHA,
+            merged,
+            Some(MERGE_SHA),
+            "failure",
+            "delivery_merge_refused",
+            "is already merged",
+        ),
+    ] {
+        let h = fixture().await;
+        let run = ready_to_merge(&h).await;
+        let lane = format!("wp/{}-1d8b9fcb-delivery", h.project_key);
+        let base = format!("project/{}", h.project_key);
+        h.stub.github(|github| {
+            github.existing_pull = Some(json!({
+                "id": 4200,
+                "number": 42,
+                "title": "existing",
+                "body": "existing body",
+                "state": "closed",
+                "head": {"ref": lane, "sha": head},
+                "base": {"ref": base},
+                "merged_at": merged_at,
+                "merge_commit_sha": merge_sha,
+                "html_url": "https://github.com/nonagenticai/conveyor/pull/42",
+            }));
+        });
+        h.stub
+            .set_checks(HEAD_SHA, vec![required("completed", Some(checks))]);
+        h.execute(run).await.expect("run.execute");
+        let (status, seen) = h.run_row(run).await;
+        let message = h.run_message(run).await.expect("the refusal detail");
+        assert_eq!(
+            (status.as_str(), seen.as_deref()),
+            ("failed", Some(class)),
+            "{message}"
+        );
+        assert!(message.contains(says), "{message}");
+        assert_eq!(h.stub.github_ops("pulls_merge"), 0, "{says}");
+        assert_eq!(
+            h.development_steps().await,
+            ["branch", "pull_request", "ci"],
+            "{says}: no merge is recorded"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_lost_pull_request_answer_does_not_open_a_second_one() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    h.stub.github(|github| github.lose_answer = true);
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+    let failure = h.execute(run).await.expect_err("the answer was lost");
+    assert!(failure.retryable, "{}", failure.detail);
+
+    h.execute(run).await.expect("run.execute");
+    let message = h.run_message(run).await;
+    assert_eq!(h.run_row(run).await.0, "waiting_approval", "{message:?}");
+    let steps = h.steps(run).await;
+    assert_eq!(steps[5].1, "github.pulls_create");
+    assert_eq!(steps[5].3["adopted"], json!(true), "the open one is used");
+    assert_eq!(steps[5].3["number"], json!(42));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
