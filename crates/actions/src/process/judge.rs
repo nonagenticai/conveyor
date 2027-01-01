@@ -334,8 +334,9 @@ pub fn checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
 /// `tools_accepted` also rejects an answer given after the last tool call was refused or failed;
 /// an earlier error the agent recovered from does not count.
 ///
-/// What the step wrote does not matter, by the owner's decision of 2027-01-01: a reject reruns the
-/// whole step, and the rerun makes its writes again under a new idempotency key.
+/// What the step wrote does not matter: a reject reruns the whole step, and the rerun can make its
+/// writes again under a new idempotency key. For a step without an answer this is the owner's
+/// decision of 2027-01-01.
 pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     let verdict = checker_verdict(rule, output);
     if rule == CheckerRule::Always || !verdict.accepted {
