@@ -12,6 +12,7 @@ use conveyor_actions::{
 };
 use conveyor_auth::Role;
 use conveyor_domain::development::ApproverKind;
+use conveyor_domain::inference::CallerKind;
 use conveyor_domain::{DeciderKind, Decision, DecisionKind, RunStatus};
 use conveyor_store as store;
 use conveyor_store::approval_policy::{ApprovalPolicy, ApprovalRequirement, SelfApproval};
@@ -3077,4 +3078,485 @@ async fn a_close_relies_on_an_agents_decision_while_its_setting_stands() {
         assert_eq!(status, 200, "{gate_name}, the setting stands: {body}");
         assert_eq!(project_status(&running, &project).await, "closed");
     }
+}
+
+/// What an approval of a destructive action did when it was used.
+struct Used {
+    status: u16,
+    body: Value,
+}
+
+impl Used {
+    /// The approval does not carry the action: a person, or an agent role that holds the gate now,
+    /// has to decide.
+    fn needs_a_new_decision(&self, what: &str) {
+        assert_eq!(self.status, 403, "{what}: {}", self.body);
+        assert_eq!(
+            self.body["type"], "human_decision_required",
+            "{what}: {}",
+            self.body
+        );
+    }
+}
+
+/// A card made by a person on a board with an archive lane, and the pending gate of its archiving.
+async fn card_to_archive(pg: &support::Pg, seeded: &support::Seeded) -> (Uuid, Uuid) {
+    let card = card_made_by(pg, seeded, None, Some(seeded.user_id)).await;
+    sqlx::query(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         SELECT tenant_id, board_id, 'Archive', 2048, 'archive' FROM card WHERE id = $1",
+    )
+    .bind(card)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the archive lane");
+    let meta = json!({"target": format!("card/{card}/archive")});
+    let gate = gate_about(pg, seeded, "cards.archive", None, &meta).await;
+    (card, gate)
+}
+
+async fn archive(running: &support::Running, card: Uuid, gate: Uuid) -> Used {
+    let (status, body) = running
+        .invoke_approved(
+            "cards.archive",
+            TOKEN,
+            json!({"id": card}),
+            Some("\"1\""),
+            gate,
+        )
+        .await;
+    Used { status, body }
+}
+
+async fn is_archived(pg: &support::Pg, card: Uuid) -> bool {
+    sqlx::query_scalar("SELECT archived_at IS NOT NULL FROM card WHERE id = $1")
+        .bind(card)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the card")
+}
+
+/// An eval made by a person, and the pending gate of its retirement.
+async fn eval_to_retire(pg: &support::Pg, seeded: &support::Seeded) -> (Uuid, Uuid) {
+    let eval: Uuid = sqlx::query_scalar(
+        "INSERT INTO eval (tenant_id, name, subject_kind, entry_action, created_by)
+         VALUES ($1, $2, 'completions', 'completions.create', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("autonomy eval {}", Uuid::now_v7().simple()))
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the eval");
+    let meta = json!({"target": format!("eval/{eval}/retire")});
+    let gate = gate_about(pg, seeded, "evals.retire", None, &meta).await;
+    (eval, gate)
+}
+
+async fn retire(running: &support::Running, eval: Uuid, gate: Uuid) -> Used {
+    let (status, body) = running
+        .invoke_approved("evals.retire", TOKEN, json!({"id": eval}), None, gate)
+        .await;
+    Used { status, body }
+}
+
+async fn eval_status(pg: &support::Pg, eval: Uuid) -> String {
+    sqlx::query_scalar("SELECT status FROM eval WHERE id = $1")
+        .bind(eval)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the eval")
+}
+
+/// A card is archived on an agent's decision only while the tenant gives that gate to the role the
+/// agent judged as.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn archiving_a_card_relies_on_an_agents_decision_while_its_setting_stands() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    role_chosen(&pg, &seeded, "cards.archive", "quality").await;
+    let (card, gate) = card_to_archive(&pg, &seeded).await;
+    let (status, body) = decide(&running, &agent, gate, None).await;
+    assert_eq!(status, 200, "{body}");
+    let rows = decision_rows(&pg, gate).await;
+
+    for change in CHANGES_TO_THE_SETTING {
+        change_the_setting(&pg, &seeded, "cards.archive", change).await;
+        archive(&running, card, gate)
+            .await
+            .needs_a_new_decision(change);
+        assert!(!is_archived(&pg, card).await, "{change}");
+        assert_eq!(decision_rows(&pg, gate).await, rows, "the record stays");
+    }
+
+    restore_the_setting(&pg, &seeded, "cards.archive").await;
+    let used = archive(&running, card, gate).await;
+    assert_eq!(used.status, 204, "the setting stands: {}", used.body);
+    assert!(is_archived(&pg, card).await);
+}
+
+/// An eval is retired on an agent's decision only while the tenant gives that gate to the role the
+/// agent judged as.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn retiring_an_eval_relies_on_an_agents_decision_while_its_setting_stands() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    role_chosen(&pg, &seeded, "evals.retire", "quality").await;
+    let (eval, gate) = eval_to_retire(&pg, &seeded).await;
+    let (status, body) = decide(&running, &agent, gate, None).await;
+    assert_eq!(status, 200, "{body}");
+    let rows = decision_rows(&pg, gate).await;
+
+    for change in CHANGES_TO_THE_SETTING {
+        change_the_setting(&pg, &seeded, "evals.retire", change).await;
+        retire(&running, eval, gate)
+            .await
+            .needs_a_new_decision(change);
+        assert_eq!(eval_status(&pg, eval).await, "draft", "{change}");
+        assert_eq!(decision_rows(&pg, gate).await, rows, "the record stays");
+    }
+
+    restore_the_setting(&pg, &seeded, "evals.retire").await;
+    let used = retire(&running, eval, gate).await;
+    assert_eq!(used.status, 200, "the setting stands: {}", used.body);
+    assert_eq!(eval_status(&pg, eval).await, "retired");
+}
+
+/// Of the two decisions an approval needs, the agent's counts while its setting stands and the
+/// person's always does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_approval_that_needs_two_decisions_counts_an_agents_while_its_setting_stands() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    role_chosen(&pg, &seeded, "cards.archive", "quality").await;
+    let (card, gate) = card_to_archive(&pg, &seeded).await;
+    sqlx::query("UPDATE approval SET required_decisions = 2 WHERE id = $1")
+        .bind(gate)
+        .execute(&pg.super_pool)
+        .await
+        .expect("ask for two decisions");
+    for (login, then) in [(agent.as_str(), "pending"), (REVIEWER, "approved")] {
+        let (status, body) = decide(&running, login, gate, None).await;
+        assert_eq!(status, 200, "{login}: {body}");
+        assert_eq!(gate_status(&pg, gate).await, then, "{login}");
+    }
+
+    change_the_setting(&pg, &seeded, "cards.archive", "the row is gone").await;
+    archive(&running, card, gate)
+        .await
+        .needs_a_new_decision("one of two counts");
+    assert!(!is_archived(&pg, card).await);
+
+    restore_the_setting(&pg, &seeded, "cards.archive").await;
+    let used = archive(&running, card, gate).await;
+    assert_eq!(used.status, 204, "both count: {}", used.body);
+}
+
+/// A person's decision, and one under an owner's delegation, carry the action whatever becomes of
+/// a setting they did not rely on.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn decisions_that_relied_on_no_setting_carry_the_action_after_every_change() {
+    let (pg, running, seeded) = fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    for (login, delegated, kind) in [
+        (REVIEWER, None, "human"),
+        (agent.as_str(), Some(delegation.as_str()), "rule"),
+    ] {
+        for change in CHANGES_TO_THE_SETTING {
+            let what = format!("{kind}, {change}");
+            for gate_name in ["cards.archive", "evals.retire"] {
+                no_setting(&pg, &seeded, gate_name).await;
+            }
+            let (card, archiving) = card_to_archive(&pg, &seeded).await;
+            let (eval, retiring) = eval_to_retire(&pg, &seeded).await;
+            for gate in [archiving, retiring] {
+                let (status, body) = decide(&running, login, gate, delegated).await;
+                assert_eq!(status, 200, "{what}: {body}");
+                let rows = decision_rows(&pg, gate).await;
+                assert_eq!(rows[0]["decided_by_kind"], kind, "{what}: {rows:?}");
+                assert_eq!(rows[0]["via"]["agent_role"], Value::Null, "{what}");
+            }
+            for gate_name in ["cards.archive", "evals.retire"] {
+                change_the_setting(&pg, &seeded, gate_name, change).await;
+            }
+            let used = archive(&running, card, archiving).await;
+            assert_eq!(used.status, 204, "{what}: {}", used.body);
+            let used = retire(&running, eval, retiring).await;
+            assert_eq!(used.status, 200, "{what}: {}", used.body);
+        }
+    }
+}
+
+/// Where the scope's autonomy ceiling asks for an approval of every write, an agent's decision is
+/// that approval only while its setting stands.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_write_under_the_ceiling_relies_on_an_agents_decision_while_its_setting_stands() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, autonomy_ceiling)
+         VALUES ($1, 'AUTO-CEILING', 'Autonomy ceiling', 'assist') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the project");
+    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the run");
+    let new = store::run::NewRun::new(project, None);
+    let run = store::run::insert_run_tx(&mut tx, seeded.tenant, &new)
+        .await
+        .expect("insert the run");
+    tx.commit().await.expect("commit the run");
+
+    role_chosen(&pg, &seeded, "tools.publish", "quality").await;
+    let person = Some(seeded.user_id);
+    let draft = asset(&pg, &seeded, "tool_draft", "draft", None, person, person).await;
+    let meta = json!({"target": draft, "draft_id": draft});
+    let gate = gate_about(&pg, &seeded, "tools.publish", None, &meta).await;
+    let (status, body) = decide(&running, &agent, gate, None).await;
+    assert_eq!(status, 200, "{body}");
+
+    // The call names a draft that does not exist, so what answers tells how far it came: the
+    // ceiling refuses with 403, and the action behind it answers 404.
+    let publish = || {
+        invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            InvokeRequest {
+                credential_alias: None,
+                action: "tools.publish".to_owned(),
+                input: json!({"draft_id": Uuid::now_v7()}),
+                precondition: None,
+                idempotency_key: None,
+                approval_id: Some(gate),
+                actor_id: seeded.user_id,
+                actor_kind: "user".to_owned(),
+                role: Role::Admin,
+                policy: Default::default(),
+                authority: Authority::Role,
+                request_id: Some("rid-autonomy-ceiling".to_owned()),
+                trace_id: None,
+                depth: 0,
+                app_key: "conveyor-test".to_owned(),
+                usage: Some(UsageContext {
+                    caller_kind: CallerKind::AgentRun,
+                    run_id: Some(run.id),
+                    run_step_id: None,
+                    conversation_turn_id: None,
+                    eval_run_id: None,
+                    prompt_ref: None,
+                    prompt_version: None,
+                    prompt_sha256: None,
+                    call_role: None,
+                    correlation_id: None,
+                    benchmark_case_id: None,
+                }),
+            },
+        )
+    };
+    let passed = publish().await.expect_err("the draft does not exist");
+    assert_eq!(passed.status, 404, "the setting stands: {passed:?}");
+    for change in CHANGES_TO_THE_SETTING {
+        change_the_setting(&pg, &seeded, "tools.publish", change).await;
+        let refused = publish().await.expect_err("the draft does not exist");
+        assert_eq!(refused.status, 403, "{change}: {refused:?}");
+        assert_eq!(refused.code, "human_decision_required", "{change}");
+    }
+    restore_the_setting(&pg, &seeded, "tools.publish").await;
+    let passed = publish().await.expect_err("the draft does not exist");
+    assert_eq!(passed.status, 404, "the setting stands again: {passed:?}");
+}
+
+async fn scope_baseline(running: &support::Running, project: &str) -> (u16, Value) {
+    running
+        .invoke(
+            "projects.baseline",
+            TOKEN,
+            json!({"project_id": project, "baseline_kind": "scope", "wbs": [{
+                "kind": "deliverable", "title": "Deliver the project", "business_value": 1,
+                "time_criticality": 1, "risk_reduction": 1, "job_size": 1,
+            }]}),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// A project with a draft charter written by a person, and its charter gate, which an agent of the
+/// quality role approved. The gate names the charter, or only the project.
+async fn charter_approved_by_an_agent(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    agent: &str,
+    names_the_charter: bool,
+) -> (String, Uuid) {
+    let project = programme_project(pg, running, seeded).await;
+    let id: Uuid = project.parse().expect("the project's id");
+    let person = Some(seeded.user_id);
+    let charter = asset(pg, seeded, "charter", "draft", Some(id), person, person).await;
+    role_chosen(pg, seeded, "charter", "quality").await;
+    let meta = if names_the_charter {
+        json!({"charter_asset_id": charter})
+    } else {
+        json!({})
+    };
+    let gate = gate_about(pg, seeded, "charter", Some(id), &meta).await;
+    let (status, body) = decide(running, agent, gate, None).await;
+    assert_eq!(status, 200, "{body}");
+    (project, charter)
+}
+
+/// A charter gate that names no charter has its first effect when the project is planned, so an
+/// agent's decision on it counts there only while its setting stands.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn planning_relies_on_an_agents_charter_decision_while_its_setting_stands() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let (project, _) = charter_approved_by_an_agent(&pg, &running, &seeded, &agent, false).await;
+
+    for change in CHANGES_TO_THE_SETTING {
+        change_the_setting(&pg, &seeded, "charter", change).await;
+        let (status, body) = scope_baseline(&running, &project).await;
+        assert_eq!(status, 409, "{change}: {body}");
+        assert_eq!(body["type"], "charter_not_approved", "{change}: {body}");
+    }
+    restore_the_setting(&pg, &seeded, "charter").await;
+    let (status, body) = scope_baseline(&running, &project).await;
+    assert_eq!(status, 201, "the setting stands: {body}");
+}
+
+/// Where the charter decision no longer counts, a new charter can be asked for; where it does, the
+/// project has its charter.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_new_charter_can_be_asked_for_when_the_decision_no_longer_counts() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let (project, _) = charter_approved_by_an_agent(&pg, &running, &seeded, &agent, false).await;
+    let ask = || {
+        running.invoke(
+            "projects.charter",
+            TOKEN,
+            json!({"project_id": project, "charter": "The project's mandate and scope."}),
+            None,
+            None,
+            None,
+        )
+    };
+    let (status, body) = ask().await;
+    assert_eq!(status, 409, "the setting stands: {body}");
+    assert_eq!(body["type"], "charter_approved", "{body}");
+    change_the_setting(&pg, &seeded, "charter", "the row is gone").await;
+    let (status, body) = ask().await;
+    assert_eq!(status, 201, "the decision does not count: {body}");
+}
+
+/// The approval of a charter, a baseline and a compliance exception takes effect at the decision.
+/// What it approved stays approved after every change of the setting.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn what_took_effect_at_the_decision_stays_after_every_change() {
+    let (pg, running, seeded) = fixture().await;
+    let (agent_id, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let (project, charter) =
+        charter_approved_by_an_agent(&pg, &running, &seeded, &agent, true).await;
+    change_the_setting(&pg, &seeded, "charter", "the row is gone").await;
+    role_chosen(&pg, &seeded, "baseline", "quality").await;
+    let (status, body) = scope_baseline(&running, &project).await;
+    assert_eq!(status, 201, "planned under the charter: {body}");
+    let gate: Uuid = text(output(&body), "approval_id").parse().expect("a gate");
+    let (status, body) = decide(&running, &agent, gate, None).await;
+    assert_eq!(status, 200, "{body}");
+    let exception: Uuid = sqlx::query_scalar(
+        "INSERT INTO compliance_exception
+             (tenant_id, accepting_owner_user_id, requested_by, reason, compensating_control,
+              risk_level, expires_on)
+         VALUES ($1, $2, $2, 'a deviation', 'a weekly review', 'low', CURRENT_DATE + 90)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the exception");
+    role_chosen(&pg, &seeded, "compliance_exception", "quality").await;
+    let meta = json!({"subject_kind": "compliance_exception", "subject_id": exception});
+    let gate = gate_about(&pg, &seeded, "compliance_exception", None, &meta).await;
+    sqlx::query("UPDATE compliance_exception SET approval_id = $2 WHERE id = $1")
+        .bind(exception)
+        .bind(gate)
+        .execute(&pg.super_pool)
+        .await
+        .expect("name the exception's gate");
+    let (status, body) = decide(&running, &agent, gate, None).await;
+    assert_eq!(status, 200, "{body}");
+
+    for change in CHANGES_TO_THE_SETTING {
+        for gate_name in ["charter", "baseline", "compliance_exception"] {
+            change_the_setting(&pg, &seeded, gate_name, change).await;
+        }
+        let charter: String = sqlx::query_scalar("SELECT status FROM governed_asset WHERE id = $1")
+            .bind(charter)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the charter");
+        assert_eq!(charter, "approved", "{change}");
+        let baselines: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM project_baseline WHERE project_id = $1::uuid AND approved_by = $2",
+        )
+        .bind(&project)
+        .bind(agent_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the approved baselines");
+        assert_eq!(baselines, 1, "{change}");
+        let (status, body) = running
+            .invoke(
+                "compliance.exceptions_get",
+                TOKEN,
+                json!({"id": exception}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{change}: {body}");
+        assert_eq!(output(&body)["status"], "active", "{change}: {body}");
+    }
+}
+
+/// Recording a review of the policy does not change who set it or when.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_review_of_the_policy_keeps_the_time_the_setting_was_made() {
+    let (pg, running, seeded) = fixture().await;
+    role_chosen(&pg, &seeded, "closure", "quality").await;
+    let read = || async {
+        let row: (chrono::DateTime<chrono::Utc>, Option<Uuid>, i64) = sqlx::query_as(
+            "SELECT updated_at, updated_by, version FROM approval_policy
+              WHERE tenant_id = $1 AND action = 'closure'",
+        )
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the policy");
+        row
+    };
+    let (set_at, set_by, version) = read().await;
+    let (status, body) = running
+        .invoke(
+            "governance.policies_set_review",
+            TOKEN,
+            json!({"kind": "approval_policy", "key": "closure", "review_at": "2099-01-01"}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["review_at"], "2099-01-01", "{body}");
+    assert_eq!(read().await, (set_at, set_by, version + 1));
 }
