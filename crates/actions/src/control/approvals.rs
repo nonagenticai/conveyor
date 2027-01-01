@@ -2224,11 +2224,41 @@ pub async fn require_approval_tx(
              a delegation does not count: request a new one for a person to decide"
         )));
     }
+    require_standing_decisions_tx(&mut *tx, ctx.tenant, action, id).await?;
     // The tenant's policy row is the ONLY floor for this action (owner ruling 2026-12-04: the
     // former hard-coded two-human quorum was never approved and is removed). A policy that
     // requires more decisions still binds, because the floor is read live here; an absent row
     // means one decision.
     Ok(id)
+}
+
+/// The refusal of an approval whose decisions do not carry the action.
+pub(crate) fn human_decision_required(detail: String) -> ActionError {
+    ActionError::new(403, "human_decision_required", detail)
+}
+
+/// A decision that an agent took under the tenant's setting carries `action` only while the setting
+/// gives the gate to the role it judged as (conveyor#4717). Read where the approval is used;
+/// decisions by persons and under a delegation are not read again.
+pub(crate) async fn require_standing_decisions_tx(
+    conn: &mut PgConnection,
+    tenant: store::TenantId,
+    action: &str,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    let stand = store::approval::agent_decisions_stand_tx(&mut *conn, tenant, approval_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "approvals: read whether the decisions stand");
+            ActionError::internal()
+        })?;
+    if stand {
+        return Ok(());
+    }
+    Err(human_decision_required(format!(
+        "approval {approval_id} rests on a decision by an agent role that the tenant no longer \
+         gives this gate to; {action} needs a new approval"
+    )))
 }
 
 /// The execution-time half of SPEC_V2 §5.4 (TOGAF AP-03): the actor invoking a destructive
@@ -3015,14 +3045,11 @@ pub async fn require_human_gate_tx(
             })?;
     }
     if !authorised {
-        return Err(ActionError::new(
-            403,
-            "human_decision_required",
-            format!(
-                "approval {id} carries no human approval decision; a gate on a derived artefact is a person's act"
-            ),
-        ));
+        return Err(human_decision_required(format!(
+            "approval {id} carries no human approval decision; a gate on a derived artefact is a person's act"
+        )));
     }
+    require_standing_decisions_tx(&mut *tx, ctx.tenant, gate, id).await?;
     Ok(Some(id))
 }
 

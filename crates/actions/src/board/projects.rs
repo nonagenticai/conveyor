@@ -1658,7 +1658,7 @@ async fn projects_charter(
     }
     let project = load_project(tx, ctx.tenant, input.project_id).await?;
     if let Some(approval_id) =
-        crate::pm::approved_gate(&mut *tx, ctx.tenant, project.id, "charter").await?
+        crate::pm::standing_charter_gate(&mut *tx, ctx.tenant, project.id).await?
     {
         return Err(ActionError::new(
             409,

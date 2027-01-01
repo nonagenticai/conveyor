@@ -537,6 +537,47 @@ pub(crate) async fn approved_gate(
     Ok(id)
 }
 
+/// The newest approved charter gate of the project that carries its planning.
+///
+/// A gate that names its charter took effect when it was decided: the charter was approved then,
+/// and stays so. One that names none has its first effect here, so an agent role's decision on it
+/// counts only while its setting stands (conveyor#4717).
+pub(crate) async fn standing_charter_gate(
+    conn: &mut PgConnection,
+    tenant: store::TenantId,
+    project_id: Uuid,
+) -> Result<Option<Uuid>, ActionError> {
+    let gates: Vec<(Uuid, Value)> = sqlx::query_as(
+        "SELECT id, meta FROM approval WHERE tenant_id = $1 AND project_id = $2 \
+         AND gate = 'charter' AND status = 'approved' ORDER BY created_at DESC, id DESC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "pm: read the charter gates");
+        ActionError::internal()
+    })?;
+    for (id, meta) in gates {
+        let names_its_charter = meta
+            .get("charter_asset_id")
+            .and_then(Value::as_str)
+            .is_some_and(|raw| raw.parse::<Uuid>().is_ok());
+        if names_its_charter
+            || store::approval::agent_decisions_stand_tx(&mut *conn, tenant, id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "pm: read whether the charter decision stands");
+                    ActionError::internal()
+                })?
+        {
+            return Ok(Some(id));
+        }
+    }
+    Ok(None)
+}
+
 /// The newest gate of `gate` on the project, with its status, optionally only those created
 /// after `since`.
 ///
@@ -965,7 +1006,7 @@ async fn plan_project(
     baseline_kind: Option<String>,
     change_id: Option<Uuid>,
 ) -> Result<HandlerOutput<PmPlanOut>, ActionError> {
-    let charter_gate = approved_gate(&mut *tx, ctx.tenant, project_id, "charter").await?;
+    let charter_gate = standing_charter_gate(&mut *tx, ctx.tenant, project_id).await?;
     let Some(_charter_gate) = charter_gate else {
         return Err(ActionError::new(
             409,

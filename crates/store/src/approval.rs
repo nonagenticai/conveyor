@@ -1974,6 +1974,95 @@ async fn counts_tx(
     Ok(true)
 }
 
+/// Whether the decisions that an approval took under the tenant's setting still give it the number
+/// it needs. **The one check of an agent role's decision where an approval is used**, for every gate
+/// that [`approval_counts_tx`] does not count in full.
+///
+/// A decision taken under the setting carries the role it was judged as, or the setting itself, and
+/// counts by [`counts_as_authorised_tx`]: only while the setting gives the gate to that role. Every
+/// other approving decision, a person's or one under a delegation, counts as it was accepted. An
+/// approval without a decision under the setting is not recounted.
+pub async fn agent_decisions_stand_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let approval: Option<(String, i32)> = sqlx::query_as(
+        "SELECT gate, required_decisions FROM approval WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((gate, required)) = approval else {
+        return Ok(false);
+    };
+    let decisions: Vec<(Option<Uuid>, String, Option<Value>)> = sqlx::query_as(
+        "SELECT approver_id, decided_by_kind, via FROM approval_decision
+          WHERE tenant_id = $1 AND approval_id = $2 AND decision = 'approve'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let under_the_setting = |via: &Option<Value>| {
+        via.as_ref().is_some_and(|via| {
+            [AGENT_ROLE, AGENT_SETTING]
+                .iter()
+                .any(|key| via.get(key).is_some_and(|value| !value.is_null()))
+        })
+    };
+    if !decisions.iter().any(|(_, _, via)| under_the_setting(via)) {
+        return Ok(true);
+    }
+    let mut counted = 0i32;
+    for (approver, kind, via) in &decisions {
+        let counts = match approver {
+            _ if !under_the_setting(via) => true,
+            Some(approver) => {
+                counts_as_authorised_tx(&mut *conn, tenant, &gate, *approver, kind, via.as_ref())
+                    .await?
+            }
+            None => false,
+        };
+        counted += i32::from(counts);
+    }
+    Ok(counted >= required.max(1))
+}
+
+/// Whether an approval carries as many persons' decisions as it needs: approving ones, stored as a
+/// person's by an account that is registered as a person now.
+pub async fn approved_by_persons_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let required: Option<i32> = sqlx::query_scalar(
+        "SELECT required_decisions FROM approval WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(required) = required else {
+        return Ok(false);
+    };
+    let approvers: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT approver_id FROM approval_decision
+          WHERE tenant_id = $1 AND approval_id = $2 AND decision = 'approve'
+            AND decided_by_kind = 'human' AND approver_id IS NOT NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut persons = 0i32;
+    for approver in approvers {
+        persons += i32::from(account_is_person_tx(&mut *conn, approver).await?);
+    }
+    Ok(persons >= required.max(1))
+}
+
 /// The closure-review document and the revision/content hash a closure decision saw.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClosureDocumentRef {

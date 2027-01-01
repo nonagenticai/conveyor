@@ -2012,6 +2012,30 @@ async fn tool_authoring_publish(
         });
     }
 
+    // What the approval rests on is read when it is used: an agent role's decision while its
+    // setting stands, and for a destructive tool persons' decisions whatever the policy says.
+    crate::control::approvals::require_standing_decisions_tx(
+        &mut *tx,
+        ctx.tenant,
+        PUBLISH_GATE,
+        record.approval.id,
+    )
+    .await?;
+    if max == Effect::Destructive
+        && !store::approval::approved_by_persons_tx(&mut *tx, ctx.tenant, record.approval.id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read who approved the publication");
+                ActionError::internal()
+            })?
+    {
+        return Err(crate::control::approvals::human_decision_required(format!(
+            "approval {} carries too few decisions by a person; a destructive tool is published \
+             on persons' decisions",
+            record.approval.id
+        )));
+    }
+
     // ── the version ───────────────────────────────────────────────────────────────────
     let source = match toolkit.source_id {
         Some(source_id) => store::tool_authoring::source_tx(&mut *tx, ctx.tenant, source_id)
