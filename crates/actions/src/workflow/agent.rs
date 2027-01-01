@@ -29,8 +29,8 @@ use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_store as store;
 use conveyor_workflow::agent::{
     Agent, AgentConfig, AgentError, ContextBudget, DEFAULT_MAX_PROMPT_CHARS,
-    DEFAULT_MAX_TOOL_RESULT_CHARS, MAX_TURNS, Message, ModelReply, Plan, Reply, ToolCall,
-    ToolReply, prompt_chars,
+    DEFAULT_MAX_TOOL_RESULT_CHARS, MAX_PROMPT_CHARS, MAX_TURNS, Message, ModelReply, Plan, Reply,
+    ToolCall, ToolReply, prompt_chars,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -573,7 +573,7 @@ const MODEL_TOOL_EXAMPLE_CHARS: usize = 4_000;
 /// One model-facing function tool: the wire name, a truthful description with the argument
 /// contract and nested example, and a normalized schema that resolves `$ref`/`$defs` for the
 /// model. `canonical_schema` stays the validation source in the executor.
-fn projected_tool(wire: &str, canonical: &str, canonical_schema: &Value) -> Value {
+pub fn projected_tool(wire: &str, canonical: &str, canonical_schema: &Value) -> Value {
     let parameters = model_facing_schema(canonical_schema);
     let example = call_example(canonical_schema);
     let example = if example.chars().count() > MODEL_TOOL_EXAMPLE_CHARS {
@@ -939,6 +939,17 @@ fn container_types(root: &Value, schema: &Value) -> (bool, bool) {
     (object, array)
 }
 
+/// The room a bound agent keeps for its task text and conversation on top of its tool contracts (#4781).
+const TOOL_HEADROOM_CHARS: usize = 40_000;
+
+/// The prompt limit of a bound agent: the default, or its own tool contracts plus the headroom
+/// when that is more, never above the loop's hard ceiling.
+pub fn prompt_bound(tools: &[Value]) -> usize {
+    prompt_chars(&[], tools)
+        .saturating_add(TOOL_HEADROOM_CHARS)
+        .clamp(DEFAULT_MAX_PROMPT_CHARS, MAX_PROMPT_CHARS)
+}
+
 /// The bound half of [`resolve`]: the row is the configuration; the step input may only narrow it.
 async fn resolve_bound(
     pool: &PgPool,
@@ -1228,6 +1239,9 @@ async fn resolve_bound(
         }
     }
 
+    // The budget bounds the conversation, so an agent's own tool contracts may not use it up (#4781).
+    let bound_prompt_chars = prompt_bound(&tools);
+
     let mut messages: Vec<AgentMessage> = node_input
         .get("messages")
         .cloned()
@@ -1245,13 +1259,16 @@ async fn resolve_bound(
     let context_budget = match node_input.get("context_budget") {
         None | Some(Value::Null) => None,
         Some(value) => {
-            let asked: ContextBudget = serde_json::from_value(value.clone())
+            let mut asked: ContextBudget = serde_json::from_value(value.clone())
                 .map_err(|error| config_invalid(format!("context_budget is invalid: {error}")))?;
-            if asked.max_prompt_chars > DEFAULT_MAX_PROMPT_CHARS {
+            if value.get("max_prompt_chars").is_none() {
+                asked.max_prompt_chars = bound_prompt_chars;
+            }
+            if asked.max_prompt_chars > bound_prompt_chars {
                 return Err(cap_exceeds_bound(
                     "context_budget.max_prompt_chars",
                     asked.max_prompt_chars as u64,
-                    DEFAULT_MAX_PROMPT_CHARS as u64,
+                    bound_prompt_chars as u64,
                 ));
             }
             if asked.max_tool_result_chars > DEFAULT_MAX_TOOL_RESULT_CHARS {
@@ -1264,7 +1281,11 @@ async fn resolve_bound(
             Some(asked)
         }
     };
-    let effective_budget = context_budget.unwrap_or_default();
+    let effective_budget = context_budget.unwrap_or(ContextBudget {
+        max_prompt_chars: bound_prompt_chars,
+        ..ContextBudget::default()
+    });
+    let context_budget = Some(effective_budget);
 
     // Validate the full effective caps BEFORE compiling the prompt or writing the context
     // manifest. `Agent::start` refuses the same values, but it runs in `drive` after the manifest
