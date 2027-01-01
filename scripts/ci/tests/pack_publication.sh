@@ -1292,8 +1292,8 @@ for number in chosen:
         except Exception as error:  # the other cases still run
             failed += 1
             print(f"FAIL: PACKGUARD.{number} {case.__name__}: {type(error).__name__}: {error}",
-                  file=sys.stderr, flush=True)
+                  flush=True)
     if failed == wrong:
-        print(f"pack_publication: PACKGUARD.{number} passed ({len(cases)} case(s))", flush=True)
+        print(f"ok: PACKGUARD.{number} passed ({len(cases)} case(s))", flush=True)
 sys.exit(1 if failed else 0)
 PY
