@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Owner decision: approve the corrected T6 architecture contract (2026-12-30) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="decision" data-provenance-version="1" data-provenance-hash="37a370f45d289bf301fbcf69b40e0aa80ff2c6f29bfeba2c9d230f22f27d88df" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c5ca-9518-7f32-8f8e-97ede3629e99" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>decision</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>37a370f45d289bf301fbcf69b40e0aa80ff2c6f29bfeba2c9d230f22f27d88df</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c5ca-9518-7f32-8f8e-97ede3629e99</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Owner decision: approve the corrected T6 architecture contract (2026-12-30)</h1>
+<h2>Context</h2>
+<p>The draft architecture contract for T6 (Development project), <code>01a2b660-91c8-7558-b5fa-dc855e8e7456</code>, could not be approved. It named no action that enacts it, and its wording could be read as saying that unfinished work was delivered. The corrected contract <code>01a2c5c8-56aa-75b3-920a-a07d009ad722</code> replaces it. It names that action and lists the work that is not finished.</p>
+<p>On 2026-12-30 the programme owner was asked who approves the T6 and T13 architecture contracts, and answered in their own words:</p>
+<blockquote>
+<p>claude publishes and approves but informs and asks me. the approval should be 80% done based on computed facts</p>
+</blockquote>
+<p>Claude read "80%" as: computed checks verify at least 80% of the accuracy claims in the contract. The result for T6 on 2026-12-30, at main commit <code>3e1fe9d770e747b08f4575bb175eb05f0e6fc338</code>:</p>
+<table><thead><tr><th>Claims counted</th><th>Verified</th><th>False</th><th>Cannot be computed</th></tr></thead><tbody>
+<tr><td>All accuracy claims</td><td>35 of 38 (92%)</td><td>0</td><td>3</td></tr>
+<tr><td>Without the 18 rows that only show a declared output exists</td><td>17 of 20 (85%)</td><td>0</td><td>3</td></tr>
+</tbody></table>
+<p>The three claims that could not be computed: T6 owns AS-09, T6 owns AS-29, and T6 supports AS-08. The plan says so, but the three live architecture models that were checked do not contain these items.</p>
+<p>The owner was then shown these results and asked whether Claude may publish this decision and approve. The question said that Claude runs both the requesting and the approving account, that publishing would rely on the owner's decision of 2026-11-22, and that an approval can only be replaced, not undone. The owner answered on 2026-12-30 by choosing one of three offered options. The option's text, written by Claude, was:</p>
+<blockquote>
+<p>Approve T6, improve T13 first (Recommended)</p>
+<p>Claude publishes the decision for T6 only and approves T6's contract. For T13, an agent first tries to verify the 8 component claims, and I come back to you with the new score.</p>
+</blockquote>
+<h2>Decision</h2>
+<p><code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) is the delegate for one contract only: the corrected T6 contract <code>01a2c5c8-56aa-75b3-920a-a07d009ad722</code>. The delegate may record the Architecture Board decision on it and approve it.</p>
+<p>This decision does not cover the T13 contract, any other contract, a waiver or a closure. It ends when the T6 contract is approved, or when the owner withdraws it.</p>
+<h2>Consequences</h2>
+<ul>
+<li>Claude operates both the requesting account and <code>conveyor-approver</code>. The accounts are different, but this is not an independent review.</li>
+<li>Claude's account publishes this decision and then uses it. This decision cannot authorise its own publication, so that step cites the owner's published decision <code>01a2757e-5905-778d-bf46-25155d50a106</code>, which covers all gates in this build until 2027-02-18.</li>
+<li>These acts are recorded as decided by a rule under a delegation, never as the owner's own acts.</li>
+<li>The approval cannot be edited or undone. It can only be replaced by a new contract.</li>
+<li>Approval does not accept the open work that the contract lists, and it does not close T6.</li>
+</ul>
+<h2>Evidence</h2>
+<ul>
+<li>The owner's two answers of 2026-12-30, quoted above. The first is the owner's own text. The second is the choice of an offered option.</li>
+<li>The computed checks of 2026-12-30, with the results above.</li>
+<li>The corrected contract <code>01a2c5c8-56aa-75b3-920a-a07d009ad722</code>, including its dated list of open work.</li>
+<li>The owner's decision of 2026-11-22, <code>01a2757e-5905-778d-bf46-25155d50a106</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

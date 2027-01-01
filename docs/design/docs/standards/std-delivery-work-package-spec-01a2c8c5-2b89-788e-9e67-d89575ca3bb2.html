@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — T4 — An escalated coach decision becomes one question · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — T4 — An escalated coach decision becomes one question</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>T4 — An escalated coach decision becomes one question</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a2c8c5-2b89-788e-9e67-d89575ca3bb2:T4</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-30T07:19:56.067332+00:00 · 8d5494d8dd91</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As owner of blocked cards, I want the coach to ask one question per card when it is not sure, so that no uncertain interruption is lost and I see only the questions that need me.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 16 row(s)</p>
+<ul>
+<li>@verify=COACHHO.1 · COACHHO.1 an escalated triage is recorded and asks · Given a triage policy with action handover and a decision below its threshold · When coach.triage and then coach.remedy run · Then the triage keeps the decision&#x27;s class and confidence, one ask is open and no remedy decision is requested</li>
+<li>@verify=COACHHO.2 · COACHHO.2 an escalated remedy asks · Given an accepted triage and a remedy decision below its threshold · When coach.remedy runs · Then the remedy is ask and one ask is open</li>
+<li>@verify=COACHHO.3 · COACHHO.3 a refused triage still refuses · Given a triage policy with action block and a decision below its threshold · When coach.triage runs · Then it answers 503 gate_unavailable and records no triage</li>
+<li>@verify=COACHHO.4 · COACHHO.4 a second ask joins the open one · Given a card with two interruptions and an open ask for the first · When the second also asks · Then one approval is open, both interruptions wait on it and it names the second</li>
+<li>@verify=COACHHO.5 · COACHHO.5 a live run does not block the ask · Given an interrupted card with a live run · When the coach asks · Then one approval is open</li>
+<li>@verify=COACHHO.6 · COACHHO.6 an agent answers an internal ask it did not ask · Given an open coach.ask and a policy that lets an agent decide it · When the asking agent and then another agent decide · Then the first is refused and the second is recorded as an agent&#x27;s decision</li>
+<li>@verify=COACHHO.7 · COACHHO.7 a publishing or unknown card asks the owner · Given a card whose failed process publishes, and an interruption without a failed run · When the coach asks · Then the gate is coach.ask_owner and an agent&#x27;s decision is refused even with a policy row</li>
+<li>@verify=COACHHO.8 · COACHHO.8 a systemic ask is one approval · Given a systemic class below the confidence floor and no pinned instrument · When coach.remedy runs · Then one approval is open and it carries the kata candidate</li>
+<li>@verify=COACHHO.9 · COACHHO.9 an unavailable remedy decision asks and says so · Given an accepted triage and a decision model that gives no usable answer · When coach.remedy runs · Then one ask is open and its reason is that the decision was unavailable</li>
+<li>@verify=COACHHO.10 · COACHHO.10 an unanswered ask goes to the owner · Given a coach.ask past its expiry · When approval.expire runs · Then the interruption waits on a pending coach.ask_owner without expiry and no new interruption is opened</li>
+<li>@verify=COACHHO.11 · COACHHO.11 a new get or list action must be classified · Given the registered get and list actions · When one of them is on neither the list of harmless reads nor the owner&#x27;s list · Then the test fails and names it, and until it is listed only the owner may answer</li>
+<li>@verify=COACHHO.12 · COACHHO.12 a wait step that publishes or spends asks the owner · Given a failed process whose next step is a wait step · When that step publishes, spends, or only reads a card · Then the ask is the owner&#x27;s for the first two and may be an agent&#x27;s for the third</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · No open blocked-by: the issue lists only related issues, and the branch exists.</li>
+<li>negotiable · met · The outcomes in the scenarios are fixed; names, messages and refusal codes that no scenario states are settled at delivery.</li>
+<li>valuable · met · The so-that names the benefit: no uncertain interruption is lost and I see only the questions that need me.</li>
+<li>estimable · met · Baseline: branch issue/4593-coach-handover at b3ebab3ddf, compared with main on 2026-12-30. The main files are listed here; the full list is the branch&#x27;s difference from main.</li>
+<li>small · met · One outcome, one issue, one branch, one pull request.</li>
+<li>testable · met · 16 scenarios, each with its own @verify id and a named test in #4593.</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 16 row(s)</p>
+<ul>
+<li>coachho-1-an-escalated-triage-is-recorded-and-asks · open · no evidence</li>
+<li>coachho-2-an-escalated-remedy-asks · open · no evidence</li>
+<li>coachho-3-a-refused-triage-still-refuses · open · no evidence</li>
+<li>coachho-4-a-second-ask-joins-the-open-one · open · no evidence</li>
+<li>coachho-5-a-live-run-does-not-block-the-ask · open · no evidence</li>
+<li>coachho-6-an-agent-answers-an-internal-ask-it-did-not-ask · open · no evidence</li>
+<li>coachho-7-a-publishing-or-unknown-card-asks-the-owner · open · no evidence</li>
+<li>coachho-8-a-systemic-ask-is-one-approval · open · no evidence</li>
+<li>coachho-9-an-unavailable-remedy-decision-asks-and-says-so · open · no evidence</li>
+<li>coachho-10-an-unanswered-ask-goes-to-the-owner · open · no evidence</li>
+<li>coachho-11-a-new-get-or-list-action-must-be-classified · open · no evidence</li>
+<li>coachho-12-a-wait-step-that-publishes-or-spends-asks-the-owner · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a2c8c5-2b89-788e-9e67-d89575ca3bb2:T4</code>).</p>
+    </main>
+  </body>
+</html>

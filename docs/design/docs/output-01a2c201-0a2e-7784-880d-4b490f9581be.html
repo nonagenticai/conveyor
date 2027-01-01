@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure Review — Blog programme · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="2" data-provenance-hash="474d69ef3e166b5ac0b4b53ff6b1b56c78e6d8984f3f8c16f201c55c776fc2d7" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c201-1f37-794a-a8da-a503d99b5921" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>474d69ef3e166b5ac0b4b53ff6b1b56c78e6d8984f3f8c16f201c55c776fc2d7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c201-1f37-794a-a8da-a503d99b5921</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — BLOG-PROGRAMME Blog programme</h1>
+<p>Position on 2026-12-30. It replaces the review of 2026-12-29, which described the project before its contract, Phase-G review and mandatory artefacts were recorded.</p>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate is: the blog production seam publishes a commissioned article end to end.</p>
+<p><strong>The gate is not met. No commissioned article is published.</strong> The only commissioned article, B-023, has had two website pull requests. Both were closed without merging, and the article address answers 404.</p>
+<p>The seam itself is built and tested. Seven named Rust tests for starting, rendering, publishing and verifying an article passed in CI run 52526366282 at merge SHA <code>bded11bbf2ad623bb4795051c840d6cbc58665a5</code>.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Project <code>01a24d28-ff17-713e-9270-5e00b83ee86a</code>: active, tranche 0, phase g, measured_status proposed.</li>
+<li>Approved baselines: scope <code>01a2c1c8-29cf-7ae9-bd51-c8b932db8736</code>, schedule <code>01a2c1c8-613f-757c-9269-d9665dfe1af7</code>, cost <code>01a2c1c8-98a7-7b89-9dd6-a58018062463</code>.</li>
+<li>Delivery contract <code>01a2c215-667b-75b1-a38b-5fe53f47ab32</code> is live. Its Phase-G review <code>01a2c215-88b1-7a48-b914-46be8009d8cc</code> is compliant. The baselines, contract and review were decided by an AI agent (Claude) using the conveyor-approver account under delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>. No second person reviewed them.</li>
+<li>Change record <code>01a2c1fa-a8c0-74e9-9c28-73c9ffd0e938</code> is approved.</li>
+<li>Benefit profile <code>01a2c1a4-1f16-7834-ad7d-b3ff1683d6f1</code> is active. Baseline 0 of 4 work packages accepted; interim reading on 2026-12-30 is 0 of 4.</li>
+<li>Work breakdown: 0 of 4 work packages, 0 of 2 milestones and 0 of 1 deliverables accepted.</li>
+</ul>
+<h2>Open items</h2>
+<ul>
+<li>No commissioned article is published (issue BLOG-PROGRAMME-I2).</li>
+<li>The four work packages <code>01a2c1aa-5038-7adf-ab9a-1258d6376542</code>, <code>01a2c1aa-3a3e-7f2e-8016-1328f67b2448</code>, <code>01a2c1aa-66ea-7af2-9ce5-99f09b4ff966</code> and <code>01a2c1aa-7c39-7a8c-b136-03421e345ca4</code> are open.</li>
+<li>The deliverable <code>01a2c1aa-24a6-7f44-bd3a-6405fa566899</code> and the Wave B and Wave D milestones are open.</li>
+<li>The four work packages share the same seven scenarios. None of them exercises the model-call ledger and budget (RQ-08), the campaign structure (RQ-13) or the video and render deferral (CON-01).</li>
+<li>The benefit has no enacted transition and no post-transition measurement.</li>
+<li>The benefit check and the CI-evidence pin are on branch <code>issue/4451-t0-closeout</code> and are not merged.</li>
+</ul>
+<h2>Decision</h2>
+<p>Hold. The project stays active until the open items are discharged. No closure gate has been requested.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Blog programme · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

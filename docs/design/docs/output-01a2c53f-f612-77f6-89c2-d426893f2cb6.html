@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PROMPT-PARTS — Candidate solutions · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="candidate-solutions" data-provenance-version="1" data-provenance-hash="ac2cb25177bb271e90432b300330bf8808efc502bd05b02f58e80df3cdc3a889" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c587-607e-7f96-8d41-720784611315" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>candidate-solutions</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ac2cb25177bb271e90432b300330bf8808efc502bd05b02f58e80df3cdc3a889</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c587-607e-7f96-8d41-720784611315</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Candidate solutions — PROMPT-PARTS Prompt parts preparation and improvement loop</h1>
+<h2>Candidates</h2>
+<ol>
+<li>Three knowledge parts as a taxonomy of <code>PromptSource</code> over the existing section kinds; one
+preparation stage in the one compiler (deterministic prune, laya decision, agent compaction);
+closed improvement loop. Chosen (ADR 0041).</li>
+<li>New section kinds per knowledge part.</li>
+<li>A second preparation compiler.</li>
+</ol>
+<h2>Criteria</h2>
+<p>Fidelity to the one-compiler invariant; no stored prompt text; determinism when laya is absent;
+closed improvement loop; testability through the section-kind manifest.</p>
+<h2>Options rejected</h2>
+<ul>
+<li>New section kinds: <code>PromptPart</code> is a taxonomy, not a storage change.</li>
+<li>A second compiler: violates the one-compiler invariant; the store-only seam runs the
+deterministic half only.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Prompt parts preparation and improvement loop · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

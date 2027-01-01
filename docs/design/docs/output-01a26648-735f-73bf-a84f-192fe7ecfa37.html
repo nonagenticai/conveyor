@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — S01 (retrospective, 2026-11-21) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="3" data-provenance-hash="bdbeab5572798852ffc0e49f2134a2ad1697a92deac2d5a88f31d3504394ad01" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26648-8d83-7678-a174-9d7a348c9b30" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>3</dd></div><div><dt>SHA-256</dt><dd>bdbeab5572798852ffc0e49f2134a2ad1697a92deac2d5a88f31d3504394ad01</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26648-8d83-7678-a174-9d7a348c9b30</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Closure review — S01 UI spike</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate is "the decision record states what is observable and marks the rest not
+recoverable." The ADR records CSR as the decision with the measured TTI, first render, bundle, drag,
+auth and cold-build numbers, and names the values that were never measured. The second half of the
+gate, "the project re-closes through the one gate", is not met: the project is active.</p>
+<h2>Evidence</h2>
+<p>ADR 0001 (<code>docs/decisions/0001-ui-stack.md</code>), the acceptance manifest, and the slice plan. The
+observable numbers are the ADR's measured table; the spike workspace (<code>spikes/web</code>) was deleted after
+the ADR, so the raw runs are gone.</p>
+<h2>Decision record — what is observable and what is not recoverable</h2>
+<p>Metrics 5–7 are <strong>not recoverable</strong>: metric 5 was captured once for CSR and never for SSR; metric 6 was
+skipped by the time-box; metric 7's SSR set is two runs, stated not averaged. Re-running the spike
+would be a new project and is not claimed here. This is a recorded limit of the decision record, not
+work that remains to be done.</p>
+<h2>Open items</h2>
+<p>Position on 2026-12-30:</p>
+<ol>
+<li>The four work packages of the remediation plan are open: <code>01a2c1ac-55e1-7633-876c-d3958de395fb</code>, <code>01a2c1ac-3725-711c-80fb-a1c2f31771e4</code>, <code>01a2c1ac-6c43-75d2-b88c-77003b1ec688</code>, <code>01a2c1ac-8371-7734-82a9-0b2368f8fa45</code>. Each needs its verified definition of done, a merged pull request and a passing receipt for every scenario at the merge SHA.</li>
+<li>The deliverable <code>01a2c1ac-40fd-71fa-a427-41041c0a030f</code> (declared outputs and accepted evidence) is open.</li>
+<li>Benefit B-S01 has a baseline (0 of 4 work packages accepted) and no post-transition measurement.</li>
+<li>No CI-evidence pin at a merge SHA exists for S01.</li>
+<li>No closure gate has been requested or decided since the project was reopened.</li>
+</ol>
+<h2>Decision</h2>
+<p>The decision recorded on 2026-11-21 was to close the project, superseding the original closure row of
+2026-11-17. The project was reopened on 2026-12-26 for the remediation sequence (R5) and is active on
+2026-12-30. Do not close it until every open item above is delivered; this review is then updated and
+a new closure gate is decided by an approver other than the requester.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI spike — Leptos CSR vs Leptos SSR · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

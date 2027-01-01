@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>WEBSITE-PROSPECTS — acceptance criteria · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="fcd5318ba99ad11d6bfa56b7b90a87fc1c103a2a0527f0a042e836c8d7feb634" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2c57b-272c-79ae-8539-0932326cba40" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>fcd5318ba99ad11d6bfa56b7b90a87fc1c103a2a0527f0a042e836c8d7feb634</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2c57b-272c-79ae-8539-0932326cba40</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Acceptance criteria — WEBSITE-PROSPECTS</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>WEBSITEPROSPECTS.1: the CRM project board carries the five lanes and admits a lead move.</li>
+<li>WEBSITEPROSPECTS.2: a captured lead records its source, email and company name.</li>
+<li>WEBSITEPROSPECTS.3: the mcp channel admits the capture grant and refuses anything wider.</li>
+<li>WEBSITEPROSPECTS.4: the licence token is the mcp channel for app conveyor.</li>
+<li>WEBSITEPROSPECTS.5: a connector creates a prospect and reads it back once.</li>
+<li>WEBSITEPROSPECTS.6: the CRM vocabulary creates cards and moves a lead.</li>
+<li>WEBSITEPROSPECTS.7: a typed lead link round-trips and refuses invalid targets.</li>
+<li>WEBSITEPROSPECTS.8: a cross-tenant lead link is refused.</li>
+<li>WEBSITEPROSPECTS.9: opportunity create validates typed lead links.</li>
+<li>WEBSITEPROSPECTS.10: every closure output names its real gate, commit and owner.</li>
+</ul>
+<h2>Verify commands</h2>
+<p><code>bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.&lt;n&gt;</code>. For 1 to 9 this checks that the named Rust test exists and is not ignored. The tests themselves run in CI.</p>
+<h2>Results</h2>
+<table><thead><tr><th>Scenario</th><th>Test</th><th>Result</th></tr></thead><tbody>
+<tr><td>WEBSITEPROSPECTS.1</td><td><code>crm_write_path.rs::a_crm_project_board_carries_the_five_lanes_and_admits_a_lead_move</code></td><td>passed in run 52526366282 at bded11bbf2</td></tr>
+<tr><td>WEBSITEPROSPECTS.2</td><td><code>crm_write_path.rs::a_captured_lead_records_its_source_email_and_company_name</code></td><td>passed in run 52526366282 at bded11bbf2</td></tr>
+<tr><td>WEBSITEPROSPECTS.3</td><td><code>crm_write_path.rs::the_mcp_channel_admits_the_capture_grant_and_refuses_anything_wider</code></td><td>passed in run 52526366282 at bded11bbf2</td></tr>
+<tr><td>WEBSITEPROSPECTS.4</td><td><code>crm_write_path.rs::the_licence_token_is_the_mcp_channel_for_app_conveyor</code></td><td>passed in run 52526366282 at bded11bbf2</td></tr>
+<tr><td>WEBSITEPROSPECTS.5</td><td><code>crm_write_path.rs::a_connector_creates_a_prospect_and_reads_it_back_once</code></td><td>passed in run 52526366282 at bded11bbf2</td></tr>
+<tr><td>WEBSITEPROSPECTS.6</td><td><code>board_satellites.rs::the_crm_vocabulary_creates_cards_and_moves_a_lead</code></td><td>passed in run 52526366282 at bded11bbf2</td></tr>
+<tr><td>WEBSITEPROSPECTS.7</td><td><code>crm_typed_links.rs::crml_1_typed_lead_links_round_trip_and_refusals</code></td><td>passed in run 52526366282 at bded11bbf2</td></tr>
+<tr><td>WEBSITEPROSPECTS.8</td><td><code>crm_typed_links.rs::crml_1_cross_tenant_link_is_refused</code></td><td>passed in run 52526366282 at bded11bbf2</td></tr>
+<tr><td>WEBSITEPROSPECTS.9</td><td><code>crm_typed_links.rs::crml_2_opportunity_validates_typed_lead_links</code></td><td>passed in run 52526366282 at bded11bbf2</td></tr>
+<tr><td>WEBSITEPROSPECTS.10</td><td><code>test_audit_website_prospects.py::OutputProvenanceTests</code></td><td>recorded pass in scenario-runs.json; not covered by the CI pin</td></tr>
+</tbody></table>
+<h2>Status</h2>
+<p>Not met. No scenario tests the subject of either plan work package. The results are at one earlier commit, not at a delivery merge, and no work package is accepted.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Website prospects · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

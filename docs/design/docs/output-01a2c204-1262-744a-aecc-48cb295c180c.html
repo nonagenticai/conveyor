@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition Of Done — Web presence · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="c3b5ecd8e2bb9c9d2caed86ee85664c92682afebf3fb55e9ebabca97104e212f" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c204-2681-7b69-adeb-5f38bcde684d" data-provenance-commit="8d5494d8dd919e56a472a8fb45180325251dfb4c"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c3b5ecd8e2bb9c9d2caed86ee85664c92682afebf3fb55e9ebabca97104e212f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c204-2681-7b69-adeb-5f38bcde684d</dd></div><div><dt>Rendered from</dt><dd>8d5494d8dd919e56a472a8fb45180325251dfb4c</dd></div></dl><h1>Definition of done — W1 Web presence</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>W1-project</code></td><td>W1's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green</td></tr>
+<tr><td><code>W1-plan</code></td><td>docs/plans/web-presence.md carries the eight W1 acceptance scenarios and the shared-harness gate</td></tr>
+<tr><td><code>W1.1</code></td><td>a page spec records its tenant, domain and sections: crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec</td></tr>
+<tr><td><code>W1.2</code></td><td>the inventory names every product application and its domain: crates/actions/tests/w1.rs::w1_inventory_names_every_product_site</td></tr>
+<tr><td><code>W1.3</code></td><td>a brief and its assets draft a page spec: crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec</td></tr>
+<tr><td><code>W1.4</code></td><td>an unreviewed page spec cannot publish: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</td></tr>
+<tr><td><code>W1.5</code></td><td>the author cannot approve its own page spec: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</td></tr>
+<tr><td><code>W1.6</code></td><td>a change is a new version: crates/actions/tests/w1.rs::w1_page_spec_survives_unrelated_update</td></tr>
+<tr><td><code>W1.7</code></td><td>a reviewed page spec publishes: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</td></tr>
+<tr><td><code>W1.8</code></td><td>republishing needs no harness change: crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</td></tr>
+<tr><td><code>W1-baseline</code></td><td>the scope baseline is approved; the close gate reads the approved row</td></tr>
+<tr><td><code>W1-contract</code></td><td>a live board-approved delivery contract exists</td></tr>
+<tr><td><code>W1-review</code></td><td>the Phase-G review cites a published standing delegation</td></tr>
+<tr><td><code>W1-waivers</code></td><td>no active waiver is expired or owned by its reviewer</td></tr>
+<tr><td><code>W1-pi-cadence</code></td><td>the project's PI has a cadence row and a backlog-refinement row</td></tr>
+<tr><td><code>W1-wsjf</code></td><td>every WBS deliverable of the project carries the four typed WSJF inputs</td></tr>
+<tr><td><code>W1-demo-credits</code></td><td>every accepted deliverable has a demo credit carrying its evidence</td></tr>
+<tr><td><code>W1-product</code></td><td>no open P0 product finding remains for the project</td></tr>
+<tr><td><code>W1-artefact-standard</code></td><td>every mandatory standard artefact this project owns is evidenced</td></tr>
+<tr><td><code>W1-rework</code></td><td>no unresolved P0/P1 rework package remains for the project</td></tr>
+<tr><td><code>WVE.5.1</code></td><td>site.plan accepts the eight merqi.nl locales ar, de, en, es, fr, he, nl and pl: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.1</td></tr>
+<tr><td><code>WVE.5.2</code></td><td>migration 0257 defines i18n_locale, i18n_catalogue and i18n_catalogue_entry with key-complete gating: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.2</td></tr>
+<tr><td><code>WVE.5.3</code></td><td>site.publish emits html lang plus dir=rtl for the rtl locales: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.3</td></tr>
+<tr><td><code>WVE.5.4</code></td><td>site.plan and i18n.catalog_set refuse unknown and upper-case locales naming the supported set: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.4</td></tr>
+<tr><td><code>WVE.6.1</code></td><td>U7 retirement is refused until all eight locales are re-authored: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.1</td></tr>
+<tr><td><code>WVE.6.2</code></td><td>replacement-path live verify markers and a release receipt are required before retirement: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.2</td></tr>
+<tr><td><code>WVE.6.3</code></td><td>archived merqi helpers stay archived and old apps stay untouched: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.3</td></tr>
+<tr><td><code>WVE.6.4</code></td><td>no live retirement act is performed; the definition and parity stay live-pending: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.4</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<ul>
+<li>Project row <code>01a27f47-3b78-7a46-9da9-814f1e15f66a</code>, status <code>active</code>, measured_status <code>proposed</code>.</li>
+<li>Published outputs: 0 documents across 0 categories.</li>
+<li>Baselines: no project baseline row is recorded for this project in the snapshot.</li>
+<li>Snapshot: <code>8098254717528539a201b79e0de1bae95d448602</code> generated 2026-12-29T11:45:22.347708+00:00.</li>
+<li>Acceptance manifest: <code>acceptance/programme/W1.toml</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/W1.json</code> (verdict red, 11 pass / 20 fail).</li>
+</ul>
+<h2>Repo gate</h2>
+<p><code>python3 scripts/verify-project.py --project W1</code> runs <code>acceptance/programme/W1.toml</code> (gate_checks: W1-project, W1-plan, W1.1, W1.2, W1.3, W1.4, W1.5, W1.6, W1.7, W1.8, W1-baseline, W1-contract, W1-review, W1-waivers, W1-pi-cadence, W1-wsjf, W1-demo-credits, W1-product, W1-artefact-standard, W1-rework).
+The recorded receipt verdict is <code>red</code> at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>.</p>
+<h2>Merge and closure</h2>
+<p>One PR per work package; closure requires a published closure review, a distinct-approver closure gate and <code>projects.close</code>. The project row is <code>active</code> at version 3; closure has not been recorded.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Web presence · conveyor output · published 2026-12-30T07:19:56.067332+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
