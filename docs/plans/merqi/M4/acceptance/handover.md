@@ -34,9 +34,10 @@ Source: `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` (M4.3) and
   the card meta, adds an evidence comment and appends a `card.updated` event in one transaction.
   A repeat call returns the existing record with `deduplicated: true` and writes nothing. One
   exception: a card handed over before #4769 has no `lead` row, and the repeat adds it, with the
-  recorded owner as its seat. Consent, suppression and that owner's membership are then checked
-  again, and the repeat is refused when one of them fails (`409 lead_consent_required`,
-  `409 lead_suppressed`, `422 owner_not_member`).
+  recorded owner as its seat. Consent, suppression, that owner's membership and the latest
+  qualification are then checked again, and the repeat is refused when one of them fails
+  (`409 lead_consent_required`, `409 lead_suppressed`, `422 owner_not_member`,
+  `409 lead_unqualified`).
   `lead.handover_get` and `lead.handover_list` read the records.
   Without a `qualification_id` the latest qualification decides, so a later unqualified result is
   refused `409 lead_unqualified`. With a `qualification_id` that row alone decides: an earlier
@@ -56,10 +57,22 @@ Source: `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` (M4.3) and
   nothing erases its address from `meta`, `lead_capture`, `lead_qualification`, `lead_handover` or
   `lead`; a person can only delete the comment or rename the card. A suppressed address stays stored
   and is refused for sending.
-- **Consent is copied at the handover.** `sequence.enroll` and `sequence.run_step` read consent from
-  the `lead` row when there is one, and from the card when there is not. No action changes the
-  consent of a captured card. Someone who changes it directly in the database after a handover must
-  change `lead.consent_to_contact` too. Suppressing the address works in every case.
+- **The card decides who may be contacted, and where (#4769).** The `lead` row and the qualification
+  are copies from an earlier moment. `sequence.enroll`, `sequence.run_step`, `messages.send` (for a
+  lead card) and `content.newsletter_send` therefore share one check,
+  `store::lead_handover::lead_contact_tx`:
+  - **Consent** needs a yes on the card and no "no" anywhere: the card's `meta`, its
+    `consent_to_contact` field, the `lead` row and the latest qualification. So setting the field to
+    false withdraws consent, for website, campaign, go-to-market and hand-made leads alike.
+    After a qualification that recorded no consent, a new qualification is needed besides the yes.
+    A `lead` row that was created without consent cannot be changed by any action.
+  - **Address** is the card's: its `email` field when it has one, also a blank one, and otherwise the
+    captured address. A sequence step goes to the address of that moment, not to the one enrolled;
+    a suppression of either stops it. The newsletter needs a qualification or `lead` row that
+    names the address, so after a change the lead is qualified again first.
+  - A website lead's card has the two fields after its board's first handover or campaign lead.
+    Clearing or deleting a field removes what it said; the captured consent and address then count
+    again. Each card is judged by itself: to stop all mail to a person, suppress the address.
 - **Schema:** migration `0212_lead_qualification_handover.sql` adds both tables with RLS ENABLE +
   FORCE and `tenant_isolation` policies; `scripts/grants-runtime.sql` revokes UPDATE/DELETE so both
   are append-only for `conveyor_runtime`; `crates/store/src/migrate.rs` records the ledger entry.
@@ -160,6 +173,30 @@ Feature: a qualified lead becomes one evidence-backed handover record
     When the three are finished
     Then no lead, opportunity, card or card field carries the first two addresses, and the released one is in its lead row and in no card field
 
+  @verify=LEADOPP.8
+  Scenario: the card wins over the typed lead
+    Given a website lead, a campaign lead and a hand-made lead, each with a typed lead and enrolled in a sequence
+    When consent is set to false on the card, and later back to true with a new email address
+    Then the withdrawal refuses the step, a new enrollment and a message, and the next step goes only to the new address
+
+  @verify=LEADOPP.9
+  Scenario: the newsletter follows the card
+    Given two handed-over leads with consent
+    When consent or the address changes on one card, or a later qualification records no consent
+    Then the newsletter is refused with consent_required until the change is undone
+
+  @verify=LEADOPP.10
+  Scenario: a first handover and a lead intake on one board
+    Given a board without lead fields
+    When a handover and a lead intake run at the same time
+    Then both succeed and each has its typed lead
+
+  @verify=LEADOPP.11
+  Scenario: a late typed lead follows the latest qualification
+    Given a handed-over lead without a lead row that scored unqualified since
+    When the handover is repeated, before and after it is qualified again
+    Then the first is refused as unqualified without a row, and the second adds the row
+
   @verify=LEAD-HAND.4
   Scenario: handover makes no outbound send
     Given a qualified consented lead
@@ -200,6 +237,10 @@ Feature: a qualified lead becomes one evidence-backed handover record
 - `crates/actions/tests/website_prospects.rs::a_repeat_completes_a_handover_made_before_the_typed_lead` — LEADOPP.5
 - `crates/actions/tests/website_prospects.rs::another_tenant_cannot_hand_over_or_open_an_opportunity` — LEADOPP.6
 - `crates/actions/tests/website_prospects.rs::a_removed_enquiry_leaves_no_address_in_the_crm` — LEADOPP.7
+- `crates/actions/tests/sequences.rs::a_withdrawal_or_new_address_on_the_card_wins_over_the_typed_lead` — LEADOPP.8
+- `crates/actions/tests/content_newsletter.rs::a_withdrawal_or_new_address_on_the_card_stops_the_newsletter` — LEADOPP.9
+- `crates/actions/tests/website_prospects.rs::a_first_handover_and_a_lead_intake_on_one_board_both_succeed` — LEADOPP.10
+- `crates/actions/tests/website_prospects.rs::a_late_typed_lead_follows_the_latest_qualification` — LEADOPP.11
 
 ## Status and evidence
 

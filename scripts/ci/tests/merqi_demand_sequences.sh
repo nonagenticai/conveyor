@@ -253,12 +253,23 @@ def check_seq_2():
     ):
         require(problems, actions, code, ACTIONS_SRC)
 
+    # The shared contact check reads the card live, and a "no" in the lead row or the latest
+    # qualification holds consent back (#4769).
+    require_regex(
+        problems,
+        read("crates/store/src/lead_handover.rs"),
+        r"pub async fn lead_contact_tx\((?:(?!\n}\n).)*lead_facts_tx\(&mut \*conn"
+        r"(?:(?!\n}\n).)*FROM lead\n(?:(?!\n}\n).)*NOT consent_to_contact"
+        r"(?:(?!\n}\n).)*FROM lead_qualification\n",
+        "crates/store/src/lead_handover.rs",
+        "lead_contact_tx reading the card, the lead row and the latest qualification",
+    )
     for needle in (
         "store::sequence::find_email_template_tx",
         "store::sequence::insert_step_execution_tx",
         "store::sequence::lock_enrollment_tx",
         "store::sequence::get_lead_for_enrollment_tx",
-        "store::lead_handover::lead_facts_tx",
+        "store::lead_handover::lead_contact_tx",
         "store::lead_handover::is_suppressed_tx",
         "store::campaign::get_lead_by_card_tx",
         "normalize_address",

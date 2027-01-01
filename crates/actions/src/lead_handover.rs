@@ -13,9 +13,11 @@
 //!
 //! An accepted handover also opens the sales path (#4769): a `crm_lead` card without a typed `lead`
 //! row gets one in the same transaction, with the handover's owner as its accountable seat, and the
-//! card fields `opportunity.create` reads. That row holds a copy of the email address. Nothing
-//! erases the stored address of an enquiry that became a card, and so nothing erases this copy; the
-//! erasures in `lead_held` only reach an enquiry that has no card yet.
+//! card fields `opportunity.create` reads. Whether and where a lead may be contacted is not read
+//! from that row but from the card, through `store::lead_handover::lead_contact_tx`. The row holds
+//! a copy of the email address. Nothing erases the stored address of an enquiry that became a card,
+//! and so nothing erases this copy; the erasures in `lead_held` only reach an enquiry that has no
+//! card yet.
 
 use std::collections::BTreeSet;
 
@@ -675,10 +677,6 @@ pub(crate) async fn ensure_typed_lead_tx(
              accountable seat",
         ));
     }
-    // The board lock keeps two first handovers on one board from both creating its lead fields.
-    store::position::lock_board_tx(&mut *tx, ctx.tenant, card.card.board_id)
-        .await
-        .map_err(|error| store_error(error, action))?;
     let fields = store::campaign::ensure_lead_fields_tx(&mut *tx, ctx.tenant, card.card.board_id)
         .await
         .map_err(|error| campaign_error(error, action))?;
@@ -717,6 +715,41 @@ pub(crate) async fn ensure_typed_lead_tx(
     .await
     .map_err(|error| campaign_error(error, action))?;
     Ok(())
+}
+
+/// Add the typed `lead` row to a card that was handed over earlier without one.
+///
+/// Time has passed since that handover, so the latest qualification has to be a qualified one.
+/// A card that has its row is left alone, whatever its latest score.
+pub(crate) async fn complete_handover_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card: &store::card::CardRecord,
+    handover: &store::lead_handover::HandoverRecord,
+    address: &str,
+    source: &str,
+    action: &str,
+) -> Result<(), ActionError> {
+    if !lacks_typed_lead_tx(&mut *tx, ctx, card, action).await? {
+        return Ok(());
+    }
+    let latest = store::lead_handover::latest_qualification_tx(&mut *tx, ctx.tenant, card.card.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    if let Some(latest) = latest
+        && latest.band != store::lead_handover::BAND_QUALIFIED
+    {
+        return Err(ActionError::new(
+            409,
+            "lead_unqualified",
+            format!(
+                "the lead's latest score is {} against a threshold of {}; qualify it again to \
+                 open it for sales",
+                latest.score, latest.threshold
+            ),
+        ));
+    }
+    ensure_typed_lead_tx(tx, ctx, card, handover, address, source, action).await
 }
 
 /// Hand a qualified, consented, unsuppressed lead to a named active owner.
@@ -764,7 +797,7 @@ async fn lead_handover(
                 action,
             )
             .await?;
-            ensure_typed_lead_tx(&mut *tx, &ctx, &card, &existing, &address, &source, action)
+            complete_handover_tx(&mut *tx, &ctx, &card, &existing, &address, &source, action)
                 .await?;
         }
         return Ok(HandlerOutput::ok(handover_out(existing, true)));

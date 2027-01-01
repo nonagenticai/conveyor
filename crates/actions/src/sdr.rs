@@ -41,7 +41,8 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::lead::normalize_address;
 use crate::lead_handover::{
     DEFAULT_THRESHOLD, LEAD_CARD_TYPES, MAX_CRITERIA, MAX_EVIDENCE, MAX_KEY, MAX_NOTE,
-    QualificationCriterionIn, ScoredRule, ensure_typed_lead_tx, record_qualification_tx,
+    QualificationCriterionIn, ScoredRule, complete_handover_tx, ensure_typed_lead_tx,
+    record_qualification_tx,
 };
 use crate::spec::HandlerOutput;
 
@@ -1169,7 +1170,7 @@ async fn sdr_handover(
         .await
         .map_err(|error| store_error(error, action))?
         .ok_or_else(ActionError::internal)?;
-        ensure_typed_lead_tx(
+        complete_handover_tx(
             &mut *tx,
             &ctx,
             &card,
@@ -1219,7 +1220,7 @@ async fn sdr_handover(
         )
         .await
         .map_err(|error| store_error(error, action))?;
-        ensure_typed_lead_tx(
+        complete_handover_tx(
             &mut *tx,
             &ctx,
             &card,

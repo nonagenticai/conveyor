@@ -1367,49 +1367,49 @@ pub struct NewsletterSendOut {
 
 /// Whether a recipient has a positive server-side consent record in the tenant's stored data.
 ///
-/// The consent store is the existing `lead` table (`consent_to_contact` true with a recorded
-/// `consent_recorded_at`) or the append-only `lead_qualification` snapshots (`consent_to_contact`
-/// true on the latest snapshot for its lead card, so a later non-consented snapshot withdraws
-/// consent). There is no dedicated newsletter-subscriber table; a recipient with no such record
-/// fails closed.
+/// The record is a `lead` row or a `lead_qualification` snapshot that names the address and
+/// consent. Both are copies from an earlier moment, so the card they belong to must still have
+/// this address and consent now (`store::lead_handover::lead_contact_tx`). There is no dedicated
+/// newsletter-subscriber table; a recipient with no such record fails closed.
 async fn recipient_has_stored_consent_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     address: &str,
 ) -> Result<bool, ActionError> {
-    sqlx::query_scalar(
-        "SELECT EXISTS (
-            SELECT 1
-              FROM lead
-             WHERE tenant_id = $1
-               AND email IS NOT NULL
-               AND lower(btrim(email)) = $2
-               AND consent_to_contact
-               AND consent_recorded_at IS NOT NULL
-         ) OR EXISTS (
-            SELECT 1
-              FROM lead_qualification q
-             WHERE q.tenant_id = $1
-               AND q.address = $2
-               AND q.consent_to_contact
-               AND NOT EXISTS (
-                   SELECT 1
-                     FROM lead_qualification newer
-                    WHERE newer.tenant_id = q.tenant_id
-                      AND newer.card_id = q.card_id
-                      AND NOT newer.consent_to_contact
-                      AND (newer.created_at, newer.id) > (q.created_at, q.id)
-               )
-         )",
+    let failed = |error: sqlx::Error| {
+        tracing::error!(%error, "content.newsletter_send: check stored consent");
+        ActionError::internal()
+    };
+    let cards: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT card_id FROM lead
+          WHERE tenant_id = $1
+            AND email IS NOT NULL
+            AND lower(btrim(email)) = $2
+            AND consent_to_contact
+            AND consent_recorded_at IS NOT NULL
+         UNION
+         SELECT card_id FROM lead_qualification
+          WHERE tenant_id = $1 AND address = $2 AND consent_to_contact",
     )
     .bind(tenant.as_uuid())
     .bind(address)
-    .fetch_one(&mut *conn)
+    .fetch_all(&mut *conn)
     .await
-    .map_err(|error| {
-        tracing::error!(%error, "content.newsletter_send: check stored consent");
-        ActionError::internal()
-    })
+    .map_err(failed)?;
+    for card in cards {
+        let contact = store::lead_handover::lead_contact_tx(&mut *conn, tenant, card)
+            .await
+            .map_err(failed)?;
+        if contact.is_some_and(|contact| {
+            contact.consent
+                && contact
+                    .address
+                    .is_some_and(|current| current.trim().to_lowercase() == address)
+        }) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 async fn require_newsletter_approval_tx(
