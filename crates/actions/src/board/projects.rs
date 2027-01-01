@@ -72,6 +72,11 @@ const START_META_STATE: &str = "start_state";
 pub(crate) const START_META_CARD_ID: &str = "start_card_id";
 const START_STATE_STARTED: &str = "started";
 const START_STATE_PENDING: &str = "pending";
+/// The project has its type, and nobody asked for its start.
+const START_STATE_NOT_ASKED: &str = "not_asked";
+/// Set while a start waits that a person asked for. A start that conveyor tried by itself never
+/// sets it, and never removes it either.
+pub(crate) const START_META_ASKED: &str = "start_asked";
 
 /// The validated `meta.limits.cost_budget_usd` override, or `None` when no override is declared.
 ///
@@ -873,6 +878,7 @@ pub(crate) async fn start_project_tx(
             project_id,
             mode,
             state == Some(START_STATE_STARTED),
+            asked_by_person(&ctx),
             action,
         )
         .await;
@@ -903,6 +909,7 @@ pub(crate) async fn start_project_tx(
             project_id,
             mode,
             state == Some(START_STATE_STARTED),
+            asked_by_person(&ctx),
             action,
         )
         .await;
@@ -984,8 +991,11 @@ pub(crate) async fn start_project_tx(
                     }
                     let reason = error.code.to_owned();
                     let detail = error.detail.clone();
-                    record_pending_start(tx, ctx.tenant, project_id, &reason, &detail, action)
-                        .await?;
+                    let asked = asked_by_person(&ctx);
+                    record_pending_start(
+                        tx, ctx.tenant, project_id, &reason, &detail, asked, action,
+                    )
+                    .await?;
                     tracing::info!(
                         process_key = START_PROCESS_KEY,
                         reason = %reason,
@@ -1063,9 +1073,10 @@ pub(crate) async fn ask_for_type_tx(
         Err(error) => return Err(error),
     }
 
+    // A start that conveyor tries by itself puts no question before a person.
+    let may_open = asked_by_person(ctx);
     let asked = match mode {
         StartProjectMode::Handoff => {
-            let may_open = ctx.actor_kind != "service";
             ask_and_wait_tx(&mut *tx, ctx, project_id, None, may_open).await?
         }
         // An explicit start is refused, and a refusal rolls this transaction back; the question
@@ -1086,7 +1097,7 @@ pub(crate) async fn ask_for_type_tx(
                 .execute(&mut *own)
                 .await
                 .map_err(|error| store_error(error, ctx.action))?;
-            let asked = ask_and_wait_tx(&mut own, ctx, project_id, None, true).await?;
+            let asked = ask_and_wait_tx(&mut own, ctx, project_id, None, may_open).await?;
             own.commit()
                 .await
                 .map_err(|error| store_error(error, ctx.action))?;
@@ -1119,12 +1130,21 @@ async fn ask_and_wait_tx(
     let asked =
         type_question::ask_project_tx(&mut *tx, ctx, project_id, decision_id, may_open).await?;
     if let type_question::Asked::Waiting(detail) = asked {
+        let by_person = asked_by_person(ctx);
+        // Conveyor's own retry of a project that did start leaves the record of that start.
+        if !by_person
+            && load_project(&mut *tx, ctx.tenant, project_id).await?.meta[START_META_STATE]
+                == START_STATE_STARTED
+        {
+            return Ok(asked);
+        }
         record_pending_start(
             tx,
             ctx.tenant,
             project_id,
             type_question::TYPE_REQUIRED,
             detail,
+            by_person,
             ctx.action,
         )
         .await?;
@@ -1147,6 +1167,7 @@ async fn missing_start_card(
     project_id: Uuid,
     mode: StartProjectMode,
     started: bool,
+    asked: bool,
     action: &str,
 ) -> Result<StartOutcome, ActionError> {
     if mode == StartProjectMode::Execute {
@@ -1161,7 +1182,7 @@ async fn missing_start_card(
     }
     let reason = "start_card_missing".to_owned();
     let detail = START_CARD_MISSING.to_owned();
-    record_pending_start(tx, tenant, project_id, &reason, &detail, action).await?;
+    record_pending_start(tx, tenant, project_id, &reason, &detail, asked, action).await?;
     Ok(StartOutcome::Pending { reason, detail })
 }
 
@@ -1342,12 +1363,40 @@ fn map_start_prerequisite(error: ActionError) -> ActionError {
     }
 }
 
+/// Whether somebody asked for what this call does, and conveyor did not do it by itself.
+pub(crate) fn asked_by_person(ctx: &HandlerCtx) -> bool {
+    ctx.actor_kind != "service"
+}
+
 pub(crate) async fn record_pending_start(
     tx: &mut PgConnection,
     tenant: conveyor_store::TenantId,
     project_id: Uuid,
     reason: &str,
     detail: &str,
+    asked: bool,
+    action: &str,
+) -> Result<(), ActionError> {
+    let mut patch = serde_json::json!({
+        "start_state": START_STATE_PENDING,
+        "start_reason": reason,
+        "start_detail": detail,
+    });
+    if asked {
+        patch[START_META_ASKED] = true.into();
+    }
+    store::project::set_project_start_meta_tx(&mut *tx, tenant, project_id, patch, false)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    Ok(())
+}
+
+/// Say that a project has its type and is not started, because nobody asked for its start. The
+/// worker's retry leaves it alone.
+async fn record_not_asked(
+    tx: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    project_id: Uuid,
     action: &str,
 ) -> Result<(), ActionError> {
     store::project::set_project_start_meta_tx(
@@ -1355,9 +1404,10 @@ pub(crate) async fn record_pending_start(
         tenant,
         project_id,
         serde_json::json!({
-            "start_state": START_STATE_PENDING,
-            "start_reason": reason,
-            "start_detail": detail,
+            "start_state": START_STATE_NOT_ASKED,
+            "start_reason": "start_not_asked",
+            "start_detail": "This project has its type now. It is not started, because nobody \
+                             asked for that: start it when you are ready.",
         }),
         false,
     )
@@ -2399,7 +2449,13 @@ async fn projects_update(
         })?;
     // The project goes on as it does after an answer. One that never waited is left alone.
     let updated = if waited_for_type {
-        type_question::continue_tx(&mut *tx, &ctx, updated.id).await?;
+        // Only a start that a person asked for goes on. A draft or paused project starts nothing
+        // either way, and says that it has to be activated.
+        if updated.status == "active" && updated.meta[START_META_ASKED] != true {
+            record_not_asked(&mut *tx, ctx.tenant, updated.id, action).await?;
+        } else {
+            type_question::continue_tx(&mut *tx, &ctx, updated.id).await?;
+        }
         load_project(tx, ctx.tenant, updated.id).await?
     } else {
         updated

@@ -616,6 +616,7 @@ pub async fn set_project_start_meta_tx(
             SET meta = (
                     CASE WHEN $4 THEN
                         coalesce(meta, '{}'::jsonb) - 'start_reason' - 'start_detail'
+                            - 'start_asked'
                     ELSE
                         coalesce(meta, '{}'::jsonb)
                     END

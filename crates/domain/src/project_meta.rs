@@ -34,7 +34,7 @@ pub const REOPENED_AT: &str = "reopened_at";
 /// The two lists of outputs a project declares. The closure gate requires each named output.
 pub const OUTPUT_DECLARATIONS: [&str; 2] = ["expected_outputs", "closure_outputs"];
 
-const PROTECTED: [(&str, MetaOwner); 25] = [
+const PROTECTED: [(&str, MetaOwner); 26] = [
     ("tranche", MetaOwner::Programme),
     ("adm_phase", MetaOwner::Programme),
     // Selects the ADM track, and with it the artefacts a closure requires.
@@ -56,6 +56,8 @@ const PROTECTED: [(&str, MetaOwner); 25] = [
     ("start_state", MetaOwner::Start),
     ("start_reason", MetaOwner::Start),
     ("start_detail", MetaOwner::Start),
+    // A person asked for the start that waits.
+    ("start_asked", MetaOwner::Start),
     ("start_card_id", MetaOwner::Start),
     ("start_run_id", MetaOwner::Start),
     ("close_reason", MetaOwner::Closure),

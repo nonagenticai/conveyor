@@ -19,7 +19,9 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::board::events::{RawEvent, append_raw_event};
-use crate::board::projects::{START_CARD_TYPE_CODE, record_pending_start};
+use crate::board::projects::{
+    START_CARD_TYPE_CODE, START_META_ASKED, asked_by_person, record_pending_start,
+};
 use crate::control::views::ApprovalQuestionOut;
 use crate::invoke::{ActionError, HandlerCtx};
 
@@ -69,9 +71,10 @@ pub(crate) enum Asked {
     Known,
 }
 
-/// What somebody has to do for a project without a type. Only an active project continues by
-/// itself; a draft or paused one starts when somebody activates it.
-fn waiting(open: bool, active: bool) -> &'static str {
+/// What somebody has to do for a project without a type. Only an active project whose start a
+/// person asked for continues by itself, or one whose question is answered; a draft or paused one
+/// starts when somebody activates it.
+fn waiting(open: bool, active: bool, asked: bool) -> &'static str {
     match (open, active) {
         (true, true) => {
             "Conveyor is not sure what kind of project this is. Answer the question under \
@@ -80,6 +83,9 @@ fn waiting(open: bool, active: bool) -> &'static str {
         (true, false) => {
             "Conveyor is not sure what kind of project this is. Answer the question under \
              Approvals, then activate the project to start it."
+        }
+        (false, true) if !asked => {
+            "This project has no type yet. Choose its type, then start the project."
         }
         (false, true) => {
             "This project has no type yet. Choose its type and the project continues by \
@@ -153,7 +159,12 @@ pub(crate) async fn ask_project_tx(
         after_decline,
     )
     .await?;
-    Ok(Asked::Waiting(waiting(open, project.status == "active")))
+    let asked = asked_by_person(ctx) || project.meta[START_META_ASKED] == true;
+    Ok(Asked::Waiting(waiting(
+        open,
+        project.status == "active",
+        asked,
+    )))
 }
 
 /// Open the question about a request's kind, unless one is open or was declined.
@@ -387,6 +398,7 @@ pub(crate) async fn continue_tx(
                 project_id,
                 error.code,
                 &error.detail,
+                asked_by_person(ctx),
                 ctx.action,
             )
             .await
@@ -410,13 +422,15 @@ pub(crate) async fn refresh_waiting_tx(
         .await
         .map_err(|error| failed(&error))?
         .is_some_and(|question| question.status == "pending");
-    let detail = waiting(open, project.status == "active");
+    let asked = project.meta[START_META_ASKED] == true;
+    let detail = waiting(open, project.status == "active", asked);
     record_pending_start(
         tx,
         ctx.tenant,
         project_id,
         TYPE_REQUIRED,
         detail,
+        asked,
         ctx.action,
     )
     .await
@@ -859,11 +873,14 @@ mod tests {
     #[test]
     fn only_an_active_project_is_said_to_continue_by_itself() {
         for open in [true, false] {
-            assert!(waiting(open, true).contains("continues by itself"));
-            let idle = waiting(open, false);
+            assert!(waiting(open, true, true).contains("continues by itself"));
+            let idle = waiting(open, false, true);
             assert!(idle.contains("activate the project"), "{idle}");
             assert!(!idle.contains("by itself"), "{idle}");
         }
+        let unasked = waiting(false, true, false);
+        assert!(unasked.contains("then start the project"), "{unasked}");
+        assert!(!unasked.contains("by itself"), "{unasked}");
     }
 
     #[test]

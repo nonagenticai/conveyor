@@ -7199,19 +7199,16 @@ async fn cadences_plan(
             Err(error) if (400..500).contains(&error.status) => {
                 let reason = error.code;
                 let detail = error.detail;
-                store::project::set_project_start_meta_tx(
+                crate::board::projects::record_pending_start(
                     &mut *tx,
                     ctx.tenant,
                     *project_id,
-                    serde_json::json!({
-                        "start_state": "pending",
-                        "start_reason": reason,
-                        "start_detail": detail,
-                    }),
-                    false,
+                    reason,
+                    &detail,
+                    crate::board::projects::asked_by_person(&ctx),
+                    "cadences.plan",
                 )
-                .await
-                .map_err(|error| store_error(error, "cadences.plan"))?;
+                .await?;
                 tracing::info!(
                     project_id = %project_id,
                     reason = %reason,

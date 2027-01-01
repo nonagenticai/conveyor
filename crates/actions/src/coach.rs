@@ -516,9 +516,9 @@ async fn apply_effect_tx(
                             "the failed run has no published process to rerun",
                         )
                     })?;
-            // Without a type the run would fail again. The project waits for its type and then
-            // starts by itself; the coach's own step asks nobody, so many open cases do not
-            // become a question each.
+            // Without a type the run would fail again. The coach's own step asks nobody, so many
+            // open cases do not become a question each, and a type that somebody fills in later
+            // starts nothing: a person starts the project.
             if process_key == START_PROCESS_KEY
                 && let Some(StartOutcome::Pending { reason, detail }) = ask_for_type_tx(
                     &mut *tx,
