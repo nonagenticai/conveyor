@@ -42,6 +42,8 @@ mod context_manifest_race;
 mod context_manifest_schema;
 #[path = "demo_gate.rs"]
 mod demo_gate;
+#[path = "document_published.rs"]
+mod document_published;
 #[path = "erp_register.rs"]
 mod erp_register;
 #[path = "eval_climb_schema.rs"]
@@ -246,6 +248,8 @@ mod seed_programme;
 mod seed_programme_definition;
 #[path = "seed_runnability.rs"]
 mod seed_runnability;
+#[path = "snapshot_capabilities.rs"]
+mod snapshot_capabilities;
 #[path = "snapshot_compliance.rs"]
 mod snapshot_compliance;
 #[path = "snapshot_conformance.rs"]

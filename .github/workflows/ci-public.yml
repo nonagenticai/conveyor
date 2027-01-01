@@ -597,6 +597,9 @@ jobs:
       - name: ignored tests honesty
         run: bash scripts/ci/tests/ignored_tests_honesty.sh
 
+      - name: no secret on a child's command line (#4732)
+        run: bash scripts/ci/tests/secret_args.sh
+
       # The CI package's own cases, types and lint (conveyor#2468). One runner replaces the
       # per-script invocation pattern. The package targets Python 3.14.6+ (PEP 758
       # `except A, B:`), which a hosted runner's system python3 predates, so uv supplies the
